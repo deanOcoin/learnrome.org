@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { ERAS, formatEventDate, type RomeEvent } from '../types';
 import { useVirtualRows } from '../lib/useVirtualRows';
 import DateInput from './DateInput';
+import { plain } from './Inline';
 import { CloseButton } from './ui';
 
 const ROW_H = 56;
@@ -115,7 +116,7 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
                   {row.event.title}
                 </span>
                 <span className="mt-0.5 block truncate text-[11.5px] leading-tight text-ink-dim">
-                  {row.event.headline}
+                  {plain(row.event.headline)}
                 </span>
               </span>
               {row.event.weight === 3 && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent/70" />}

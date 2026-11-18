@@ -12,25 +12,25 @@ export const HIGH_EMPIRE_EVENTS: RomeEvent[] = [
     reliability: 'well-attested',
     title: 'Nerva Adopts Trajan at Sword-Point',
     headline:
-      'A stopgap emperor besieged by his own guard adopts the general with the biggest army — and later generations dress the surrender up as a principle.',
+      'A stopgap emperor, besieged by his own guard, adopts the general with the biggest army, and later generations dress up the surrender as a principle.',
     tags: ['succession', 'constitutional'],
-    body: `After Domitian's assassination in September 96, the conspirators produced Marcus Cocceius Nerva: a childless senator in his sixties, twice consul, acceptable to everyone precisely because he threatened no one. He recalled exiles, swore never to execute a senator, and commanded the personal loyalty of not one soldier. In 97 the Praetorian Guard, still attached to Domitian's memory, mutinied under its prefect Casperius Aelianus, besieged the palace, and forced Nerva to hand over Domitian's killers — and to thank the executioners publicly.
+    body: `After Domitian's assassination in September 96, the conspirators put forward Marcus Cocceius Nerva, a childless senator in his sixties who had twice been consul. Everyone could accept him, precisely because he threatened no one. He recalled the exiles and swore he would never execute a senator, yet not one soldier owed him any personal loyalty. In 97 the Praetorian Guard, the emperor's bodyguard, mutinied. The guardsmen were still attached to Domitian's memory, and under their prefect Casperius Aelianus they besieged the palace and forced Nerva to hand over Domitian's killers, and then to thank the executioners in public.
 
-A humiliated emperor needed an heir the army could not ignore. Within weeks Nerva announced, from the Capitol, the adoption of Marcus Ulpius Traianus: governor of Upper Germany, commander of the Rhine legions, born in Spain, and no relation whatever. Nerva died in January 98. Trajan did not hurry to Rome; he settled frontier business first — and summoned Aelianus to him, after which the prefect disappears from the record.
+A humiliated emperor needed an heir the army couldn't ignore. Within weeks Nerva announced from the Capitol that he was adopting Marcus Ulpius Traianus, the man we call Trajan. He was governor of Upper Germany and commander of the Rhine legions, born in Spain, and no relation whatever. Nerva died in January 98. Trajan didn't hurry to Rome. He settled the frontier's business first and summoned Aelianus to him, after which we hear nothing more of the prefect.
 
-Pliny's Panegyricus later recast the episode as wisdom: the best man in the world chosen over any accident of birth. The recasting stuck — Machiavelli and Gibbon built the "adoptive emperors" on it. The event itself was a capitulation to the one man who could not be resisted.`,
-    whyItMatters: `The succession problem Augustus left unsolved had just killed one emperor and nearly broken his replacement, and what fixed it was not a constitutional discovery but a lucky fit between necessity and rhetoric. Adoption would produce four successive competent rulers — yet it worked only because, for eighty years, no reigning emperor had a surviving son to force the issue. The second century's celebrated stability rests on that biological accident, plus the rhetorical cover Pliny supplied, which let each coerced or childless choice look like merit freely rewarded. The year 180 will run the control experiment and show which factor was doing the work.`,
+Later, in his Panegyricus, Pliny retold the episode as wisdom, the best man in the world chosen over any accident of birth. His version stuck, and Machiavelli and Gibbon built their "adoptive emperors" on it. The event itself, though, was a surrender to the one man Nerva couldn't resist.`,
+    whyItMatters: `Augustus never solved the problem of succession, and it had just killed one emperor and nearly broken his replacement. What patched it up was a lucky fit between necessity and rhetoric. Adoption gave Rome four capable rulers in a row, but it only worked because for eighty years no reigning emperor had a surviving son to force the issue. The second century's famous stability rests on that accident of biology, plus the cover Pliny's rhetoric supplied, which let each coerced or childless choice look like merit freely rewarded. The year 180 will show us which of the two was really doing the work.`,
     control: {},
     sources: [
       {
         author: 'Pliny the Younger',
         work: 'Panegyricus',
-        note: "Delivered to Trajan's face in 100 CE — the origin of the 'best man' framing, from a man praising the living ruler who could end his career.",
+        note: "Pliny delivered it to Trajan's face in 100 CE, and the 'best man' idea starts here. Bear in mind that he was praising a living ruler who could end his career.",
       },
       {
         author: 'Cassius Dio',
         work: 'Roman History',
-        note: 'Survives for these years only in Byzantine epitome; it is Dio who records the guard mutiny that Pliny politely omits.',
+        note: "For these years Dio survives only in a Byzantine epitome, a later abridgement. It's Dio who records the guard mutiny that Pliny politely leaves out.",
       },
     ],
     connects: ['domitian-81ce', 'four-emperors-69ce', 'augustus-dies-14ce'],
@@ -47,29 +47,29 @@ Pliny's Panegyricus later recast the episode as wisdom: the best man in the worl
     headline:
       "Two wars destroy Decebalus's mountain kingdom, and the bullion pays for a forum, a column, and a hundred and twenty-three days of games.",
     tags: ['military', 'economic'],
-    body: `Trajan crossed the Danube in 101 to settle an inherited humiliation. Domitian's peace of 89 had left the Dacian king Decebalus with Roman engineers, Roman deserters, and an annual subsidy — a settlement that looked uncomfortably like tribute paid to the strongest kingdom on Rome's border. The first war (101–102) was hard: a bloody win at Tapae, a Dacian winter counterthrust into Moesia beaten off at heavy cost. Decebalus submitted, kept his throne as a client, and immediately rearmed. The second war (105–106) was extermination. Apollodorus of Damascus bridged the Danube on stone piers at Drobeta — the longest bridge in the world for a thousand years — and the columns converged on the capital, Sarmizegetusa. It fell; Decebalus fled and cut his own throat as Roman cavalry closed in. The trooper who got there first, Tiberius Claudius Maximus, carried the head to Trajan and later carved the whole story on his tombstone, which survives.
+    body: `Trajan crossed the Danube in 101 to settle a humiliation he had inherited. Domitian's peace of 89 had left the Dacian king Decebalus with Roman engineers, Roman deserters and a yearly subsidy, which looked uncomfortably like tribute paid to the strongest kingdom on Rome's border. The first war (101–102) was hard going. There was a bloody win at Tapae, and a Dacian counterattack into Moesia over the winter was beaten off at heavy cost. Decebalus submitted and kept his throne as a client king, and then immediately rearmed. The second war (105–106) was a war of extermination. Apollodorus of Damascus bridged the Danube at Drobeta on stone piers, and for a thousand years it was the longest bridge in the world. The Roman columns converged on the Dacian capital, Sarmizegetusa, and took it. Decebalus fled, and as the Roman cavalry closed in he cut his own throat. The trooper who reached him first, Tiberius Claudius Maximus, carried the head to Trajan, and later put the whole story on his tombstone, which still survives.
 
-So does the accounting. The royal treasure — part of it recovered from a hiding place under a diverted river, betrayed by a courtier — reached figures in the sources (millions of pounds of gold and silver) that no one believes literally, but even discounted heavily it reset Rome's finances: 123 days of games, ten thousand gladiators, Trajan's Forum with its market complex, and the Column, whose two-hundred-metre spiral frieze is at once our best picture of the Roman army at work and a victory film in which no Roman is ever shown losing.
+So, in a way, does the accounting. Part of the royal treasure was recovered from a hiding place under a diverted river, after a courtier gave away the secret. The sources give figures of millions of pounds of gold and silver, which nobody believes literally, but even heavily discounted the haul reset Rome's finances. It paid for 123 days of games and ten thousand gladiators, for Trajan's Forum with its market complex, and for the Column. The Column's spiral frieze, two hundred metres long, is our best picture of the Roman army at work, and it's also a victory film in which no Roman is ever shown losing.
 
-Dacia became a province — Rome's first significant holding north of the Danube — and was planted thickly with colonists from across the empire; the Romance language spoken in Romania today is the long echo. The same year, 106, the client kingdom of Nabataea was absorbed as Arabia Petraea on the death of its last king: two annexations in one year, one by storm and one by paperwork.`,
-    whyItMatters: `Dacia proved that conquest could still pay — the last time in Roman history it unambiguously did. The gold mattered less than the lesson Trajan drew from it: that a decisive, profitable, permanent conquest was a repeatable act rather than a windfall, a belief he would carry east with very different results. And the year 106 itself is a compressed course in how the empire actually grew: Dacia taken with five hundred thousand men mobilized and a king's suicide, Arabia taken with a governor's letter. Most of Rome's map was assembled the second way; the Column commemorates the first because paperwork does not carve well.`,
+Dacia became a province, Rome's first significant holding north of the Danube, and it was settled thickly with colonists from all over the empire. The Romance language spoken in Romania today is the long echo of that. In the same year, 106, the last king of the client kingdom of Nabataea died, and Rome simply absorbed his kingdom as Arabia Petraea.`,
+    whyItMatters: `Dacia showed that conquest could still pay, and it was the last time in Roman history that it clearly did. The gold mattered less than the lesson Trajan drew from it. He came to believe that a decisive, profitable, permanent conquest was something he could do again, and he carried that belief east, with very different results. The year 106 is also a short course in how the empire really grew. Taking Dacia meant mobilizing well over a hundred thousand men and ended in a king's suicide, while Arabia was taken with a governor's letter. Most of Rome's map was put together the second way. I suspect the Column remembers the first because paperwork doesn't carve well.`,
     control: { dacia: 'provincial', 'arabia-petraea': 'provincial' },
     markers: [{ type: 'battle', label: 'Sarmizegetusa', at: [22.79, 45.52] }],
     sources: [
       {
         author: 'Cassius Dio',
         work: 'Roman History',
-        note: "The main narrative, surviving in epitome; the treasure figures descend from Trajan's doctor Crito and are transparently inflated.",
+        note: "The main narrative, surviving in epitome. The treasure figures go back to Trajan's doctor Crito, and they're plainly inflated.",
       },
       {
         author: 'Apollodorus of Damascus (attributed)',
         work: "Trajan's Column frieze",
-        note: 'State art — a stone newsreel cut by the victors, and still the most detailed source for the army on campaign.',
+        note: "State art, a newsreel in stone cut by the winners. Even so, it's still the most detailed source we have for the army on campaign.",
       },
       {
         author: 'Julian Bennett',
         work: 'Trajan: Optimus Princeps',
-        note: 'Modern biography; reads the war as strategic necessity rather than glory-hunting, which the ancient sources do not settle.',
+        note: "A modern biography. Bennett reads the war as strategic necessity rather than glory-hunting, a question the ancient sources don't settle.",
       },
     ],
     connects: ['domitian-81ce', 'nerva-trajan-96ce', 'danube-frontier-16bce'],
@@ -84,18 +84,18 @@ Dacia became a province — Rome's first significant holding north of the Danube
     reliability: 'well-attested',
     title: 'Twenty-Five Years in Boots',
     headline:
-      'The frontier army was a career, a pension plan, and a citizenship machine — and its paperwork survives, down to the socks.',
+      'The frontier army is a career, a pension plan and a citizenship machine, and its paperwork survives right down to the socks.',
     tags: ['social', 'daily-life'],
-    body: `A legionary of Hadrian's day enlisted around age twenty for twenty-five years, at three hundred denarii a year paid in three instalments, with deductions for rations, boots, the burial club, and the compulsory savings account held in the camp strongroom. He was far likelier to come from a frontier province than from Italy. He lived in an eight-man mess room in a stone fortress and spent most of his service digging, building, escorting, and patrolling; many soldiers went a whole career without a pitched battle. An auxiliary — a non-citizen in the supporting regiments — served the same term for less pay, and on discharge received a folding bronze diploma that made him and his children Roman citizens.
+    body: `A legionary in Hadrian's day signed up at about twenty, for twenty-five years. He was paid three hundred denarii a year in three instalments, minus deductions for his rations, his boots, the burial club and a compulsory savings account kept in the camp strongroom. He was far more likely to come from a frontier province than from Italy. He lived in an eight-man mess room in a stone fortress, and spent most of his service digging, building, escorting and patrolling. Many soldiers went a whole career without fighting a pitched battle. An auxiliary, a non-citizen in one of the supporting regiments, served the same term for less pay. On discharge he received a folding bronze diploma that made him and his children Roman citizens.
 
-The Vindolanda tablets, from a fort south of where the Wall would run, preserve the texture: strength reports with sick lists, requests for more beer for the lads, a package note about socks and underpants, and Claudia Severa inviting her friend Sulpicia Lepidina to her birthday party — the oldest known Latin written by a woman's hand. Soldiers could not legally marry, so around every fort a village of unofficial wives, children, veterans, and taverns grew up anyway, and discharge legitimized the family after the fact.
+The Vindolanda tablets, from a fort south of where the Wall would later run, preserve the texture of this life. There are strength reports with sick lists, requests for more beer for the lads, a note about a parcel of socks and underpants, and Claudia Severa's invitation to her friend Sulpicia Lepidina to come to her birthday party, the oldest known Latin written in a woman's hand. Soldiers couldn't legally marry, but a village grew up around every fort anyway, full of unofficial wives, children, veterans and taverns, and discharge made the family legitimate after the fact.
 
-Retirement brought cash or land and instant respectability: veterans stocked the town councils of the colonies. The army was the state's biggest expense and its most effective engine for manufacturing Romans — citizenship, sold at the price of a quarter-century.`,
-    whyItMatters: `Augustus built the standing army as a pension scheme to keep soldiers loyal to the emperor rather than to generals; a century on, it had matured into something no one designed — a hereditary frontier society, recruited locally, married locally, and invested in its own stretch of river. That rootedness is why the frontiers held with so few men: the garrison was defending home. It is also a quiet structural wager: an army that identifies with its province rather than with Italy will, under enough stress, back its province's candidate for emperor. The second century collected the benefit; the third would pay the premium.`,
+Retirement brought cash or land, and instant respectability, since veterans filled the town councils of the colonies. The army was the state's biggest expense, and it was also the best machine Rome had for making new Romans, selling citizenship for the price of a quarter of a century.`,
+    whyItMatters: `Augustus built the standing army as a pension scheme, to keep soldiers loyal to the emperor rather than to their generals. A century later it had grown into something nobody designed: a frontier society that ran in families, recruited locally, married locally and was invested in its own stretch of river. That rootedness is why the frontiers held with so few men, because the garrison was defending home. It also carried a quiet risk. An army that identifies with its province more than with Italy will, under enough strain, back its own province's candidate for emperor. The second century collected the benefit, and the third would pay the cost.`,
     misconception: {
-      claim: 'The Roman legions were filled with Italians — Romans from Rome.',
+      claim: 'The Roman legions were filled with Italians, Romans from Rome.',
       correction:
-        'By the second century Italy supplied almost no legionaries; recruits came overwhelmingly from the provinces, and increasingly from the camps themselves. The army guarding the Rhine and Danube was mostly born on the Rhine and Danube — and the emperor it served was, as often as not, Spanish.',
+        "It's an easy picture to hold, but by the second century Italy supplied almost no legionaries. Recruits came overwhelmingly from the provinces, and more and more from the camps themselves. The army guarding the Rhine and the Danube was mostly born on the Rhine and the Danube, and the emperor it served was, as often as not, Spanish.",
     },
     control: {},
     nonTerritorial: true,
@@ -104,12 +104,12 @@ Retirement brought cash or land and instant respectability: veterans stocked the
       {
         author: 'The Vindolanda garrison',
         work: 'Writing tablets (Tab. Vindol.)',
-        note: 'Quartermasters and officers writing to each other with no idea posterity would read it — the rarest kind of source: one with no agenda.',
+        note: 'Quartermasters and officers writing to each other with no thought that anyone would read them centuries later. That makes them the rarest kind of source, one with no agenda.',
       },
       {
         author: 'Vegetius',
         work: 'De Re Militari',
-        note: 'A fourth-century idealization looking backward; describes the army as it ought to have been, which is not the same thing.',
+        note: "A fourth-century writer looking back at an idealized past. He describes the army as it ought to have been, which isn't quite the same as the army that existed.",
       },
       {
         author: 'Adrian Goldsworthy',
@@ -128,20 +128,20 @@ Retirement brought cash or land and instant respectability: veterans stocked the
     reliability: 'well-attested',
     title: 'Trajan Reaches the Persian Gulf',
     headline:
-      "Rome's largest map lasts three years: Armenia, Mesopotamia, and Assyria annexed, Ctesiphon taken — and the conquest is already dissolving when Trajan dies.",
+      "Trajan annexes Armenia, Mesopotamia and Assyria and takes Ctesiphon, but Rome's largest map lasts three years and is already coming apart when he dies.",
     tags: ['military'],
-    body: `The occasion was Armenia. Since Nero's day the compromise had held: Parthia nominated Armenia's king, Rome crowned him. In 113 the Parthian king Osroes deposed the Roman-approved candidate and installed his own nephew without asking. Trajan — sixty, the conqueror of Dacia, with a full treasury and a professional army at peak strength — refused every offered settlement and marched. In 114 he annexed Armenia outright as a province; its uncrowned king, Parthamasiris, died in Roman custody in circumstances Rome never satisfactorily explained. In 115 the army moved down into northern Mesopotamia, organizing provinces as it went; a fleet was built on the Euphrates and hauled overland to the Tigris. In 116 Ctesiphon, the Parthian capital, fell almost without resistance — Osroes fled, his daughter and his golden throne were captured — and Trajan sailed down to the Persian Gulf at Charax, the only Roman emperor who would ever stand on its shore. Watching a merchantman clear for India, he said openly that he would have crossed too, were he as young as Alexander.
+    body: `The trouble started in Armenia. Since Nero's day a compromise had held there: Parthia chose Armenia's king and Rome crowned him. In 113 the Parthian king Osroes deposed the Roman-approved candidate and installed his own nephew without asking. Trajan was sixty, the conqueror of Dacia, with a full treasury and a professional army at the peak of its strength. He turned down every settlement he was offered and marched. In 114 he annexed Armenia outright as a province, and its uncrowned king, Parthamasiris, died in Roman custody in circumstances Rome never satisfactorily explained. In 115 the army moved down into northern Mesopotamia, organizing provinces as it went, and a fleet was built on the Euphrates and hauled overland to the Tigris. In 116 the Parthian capital, Ctesiphon, fell almost without a fight. Osroes fled, and his daughter and his golden throne were captured. Trajan sailed down to the Persian Gulf at Charax, the only Roman emperor who would ever stand on its shore. Watching a merchant ship set out for India, he said openly that he would have crossed too, if he were as young as Alexander.
 
-Behind him the conquest caught fire. The new provinces revolted city by city through 116: Seleucia had to be retaken and burned, and the desert fortress of Hatra defied a siege the emperor directed in person, in murderous heat. Simultaneously the Jewish diaspora rose in Cyrenaica, Egypt, and Cyprus (115–117) in a war of massacre and counter-massacre that wrecked the rear areas and pinned down troops the front needed. Trajan bowed to arithmetic without admitting it: rather than garrison what he could not hold, he crowned a puppet, Parthamaspates, at Ctesiphon, and struck coins reading REX PARTHIS DATUS — 'a king given to the Parthians.' Annexation had quietly become theatre.
+Behind him, the conquest caught fire. Through 116 the new provinces revolted one city after another. Seleucia had to be retaken and burned, and the desert fortress of Hatra held out against a siege the emperor directed himself, in murderous heat. At the same time the Jewish communities of the diaspora, living outside Judaea, rose in Cyrenaica, Egypt and Cyprus (115–117), in a war of massacre and counter-massacre that wrecked the rear areas and tied down troops the front badly needed. Trajan gave in to the arithmetic without ever admitting it. Rather than garrison what he couldn't hold, he crowned a puppet king, Parthamaspates, at Ctesiphon and struck coins reading REX PARTHIS DATUS, 'a king given to the Parthians.' Annexation had quietly become theatre.
 
-He never made it home. A stroke took him at Selinus in Cilicia in August 117, en route to a triumph he did not live to celebrate. The adoption of Hadrian was announced only as he died — the papers signed, contemporaries noted, by his wife Plotina — and Hadrian, commanding in Syria, gave up Mesopotamia and Assyria within weeks.
+He never made it home. A stroke killed him at Selinus in Cilicia in August 117, on his way to a triumph he didn't live to celebrate. His adoption of Hadrian was announced only as he died, and people at the time noted that the papers were signed by his wife, Plotina. Hadrian, who was commanding in Syria, gave up Mesopotamia and Assyria within weeks.
 
-For roughly three years the empire stood at its maximum extent, some five million square kilometres on the conventional reckoning. Parts of that map existed only on paper: Mesopotamia was in revolt within months of being drawn. The eastern war had run the empire's clearest experiment on its own limits — Parthia could be beaten in the field almost at will, but holding the Tigris meant garrisons, and garrisons meant stripping the Rhine and Danube, and the revolts had demonstrated exactly what that cost. Every emperor for the next five hundred years would fight on this same corridor, and nearly all of them would end by making Hadrian's choice.`,
-    whyItMatters: `The three-year map is the most instructive object in Roman history, because it separates two things that usually blur together: winning campaigns and digesting provinces. Rome's army could go anywhere; Rome's administration could not stay everywhere, and Mesopotamia — far from the sea, expensive to garrison, next door to the rival's heartland — sat on the wrong side of the line. Trajan's war fixed the shape of Roman–Persian conflict for four centuries: capitals sacked, border towns traded, no decision ever reached, two empires bleeding each other on a corridor neither could keep. When the familiar 'greatest extent' map is shown as if it were the empire, the caption swallows the lesson: the normal empire was the one Hadrian drew, and this one existed for about as long as a consulship.`,
+For roughly three years the empire stood at its greatest extent, some five million square kilometres by the usual reckoning. Parts of that map existed only on paper, since Mesopotamia was in revolt within months of being drawn. The eastern war was the clearest test the empire ever ran of its own limits. Rome could beat Parthia in the field almost at will, but holding the Tigris meant garrisons, and garrisons meant stripping troops from the Rhine and the Danube, and the revolts had shown exactly what that cost. For the next five hundred years emperors would keep fighting along this same corridor, and nearly all of them ended up making Hadrian's choice.`,
+    whyItMatters: `I think the three-year map is the most instructive object in Roman history, because it pulls apart two things that usually blur together, winning campaigns and digesting provinces. Rome's army could reach almost anywhere. Keeping an administration there was another matter, and Mesopotamia, far from the sea, expensive to garrison and right next door to the rival's heartland, sat on the wrong side of that line. Trajan's war set the pattern of Roman–Persian conflict for four centuries: capitals sacked, border towns traded back and forth, no decision ever reached, and two empires bleeding each other over a corridor neither could keep. When the familiar 'greatest extent' map is shown as if it simply were the empire, the caption hides the lesson. The normal empire was the one Hadrian drew, and this one lasted about three years.`,
     misconception: {
       claim: 'The famous map of Rome at its greatest extent shows the empire as it was for centuries.',
       correction:
-        "That map existed for about three years — 114 to 117 — and parts of it only on paper, since Mesopotamia revolted within months of annexation. Hadrian abandoned the new eastern provinces almost immediately. The durable empire is the Rhine–Danube–Euphrates shape; the poster map is a photograph of a wave at its highest point.",
+        "It's an understandable assumption, but that map existed for about three years, from 114 to 117, and parts of it only on paper, since Mesopotamia revolted within months of annexation. Hadrian gave up the new eastern provinces almost immediately. The empire that lasted had the Rhine–Danube–Euphrates shape, and the poster map is more like a photograph of a wave at its highest point.",
     },
     control: {
       armenia: 'transient',
@@ -154,12 +154,12 @@ For roughly three years the empire stood at its maximum extent, some five millio
       {
         author: 'Cassius Dio',
         work: 'Roman History',
-        note: "In epitome; supplies the Alexander anecdote and diagnoses the whole war as glory-hunting — a moralist's verdict, not an analysis.",
+        note: "Survives in epitome. Dio gives us the Alexander story and puts the whole war down to glory-hunting, which is a moralist's verdict more than an analysis.",
       },
       {
         author: 'Julian Bennett',
         work: 'Trajan: Optimus Princeps',
-        note: "Argues the war had strategic and commercial logic — control of the caravan routes — against Dio's vanity theory. The evidence does not settle it.",
+        note: "Argues, against Dio's vanity theory, that the war had a strategic and commercial logic, namely control of the caravan routes. The evidence doesn't settle it either way.",
       },
     ],
     connects: ['dacian-wars-101ce', 'carrhae-53bce', 'antony-parthia-36bce'],
@@ -173,14 +173,14 @@ For roughly three years the empire stood at its maximum extent, some five millio
     reliability: 'well-attested',
     title: 'Hadrian Trades Conquest for Frontiers',
     headline:
-      "The new emperor abandons Trajan's eastern provinces in weeks, survives the execution of four senior generals, and spends twenty years drawing the empire's final shape.",
+      "The new emperor abandons Trajan's eastern provinces within weeks, rides out the execution of four senior generals, and spends twenty years drawing the empire's final shape.",
     tags: ['military', 'succession'],
-    body: `Hadrian's first act as emperor, in the summer of 117, was to give back the largest conquest Rome had ever made. Mesopotamia and Assyria were abandoned to Parthia, Armenia handed back to a client king, Osroene left as a buffer under its own dynasty; his biographer has him citing old Cato on the Macedonians — a people who could not be held should be let go. It was a defensible decision made by a man in an indefensible position: the adoption had been announced only as Trajan died, signed by the empress, and rumor said after the death rather than before. Within a year four ex-consuls — Trajan's senior marshals, the men best placed to object — were executed for an alleged plot while Hadrian was conveniently elsewhere. He swore he had not ordered it. The Senate enrolled the oath and never forgave him.
+    body: `Hadrian's first act as emperor, in the summer of 117, was to give back the largest conquest Rome had ever made. Mesopotamia and Assyria were left to Parthia, Armenia went back to a client king, and Osroene was left as a buffer under its own dynasty. His biographer has him quoting old Cato on the Macedonians: a people who couldn't be held should be let go. It was a sensible decision, made by a man whose own position was anything but secure. His adoption had been announced only as Trajan died, signed by the empress, and rumor said it was signed only after his death. Within a year four ex-consuls (Trajan's senior marshals, the men best placed to object) were executed for an alleged plot while Hadrian was conveniently somewhere else. He swore he hadn't ordered it. The Senate put his oath on record and never forgave him.
 
-What followed had no precedent: a reign spent mostly on the road, not to conquer but to inspect. Britain, where he ordered the Wall; the German frontier, fenced with an oak palisade; Africa, where his drill-review speech to the garrison at Lambaesis survives carved in stone; Greece, showered with buildings; Egypt, where his young favorite Antinous drowned in the Nile and grief was institutionalized into a god and a city. The army, denied wars, was kept sharp by ceaseless exercise and the emperor's habit of turning up unannounced.
+What followed had no precedent: a reign spent mostly on the road, inspecting rather than conquering. He went to Britain, where he ordered the Wall, and to the German frontier, fenced with an oak palisade. In Africa, his speech reviewing the drill of the garrison at Lambaesis survives, carved in stone. Greece was showered with buildings. In Egypt his young favorite Antinous drowned in the Nile, and Hadrian's grief was made official as a new god and a new city. The army, with no wars to fight, was kept sharp by constant exercise and by the emperor's habit of turning up unannounced.
 
-The policy had a theory underneath it: the empire was full. Land worth taxing lay inside; beyond lay cost. The frontiers were made visible — stone, turf, timber — as statements that expansion was over, and the coinage began celebrating the provinces by name, a family of lands rather than a list of captures.`,
-    whyItMatters: `Hadrian converted the empire from a project into an artifact — the most consequential policy change between Augustus and Diocletian, made by an emperor who never fought a major war. Fixed frontiers changed the state's metabolism: the army became a garrison, conquest stopped paying for government, and military glory — the currency every princeps since Augustus had traded on — was withdrawn from circulation, which is partly why the Senate hated him and why insecure successors kept reaching for small wars. But the strategic judgment held. The shape Hadrian drew in 117 is, with trivial adjustments, the shape the empire kept for three centuries, and the lands he returned never stopped being battlefields — the strongest evidence he priced them correctly.`,
+Underneath the policy was a theory, that the empire was full. The land worth taxing lay inside it, and beyond it lay only cost. So the frontiers were made visible in stone, turf and timber, as statements that expansion was over. The coinage began to celebrate the provinces by name, as a family of lands rather than a list of captures.`,
+    whyItMatters: `Hadrian turned the empire from a work in progress into a finished piece. Between Augustus and Diocletian no change of policy had bigger consequences, and it was made by an emperor who never fought a war of conquest. Fixed frontiers changed how the state worked. The army became a garrison, conquest stopped paying for government, and military glory, the currency every emperor since Augustus had traded on, went out of circulation. That's partly why the Senate hated him, and why insecure successors kept reaching for small wars. But his strategic judgment held up. The shape Hadrian drew in 117 is, give or take small adjustments, the shape the empire kept for three centuries, and the lands he gave back never stopped being battlefields, which is the best evidence that he priced them correctly.`,
     control: {
       armenia: 'client',
       mesopotamia: 'rival-parthia',
@@ -191,12 +191,12 @@ The policy had a theory underneath it: the empire was full. Land worth taxing la
       {
         author: 'Historia Augusta',
         work: 'Life of Hadrian',
-        note: 'The collection is part fiction, but this life rests on a lost contemporary biography and is comparatively sober — comparatively is doing real work.',
+        note: "The collection is partly fiction, but this life draws on lost earlier work, most likely Marius Maximus's biographies and perhaps Hadrian's own memoir, and is sober by comparison, though it's a generous comparison.",
       },
       {
         author: 'Cassius Dio',
         work: 'Roman History',
-        note: "In epitome; preserves the succession rumor and the Senate's lasting grievance over the four consulars.",
+        note: "Survives in epitome. It preserves the rumor about the succession and the Senate's lasting grievance over the four executed ex-consuls.",
       },
       {
         author: 'Anthony Birley',
@@ -214,18 +214,18 @@ The policy had a theory underneath it: the empire was full. Land worth taxing la
     reliability: 'well-attested',
     title: 'A Frontier You Can Touch',
     headline:
-      'Eighty miles of stone and turf from Tyne to Solway announce, in the most durable medium Rome had, that the empire is finished growing.',
+      'Eighty miles of stone and turf from the Tyne to the Solway announce, in the most durable material Rome had, that the empire has stopped growing.',
     tags: ['military', 'infrastructure'],
-    body: `In 122, after inspecting Britain in person, Hadrian ordered a wall from the Tyne to the Solway: eighty Roman miles, about fifteen feet high in its stone sections, with a fortlet every mile, two turrets between each pair, full forts later moved onto the line itself, and a great flat-bottomed earthwork — the vallum — running behind. Three legions built it in about six years and signed their work with inscribed stones. Nothing so elaborate was ever built on any other Roman frontier.
+    body: `In 122, after inspecting Britain himself, Hadrian ordered a wall built from the Tyne to the Solway. It ran for eighty Roman miles and stood about fifteen feet high in its stone sections. There was a fortlet every mile, with two turrets between each pair, full forts were later moved onto the line itself, and behind it all ran a great flat-bottomed earthwork known as the vallum. Three legions built it in about six years and signed their work with inscribed stones. Nothing so elaborate was ever built on any other Roman frontier.
 
-As a fortification it makes little sense, and that is the clue to what it was. The garrison lived in open forts, not on the parapet; gates pierced the barrier every single mile; and no army defends eighty miles of curtain wall against a serious assault. It worked as control: funneling everyday movement through supervised crossings where it could be taxed, disarmed, and watched, while patrols and outpost forts operated well to the north. A police instrument, and a statement — visible for miles in dressed stone — about where Rome had decided to stop. The only ancient sentence about its purpose, that it 'separated the Romans from the barbarians,' comes from a biography written two centuries later.
+As a fortification it makes little sense, and that's the clue to what it was for. The garrison lived in open forts, not up on the parapet, and there were gates through the barrier every single mile. No army defends eighty miles of curtain wall against a serious assault. It worked as a way of controlling movement, funneling everyday traffic through supervised crossings where people could be taxed, disarmed and watched, while patrols and outpost forts operated well to the north. It was a police instrument, and also a statement, visible for miles in dressed stone, about where Rome had decided to stop. The only ancient sentence about its purpose, that it 'separated the Romans from the barbarians,' comes from a biography written two centuries later.
 
-It anchored a family of such statements: the oak palisade in Germany, the desert clausurae in Africa — the Hadrianic frontier made physical, empire-wide.`,
-    whyItMatters: `Walls are what an empire builds when it decides its wars are policing. The Wall made the limit of empire physical and therefore thinkable — a soldier could touch the end of the Roman world — and it quietly redefined 'barbarian' from 'not yet conquered' to 'permanently outside,' a category with a long and ugly future. It also shows how strategy gets misread as fear: Rome north of the Wall remained aggressive, patrolled, and occasionally expansionist. The barrier was not a flinch; it was an administrative decision about where taxable civilization ended, rendered in stone so that no ambitious governor could pretend not to know.`,
+It was one of a family of such statements, along with the oak palisade in Germany and the desert barriers called clausurae in Africa. Across the empire, the Hadrianic frontier was being made physical.`,
+    whyItMatters: `An empire builds walls when it has decided its wars are now a matter of policing. The Wall made the edge of the empire physical, and so something people could think about; a soldier could actually touch the end of the Roman world. It also quietly changed the meaning of 'barbarian' from 'not yet conquered' to 'permanently outside,' a category with a long and ugly future. And it shows how easily strategy gets misread as fear. North of the Wall, Rome stayed aggressive, kept up its patrols, and now and then expanded. The barrier was an administrative decision about where taxable civilization ended, set down in stone so that no ambitious governor could pretend he didn't know.`,
     misconception: {
       claim: "Hadrian's Wall marks the border between England and Scotland, built to keep the Scots out.",
       correction:
-        'It lies entirely within England — in places seventy miles south of the modern border — and predates both England and Scotland by centuries. Nor was it a desperate defense against invading hordes: it was a customs and movement-control line, with gates every mile, for a frontier Rome patrolled far to the north of it.',
+        "It's a very common belief, but the Wall lies entirely within England, in places seventy miles south of the modern border, and it's centuries older than either England or Scotland. It worked as a customs and movement-control line, with gates every mile, on a frontier Rome patrolled far to its north, so the picture of a desperate defense against invading hordes doesn't really fit.",
     },
     control: {},
     markers: [{ type: 'founding', label: "Hadrian's Wall", at: [-2.5, 55.0] }],
@@ -233,12 +233,12 @@ It anchored a family of such statements: the oak palisade in Germany, the desert
       {
         author: 'Historia Augusta',
         work: 'Life of Hadrian',
-        note: 'Supplies the single ancient statement of purpose, two hundred years after the fact, in a source that invents freely elsewhere.',
+        note: 'Gives us the only ancient statement of what the Wall was for, written two hundred years after the fact, in a source that makes things up freely elsewhere.',
       },
       {
         author: 'David Breeze and Brian Dobson',
         work: "Hadrian's Wall",
-        note: 'The standard modern account; its functional argument is built from archaeology, because no ancient writer bothered to explain the thing.',
+        note: 'The standard modern account. Its argument about how the Wall worked is built from archaeology, because no ancient writer bothered to explain it.',
       },
     ],
     connects: ['hadrian-117ce', 'britain-43ce', 'army-life-120ce'],
@@ -253,14 +253,14 @@ It anchored a family of such statements: the oak palisade in Germany, the desert
     reliability: 'well-attested',
     title: "The Praetor's Edict Frozen at Last",
     headline:
-      'Hadrian has the jurist Julianus fix the annually reissued edict for good — the moment Roman law stops growing by magistrate and starts growing by professor.',
+      "Hadrian has the jurist Julianus fix the praetor's yearly edict for good, and from now on Roman law grows in the hands of professors instead of magistrates.",
     tags: ['legal'],
-    body: `Around 130 Hadrian commissioned the jurist Salvius Julianus to produce a definitive text of the praetor's edict. For over four centuries the urban praetor, on taking office, had posted the list of legal actions and defenses he would grant that year — inherited mostly from his predecessors, adjusted at the margin. That rolling document, not the venerable Twelve Tables, was where Roman private law actually lived: contract, property, inheritance, fraud, all of it built remedy by remedy as successive magistrates decided which wrongs deserved an action. Julianus's consolidated version, the Edictum Perpetuum, ended the accretion; from now on, change came from the emperor.
+    body: `Around 130 Hadrian commissioned the jurist Salvius Julianus to produce a definitive text of the praetor's edict. For over four centuries each new urban praetor, the magistrate who ran the civil courts in Rome, had posted a list when he took office, setting out the legal actions and defenses he would grant that year. Most of it he inherited from his predecessors and adjusted at the edges. The venerable Twelve Tables get the fame, but this rolling document was where Roman private law lived. Contract, property, inheritance and fraud were built up one remedy at a time, as magistrate after magistrate decided which wrongs deserved an action. Julianus's consolidated version, the Edictum Perpetuum, ended that slow accumulation, and from then on change came from the emperor.
 
-Growth shifted to the jurists — a tiny profession of legal intellectuals who wrote commentaries, gave opinions on real cases, and argued with each other in print, some licensed to respond with the emperor's authority. Gaius's Institutes, a student textbook from the 160s that survives almost whole, shows the method: not statutes memorized but distinctions reasoned — persons, things, actions — case against case. The giants, Papinian and Ulpian, were a generation or two ahead.
+The growth moved to the jurists, a tiny profession of legal thinkers who wrote commentaries, gave opinions on real cases and argued with each other in their books. Some were licensed to answer with the emperor's authority. Gaius's Institutes, a student textbook from the 160s that survives almost whole, shows the method. You learned to reason through distinctions, between persons, things and actions, setting case against case. Memorizing statutes had little to do with it. The giants, Papinian and Ulpian, were a generation or two ahead.
 
-Rome never had a comprehensive code until the very end. What it had was a method, and when Justinian's compilers built their Digest four centuries later, they assembled it almost entirely from these jurists' books — the channel through which Roman law reached medieval Europe and, through it, half the legal systems on earth.`,
-    whyItMatters: `Rome's most durable export was not roads or borders but a way of reasoning about obligations between strangers — and the edict's history shows how Roman institutions actually evolved: not by legislation but by accretion under professional hands, consolidated only when an emperor wanted the growth under his control. Hadrian's freeze looks technical and is constitutional: the law-making power of the republican magistracy, already hollowed, passes formally to the palace, while real intellectual authority migrates to a profession the palace employs. Empires end; the habit of arguing from case to principle turned out to be the part that could not be sacked.`,
+Rome didn't have a comprehensive code until the very end. What it had was a method, and when Justinian's compilers built their Digest four centuries later, they put it together almost entirely from these jurists' books. That is how Roman law reached medieval Europe and, through Europe, half the legal systems on earth.`,
+    whyItMatters: `Of all the things Rome left behind, roads and borders included, the most durable was a way of reasoning about obligations between strangers. The edict's history shows how Roman institutions really changed: slowly, piece by piece, in professional hands rather than by legislation, and tidied up only when an emperor wanted the growth under his own control. Hadrian's freeze looks like a technicality, but it was a constitutional change. The law-making power of the old republican magistrates, already hollowed out, passed formally to the palace, while the real intellectual authority moved to a profession the palace employed. The empire ended, and the habit of arguing from case to principle turned out to be the part nobody could sack.`,
     control: {},
     nonTerritorial: true,
     spatialFocus: ['latium'],
@@ -268,12 +268,12 @@ Rome never had a comprehensive code until the very end. What it had was a method
       {
         author: 'Gaius',
         work: 'Institutes',
-        note: "A beginners' textbook — our clearest window into classical law precisely because it simplifies for students.",
+        note: 'A textbook for beginners, and our clearest window into classical law precisely because it simplifies things for students.',
       },
       {
         author: 'Justinian',
         work: 'Digest',
-        note: "Sixth-century compilation; nearly everything the classical jurists wrote survives only as excerpts its committee chose — and edited.",
+        note: 'A sixth-century compilation. Nearly everything the classical jurists wrote survives only in the excerpts its committee chose, and the committee edited them as well.',
       },
     ],
     connects: ['twelve-tables-451bce', 'hadrian-117ce'],
@@ -288,31 +288,31 @@ Rome never had a comprehensive code until the very end. What it had was a method
     reliability: 'well-attested',
     title: 'Bar Kokhba and the Erasure of Judaea',
     headline:
-      "The last Jewish revolt runs a functioning state for three years; Rome grinds it out village by village and then removes the province's very name.",
+      "The last Jewish revolt runs a working state for three years, until Rome grinds it down village by village and then erases the province's very name.",
     tags: ['military', 'religious'],
-    body: `In 132 Judaea rose for the third time in sixty-five years, under Simon bar Kosiba — hailed by supporters, including the great rabbi Akiba, as 'bar Kokhba,' son of the star: a messianic title. The trigger is disputed between our sources: Dio blames Hadrian's decision to rebuild Jerusalem as a Roman colony, Aelia Capitolina, with a temple of Jupiter on the Temple Mount; the Historia Augusta blames a ban on circumcision. Either was combustible; both together were a match in a powder store. The rebels overran the countryside, minted their own coins dated to 'the redemption of Israel,' and ran courts, land leases, and supply depots. We have the documents — recovered from Judaean desert caves, including dispatches from Simon himself: terse, administrative, occasionally threatening his own commanders.
+    body: `In 132 Judaea rose for the third time in sixty-five years. Its leader was Simon bar Kosiba, whom his supporters, among them the great rabbi Akiba, hailed as 'bar Kokhba,' son of the star, a messianic title. Our sources disagree about what set it off. Dio blames Hadrian's decision to rebuild Jerusalem as a Roman colony called Aelia Capitolina, with a temple of Jupiter on the Temple Mount, while the Historia Augusta blames a ban on circumcision. Either one was combustible, and together they were explosive. The rebels overran the countryside, minted their own coins dated to 'the redemption of Israel,' and ran courts, land leases and supply depots. We have their documents, recovered from caves in the Judaean desert, including dispatches from Simon himself. They're terse and businesslike, and now and then he threatens his own commanders.
 
-Rome answered with strangulation rather than battle. Hadrian pulled Julius Severus all the way from Britain, and Severus refused pitched engagements, reducing strongpoints one by one and starving the rest. Dio's tally — fifty fortresses razed, 985 villages destroyed, 580,000 dead — has propaganda's round completeness, but the archaeology of burned villages backs the scale. The last stronghold, Betar, fell in 135. Roman losses were severe enough that Hadrian's report to the Senate omitted the customary opening, 'I and the legions are well.'
+Rome's answer was to strangle the revolt slowly. Hadrian brought Julius Severus all the way from Britain, and Severus refused pitched battles. He took the strongpoints one by one and starved out the rest. Dio's tally of fifty fortresses razed, 985 villages destroyed and 580,000 dead has the suspiciously round completeness of propaganda, but the archaeology of burned villages supports the scale. The last stronghold, Betar, fell in 135. Roman losses were heavy enough that Hadrian's report to the Senate left out the customary opening, 'I and the legions are well.'
 
-The aftermath was designed as erasure. Jews were barred from the district of Jerusalem on pain of death; the province was renamed Syria Palaestina, deliberately severing the people's name from the land; the center of Jewish life passed to Galilee and the diaspora. Out of the wreckage the rabbis rebuilt Judaism around text, law, and community rather than Temple and territory — a portable religion, because the fixed kind had just been made impossible.`,
-    whyItMatters: `Rome's standard toolkit for provincial revolt stopped at defeat, punishment, and taxation; here, uniquely, it extended to identity — renaming a land to unmake a people's claim on it. That escalation measures the problem: an empire genuinely tolerant of almost any cult could not digest a monotheism with a territorial promise, because the loyalty it demanded was precisely the kind Rome required for itself. The consequences ran in two directions for two thousand years. Judaism, severed from Jerusalem, became rabbinic, textual, and diaspora-hardened; and Christianity, watching Judaea's fate from outside after the revolt (bar Kokhba's followers had treated Christians as defectors), completed its separation — the two religions' paths through the empire divide permanently here.`,
+The aftermath was designed as an erasure. Jews were barred from the district of Jerusalem on pain of death, and the province was renamed Syria Palaestina, deliberately cutting the people's name off from the land. The center of Jewish life moved to Galilee and the diaspora. Out of the wreckage the rabbis rebuilt Judaism around text, law and community instead of Temple and territory. It became a religion you could carry with you, because the kind tied to one place had just been made impossible.`,
+    whyItMatters: `Rome's usual response to a provincial revolt stopped at defeat, punishment and taxation. Here, and only here, it went on to attack identity, renaming a land to undo a people's claim to it. That escalation tells you how hard the problem was. An empire that genuinely tolerated almost any cult couldn't absorb a monotheism with a promised land, because the loyalty that faith demanded was exactly the kind Rome required for itself. The consequences ran in two directions for two thousand years. Judaism, cut off from Jerusalem, became rabbinic, centered on texts and hardened by life in the diaspora. Christianity watched Judaea's fate from outside after the revolt (bar Kokhba's followers had treated Christians as defectors) and finished separating itself. This is where the two religions' paths through the empire part for good.`,
     control: { judaea: 'contested' },
     markers: [{ type: 'siege', label: 'Betar', at: [35.14, 31.73] }],
     sources: [
       {
         author: 'Cassius Dio',
         work: 'Roman History',
-        note: 'The chief narrative, in epitome; his casualty figures are suspiciously round, but the destruction layer in the archaeology is not.',
+        note: 'The main narrative, surviving in epitome. His casualty figures are suspiciously round, though the destruction layer the archaeologists find is real enough.',
       },
       {
         author: 'Simon bar Kosiba',
         work: 'Letters from the Judaean desert caves',
-        note: 'The leader in his own words — supply orders and discipline problems, with no messianism anywhere in them. The gap between his letters and his title is the whole source problem in miniature.',
+        note: 'The leader in his own words: supply orders and discipline problems, with no messianic language anywhere. The gap between his letters and his title is the whole source problem in miniature.',
       },
       {
         author: 'Eusebius',
         work: 'Ecclesiastical History',
-        note: 'Hostile Christian tradition writing two centuries later; remembers the revolt chiefly for its persecution of Christians who refused to join.',
+        note: 'Hostile Christian tradition, written two centuries later. Eusebius remembers the revolt mostly for its persecution of Christians who refused to join it.',
       },
     ],
     connects: ['jerusalem-70ce', 'jewish-revolt-66ce', 'judaea-province-6ce', 'hadrian-117ce'],
@@ -327,25 +327,25 @@ The aftermath was designed as erasure. Jews were barred from the district of Jer
     reliability: 'well-attested',
     title: 'Antoninus Pius: The Empire on Autopilot',
     headline:
-      'Twenty-three years without a war of conquest, a purge, or a journey — the least eventful reign in Roman history, which is the achievement.',
+      'Antoninus Pius reigns for twenty-three years without a war of conquest, a purge or a journey, and the least eventful reign in Roman history is his real achievement.',
     tags: ['constitutional', 'succession'],
-    body: `Antoninus came to power in 138 by arrangement of the dying Hadrian, who adopted him on condition that he adopt, in turn, the teenaged Marcus Aurelius and the child Lucius Verus — a succession planned two reigns deep. He then reigned twenty-three years, the longest since Augustus, without leaving Italy. He earned the name 'Pius' by forcing a resentful Senate to deify the hated Hadrian, governed by correspondence, kept taxes level, funded disaster relief from the fisc, and died leaving a reported 2.7 billion sesterces in the treasury. Judaea, garrisoned, renamed, and exhausted, settled back into provincial routine.
+    body: `Antoninus came to power in 138 through an arrangement made by the dying Hadrian, who adopted him on condition that he in turn adopt the teenage Marcus Aurelius and the child Lucius Verus. The succession was planned two reigns deep. He then reigned twenty-three years, longer than anyone since Augustus, without ever leaving Italy. He earned the name 'Pius' by making a resentful Senate declare the hated Hadrian a god. He governed by letter, kept taxes level, paid for disaster relief out of the fisc (the emperor's own treasury), and died leaving a reported 2.7 billion sesterces in the treasury. Judaea, garrisoned, renamed and exhausted, settled back into provincial routine.
 
-Almost nothing happened, and the sources nearly starve: Dio's account is thin, and the Historia Augusta's life runs a few pages — even a collection notorious for invention found little here worth inventing. What fills the gap is the era's self-portrait: Aelius Aristides's oration To Rome (c. 155), the empire as one vast city, its wars a rumor on distant edges, the sea safe, the roads open. It is a beneficiary talking, but the complacency itself is evidence — nobody talks that way during interesting times.
+Almost nothing happened, and the sources very nearly starve. Dio's account is thin, and the Historia Augusta's life runs to a few pages. Even a collection notorious for invention found little here worth inventing. What fills the gap is the age's portrait of itself, Aelius Aristides's speech To Rome (around 155). In it the empire is one vast city, its wars are rumors from distant edges, the sea is safe and the roads are open. He was one of the people the empire served best, of course, but the complacency is itself evidence. Nobody talks that way in interesting times.
 
-The quiet had a price invisible at the time. Beyond the Danube, peoples were reorganizing; inside it, a generation of soldiers and commanders had never fought a major war, and a government tuned for routine was about to meet two wars and a plague at once.`,
-    whyItMatters: `This reign is the control case proving what Augustus's machine had become: government so institutional that it ran for a generation with the emperor as little more than a signature. That is a genuine achievement — most ancient states could not survive an idle ruler — and it is why the second century glows in retrospect. But peak stability is a position you can only hold, not bank. The calm was purchased by Hadrian's fixed frontiers and Trajan's treasure, both wasting assets, and the bill for deferred maintenance — military, fiscal, demographic — was presented in full to the very successors Hadrian had picked so carefully.`,
+The quiet had a cost nobody could see at the time. Beyond the Danube, peoples were reorganizing. On the near side, a whole generation of soldiers and commanders had never fought a major war, and a government tuned for routine was about to face two wars and a plague at once.`,
+    whyItMatters: `This reign shows what Augustus's machine had become: a government so well established that it could run for a generation with the emperor as little more than a signature. That's a real achievement, since most ancient states couldn't survive an idle ruler, and it's why the second century glows when we look back on it. But it rested on things that were running down. The calm had been bought with Hadrian's fixed frontiers and Trajan's treasure, and the bill for all the deferred maintenance (military, financial and demographic) was handed in full to the very successors Hadrian had chosen so carefully.`,
     control: { judaea: 'provincial' },
     sources: [
       {
         author: 'Historia Augusta',
         work: 'Life of Antoninus Pius',
-        note: 'Its brevity is itself evidence: the fabulists had nothing scandalous to work with.',
+        note: 'How short it is tells us something. The storytellers behind the collection had nothing scandalous to work with.',
       },
       {
         author: 'Aelius Aristides',
         work: 'To Rome',
-        note: "A panegyric by one of the empire's most comfortable citizens — the view from the villas, not the villages.",
+        note: "A speech of praise by one of the empire's most comfortable citizens. It's the view from the villas, and we hear nothing from the villages.",
       },
     ],
     connects: ['hadrian-117ce', 'bar-kokhba-132ce', 'nerva-trajan-96ce'],
@@ -359,18 +359,18 @@ The quiet had a price invisible at the time. Beyond the Danube, peoples were reo
     reliability: 'well-attested',
     title: 'Twenty Years Further North',
     headline:
-      'The new emperor pushes the British frontier to the Forth–Clyde line — a shorter wall, a cheap victory, and a position held for barely a generation.',
+      'The new emperor moves the British frontier north to the Forth and the Clyde, gaining a cheap victory and a shorter wall that Rome holds for barely a generation.',
     tags: ['military', 'infrastructure'],
-    body: `Between 139 and 142 Antoninus Pius, who never saw Britain, had its frontier moved. His governor Lollius Urbicus campaigned through southern Scotland and built the Antonine Wall: some forty Roman miles of turf rampart on a stone base from the Forth to the Clyde — half the length of Hadrian's line — with forts packed roughly every two miles, a denser garrison per mile than the older wall ever had. Hadrian's Wall was left standing but opened. For this, Antoninus took the only battlefield acclamation of a twenty-three-year reign.
+    body: `Between 139 and 142 Antoninus Pius, who never saw Britain, had its frontier moved. His governor, Lollius Urbicus, campaigned through southern Scotland and built the Antonine Wall, a turf rampart on a stone base running some forty Roman miles from the Forth to the Clyde. That's half the length of Hadrian's line, and with forts packed in roughly every two miles it had a denser garrison per mile than the older wall ever did. Hadrian's Wall was left standing but opened up. For this Antoninus took the only battlefield acclamation of his twenty-three-year reign, the formal salute to a victorious commander.
 
-Why advance a frontier a dead emperor had just finished? The fullest ancient explanation is one sentence — he conquered the Britons through his legate — so the reasoning is modern inference, and the best inference is political: a new emperor with no military record needed one victory, and Britain offered the cheapest respectable war in the empire. The shorter line had strategic logic; the longer supply routes and the unpacified hills behind it had logic too, of the opposing kind.
+Why move a frontier that a dead emperor had only just finished? The fullest ancient explanation is a single sentence, that he conquered the Britons through his legate, so the reasoning is all modern inference. The best inference is political: a new emperor with no military record needed one victory, and Britain offered the cheapest respectable war in the empire. The shorter line made strategic sense, though the longer supply routes and the unpacified hills behind it argued the other way.
 
-It lasted barely twenty years. In the early 160s the garrison marched back to Hadrian's line for good. Caledonia was invaded repeatedly and held never; Ireland — which Agricola had once claimed a single legion could take — was never attempted. This was the furthest north the tide ever ran.`,
-    whyItMatters: `The two walls, sixty years and a hundred miles apart, form a controlled experiment in what frontiers were actually for. Pure geometry preferred the Forth–Clyde line — shorter, cheaper to man per mile — and Rome still went back, because frontiers ran on supply, recruitment, local politics, and the garrison's roots, none of which appear on a map. The episode also prices a constitutional truth: military glory remained a required input for imperial legitimacy even under the most pacific emperor Rome ever had. Antoninus bought his at the empire's remotest edge for almost nothing. Successors with weaker positions would shop in more expensive markets.`,
+It lasted barely twenty years. In the early 160s the garrison marched back to Hadrian's line for good. Caledonia, the far north of the island, was invaded again and again and never held. Ireland, which Agricola had once claimed a single legion could take, was never even attempted. This was as far north as the tide ever ran.`,
+    whyItMatters: `The two walls, twenty years and about a hundred miles apart, make a natural experiment in what frontiers were really for. On geometry alone the Forth–Clyde line was better, being shorter and so cheaper to man. Rome still went back, because frontiers ran on supply, recruitment, local politics and the garrison's roots, and none of those show up on a map. The episode also puts a price on something constitutional. Even under the most peaceable emperor Rome ever had, a ruler's legitimacy still required some military glory. Antoninus bought his at the empire's remotest edge for almost nothing. Successors in weaker positions would have to shop in far more expensive markets.`,
     misconception: {
       claim: 'Rome conquered Britain.',
       correction:
-        'Rome held roughly the southern two-thirds of the island, for under four centuries. Scotland was invaded repeatedly and never held — the Antonine advance lasted about twenty years — and Ireland was never attempted at all.',
+        'Most of it, yes. Rome held roughly the southern two-thirds of the island, for less than four centuries. Scotland was invaded repeatedly and never held (the Antonine advance lasted about twenty years), and Ireland was never attempted at all.',
     },
     control: { 'britannia-north': 'provincial' },
     markers: [{ type: 'founding', label: 'Antonine Wall', at: [-3.95, 55.98] }],
@@ -378,12 +378,12 @@ It lasted barely twenty years. In the early 160s the garrison marched back to Ha
       {
         author: 'Historia Augusta',
         work: 'Life of Antoninus Pius',
-        note: "One sentence — 'he conquered the Britons through his legate Lollius Urbicus' — is the fullest ancient explanation we have.",
+        note: "A single sentence, 'he conquered the Britons through his legate Lollius Urbicus,' is the fullest ancient explanation we have.",
       },
       {
         author: 'David Breeze',
         work: 'The Antonine Wall',
-        note: 'The standard account; the political reading of the advance is argued here from the silence of the sources.',
+        note: 'The standard account. Breeze argues for the political reading of the advance from the silence of the sources.',
       },
     ],
     connects: ['hadrians-wall-122ce', 'antoninus-138ce', 'britain-43ce'],
@@ -398,14 +398,14 @@ It lasted barely twenty years. In the early 160s the garrison marched back to Ha
     reliability: 'reconstructed',
     title: 'Two Provincials',
     headline:
-      'For a town councilor in Gaul the empire is a career ladder; for a Syrian villager it is a tax bill and a rumor — and both are typical.',
+      'For a town councilor in Gaul the empire is a career ladder, for a Syrian villager it is a tax bill and a rumor, and both lives are typical.',
     tags: ['daily-life', 'culture'],
-    body: `Consider two subjects of Rome under Antoninus Pius. The first is a decurion of Lugdunum: citizen, Latin-speaking, toga-wearing on council days, one of a hundred councilors who run the city. Rank cost an entrance fee and keeps costing — councilors paved streets, funded games, and endowed baths from their own purses, competitively, because the inscription recording the gift was the point. His ambitions run upward: a priesthood of the imperial cult at the federal altar of the Three Gauls, equestrian rank for his son. Rome asks his loyalty and his money and pays him in status.
+    body: `Picture two subjects of Rome under Antoninus Pius. The first is a decurion, a town councilor, at Lugdunum. He's a Latin-speaking citizen who wears the toga on council days, one of a hundred councilors who run the city. Rank cost him an entrance fee and keeps on costing. Councilors paved streets, paid for games and endowed baths out of their own pockets, competitively, because the inscription recording the gift was the whole point. His ambitions run upward, to a priesthood of the imperial cult at the federal altar of the Three Gauls and equestrian rank for his son. Rome asks for his loyalty and his money, and pays him in status.
 
-The second is a tenant farmer in the Orontes valley. He speaks Aramaic; the administration above him works in Greek, the army above that in Latin — he needs neither. He will never see Rome or an emperor. He meets the empire as the census registrar, the tax in grain, a requisitioned mule, and soldiers on the road — enough of a menace that petitions against their exactions survive from villages like his. His law is custom, his year the harvest, his authorities the village elders and the temple.
+The second is a tenant farmer in the Orontes valley. He speaks Aramaic. The administration above him works in Greek, and the army above that in Latin, and he needs neither language. He'll never see Rome or an emperor. He meets the empire as the census registrar, the tax paid in grain, a requisitioned mule, and soldiers on the road, who were enough of a menace that petitions against their demands survive from villages like his. He lives by local custom and the farming year, and the authorities he answers to are the village elders and the temple.
 
-Both are the empire working as designed. Rome governed sixty million people with a few hundred senior officials by renting local elites: towns ran themselves, councils collected the taxes — and were personally liable for shortfalls, a detail that would matter enormously later. Beneath that thin crust most of life stayed local, and Rome demanded remarkably little of it: cash, calm, and no rival loyalties.`,
-    whyItMatters: `The empire was not a state in the modern sense but a system of subcontracted rule, and that explains both its durability and its shallowness at a stroke. Durability: co-opting ambitious local elites made every provincial notable an investor in Roman order, which is how one city ruled the Mediterranean without mass bureaucracy or police. Shallowness: Romanization was a game elites played for prizes, and it thinned rapidly below the council class and outside the towns. Hold both lives in view and later history clarifies — what could flourish, decay, or fall was the crust of councils, careers, and cities; the village underneath would outlast the empire and barely notice.`,
+Both men are the empire working as it was designed to. Rome governed sixty million people with a few hundred senior officials by renting local elites. Towns ran themselves, and their councils collected the taxes and were personally liable for any shortfall, a detail that would matter enormously later on. Below that thin crust most of life stayed local, and Rome asked remarkably little of it: cash, calm, and no rival loyalties.`,
+    whyItMatters: `The empire was less a state in our sense than a system of subcontracted rule, and that one fact explains both why it lasted and how shallow it was. It lasted because winning over ambitious local elites made every provincial notable an investor in Roman order, and that's how one city ruled the Mediterranean without a huge bureaucracy or a police force. It was shallow because Romanization, the taking up of Roman language and habits, was a game elites played for prizes, and it thinned out quickly below the council class and outside the towns. Keep both lives in mind and later history becomes clearer. The part that could flourish, decay or fall was the crust of councils, careers and cities. The village underneath would outlast the empire and barely notice.`,
     control: {},
     nonTerritorial: true,
     spatialFocus: ['gallia-lugdunensis', 'syria'],
@@ -413,12 +413,12 @@ Both are the empire working as designed. Rome governed sixty million people with
       {
         author: 'Greg Woolf',
         work: 'Becoming Roman',
-        note: 'Argues Gallic elites Romanized themselves, competitively, for local advantage — Rome supplied the prizes, not the pressure.',
+        note: 'Argues that Gallic elites Romanized themselves, competing with each other for local advantage. On his reading Rome offered the prizes and never needed to apply pressure.',
       },
       {
         author: 'Anonymous',
         work: 'Municipal benefaction inscriptions (CIL XIII)',
-        note: 'The councilor class wrote its own record in stone: boasts, not documents. The villager left no record at all, which is also data.',
+        note: 'The councilor class wrote its own record in stone, and those inscriptions are boasts more than documents. The villager left no record at all, which tells us something too.',
       },
     ],
     connects: ['romanization-west-75ce', 'imperial-cult-12bce', 'client-patron-460bce'],
@@ -433,18 +433,18 @@ Both are the empire working as designed. Rome governed sixty million people with
     reliability: 'well-attested',
     title: 'Religions of Choice',
     headline:
-      'Alongside the civic cults, the initiatory religions of Isis, Mithras, and the Great Mother sell what the state never offered: membership, meaning, and a personal stake in the afterlife.',
+      'Alongside the civic cults, the initiatory religions of Isis, Mithras and the Great Mother offer membership, meaning and a personal stake in the afterlife, which the state never did.',
     tags: ['religious'],
-    body: `Roman civic religion was a contract performed in public: magistrates sacrificing on the community's behalf, correct ritual rather than inner belief, and in return, harvests, victories, and the gods' goodwill toward the state. It asked nothing personal and promised nothing personal. By the second century, religions of a different shape flourished alongside it — cults you joined, individually, by choice and initiation. Isis offered professional clergy, daily liturgy, and rebirth; Mithras met in cave-like chapels, all male, organized in seven grades, favored by soldiers, customs officers, and imperial slaves; the Great Mother had been imported back in 204 BCE. Crucially, membership stacked: an initiate of Isis still sacrificed to the civic gods. No package included exclusivity — except one, still statistically invisible.
+    body: `Roman civic religion was a contract carried out in public. Magistrates sacrificed on the community's behalf, correct ritual mattered more than inner belief, and in return the state could expect harvests, victories and the gods' goodwill. None of it was personal. By the second century, religions of a different shape were flourishing alongside it, cults you joined as an individual, by choice and initiation. Isis offered professional clergy, daily services and rebirth. Mithras was worshipped only by men, in cave-like chapels, and his cult was organized in seven grades and favored by soldiers, customs officers and imperial slaves. The Great Mother had been brought to Rome back in 204 BCE. And you could belong to several at once: an initiate of Isis still sacrificed to the civic gods. None of the cults on offer demanded exclusive loyalty, except one that was still too small to notice.
 
-What the mysteries sold was belonging and drama in cities full of strangers. Small congregations that knew your name; ritual experience — Apuleius's narrator describes his Isis initiation as approaching the boundary of death and seeing the sun at midnight, and says he can say no more; shared meals; burial; a ladder of spiritual rank open to men who would never hold civic office. The demand was empire-made: soldiers, traders, and freedmen far from ancestral altars needed gods that traveled.
+What the mysteries offered, in cities full of strangers, was belonging and drama. There were small congregations that knew your name, and the ritual itself. Apuleius's narrator describes his Isis initiation as approaching the boundary of death and seeing the sun at midnight, and then says he can say no more. There were shared meals, burial, and a ladder of spiritual rank open to men who would never hold civic office. The empire created the demand: soldiers, traders and freedmen far from their ancestral altars needed gods that traveled.
 
-None of this threatened the civic system; it filled a niche inside it. But the niche itself — personal, chosen, salvation-oriented religion — was new at this scale, and mapping it explains the era's most consequential newcomer better than any persecution story does.`,
-    whyItMatters: `The mysteries mark a real structural shift in religious demand: imperial mobility created a market for chosen identity that civic religion, wired to place and ancestry, could not serve. Understanding that market is the key to what came next — Christianity grew inside precisely this niche, competing against the mysteries with one structurally unique feature, the demand for exclusive loyalty, which converted membership into identity and made every convert a permanent market share. The comparison also dissolves a false picture: 'paganism' was never a single thing that Christianity fought and beat, but a loose ecology of civic duty and optional devotion — which is why it had no mechanism for fighting back.`,
+The mysteries filled a niche inside the civic system and posed no threat to it. But the niche itself, religion that was personal, chosen and focused on salvation, was new at this scale, and mapping it explains the era's most important newcomer better than any persecution story can.`,
+    whyItMatters: `The mysteries show a real change in what people wanted from religion. Moving around the empire created a demand for an identity you chose, and civic religion, tied to place and ancestry, couldn't meet it. That demand is the key to what came next. Christianity grew inside exactly this niche, competing with the mysteries but with one feature none of them had: it demanded exclusive loyalty. That turned membership into identity, and it meant every convert stayed a convert. The comparison also clears away a misleading picture of 'paganism' as a single thing that Christianity fought and beat. It was really a loose collection of civic duties and optional devotions, which is why it had no way of fighting back.`,
     misconception: {
       claim: "Mithraism was Christianity's great rival and nearly became the world religion instead.",
       correction:
-        'A mithraeum holds a few dozen people; the cult excluded women — half the population — sought no converts, and saw no conflict with the civic gods. It could not have replaced anything and never tried. The famous line that the world came within a hair of being Mithraist is a nineteenth-century flourish, not history.',
+        "It's a romantic idea, and an old one, but a mithraeum, the cult's chapel, held only a few dozen people. The cult shut out women, half the population, looked for no converts and saw no conflict with the civic gods, so it could never have replaced anything, and it never tried. The famous line that the world came within a hair of being Mithraist is a nineteenth-century flourish with no evidence behind it.",
     },
     control: {},
     nonTerritorial: true,
@@ -453,12 +453,12 @@ None of this threatened the civic system; it filled a niche inside it. But the n
       {
         author: 'Apuleius',
         work: 'Metamorphoses (The Golden Ass)',
-        note: 'A novel — the fullest insider account of initiation we possess comes wrapped in fiction and comic irony, and its narrator swears he is leaving the secrets out.',
+        note: "A novel. Our fullest insider account of an initiation comes wrapped in fiction and comic irony, and the narrator swears he's leaving the secrets out.",
       },
       {
         author: 'Mary Beard, John North, and Simon Price',
         work: 'Religions of Rome',
-        note: "Dismantles the old picture of 'oriental cults' answering a spiritual crisis of paganism — the crisis, they argue, is mostly a modern projection.",
+        note: "Takes apart the old picture of 'oriental cults' answering a spiritual crisis in paganism. That crisis, they argue, is mostly a modern projection.",
       },
     ],
     connects: ['state-cult-400bce', 'imperial-cult-12bce', 'freedmen-class-65ce'],
@@ -473,25 +473,25 @@ None of this threatened the civic system; it filled a niche inside it. But the n
     reliability: 'well-attested',
     title: "Verus's Parthian War",
     headline:
-      "Rome wins its most complete victory over Parthia — and the returning army's baggage carries home the worst enemy the empire ever imported.",
+      'Rome wins its most complete victory over Parthia, and the returning army carries home in its baggage the worst enemy the empire ever imported.',
     tags: ['military'],
-    body: `In 161, as Marcus Aurelius and Lucius Verus began the first joint reign in Roman history, Parthia struck first for once: King Vologases IV invaded Armenia, installed his own candidate, annihilated a legion at Elegeia — the governor of Cappadocia died with it — and raided Syria. Marcus sent his co-emperor east. Verus presided from Antioch while professionals fought: Statius Priscus stormed into Armenia and took its capital in 163; Avidius Cassius led the main army down the Euphrates, and in 165–166 sacked both Seleucia and Ctesiphon, burning the Parthian palace.
+    body: `In 161, just as Marcus Aurelius and Lucius Verus began the first joint reign in Roman history, Parthia for once struck first. King Vologases IV invaded Armenia and installed his own candidate, then wiped out a legion at Elegeia, where the governor of Cappadocia died with it, and raided Syria. Marcus sent his co-emperor east. Verus presided from Antioch while the professionals did the fighting. Statius Priscus stormed into Armenia and took its capital in 163, and Avidius Cassius led the main army down the Euphrates. In 165–166 Cassius sacked both Seleucia and Ctesiphon and burned the Parthian palace.
 
-Seleucia — a Greek-speaking city of hundreds of thousands that had opened its gates — was sacked anyway, an act contemporaries flinched at. Later moralists made the plague its punishment: a soldier, the story ran, opened a golden casket in the temple of Apollo and let the pestilence out. What the army actually carried home along the roads in 166 needed no casket.
+Seleucia was a Greek-speaking city of hundreds of thousands, and it had opened its gates. It was sacked anyway, and people at the time flinched at that. Later moralists made the plague its punishment. The story went that a soldier opened a golden casket in the temple of Apollo and let the pestilence out. The actual disease came home with the army, along the roads, in 166.
 
-Verus triumphed alongside Marcus in 166, laden with victory titles. The Historia Augusta paints him as a wastrel who partied through the war his generals won — senatorial gossip, though the generals certainly won it. On its own terms the result was the best Rome ever achieved against Parthia: the enemy capital burned, Armenia restored, and the frontier nudged permanently forward to footholds like Dura-Europos on the middle Euphrates.`,
-    whyItMatters: `The war shows Trajan's pattern running on rails: Parthia could always be beaten and never removed, and total victory purchased a few border towns. But its real historical payload was biological. The connectivity that made the empire one market — roads, garrisons, grain fleets — made it one disease pool, and a campaign in Mesopotamia became a demographic event from the Nile to the Rhine within two years. The joint-emperor experiment mattered too: Marcus and Verus proved the empire could be run by two Augusti at once, a precedent filed away until the state's problems outgrew one man again.`,
+Verus celebrated a triumph alongside Marcus in 166, loaded with victory titles. The Historia Augusta paints him as a wastrel who partied through a war his generals won. That's senatorial gossip, though the generals certainly did win it. On its own terms the result was the best Rome ever achieved against Parthia. The enemy capital was burned, Armenia was restored, and the frontier was nudged permanently forward to footholds like Dura-Europos on the middle Euphrates.`,
+    whyItMatters: `The war shows Trajan's pattern repeating itself. Parthia could always be beaten and never removed, and even total victory bought only a few border towns. The war's real historical weight, though, was biological. The roads, garrisons and grain fleets that made the empire one market also made it one pool of disease, and within two years a campaign in Mesopotamia had become a demographic event from the Nile to the Rhine. The experiment with two emperors mattered too. Marcus and Verus showed that the empire could be run by two Augusti, two senior emperors, at once, and the precedent was filed away until the state's problems outgrew one man again.`,
     control: {},
     sources: [
       {
         author: 'Lucian',
         work: 'How to Write History',
-        note: 'A satire on the sycophantic instant-histories this war produced — proof the propaganda was thick enough to be worth mocking.',
+        note: 'A satire on the flattering instant histories this war produced, which tells us the propaganda was thick enough to be worth mocking.',
       },
       {
         author: 'Historia Augusta',
         work: 'Life of Lucius Verus',
-        note: "Hostile gossip about Verus's Antioch winters; even it concedes the war was won.",
+        note: "Hostile gossip about Verus's winters in Antioch, though even this source concedes the war was won.",
       },
     ],
     connects: ['trajan-parthia-114ce', 'hadrian-117ce', 'antoninus-138ce'],
@@ -506,32 +506,32 @@ Verus triumphed alongside Marcus in 166, laden with victory titles. The Historia
     reliability: 'well-attested',
     title: 'The Antonine Plague',
     headline:
-      'A pestilence out of the Parthian war moves at the speed of Roman roads and shipping, and the state that meets the next century is demographically a different empire.',
+      'A pestilence from the Parthian war travels at the speed of Roman roads and shipping, and the state that meets the next century is a demographically different empire.',
     tags: ['social', 'economic'],
-    body: `In 165–166 a disease new to the Mediterranean appeared in the army in Mesopotamia and came home with it. Galen, who treated it and fled Rome in 166 to get away from it, recorded the course: fever, then a black pustular rash drying into scabs over about two weeks — most likely an ancestor of smallpox, though retrospective diagnosis can never be certain. Within two years it ran from Egypt to the Rhine; waves recurred for fifteen years and beyond, and in a later outbreak Dio reports two thousand deaths a day in Rome alone. Modern mortality estimates range from a few percent of the empire's population to a quarter of it. Even the low end is millions of people — the deadliest single event in Mediterranean history to that date. Contemporaries had no name for what was happening; Galen simply calls it 'the great plague.'
+    body: `In 165–166 a disease new to the Mediterranean appeared in the army in Mesopotamia and came home with it. The physician Galen, who treated it and left Rome in 166 to get away from it, recorded its course. First came a fever, then a black rash of pustules that dried into scabs over about two weeks. It was most likely an ancestor of smallpox, though a diagnosis made at this distance can never be certain. Within two years it had spread from Egypt to the Rhine. It came back in waves for fifteen years and more, and during a later outbreak Dio reports two thousand deaths a day in Rome alone. Modern estimates of the death toll run from a few percent of the empire's population to a quarter of it. Even the low end means millions of people, the deadliest single event in Mediterranean history up to that time. People living through it had no name for it. Galen simply calls it 'the great plague.'
 
-The plague was empire-shaped. The connectivity Rome had spent three centuries building — roads engineered for all-weather speed, grain fleets on schedule, garrisons rotating between frontiers, cities packed and linked — assembled, for the first time, one continuous disease pool from the Clyde to the Nile, stocked with a population that had never met the pathogen. Army camps were ideal incubators, and the epidemic reached the recruiting stations at the exact moment the Danube frontier began to break.
+The plague took the shape of the empire. For three centuries Rome had been building connections: roads engineered for speed in all weather, grain fleets on schedules, garrisons rotating between frontiers, and crowded cities linked to one another. Together they made, for the first time, one continuous pool of disease from the Clyde to the Nile, full of people who had never met this pathogen. Army camps were perfect incubators, and the epidemic reached the recruiting grounds at exactly the moment the Danube frontier began to give way.
 
-The traces are administrative, which is how we know it was structural. Egyptian tax registers show villages losing a third of their taxpayers or emptying outright — the scribes' categories are 'dead' and 'fled'; at Soknopaiou Nesos in the Fayum, a register from a single later winter records a third of the adult men dying in two months. Recruitment strained until Marcus enrolled slaves, gladiators, and city policemen; the silver coinage was quietly thinned to pay for war on a shrunken tax base; building inscriptions, a good proxy for civic surplus, dip across the west. None of this is a death toll, and the minimalist historians are right that ancient rhetoric inflates; but the strain shows up in exactly the boring documents that do not exaggerate.
+The traces it left are administrative, and that's how we know it went deep. Tax registers from Egypt show villages losing a third of their taxpayers or emptying altogether, and the scribes' categories are 'dead' and 'fled.' At Soknopaiou Nesos in the Fayum, a register from a single later winter records a third of the adult men dying in two months. Recruitment was so strained that Marcus enrolled slaves, gladiators and city policemen. The silver coinage was quietly thinned to pay for war on a shrunken tax base. Building inscriptions, a good rough measure of how much a town had to spare, dip across the west. None of this adds up to a death toll, and the minimalist historians are right that ancient rhetoric exaggerates. But the strain shows up in exactly the dull documents that don't exaggerate.
 
-The empire did not fall; this was a wound, not a death, and populations rebuild — over generations, not budget cycles. What changed was the margin. A state whose taxes, rents, and legions were all ultimately levies on human bodies had lost some substantial fraction of them in two years, and every institution downstream — the army's manning, the cities' finances, the currency — now ran closer to the edge, where the next shock would find it.`,
-    whyItMatters: `Asked when the Roman good times ended, popular history reaches for a bad emperor; the better answer is a virus. Ancient states ran on bodies — taxpayers, tenants, recruits — so a mortality shock cut everything at once: revenue, rents, and army manning, in the same two years, with no policy response available. The crisis of the third century begins here demographically even though the politics holds for another generation, because thinner margins turned survivable problems into cascading ones. The plague also teaches a lesson about evidence: our narrative sources give it sentences while tax rolls scream — a standing warning that ancient historians wrote about what interested them, not about what mattered.`,
+The empire survived the wound, and populations do rebuild, but that takes generations, far longer than any budget cycle. What changed was the margin. A state whose taxes, rents and legions all came, in the end, from human bodies had lost a substantial share of those bodies in two years. Every institution that depended on them, from the army's manpower to the cities' finances and the currency, now ran closer to the edge, and that is where the next shock would find it.`,
+    whyItMatters: `Ask when the good times ended for Rome and popular history usually points to a bad emperor. I think the better answer is a virus. Ancient states ran on people, as taxpayers, tenants and recruits, so a sudden wave of deaths cut into everything at once. Revenue, rents and the army's manpower all fell in the same two years, and there was no policy that could answer it. In terms of population, the crisis of the third century begins here, even though the politics held for another generation, because thinner margins turned survivable problems into cascading ones. The plague also teaches us something about evidence. Our narrative sources give it a few sentences while the tax rolls are full of it, which is a standing reminder that ancient historians wrote about what interested them, and that wasn't always what mattered.`,
     control: {},
     sources: [
       {
         author: 'Galen',
         work: 'Clinical notices scattered across his works',
-        note: 'An eyewitness physician who recorded symptoms, not statistics; every mortality figure is modern inference from tax rolls and papyri.',
+        note: 'An eyewitness physician who recorded symptoms. He kept no statistics, so every figure for the death toll is a modern inference from tax rolls and papyri.',
       },
       {
         author: 'Cassius Dio',
         work: 'Roman History',
-        note: 'Gives a later outbreak two sentences — ancient narrative history had no category for pandemics, which is why this event was underrated for centuries.',
+        note: 'Gives a later outbreak two sentences. Ancient narrative history had no category for pandemics, which is why this event was underrated for centuries.',
       },
       {
         author: 'Kyle Harper',
         work: 'The Fate of Rome',
-        note: 'The maximalist case, making disease and climate prime movers of Roman history; critics think he pushes thin evidence hard. The argument is live.',
+        note: 'The maximalist case, which makes disease and climate prime movers of Roman history. His critics think he pushes thin evidence hard, and the argument is still very much alive.',
       },
     ],
     connects: ['parthian-war-161ce', 'annona-fleet-30ce', 'roads-italy-220bce'],
@@ -546,18 +546,18 @@ The empire did not fall; this was a wound, not a death, and populations rebuild 
     reliability: 'reconstructed',
     title: 'Compound Interest: Christianity Before Constantine',
     headline:
-      'No mass conversions and few martyrs — a small cult grows a few percent a year through households, women, and charity until arithmetic makes it enormous.',
+      'With no mass conversions and few martyrs, a small cult grows a few percent a year through households, women and charity until the arithmetic makes it enormous.',
     tags: ['religious', 'social'],
-    body: `Around 170 Christians numbered perhaps one Roman in several hundred — invisible in most places, concentrated in the Greek-speaking cities of the east. The growth mechanism was not preaching to crowds but conversion along existing bonds: households following a converted head, spouses, trades, patron networks. The visible converts are mostly modest urban people — artisans, traders, householders — with women conspicuously prominent. The pagan critic Celsus sneered that the movement recruited wool-workers, cobblers, women, and children, inadvertently filing the best demographic report we have.
+    body: `Around 170, Christians were perhaps one Roman in several hundred, invisible in most places and concentrated in the Greek-speaking cities of the east. Instead of preaching to crowds, they grew by conversion along existing ties: a household following its converted head, spouses, fellow tradesmen, networks of patrons. The converts we can see are mostly modest town people (artisans, traders and householders), with women strikingly prominent. The pagan critic Celsus sneered that the movement recruited wool-workers, cobblers, women and children, and without meaning to he filed the best demographic report we have.
 
-Three features did the compounding. Exclusivity: joining meant leaving the civic gods, a high cost that produced high commitment — the mystery cults asked nothing so dear and got nothing so durable. Charity as institution: organized support for widows, orphans, prisoners, and the sick, including nursing through epidemics when others fled — visible, practical, and a recruitment engine. And a translocal identity: letters, traveling teachers, and shared scriptures riding Roman roads and Greek, so that a Christian arriving in a strange city found people already obliged to him.
+Three things did the compounding. The first was exclusivity. Joining meant leaving the civic gods, a high cost that bought high commitment, and none of the mystery cults asked for that much or held on to people so well. The second was charity run as an institution, supporting widows, orphans, prisoners and the sick, including nursing through epidemics when others fled. It was visible and practical, and it won converts. The third was an identity bigger than any one city. Letters, traveling teachers and shared scriptures rode Roman roads and the Greek language, so a Christian arriving in a strange city found people already obliged to him.
 
-Persecution before 250 was real, local, and sporadic. Pliny, governing Bithynia around 112, had to ask Trajan what the crime even was; the emperor's answer — punish the denounced, seek no one out, accept no anonymous accusations — set the tone for a century. Martyrdoms were remembered and retold far in excess of their number; the memory did more work than the dying.`,
-    whyItMatters: `The growth needs no miracle and no bloodbath to explain it — a few percent a year, compounded for two and a half centuries, turns a house-church into millions — but the shape of the growth is everything. Because it spread through households and institutions rather than crowds, Christianity built structure as it grew: funds, offices, bishops, letter networks. When an emperor finally converted, he found not a mood but an organization — the only empire-wide institution that was not the Roman state — ready to be joined to power. That inheritance was compounding quietly here, a century and a half in advance, in rooms our narrative sources never thought worth describing.`,
+Before 250, persecution was real but local and sporadic. Pliny, governing Bithynia around 112, had to ask Trajan what the crime even was. The emperor told him to punish those who were denounced, to seek no one out and to accept no anonymous accusations, and that set the tone for a century. Martyrdoms were remembered and retold far beyond their number, and the memory did more work than the dying.`,
+    whyItMatters: `You don't need a miracle or a bloodbath to explain this growth. A few percent a year, compounded over two and a half centuries, turns a house-church into millions. What matters is the shape of the growth. Because it spread through households and institutions instead of crowds, Christianity built structure as it grew, with funds, offices, bishops and networks of letters. When an emperor finally converted, he found an organization ready to be joined to power, the only empire-wide institution apart from the Roman state itself. That inheritance was quietly compounding here, a century and a half ahead of time, in rooms our narrative sources never thought worth describing.`,
     misconception: {
-      claim: 'Christianity spread because of relentless Roman persecution — or as a movement of slaves and the destitute.',
+      claim: 'Christianity spread because of relentless Roman persecution, or as a movement of slaves and the destitute.',
       correction:
-        'Empire-wide persecution began only in 250 CE; before that, enforcement was local, rare, and often reluctant. And the converts we can actually see are mostly modest urban tradespeople and householders, with women prominent — not a slave uprising. The growth curve needs no drama: steady compounding through families and networks did the work.',
+        'Both are understandable guesses, but empire-wide persecution only began in 250 CE, and before that enforcement was local, rare and often reluctant. The converts we can actually see are mostly modest tradespeople and householders in the towns, with women prominent, which looks nothing like a slave uprising. Steady compounding through families and networks did the work, and no drama was needed.',
     },
     control: {},
     nonTerritorial: true,
@@ -566,17 +566,17 @@ Persecution before 250 was real, local, and sporadic. Pliny, governing Bithynia 
       {
         author: 'Pliny the Younger',
         work: 'Letters 10.96–97',
-        note: "A governor genuinely unsure what the crime is, and an emperor telling him not to look for it — the empire's best-documented shrug.",
+        note: "A governor genuinely unsure what the crime is, and an emperor telling him not to go looking for it. It may be the empire's best-documented shrug.",
       },
       {
         author: 'Celsus',
         work: 'The True Word (preserved in Origen, Against Celsus)',
-        note: 'A hostile pamphlet surviving only inside its own rebuttal; its sneers at wool-workers and women are our census.',
+        note: 'A hostile pamphlet that survives only inside the reply written against it. Its sneers at wool-workers and women are the nearest thing we have to a census.',
       },
       {
         author: 'Rodney Stark',
         work: 'The Rise of Christianity',
-        note: "A sociologist's arithmetic, not ancient data — the model shows the growth is possible without mass conversion, not that it happened this way.",
+        note: "A sociologist's arithmetic rather than ancient data. His model shows the growth was possible without mass conversion, though it can't show that it happened this way.",
       },
     ],
     connects: ['fire-64ce', 'jerusalem-70ce', 'mystery-religions-150ce'],
@@ -593,29 +593,29 @@ Persecution before 250 was real, local, and sporadic. Pliny, governing Bithynia 
     headline:
       'For the first time in nearly three centuries a foreign army stands in Italy, and the philosopher-emperor spends his last fourteen years in a camp on the Danube.',
     tags: ['military'],
-    body: `In 166–167, with the eastern army still marching home and the plague running ahead of it, the middle Danube broke. Raiders crossed into Pannonia; then, around 170, came the real thing: the Marcomanni and Quadi cut up a Roman force, crossed the Julian Alps, destroyed Opitergium, and laid siege to Aquileia — the first foreign enemy on Italian soil since the Cimbri and Teutones nearly three centuries before. The same years, other peoples raided down the Balkans as far as Eleusis, outside Athens. The shock was not one invasion but the pattern: pressure all along the river at once, from tribes Rome had subsidized for generations, themselves pushed by movements deeper in the interior that Rome could sense but not see.
+    body: `In 166–167, with the eastern army still marching home and the plague running ahead of it, the middle Danube gave way. Raiders crossed into Pannonia, and then, around 170, came the real invasion. The Marcomanni and Quadi cut up a Roman force, crossed the Julian Alps, destroyed Opitergium and laid siege to Aquileia. They were the first foreign enemy on Italian soil since the Cimbri and Teutones, nearly three centuries before. In the same years other peoples raided down through the Balkans as far as Eleusis, outside Athens. What really shook Rome was the pattern. The pressure came all along the river at once, from tribes Rome had subsidized for generations, and they in turn were being pushed by movements deeper in the interior that Rome could sense but couldn't see.
 
-Marcus Aurelius answered with the total mobilization of a stretched state. Two new legions were raised in Italy; slaves, gladiators, and police were enrolled; the palace treasures were auctioned in the Forum for two months rather than raise taxes mid-plague. Some defeated bands were settled inside the empire as farmers and recruits — a policy with a long future — though after one group rose at Ravenna, Marcus stopped settling them in Italy itself. In these same years Rome cut its losses at the empire's other end, giving up the Antonine Wall for good; the British garrison went back to Hadrian's line.
+Marcus Aurelius answered by mobilizing everything a stretched state had. Two new legions were raised in Italy, and slaves, gladiators and police were enrolled. Rather than raise taxes in the middle of a plague, he had the palace treasures auctioned in the Forum for two months. Some defeated bands were settled inside the empire as farmers and recruits, a policy with a long future, although after one group rose up at Ravenna, Marcus stopped settling them in Italy itself. Early in the reign Rome had also cut its losses at the far end of the empire, giving up the Antonine Wall for good and sending the British garrison back to Hadrian's line.
 
-The emperor spent most of his remaining reign on the river, headquartered at Carnuntum and Sirmium, grinding the tribes into submission — interrupted in 175 by the revolt of Avidius Cassius in the east, proclaimed on a false report of Marcus's death and murdered by a centurion within three months. By 180 the Marcomanni and Quadi were beaten into treaties, Roman garrisons stood across the Danube, and the biographer claims Marcus intended two new provinces, Marcomannia and Sarmatia — a claim historians argue about. Between staff work, in Greek, he wrote private notes to himself: the Meditations, which never mention a single battle.`,
-    whyItMatters: `The Marcomannic wars are the dress rehearsal for the third century: simultaneous wars on two frontiers, plague, and fiscal strain — the exact combination of 235–284 — met this time by a state still strong enough to win. What changed permanently mattered more than the victory. The Danube replaced the Rhine as the empire's critical frontier and would stay so for its remaining history; settling defeated barbarians inside the frontier as soldiers and farmers moved from expedient to policy; and the emperor's job description changed — from civil magistrate in Rome to field commander living where the army lived. Marcus was the last emperor for whom that was a sacrifice rather than the definition of the office.`,
+The emperor spent most of the rest of his reign on the river, with his headquarters at Carnuntum and Sirmium, grinding the tribes into submission. In 175 he was interrupted by the eastern revolt of Avidius Cassius, who had been proclaimed emperor on a false report of Marcus's death. A centurion murdered Cassius within three months. By 180 the Marcomanni and Quadi had been beaten into treaties and Roman garrisons stood across the Danube. The biographer claims Marcus meant to create two new provinces, Marcomannia and Sarmatia, though historians still argue about that. In between the staff work he wrote private notes to himself, in Greek. We know them as the Meditations, and they never mention a single battle.`,
+    whyItMatters: `The Marcomannic wars were a dress rehearsal for the third century. Wars on two frontiers at once, plague and financial strain made exactly the combination that would hit the empire in 235–284, but this time the state was still strong enough to win. The lasting changes mattered more than the victory. The Danube replaced the Rhine as the empire's most important frontier and stayed that way for the rest of its history. Settling defeated barbarians inside the frontier as soldiers and farmers turned from a stopgap into a policy. And the emperor's job changed, from a civil magistrate in Rome to a field commander living where the army lived. Marcus was the last emperor who felt that as a sacrifice; after him it was simply what the office meant.`,
     control: { pannonia: 'contested', noricum: 'contested', 'britannia-north': 'lost' },
     markers: [{ type: 'siege', label: 'Aquileia', at: [13.37, 45.77] }],
     sources: [
       {
         author: 'Cassius Dio',
         work: 'Roman History',
-        note: "In epitome; already contains the 'rain miracle' that saved a legion — claimed for an Egyptian magician by pagans and for Christian prayers by Christians, a contested miracle in real time.",
+        note: "Survives in epitome. It already includes the 'rain miracle' that saved a legion, which pagans credited to an Egyptian magician and Christians to Christian prayers, so the miracle was being argued over as it happened.",
       },
       {
         author: 'Marcus Aurelius',
         work: 'Meditations',
-        note: "The war's most famous document contains no war — a private spiritual discipline, not a diary. Using it as history is like reconstructing a battle from the chaplain's prayers.",
+        note: "The war's most famous document has no war in it. It's a private spiritual exercise rather than a diary, and using it as history is a bit like reconstructing a battle from the chaplain's prayers.",
       },
       {
         author: 'Historia Augusta',
         work: 'Life of Marcus Aurelius',
-        note: 'Source of the Marcomannia-province claim, which may be retrospective invention; the collection fabricates freely.',
+        note: 'The source of the Marcomannia-province claim, which may have been invented after the fact. The collection makes things up freely.',
       },
     ],
     connects: ['antonine-plague-165ce', 'danube-frontier-16bce', 'antonine-wall-142ce'],
@@ -629,30 +629,30 @@ The emperor spent most of his remaining reign on the river, headquartered at Car
     reliability: 'well-attested',
     title: 'Marcus Dies, Commodus Chooses Rome',
     headline:
-      "The last of the adoptive emperors is succeeded by his nineteen-year-old son — proving the celebrated 'principle' was only ever the absence of sons.",
+      "The last of the adoptive emperors is succeeded by his eighteen-year-old son, which shows that the celebrated 'principle' was only ever the absence of sons.",
     tags: ['succession'],
-    body: `Marcus Aurelius died on 17 March 180, aged fifty-eight, in camp on the Danube — at Vindobona or Sirmium, the sources differ — possibly of the plague that still circled his armies. The succession had been settled for years: Commodus, his son, the one surviving boy of about fourteen children, made Caesar at five and full co-Augustus at sixteen, was the first Roman emperor ever born to a reigning one. Within months the new emperor made terms with the Marcomanni and Quadi — subsidies, levies, a cleared strip along the bank — abandoned any thought of new trans-Danubian provinces, and went home to Rome and a triumph. The Danube provinces settled back into garrison routine.
+    body: `Marcus Aurelius died on 17 March 180, aged fifty-eight, in camp on the Danube, possibly of the plague that was still circling his armies. The sources disagree on whether it was at Vindobona or Sirmium. The succession had been settled for years. His son Commodus was the one boy to survive out of about fourteen children. He was made Caesar, the heir's title, at five, and full co-Augustus at sixteen, and he was the first Roman emperor ever born to a reigning one. Within months the new emperor made terms with the Marcomanni and Quadi, with subsidies, levies and a cleared strip along the bank. He dropped any thought of new provinces across the Danube and went home to Rome and a triumph. The Danube provinces settled back into garrison routine.
 
-Contemporaries split on the peace, and historians still do: the sensible liquidation of an unwinnable commitment, or the throwing away of a conquest nearly complete. Dio, who lived through what followed, chose his image and made it the era's epitaph — the empire passing from a kingdom of gold to one of iron and rust.
+People at the time were divided about the peace, and historians still are. Was it the sensible end of a commitment nobody could win, or the throwing away of a conquest that was nearly complete? Dio, who lived through what came next, chose an image that became the epitaph for the whole era: the empire passing from a kingdom of gold to one of iron and rust.
 
-The deeper reckoning was dynastic. Nerva, Trajan, Hadrian, and Antoninus had each adopted an heir — and each had no surviving son to pass over. Marcus was the first of the five to face the actual choice, and no Roman emperor ever safely set aside a legitimate adult son: a displaced heir was a standing civil war with a face. He gave Commodus the best tutors alive and a decade of apprenticeship, and named him. Biology, not philosophy, had ended the experiment; philosophy got the blame.`,
-    whyItMatters: `The year 180 exposes what the second century's stability had actually rested on: not an institution but a run of childlessness administered by competent men. The moment the dynastic lottery finally produced a legitimate son, the celebrated adoptive 'system' evaporated without anyone violating it — because there had never been a system, only Augustus's old unsolved problem wearing eighty years of good luck. Gibbon called this the end of the happiest age in human history; the sharper reading is that it revealed the happiness had no mechanism. The next contested succession would be settled, like every one after it, by the Guard and the armies — and the price of the throne would now be spoken out loud.`,
+The deeper reckoning was about the dynasty. Nerva, Trajan, Hadrian and Antoninus had each adopted an heir, and none of them had a surviving son to pass over. Marcus was the first of the five to face the real choice, and no Roman emperor ever safely set aside a legitimate adult son, because a displaced heir was a civil war waiting to happen. He gave Commodus the best tutors alive and a decade of apprenticeship, and named him. It was biology that ended the experiment, though philosophy got the blame.`,
+    whyItMatters: `The year 180 shows what the second century's stability had really rested on, which was a run of childlessness managed by capable men, with no institution behind it. As soon as the dynastic lottery produced a legitimate son, the celebrated adoptive 'system' vanished without anyone breaking it. There had never been a system, only Augustus's old unsolved problem enjoying eighty years of good luck. Gibbon called this the end of the happiest age in human history. I'd put it a little differently: what 180 revealed was that the happiness had no mechanism behind it. The next contested succession would be settled, like every one after it, by the Guard and the armies, and the price of the throne would now be spoken out loud.`,
     misconception: {
       claim: "The Five Good Emperors chose the best man on principle, and Marcus Aurelius betrayed the system by naming his son.",
       correction:
-        'None of the first four had a surviving son to pass over — adoption was necessity styled as virtue. Marcus was the first who faced the real choice, and passing over a legitimate adult heir meant leaving a rallying point for civil war. There was no system to betray; there was a lucky streak, and it ended.',
+        "It's how the story is usually told, but none of the first four had a surviving son to pass over, so adoption was necessity dressed up as virtue. Marcus was the first who faced the real choice, and passing over a legitimate adult heir would have left a rallying point for civil war. What ended in 180 was a lucky streak, and there was never a system for him to betray.",
     },
     control: { pannonia: 'provincial', noricum: 'provincial' },
     sources: [
       {
         author: 'Cassius Dio',
         work: 'Roman History',
-        note: "A senator who lived under Commodus — an eyewitness with scores to settle; 'iron and rust' is his verdict, not a neutral measurement.",
+        note: "A senator who lived under Commodus, so an eyewitness, but one with scores to settle. 'Iron and rust' is his verdict, and we shouldn't mistake it for a neutral measurement.",
       },
       {
         author: 'Herodian',
         work: 'History of the Empire from the Death of Marcus',
-        note: 'Opens his whole history at this moment precisely to frame everything after as decline — periodization as argument.',
+        note: 'Starts his whole history at this moment so that everything after it reads as decline. Choosing where to begin is itself an argument.',
       },
     ],
     connects: ['augustus-dies-14ce', 'nerva-trajan-96ce', 'marcomannic-166ce', 'antonine-plague-165ce'],

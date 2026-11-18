@@ -3,6 +3,7 @@ import type { ControlChange } from '../lib/resolveControl';
 import { useProse } from '../lib/prose';
 import { STATUS_PHRASE, formatEventDate, formatYear, type ControlStatus, type RomeEvent } from '../types';
 import { ERAS } from '../types';
+import Inline from './Inline';
 
 export type ReadingDepth = 'brief' | 'full';
 
@@ -102,7 +103,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       </div>
 
       <p className="prose-body mt-4 text-[18px] leading-[1.45] text-ink" style={{ fontWeight: 500 }}>
-        {event.headline}
+        <Inline text={event.headline} />
       </p>
 
       {/* what changed, straight from the control delta */}
@@ -140,7 +141,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         )}
         {paragraphs.map((p, i) => (
           <p key={i} className={i > 0 ? 'mt-[0.9em]' : ''}>
-            {p}
+            <Inline text={p} />
           </p>
         ))}
         {brief && allParagraphs.length > 1 && (
@@ -156,7 +157,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           <div className="prose-body mt-1.5 text-[15px] leading-[1.6] text-ink">
             {prose.whyItMatters.split(/\n\s*\n/).map((p, i) => (
               <p key={i} className={i > 0 ? 'mt-[0.8em]' : ''}>
-                {p}
+                <Inline text={p} />
               </p>
             ))}
           </div>
@@ -166,8 +167,12 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       {prose?.misconception && (
         <section className="plate plate-patina mt-4 rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3.5" aria-label="A common mistake">
           <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">A common mistake</div>
-          <p className="prose-body mt-1.5 text-[14px] italic text-ink-dim">“{prose.misconception.claim}”</p>
-          <p className="prose-body mt-2 border-l-2 border-patina pl-3 text-[15px] leading-[1.55] text-ink">{prose.misconception.correction}</p>
+          <p className="prose-body mt-1.5 text-[14px] italic text-ink-dim">
+            “<Inline text={prose.misconception.claim} />”
+          </p>
+          <p className="prose-body mt-2 border-l-2 border-patina pl-3 text-[15px] leading-[1.55] text-ink">
+            <Inline text={prose.misconception.correction} />
+          </p>
         </section>
       )}
 
@@ -197,7 +202,11 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             {prose.sources.map((s, i) => (
               <li key={i}>
                 <span className="text-ink">{s.author}</span>, <em>{s.work}</em>
-                {s.note && <span>. {s.note}</span>}
+                {s.note && (
+                  <span>
+                    . <Inline text={s.note} />
+                  </span>
+                )}
               </li>
             ))}
           </ul>

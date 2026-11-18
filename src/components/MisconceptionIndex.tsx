@@ -7,6 +7,7 @@ import { loadAllProse } from '../lib/prose';
 import type { Prose } from '../data/events/full';
 import { ERAS, formatYear } from '../types';
 import { Veil, SheetHeader } from './ui';
+import Inline from './Inline';
 
 interface Props {
   onJump: (eventId: string) => void;
@@ -170,7 +171,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                             <div className="min-w-0">
                               <div className="text-[9.5px] uppercase tracking-[0.16em] text-ink-dim/60">Claimed</div>
                               <p className="prose-body mt-0.5 max-w-[68ch] text-[13.5px] italic text-ink-dim">
-                                {m.claim}
+                                <Inline text={m.claim} />
                               </p>
                             </div>
                           </div>
@@ -179,7 +180,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                             <div className="min-w-0">
                               <div className="text-[9.5px] uppercase tracking-[0.16em] text-patina/85">Actually</div>
                               <p className="prose-body mt-0.5 max-w-[68ch] text-[13.5px] text-ink">
-                                {m.correction}
+                                <Inline text={m.correction} />
                               </p>
                             </div>
                           </div>
