@@ -60,8 +60,10 @@ being resized across the line.
    with the same camera, into an RGBA target with a stencil buffer. The Roman
    corpus draws first and writes 3 to the stencil wherever it has a status. The
    world layer draws only where the stencil is below 2 and writes 2, so the
-   corpus always wins and, among world polities, the first in wins at an
-   overlap. World borders draw anywhere below 3.
+   corpus always wins. Among world polities the first drawn wins an overlap, so
+   they're drawn in a fixed order: great powers before lesser ones, states
+   before peoples, held land before claimed reach. World borders draw anywhere
+   below 3.
 2. **Space.** A full-screen pass for the Milky Way, then the stars.
 3. **The planet.** The tile quadtree is walked each frame: a tile splits when
    its texels would cover more than about a pixel, and tiles past the horizon
@@ -74,9 +76,14 @@ being resized across the line.
    open water, and finally the haze between camera and ground.
 4. **The sky and the lines.** A full-screen pass ray-marches the limb for
    pixels that miss the planet. Borders, outlines and journeys are drawn on
-   top with widths in screen pixels.
-5. **Names** are DOM text, positioned each frame, faded at the limb and packed
-   greedily by priority.
+   top with widths in screen pixels, encoded for display as the passes before
+   them are (the world borders, which go into the territory target, stay
+   linear).
+5. **Names** are DOM text, positioned each frame, faded at the limb, packed
+   greedily by priority and kept clear of the chrome. The corpus regions are
+   named for Roman provinces, which is wrong before there was a province, so a
+   region a rival holds takes its holder's name from the world layer, or a
+   plain one from `src/data/regionNames.ts`.
 
 It only renders when something changed: the camera moved, a tile landed, a
 fade is running.
@@ -105,6 +112,19 @@ clips the outlines to land, finds the stretches of each outline that are real
 frontiers rather than coast, picks label positions, warns about overlaps and
 checks every author's checkpoint assertions ("in 100 BCE, Han China held
 Panyu"). `world.test.ts` fails if the compiled file drifts from the source.
+
+## When things go wrong
+
+- **A lost WebGL context** (a GPU reset, a long spell in a background tab) is
+  kept, and when the browser hands it back a fresh globe is mounted in place.
+  If it hasn't come back in eight seconds the flat map takes over.
+- **A tile that fails** is tried again after 1.5, 3, 6 and 12 seconds and then
+  left to its parent's texture. The render loop doesn't spin while it waits.
+  If the two whole-planet tiles can't be fetched at all, the flat map takes
+  over.
+- **A chunk that never arrives** (a flaky connection, a deploy mid-visit)
+  falls back to a stand-in: the flat map for the globe, a short note for the
+  map, nothing for the menu. Nothing takes the app down.
 
 ## Loading
 

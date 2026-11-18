@@ -3,10 +3,10 @@
 Roman history from 1000 BCE to 476 CE, with an epilogue to 1453, told on a
 globe that changes as you move through time.
 
-Pick 216 BCE and Hannibal is camped in southern Italy, Rome holds nothing
-beyond the peninsula, the Ptolemies rule Egypt and the Seleucids most of the
-old Persian empire, and on the far side of the planet Qin China is a few years
-from collapse. Pull back and you'll see a veil over everything the Romans
+Pick 216 BCE and Hannibal is camped in southern Italy, Rome holds the peninsula
+with Sicily and Sardinia and nothing more, the Ptolemies rule Egypt and the
+Seleucids much of the old Persian empire, and on the far side of the planet Qin
+China is a decade from collapse. Pull back and you'll see a veil over everything the Romans
 hadn't heard of yet. Step forward a few centuries and watch it lift.
 
 ![LearnRome at Cannae, 216 BCE](docs/screenshots/desktop.png)
@@ -17,7 +17,7 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   an atmosphere that glows at the limb, a terminator across the far side, a
   sun glint on open water and the real stars, turned back to where they stood
   in the year on screen. Spin it, fly anywhere, tilt down to the horizon.
-- **224 events** across thirteen eras, around 95,000 words, written the way a
+- **224 events** across thirteen eras, around 105,000 words, written the way a
   kind and very well-read history professor would tell it to you: plainly,
   warmly, and honest about how much we actually know. Each has a short and a
   full reading, its sources with notes on how far to trust them, and a flag
