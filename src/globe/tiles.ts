@@ -136,10 +136,7 @@ class TileSource {
     const entry = this.cache.get(k);
     if (!entry) return;
     try {
-      const res = await fetch(`${this.base}/${L}/${x}/${y}.webp`);
-      if (!res.ok) throw new Error(String(res.status));
-      const blob = await res.blob();
-      const bmp = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      const bmp = await decode(`${this.base}/${L}/${x}/${y}.webp`);
       const tex = new Texture(bmp as unknown as HTMLImageElement);
       tex.flipY = false;
       tex.wrapS = tex.wrapT = ClampToEdgeWrapping;
@@ -158,7 +155,7 @@ class TileSource {
       tex.magFilter = LinearFilter;
       tex.needsUpdate = true;
       if (this.cache.get(k) !== entry) {
-        bmp.close();
+        if ('close' in bmp) bmp.close();
         return;
       }
       entry.tex = tex;
@@ -177,8 +174,8 @@ class TileSource {
       .sort((a, b) => a[1].used - b[1].used);
     for (const [k, e] of old.slice(0, this.cache.size - this.budget)) {
       e.tex?.dispose();
-      const img = e.tex?.image as ImageBitmap | undefined;
-      img?.close?.();
+      const img = e.tex?.image as ImageBitmap | HTMLImageElement | undefined;
+      if (img && 'close' in img) img.close();
       this.cache.delete(k);
     }
   }
@@ -188,6 +185,35 @@ class TileSource {
     this.cache.clear();
     this.queue = [];
   }
+}
+
+// decoded off the main thread where the browser can; older engines that reject the options
+// (or lack createImageBitmap) fall back to a plain image from the same origin, which the
+// strict CSP allows where a blob: URL would not be
+let bitmapOptions = true;
+async function decode(url: string): Promise<ImageBitmap | HTMLImageElement> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      if (bitmapOptions) {
+        try {
+          return await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+        } catch {
+          bitmapOptions = false;
+        }
+      }
+      return await createImageBitmap(blob);
+    } catch {
+      /* fall through to an image element */
+    }
+  }
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = url;
+  await img.decode();
+  return img;
 }
 
 function gridGeometry(): BufferGeometry {
