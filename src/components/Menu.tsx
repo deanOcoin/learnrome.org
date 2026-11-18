@@ -31,7 +31,10 @@ function Row({ icon, label, hint, onClick }: { icon?: ReactNode; label: string; 
 export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil, onVeil, onFixView }: Props) {
   const app = useApp();
   const panelRef = useRef<HTMLDivElement>(null);
-  const go = (fn: () => void) => () => {
+  // a row that opens another panel hands focus on to it; the menu doesn't pull it back
+  const handedOff = useRef(false);
+  const go = (fn: () => void, opens = false) => () => {
+    if (opens) handedOff.current = true;
     onClose();
     fn();
   };
@@ -48,6 +51,9 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
       [...(panelRef.current?.querySelectorAll<HTMLElement>('button, select, [href], input, [tabindex]:not([tabindex="-1"])') ?? [])].filter((el) => !el.hasAttribute('disabled'));
     focusables()[0]?.focus();
     const onKey = (e: KeyboardEvent) => {
+      // another dialog opened on top (search, say) owns the keys until it closes
+      const panel = panelRef.current;
+      if ([...document.querySelectorAll('[aria-modal="true"]')].some((d) => panel && !d.contains(panel))) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -70,19 +76,20 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
     window.addEventListener('keydown', onKey, true);
     return () => {
       window.removeEventListener('keydown', onKey, true);
-      opener?.focus?.();
+      // back to the button that opened it, but only if focus has nowhere better to be
+      if (!handedOff.current && (!document.activeElement || document.activeElement === document.body)) opener?.focus?.();
     };
   }, []);
 
   const body = (
     <>
-      <Row icon={<RouteGlyph />} label="Guided tours" hint="Seven paths, from fifteen minutes to an evening" onClick={go(() => app.setShowLanding(true))} />
-      <Row icon={<ErrataGlyph />} label="What you probably had wrong" hint="Eighty-two corrections, gently made" onClick={go(() => app.setShowMisconceptions(true))} />
-      <Row icon={<PlatesGlyph />} label="Rome at a glance" hint="264 BCE, 117 CE and 400 CE side by side" onClick={go(() => app.setShowGlance(true))} />
-      <Row label="Every event, in order" hint="The whole timeline as a list you can search" onClick={go(onBrowseAll)} />
+      <Row icon={<RouteGlyph />} label="Guided tours" hint="Seven paths, from fifteen minutes to an evening" onClick={go(() => app.setShowLanding(true), true)} />
+      <Row icon={<ErrataGlyph />} label="What you probably had wrong" hint="Eighty-two corrections, gently made" onClick={go(() => app.setShowMisconceptions(true), true)} />
+      <Row icon={<PlatesGlyph />} label="Rome at a glance" hint="264 BCE, 117 CE and 400 CE side by side" onClick={go(() => app.setShowGlance(true), true)} />
+      <Row label="Every event, in order" hint="The whole timeline as a list you can search" onClick={go(onBrowseAll, true)} />
       <Row label="Show the whole world" onClick={go(onWholeWorld)} />
-      <Row label="How to read the globe" hint="And what no map of antiquity can tell you" onClick={go(() => app.setShowAbout(true))} />
-      {!asSheet && <Row icon={<KeycapGlyph />} label="Keyboard shortcuts" onClick={go(() => app.setShowHelp(true))} />}
+      <Row label="How to read the globe" hint="And what no map of antiquity can tell you" onClick={go(() => app.setShowAbout(true), true)} />
+      {!asSheet && <Row icon={<KeycapGlyph />} label="Keyboard shortcuts" onClick={go(() => app.setShowHelp(true), true)} />}
       {onFixView && <Row label="Fix the view" hint="If the page has drifted or zoomed, this puts it back" onClick={go(onFixView)} />}
 
       <div className="mt-2 space-y-4 border-t border-line/70 px-3 pb-1 pt-4">

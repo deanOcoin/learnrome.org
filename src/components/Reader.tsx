@@ -5,6 +5,9 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useApp } from '../lib/useAppState';
 import { formatYear } from '../types';
 
+/** the folded reader's widest; the tour bar keeps clear of it */
+export const FOLDED_W = 320;
+
 interface Props {
   open: boolean;
   onToggle: () => void;
@@ -40,7 +43,8 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
         <button
           ref={openRef}
           onClick={onToggle}
-          className="glass group flex max-w-[320px] items-center gap-3 rounded-2xl py-2.5 pl-4 pr-3 text-left"
+          className="glass group flex items-center gap-3 rounded-2xl py-2.5 pl-4 pr-3 text-left"
+          style={{ maxWidth: FOLDED_W }}
           aria-label={`Open the reading panel: ${formatYear(app.event.year)}, ${app.event.title}`}
         >
           <span className="min-w-0">

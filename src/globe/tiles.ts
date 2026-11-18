@@ -180,6 +180,8 @@ class TileSource {
         // the render loop sleeps when nothing changes, so wake it when the tile is due again
         setTimeout(() => this.onLoad(), wait + 20);
       }
+      // and draw once now, so a tile that has just been given up on is noticed
+      this.onLoad();
     }
   }
 
@@ -379,6 +381,12 @@ export class TileLayer {
     this.frame++;
     this.color.frame = this.frame;
     this.terrain.frame = this.frame;
+    // the two whole-planet tiles are wanted every frame until they land, whatever the view, so a
+    // failed one keeps being retried (and is given up on in the end) even when it's out of sight
+    if (!this.baseReady()) {
+      this.color.want(0, 0, 0, 0);
+      this.color.want(0, 1, 0, 0);
+    }
     this.frustum.setFromProjectionMatrix(new Matrix4().multiplyMatrices(cam.cam.projectionMatrix, cam.cam.matrixWorldInverse));
     const camPos = cam.position;
     const camLen = camPos.length();

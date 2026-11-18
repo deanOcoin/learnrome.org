@@ -75,13 +75,14 @@ export default function BottomSheet({
   });
 
   const availH = () => window.innerHeight;
-  // a peek must still show the whole header and the timeline under it, whatever the screen
+  // a peek must still show the whole header and the timeline under it, whatever the screen, and
+  // neither peek nor half may climb over the top bar
   const heightFor = useCallback((id: SnapId) => {
-    const h = Math.round(availH() * SNAP_FRACTION[id]);
+    const H = availH();
+    const h = Math.round(H * SNAP_FRACTION[id]);
     const chrome = (grabRef.current?.offsetHeight ?? 0) + (footRef.current?.offsetHeight ?? 0);
-    if (id === 'peek') return Math.max(h, chrome);
-    if (id === 'half') return Math.max(h, chrome + 120);
-    return h;
+    if (id === 'full') return h;
+    return Math.min(H - 56, Math.max(h, chrome));
   }, []);
 
   const applyHeight = useCallback(
@@ -153,26 +154,13 @@ export default function BottomSheet({
     settle(target);
   }, [heightFor, settle]);
 
-  const onPointerDown = (e: React.PointerEvent) => {
-    const el = rootRef.current;
-    if (!el) return;
-    const d = drag.current;
-    d.active = true;
-    d.axis = 'undecided';
-    d.pointerId = e.pointerId;
-    d.startX = e.clientX;
-    d.startY = e.clientY;
-    d.startH = el.getBoundingClientRect().height;
-    d.lastY = e.clientY;
-    d.lastT = e.timeStamp;
-    d.velocity = 0;
-    d.dx = 0;
-    setDragging(true);
-    // no pointer capture yet: capturing here would send the click to this wrapper instead of
-    // the button under the finger. it's taken once the movement is clearly a drag
-  };
+  // the drag is followed from the window: a mouse can leave the header before the drag commits,
+  // and a finger starts out captured to whatever child it landed on. capture is only taken once
+  // the movement is clearly a drag, so a plain press on a header button stays a click
+  const detach = useRef<(() => void) | null>(null);
+  useEffect(() => () => detach.current?.(), []);
 
-  const onPointerMove = (e: React.PointerEvent) => {
+  const onMove = (e: PointerEvent) => {
     const d = drag.current;
     if (!d.active) return;
 
@@ -185,7 +173,7 @@ export default function BottomSheet({
       d.axis = Math.abs(d.dx) > Math.abs(dy) ? 'x' : 'y';
       if (d.axis === 'x' && !onSwipeLeft && !onSwipeRight) d.axis = 'y';
       try {
-        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        grabRef.current?.setPointerCapture(e.pointerId);
       } catch {
         /* capture is an enhancement */
       }
@@ -203,6 +191,44 @@ export default function BottomSheet({
     if (next > max) next = max + (next - max) * RUBBER; // rubber-band past the top
     if (next < min) next = min;
     applyHeight(next);
+  };
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    const el = rootRef.current;
+    if (!el || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const d = drag.current;
+    d.active = true;
+    d.axis = 'undecided';
+    d.pointerId = e.pointerId;
+    d.startX = e.clientX;
+    d.startY = e.clientY;
+    d.startH = el.getBoundingClientRect().height;
+    d.lastY = e.clientY;
+    d.lastT = e.timeStamp;
+    d.velocity = 0;
+    d.dx = 0;
+    setDragging(true);
+
+    detach.current?.();
+    const id = e.pointerId;
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId === id) onMove(ev);
+    };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return;
+      stop();
+      endDrag();
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      detach.current = null;
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    detach.current = stop;
   };
 
   return (
@@ -225,10 +251,6 @@ export default function BottomSheet({
         ref={grabRef}
         className="touch-none shrink-0 cursor-grab active:cursor-grabbing"
         onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        onLostPointerCapture={endDrag}
       >
         <div className="flex h-6 items-center justify-center" aria-hidden="true">
           <span className="h-1 w-10 rounded-full bg-line-bright" />

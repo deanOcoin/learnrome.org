@@ -1,6 +1,6 @@
 // all app state in one place so the desktop and mobile shells are pure presentation
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { EVENTS, eventIndexById } from '../data/events';
 import { usePrefetchNeighbours } from './prose';
 import { buildControlTimeline } from './resolveControl';
@@ -270,6 +270,18 @@ export function useAppState() {
     setPlaying(false);
   }, []);
 
+  // whether the keyboard, rather than a click, put focus where it is. Space presses a button you
+  // tabbed to; otherwise it plays and pauses as it always has. read at focus time, because
+  // chrome marks a clicked button :focus-visible as soon as any key goes down
+  const kbFocus = useRef(false);
+  useEffect(() => {
+    const onFocus = (e: FocusEvent) => {
+      kbFocus.current = (e.target as Element | null)?.matches?.(':focus-visible') ?? false;
+    };
+    document.addEventListener('focusin', onFocus);
+    return () => document.removeEventListener('focusin', onFocus);
+  }, []);
+
   // keyboard, declared after the tour callbacks it dispatches to
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -303,8 +315,7 @@ export function useAppState() {
           setIndex(EVENTS.length - 1);
           break;
         case ' ':
-          // space on a focused button or link belongs to that control
-          if (target.closest('button, a, summary, [role="button"], [role="slider"], [role="tab"], [role="menuitem"], [role="option"]')) break;
+          if (kbFocus.current && target.closest('button, summary, [role="button"]')) break;
           e.preventDefault();
           setPlaying((p) => !p);
           break;

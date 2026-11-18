@@ -1,16 +1,18 @@
 import { lazy, Suspense, useState } from 'react';
+import { lazyOr } from './lib/lazyOr';
+import NotLoaded from './components/NotLoaded';
 import { WorldContext } from './lib/worldContext';
 import type { World } from './globe/world';
 import { useAppState, AppProvider, useApp } from './lib/useAppState';
 import AppShell from './components/AppShell';
 
 // none of these are needed for first paint
-const ShortcutsHelp = lazy(() => import('./components/ShortcutsHelp'));
-const Landing = lazy(() => import('./components/Landing'));
-const MisconceptionIndex = lazy(() => import('./components/MisconceptionIndex'));
-const GlanceView = lazy(() => import('./components/GlanceView'));
-const AboutMap = lazy(() => import('./components/AboutMap'));
-const CommandPalette = lazy(() => import('./components/CommandPalette'));
+const ShortcutsHelp = lazyOr(() => import('./components/ShortcutsHelp'), NotLoaded);
+const Landing = lazyOr(() => import('./components/Landing'), NotLoaded);
+const MisconceptionIndex = lazyOr(() => import('./components/MisconceptionIndex'), NotLoaded);
+const GlanceView = lazyOr(() => import('./components/GlanceView'), NotLoaded);
+const AboutMap = lazyOr(() => import('./components/AboutMap'), NotLoaded);
+const CommandPalette = lazyOr(() => import('./components/CommandPalette'), NotLoaded);
 
 // import.meta.env.DEV is replaced at build time, so the audit tool is not
 // just unreachable in production, it is never bundled

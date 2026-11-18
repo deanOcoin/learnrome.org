@@ -4,7 +4,8 @@
 // runs along the bottom; on a narrow one the reader becomes a sheet and the timeline its footer.
 // same components, same state, same behaviour: only the docking changes
 
-import { forwardRef, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { forwardRef, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazyOr } from '../lib/lazyOr';
 import { useApp } from '../lib/useAppState';
 import { useViewport } from '../lib/useViewport';
 import { useElementSize } from '../lib/useElementSize';
@@ -17,18 +18,12 @@ import { useWorld } from '../lib/worldContext';
 import TopBar from './TopBar';
 import GlobeControls from './GlobeControls';
 import Legend from './Legend';
-import SideReader from './Reader';
+import SideReader, { FOLDED_W } from './Reader';
 import PanelContent from './PanelContent';
 import Timeline from './Timeline';
 import MobileTimelineRail from './MobileTimelineRail';
 import BottomSheet, { SNAP_FRACTION, type BottomSheetHandle, type SnapId } from './BottomSheet';
 import TourBar from './TourBar';
-
-// a chunk that never arrives (a flaky connection, a deploy mid-visit) shouldn't take the whole
-// app down with it, so each lazy piece has a stand-in
-function lazyOr<P extends object>(load: () => Promise<{ default: ComponentType<P> }>, standIn: ComponentType<P>) {
-  return lazy(() => load().catch(() => ({ default: standIn })));
-}
 
 const GlobeUnavailable = forwardRef<GlobeHandle, GlobeProps>(function GlobeUnavailable({ onFailed }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -168,12 +163,17 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     return r;
   }, [side, vp.w, vp.h, controlsRight, controlsBottom]);
 
+  // the tour bar floats over the globe: clear of the reader (open, or folded to its card), of the
+  // year, and of the globe controls wherever their column reaches up to the bar
   const captionW = 236;
-  const tourPlace: React.CSSProperties = !side
-    ? { top: topH + 44, left: 0, right: 0 }
-    : vp.w - insets.right - captionW >= 440
-      ? { top: topH + 4, left: captionW, right: insets.right }
-      : { top: topH + 104, left: 0, right: insets.right };
+  const tourRight = side ? (readerOpen ? insets.right : FOLDED_W + GAP * 2) : 0;
+  const ctlTop = vp.h - controlsBottom - (side ? 188 : 92);
+  const tourAt = (top: number, left: number): React.CSSProperties => {
+    // the bar is about 46px tall; it only has to stop short where the column actually reaches it
+    const right = ctlTop < top + 50 ? Math.max(tourRight, controlsRight + 48 + GAP) : tourRight;
+    return { top, left, right: `calc(${right}px + env(safe-area-inset-right, 0px))` };
+  };
+  const tourPlace = !side ? tourAt(topH + 44, 0) : vp.w - tourRight - captionW >= 440 ? tourAt(topH + 4, captionW) : tourAt(topH + 104, 0);
 
   const stage = webgl && !glFailed ? (
     !globeGo ? (
@@ -279,7 +279,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
 
       {app.activeTour && app.tour && (
         // over the globe only: never across the reader, and clear of the year when there's room
-        <div className="pointer-events-none absolute z-30 flex justify-center pl-[max(12px,env(safe-area-inset-left,0px))] pr-[max(12px,env(safe-area-inset-right,0px))]" style={tourPlace}>
+        <div className="pointer-events-none absolute z-30 flex justify-center pl-[max(12px,env(safe-area-inset-left,0px))] pr-3" style={tourPlace}>
           {/* a container, so the bar sizes its contents to the room it gets, not to the window */}
           <div className="@container pointer-events-auto flex w-full max-w-2xl justify-center">
             <TourBar tour={app.activeTour} step={app.tourPos} stepCount={app.tourSteps.length} onStep={app.tourStep} onExit={() => app.setTour(null)} />

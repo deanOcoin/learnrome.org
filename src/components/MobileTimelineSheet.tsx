@@ -2,6 +2,7 @@
 // the same flat row list rather than nested, so the window stays arithmetic.
 
 import { useEffect, useMemo, useRef } from 'react';
+import { useModalFocus } from '../lib/useModalFocus';
 import { ERAS, formatEventDate, type RomeEvent } from '../types';
 import { useVirtualRows } from '../lib/useVirtualRows';
 import DateInput from './DateInput';
@@ -48,10 +49,12 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  useModalFocus(rootRef);
   const slice = rows.slice(win.start, win.end);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-space" role="dialog" aria-modal="true" aria-label="Every event, in order">
+    <div ref={rootRef} tabIndex={-1} className="fixed inset-0 z-50 flex flex-col bg-space" role="dialog" aria-modal="true" aria-label="Every event, in order">
       <div className="pad-top-safe pad-x-safe shrink-0 border-b border-line bg-panel">
         <div className="flex items-center justify-between gap-3 px-4 py-2.5">
           <div>

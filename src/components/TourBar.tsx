@@ -28,7 +28,7 @@ export default function TourBar({ tour, step, stepCount, onStep, onExit }: Props
         />
       </div>
       <span className={offPath ? 'flex-1 @md:hidden' : 'flex-1 @sm:hidden'} aria-hidden="true" />
-      <span className={`tnum shrink-0 text-[11.5px] text-ink-dim ${offPath ? 'hidden @md:inline' : ''}`}>
+      <span className={`tnum shrink-0 text-[11.5px] text-ink-dim ${offPath ? 'hidden @md:inline' : 'hidden @3xs:inline'}`}>
         {offPath ? 'you’ve wandered off' : `${step + 1} of ${stepCount}`}
       </span>
       <button
@@ -44,7 +44,14 @@ export default function TourBar({ tour, step, stepCount, onStep, onExit }: Props
         disabled={!offPath && step >= stepCount - 1}
         className="shrink-0 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 px-3 py-1 text-[12px] text-accent hover:bg-accent/20 disabled:opacity-30"
       >
-        {offPath ? 'Back to the path →' : 'Next →'}
+        {offPath ? (
+          <>
+            <span className="@3xs:hidden">Back →</span>
+            <span className="hidden @3xs:inline">Back to the path →</span>
+          </>
+        ) : (
+          'Next →'
+        )}
       </button>
       <button onClick={onExit} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-dim hover:text-ink" aria-label="Leave the tour" title="Leave the tour">
         ×

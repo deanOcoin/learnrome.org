@@ -1,6 +1,7 @@
 // cmd-k / ctrl-k: everything the toolbar offers, addressable by typing.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useModalFocus } from '../lib/useModalFocus';
 import { search } from '../lib/search';
 import { useApp, TAG_FILTERS } from '../lib/useAppState';
 import { useWorld } from '../lib/worldContext';
@@ -31,6 +32,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  // the search field takes focus itself; the hook keeps Tab inside and hands focus back on close
+  useModalFocus(rootRef, false);
   useEffect(() => inputRef.current?.focus(), []);
 
   const actions = useMemo<Action[]>(() => {
@@ -161,6 +165,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
 
   return (
     <div
+      ref={rootRef}
       className="veil-in fixed inset-0 z-[60] flex items-stretch justify-center bg-space/75 pt-[env(safe-area-inset-top,0px)] backdrop-blur-[3px] sm:items-start sm:p-4 sm:pt-[12vh]"
       onClick={onClose}
       role="dialog"

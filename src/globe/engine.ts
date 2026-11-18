@@ -142,6 +142,7 @@ export class GlobeEngine {
   private last = performance.now();
   private disposed = false;
   private gaveUp = false;
+  private contextLost = false;
   private ro: ResizeObserver;
   private knownCanvas = [document.createElement('canvas'), document.createElement('canvas')];
   private knownTex: CanvasTexture[];
@@ -883,6 +884,7 @@ export class GlobeEngine {
   private lost = (e: Event) => {
     e.preventDefault();
     cancelAnimationFrame(this.raf);
+    this.contextLost = true;
     if (this.disposed) return;
     if (this.cb.lost) this.cb.lost();
     else this.cb.failed('context lost');
@@ -897,6 +899,13 @@ export class GlobeEngine {
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
     this.controls.dispose();
+    // after a lost context the GPU objects died with it, and deleting them now would only
+    // trouble the context that replaced it
+    if (this.contextLost) {
+      this.labels.dispose();
+      this.renderer.domElement.remove();
+      return;
+    }
     this.tiles?.dispose();
     this.overlay?.dispose();
     this.labels.dispose();

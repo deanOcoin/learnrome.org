@@ -40,6 +40,9 @@ export class Controls {
   private multi = false; // a second finger came down during this gesture
   private lastTap = { t: 0, x: 0, y: 0 };
   private pendingTap = 0;
+  private waiting: { x: number; y: number } | null = null; // a tap not yet counted
+  private lastDouble = 0;
+  private lastUpWasTap = false;
   enabled = true;
 
   constructor(
@@ -54,6 +57,8 @@ export class Controls {
     el.addEventListener('pointerleave', this.leave);
     el.addEventListener('wheel', this.wheel, { passive: false });
     el.addEventListener('contextmenu', this.noMenu);
+    // a mouse double-click is the browser's to judge: it knows the speed set in the OS
+    el.addEventListener('dblclick', this.dbl);
   }
 
   dispose() {
@@ -64,7 +69,16 @@ export class Controls {
     this.el.removeEventListener('pointerleave', this.leave);
     this.el.removeEventListener('wheel', this.wheel);
     this.el.removeEventListener('contextmenu', this.noMenu);
+    this.el.removeEventListener('dblclick', this.dbl);
     clearTimeout(this.pendingTap);
+  }
+
+  /** count the waiting tap now */
+  private flushTap() {
+    const w = this.waiting;
+    this.waiting = null;
+    clearTimeout(this.pendingTap);
+    if (w) this.on.tap(w.x, w.y);
   }
 
   private local(e: PointerEvent | WheelEvent | MouseEvent) {
@@ -108,8 +122,14 @@ export class Controls {
     this.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, t0: performance.now(), button: e.button });
     this.spin = null;
     this.samples = [];
-    // a tap still waiting to count is dropped once the hand does something else
-    clearTimeout(this.pendingTap);
+    // a tap still waiting to count: a press right beside it is probably the second half of a
+    // double tap, so it's held back; anything else counts it now, before this press moves things
+    if (this.waiting) {
+      if (Math.hypot(x - this.waiting.x, y - this.waiting.y) < 30) {
+        clearTimeout(this.pendingTap);
+        this.waiting = null;
+      } else this.flushTap();
+    }
     this.on.interact();
     if (this.ptrs.size === 1) {
       const turn = e.button === 2 || e.ctrlKey || (e.shiftKey && e.pointerType === 'mouse');
@@ -211,15 +231,20 @@ export class Controls {
       // the last finger of a pinch lifting is the end of the pinch, never a tap or a flick
       const multi = this.multi;
       this.multi = false;
-      if (!multi && moved < TAP_SLOP && quick && p.button === 0) {
+      const tap = !multi && moved < TAP_SLOP && quick && p.button === 0;
+      this.lastUpWasTap = tap;
+      if (tap) {
         const now = performance.now();
         clearTimeout(this.pendingTap);
         if (now - this.lastTap.t < DOUBLE_MS && Math.hypot(p.x - this.lastTap.x, p.y - this.lastTap.y) < 30) {
-          this.on.doubleTap(p.x, p.y);
+          this.waiting = null;
           this.lastTap.t = 0;
+          this.lastDouble = now;
+          this.on.doubleTap(p.x, p.y);
         } else {
           this.lastTap = { t: now, x: p.x, y: p.y };
-          this.pendingTap = window.setTimeout(() => this.on.tap(p.x, p.y), DOUBLE_MS);
+          this.waiting = { x: p.x, y: p.y };
+          this.pendingTap = window.setTimeout(() => this.flushTap(), DOUBLE_MS);
         }
       } else if (!multi && this.mode === 'rotate') this.fling();
       this.mode = 'none';
@@ -285,6 +310,18 @@ export class Controls {
     const k = e.ctrlKey ? 0.012 : 0.0016;
     const f = Math.exp(Math.max(-0.6, Math.min(0.6, e.deltaY * unit * k)));
     this.zoomAt(f, x, y);
+  };
+
+  // a slower double-click than the touch rule allows: the first click may already have counted
+  // as a tap (as it always did), but the second one zooms rather than selecting again
+  private dbl = (e: MouseEvent) => {
+    if (!this.enabled || !this.lastUpWasTap || performance.now() - this.lastDouble < 500) return;
+    clearTimeout(this.pendingTap);
+    this.waiting = null;
+    this.lastTap.t = 0;
+    this.lastDouble = performance.now();
+    const { x, y } = this.local(e);
+    this.on.doubleTap(x, y);
   };
 
   private noMenu = (e: Event) => e.preventDefault();
