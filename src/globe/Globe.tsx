@@ -29,6 +29,8 @@ export interface GlobeProps {
   insets: Insets;
   /** dim what the Mediterranean world hadn't heard of yet */
   veil?: boolean;
+  /** chrome floating over the globe that names should keep clear of */
+  avoid?: { x: number; y: number; w: number; h: number }[];
   onSelectRegion: (id: RegionId | null) => void;
   onSelectPolity: (id: string | null) => void;
   /** the reader moved the camera by hand */
@@ -109,7 +111,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     };
   }, []);
 
-  const { event, control, insets, selectedRegion, selectedPolity, veil = true } = props;
+  const { event, control, insets, selectedRegion, selectedPolity, veil = true, avoid } = props;
 
   useEffect(() => {
     engineRef.current?.setInsets(insets);
@@ -118,6 +120,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   useEffect(() => {
     engineRef.current?.setVeil(veil);
   }, [veil]);
+
+  const avoidKey = JSON.stringify(avoid ?? []);
+  useEffect(() => {
+    engineRef.current?.setAvoid(JSON.parse(avoidKey));
+  }, [avoidKey]);
 
   // a new event: the map changes, then the camera goes to look at what changed
   const lastEvent = useRef<string | null>(null);

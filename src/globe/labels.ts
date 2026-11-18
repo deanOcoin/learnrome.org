@@ -42,6 +42,8 @@ export class LabelLayer {
   private live = new Map<string, Live>();
   /** what was drawn last frame, for hit-testing names under the pointer */
   private drawn: { id: string; kind: LabelKind; rect: [number, number, number, number] }[] = [];
+  /** screen rectangles the chrome sits in (the year, the key, the buttons): names keep clear */
+  avoid: [number, number, number, number][] = [];
   private measure: Live[] = [];
   private scratch = { x: 0, y: 0, front: false, facing: 0 };
   private tmp = new Vector3();
@@ -118,7 +120,7 @@ export class LabelLayer {
       cands.push({ l, x: p.x, y: p.y, fade });
     }
     cands.sort((a, b) => (b.l.spec.pinned ? 1e6 : 0) + b.l.spec.priority - ((a.l.spec.pinned ? 1e6 : 0) + a.l.spec.priority));
-    const placed: [number, number, number, number][] = [];
+    const placed: [number, number, number, number][] = [...this.avoid];
     this.drawn = [];
     const pad = 3;
     for (const c of cands) {

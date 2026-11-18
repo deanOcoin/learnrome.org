@@ -264,8 +264,9 @@ export class TileLayer {
     onLoad: () => void,
     small: boolean
   ) {
-    this.color = new TileSource(`${base}/c`, manifest.color, 'color', anisotropy, small ? 70 : 140);
-    this.terrain = new TileSource(`${base}/t`, manifest.terrain, 'terrain', 1, small ? 70 : 140);
+    // a phone's view needs fewer tiles and its GPU has less to spare: ~70 MB of textures there
+    this.color = new TileSource(`${base}/c`, manifest.color, 'color', anisotropy, small ? 48 : 120);
+    this.terrain = new TileSource(`${base}/t`, manifest.terrain, 'terrain', 1, small ? 48 : 120);
     this.color.onLoad = onLoad;
     this.terrain.onLoad = onLoad;
   }

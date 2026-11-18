@@ -177,6 +177,8 @@ export class GlobeEngine {
     }
     this.knownTex = this.knownCanvas.map((c) => {
       const t = new CanvasTexture(c);
+      // row 0 of the canvas is the north edge, and the shader samples it that way round
+      t.flipY = false;
       t.wrapS = RepeatWrapping;
       t.wrapT = ClampToEdgeWrapping;
       t.minFilter = LinearFilter;
@@ -263,7 +265,12 @@ export class GlobeEngine {
         this.hoverAt = null;
         this.cb.hover(null);
       },
-      tap: (x, y) => this.cb.select(this.pick(x, y)),
+      tap: (x, y) => {
+        const p = this.pick(x, y);
+        // a city has no panel of its own; a touch screen has no hover, so a tap shows its card
+        if (p?.kind === 'place') this.cb.hover({ x, y, pick: p });
+        else this.cb.select(p);
+      },
       doubleTap: (x, y) => {
         const g = this.controls.hit(x, y);
         if (!g) return;
@@ -392,6 +399,12 @@ export class GlobeEngine {
   setInsets(i: Insets, instant = false) {
     this.insetTarget = { ...i };
     if (instant || this.reduceMotion || !this.ready) this.cam.insets = { ...i };
+    this.dirty = true;
+  }
+
+  /** chrome over the globe that names should keep clear of, css px */
+  setAvoid(rects: { x: number; y: number; w: number; h: number }[]) {
+    this.labels.avoid = rects.map((r) => [r.x, r.y, r.x + r.w, r.y + r.h]);
     this.dirty = true;
   }
 

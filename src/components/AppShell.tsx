@@ -105,6 +105,19 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const era = ERAS.find((e) => e.id === app.event.era);
   const changed = useMemo(() => app.diff.map((d) => d.region), [app.diff]);
 
+  const controlsBottom = side ? timelineH + GAP * 2 : Math.min(sheetH, vp.h * 0.62) + GAP;
+  const controlsRight = side ? (readerOpen ? panelW + GAP * 2 : GAP) : GAP;
+  const sheetTall = !side && snap === 'full';
+  // where the chrome floats over the globe, so names on the planet keep clear of it
+  const avoid = useMemo(() => {
+    const r: { x: number; y: number; w: number; h: number }[] = [];
+    if (side) r.push({ x: 0, y: topH, w: 210, h: 84 });
+    const ctlH = side ? 188 : 92;
+    r.push({ x: vp.w - controlsRight - 48, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH });
+    r.push({ x: 0, y: vp.h - controlsBottom - 40, w: 120, h: 40 });
+    return r;
+  }, [side, vp.w, vp.h, controlsRight, controlsBottom]);
+
   const stage = webgl && !glFailed ? (
     <Suspense fallback={<div className="globe-host absolute inset-0" />}>
       <Globe
@@ -118,6 +131,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
         selectedPolity={app.selectedPolity}
         insets={insets}
         veil={veil}
+        avoid={avoid}
         onSelectRegion={app.setSelectedRegion}
         onSelectPolity={app.setSelectedPolity}
         onFailed={() => setGlFailed(true)}
@@ -143,9 +157,6 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     </Suspense>
   );
 
-  const controlsBottom = side ? timelineH + GAP * 2 : Math.min(sheetH, vp.h * 0.62) + GAP;
-  const controlsRight = side ? (readerOpen ? panelW + GAP * 2 : GAP) : GAP;
-  const sheetTall = !side && snap === 'full';
 
   return (
     <div className="relative h-full overflow-hidden bg-space">
