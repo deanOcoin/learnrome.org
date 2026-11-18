@@ -96,7 +96,7 @@ export default function Legend({ control, families, veiled, onAbout, maxH }: Pro
       {open ? (
         <div
           className="glass plate-in scroll-slim w-[min(300px,calc(100vw-24px))] overflow-y-auto rounded-2xl px-3.5 pb-3 pt-2.5 text-[11.5px] leading-tight"
-          style={maxH ? { maxHeight: Math.max(160, maxH) } : undefined}
+          style={maxH ? { maxHeight: Math.max(72, maxH) } : undefined}
           role="region"
           aria-label="Key to the globe"
         >

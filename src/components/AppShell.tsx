@@ -279,7 +279,8 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       {app.activeTour && app.tour && (
         // over the globe only: never across the reader, and clear of the year when there's room
         <div className="pointer-events-none absolute z-30 flex justify-center pl-[max(12px,env(safe-area-inset-left,0px))] pr-[max(12px,env(safe-area-inset-right,0px))]" style={tourPlace}>
-          <div className="pointer-events-auto flex w-full max-w-2xl justify-center">
+          {/* a container, so the bar sizes its contents to the room it gets, not to the window */}
+          <div className="@container pointer-events-auto flex w-full max-w-2xl justify-center">
             <TourBar tour={app.activeTour} step={app.tourPos} stepCount={app.tourSteps.length} onStep={app.tourStep} onExit={() => app.setTour(null)} />
           </div>
         </div>

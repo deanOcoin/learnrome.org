@@ -17,16 +17,18 @@ export default function TourBar({ tour, step, stepCount, onStep, onExit }: Props
   const pct = offPath ? 0 : ((step + 1) / stepCount) * 100;
 
   return (
-    <div className="glass z-20 flex w-full max-w-2xl items-center gap-2 rounded-full py-1.5 pl-4 pr-2 sm:gap-3">
+    <div className="glass z-20 flex w-full max-w-2xl items-center gap-2 rounded-full py-1.5 pl-4 pr-2 @md:gap-3">
       <span className="min-w-0 shrink truncate text-[12px] font-medium text-accent">{tour.title}</span>
-      {/* off the path, a phone has no room for a progress bar that reads zero anyway */}
-      <div className={`h-1 min-w-10 flex-1 overflow-hidden rounded-full bg-line ${offPath ? 'hidden sm:block' : ''}`}>
+      {/* in a narrow bar the progress line goes first (off the path it reads zero anyway), and a
+          spacer keeps the buttons at the right-hand end */}
+      <div className={`h-1 min-w-10 flex-1 overflow-hidden rounded-full bg-line ${offPath ? 'hidden @md:block' : 'hidden @sm:block'}`}>
         <div
           className="h-full rounded-full bg-accent transition-[width] duration-300"
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className={`tnum shrink-0 text-[11.5px] text-ink-dim ${offPath ? 'hidden sm:inline' : ''}`}>
+      <span className={offPath ? 'flex-1 @md:hidden' : 'flex-1 @sm:hidden'} aria-hidden="true" />
+      <span className={`tnum shrink-0 text-[11.5px] text-ink-dim ${offPath ? 'hidden @md:inline' : ''}`}>
         {offPath ? 'you’ve wandered off' : `${step + 1} of ${stepCount}`}
       </span>
       <button
