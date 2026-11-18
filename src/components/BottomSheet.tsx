@@ -200,7 +200,7 @@ export default function BottomSheet({
       role="dialog"
       aria-label={label}
       // h-[55dvh] is only a fallback until the imperative style.height lands
-      className="pad-x-safe absolute inset-x-0 bottom-0 z-20 flex h-[55dvh] flex-col rounded-t-2xl border-t border-line bg-panel shadow-2xl"
+      className="glass-strong pad-x-safe absolute inset-x-0 bottom-0 z-20 flex h-[55dvh] flex-col rounded-t-3xl border-b-0"
       // height is deliberately not in this style object: settle() and the drag write it
       // directly, and a React-owned value would snap the sheet back on any re-render
       style={{
@@ -228,7 +228,7 @@ export default function BottomSheet({
         {children}
       </div>
 
-      {footer && <div className="pad-bottom-safe shrink-0 border-t border-line">{footer}</div>}
+      {footer && <div className="pad-bottom-safe shrink-0 border-t border-line/70">{footer}</div>}
     </div>
   );
 }

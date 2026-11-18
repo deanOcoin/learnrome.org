@@ -70,16 +70,34 @@ export const STATUS_LABEL: Record<ControlStatus, string> = {
   provincial: 'Roman province',
   client: 'Client state',
   contested: 'Contested',
-  transient: 'Held — briefly',
-  breakaway: 'Breakaway Roman',
-  lost: 'Formerly Roman',
-  unshown: 'Outside the story',
+  transient: 'Held, but not for long',
+  breakaway: 'Breakaway Roman state',
+  lost: 'Once Roman',
+  unshown: 'Not part of the story yet',
   'rival-carthage': 'Carthage',
-  'rival-hellenistic': 'Hellenistic power',
-  'rival-parthia': 'Parthia / Persia',
+  'rival-hellenistic': 'A Hellenistic kingdom',
+  'rival-parthia': 'Parthia, later Persia',
   'rival-celtic': 'Celtic peoples',
-  'rival-germanic': 'Germanic power',
-  'rival-steppe': 'Steppe power',
+  'rival-germanic': 'Germanic peoples',
+  'rival-steppe': 'Peoples of the steppe',
+};
+
+/** the same states, phrased to sit inside a sentence: "from {a} to {b}" */
+export const STATUS_PHRASE: Record<ControlStatus, string> = {
+  core: 'the Roman core',
+  provincial: 'a Roman province',
+  client: 'a client state',
+  contested: 'contested ground',
+  transient: 'held for a moment',
+  breakaway: 'a breakaway state',
+  lost: 'lost to Rome',
+  unshown: 'outside the story',
+  'rival-carthage': 'Carthaginian',
+  'rival-hellenistic': 'Hellenistic',
+  'rival-parthia': 'Parthian or Persian',
+  'rival-celtic': 'Celtic',
+  'rival-germanic': 'Germanic',
+  'rival-steppe': 'held from the steppe',
 };
 
 // eras

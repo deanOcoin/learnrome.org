@@ -1,9 +1,13 @@
-// the same map at 264 BCE, 117 CE and 400 CE side by side, each with a stacked
-// bar of Roman control so the three moments compare numerically too.
+// the same globe at 264 BCE, 117 CE and 400 CE side by side, each with a stacked
+// bar of Roman control so the three moments compare numerically too. small orthographic
+// plates rather than WebGL: three live globes on one sheet would be all cost and no gain
 
 import { useMemo } from 'react';
-import { geoConicConformal, geoPath, type GeoPermissibleObjects } from 'd3-geo';
+import { geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects } from 'd3-geo';
 import type { FeatureCollection, MultiPolygon } from 'geojson';
+import { feature } from 'topojson-client';
+import type { Topology } from 'topojson-specification';
+import land110 from 'world-atlas/land-110m.json';
 import regionsRaw from '../data/regions.json';
 import { EVENTS, eventIndexById } from '../data/events';
 import { buildControlTimeline } from '../lib/resolveControl';
@@ -17,7 +21,11 @@ const regions = regionsRaw as unknown as FeatureCollection<MultiPolygon> & {
 };
 
 const W = 280;
-const H = 196;
+const H = 210;
+
+const topo = land110 as unknown as Topology;
+const LAND = feature(topo, topo.objects.land) as unknown as GeoPermissibleObjects;
+const GRATICULE = geoGraticule10();
 
 const FRAME: GeoPermissibleObjects = {
   type: 'Polygon',
@@ -38,17 +46,17 @@ const MOMENTS: { anchor: string; caption: string; note: string }[] = [
   {
     anchor: 'first-punic-264bce',
     caption: '264 BCE',
-    note: 'Italy united under Rome; the First Punic War about to begin. Rome holds no province at all — everything outside the peninsula is somebody else’s.',
+    note: 'Rome has just finished uniting Italy, and the First Punic War is about to start. It holds no province anywhere: everything beyond the peninsula belongs to someone else.',
   },
   {
     anchor: 'trajan-parthia-114ce',
     caption: '117 CE',
-    note: 'Maximum extent under Trajan. Mesopotamia and Armenia are held — dotted, because Hadrian gives them back within a year of this map.',
+    note: 'The empire at its largest, under Trajan. Mesopotamia and Armenia are drawn dotted, because Hadrian hands them back within a year of this moment.',
   },
   {
     anchor: 'stilicho-395ce',
     caption: '400 CE',
-    note: 'Divided, Christian, and six years from the Rhine crossing. The shape still looks imperial; the western tax base underneath it does not.',
+    note: 'Divided, Christian, and six years from the Rhine crossing. The outline still looks imperial, but the western tax base underneath it is already giving way.',
   },
 ];
 
@@ -62,42 +70,54 @@ const RAMP: { status: ControlStatus; label: string }[] = [
   { status: 'breakaway', label: 'breakaway' },
 ];
 
-function MiniMap({ control }: { control: Record<RegionId, ControlStatus> }) {
-  const paths = useMemo(() => {
-    const projection = geoConicConformal().parallels([28, 46]).rotate([-16, 0]);
+function MiniMap({ control, id }: { control: Record<RegionId, ControlStatus>; id: string }) {
+  const { paths, sphere, land, grat } = useMemo(() => {
+    // looking down on the eastern Mediterranean from far enough up that the curve shows
+    const projection = geoOrthographic().rotate([-17, -36]).clipAngle(90).precision(0.3);
     projection.fitExtent(
       [
-        [2, 2],
-        [W - 2, H - 2],
+        [-34, -18],
+        [W + 34, H + 30],
       ],
       FRAME
     );
     const path = geoPath(projection);
-    return regions.features.map((f) => ({
-      id: f.id as RegionId,
-      d: path(f as GeoPermissibleObjects) ?? '',
-    }));
+    return {
+      paths: regions.features.map((f) => ({ id: f.id as RegionId, d: path(f as GeoPermissibleObjects) ?? '' })),
+      sphere: path({ type: 'Sphere' }) ?? '',
+      land: path(LAND) ?? '',
+      grat: path(GRATICULE) ?? '',
+    };
   }, []);
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full bg-sea" role="img" aria-label="Map of Roman control">
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full bg-space" role="img" aria-label="Globe showing Roman control">
       <defs>
-        <pattern id="mini-breakaway" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <radialGradient id={`sea-${id}`} cx="45%" cy="35%" r="75%">
+          <stop offset="0%" stopColor="var(--color-panel-3)" />
+          <stop offset="100%" stopColor="var(--color-sea)" />
+        </radialGradient>
+        <pattern id={`mini-breakaway-${id}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="5" height="5" fill="var(--color-status-provincial)" />
           <line x1="0" y1="0" x2="0" y2="5" stroke="var(--color-sea)" strokeWidth="2" />
         </pattern>
-        <pattern id="mini-transient" width="5" height="5" patternUnits="userSpaceOnUse">
+        <pattern id={`mini-transient-${id}`} width="5" height="5" patternUnits="userSpaceOnUse">
           <rect width="5" height="5" fill="var(--color-status-provincial)" />
           <circle cx="2.5" cy="2.5" r="1" fill="var(--color-sea)" opacity="0.75" />
         </pattern>
       </defs>
-      {paths.map(({ id, d }) => {
-        const s = control[id] ?? 'unshown';
+      <path d={sphere} fill={`url(#sea-${id})`} />
+      <path d={grat} fill="none" stroke="var(--color-line)" strokeWidth={0.4} opacity={0.6} />
+      <path d={land} fill="var(--color-land)" />
+      {paths.map(({ id: rid, d }) => {
+        const s = control[rid] ?? 'unshown';
+        if (s === 'unshown' || s === 'lost') return null;
         let fill = statusFill(s);
-        if (s === 'breakaway') fill = 'url(#mini-breakaway)';
-        if (s === 'transient') fill = 'url(#mini-transient)';
-        return <path key={id} d={d} fill={fill} stroke="var(--color-sea)" strokeWidth={0.4} />;
+        if (s === 'breakaway') fill = `url(#mini-breakaway-${id})`;
+        if (s === 'transient') fill = `url(#mini-transient-${id})`;
+        return <path key={rid} d={d} fill={fill} stroke="var(--color-sea)" strokeWidth={0.35} />;
       })}
+      <path d={sphere} fill="none" stroke="var(--color-line-bright)" strokeWidth={0.8} />
     </svg>
   );
 }
@@ -162,13 +182,13 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
   return (
     <Veil onClose={onClose} label="Rome at a glance">
       <div
-        className="plate plate-in scroll-slim my-0 h-full max-h-none w-full max-w-5xl overflow-y-auto rounded-none border-0 bg-panel p-5 shadow-2xl sm:my-auto sm:h-auto sm:max-h-[94dvh] sm:rounded-lg sm:border sm:border-line sm:p-7"
+        className="glass-strong plate-in scroll-slim my-0 h-full max-h-none w-full max-w-5xl overflow-y-auto rounded-none p-5 sm:my-auto sm:h-auto sm:max-h-[94dvh] sm:rounded-2xl sm:p-7"
         onClick={(e) => e.stopPropagation()}
       >
         <SheetHeader
-          eyebrow="Comparative Survey"
-          title="Rome at a Glance"
-          subtitle="The same map, three moments, one palette — brighter bronze means firmer Roman control. Six and a half centuries separate the first plate from the last."
+          eyebrow="Three moments"
+          title="Rome at a glance"
+          subtitle="The same globe at three moments, coloured the same way: brighter bronze means a firmer Roman hold. Six and a half centuries separate the first from the last."
           onClose={onClose}
         />
 
@@ -187,8 +207,8 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
               >
                 {m.caption}
               </div>
-              <div className="plate mt-2.5 overflow-hidden rounded border border-line">
-                <MiniMap control={m.control} />
+              <div className="plate mt-2.5 overflow-hidden rounded-xl border border-line">
+                <MiniMap control={m.control} id={String(i)} />
               </div>
               <div className="mt-2.5">
                 <CompositionBar counts={m.counts} held={m.held} />
@@ -198,7 +218,7 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
                 onClick={() => onJumpToYear(m.year)}
                 className="mt-2 text-[12px] text-accent transition-opacity hover:opacity-75"
               >
-                Open this moment →
+                Go to this moment →
               </button>
             </figure>
           ))}
@@ -222,8 +242,8 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
         </div>
 
         <p className="prose-body mt-4 border-t border-line pt-3 text-[11.5px] text-ink-dim">
-          Ancient borders were not lines. Frontiers were zones and control was a gradient; any polygon map of antiquity
-          is a simplification — see “About the map”.
+          Ancient borders weren't lines. Frontiers were zones and control faded gradually, so any map of antiquity is a
+          simplification. There's more on that under “How to read the map”.
         </p>
       </div>
     </Veil>

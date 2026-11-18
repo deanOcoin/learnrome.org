@@ -1,0 +1,100 @@
+// borders, outlines and the paths armies and peoples took, drawn on the sphere with a width
+// measured in screen pixels so they stay crisp at every distance
+
+import { Mesh, NormalBlending, Scene, ShaderMaterial, type IUniform } from 'three';
+import { LINE_FRAG, LINE_VERT } from './shaders';
+import { lineGeometry } from './mesh';
+import { cssLinear } from './palette';
+import type { LonLat } from './geo';
+
+export interface LineStyle {
+  colour: string; // css variable
+  width: number; // css px
+  opacity: number;
+  dash?: [number, number]; // css px on, off
+  lit?: boolean; // dims on the night side
+}
+
+export class LineSet {
+  mesh: Mesh | null = null;
+  readonly mat: ShaderMaterial;
+  length = 0;
+  opacity = 0;
+  target = 0;
+  private order: number;
+
+  constructor(
+    private scene: Scene,
+    shared: Record<string, IUniform>,
+    public style: LineStyle,
+    order = 0
+  ) {
+    this.mat = new ShaderMaterial({
+      vertexShader: LINE_VERT,
+      fragmentShader: LINE_FRAG,
+      uniforms: {
+        uViewport: shared.uViewportCss,
+        uCamPos: shared.uCamPos,
+        uSun: shared.uSun,
+        uPxPerRad: shared.uPxPerRad,
+        uWidth: { value: style.width },
+        uLift: { value: 1.0 },
+        uColor: { value: cssLinear(style.colour) },
+        uOpacity: { value: 0 },
+        uDash: { value: style.dash ?? [0, 0] },
+        uProgress: { value: 1 },
+        uLength: { value: 1 },
+        uLit: { value: style.lit === false ? 0 : 1 },
+      },
+      transparent: true,
+      blending: NormalBlending,
+      premultipliedAlpha: true,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.order = order;
+  }
+
+  set(lines: LonLat[][], opacity = this.style.opacity) {
+    if (this.mesh) {
+      this.scene.remove(this.mesh);
+      this.mesh.geometry.dispose();
+      this.mesh = null;
+    }
+    const built = lineGeometry(lines);
+    this.target = built ? opacity : 0;
+    if (!built) return;
+    this.length = built.length;
+    this.mat.uniforms.uLength.value = Math.max(1e-6, built.length);
+    this.mesh = new Mesh(built.geom, this.mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = this.order;
+    this.scene.add(this.mesh);
+  }
+
+  restyle(style: Partial<LineStyle>) {
+    this.style = { ...this.style, ...style };
+    if (style.colour) this.mat.uniforms.uColor.value = cssLinear(style.colour);
+    if (style.width != null) this.mat.uniforms.uWidth.value = style.width;
+    if (style.dash) this.mat.uniforms.uDash.value = style.dash;
+  }
+
+  animate(dt: number, rate = 0.25): boolean {
+    if (Math.abs(this.opacity - this.target) < 0.002) {
+      this.opacity = this.target;
+      this.mat.uniforms.uOpacity.value = this.opacity;
+      return false;
+    }
+    this.opacity += (this.target - this.opacity) * (1 - Math.exp(-dt / rate));
+    this.mat.uniforms.uOpacity.value = this.opacity;
+    return true;
+  }
+
+  dispose() {
+    if (this.mesh) {
+      this.scene.remove(this.mesh);
+      this.mesh.geometry.dispose();
+    }
+    this.mat.dispose();
+  }
+}

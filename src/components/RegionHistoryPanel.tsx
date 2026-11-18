@@ -33,23 +33,23 @@ export default function RegionHistoryPanel({
       className={bare ? '' : 'scroll-slim h-full overflow-y-auto bg-panel px-5 py-5'}
       aria-label="Region history"
     >
-      <button onClick={onClose} className="mb-3 text-[12px] text-ink-dim hover:text-ink">
-        ← back to the event
+      <button onClick={onClose} className="mb-4 text-[12px] text-ink-dim transition-colors hover:text-ink">
+        ← Back to the event
       </button>
-      <h1 className="text-[24px] leading-tight text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
+      <h1 className="text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560, letterSpacing: '-0.01em' }}>
         {meta?.name ?? region}
       </h1>
       <div className="mt-1 text-[13px] text-ink-dim">{meta?.modernHint}</div>
       <div className="mt-2 text-[13px] text-ink">
-        Now: <span className="font-medium">{STATUS_LABEL[nowStatus]}</span>
+        At this point in the story: <span className="font-medium">{STATUS_LABEL[nowStatus]}</span>
       </div>
 
       <div className="mt-5 text-[10px] uppercase tracking-wider text-ink-dim">
-        Every change in the whole timeline
+        Everything that ever happened to it
       </div>
       {history.length === 0 ? (
         <p className="prose-body mt-2 text-[13.5px] italic text-ink-dim">
-          This region never changes status — it stays outside the story's territorial spine.
+          Nothing changes here in the whole story. It stays on the edge of things, watching.
         </p>
       ) : (
         <ol className="mt-2 space-y-2.5">
@@ -60,7 +60,7 @@ export default function RegionHistoryPanel({
               <li key={h.index}>
                 <button
                   onClick={() => onJump(h.index)}
-                  className={`group w-full rounded-md border px-3 py-2 text-left transition-colors ${
+                  className={`group w-full rounded-xl border px-3 py-2 text-left transition-colors ${
                     h.index === currentIndex
                       ? 'border-accent/60 bg-panel-2'
                       : 'border-line bg-panel-2/50 hover:border-accent/40'

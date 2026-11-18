@@ -68,17 +68,18 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
   return (
     <Veil onClose={onClose} label="What you probably had wrong">
       <div
-        className="plate plate-in my-0 flex h-full max-h-none w-full sm:my-auto sm:h-auto sm:max-h-[94dvh] max-w-5xl flex-col rounded-none border-0 bg-panel sm:rounded-lg sm:border sm:border-line shadow-2xl"
+        className="glass-strong plate-in my-0 flex h-full max-h-none w-full max-w-5xl flex-col rounded-none sm:my-auto sm:h-auto sm:max-h-[94dvh] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-6">
           <SheetHeader
-            eyebrow="Errata"
-            title="What You Probably Had Wrong"
+            eyebrow="Corrections"
+            title="What you probably had wrong"
             subtitle={
               <>
-                {total} corrections, spread across the whole timeline — no era is a correction-free zone.
-                Correcting a belief you already hold sticks far better than adding a fact to an empty slot.
+                {total} things almost everyone gets wrong about Rome, from every era of the story. None of them are silly
+                mistakes, and most of us were taught them. It turns out that fixing something you already believe sticks
+                far better than learning a new fact from scratch.
               </>
             }
             onClose={onClose}
@@ -86,7 +87,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter…"
+                placeholder="Look for…"
                 aria-label="Filter corrections"
                 className="h-8 w-28 rounded-md border border-line bg-panel-2 px-2.5 text-[12px] text-ink placeholder:text-ink-dim/70 focus:border-accent/50 sm:w-40"
               />

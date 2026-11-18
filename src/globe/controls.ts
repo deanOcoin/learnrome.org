@@ -1,0 +1,279 @@
+// how the planet answers a hand. one finger or the mouse grabs the surface and it follows
+// exactly; a flick keeps it spinning and it slows like something with weight; the wheel or a
+// pinch zooms toward what's under the pointer; two fingers twist and tilt; right-drag (or ctrl)
+// turns and tilts with a mouse
+
+import { Quaternion, Vector3 } from 'three';
+import { frameAt, raySphere } from './geo';
+import type { GlobeCamera } from './camera';
+
+export interface ControlEvents {
+  change: () => void;
+  interact: () => void;
+  hover: (x: number, y: number) => void;
+  leave: () => void;
+  tap: (x: number, y: number) => void;
+  doubleTap: (x: number, y: number) => void;
+}
+
+interface Ptr {
+  x: number;
+  y: number;
+  x0: number;
+  y0: number;
+  t0: number;
+  button: number;
+}
+
+const TAP_SLOP = 6;
+
+export class Controls {
+  private ptrs = new Map<number, Ptr>();
+  private grab: Vector3 | null = null;
+  private mode: 'none' | 'rotate' | 'turn' | 'pinch' = 'none';
+  private spin: { axis: Vector3; rate: number } | null = null; // radians per ms
+  private samples: { t: number; q: Quaternion }[] = [];
+  private pinch0 = { d: 0, a: 0, mx: 0, my: 0, dist: 0, heading: 0, tilt: 0, my0: 0 };
+  private lastTap = { t: 0, x: 0, y: 0 };
+  enabled = true;
+
+  constructor(
+    private el: HTMLElement,
+    private cam: GlobeCamera,
+    private on: ControlEvents
+  ) {
+    el.addEventListener('pointerdown', this.down);
+    el.addEventListener('pointermove', this.move);
+    el.addEventListener('pointerup', this.up);
+    el.addEventListener('pointercancel', this.up);
+    el.addEventListener('pointerleave', this.leave);
+    el.addEventListener('wheel', this.wheel, { passive: false });
+    el.addEventListener('contextmenu', this.noMenu);
+    el.addEventListener('dblclick', this.dbl);
+  }
+
+  dispose() {
+    this.el.removeEventListener('pointerdown', this.down);
+    this.el.removeEventListener('pointermove', this.move);
+    this.el.removeEventListener('pointerup', this.up);
+    this.el.removeEventListener('pointercancel', this.up);
+    this.el.removeEventListener('pointerleave', this.leave);
+    this.el.removeEventListener('wheel', this.wheel);
+    this.el.removeEventListener('contextmenu', this.noMenu);
+    this.el.removeEventListener('dblclick', this.dbl);
+  }
+
+  private local(e: PointerEvent | WheelEvent | MouseEvent) {
+    const r = this.el.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  /** where a screen point lands on the planet, or null past the limb */
+  hit(x: number, y: number): Vector3 | null {
+    const { origin, dir } = this.cam.ray(x, y);
+    const t = raySphere(origin, dir);
+    return t < 0 ? null : origin.addScaledVector(dir, t).normalize();
+  }
+
+  /** move the whole rig rigidly about the planet's centre */
+  private rotateRig(q: Quaternion) {
+    const v = this.cam.view;
+    const { north, east } = frameAt(v.target);
+    const fwd = north.multiplyScalar(Math.cos(v.heading)).addScaledVector(east, Math.sin(v.heading));
+    v.target.applyQuaternion(q).normalize();
+    fwd.applyQuaternion(q);
+    const f2 = frameAt(v.target);
+    // near a pole the frame spins fast; keep heading continuous rather than snapping north
+    v.heading = Math.atan2(fwd.dot(f2.east), fwd.dot(f2.north));
+  }
+
+  /** keep the surface point g under the screen point (x, y) */
+  private pin(g: Vector3, x: number, y: number): Quaternion | null {
+    this.cam.update();
+    const c = this.hit(x, y);
+    if (!c) return null;
+    const q = new Quaternion().setFromUnitVectors(c, g);
+    this.rotateRig(q);
+    return q;
+  }
+
+  private down = (e: PointerEvent) => {
+    if (!this.enabled) return;
+    const { x, y } = this.local(e);
+    this.el.setPointerCapture(e.pointerId);
+    this.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, t0: performance.now(), button: e.button });
+    this.spin = null;
+    this.samples = [];
+    this.on.interact();
+    if (this.ptrs.size === 1) {
+      const turn = e.button === 2 || e.ctrlKey || (e.shiftKey && e.pointerType === 'mouse');
+      this.mode = turn ? 'turn' : 'rotate';
+      this.grab = turn ? null : this.hit(x, y);
+    } else if (this.ptrs.size === 2) {
+      const [a, b] = [...this.ptrs.values()];
+      this.mode = 'pinch';
+      this.pinch0 = {
+        d: Math.hypot(b.x - a.x, b.y - a.y),
+        a: Math.atan2(b.y - a.y, b.x - a.x),
+        mx: (a.x + b.x) / 2,
+        my: (a.y + b.y) / 2,
+        my0: (a.y + b.y) / 2,
+        dist: this.cam.view.distance,
+        heading: this.cam.view.heading,
+        tilt: this.cam.view.tilt,
+      };
+      this.grab = this.hit(this.pinch0.mx, this.pinch0.my);
+    }
+  };
+
+  private move = (e: PointerEvent) => {
+    const { x, y } = this.local(e);
+    const p = this.ptrs.get(e.pointerId);
+    if (!p) {
+      if (e.pointerType === 'mouse') this.on.hover(x, y);
+      return;
+    }
+    const px = p.x;
+    const py = p.y;
+    p.x = x;
+    p.y = y;
+    if (!this.enabled) return;
+    if (this.mode === 'rotate') {
+      if (this.grab) {
+        const q = this.pin(this.grab, x, y);
+        if (q) this.sample(q);
+        else this.grab = null;
+      } else {
+        // off the limb: turn by the drag, scaled to how much planet is on screen
+        const k = 0.004 * Math.min(1.5, this.cam.view.distance);
+        const axis = this.cam.up.clone().multiplyScalar(x - px).add(this.cam.right.clone().multiplyScalar(y - py));
+        const ang = axis.length() * k;
+        if (ang > 0) {
+          const q = new Quaternion().setFromAxisAngle(axis.normalize(), -ang);
+          this.rotateRig(q);
+          this.sample(q);
+        }
+        this.grab = this.hit(x, y);
+      }
+      this.on.change();
+    } else if (this.mode === 'turn') {
+      const v = this.cam.view;
+      v.heading -= (x - px) * 0.006;
+      v.tilt += (y - py) * 0.006;
+      this.on.change();
+    } else if (this.mode === 'pinch' && this.ptrs.size >= 2) {
+      const [a, b] = [...this.ptrs.values()];
+      const d = Math.hypot(b.x - a.x, b.y - a.y);
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      const v = this.cam.view;
+      v.distance = this.pinch0.dist * (this.pinch0.d / Math.max(10, d));
+      v.heading = this.pinch0.heading + (ang - this.pinch0.a);
+      // both fingers sliding up together tips the view toward the horizon
+      const together = Math.abs(d - this.pinch0.d) < 40;
+      if (together) v.tilt = this.pinch0.tilt - ((my - this.pinch0.my0) / Math.max(200, this.cam.height)) * 2.2;
+      if (this.grab) this.pin(this.grab, mx, my);
+      this.on.change();
+    }
+  };
+
+  private sample(q: Quaternion) {
+    const t = performance.now();
+    this.samples.push({ t, q: q.clone() });
+    while (this.samples.length && t - this.samples[0].t > 90) this.samples.shift();
+  }
+
+  private up = (e: PointerEvent) => {
+    const p = this.ptrs.get(e.pointerId);
+    if (!p) return;
+    this.ptrs.delete(e.pointerId);
+    try {
+      this.el.releasePointerCapture(e.pointerId);
+    } catch {
+      /* already released */
+    }
+    const moved = Math.hypot(p.x - p.x0, p.y - p.y0);
+    const quick = performance.now() - p.t0 < 450;
+    if (this.ptrs.size === 0) {
+      if (moved < TAP_SLOP && quick && this.mode !== 'pinch') {
+        const now = performance.now();
+        if (e.pointerType !== 'mouse' && now - this.lastTap.t < 320 && Math.hypot(p.x - this.lastTap.x, p.y - this.lastTap.y) < 30) {
+          this.on.doubleTap(p.x, p.y);
+          this.lastTap.t = 0;
+        } else {
+          this.on.tap(p.x, p.y);
+          this.lastTap = { t: now, x: p.x, y: p.y };
+        }
+      } else if (this.mode === 'rotate') this.fling();
+      this.mode = 'none';
+      this.grab = null;
+    } else if (this.ptrs.size === 1) {
+      // lifting one finger of two goes back to dragging from where the other one is
+      const [rest] = [...this.ptrs.values()];
+      this.mode = 'rotate';
+      this.grab = this.hit(rest.x, rest.y);
+    }
+  };
+
+  private leave = () => {
+    if (!this.ptrs.size) this.on.leave();
+  };
+
+  private fling() {
+    const s = this.samples;
+    if (s.length < 2) return;
+    const dt = performance.now() - s[0].t;
+    if (dt <= 0 || performance.now() - s[s.length - 1].t > 60) return;
+    const total = new Quaternion();
+    for (const x of s) total.premultiply(x.q);
+    const angle = 2 * Math.acos(Math.min(1, Math.abs(total.w)));
+    if (angle < 1e-4) return;
+    const axis = new Vector3(total.x, total.y, total.z).normalize();
+    if (total.w < 0) axis.negate();
+    this.spin = { axis, rate: angle / dt };
+  }
+
+  /** advance inertia; true while still spinning */
+  step(dtMs: number): boolean {
+    if (!this.spin || this.ptrs.size) return false;
+    const ang = this.spin.rate * dtMs;
+    this.rotateRig(new Quaternion().setFromAxisAngle(this.spin.axis, ang));
+    this.spin.rate *= Math.exp(-dtMs / 420);
+    if (this.spin.rate < 2e-6) this.spin = null;
+    this.on.change();
+    return !!this.spin;
+  }
+
+  stopSpin() {
+    this.spin = null;
+  }
+
+  /** zoom by a factor toward a screen point, keeping it fixed under the pointer */
+  zoomAt(factor: number, x: number, y: number) {
+    const g = this.hit(x, y);
+    this.cam.view.distance *= factor;
+    if (g) this.pin(g, x, y);
+    this.on.change();
+  }
+
+  private wheel = (e: WheelEvent) => {
+    if (!this.enabled) return;
+    e.preventDefault();
+    this.spin = null;
+    this.on.interact();
+    const { x, y } = this.local(e);
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+    // a trackpad pinch arrives as a ctrl-wheel with small deltas; give it more bite
+    const k = e.ctrlKey ? 0.012 : 0.0016;
+    const f = Math.exp(Math.max(-0.6, Math.min(0.6, e.deltaY * unit * k)));
+    this.zoomAt(f, x, y);
+  };
+
+  private dbl = (e: MouseEvent) => {
+    const { x, y } = this.local(e);
+    this.on.doubleTap(x, y);
+  };
+
+  private noMenu = (e: Event) => e.preventDefault();
+}

@@ -1,25 +1,42 @@
-// always visible, never a modal, never hover-revealed
+// the key. folded to a small chip until it's wanted, and only ever listing what is actually
+// on the globe this year, so it reads as a description of the picture, not a catalogue
+
+import { useMemo, useState } from 'react';
+import type { ControlStatus, RegionId } from '../types';
 
 const RAMP: { label: string; fill: string }[] = [
-  { label: 'Core', fill: 'var(--color-status-core)' },
+  { label: 'Roman core', fill: 'var(--color-status-core)' },
   { label: 'Province', fill: 'var(--color-status-provincial)' },
-  { label: 'Client', fill: 'var(--color-status-client)' },
+  { label: 'Client state', fill: 'var(--color-status-client)' },
   { label: 'Contested', fill: 'var(--color-status-contested)' },
 ];
 
-const RIVALS: { label: string; fill: string }[] = [
-  { label: 'Carthage', fill: 'var(--color-rival-carthage)' },
-  { label: 'Hellenistic', fill: 'var(--color-rival-hellenistic)' },
-  { label: 'Parthia / Persia', fill: 'var(--color-rival-parthia)' },
-  { label: 'Celtic', fill: 'var(--color-rival-celtic)' },
-  { label: 'Germanic', fill: 'var(--color-rival-germanic)' },
-  { label: 'Steppe', fill: 'var(--color-rival-steppe)' },
+// one entry per colour: a corpus rival and the world family it belongs to share a hue
+const POWERS: { key: string; rival?: string; families: string[]; label: string; fill: string }[] = [
+  { key: 'carthage', rival: 'rival-carthage', families: ['carthage'], label: 'Carthage and Phoenicia', fill: 'var(--color-rival-carthage)' },
+  { key: 'hellenistic', rival: 'rival-hellenistic', families: ['hellenistic'], label: 'Greek and Hellenistic', fill: 'var(--color-rival-hellenistic)' },
+  { key: 'iranian', rival: 'rival-parthia', families: ['iranian'], label: 'Persia: Achaemenid, Parthian, Sasanian', fill: 'var(--color-rival-parthia)' },
+  { key: 'celtic', rival: 'rival-celtic', families: ['celtic'], label: 'Celtic peoples', fill: 'var(--color-rival-celtic)' },
+  { key: 'germanic', rival: 'rival-germanic', families: ['germanic'], label: 'Germanic peoples', fill: 'var(--color-rival-germanic)' },
+  { key: 'steppe', rival: 'rival-steppe', families: ['steppe'], label: 'Peoples of the steppe', fill: 'var(--color-rival-steppe)' },
+  { key: 'italic', families: ['italic'], label: 'Etruscans and Italic peoples', fill: 'var(--color-world-italic)' },
+  { key: 'balkan', families: ['balkan'], label: 'Thracians, Dacians, Illyrians', fill: 'var(--color-world-balkan)' },
+  { key: 'near-eastern', families: ['near-eastern'], label: 'Assyria, Babylon, the old Near East', fill: 'var(--color-world-near-eastern)' },
+  { key: 'nile', families: ['nile'], label: 'Egypt, Kush and Aksum', fill: 'var(--color-world-nile)' },
+  { key: 'african', families: ['african'], label: 'Africa', fill: 'var(--color-world-african)' },
+  { key: 'arabian', families: ['arabian'], label: 'Arabia', fill: 'var(--color-world-arabian)' },
+  { key: 'indian', families: ['indian'], label: 'India', fill: 'var(--color-world-indian)' },
+  { key: 'central-asian', families: ['central-asian'], label: 'Central Asia', fill: 'var(--color-world-central-asian)' },
+  { key: 'chinese', families: ['chinese'], label: 'China', fill: 'var(--color-world-chinese)' },
+  { key: 'east-asian', families: ['east-asian'], label: 'Korea, Japan, south-east Asia', fill: 'var(--color-world-east-asian)' },
+  { key: 'americas', families: ['americas'], label: 'The Americas', fill: 'var(--color-world-americas)' },
+  { key: 'oceanic', families: ['oceanic'], label: 'Australia and the Pacific', fill: 'var(--color-world-oceanic)' },
 ];
 
-function Swatch({ fill, pattern }: { fill?: string; pattern?: 'hatch' | 'dots' | 'lost' }) {
+function Swatch({ fill, pattern }: { fill?: string; pattern?: 'hatch' | 'dots' | 'lost' | 'veil' }) {
   if (pattern === 'hatch') {
     return (
-      <svg width="14" height="14" className="shrink-0 rounded-[2px]">
+      <svg width="14" height="14" className="shrink-0 rounded-[3px]" aria-hidden="true">
         <rect width="14" height="14" fill="var(--color-status-provincial)" />
         <path d="M -2 4 L 4 -2 M 0 14 L 14 0 M 10 16 L 16 10" stroke="var(--color-sea)" strokeWidth="2.4" />
       </svg>
@@ -27,90 +44,112 @@ function Swatch({ fill, pattern }: { fill?: string; pattern?: 'hatch' | 'dots' |
   }
   if (pattern === 'dots') {
     return (
-      <svg width="14" height="14" className="shrink-0 rounded-[2px]">
+      <svg width="14" height="14" className="shrink-0 rounded-[3px]" aria-hidden="true">
         <rect width="14" height="14" fill="var(--color-status-provincial)" />
-        <circle cx="4" cy="4" r="1.3" fill="var(--color-sea)" />
-        <circle cx="10" cy="10" r="1.3" fill="var(--color-sea)" />
-        <circle cx="10" cy="4" r="1.3" fill="var(--color-sea)" />
-        <circle cx="4" cy="10" r="1.3" fill="var(--color-sea)" />
+        {[4, 10].flatMap((x) => [4, 10].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.3" fill="var(--color-sea)" />))}
       </svg>
     );
   }
   if (pattern === 'lost') {
     return (
-      <svg width="14" height="14" className="shrink-0 rounded-[2px]">
-        <rect width="14" height="14" fill="var(--color-land)" />
-        <rect x="1" y="1" width="12" height="12" fill="none" stroke="var(--color-status-lost-outline)" strokeWidth="1.5" strokeDasharray="3 2" />
+      <svg width="14" height="14" className="shrink-0" aria-hidden="true">
+        <rect x="1" y="1" width="12" height="12" rx="2" fill="none" stroke="var(--color-status-lost-outline)" strokeWidth="1.5" strokeDasharray="3 2" />
       </svg>
     );
   }
-  return <span className="h-3.5 w-3.5 shrink-0 rounded-[2px]" style={{ background: fill }} />;
+  if (pattern === 'veil') {
+    return <span className="legend-veil h-3.5 w-3.5 shrink-0 rounded-[3px]" aria-hidden="true" />;
+  }
+  return <span className="h-3.5 w-3.5 shrink-0 rounded-[3px]" style={{ background: fill }} aria-hidden="true" />;
 }
 
-// the full grid doesn't fit a phone, so this shows the control ramp as a strip
-// and defers rival hues and pattern fills to the About sheet
-export function LegendCompact({ onAbout }: { onAbout?: () => void }) {
-  return (
-    <button
-      onClick={onAbout}
-      // accessible name must contain the visible text (WCAG 2.5.3) for voice control
-      aria-label="Roman control legend — brighter is firmer. Opens About the map."
-      className="tap pointer-events-auto flex select-none items-center gap-2 rounded-md border border-line bg-panel/90 px-2 py-1 shadow-lg backdrop-blur-sm active:bg-panel-2"
-    >
-      <span className="flex overflow-hidden rounded-[2px]" aria-hidden="true">
-        {RAMP.map((s) => (
-          <span key={s.label} className="h-2.5 w-4" style={{ background: s.fill }} />
-        ))}
-        <span className="h-2.5 w-4" style={{ background: 'var(--color-land)' }} />
-      </span>
-      <span className="whitespace-nowrap text-[9.5px] leading-none text-ink-dim">Roman control</span>
-    </button>
-  );
+interface Props {
+  control: Record<RegionId, ControlStatus>;
+  /** world families on the globe this year */
+  families: Set<string>;
+  /** some of the planet is still beyond the Mediterranean world's knowledge */
+  veiled: boolean;
+  onAbout: () => void;
 }
 
-export default function Legend({ onAbout }: { onAbout?: () => void }) {
+export default function Legend({ control, families, veiled, onAbout }: Props) {
+  const [open, setOpen] = useState(false);
+  const present = useMemo(() => new Set(Object.values(control)), [control]);
+  const powers = POWERS.filter((p) => (p.rival && present.has(p.rival as ControlStatus)) || p.families.some((f) => families.has(f)));
+  const roman = RAMP.filter((_, i) => present.has((['core', 'provincial', 'client', 'contested'] as ControlStatus[])[i]));
+
   return (
-    <div className="pointer-events-auto select-none rounded-md border border-line bg-panel/92 px-3 py-2.5 text-[11px] leading-tight shadow-lg backdrop-blur-sm">
-      <div className="mb-1.5 flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-ink-dim">
-        Roman control
-        <span className="text-ink-dim/60">— brighter = firmer</span>
-      </div>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-        {RAMP.map((s) => (
-          <div key={s.label} className="flex items-center gap-1.5 text-ink">
-            <Swatch fill={s.fill} />
-            {s.label}
+    <div className="pointer-events-auto">
+      {open ? (
+        <div className="glass plate-in w-[min(300px,calc(100vw-24px))] rounded-2xl px-3.5 pb-3 pt-2.5 text-[11.5px] leading-tight" role="region" aria-label="Key to the globe">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] uppercase tracking-[0.16em] text-ink-dim">Key</span>
+            <button onClick={() => setOpen(false)} className="tap rounded px-1 text-[11px] text-ink-dim hover:text-ink" aria-label="Fold the key away">
+              Hide
+            </button>
           </div>
-        ))}
-        <div className="flex items-center gap-1.5 text-ink">
-          <Swatch pattern="hatch" />
-          Breakaway
-        </div>
-        <div className="flex items-center gap-1.5 text-ink">
-          <Swatch pattern="dots" />
-          Held, briefly
-        </div>
-        <div className="flex items-center gap-1.5 text-ink">
-          <Swatch pattern="lost" />
-          Formerly Roman
-        </div>
-        <div className="flex items-center gap-1.5 text-ink">
-          <Swatch fill="var(--color-land)" />
-          Outside story
-        </div>
-      </div>
-      <div className="mb-1.5 mt-2.5 text-[10px] uppercase tracking-wider text-ink-dim">Rival powers</div>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-        {RIVALS.map((s) => (
-          <div key={s.label} className="flex items-center gap-1.5 text-ink">
-            <Swatch fill={s.fill} />
-            {s.label}
+          <div className="mt-2 text-[10.5px] text-ink-dim">Rome, brighter where its hold is firmer</div>
+          <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
+            {(roman.length ? roman : RAMP).map((s) => (
+              <div key={s.label} className="flex items-center gap-1.5 text-ink">
+                <Swatch fill={s.fill} />
+                {s.label}
+              </div>
+            ))}
+            {present.has('breakaway') && (
+              <div className="flex items-center gap-1.5 text-ink">
+                <Swatch pattern="hatch" />
+                Breakaway
+              </div>
+            )}
+            {present.has('transient') && (
+              <div className="flex items-center gap-1.5 text-ink">
+                <Swatch pattern="dots" />
+                Held, briefly
+              </div>
+            )}
+            {present.has('lost') && (
+              <div className="flex items-center gap-1.5 text-ink">
+                <Swatch pattern="lost" />
+                Once Roman
+              </div>
+            )}
           </div>
-        ))}
-      </div>
-      {onAbout && (
-        <button onClick={onAbout} className="mt-2 text-[10.5px] text-ink-dim underline-offset-2 hover:text-ink hover:underline">
-          About the map — borders were zones, not lines
+          {powers.length > 0 && (
+            <>
+              <div className="mt-3 text-[10.5px] text-ink-dim">Everyone else</div>
+              <div className="scroll-slim mt-1.5 max-h-[30dvh] space-y-1.5 overflow-y-auto pr-1">
+                {powers.map((p) => (
+                  <div key={p.key} className="flex items-center gap-1.5 text-ink">
+                    <Swatch fill={p.fill} />
+                    {p.label}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {veiled && (
+            <div className="mt-3 flex items-center gap-1.5 text-ink">
+              <Swatch pattern="veil" />
+              Not yet known to the Mediterranean world
+            </div>
+          )}
+          <button onClick={onAbout} className="mt-3 text-[11px] text-ink-dim underline-offset-2 hover:text-ink hover:underline">
+            How to read this map, and what it can't tell you
+          </button>
+        </div>
+      ) : (
+        <button
+          onClick={() => setOpen(true)}
+          className="glass tap flex select-none items-center gap-2 rounded-full py-1.5 pl-2 pr-3"
+          aria-label="Open the key to the globe"
+        >
+          <span className="flex overflow-hidden rounded-full" aria-hidden="true">
+            {RAMP.map((s) => (
+              <span key={s.label} className="h-2.5 w-3.5" style={{ background: s.fill }} />
+            ))}
+          </span>
+          <span className="whitespace-nowrap text-[11px] text-ink-dim">Key</span>
         </button>
       )}
     </div>

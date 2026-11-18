@@ -1,4 +1,4 @@
-// the caveat stated once, properly, instead of hedging inside every event
+// the caveats stated once, properly, instead of hedging inside every event
 
 import { Veil, SheetHeader } from './ui';
 
@@ -8,54 +8,71 @@ interface Props {
 
 export default function AboutMap({ onClose }: Props) {
   return (
-    <Veil onClose={onClose} label="About the map">
+    <Veil onClose={onClose} label="How to read the map">
       <div
-        className="plate plate-in scroll-slim my-0 h-full max-h-none w-full sm:my-auto sm:h-auto sm:max-h-[88dvh] max-w-lg overflow-y-auto rounded-none border-0 bg-panel sm:rounded-lg sm:border sm:border-line p-5 shadow-2xl sm:p-6"
+        className="glass-strong plate-in scroll-slim my-0 h-full max-h-none w-full max-w-xl overflow-y-auto rounded-none p-5 sm:my-auto sm:h-auto sm:max-h-[88dvh] sm:rounded-2xl sm:p-7"
         onClick={(e) => e.stopPropagation()}
       >
         <SheetHeader
-          eyebrow="Method"
-          title="About the Map"
-          subtitle="What this map can and cannot honestly claim to show."
+          eyebrow="How to read the map"
+          title="What this globe can and can't tell you"
+          subtitle="A few honest words before you trust any map of the ancient world, this one included."
           onClose={onClose}
         />
-        <div className="prose-body mt-4 space-y-3 text-[14px] text-ink">
+        <div className="prose-body mt-5 space-y-3.5 text-[15px] leading-[1.6] text-ink">
           <p>
-            <b>Ancient borders were not lines.</b> Frontiers were zones — a road, a river, a chain of
-            forts, a gradient of taxation and garrisons fading into peoples Rome influenced but did not
-            administer. Any polygon map of antiquity, this one included, is a simplification drawn for
-            teaching, not a survey.
+            <b>Ancient borders weren't lines.</b> A frontier was a zone: a river, a road, a string of forts, a
+            fading gradient of tax collectors and garrisons that shaded off into peoples Rome influenced but never
+            governed. Every polygon you see here is a simplification drawn to teach, not a survey.
           </p>
           <p>
-            The regions here are a fixed set of ~70 shapes at roughly province scale, finer in Italy
-            where the early Republic needs the detail. Each carries one <i>control status</i> per
-            event — a judgment call compressed from messy reality. “Client state” in particular covers
-            everything from near-annexation to a king who took Roman money and did as he pleased.
+            <b>The Roman world</b> is drawn as about seventy regions, roughly the size of provinces, and finer in Italy
+            where the early Republic needs the detail. Each one gets a single status at every event, which is a
+            judgment squeezed out of messy reality. "Client state" in particular covers everything from near-annexation
+            to a king who took Roman money and did as he pleased.
           </p>
           <p>
-            Colors mean one thing only: the warm ramp is Roman control (brighter = firmer), cool hues
-            are rival powers, hatching is Roman territory not obeying Rome, and dots mark conquests
-            historians know were about to be given up.
+            <b>Colour means one thing.</b> Warm bronze is Rome, brighter where its hold was firmer. Cool colours are
+            everyone else. Hatching marks Roman territory that had stopped obeying Rome, and dots mark conquests that
+            historians know were about to be given back.
+          </p>
+          <p>
+            <b>The rest of the world</b> is drawn more lightly: who held what, in broad strokes, from Han China to the
+            kingdoms of the Nile. Where people lived as peoples rather than states, the edge is soft and dotted, because
+            a hard line would claim more than anyone knows.
+          </p>
+          <p>
+            <b>The veil.</b> Parts of the globe are dimmed. That's how much of the world the Mediterranean hadn't heard of
+            yet, and it lifts as merchants, soldiers and travellers bring word home: India after Alexander, the silk
+            people in the first century BCE, the coast of East Africa with the monsoon trade. You can switch it off in the
+            menu.
           </p>
           <p className="text-ink-dim">
-            Dates follow the conventional chronology; where tradition and evidence part ways, the
-            event text says so. Every event carries its sources, and where a claim is contested the
-            source note says why.
+            Dates follow the usual chronology. Where tradition and evidence part company, the event text says so, and
+            every event lists where its account comes from.
           </p>
         </div>
 
-        <div className="rule-ticks mt-5" />
-        <div className="mt-3 space-y-1.5 text-[11.5px] leading-relaxed text-ink-dim/80">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-ink-dim">Credits</div>
+        <div className="rule-ticks mt-6" />
+        <div className="mt-3 space-y-2 text-[12px] leading-relaxed text-ink-dim">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-ink-dim">The globe itself</div>
           <p>
-            Coastlines derive from <span className="text-ink-dim">Natural Earth</span> (1:50m),
-            released into the public domain, simplified to roughly 3 km and divided into historical
-            regions written for this app. The territorial readings are the app’s own.
+            The surface is NASA's <span className="text-ink">Blue Marble Next Generation</span> imagery from July 2004,
+            with relief and sea floor from NOAA's <span className="text-ink">ETOPO1</span>. Both are in the public domain.
+            Reservoirs built behind modern dams have been painted out of the imagery, because the Romans never saw them:
+            Lake Nasser, for one, would otherwise drown the old frontier at the First Cataract. Coastlines have moved too
+            (Ephesus and Ostia were ports), and this globe doesn't try to show that.
           </p>
           <p>
-            Set in <span className="text-ink-dim">Fraunces</span>,{' '}
-            <span className="text-ink-dim">Literata</span> and{' '}
-            <span className="text-ink-dim">Inter</span>, used under the SIL Open Font License 1.1.
+            The stars are real ones, from the <span className="text-ink">Yale Bright Star Catalogue</span>, turned by the
+            slow wobble of the Earth's axis to where they stood in the year on screen. In Caesar's day the pole star
+            wasn't Polaris.
+          </p>
+          <p>
+            Coastlines, lakes and rivers come from <span className="text-ink">Natural Earth</span>, also public domain.
+            The territorial readings are the app's own. The type is <span className="text-ink">Fraunces</span>,{' '}
+            <span className="text-ink">Literata</span> and <span className="text-ink">Inter</span>, under the SIL Open
+            Font License.
           </p>
         </div>
       </div>

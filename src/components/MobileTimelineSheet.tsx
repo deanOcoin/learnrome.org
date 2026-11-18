@@ -50,16 +50,16 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
   const slice = rows.slice(win.start, win.end);
 
   return (
-    <div className="graticule fixed inset-0 z-50 flex flex-col bg-sea" role="dialog" aria-modal="true" aria-label="Timeline">
+    <div className="fixed inset-0 z-50 flex flex-col bg-space" role="dialog" aria-modal="true" aria-label="Every event, in order">
       <div className="pad-top-safe pad-x-safe shrink-0 border-b border-line bg-panel">
-        <div className="flex items-center justify-between gap-3 px-3 py-2">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5">
           <div>
-            <div className="text-[10px] uppercase tracking-[0.2em] text-accent/85">Timeline</div>
-            <div className="tnum text-[13px] text-ink">{events.length} events</div>
+            <div className="text-[10px] uppercase tracking-[0.2em] text-accent/85">Every event, in order</div>
+            <div className="tnum text-[13px] text-ink">{events.length} of them, from the first huts to 1453</div>
           </div>
           <CloseButton onClose={onClose} />
         </div>
-        <div className="px-3 pb-2">
+        <div className="px-4 pb-2.5">
           <DateInput
             events={events}
             onJump={(i) => {

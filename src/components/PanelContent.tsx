@@ -3,6 +3,7 @@
 import { useApp } from '../lib/useAppState';
 import EventPanel from './EventPanel';
 import RegionHistoryPanel from './RegionHistoryPanel';
+import PolityPanel from './PolityPanel';
 
 export default function PanelContent({
   hideDepthToggle = false,
@@ -13,6 +14,10 @@ export default function PanelContent({
   bare?: boolean;
 }) {
   const app = useApp();
+
+  if (app.selectedPolity) {
+    return <PolityPanel id={app.selectedPolity} year={app.event.year} onClose={() => app.setSelectedPolity(null)} />;
+  }
 
   if (app.selectedRegion) {
     return (

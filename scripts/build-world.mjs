@@ -4,7 +4,6 @@
 //   npm run build:world                      validate everything and write the generated file
 //   npm run build:world -- --only east-asia  validate one module on its own, write nothing
 
-import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -490,5 +489,14 @@ function sourceHash(mods, zs) {
   const ordered = Object.keys(mods)
     .sort()
     .map((k) => [k, mods[k].polities, mods[k].places, mods[k].checks]);
-  return createHash('sha256').update(JSON.stringify([ordered, zs])).digest('hex').slice(0, 16);
+  return fnv1a(JSON.stringify([ordered, zs]));
+}
+
+function fnv1a(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
 }

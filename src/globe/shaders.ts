@@ -1,0 +1,351 @@
+// every shader the globe draws with. GLSL 1 style; three.js compiles it as GLSL ES 3
+
+import { ATMOSPHERE_GLSL } from './atmosphere';
+
+// ---------------------------------------------------------------- the planet
+
+export const GLOBE_VERT = /* glsl */ `
+attribute vec2 grid;
+attribute float skirt;
+uniform vec4 uRect; // lon0, lat0 (north edge), dLon, dLat, radians
+varying vec2 vUv;
+varying vec3 vPos;
+void main() {
+  float lon = uRect.x + grid.x * uRect.z;
+  float lat = uRect.y - grid.y * uRect.w;
+  float c = cos(lat);
+  vec3 p = vec3(c * sin(lon), sin(lat), c * cos(lon));
+  vPos = p;
+  vUv = grid;
+  // skirts hang inside the planet and hide the hairline cracks where tiles of
+  // different levels meet
+  gl_Position = projectionMatrix * viewMatrix * vec4(p * (1.0 - skirt * 0.004), 1.0);
+}
+`;
+
+export const GLOBE_FRAG = /* glsl */ `
+${ATMOSPHERE_GLSL}
+uniform sampler2D uColor;
+uniform vec4 uColorUV;
+uniform sampler2D uTerrain;
+uniform vec4 uTerrainUV;
+uniform float uHasTerrain;
+uniform sampler2D uOverlay;
+uniform vec2 uViewport;
+uniform sampler2D uKnownA;
+uniform sampler2D uKnownB;
+uniform float uKnownMix;
+uniform float uVeil;
+uniform vec3 uSun;
+uniform vec3 uCamPos;
+uniform float uExag;
+uniform float uSlopeK;
+uniform float uExposure;
+uniform float uPxPerRad;
+uniform float uTintFade;
+varying vec2 vUv;
+varying vec3 vPos;
+
+float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+// tiny ripples so the sun's glint on open water breaks up when you're close
+float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float noise(vec3 p) {
+  vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+
+void main() {
+  vec3 up = normalize(vPos);
+  vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), up) + vec3(1e-6, 0.0, 0.0));
+  vec3 north = cross(up, east);
+
+  vec3 albedo = texture2D(uColor, uColorUV.xy + vUv * uColorUV.zw).rgb;
+
+  // terrain tile: east slope | north slope on top, water mask below
+  vec2 tuv = clamp(uTerrainUV.xy + vUv * uTerrainUV.zw, 0.0, 1.0);
+  float water = 0.0;
+  vec2 slope = vec2(0.0);
+  if (uHasTerrain > 0.5) {
+    float sv = (0.5 + tuv.y * 255.0) / 768.0;
+    float sx = texture2D(uTerrain, vec2((0.5 + tuv.x * 255.0) / 512.0, sv)).r;
+    float sy = texture2D(uTerrain, vec2((256.5 + tuv.x * 255.0) / 512.0, sv)).r;
+    slope = tan((vec2(sx, sy) - 0.5) * PI) / uSlopeK;
+    water = texture2D(uTerrain, vec2(tuv.x, (256.5 + tuv.y * 511.0) / 768.0)).r;
+    water = smoothstep(0.2, 0.8, water);
+  }
+  float land = 1.0 - water;
+
+  // the ancient world gets the same Earth with a slightly drier, warmer grade
+  albedo = mix(vec3(lum(albedo)), albedo, mix(1.0, 0.9, land));
+
+  // territory, drawn in screen space and laid into the land so it takes the terrain's light
+  vec4 ov = texture2D(uOverlay, gl_FragCoord.xy / uViewport);
+  // territory steps back as you come in close, the land itself is the point down there
+  ov *= uTintFade;
+  if (ov.a > 0.002) {
+    // colour blend: the territory's hue and saturation, the land's own brightness, so the
+    // relief and the river valleys still read through it
+    vec3 tint = ov.rgb / ov.a;
+    float l = lum(albedo);
+    // the territory's own colour, brightened and darkened by the land under it so relief and
+    // river valleys still read through, but never so far that plum turns pink over a desert
+    vec3 tinted = tint * clamp(pow(l / 0.16, 0.55), 0.42, 1.45);
+    albedo = mix(albedo, tinted, clamp(ov.a, 0.0, 1.0) * land);
+  }
+
+  // what the Mediterranean world couldn't yet see recedes behind a veil
+  vec2 eq = vec2(atan(up.x, up.z) / (2.0 * PI) + 0.5, 0.5 - asin(clamp(up.y, -1.0, 1.0)) / PI);
+  float known = mix(texture2D(uKnownA, eq).r, texture2D(uKnownB, eq).r, uKnownMix);
+  float veil = (1.0 - known) * uVeil;
+  vec3 veiled = mix(vec3(lum(albedo)), albedo, 0.3) * 0.62 + vec3(0.002, 0.003, 0.006);
+  albedo = mix(albedo, veiled, veil);
+
+  // relief: exaggerated for land, a whisper for the sea floor seen through the water
+  // the terrain tiles store the sea floor at half strength
+  float ex = mix(uExag * 0.5, uExag, land);
+  vec3 n = normalize(east * (-slope.x * ex) + north * (-slope.y * ex) + up);
+
+  float mus = dot(up, uSun);
+  vec3 sunAtGround = SUN_I * sunlightAt(RG, mus);
+  float ndl = max(0.0, dot(n, uSun));
+  // keep relief from lighting up past the terminator
+  ndl *= smoothstep(-0.06, 0.08, mus);
+  float dayness = smoothstep(-0.25, 0.15, mus);
+  vec3 skyAmbient = vec3(0.32, 0.42, 0.62) * (0.3 + 0.7 * dayness) * dayness;
+  // moonlight: the night side keeps its continents, just
+  vec3 night = vec3(0.034, 0.042, 0.068);
+  vec3 L = albedo / PI * (sunAtGround * ndl + skyAmbient) + albedo * night;
+
+  // open water: a GGX sun glint and a little sky at grazing angles
+  vec3 V = normalize(uCamPos - vPos);
+  if (water > 0.01) {
+    float fine = clamp(uPxPerRad / 40000.0, 0.0, 1.0);
+    vec3 q = vPos * 5000.0;
+    vec3 wave = vec3(noise(q) - 0.5, 0.0, noise(q + 17.0) - 0.5) * 0.18 * fine;
+    vec3 nw = normalize(up + east * wave.x + north * wave.z);
+    vec3 Hh = normalize(V + uSun);
+    float ndh = max(0.0, dot(nw, Hh));
+    float rough = mix(0.3, 0.14, fine);
+    float a2 = rough * rough * rough * rough;
+    float dd = ndh * ndh * (a2 - 1.0) + 1.0;
+    float D = a2 / (PI * dd * dd);
+    float vdh = max(0.0, dot(V, Hh));
+    float F = 0.02 + 0.98 * pow(1.0 - vdh, 5.0);
+    float nv = max(0.05, dot(nw, V));
+    float nl = max(0.0, dot(nw, uSun));
+    // seen from orbit the glint is a broad soft sheen, not a hot spot
+    float spec = min(D * F * 0.25 / nv, 1.2) * 0.16;
+    L += water * (1.0 - veil * 0.7) * spec * sunAtGround * nl;
+    float Fv = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
+    L += water * Fv * vec3(0.08, 0.14, 0.26) * dayness;
+  }
+
+  // aerial perspective: the haze between the camera and this point
+  vec3 rd = normalize(vPos - uCamPos);
+  float tEnd = length(vPos - uCamPos);
+  vec2 ta = raySphere(uCamPos, rd, RT);
+  float tStart = max(0.0, ta.x);
+  vec3 trans;
+  vec3 haze = scatter(uCamPos, rd, tStart, max(tStart, tEnd), uSun, 6, trans);
+  // the real thing washes the ground out more than a map can afford; keep a third of it,
+  // which still thickens properly toward the limb
+  L = L * mix(vec3(1.0), trans, 0.42) + haze * 0.3;
+
+  gl_FragColor = vec4(displayColour(L, uExposure), 1.0);
+}
+`;
+
+// ---------------------------------------------------------------- the sky around the limb
+
+export const FULLSCREEN_VERT = /* glsl */ `
+varying vec2 vNdc;
+void main() {
+  vNdc = position.xy;
+  gl_Position = vec4(position.xy, 1.0, 1.0);
+}
+`;
+
+export const SKY_FRAG = /* glsl */ `
+${ATMOSPHERE_GLSL}
+uniform mat4 uInvViewProj;
+uniform vec3 uCamPos;
+uniform vec3 uSun;
+uniform float uExposure;
+varying vec2 vNdc;
+void main() {
+  vec4 w = uInvViewProj * vec4(vNdc, 1.0, 1.0);
+  vec3 rd = normalize(w.xyz / w.w - uCamPos);
+  vec2 ta = raySphere(uCamPos, rd, RT);
+  if (ta.y < 0.0 || ta.x > 1e8) discard;
+  vec2 tg = raySphere(uCamPos, rd, RG * 0.99995);
+  if (tg.x < 1e8 && tg.y > 0.0) discard;
+  vec3 trans;
+  vec3 L = scatter(uCamPos, rd, max(0.0, ta.x), ta.y, uSun, 14, trans);
+  float t = dot(trans, vec3(0.3333));
+  gl_FragColor = vec4(displayColour(L, uExposure), t);
+}
+`;
+
+// ---------------------------------------------------------------- space
+
+export const MILKY_FRAG = /* glsl */ `
+uniform mat4 uInvViewProj;
+uniform vec3 uCamPos;
+uniform mat3 uSky; // equatorial (of date) to world
+varying vec2 vNdc;
+float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float noise(vec3 p) {
+  vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+float fbm(vec3 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * noise(p); p *= 2.07; a *= 0.5; } return s; }
+void main() {
+  vec4 w = uInvViewProj * vec4(vNdc, 1.0, 1.0);
+  vec3 rd = normalize(w.xyz / w.w - uCamPos);
+  // back into equatorial coordinates, then galactic: the plane of the Milky Way
+  vec3 eq = transpose(uSky) * rd;
+  // galactic north pole and centre, J2000, in the globe's axes (z = RA 0h, x = RA 6h, y = pole)
+  vec3 gpole = vec3(-0.1981, 0.4560, -0.8677);
+  vec3 gcen = vec3(-0.8734, -0.4838, -0.0549);
+  float b = asin(clamp(dot(eq, gpole), -1.0, 1.0));
+  float band = exp(-pow(b / 0.16, 2.0));
+  float bulge = exp(-pow(acos(clamp(dot(eq, gcen), -1.0, 1.0)) / 0.45, 2.0));
+  float cloud = fbm(eq * 6.0) * 0.8 + fbm(eq * 19.0) * 0.4;
+  float dust = smoothstep(0.45, 0.85, fbm(eq * 11.0 + 3.0)) * exp(-pow(b / 0.05, 2.0));
+  float l = (band * (0.55 + cloud) + bulge * 0.9) * (1.0 - 0.6 * dust);
+  vec3 col = vec3(0.62, 0.66, 0.78) * l * 0.045 + vec3(0.004, 0.005, 0.009);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+export const STAR_VERT = /* glsl */ `
+attribute float size;
+attribute vec3 tint;
+uniform mat3 uSky;
+uniform float uDpr;
+varying vec3 vTint;
+void main() {
+  vec3 d = uSky * position;
+  vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * d, 1.0);
+  clip.z = clip.w * 0.99999;
+  gl_Position = clip;
+  gl_PointSize = size * uDpr;
+  vTint = tint;
+}
+`;
+
+export const STAR_FRAG = /* glsl */ `
+varying vec3 vTint;
+void main() {
+  vec2 c = gl_PointCoord - 0.5;
+  float r = length(c) * 2.0;
+  float a = exp(-r * r * 3.2) * smoothstep(1.0, 0.6, r);
+  gl_FragColor = vec4(vTint * a, 1.0);
+}
+`;
+
+// ---------------------------------------------------------------- territory, into the overlay target
+
+export const FILL_VERT = /* glsl */ `
+varying vec3 vPos;
+void main() {
+  vPos = position;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const FILL_FRAG = /* glsl */ `
+uniform vec3 uCamPos;
+uniform vec3 uColor;
+uniform float uStrength;
+uniform float uPattern; // 0 solid, 1 hatched, 2 dotted
+uniform float uPulse;
+uniform float uDpr;
+varying vec3 vPos;
+void main() {
+  if (dot(normalize(vPos), uCamPos) < 1.0) discard;
+  float a = uStrength;
+  vec2 fc = gl_FragCoord.xy / uDpr;
+  if (uPattern > 0.5 && uPattern < 1.5) {
+    // breakaway: Roman fabric not obeying Rome, the provincial colour cut by a hatch
+    float s = mod(fc.x + fc.y, 8.0);
+    a *= smoothstep(2.4, 3.4, s) * (1.0 - smoothstep(6.6, 7.6, s)) * 0.85 + 0.15;
+  } else if (uPattern > 1.5) {
+    // transient: held, but not for long
+    vec2 cell = mod(fc, 7.0) - 3.5;
+    a *= mix(0.25, 1.0, smoothstep(1.2, 2.0, length(cell)));
+  }
+  vec3 col = mix(uColor, vec3(1.0, 0.96, 0.88), uPulse * 0.7);
+  a = max(a, uPulse * 0.55);
+  gl_FragColor = vec4(col * a, a);
+}
+`;
+
+// ---------------------------------------------------------------- lines on the sphere
+
+export const LINE_VERT = /* glsl */ `
+attribute vec3 prev;
+attribute vec3 next;
+attribute float side;
+attribute float along;
+uniform vec2 uViewport;
+uniform float uWidth;
+uniform float uLift;
+varying float vSide;
+varying float vAlong;
+varying vec3 vPos;
+vec2 toScreen(vec4 c) { return c.xy / c.w * uViewport * 0.5; }
+void main() {
+  mat4 vp = projectionMatrix * viewMatrix;
+  vec4 c = vp * vec4(position * uLift, 1.0);
+  vec4 p = vp * vec4(prev * uLift, 1.0);
+  vec4 n = vp * vec4(next * uLift, 1.0);
+  vec2 cs = toScreen(c);
+  vec2 d1 = cs - toScreen(p);
+  vec2 d2 = toScreen(n) - cs;
+  if (dot(d1, d1) < 1e-8) d1 = d2;
+  if (dot(d2, d2) < 1e-8) d2 = d1;
+  d1 = normalize(d1);
+  d2 = normalize(d2);
+  vec2 t = normalize(d1 + d2 + vec2(1e-6, 0.0));
+  vec2 nrm = vec2(-t.y, t.x);
+  float miter = 1.0 / max(0.35, dot(nrm, vec2(-d1.y, d1.x)));
+  float hw = uWidth * 0.5 + 1.0;
+  c.xy += nrm * side * hw * miter / (uViewport * 0.5) * c.w;
+  gl_Position = c;
+  vSide = side * hw;
+  vAlong = along;
+  vPos = position;
+}
+`;
+
+export const LINE_FRAG = /* glsl */ `
+uniform vec3 uCamPos;
+uniform vec3 uColor;
+uniform float uOpacity;
+uniform float uWidth;
+uniform vec2 uDash; // on, off in pixels; off 0 = solid
+uniform float uPxPerRad;
+uniform float uProgress; // 0..1 of the line drawn, for movements
+uniform float uLength;
+uniform vec3 uSun;
+uniform float uLit;
+varying float vSide;
+varying float vAlong;
+varying vec3 vPos;
+void main() {
+  if (dot(normalize(vPos), uCamPos) < 0.995) discard;
+  if (vAlong > uProgress * uLength) discard;
+  float edge = clamp(uWidth * 0.5 + 0.5 - abs(vSide), 0.0, 1.0);
+  float a = uOpacity * edge;
+  if (uDash.y > 0.0) {
+    float d = mod(vAlong * uPxPerRad, uDash.x + uDash.y);
+    a *= smoothstep(uDash.x + 0.8, uDash.x, d) * smoothstep(0.0, 0.8, d);
+  }
+  float day = mix(1.0, smoothstep(-0.2, 0.15, dot(normalize(vPos), uSun)) * 0.75 + 0.25, uLit);
+  gl_FragColor = vec4(uColor * day * a, a);
+}
+`;

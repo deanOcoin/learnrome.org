@@ -5,8 +5,8 @@ import type { Tour } from '../types';
 export const TOURS: Tour[] = [
   {
     id: 'whole-thing',
-    title: 'The whole thing in fifteen minutes',
-    pitch: 'Every pivotal event, start to finish. The first-time visitor’s default.',
+    title: 'The whole story in fifteen minutes',
+    pitch: 'The turning points, from the first huts on the Palatine to the fall of Constantinople. If you’re new, start here.',
     minutes: 16,
     eventIds: [
       'rome-founding-753bce', 'expulsion-509bce', 'gallic-sack-390bce',
@@ -23,7 +23,7 @@ export const TOURS: Tour[] = [
   {
     id: 'taking-mediterranean',
     title: 'How Rome took the Mediterranean',
-    pitch: '264–146 BCE, watched on the map — the purest demonstration of why this app is a map.',
+    pitch: 'From 264 to 146 BCE, watched on the globe. This is the stretch where the map does most of the talking.',
     minutes: 12,
     eventIds: [
       'first-punic-264bce', 'sicilia-province-241bce', 'sardinia-seizure-238bce',
@@ -36,7 +36,7 @@ export const TOURS: Tour[] = [
   {
     id: 'republic-death',
     title: 'How the Republic died',
-    pitch: '133–27 BCE. Structural causes, not villains.',
+    pitch: 'From 133 to 27 BCE. Less a story of villains than of a system that slowly stopped working.',
     minutes: 20,
     eventIds: [
       'latifundia-crisis-180bce', 'pergamon-133bce', 'gracchus-tiberius-133bce',
@@ -53,7 +53,7 @@ export const TOURS: Tour[] = [
   {
     id: 'governed',
     title: 'How Rome was actually governed',
-    pitch: 'Assemblies, magistracies, provinces, taxes — the machinery, not the battles.',
+    pitch: 'Assemblies, magistrates, provinces and taxes. The machinery that ran the place, rather than the battles.',
     minutes: 14,
     eventIds: [
       'servius-tullius-578bce', 'expulsion-509bce', 'consuls-509bce',
@@ -67,7 +67,7 @@ export const TOURS: Tour[] = [
   {
     id: 'life',
     title: 'Life in the empire',
-    pitch: 'Slavery, the dole, baths, roads, law, religion, cities. No battles.',
+    pitch: 'Slavery, the grain dole, baths, roads, law, religion and cities. How people actually lived, and not a battle in sight.',
     minutes: 18,
     eventIds: [
       'client-patron-460bce', 'patria-potestas-440bce', 'farming-soldier-350bce',
@@ -83,8 +83,8 @@ export const TOURS: Tour[] = [
   },
   {
     id: 'nearly-ends',
-    title: 'The empire nearly ends, then doesn’t',
-    pitch: '224–305 CE. The least-known and most dramatic stretch of the whole story.',
+    title: 'The empire nearly ends, and then doesn’t',
+    pitch: 'From 224 to 305 CE. Probably the least known stretch of the whole story, and one of the most dramatic.',
     minutes: 12,
     eventIds: [
       'sassanids-224ce', 'crisis-begins-235ce', 'cyprian-plague-249ce',
@@ -97,7 +97,7 @@ export const TOURS: Tour[] = [
   {
     id: 'why-west-fell',
     title: 'Why the west fell',
-    pitch: '376–476 and after, presented as a live argument between historians.',
+    pitch: 'From 376 to 476 and a little after, told as the argument historians are still having about it.',
     minutes: 16,
     eventIds: [
       'goths-admitted-376ce', 'adrianople-378ce', 'foederati-382ce',

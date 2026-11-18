@@ -44,17 +44,17 @@ export default function Landing({
   return (
     <Veil onClose={onClose} label="Guided tours">
       <div
-        className="plate plate-in my-0 flex h-full max-h-none w-full sm:my-auto sm:h-auto sm:max-h-[94dvh] max-w-3xl flex-col rounded-none border-0 bg-panel sm:rounded-lg sm:border sm:border-line shadow-2xl"
+        className="glass-strong plate-in my-0 flex h-full max-h-none w-full max-w-3xl flex-col rounded-none sm:my-auto sm:h-auto sm:max-h-[94dvh] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-6">
           <SheetHeader
-            eyebrow="Guided Paths"
-            title="Choose a Path"
+            eyebrow={firstVisit ? 'Welcome' : 'Guided paths'}
+            title="Where would you like to start?"
             subtitle={
               firstVisit
-                ? 'Roman history, 1000 BCE to 476 CE, on a map that redraws itself as you move through time. Start anywhere — each path runs inside the normal interface, and you can leave it at any point.'
-                : 'Seven curated routes through the corpus. Each runs inside the normal interface; leave whenever you like.'
+                ? 'This is Roman history told on a globe that changes as you move through time, from the first villages above the Tiber to the end of the western empire, with the rest of the world turning alongside it. Pick a path and I’ll take you through it, or just start exploring. You can step off a path whenever you like.'
+                : 'Seven paths through the story. Each one runs in the ordinary view, so you can wander off and come back.'
             }
             onClose={onClose}
           />
@@ -66,12 +66,12 @@ export default function Landing({
             <button
               key={t.id}
               onClick={() => onStartTour(t.id)}
-              className="plate plate-hover group rounded-md border border-line bg-panel-2/70 px-4 py-3.5 text-left transition-colors hover:border-accent/45 hover:bg-panel-2"
+              className="plate plate-hover group rounded-xl border border-line bg-panel-2/60 px-4 py-3.5 text-left transition-colors hover:border-accent/45 hover:bg-panel-2"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="tnum text-[10.5px] tracking-[0.18em] text-accent/70">{roman(i)}</span>
                 <span className="tnum text-[10.5px] text-ink-dim">
-                  {t.stops} stops · ~{t.minutes} min
+                  {t.stops} stops, about {t.minutes} minutes
                 </span>
               </div>
               <div
@@ -101,19 +101,19 @@ export default function Landing({
               onClick={onClose}
               className="rounded-md border border-accent/45 bg-accent/12 px-3.5 py-1.5 font-medium text-accent transition-colors hover:border-accent/80 hover:bg-accent/20"
             >
-              Explore freely
+              Just let me explore
             </button>
             <button
               onClick={onGlance}
               className="rounded-md border border-line bg-panel-2 px-3 py-1.5 text-ink-dim transition-colors hover:border-line-bright hover:text-ink"
             >
-              Rome at a Glance
+              Rome at a glance
             </button>
             <button
               onClick={onMisconceptions}
               className="hidden rounded-md border border-line bg-panel-2 px-3 py-1.5 text-ink-dim transition-colors hover:border-line-bright hover:text-ink sm:block"
             >
-              What You Probably Had Wrong
+              What you probably had wrong
             </button>
             <button
               onClick={onSurprise}

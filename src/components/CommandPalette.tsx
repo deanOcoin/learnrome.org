@@ -3,9 +3,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { search } from '../lib/search';
 import { useApp, TAG_FILTERS } from '../lib/useAppState';
+import { useWorld } from '../lib/worldContext';
 import { TOURS } from '../data/tours';
 import { fuzzyFind } from '../lib/fuzzy';
 import { formatEventDate, formatYear, type Tag } from '../types';
+
+interface Place {
+  id: string;
+  kind: 'place' | 'polity';
+  name: string;
+  hint: string;
+  at: [number, number];
+}
 
 interface Action {
   id: string;
@@ -30,28 +39,29 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       onClose();
     };
     return [
-      { id: 'tours', label: 'Guided tours', hint: 'Seven curated paths', group: 'Go', run: close(() => app.setShowLanding(true)) },
-      { id: 'errata', label: 'What You Probably Had Wrong', hint: 'Every correction', group: 'Go', run: close(() => app.setShowMisconceptions(true)) },
-      { id: 'glance', label: 'Rome at a Glance', hint: '264 BCE / 117 CE / 400 CE', group: 'Go', run: close(() => app.setShowGlance(true)) },
-      { id: 'about', label: 'About the map', hint: 'Borders were zones, not lines', group: 'Go', run: close(() => app.setShowAbout(true)) },
-      { id: 'keys', label: 'Vade Mecum — the controls', group: 'Go', run: close(() => app.setShowHelp(true)) },
-      { id: 'surprise', label: 'Surprise me', hint: 'A random significant event', group: 'Do', run: close(app.surprise) },
+      { id: 'tours', label: 'Guided tours', hint: 'Seven paths through the story', group: 'Go', run: close(() => app.setShowLanding(true)) },
+      { id: 'errata', label: 'What you probably had wrong', hint: 'Eighty-two corrections', group: 'Go', run: close(() => app.setShowMisconceptions(true)) },
+      { id: 'glance', label: 'Rome at a glance', hint: '264 BCE, 117 CE and 400 CE side by side', group: 'Go', run: close(() => app.setShowGlance(true)) },
+      { id: 'world', label: 'Show the whole world', group: 'Go', run: close(() => app.requestGlobe({ at: [22, 30], distance: 2.6 })) },
+      { id: 'about', label: 'How to read the map', hint: 'And what no map of antiquity can tell you', group: 'Go', run: close(() => app.setShowAbout(true)) },
+      { id: 'keys', label: 'Keyboard shortcuts', group: 'Go', run: close(() => app.setShowHelp(true)) },
+      { id: 'surprise', label: 'Surprise me', hint: 'Somewhere worth a look', group: 'Do', run: close(app.surprise) },
       {
         id: 'play',
-        label: app.playing ? 'Stop playback' : 'Play through history',
+        label: app.playing ? 'Stop playing' : 'Play through history',
         group: 'Do',
         run: close(() => app.setPlaying((p) => !p)),
       },
       {
         id: 'depth',
-        label: app.depth === 'brief' ? 'Switch to full reading depth' : 'Switch to brief reading depth',
+        label: app.depth === 'brief' ? 'Read everything' : 'Read the short version',
         group: 'Do',
         run: close(() => app.setDepth(app.depth === 'brief' ? 'full' : 'brief')),
       },
-      { id: 'first', label: 'Jump to the beginning', hint: formatYear(app.events[0].year), group: 'Do', run: close(() => app.setIndex(0, true)) },
+      { id: 'first', label: 'Go to the beginning', hint: formatYear(app.events[0].year), group: 'Do', run: close(() => app.setIndex(0, true)) },
       {
         id: 'last',
-        label: 'Jump to the end',
+        label: 'Go to the end',
         hint: formatYear(app.events[app.events.length - 1].year),
         group: 'Do',
         run: close(() => app.setIndex(app.events.length - 1, true)),
@@ -59,19 +69,51 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       ...TOURS.map((t) => ({
         id: `tour-${t.id}`,
         label: t.title,
-        hint: `Tour · ~${t.minutes} min`,
+        hint: `Tour, about ${t.minutes} minutes`,
         group: 'Tours',
         run: close(() => app.startTour(t.id)),
       })),
       ...TAG_FILTERS.map((t) => ({
         id: `tag-${t.value}`,
-        label: t.value === 'all' ? 'Clear the theme filter' : `Filter: ${t.label}`,
-        hint: 'Theme',
+        label: t.value === 'all' ? 'Show every event' : `Only show events about ${t.label.toLowerCase()}`,
+        hint: 'Filter',
         group: 'Filter',
         run: close(() => app.setTagFilter(t.value as Tag | 'all')),
       })),
     ];
   }, [app, onClose]);
+
+  const world = useWorld();
+  const year = app.event.year;
+  const atlas = useMemo<Place[]>(() => {
+    if (!world) return [];
+    const out: Place[] = [];
+    for (const p of world.data.polities) {
+      const ph = p.phases.find((x) => year >= x.from && year <= x.to) ?? p.phases[0];
+      out.push({
+        id: `polity:${p.id}`,
+        kind: 'polity',
+        name: p.name + (p.aka ? ` (${p.aka})` : ''),
+        hint: `${formatYear(p.phases[0].from)} to ${formatYear(p.phases[p.phases.length - 1].to)}`,
+        at: ph.label,
+      });
+    }
+    for (const pl of world.data.places) {
+      const names = pl.names.map((n) => n.name);
+      out.push({
+        id: `place:${pl.id}`,
+        kind: 'place',
+        name: names.join(', later '),
+        hint: pl.modern ? `Today ${pl.modern}` : 'A place on the globe',
+        at: pl.at,
+      });
+    }
+    return out;
+  }, [world, year]);
+  const placeHits = useMemo(
+    () => (q.trim().length < 3 ? [] : fuzzyFind(atlas, (p) => `${p.name} ${p.hint}`, q, 5).map((m) => m.item)),
+    [atlas, q]
+  );
 
   const { events: eventHits, commands, ambiguous, strongEvents } = useMemo(() => {
     const r = search(app.events, q, 8);
@@ -93,8 +135,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const flat = useMemo(() => {
     const cmds = commands.map((c) => ({ kind: 'cmd' as const, cmd: c }));
     const evs = eventHits.map((h) => ({ kind: 'event' as const, hit: h }));
-    return strongEvents ? [...evs, ...cmds] : [...cmds, ...evs];
-  }, [commands, eventHits, strongEvents]);
+    const places = placeHits.map((p) => ({ kind: 'place' as const, place: p }));
+    return strongEvents ? [...evs, ...places, ...cmds] : [...cmds, ...evs, ...places];
+  }, [commands, eventHits, strongEvents, placeHits]);
 
   useEffect(() => setCursor(0), [q]);
   useEffect(() => {
@@ -105,7 +148,12 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     const row = flat[i];
     if (!row) return;
     if (row.kind === 'cmd') row.cmd.run();
-    else {
+    else if (row.kind === 'place') {
+      const p = row.place;
+      if (p.kind === 'polity') app.setSelectedPolity(p.id.slice('polity:'.length));
+      app.requestGlobe({ at: p.at, distance: p.kind === 'place' ? 0.14 : 0.9 });
+      onClose();
+    } else {
       app.jumpFree(row.hit.index);
       onClose();
     }
@@ -113,17 +161,17 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="veil-in graticule fixed inset-0 z-[60] flex items-start justify-center bg-sea/85 p-4 pt-[12vh] backdrop-blur-[3px]"
+      className="veil-in pad-top-safe fixed inset-0 z-[60] flex items-stretch justify-center bg-space/75 backdrop-blur-[3px] sm:items-start sm:p-4 sm:pt-[12vh]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Command palette"
+      aria-label="Search"
     >
       <div
-        className="plate plate-in w-full max-w-xl overflow-hidden rounded-lg border border-line bg-panel shadow-2xl"
+        className="glass-strong plate-in flex w-full flex-col overflow-hidden sm:h-auto sm:max-w-xl sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 border-b border-line px-3">
+        <div className="flex shrink-0 items-center gap-2 border-b border-line/70 px-4">
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0 text-ink-dim">
             <circle cx="7" cy="7" r="4.6" stroke="currentColor" strokeWidth="1.4" />
             <path d="M10.6 10.6 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -146,18 +194,20 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                 activate(cursor);
               }
             }}
-            placeholder="Jump to a year, an event, or a command…"
-            aria-label="Search events and commands"
-            className="tnum h-12 w-full bg-transparent text-[14.5px] text-ink placeholder:text-ink-dim/70 focus:outline-none"
+            placeholder="An event, a person, a place or a year"
+            aria-label="Search events, places and years"
+            className="tnum h-14 w-full bg-transparent text-[15px] text-ink placeholder:text-ink-dim/70 focus:outline-none"
           />
-          <kbd className="keycap shrink-0 px-1.5 py-0.5 text-[10px] text-ink-dim">esc</kbd>
+          <button onClick={onClose} className="keycap shrink-0 px-2 py-1 text-[11px] text-ink-dim">
+            esc
+          </button>
         </div>
 
-        <div ref={listRef} className="scroll-slim max-h-[52vh] overflow-y-auto py-1">
+        <div ref={listRef} className="scroll-slim min-h-0 flex-1 overflow-y-auto py-1 sm:max-h-[56vh] sm:flex-none">
           {ambiguous && (
             <div className="px-3 py-2.5">
               <p className="text-[12.5px] text-ink-dim">
-                “{ambiguous.query}” exists on both sides of the era line.
+                There's a {ambiguous.query} on both sides of the year 1. Which one did you mean?
               </p>
               <div className="mt-2 flex gap-2">
                 <button
@@ -178,19 +228,21 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
 
           {flat.length === 0 && !ambiguous && (
             <p className="px-3 py-6 text-center text-[13px] text-ink-dim">
-              Nothing matches “{q}”.
+              Nothing here matches “{q}”. Try a year, a name, or a place.
             </p>
           )}
 
           {flat.map((row, i) => {
             const active = i === cursor;
             const prev = flat[i - 1];
-            const group = row.kind === 'cmd' ? row.cmd.group : 'Events';
-            const prevGroup = !prev ? null : prev.kind === 'cmd' ? prev.cmd.group : 'Events';
+            const groupOf = (r: (typeof flat)[number]) => (r.kind === 'cmd' ? r.cmd.group : r.kind === 'place' ? 'On the globe' : 'Events');
+            const group = groupOf(row);
+            const prevGroup = prev ? groupOf(prev) : null;
+            const key = row.kind === 'cmd' ? row.cmd.id : row.kind === 'place' ? row.place.id : row.hit.event.id;
             return (
-              <div key={row.kind === 'cmd' ? row.cmd.id : row.hit.event.id}>
+              <div key={key}>
                 {group !== prevGroup && (
-                  <div className="px-3 pb-1 pt-2 text-[9.5px] uppercase tracking-[0.18em] text-ink-dim/60">
+                  <div className="px-4 pb-1 pt-2.5 text-[9.5px] uppercase tracking-[0.18em] text-ink-dim/70">
                     {group}
                   </div>
                 )}
@@ -198,11 +250,16 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                   data-active={active}
                   onMouseEnter={() => setCursor(i)}
                   onClick={() => activate(i)}
-                  className={`flex w-full items-center gap-3 px-3 py-2 text-left ${
+                  className={`flex min-h-[44px] w-full items-center gap-3 px-4 py-2 text-left ${
                     active ? 'bg-accent/12' : ''
                   }`}
                 >
-                  {row.kind === 'event' ? (
+                  {row.kind === 'place' ? (
+                    <span className="min-w-0 flex-1">
+                      <span className={`block truncate text-[13.5px] ${active ? 'text-accent' : 'text-ink'}`}>{row.place.name}</span>
+                      <span className="block truncate text-[11px] text-ink-dim">{row.place.hint}</span>
+                    </span>
+                  ) : row.kind === 'event' ? (
                     <>
                       <span className={`tnum w-[84px] shrink-0 text-[11px] ${active ? 'text-accent' : 'text-ink-dim'}`}>
                         {formatEventDate(row.hit.event)}

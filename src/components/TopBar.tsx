@@ -1,0 +1,94 @@
+// the strip across the top: the name, one way to find anything, and a menu. it floats over
+// space with a fade under it rather than sitting in a bar, so the globe runs to the edge
+
+import { useApp } from '../lib/useAppState';
+import { RouteGlyph, ErrataGlyph, PlatesGlyph } from './ui';
+
+interface Props {
+  compact: boolean;
+  wide: boolean;
+  onMenu: () => void;
+}
+
+export function Wordmark({ size = 19 }: { size?: number }) {
+  return (
+    <span className="leading-none text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '-0.015em', fontSize: size }}>
+      Learn<span className="text-accent">Rome</span>
+    </span>
+  );
+}
+
+export default function TopBar({ compact, wide, onMenu }: Props) {
+  const app = useApp();
+  const mac = typeof navigator !== 'undefined' && /Mac|iP(hone|ad|od)/.test(navigator.platform);
+  return (
+    <header className="topbar pad-top-safe pad-x-safe pointer-events-none absolute inset-x-0 top-0 z-30">
+      <div className="flex h-14 items-center gap-3 px-3 sm:px-4">
+        <button
+          onClick={() => app.setShowLanding(true)}
+          className="pointer-events-auto flex items-baseline gap-2.5 rounded-md py-1 pr-1"
+          title="Start somewhere: the guided paths"
+        >
+          <Wordmark size={compact ? 17 : 19} />
+          {!compact && <span className="tnum hidden text-[10.5px] tracking-wide text-ink-dim md:inline">1000 BCE to 476 CE</span>}
+        </button>
+
+        <div className="flex min-w-0 flex-1 justify-center">
+          {!compact && (
+            <button
+              onClick={() => app.setShowPalette(true)}
+              className="glass pointer-events-auto flex h-9 w-full max-w-[420px] items-center gap-2.5 rounded-full px-3.5 text-left text-[12.5px] text-ink-dim transition-colors hover:text-ink"
+              title={`Search everything (${mac ? '⌘' : 'Ctrl+'}K)`}
+            >
+              <SearchGlyph />
+              <span className="min-w-0 flex-1 truncate">Search for an event, a person, a place or a year</span>
+              <kbd className="rounded border border-line px-1.5 text-[10px] leading-[1.5]">{mac ? '⌘K' : 'Ctrl K'}</kbd>
+            </button>
+          )}
+        </div>
+
+        <nav className="pointer-events-auto flex items-center gap-1.5" aria-label="Main">
+          {wide && (
+            <>
+              <TextButton onClick={() => app.setShowLanding(true)} glyph={<RouteGlyph />} label="Tours" />
+              <TextButton onClick={() => app.setShowMisconceptions(true)} glyph={<ErrataGlyph />} label="Common mistakes" />
+              <TextButton onClick={() => app.setShowGlance(true)} glyph={<PlatesGlyph />} label="At a glance" />
+            </>
+          )}
+          {compact && (
+            <button onClick={() => app.setShowPalette(true)} aria-label="Search" className="glass flex h-11 w-11 items-center justify-center rounded-full text-ink">
+              <SearchGlyph />
+            </button>
+          )}
+          <button
+            onClick={onMenu}
+            aria-label="Menu"
+            className={`glass flex items-center justify-center rounded-full text-ink transition-colors hover:text-accent ${compact ? 'h-11 w-11' : 'h-9 w-9'}`}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+          </button>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function TextButton({ onClick, glyph, label }: { onClick: () => void; glyph: React.ReactNode; label: string }) {
+  return (
+    <button onClick={onClick} className="glass flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] text-ink-dim transition-colors hover:text-ink">
+      {glyph}
+      <span className="whitespace-nowrap">{label}</span>
+    </button>
+  );
+}
+
+export function SearchGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="7" cy="7" r="4.6" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M10.6 10.6 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}

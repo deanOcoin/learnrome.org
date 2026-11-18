@@ -1,18 +1,33 @@
 // the generated world file has to match the authored modules, and every checkpoint
 // the authors pinned has to have held when it was built (npm run build:world)
 
-import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { WORLD_MODULES } from './regions';
 import { zones } from './horizon';
-import generated from './generated/world.gen.json';
+import raw from './generated/world.gen.json';
+
+const generated = raw as unknown as {
+  hash: string;
+  checks: number;
+  polities: { id: string; phases: { from: number; to: number }[] }[];
+  places: { id: string; names: { from?: number }[] }[];
+};
 
 // keep in step with sourceHash() in scripts/build-world.mjs
 function sourceHash(): string {
   const ordered = Object.keys(WORLD_MODULES)
     .sort()
     .map((k) => [k, WORLD_MODULES[k].polities, WORLD_MODULES[k].places, WORLD_MODULES[k].checks]);
-  return createHash('sha256').update(JSON.stringify([ordered, zones])).digest('hex').slice(0, 16);
+  return fnv1a(JSON.stringify([ordered, zones]));
+}
+
+function fnv1a(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
 }
 
 describe('world layer', () => {

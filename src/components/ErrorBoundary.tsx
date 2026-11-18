@@ -35,17 +35,17 @@ export default class ErrorBoundary extends Component<Props, State> {
 
     return (
       <div className="flex h-full items-center justify-center bg-sea p-6">
-        <div className="plate w-full max-w-md rounded-lg border border-line bg-panel p-6 text-center shadow-2xl">
-          <div className="text-[10px] uppercase tracking-[0.22em] text-accent/85">Something broke</div>
+        <div className="plate w-full max-w-md rounded-2xl border border-line bg-panel p-6 text-center shadow-2xl">
+          <div className="text-[10px] uppercase tracking-[0.22em] text-accent/85">Something went wrong</div>
           <h1
             className="mt-2 text-[24px] leading-tight text-ink"
             style={{ fontFamily: 'var(--font-display)', fontWeight: 600 }}
           >
-            The map stopped drawing
+            Sorry, that wasn't supposed to happen
           </h1>
           <p className="prose-body mt-2 text-[13.5px] text-ink-dim">
-            An unexpected error interrupted the app. Nothing you did caused it, and nothing is lost —
-            the whole corpus is static and still there.
+            Something unexpected stopped the app. It wasn't anything you did, and nothing is lost: every
+            word of the history is still here. Reloading usually sorts it out.
           </p>
 
           <div className="mt-5 flex flex-col gap-2">
@@ -59,7 +59,7 @@ export default class ErrorBoundary extends Component<Props, State> {
               onClick={this.startClean}
               className="h-11 rounded-lg border border-line text-[13px] text-ink-dim transition-colors hover:text-ink"
             >
-              Start clean — forget where I was
+              Start fresh, and forget where I was
             </button>
           </div>
 

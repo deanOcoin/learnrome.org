@@ -1,8 +1,8 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import { WorldContext } from './lib/worldContext';
+import type { World } from './globe/world';
 import { useAppState, AppProvider, useApp } from './lib/useAppState';
-import { useLayoutMode } from './lib/useLayoutMode';
-import DesktopShell from './components/DesktopShell';
-import MobileShell from './components/MobileShell';
+import AppShell from './components/AppShell';
 
 // none of these are needed for first paint
 const ShortcutsHelp = lazy(() => import('./components/ShortcutsHelp'));
@@ -38,11 +38,12 @@ function MainApp() {
 
 function Shells() {
   const app = useApp();
-  const mode = useLayoutMode();
+  // the world layer arrives with the globe chunk and is shared with search and the panels
+  const [world, setWorld] = useState<World | null>(null);
 
   return (
-    <>
-      {mode === 'mobile' ? <MobileShell /> : <DesktopShell />}
+    <WorldContext.Provider value={world}>
+      <AppShell onWorld={setWorld} />
 
       <Suspense fallback={null}>
         {app.showHelp && <ShortcutsHelp onClose={() => app.setShowHelp(false)} />}
@@ -75,6 +76,6 @@ function Shells() {
         {app.showAbout && <AboutMap onClose={() => app.setShowAbout(false)} />}
         {app.showPalette && <CommandPalette onClose={() => app.setShowPalette(false)} />}
       </Suspense>
-    </>
+    </WorldContext.Provider>
   );
 }

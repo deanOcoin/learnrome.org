@@ -34,6 +34,25 @@
   --color-rival-germanic: #56647a;
   --color-rival-steppe: #5f6e52;
 
+  /* The world beyond the corpus: cool and neutral hues only, so warm still means Rome.
+     The six rival hues above double as the families they name. */
+  --color-world-italic: #6e6390;
+  --color-world-balkan: #5a7a8a;
+  --color-world-near-eastern: #6a5c98;
+  --color-world-nile: #3f8277;
+  --color-world-african: #7a7858;
+  --color-world-arabian: #6f8098;
+  --color-world-indian: #876493;
+  --color-world-central-asian: #4e7f9a;
+  --color-world-chinese: #4a8a72;
+  --color-world-east-asian: #5d8a8a;
+  --color-world-americas: #7a7090;
+  --color-world-oceanic: #567f98;
+
+  /* Space behind the globe, and the halo text needs over imagery. */
+  --color-space: #04060c;
+  --color-halo: rgba(4, 6, 12, 0.88);
+
   --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
   --font-body: 'Literata Variable', Georgia, serif;
   --font-ui: 'Inter Variable', system-ui, -apple-system, sans-serif;
@@ -393,4 +412,188 @@ svg path[data-region]:focus-visible {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   The globe. The canvas fills the stage; names are DOM text laid over it.
+   --------------------------------------------------------------------------- */
+.globe-host {
+  background: var(--color-space);
+}
+.globe-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  outline: none;
+}
+.globe-curtain {
+  background: var(--color-space);
+}
+.gl-labels {
+  contain: strict;
+}
+.gl-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  will-change: transform, opacity;
+  transition: opacity 220ms ease;
+  color: var(--color-ink);
+  text-shadow:
+    0 0 2px var(--color-halo),
+    0 0 6px var(--color-halo),
+    0 1px 1px var(--color-halo);
+}
+.gl-region {
+  font: 600 10px/1 var(--font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.86;
+}
+.gl-region.gl-rival {
+  font-weight: 500;
+  color: var(--color-ink-dim);
+}
+.gl-polity {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+.gl-polity.gl-rank-1 {
+  font-size: 16px;
+  font-weight: 560;
+}
+.gl-polity.gl-rank-3 {
+  font-size: 11.5px;
+}
+.gl-polity.gl-soft {
+  letter-spacing: 0.06em;
+}
+.gl-place {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 500 10.5px/1 var(--font-ui);
+}
+.gl-place.gl-rank-1 {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.gl-dot {
+  width: 4px;
+  height: 4px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-halo);
+}
+.gl-place.gl-rank-1 .gl-dot {
+  width: 5px;
+  height: 5px;
+}
+.gl-muted {
+  color: var(--color-ink-dim);
+}
+.gl-muted .gl-dot {
+  background: var(--color-ink-dim);
+}
+.gl-marker {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 11px/1 var(--font-ui);
+  color: var(--color-ink);
+}
+.gl-glyph {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px var(--color-halo));
+}
+.gl-glyph .gl-fill {
+  fill: var(--color-ink);
+  stroke: none;
+}
+.gl-movement {
+  font: italic 500 11px/1 var(--font-ui);
+}
+.gl-arrow {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+}
+.gl-arrow .gl-glyph {
+  display: block;
+}
+.globe-tip {
+  background: color-mix(in srgb, var(--color-panel) 94%, transparent);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+}
+
+/* ---------------------------------------------------------------------------
+   Glass. Everything that floats over the globe is a sheet of it: the panel
+   tint lets the planet glow through without the text ever losing contrast.
+   --------------------------------------------------------------------------- */
+.glass {
+  background: color-mix(in srgb, var(--color-panel) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-line-bright) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 8px 28px -12px rgba(0, 0, 0, 0.75);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+}
+.glass-strong {
+  background: color-mix(in srgb, var(--color-panel) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-line-bright) 50%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 18px 50px -18px rgba(0, 0, 0, 0.85);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  backdrop-filter: blur(22px) saturate(1.2);
+}
+/* without backdrop-filter, glass would be see-through to the point of unreadable */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: color-mix(in srgb, var(--color-panel) 94%, transparent);
+  }
+  .glass-strong {
+    background: var(--color-panel);
+  }
+}
+
+/* the strip under the top bar: a fade from space, so the controls float without a bar */
+.topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -28px 0;
+  background: linear-gradient(to bottom, rgba(4, 6, 12, 0.72), rgba(4, 6, 12, 0));
+  pointer-events: none;
+}
+.topbar > * {
+  position: relative;
+}
+
+.stage-caption {
+  transition: opacity 200ms ease;
+  text-shadow:
+    0 0 18px rgba(4, 6, 12, 0.85),
+    0 1px 2px rgba(4, 6, 12, 0.9);
+}
+
+.legend-veil {
+  background:
+    repeating-linear-gradient(135deg, rgba(154, 148, 166, 0.35) 0 1.5px, transparent 1.5px 4px),
+    var(--color-land);
 }

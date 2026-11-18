@@ -1,6 +1,6 @@
 // all app state in one place so the desktop and mobile shells are pure presentation
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { EVENTS, eventIndexById } from '../data/events';
 import { usePrefetchNeighbours } from './prose';
 import { buildControlTimeline } from './resolveControl';
@@ -18,6 +18,13 @@ const LS_VISITED = 'learnrome:visited';
 // when the scrubber, palette or region history moves the event instead
 export interface TourState {
   tourId: string;
+}
+
+export interface GlobeRequest {
+  at: [number, number];
+  /** earth radii from the surface, roughly how far in to come */
+  distance?: number;
+  nonce: number;
 }
 
 export const TAG_FILTERS: { value: Tag | 'all'; label: string }[] = [
@@ -55,7 +62,17 @@ export function useAppState() {
   const [depth, setDepthRaw] = useState<ReadingDepth>(
     () => (readStored(LS_DEPTH) as ReadingDepth) || 'full'
   );
-  const [selectedRegion, setSelectedRegion] = useState<RegionId | null>(null);
+  const [selectedRegion, setSelectedRegionRaw] = useState<RegionId | null>(null);
+  const [selectedPolity, setSelectedPolityRaw] = useState<string | null>(null);
+  // one thing is selected at a time: a corpus region or a polity of the wider world
+  const setSelectedRegion = useCallback((r: RegionId | null) => {
+    setSelectedRegionRaw(r);
+    if (r) setSelectedPolityRaw(null);
+  }, []);
+  const setSelectedPolity = useCallback((p: string | null) => {
+    setSelectedPolityRaw(p);
+    if (p) setSelectedRegionRaw(null);
+  }, []);
   const [playing, setPlaying] = useState(false);
   const [playMs, setPlayMs] = useState(4000);
   const [showHelp, setShowHelp] = useState(false);
@@ -68,7 +85,9 @@ export function useAppState() {
   const [showGlance, setShowGlance] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
-  const dateInputRef = useRef<HTMLInputElement>(null);
+  // a request for the globe to look somewhere, from anywhere in the app (search, panels)
+  const [globeRequest, setGlobeRequest] = useState<GlobeRequest | null>(null);
+  const requestGlobe = useCallback((r: Omit<GlobeRequest, 'nonce'>) => setGlobeRequest({ ...r, nonce: Date.now() }), []);
 
   useEffect(() => {
     writeStored(LS_VISITED, '1');
@@ -286,7 +305,7 @@ export function useAppState() {
           break;
         case '/':
           e.preventDefault();
-          dateInputRef.current?.focus();
+          setShowPalette(true);
           break;
         case 'b':
         case 'B':
@@ -315,6 +334,7 @@ export function useAppState() {
     lastChanged,
     visibleSet,
     selectedRegion,
+    selectedPolity,
     depth,
     playing,
     playMs,
@@ -329,10 +349,11 @@ export function useAppState() {
     showGlance,
     showAbout,
     showPalette,
-    dateInputRef,
+    globeRequest,
     // actions
     setIndex,
     setSelectedRegion,
+    setSelectedPolity,
     setDepth,
     setPlaying,
     setPlayMs,
@@ -344,6 +365,7 @@ export function useAppState() {
     setShowGlance,
     setShowAbout,
     setShowPalette,
+    requestGlobe,
     step,
     jumpEra,
     jumpFree,

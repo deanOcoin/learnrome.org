@@ -19,16 +19,21 @@ interface Key {
 
 const KEYS: Record<string, Key> = {
   esc: { cap: 'Esc', action: 'Close whatever is open' },
-  slash: { cap: '/', action: 'Jump to a date or event' },
-  b: { cap: 'B', action: 'Switch between brief and full' },
-  question: { cap: '?', action: 'This handbook' },
-  space: { cap: 'Space', action: 'Play or pause the advance', wide: true },
+  slash: { cap: '/', action: 'Search for an event, a place or a year' },
+  b: { cap: 'B', action: 'Switch between the short version and everything' },
+  question: { cap: '?', action: 'This sheet' },
+  space: { cap: 'Space', action: 'Play through history, or pause', wide: true },
   // two units wide and hard left, where Shift is. full width would read as another space bar
-  shift: { cap: '⇧', action: 'Hold to reach the eras', width: 'w-[104px]' },
+  shift: { cap: '⇧', action: 'Hold it to move a whole era at a time', width: 'w-[104px]' },
   home: { cap: 'Home', action: 'Back to 1000 BCE' },
   end: { cap: 'End', action: 'Forward to 1453' },
-  left: { cap: '←', action: 'Previous event', shiftAction: 'Previous era' },
-  right: { cap: '→', action: 'Next event', shiftAction: 'Next era' },
+  left: { cap: '←', action: 'The event before', shiftAction: 'The era before' },
+  right: { cap: '→', action: 'The next event', shiftAction: 'The next era' },
+  f: { cap: 'F', action: 'Bring the globe back to this event' },
+  w: { cap: 'W', action: 'Pull back to see the whole world' },
+  n: { cap: 'N', action: 'Turn north up and look straight down' },
+  plus: { cap: '+', action: 'Closer' },
+  minus: { cap: '−', action: 'Further away' },
 };
 
 export default function ShortcutsHelp({ onClose }: Props) {
@@ -83,25 +88,20 @@ export default function ShortcutsHelp({ onClose }: Props) {
   }
 
   return (
-    <Veil onClose={onClose} label="Vade Mecum — the controls">
+    <Veil onClose={onClose} label="Keyboard shortcuts">
       <div
-        className="plate plate-in my-0 h-full w-full rounded-none border-0 bg-panel p-5 shadow-2xl sm:my-auto sm:h-auto sm:max-w-lg sm:rounded-lg sm:border sm:border-line sm:p-6"
+        className="glass-strong plate-in my-0 h-full w-full rounded-none p-5 sm:my-auto sm:h-auto sm:max-w-lg sm:rounded-2xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <SheetHeader
-          eyebrow="The Instrument"
-          title="Vade Mecum"
-          subtitle={
-            <>
-              <i>Latin: “go with me”</i> — the handbook you keep on your person. Every control, drawn
-              where it actually sits under your hands.
-            </>
-          }
+          eyebrow="For the keyboard"
+          title="Keyboard shortcuts"
+          subtitle="Everything you can do without the mouse, drawn where the keys actually sit under your hands."
           onClose={onClose}
         />
 
-        {/* opaque on purpose, a translucent plate lets coastlines run through the keys */}
-        <div className="mt-5 rounded-lg border border-line bg-sea p-4">
+        {/* opaque on purpose, a translucent plate lets the planet run through the keys */}
+        <div className="mt-5 rounded-xl border border-line bg-sea p-4">
           <div className="flex gap-6">
             {/* typing side */}
             <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -111,6 +111,14 @@ export default function ShortcutsHelp({ onClose }: Props) {
                 <Cap id="slash" />
                 <Cap id="b" />
                 <Cap id="question" />
+              </div>
+              <div className="flex gap-2">
+                <Cap id="f" />
+                <Cap id="w" />
+                <Cap id="n" />
+                <span className="w-3" />
+                <Cap id="minus" />
+                <Cap id="plus" />
               </div>
               <div className="flex gap-2">
                 <Cap id="shift" />
@@ -147,16 +155,17 @@ export default function ShortcutsHelp({ onClose }: Props) {
               </>
             ) : (
               <span className="text-[12.5px] text-ink-dim">
-                Point at a key. Or hold <kbd className="keycap px-1 text-[10.5px] text-ink">⇧</kbd> and
-                watch the arrows change.
+                Point at a key to see what it does. Hold <kbd className="keycap px-1 text-[10.5px] text-ink">⇧</kbd> and
+                the arrows change.
               </span>
             )}
           </div>
         </div>
 
         <p className="mt-3 text-[11.5px] leading-relaxed text-ink-dim">
-          Nothing here is required — every one of these has a control on screen. They are for the
-          reader who would rather keep both hands still and let six centuries go past.
+          None of these are needed: everything has a button on screen too. They're for anyone who'd rather keep
+          their hands still and let a few centuries go by. You can drag the globe to spin it, scroll to come closer,
+          and right-drag to tilt toward the horizon.
         </p>
       </div>
     </Veil>
