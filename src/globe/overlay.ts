@@ -9,6 +9,7 @@
 
 import {
   AlwaysStencilFunc,
+  DoubleSide,
   GreaterStencilFunc,
   Mesh,
   NormalBlending,
@@ -123,6 +124,8 @@ export class OverlayLayer {
       blending: NoBlending,
       depthTest: false,
       depthWrite: false,
+      // rings come in either winding; the shader drops the far side of the planet itself
+      side: DoubleSide,
     });
   }
 
@@ -201,7 +204,7 @@ export class OverlayLayer {
     const g = fillGeometry(polys);
     if (!g) return;
     this.selectionMat.uniforms.uColor.value = cssLinear(colourVar);
-    this.selectionMat.uniforms.uStrength.value = 0.38;
+    this.selectionMat.uniforms.uStrength.value = 0.2;
     this.selection = new Mesh(g, this.selectionMat);
     this.selection.renderOrder = 5;
     this.selection.frustumCulled = false;

@@ -40,6 +40,8 @@ interface Live {
 
 export class LabelLayer {
   private live = new Map<string, Live>();
+  /** what was drawn last frame, for hit-testing names under the pointer */
+  private drawn: { id: string; kind: LabelKind; rect: [number, number, number, number] }[] = [];
   private measure: Live[] = [];
   private scratch = { x: 0, y: 0, front: false, facing: 0 };
   private tmp = new Vector3();
@@ -117,6 +119,7 @@ export class LabelLayer {
     }
     cands.sort((a, b) => (b.l.spec.pinned ? 1e6 : 0) + b.l.spec.priority - ((a.l.spec.pinned ? 1e6 : 0) + a.l.spec.priority));
     const placed: [number, number, number, number][] = [];
+    this.drawn = [];
     const pad = 3;
     for (const c of cands) {
       const { l } = c;
@@ -138,6 +141,7 @@ export class LabelLayer {
         continue;
       }
       placed.push(rect);
+      this.drawn.push({ id: s.id, kind: s.kind, rect });
       if (s.kind === 'arrow' && s.angleFrom) {
         const from = cam.project(toVec(s.angleFrom[0], s.angleFrom[1], this.tmp), { x: 0, y: 0, front: false, facing: 0 });
         const ang = Math.atan2(y - from.y, x - from.x);
@@ -153,6 +157,17 @@ export class LabelLayer {
       if (l.el.style.opacity !== op) l.el.style.opacity = op;
       l.shown = true;
     }
+  }
+
+  /** the topmost place name under a screen point, if any */
+  hitPlace(x: number, y: number): string | null {
+    for (let i = this.drawn.length - 1; i >= 0; i--) {
+      const d = this.drawn[i];
+      if (d.kind !== 'place') continue;
+      const [a, b, c, e] = d.rect;
+      if (x >= a - 4 && x <= c + 4 && y >= b - 4 && y <= e + 4) return d.id;
+    }
+    return null;
   }
 
   private hide(l: Live) {

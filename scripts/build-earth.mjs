@@ -1,7 +1,7 @@
 // builds the globe's imagery tiles in public/earth/ from public-domain sources:
 //   NASA Blue Marble Next Generation, July 2004 (surface colour, 2 km global, 500 m for the old world)
 //   NOAA ETOPO1 (elevation and bathymetry), Natural Earth 10m (coastlines, lakes, reservoirs, rivers)
-// run scripts/fetch-earth-sources.sh first, then: node scripts/build-earth.mjs
+// bash scripts/fetch-earth-sources.sh first, then: npm run build:earth
 //
 // tiles are geographic (plate carrée): level L has 2^(L+1) x 2^L tiles of 512 px.
 //   c/L/x/y.webp  colour, RGB

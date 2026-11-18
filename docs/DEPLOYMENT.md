@@ -1,8 +1,10 @@
 # Deployment
 
-The build output in `dist/` is entirely static: HTML, JS, CSS, fonts and one
-SVG icon. There is no server, no database, no API, no analytics and no network
-call of any kind at runtime. Any static host will serve it.
+The build output in `dist/` is entirely static: HTML, JS, CSS, fonts, the
+globe's imagery tiles (about 1,900 small WebP files, around 30 MB, of which a
+visitor downloads only what their view needs) and a star catalogue. There is no
+server, no database, no API, no analytics and no network call to anywhere but
+the site itself. Any static host will serve it.
 
 ```bash
 npm ci
@@ -47,10 +49,18 @@ host where headers cannot be configured.
 
 Asset filenames are content-hashed, so:
 
-- `/assets/*` — immutable, cache for a year:
+- `/assets/*`: immutable, cache for a year.
   `Cache-Control: public, max-age=31536000, immutable`
-- `/index.html` — must revalidate, or readers stay on an old build:
+- `/index.html`: must revalidate, or readers stay on an old build.
   `Cache-Control: no-cache`
+- `/earth/*` and `/sky/*`: not hashed, but they only change when the imagery
+  is rebuilt, which is rare. Cache them for a month and let the edge serve them:
+  `Cache-Control: public, max-age=2592000, stale-while-revalidate=86400`.
+  If you ever rebuild the tiles, rename the folder (and the path in
+  `src/globe/engine.ts`) so nobody keeps an old mosaic.
+
+The CSP needs nothing new for the globe: tiles, the manifest and the star file
+are fetched from `'self'`, and decoded with `createImageBitmap`, no workers.
 
 ## 4. Routing
 
@@ -71,7 +81,8 @@ harmless but unnecessary.
 
 ## Pre-flight
 
-- `npm test` — 77 tests
-- `npx tsc -b` — clean
-- Lighthouse, last measured: mobile **92 / 100 / 100 / 100**, desktop
-  **100 / 100 / 100 / 100** (performance / accessibility / best practices / SEO)
+- `npm test`: every suite green
+- `npx tsc -b`: clean
+- Open the build with `npm run preview` and check the globe draws. Without
+  WebGL2 the app falls back to the old flat map, which is worth seeing once too
+  (Chrome: `--disable-webgl`).

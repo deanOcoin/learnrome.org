@@ -65,6 +65,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       hover: (h) => setTip(h && h.pick.kind !== 'land' && h.pick.kind !== 'sea' ? h : null),
       select: (p) => {
         const P = propsRef.current;
+        if (p?.kind === 'place') return;
         if (!p || p.kind === 'land' || p.kind === 'sea') {
           P.onSelectRegion(null);
           P.onSelectPolity(null);
@@ -224,6 +225,28 @@ function describe(p: Pick, props: GlobeProps, world: World | null) {
             </span>
           )}
         </div>
+      </>
+    );
+  }
+  if (p.kind === 'place' && world) {
+    const pl = world.data.places.find((x) => x.id === p.id);
+    if (!pl) return null;
+    const year = props.event.year;
+    let idx = 0;
+    for (let i = 1; i < pl.names.length; i++) if ((pl.names[i].from ?? Infinity) <= year) idx = i;
+    const later = pl.names.slice(idx + 1);
+    const earlier = pl.names.slice(0, idx);
+    return (
+      <>
+        <div className="font-semibold text-ink">{pl.names[idx].name}</div>
+        {earlier.length > 0 && <div className="text-ink-dim">Earlier {earlier.map((n) => n.name).join(', then ')}</div>}
+        {later.length > 0 && (
+          <div className="text-ink-dim">
+            Later {later.map((n) => `${n.name} (${formatYear(n.from!)})`).join(', then ')}
+          </div>
+        )}
+        {pl.modern && <div className="text-ink-dim">Today {pl.modern}</div>}
+        {pl.note && <div className="prose-body mt-1 text-[12.5px] leading-snug text-ink">{pl.note}</div>}
       </>
     );
   }

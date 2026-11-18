@@ -1,114 +1,107 @@
 # Design notes
 
-Written before any CSS and kept as the reference for the visual language.
+The reference for how LearnRome looks and sounds, and why.
 
-## Concept: the surveyor's instrument
+## The idea
 
-The world as a Roman administrator saw it — a *forma* (survey map) rendered as a
-modern instrument panel. Not parchment, not marble, not Trajan capitals. The map
-is a dark-field instrument: an indigo-black sea, land in graded bronzes where
-**saturation literally encodes the firmness of Roman control**, movements drawn
-as thin surveyor's lines. The UI chrome recedes; the map and the text are the
-only bright things.
+The first version was a surveyor's instrument: a dark-field map of the
+Mediterranean where the land itself was bronze and saturation meant Roman
+control. That argument still holds. What changed is the ground under it. The
+map is now the real Earth, seen from space, and the colours are laid *into* the
+land rather than painted over it, so a province takes the light of the terrain
+it covers and the Apennines still show through Roman gold.
 
-## Palette (single source of truth: CSS variables in `src/index.css`)
+Everything else floats on glass over that planet. The globe always fills the
+window; the reading, the timeline and the handful of controls sit on panels you
+can see the Earth through, and the globe re-centres itself in whatever space
+they leave.
 
-| Token | Hex | Role |
-|---|---|---|
-| `--sea` | `#0d1321` | deep indigo-slate sea; the app background |
-| `--land` | `#232833` | unshown land — cool basalt, clearly land vs sea, clearly "not in the story" |
-| `--ink` | `#e8e3d8` | primary text — warm off-white, not pure white |
-| `--ink-dim` | `#9a94a6` | secondary text |
-| `--panel` | `#151a28` | panel / chrome surfaces, one step above sea |
-| `--line` | `#2e3547` | hairlines, borders, the timeline axis |
+## The globe
 
-### Control ramp (warm = Roman; saturation = firmness)
+- **Surface.** NASA's Blue Marble from July 2004: the Mediterranean is dry and
+  gold, Europe green, the Sahel in its rains. Relief comes from ETOPO1 and is
+  exaggerated more from orbit than up close, so mountains read at every scale
+  without turning into cliffs. Shallow seas take their colour from the depth.
+- **Light.** A studio light from the upper left, fixed to the camera rather
+  than the calendar. Whatever you look at is lit, mountains are shaded the way
+  cartographers have always shaded them, and the terminator falls across the
+  far limb where it looks beautiful and hides nothing. The night side keeps a
+  little moonlight; the great cities of the year glow faintly there.
+- **Air.** Rayleigh, Mie and ozone scattering through a precomputed
+  transmittance table: the blue limb, the haze that thickens toward the
+  horizon, the warm band at the terminator. The ground keeps only a third of
+  the real haze, because a map can't afford what the real thing does to
+  contrast.
+- **Space.** The Yale catalogue's nine thousand stars, precessed to the year on
+  screen, and a faint Milky Way.
+- **Water.** A soft GGX glint, broad from orbit and rippled up close.
+- **The past, not the present.** Reservoirs behind modern dams are painted out
+  of the imagery. Coastlines that have moved since antiquity are not; that is
+  noted in "How to read the map".
 
-| Status | Hex | Reading |
-|---|---|---|
-| `core` | `#d9a441` | full bronze-gold, most saturated |
-| `provincial` | `#a97e3e` | bronze, one step down |
-| `client` | `#77613d` | dim bronze — aligned, not administered |
-| `contested` | `#544a3a` + dashed stroke | barely warm; the dashed edge says "in doubt" |
-| `transient` | `provincial` + dotted overlay | held, historians know it won't last |
-| `breakaway` | `provincial` hue in diagonal hatch | Roman fabric, not obeying Rome |
-| `lost` | `--land` fill + `#8a6d3b` ghost outline | the ghost of the ramp — *former* Roman |
-| `unshown` | `--land` | outside the story |
+## Colour
 
-### Rivals (cool hues — warm vs cool survives deuteranopia)
+One rule from the start survives intact: **warm means Rome, cool means everyone
+else.** All colour lives in `src/index.css` `@theme`; the globe reads it from
+there at start-up.
 
-| Power | Hex |
+| Token | Role |
 |---|---|
-| Carthage | `#7c4a6e` (plum) |
-| Hellenistic east (Macedon/Seleucid/Ptolemaic) | `#3e6b7a` (steel teal) |
-| Parthia / Sassanids | `#4a5a8c` (cold indigo-blue) |
-| Huns / steppe | `#5f6e52` (cold olive) |
-| Germanic / successor kingdoms | `#56647a` (slate blue) |
+| `--color-space` | behind the planet |
+| `--color-sea`, `--color-panel*`, `--color-line*` | the blue-slate chrome |
+| `--color-ink`, `--color-ink-dim` | text |
+| `--color-accent` | the current thing: the year, the playhead |
+| `--color-patina` | one meaning only: a correction, the verified reading |
 
-CVD strategy: Roman statuses are one warm hue varied by saturation/lightness
-(ordinal, survives all CVD types); rivals are cool hues; breakaway/transient are
-pattern fills, not colors. No red/green pair anywhere.
+**Rome** is one warm hue at four saturations: `core`, `provincial`, `client`,
+`contested`. Breakaway territory is the provincial hue hatched, conquests about
+to be given back are dotted, and former Roman land keeps a dashed ochre ghost
+of an outline.
 
-## Typefaces
+**Everyone else** is a cool or neutral hue by family. The six rival hues of the
+corpus (Carthage, Hellenistic, Parthian and Persian, Celtic, Germanic, steppe)
+double as the families they name, so Ptolemaic Egypt in the corpus and the
+Ptolemies in the world layer are the same colour. The other twelve families
+(`--color-world-*`) cover the rest of the planet. Peoples rather than states get
+a dotted, softer edge.
 
-- **Fraunces** (variable) — display. Titles, era names, the big year. Characterful
-  without being inscriptional pastiche. Used sparingly.
-- **Literata** (variable) — body. Designed for long-form screen reading; the app
-  asks people to read 60,000 words.
-- **Inter** (variable, `font-feature-settings: "tnum"`) — utility. Dates, the
-  timeline axis, chips, controls. True tabular numerals; BCE/CE set in small
-  letter-spaced caps at reduced size, never shouted.
+**The veil.** What the Mediterranean world hadn't heard of yet is desaturated
+and dimmed, with a blurred edge, because the edge of the known world was a
+blur of rumour. Names there wait until you zoom in.
+
+There is still no red/green pair anywhere.
+
+## Type
+
+- **Fraunces** for display: the year over the globe, titles.
+- **Literata** for reading. People read around a hundred thousand words here.
+- **Inter** for interface and figures, with true tabular numerals.
 
 ## Layout
 
-Full-viewport map. Slim top bar: wordmark, date input, tour/misconception/glance
-controls. Timeline docked full-width at the bottom with the era strip and
-density ruler. Event panel: right side on desktop (map always ≥55% visible),
-bottom sheet on mobile. Legend: compact, permanently visible, bottom-left over
-the map. Dev-only audit view behind `?dev=audit`.
+One shell for every screen (`src/components/AppShell.tsx`). What changes with
+the viewport is where the reader docks:
 
-## Second accent (added in the chrome pass)
+- **Side**, when there's width to spare (and on landscape phones): the reader
+  is a glass panel on the right that folds away to a small card, the timeline a
+  glass bar along the bottom, the year set large in the top left.
+- **Bottom**, on narrower screens: the reader is a sheet with three heights,
+  the timeline its footer, and the globe gets the space above.
 
-| Token | Hex | Role |
-|---|---|---|
-| `--color-patina` | `#6fae9f` | oxidized bronze. **One meaning only: a correction / the verified reading.** Used in the errata sheet and nowhere else. |
-| `--color-panel-3` | `#222a3d` | raised surfaces — the button bank, inset bars |
-| `--color-line-bright` | `#414c66` | active/hover hairlines |
+The choice is made from the viewport, never the user-agent, so "Request
+Desktop Site" works. `?dock=side` or `?dock=bottom` pins it for testing.
 
-Patina is kin to the gold ramp but separated from every map status by both hue
-and luminance, so no map color acquires a second meaning. Claim-vs-correction is
-carried by **texture and luminance** (hatched dim rule vs solid patina rule),
-never by hue alone — there is still no red/green pair anywhere in the app.
-Measured contrast on `--color-panel`: patina 6.80:1, accent 7.71:1, ink 12.5:1.
+## Motion
 
-## The chrome motif: survey registration marks
+Stepping between events flies the camera to what changed (van Wijk and Nuij's
+zoom-and-pan, carried onto the sphere: long hops rise for the overview, short
+ones glide) and gives the regions that changed a brief flash of light. A
+flick keeps the planet spinning and it slows like something with weight.
+Everything else is short utility easing. Under `prefers-reduced-motion`,
+flights are cuts and nothing flashes.
 
-The map committed to the instrument concept; the chrome did not. It does now,
-through one repeated motif applied to every overlay and card:
+## Voice
 
-- **Diagonal corner ticks** (`.plate`) on every sheet, card and framed map —
-  top-left and bottom-right, like registration marks on a survey plate. They
-  brighten and lengthen on hover, which is the only motion in the chrome.
-- **Ticked rules** (`.rule-ticks`) separating header from content.
-- **The button bank** (`.bank`) — Tours / Had Wrong / At a Glance as one milled
-  surface with hairline dividers and drawn glyphs, rather than three identical
-  pills. A gold rule rises from the baseline on hover.
-- **Graticule backdrop** behind every overlay, at ~5% opacity.
-- **Tabular figures** for anything indexed: catalogue numbers, counts, spans.
-
-## Signature element
-
-**The map transition itself.** Stepping between events animates *only* the
-regions whose status changed — a ~700ms fill crossfade with a brief 1.5px rim
-light that fades. Everything else is pixel-stable. All other motion in the app
-is ≤200ms utility easing; the budget is spent on that one moment.
-
-## Why not parchment
-
-The reflex answer for a Roman history app is parchment, terracotta and Trajan
-capitals. Every choice here is the inverse, and argued from function: a dark
-field because the data (control) is the bright thing; saturation encoding
-control because it reads without the legend; pattern fills because breakaway
-and transient are claims about the future, not colours; cool versus warm
-because of colour vision deficiency. The instrument framing fits the app's
-thesis, Rome as administered space.
+See `docs/content/VOICE.md`. Every word in the app, from a six-hundred-word
+event to a two-word button, should sound like one kind, deeply knowledgeable
+and slightly humble history professor talking with you across a table.

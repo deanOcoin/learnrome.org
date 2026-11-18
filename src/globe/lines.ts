@@ -1,7 +1,7 @@
 // borders, outlines and the paths armies and peoples took, drawn on the sphere with a width
 // measured in screen pixels so they stay crisp at every distance
 
-import { Mesh, NormalBlending, Scene, ShaderMaterial, type IUniform } from 'three';
+import { DoubleSide, Mesh, NormalBlending, Scene, ShaderMaterial, type IUniform } from 'three';
 import { LINE_FRAG, LINE_VERT } from './shaders';
 import { lineGeometry } from './mesh';
 import { cssLinear } from './palette';
@@ -51,6 +51,9 @@ export class LineSet {
       premultipliedAlpha: true,
       depthTest: false,
       depthWrite: false,
+      // a strip's winding flips with the line's direction on screen; the shader culls the far
+      // side of the planet itself
+      side: DoubleSide,
     });
     this.order = order;
   }

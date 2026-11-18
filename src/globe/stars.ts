@@ -31,7 +31,7 @@ export async function loadStars(url: string, shared: Record<string, IUniform>): 
     const flux = Math.pow(10, -0.4 * (mag - 1.0));
     size[i] = Math.min(7.5, 1.25 + 2.6 * Math.sqrt(flux));
     const [r, g, b] = bvToRgb(bv);
-    const k = Math.min(1.25, 0.16 + 0.9 * Math.sqrt(flux));
+    const k = Math.min(1.3, 0.24 + 1.0 * Math.sqrt(flux));
     tint.set([r * k, g * k, b * k], i * 3);
   }
   const g = new BufferGeometry();

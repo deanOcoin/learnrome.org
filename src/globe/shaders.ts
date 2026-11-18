@@ -349,3 +349,32 @@ void main() {
   gl_FragColor = vec4(uColor * day * a, a);
 }
 `;
+
+// ---------------------------------------------------------------- lamplight
+
+// the great cities of the year, glowing faintly on the night side. no electric light here,
+// just enough to say people lived in the dark half of the world too
+export const LAMP_VERT = /* glsl */ `
+attribute float size;
+uniform vec3 uSun;
+uniform vec3 uCamPos;
+uniform float uDpr;
+varying float vA;
+void main() {
+  float night = smoothstep(0.03, -0.16, dot(position, uSun));
+  float facing = step(1.0, dot(position, uCamPos));
+  vA = night * facing;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position * 1.0004, 1.0);
+  gl_PointSize = size * uDpr * (0.6 + 0.4 * vA);
+}
+`;
+
+export const LAMP_FRAG = /* glsl */ `
+varying float vA;
+void main() {
+  vec2 c = gl_PointCoord - 0.5;
+  float r = length(c) * 2.0;
+  float a = (exp(-r * r * 6.0) * 0.9 + exp(-r * r * 40.0)) * vA;
+  gl_FragColor = vec4(vec3(1.0, 0.7, 0.36) * a, 1.0);
+}
+`;

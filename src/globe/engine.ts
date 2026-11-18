@@ -6,7 +6,12 @@
 // names are DOM text positioned over the canvas each frame (labels.ts)
 
 import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
   CanvasTexture,
+  Points,
+  Sphere,
   ClampToEdgeWrapping,
   CustomBlending,
   LinearFilter,
@@ -34,13 +39,13 @@ import { GlobeCamera, planFlight, stepFlight, cloneView, viewAt, type Flight, ty
 import { Controls } from './controls';
 import { TileLayer, type EarthManifest } from './tiles';
 import { makeTransmittanceTexture } from './atmosphere';
-import { FULLSCREEN_VERT, MILKY_FRAG, SKY_FRAG } from './shaders';
+import { FULLSCREEN_VERT, LAMP_FRAG, LAMP_VERT, MILKY_FRAG, SKY_FRAG } from './shaders';
 import { OverlayLayer, familyColourVar } from './overlay';
 import { LineSet, type LineStyle } from './lines';
 import { LabelLayer, type LabelSpec } from './labels';
 import { loadStars, skyMatrix } from './stars';
 import { World } from './world';
-import { boxOf, capOf, densify, inBox, inPolygon, toLonLat, type Box, type LonLat } from './geo';
+import { boxOf, capOf, densify, inBox, inPolygon, toLonLat, toVec, type Box, type LonLat } from './geo';
 import type { ControlStatus, Marker, Movement, RegionId, RegionMeta } from '../types';
 
 export type Pick =
@@ -84,7 +89,9 @@ const STYLES: Record<string, LineStyle> = {
   rival: { colour: '--color-ink', width: 0.9, opacity: 0.26 },
   lost: { colour: '--color-status-lost-outline', width: 1.3, opacity: 0.85, dash: [5, 4] },
   focus: { colour: '--color-ink', width: 1.4, opacity: 0.8, dash: [2, 4] },
-  selection: { colour: '--color-accent', width: 2.4, opacity: 1 },
+  // cream, not gold: a selected Roman province would vanish against its own fill otherwise
+  selection: { colour: '--color-ink', width: 2.2, opacity: 0.95 },
+  selectionGlow: { colour: '--color-accent', width: 9, opacity: 0.28 },
   movement: { colour: '--color-ink', width: 2, opacity: 0.92, lit: false },
   migration: { colour: '--color-ink', width: 2.4, opacity: 0.7, lit: false, dash: [7, 4] },
   worldFirm: { colour: '--color-sea', width: 1.1, opacity: 0.6, lit: false },
@@ -124,6 +131,7 @@ export class GlobeEngine {
   private romanLines = new Map<string, LineSet>();
   private worldLines: { firm: LineSet; soft: LineSet } | null = null;
   private eventLines: LineSet[] = [];
+  private lamps: Points | null = null;
   private flight: Flight | null = null;
   private dirty = true;
   private raf = 0;
@@ -299,8 +307,8 @@ export class GlobeEngine {
     this.regionMeta = meta;
     this.arcs = globe.arcs;
     this.overlay = new OverlayLayer(this.shared, globe.fills);
-    for (const k of ['province', 'frontier', 'contested', 'rival', 'lost', 'focus', 'selection']) {
-      this.romanLines.set(k, new LineSet(this.lineScene, this.shared, STYLES[k], k === 'selection' ? 3 : 1));
+    for (const k of ['province', 'frontier', 'contested', 'rival', 'lost', 'focus', 'selectionGlow', 'selection']) {
+      this.romanLines.set(k, new LineSet(this.lineScene, this.shared, STYLES[k], k === 'selection' ? 4 : k === 'selectionGlow' ? 3 : 1));
     }
     const firm = new LineSet(this.overlay.scene, this.shared, STYLES.worldFirm, 4);
     const soft = new LineSet(this.overlay.scene, this.shared, STYLES.worldSoft, 4);
@@ -360,17 +368,22 @@ export class GlobeEngine {
   setSelection(sel: { kind: 'region' | 'polity'; id: string } | null) {
     this.selection = sel;
     const line = this.romanLines.get('selection');
+    const glow = this.romanLines.get('selectionGlow');
+    const outline = (lines: LonLat[][]) => {
+      line?.set(lines);
+      glow?.set(lines);
+    };
     if (!sel) {
       this.overlay?.select(null);
-      line?.set([]);
+      outline([]);
     } else if (sel.kind === 'region') {
       const r = this.regions.find((x) => x.id === sel.id);
-      this.overlay?.select(r ? r.polys : null);
-      line?.set(this.outlineOf(sel.id as RegionId));
+      this.overlay?.select(r ? r.polys : null, '--color-ink');
+      outline(this.outlineOf(sel.id as RegionId));
     } else if (this.world) {
       const a = this.world.active(this.year).find((p) => p.polity.id === sel.id);
-      this.overlay?.select(a ? a.rings.map((r) => [r]) : null);
-      line?.set(a ? a.phase.border.map((b) => densify(pairsOf(b), 0.5)) : []);
+      this.overlay?.select(a ? a.rings.map((r) => [r]) : null, '--color-ink');
+      outline(a ? a.phase.border.map((b) => densify(pairsOf(b), 0.5)) : []);
     }
     this.dirty = true;
   }
@@ -384,6 +397,7 @@ export class GlobeEngine {
 
   setVeil(on: boolean) {
     this.shared.uVeil.value = on ? 1 : 0;
+    this.rebuildLabels();
     this.dirty = true;
   }
 
@@ -501,11 +515,47 @@ export class GlobeEngine {
       for (const b of a.phase.border) (soft_ ? soft : firm).push(pairsOf(b));
     }
     this.overlay.setWorld(wanted, instant || this.reduceMotion);
+    this.updateLamps();
     this.worldLines?.firm.set(firm);
     this.worldLines?.soft.set(soft);
     this.updateKnown(instant);
     if (this.selection?.kind === 'polity') this.setSelection(this.selection);
     this.dirty = true;
+  }
+
+  private updateLamps() {
+    if (!this.world) return;
+    const lit = this.world.places(this.year).filter((p) => p.place.rank <= 2);
+    const pos = new Float32Array(lit.length * 3);
+    const size = new Float32Array(lit.length);
+    lit.forEach(({ place }, i) => {
+      const v = toVec(place.at[0], place.at[1]);
+      pos.set([v.x, v.y, v.z], i * 3);
+      size[i] = place.rank === 1 ? 7 : 4.5;
+    });
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(pos, 3));
+    g.setAttribute('size', new BufferAttribute(size, 1));
+    g.boundingSphere = new Sphere(new Vector3(), 1.01);
+    if (!this.lamps) {
+      this.lamps = new Points(
+        g,
+        new ShaderMaterial({
+          vertexShader: LAMP_VERT,
+          fragmentShader: LAMP_FRAG,
+          uniforms: { uSun: this.shared.uSun, uCamPos: this.shared.uCamPos, uDpr: this.shared.uDpr },
+          blending: AdditiveBlending,
+          transparent: true,
+          depthTest: true,
+          depthWrite: false,
+        })
+      );
+      this.lamps.frustumCulled = false;
+      this.lamps.renderOrder = 1;
+    } else {
+      this.lamps.geometry.dispose();
+      this.lamps.geometry = g;
+    }
   }
 
   private updateKnown(instant: boolean) {
@@ -572,26 +622,31 @@ export class GlobeEngine {
           return s !== 'unshown' && s !== 'lost' && inBox(a.phase.label, r.box) && r.polys.some((p) => inPolygon(a.phase.label, p));
         });
         if (covered) continue;
+        // the world isn't labelled from the start: a people the Mediterranean hadn't heard of
+        // keeps its name until you come close enough to go looking for it
+        const veiled = !a.known && this.shared.uVeil.value > 0.5;
         specs.push({
           id: `p:${a.polity.id}`,
           at: a.phase.label,
           text: a.polity.name.replace(/^the /, ''),
           kind: 'polity',
-          priority: 300 + (3 - a.polity.rank) * 60 + Math.min(40, Math.log10(1 + a.phase.areaKm2) * 4),
-          minZoom: a.polity.rank === 1 ? 0 : a.polity.rank === 2 ? 11 : 22,
+          priority: 300 + (3 - a.polity.rank) * 60 + Math.min(40, Math.log10(1 + a.phase.areaKm2) * 4) - (veiled ? 120 : 0),
+          minZoom: (a.polity.rank === 1 ? 0 : a.polity.rank === 2 ? 11 : 22) + (veiled ? 26 : 0),
           muted: !a.known,
           variant: `gl-rank-${a.polity.rank}${a.polity.kind === 'peoples' || a.polity.kind === 'confederation' ? ' gl-soft' : ''}`,
         });
       }
       for (const { place, name } of this.world.places(this.year)) {
+        const unknown = !this.world.isKnown(place.at, this.year);
+        const veiled = unknown && this.shared.uVeil.value > 0.5;
         specs.push({
           id: `c:${place.id}`,
           at: place.at,
           text: name,
           kind: 'place',
-          priority: 100 + (3 - place.rank) * 50,
-          minZoom: place.rank === 1 ? 16 : place.rank === 2 ? 30 : 55,
-          muted: !this.world.isKnown(place.at, this.year),
+          priority: 100 + (3 - place.rank) * 50 - (veiled ? 60 : 0),
+          minZoom: (place.rank === 1 ? 16 : place.rank === 2 ? 30 : 55) + (veiled ? 30 : 0),
+          muted: unknown,
           variant: `gl-rank-${place.rank}`,
           glyph: '<span class="gl-dot"></span>',
         });
@@ -618,6 +673,8 @@ export class GlobeEngine {
     const g = this.controls.hit(x, y);
     if (!g) return null;
     const at = toLonLat(g);
+    const place = this.labels.hitPlace(x, y);
+    if (place) return { kind: 'place', id: place.slice(2), at };
     for (const r of this.regions) {
       if (!inBox(at, r.box)) continue;
       if (r.polys.some((p) => inPolygon(at, p))) {
@@ -738,6 +795,7 @@ export class GlobeEngine {
     const loading = this.tiles ? this.tiles.update(cam) : true;
     this.globeScene.clear();
     if (this.tiles) for (const m of this.tiles.meshes) this.globeScene.add(m);
+    if (this.lamps) this.globeScene.add(this.lamps);
     if (loading) this.dirty = true;
 
     const r = this.renderer;
