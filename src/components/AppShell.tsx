@@ -159,7 +159,8 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const sheetTall = !side && snap === 'full';
   // where the chrome floats over the globe, so names on the planet keep clear of it
   const avoid = useMemo(() => {
-    const r: { x: number; y: number; w: number; h: number }[] = [];
+    // the top bar: its wordmark, search and buttons sit on the globe without a backing
+    const r: { x: number; y: number; w: number; h: number }[] = [{ x: 0, y: 0, w: vp.w, h: topH }];
     if (side) r.push({ x: 0, y: topH, w: 210, h: 84 });
     const ctlH = side ? 188 : 92;
     r.push({ x: vp.w - controlsRight - 48, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH });

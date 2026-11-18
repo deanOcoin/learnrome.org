@@ -350,10 +350,12 @@ void main() {
     a *= smoothstep(uDash.x + 0.8, uDash.x, d) * smoothstep(0.0, 0.8, d);
   }
   float day = mix(1.0, smoothstep(-0.2, 0.15, dot(normalize(vPos), uSun)) * 0.75 + 0.25, uLit);
-  // lines go straight to the screen, which holds display-encoded colour (the globe's own pass
-  // encodes), so the palette's linear values are encoded here too
   vec3 c = uColor * day;
+#ifdef ENCODE
+  // drawn straight onto the finished frame, which holds display-encoded colour (the globe's
+  // pass encodes its own), so the palette's linear values are encoded too
   c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+#endif
   gl_FragColor = vec4(c * a, a);
 }
 `;

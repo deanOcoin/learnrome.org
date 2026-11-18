@@ -5,6 +5,7 @@ import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zo
 import type { FeatureCollection, MultiPolygon } from 'geojson';
 import regionsRaw from '../data/regions.json';
 import { REGION_META } from '../data/regionMeta';
+import { regionName } from '../data/regionNames';
 import { STATUS_LABEL, formatYear, type ControlStatus, type MarkerType, type RegionId, type RomeEvent } from '../types';
 import { statusFill, statusStroke } from '../lib/statusStyle';
 import { useElementSize } from '../lib/useElementSize';
@@ -321,7 +322,7 @@ export default function MapView({ control, lastChanged, events, currentEvent, on
                     strokeWidth: 2,
                   }}
                 >
-                  {meta.name}
+                  {regionName(id, status, meta.name)}
                 </text>
               );
             })}
@@ -420,7 +421,7 @@ export default function MapView({ control, lastChanged, events, currentEvent, on
             top: Math.min(tooltip.y + 14, size.h - 90),
           }}
         >
-          <div className="font-semibold text-ink">{tooltipMeta.name}</div>
+          <div className="font-semibold text-ink">{regionName(tooltip!.region, tooltipStatus ?? 'unshown', tooltipMeta.name)}</div>
           <div className="text-ink-dim">{tooltipMeta.modernHint}</div>
           <div className="mt-1 text-ink">
             {STATUS_LABEL[tooltipStatus]}

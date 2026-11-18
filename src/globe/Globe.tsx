@@ -5,6 +5,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { GlobeEngine, type Pick, type RegionGeo, type RegionGlobe } from './engine';
 import { World, type CompiledWorld } from './world';
 import { REGION_META } from '../data/regionMeta';
+import { regionName } from '../data/regionNames';
 import { STATUS_LABEL, formatYear, type ControlStatus, type RegionId, type RomeEvent } from '../types';
 import type { Insets } from './camera';
 import type { LonLat } from './geo';
@@ -237,7 +238,7 @@ function describe(p: Pick, props: GlobeProps, world: World | null) {
     const since = idx != null ? props.events[idx] : undefined;
     return (
       <>
-        <div className="font-semibold text-ink">{meta.name}</div>
+        <div className="font-semibold text-ink">{regionName(p.id, status, meta.name)}</div>
         <div className="text-ink-dim">{meta.modernHint}</div>
         <div className="mt-1 text-ink">
           {STATUS_LABEL[status]}

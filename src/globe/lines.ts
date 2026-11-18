@@ -27,9 +27,13 @@ export class LineSet {
     private scene: Scene,
     shared: Record<string, IUniform>,
     public style: LineStyle,
-    order = 0
+    order = 0,
+    // 'screen' lines are drawn onto the finished frame, which holds display-encoded colour;
+    // 'overlay' lines go into the territory target, which is mixed into the land in linear light
+    target: 'screen' | 'overlay' = 'screen'
   ) {
     this.mat = new ShaderMaterial({
+      defines: target === 'screen' ? { ENCODE: '' } : {},
       vertexShader: LINE_VERT,
       fragmentShader: LINE_FRAG,
       uniforms: {

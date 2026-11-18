@@ -47,6 +47,7 @@ import { loadStars, skyMatrix } from './stars';
 import { World } from './world';
 import { boxOf, capOf, densify, inBox, inPolygon, toLonLat, toVec, type Box, type LonLat } from './geo';
 import type { ControlStatus, Marker, Movement, RegionId, RegionMeta } from '../types';
+import { regionName } from '../data/regionNames';
 
 export type Pick =
   | { kind: 'region'; id: RegionId; at: LonLat }
@@ -340,8 +341,8 @@ export class GlobeEngine {
     for (const k of ['province', 'frontier', 'contested', 'rival', 'lost', 'focus', 'selectionGlow', 'selection']) {
       this.romanLines.set(k, new LineSet(this.lineScene, this.shared, STYLES[k], k === 'selection' ? 4 : k === 'selectionGlow' ? 3 : 1));
     }
-    const firm = new LineSet(this.overlay.scene, this.shared, STYLES.worldFirm, 4);
-    const soft = new LineSet(this.overlay.scene, this.shared, STYLES.worldSoft, 4);
+    const firm = new LineSet(this.overlay.scene, this.shared, STYLES.worldFirm, 4, 'overlay');
+    const soft = new LineSet(this.overlay.scene, this.shared, STYLES.worldSoft, 4, 'overlay');
     // world borders live in the territory target: under the corpus, above the world's fills
     for (const l of [firm, soft]) {
       l.mat.stencilWrite = true;
@@ -674,7 +675,7 @@ export class GlobeEngine {
         id: `r:${r.id}`,
         at: m.labelAnchor,
         // the Roman province names only make sense once there's a province
-        text: rival ? (LOCAL_NAME[r.id as RegionId] ?? m.name) : m.name,
+        text: regionName(r.id as RegionId, s, m.name),
         kind: 'region',
         priority: 500 + (statusRank[s] ?? 30) - m.labelMinZoom * 10,
         minZoom: 9 + m.labelMinZoom * 9,
@@ -902,36 +903,6 @@ export class GlobeEngine {
     this.renderer.domElement.remove();
   }
 }
-
-// plain names for corpus regions while someone other than Rome holds them. the Latin ones
-// are province names, and a province is the one thing these places weren't yet
-const LOCAL_NAME: Partial<Record<RegionId, string>> = {
-  'africa-proconsularis': 'Africa',
-  'gallia-narbonensis': 'Southern Gaul',
-  'gallia-belgica': 'Belgic Gaul',
-  'gallia-lugdunensis': 'Central Gaul',
-  'hispania-baetica': 'Southern Iberia',
-  'hispania-tarraconensis': 'Eastern Iberia',
-  'hispania-interior': 'Celtiberia',
-  'mauretania-caesariensis': 'Eastern Mauretania',
-  'mauretania-tingitana': 'Western Mauretania',
-  aegyptus: 'Egypt',
-  achaea: 'Greece',
-  macedonia: 'Macedon',
-  thracia: 'Thrace',
-  sicilia: 'Sicily',
-  creta: 'Crete',
-  'sardinia-corsica': 'Sardinia & Corsica',
-  'lycia-pamphylia': 'Lycia & Pamphylia',
-  'bithynia-pontus': 'Bithynia & Pontus',
-  'germania-inferior': 'Lower Rhine',
-  'germania-superior': 'Upper Rhine',
-  'britannia-south': 'Britain',
-  'britannia-north': 'Northern Britain',
-  'arabia-petraea': 'Nabataea',
-  asia: 'Western Anatolia',
-  baleares: 'Balearic Islands',
-};
 
 /** a small, stable offset from an id, so equal-ranked fills always stack the same way */
 function tieBreak(id: string) {
