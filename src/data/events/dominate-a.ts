@@ -29,7 +29,7 @@ His reign also corrects the most stubborn wrong picture people have of Rome, the
       claim:
         'The Roman Empire declined steadily from its golden age until it finally fell.',
       correction:
-        "It's an easy picture to carry around, but the empire nearly came apart in the fifty years before 284, and then Diocletian and Constantine deliberately rebuilt it into a state that lasted nearly two more centuries in the west and over a millennium in the east. So the line from Marcus Aurelius to 476 looks less like a slope and more like a collapse, then a reconstruction, then a second and different empire.",
+        "The empire nearly came apart in the fifty years before 284, and then Diocletian and Constantine deliberately rebuilt it into a state that lasted nearly two more centuries in the west and over a millennium in the east. So the line from Marcus Aurelius to 476 looks less like a slope and more like a collapse, then a reconstruction, then a second and different empire.",
     },
     control: {},
     connects: ['crisis-begins-235ce', 'aurelian-270ce', 'army-transformation-270ce'],
@@ -71,7 +71,7 @@ Historians later named the whole late empire after this change, calling it the D
       claim:
         'Diocletian turned Rome into an Oriental despotism, importing Persian court ritual wholesale.',
       correction:
-        "It's an old idea with some surface appeal, but nearly every element had a Roman precedent: emperor-worship in the provinces since Augustus, the *dominus* style under Domitian and Aurelian, and solar theology already on the coins. Diocletian turned a long drift into a system, and he did it for practical reasons. It's much harder to imagine murdering a distant, sacred emperor than a fellow magistrate who happens to hold the office this year.",
+        "Nearly every element had a Roman precedent: emperor-worship in the provinces since Augustus, the *dominus* style under Domitian and Aurelian, and solar theology already on the coins. Diocletian turned a long drift into a system, and he did it for practical reasons. It's much harder to imagine murdering a distant, sacred emperor than a fellow magistrate who happens to hold the office this year.",
     },
     control: {},
     connects: ['diocletian-284ce', 'imperial-cult-12bce', 'first-settlement-27bce'],
@@ -289,7 +289,7 @@ It ended with an admission. In 311 the dying Galerius issued an edict of grudgin
       {
         author: 'Eusebius',
         work: 'Ecclesiastical History; Martyrs of Palestine',
-        note: "He tells the church's story as a triumph and catalogues the martyrs, yet he's honest enough to record the mass apostasy alongside the heroism.",
+        note: "He tells the church's story as a triumph and catalogs the martyrs, yet he's honest enough to record the mass apostasy alongside the heroism.",
       },
     ],
   },
@@ -350,7 +350,7 @@ What followed is certain. From 312 onward Constantine's patronage flowed openly 
       claim:
         'Constantine saw the cross, converted on the spot, and made the empire Christian.',
       correction:
-        "That's the story as it's usually told, but the two main accounts conflict. The earlier one describes a private dream, and the vision in the sky appears only in a life written after his death. Constantine was baptized on his deathbed in 337, and Christianity became the state religion under Theodosius in 380, sixty-eight years after the battle.",
+        "The two main accounts conflict. The earlier one describes a private dream, and the vision in the sky appears only in a life written after his death. Constantine was baptized on his deathbed in 337, and Christianity became the state religion under Theodosius in 380, sixty-eight years after the battle.",
     },
     connects: ['abdication-305ce', 'great-persecution-303ce', 'christian-growth-170ce'],
     sources: [
@@ -422,7 +422,7 @@ The even-handedness lasted about as long as the ink took to dry. Within a few ye
       claim:
         'The Edict of Milan made Christianity the official religion of the Roman Empire.',
       correction:
-        "It's an easy mistake to make. The document granted free worship to every religion and gave confiscated Christian property back, which is toleration and favor, and Nicene Christianity only became the state religion under Theodosius in 380, sixty-seven years later. The text itself is a letter of Licinius issued from Nicomedia, and Galerius had already called off the persecution in 311, though Maximinus Daia kept it alive in the east until 313.",
+        "The document granted free worship to every religion and gave confiscated Christian property back, which is toleration and favor, and Nicene Christianity only became the state religion under Theodosius in 380, sixty-seven years later. The text itself is a letter of Licinius issued from Nicomedia, and Galerius had already called off the persecution in 311, though Maximinus Daia kept it alive in the east until 313.",
     },
     connects: ['milvian-312ce', 'great-persecution-303ce', 'christian-growth-170ce'],
     sources: [

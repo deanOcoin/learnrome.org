@@ -105,7 +105,7 @@ Hydatius was a bishop in Gallaecia who lived through it all, and he writes in an
     title: 'Britain Leaves the Empire',
     headline: 'Told by Honorius to look to their own defense (if the letter even concerns them), the cities of Britain simply stop being Roman.',
     tags: ['military'],
-    body: `Britain didn't fall to an invader, and it wasn't evacuated either. Between 406 and 407 its restless army raised three usurpers in a single year. The last of them, Constantine III, crossed to Gaul in pursuit of an imperial title and took most of Britain's remaining field troops with him. In 409, according to the historian Zosimus, the Britons were suffering Saxon raids and getting nothing from anyone, so they expelled the Roman officials themselves and armed for their own defense. Then comes the famous document, a rescript (an emperor's written reply) of Honorius, dated 410, telling the cities of Britain to see to their own protection. No legion marched down to the ships, since there was nothing left to withdraw. A province that had been Roman for three and a half centuries simply left the empire, and the empire barely recorded it.
+    body: `Britain didn't fall to an invader, and it wasn't evacuated either. Between 406 and 407 its restless army raised three usurpers in a single year. The last of them, Constantine III, crossed to Gaul in pursuit of an imperial title and took most of Britain's remaining field troops with him. In 409, according to the historian Zosimus, the Britons were suffering Saxon raids and getting nothing from anyone, so they expelled the Roman officials themselves and armed for their own defense. Then comes the famous document, a rescript (an emperor's written reply) of Honorius, dated 410, telling the cities of Britain to see to their own protection. No legion marched down to the ships, since there was nothing left to withdraw. A province that had been Roman for three and a half centuries left the empire, and the empire barely recorded it.
 
 Even the letter is doubtful. It turns up in Zosimus in the middle of material about Italy, and some scholars argue that the text was originally about Brettia or Bruttium, the toe of Italy, and was garbled into Britain somewhere in transmission. If it is genuine, it granted nothing. It only recognized a separation that had already happened from the British side.
 
@@ -145,7 +145,7 @@ The Goths got their settlement eight years later, from a government that had lea
     whyItMatters: `The sack did far more damage in people's heads than in the city. It shattered the assumption of Roman permanence that eight centuries had built, and it pushed the greatest mind of the age to separate Christianity's fate from Rome's. City of God argues that no earthly empire is God's vehicle, an idea with a longer future than the empire itself. Keep hold of the other lesson too. The man who sacked Rome had spent ten years trying to get it to hire him. Most of the west's destroyers were rejected applicants, and every refusal that felt like firmness in Ravenna was paid for at prices like this.`,
     misconception: {
       claim: 'In 410 the barbarians burned Rome to the ground.',
-      correction: "It's an easy picture to carry around, but the sack lasted three days, the churches sheltered refugees, and the city stayed inhabited and working. The capital was Ravenna in any case. The damage that echoed for centuries was psychological, the proof that Rome could fall at all.",
+      correction: "The sack lasted three days, the churches sheltered refugees, and the city stayed inhabited and working. The capital was Ravenna in any case. The damage that echoed for centuries was psychological, the proof that Rome could fall at all.",
     },
     control: {},
     markers: [{ type: 'disaster', label: 'Rome', at: [12.48, 41.89] }],
@@ -384,7 +384,7 @@ Put the two sacks side by side and you can measure how far the century had decli
     whyItMatters: `The sack revealed the west's condition more than it caused it. There was no fleet, no field army, and no dynasty, just a capital that could be inventoried at will by a kingdom built on a province Rome had failed to defend sixteen years earlier. It's also a lesson in how words pick up a history. The Vandals' name became a byword for mindless destruction, yet what they practiced at Rome was the opposite, a disciplined, negotiated extraction run for as much profit as possible. Their reputation was written by their clerical enemies and sealed in 1794 by a French bishop who coined the word "vandalisme." The peoples who dismantled the western empire were rarely mindless, and that's exactly what made them effective.`,
     misconception: {
       claim: "The Vandals wantonly smashed Rome, and that's why we call it vandalism.",
-      correction: 'It is an understandable link to make, but the sack of 455 was organized asset-stripping on negotiated terms, agreed beforehand with Pope Leo: fourteen days of systematic removal with little burning or slaughter. The word "vandalism" is a French coinage of 1794. If the Vandals were guilty of anything at Rome, it was thoroughness rather than frenzy.',
+      correction: 'The sack of 455 was organized asset-stripping on negotiated terms, agreed beforehand with Pope Leo: fourteen days of systematic removal with little burning or slaughter. The word "vandalism" is a French coinage of 1794. If the Vandals were guilty of anything at Rome, it was thoroughness rather than frenzy.',
     },
     control: {
       'sicilia': 'contested',
@@ -431,7 +431,7 @@ As bishop he led Clermont's hopeless resistance to the Gothic king Euric through
     weight: 2,
     reliability: 'well-attested',
     title: 'Nine Emperors in Twenty-One Years',
-    headline: 'The western throne becomes a puppet show run by a barbarian kingmaker, while Euric drops the pretense and simply conquers Gaul and Spain.',
+    headline: 'The western throne becomes a puppet show run by a barbarian kingmaker, while Euric drops the pretense and conquers Gaul and Spain.',
     tags: ['succession', 'military'],
     body: `Between the Vandal sack and the deposition of 476, nine men held the western throne, and almost none of them held power. The list shows how little the title now meant. Petronius Maximus was stoned by a mob after ten weeks. Avitus, a Gallic noble installed by his Visigothic friends, was deposed when Italy wouldn't feed his government. After him came Majorian; Libius Severus, a pure figurehead; a two-year vacancy; Anthemius, sent from Constantinople with eastern troops; Olybrius, Gaiseric's preferred candidate; Glycerius; Julius Nepos; and a general's small son. The constant behind the parade was Ricimer, half Sueve and half Goth, master of the army in Italy for sixteen years. As an Arian barbarian he couldn't wear the purple himself, so he manufactured emperors, and destroyed them when they showed independence. Avitus was deposed, Majorian executed, and Anthemius besieged in Rome itself and killed in 472.
 
@@ -567,7 +567,7 @@ From the first Augustus to the last Constantine is roughly 1,480 years of contin
     whyItMatters: `Whether you end Roman history in 476 or in 1453 decides what you think the empire was, so it's much more than trivia. Writing the east out of the story was itself a historical act. Western Europe's popes and emperors needed the Roman inheritance vacant so they could claim it, and early modern scholars obliged by renaming the surviving empire "Byzantine," as if it were some other, lesser thing. Take the empire at its own word and the shape of the whole subject changes. Rome becomes a Mediterranean state that lost its western half in the fifth century and its life in the fifteenth, and every argument about the "fall of Rome" turns into an argument about half a patient who went on living for another thousand years.`,
     misconception: {
       claim: 'The Byzantine Empire was a separate, Greek empire that came after Rome.',
-      correction: 'It is an easy impression to form, since the empire spoke Greek, but it was the Roman Empire, in unbroken legal and institutional continuity from Augustus, and its citizens called themselves Romans to the end. "Byzantine" was coined in 1557, a century after the empire fell, and no one who lived under it ever used the word.',
+      correction: 'The empire spoke Greek, but it was the Roman Empire, in unbroken legal and institutional continuity from Augustus, and its citizens called themselves Romans to the end. "Byzantine" was coined in 1557, a century after the empire fell, and no one who lived under it ever used the word.',
     },
     control: {},
     connects: ['odoacer-476ce', 'constantinople-330ce', 'theodosius-division-395ce'],

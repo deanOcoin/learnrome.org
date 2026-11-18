@@ -22,7 +22,7 @@ Nearly everyone misread him. Antony sneered at a boy who owed everything to a na
     misconception: {
       claim: "Caesar's will made Octavian his political successor.",
       correction:
-        "It's a natural assumption, but a will could only pass on property and a name. The dictatorship couldn't be inherited and the Republic had no throne, so what Octavian actually received was money and a claim, and turning the claim into power took fourteen years of civil war. That a claim was enough at all tells you how personal Roman power had already become.",
+        "A will could only pass on property and a name. The dictatorship couldn't be inherited and the Republic had no throne, so what Octavian actually received was money and a claim, and turning the claim into power took fourteen years of civil war. That a claim was enough at all tells you how personal Roman power had already become.",
     },
     control: {},
     sources: [

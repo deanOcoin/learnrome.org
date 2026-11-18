@@ -48,7 +48,7 @@ The archaeology shows a slow process with no single moment in it: separate hamle
     headline:
       'Rome dates its own birth to a fratricide, a story the Romans chose to tell, pinned to a date their scholars worked out seven centuries later.',
     tags: ['culture', 'religious'],
-    body: `Tradition says Rome was founded on 21 April 753 BCE by Romulus, twin son of the war god Mars and a deposed Alban princess. He was suckled by a she-wolf and raised by a shepherd, and the gods singled him out when twelve vultures crossed his stretch of sky, against only six for his brother. Romulus ploughed the sacred boundary of his new city, his twin Remus jumped over it to mock him, and Romulus killed him. None of this is history. The eighth century isn't an arbitrary choice, though. Archaeology shows the hill villages changing, in just this period, into something organized enough to build walls and drain common ground.
+    body: `Tradition says Rome was founded on 21 April 753 BCE by Romulus, twin son of the war god Mars and a deposed Alban princess. He was suckled by a she-wolf and raised by a shepherd, and the gods singled him out when twelve vultures crossed his stretch of sky, against only six for his brother. Romulus plowed the sacred boundary of his new city, his twin Remus jumped over it to mock him, and Romulus killed him. None of this is history. The eighth century isn't an arbitrary choice, though. Archaeology shows the hill villages changing, in just this period, into something organized enough to build walls and drain common ground.
 
 The full legend is a long chain. Aeneas flees burning Troy for Latium, and his descendants rule Alba Longa. A usurper forces the princess Rhea Silvia into a life of sacred virginity, Mars intervenes, and her twins are abandoned on the flooding Tiber and survive. Much of it is stitched together from the patterns of Greek foundation stories. The Alban dynasty is there to solve an awkward bit of arithmetic. Greek dating put the fall of Troy around 1184 BCE, four centuries too early, so a line of Alban kings who are little more than names was invented to bridge the gap. Ancient writers knew rival versions, too. Plutarch lists possible founders named Roma, Romis, and Romanus before settling on the familiar tale.
 
@@ -339,7 +339,7 @@ What replaced the king belongs to the next era: two consuls elected each year, e
     misconception: {
       claim: 'After driving out the kings, the Romans rejected one-man rule forever.',
       correction:
-        "It's an easy conclusion to draw from the story, but the oath was against the title *rex* rather than against one man ruling. The Republic kept a fully legal one-man office, the dictatorship, with six months of near-absolute power, and used it scores of times without a qualm. What Rome couldn't forgive was the name and the permanence, which is why, in 44 BCE, it was the dictatorship made perpetual and the whiff of a diadem that killed Caesar, and why Augustus ruled as a monarch for four decades while calling himself anything but king.",
+        "The oath was against the title *rex* rather than against one man ruling. The Republic kept a fully legal one-man office, the dictatorship, with six months of near-absolute power, and used it scores of times without a qualm. What Rome couldn't forgive was the name and the permanence, which is why, in 44 BCE, it was the dictatorship made perpetual and the whiff of a diadem that killed Caesar, and why Augustus ruled as a monarch for four decades while calling himself anything but king.",
     },
     control: {},
     markers: [{ type: 'political', label: 'Rome', at: [12.48, 41.89] }],
@@ -353,7 +353,7 @@ What replaced the king belongs to the next era: two consuls elected each year, e
       {
         author: 'Tacitus',
         work: 'Histories',
-        note: 'Mentions in passing that the city once surrendered to Porsenna, quietly contradicting the heroic siege tradition that Livy preserves.',
+        note: 'Mentions in passing that the city once surrendered to Porsenna, contradicting the heroic siege tradition that Livy preserves.',
       },
       {
         author: 'Mary Beard',
