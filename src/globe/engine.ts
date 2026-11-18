@@ -683,7 +683,7 @@ export class GlobeEngine {
         id: `r:${r.id}`,
         at: m.labelAnchor,
         // the Roman province names only make sense once there's a province
-        text: regionName(r.id as RegionId, s, m.name),
+        text: regionName(r.id as RegionId, s, m.name, this.year),
         kind: 'region',
         priority: 500 + (statusRank[s] ?? 30) - m.labelMinZoom * 10,
         minZoom: 9 + m.labelMinZoom * 9,

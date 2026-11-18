@@ -48,7 +48,7 @@ const roman = [];
 const rival = [];
 for (const [id, s] of Object.entries(control)) {
   if (s === 'unshown' || s === 'lost') continue;
-  const name = m.regionName(id, s, m.REGION_META[id]?.name ?? id);
+  const name = m.regionName(id, s, m.REGION_META[id]?.name ?? id, year);
   (s.startsWith('rival-') ? rival : roman).push({ id, name, status: s });
 }
 

@@ -238,7 +238,7 @@ function describe(p: Pick, props: GlobeProps, world: World | null) {
     const since = idx != null ? props.events[idx] : undefined;
     return (
       <>
-        <div className="font-semibold text-ink">{regionName(p.id, status, meta.name)}</div>
+        <div className="font-semibold text-ink">{regionName(p.id, status, meta.name, props.event.year)}</div>
         <div className="text-ink-dim">{meta.modernHint}</div>
         <div className="mt-1 text-ink">
           {STATUS_LABEL[status]}

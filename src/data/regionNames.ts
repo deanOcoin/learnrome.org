@@ -43,6 +43,15 @@ export const LOCAL_NAME: Partial<Record<RegionId, string>> = {
 };
 
 
-export function regionName(id: RegionId, status: ControlStatus | 'unshown', name: string): string {
-  return status.startsWith('rival') ? (LOCAL_NAME[id] ?? name) : name;
+// a few regions whose own name changed while Rome held them: [from year, name]
+const LATER_NAME: Partial<Record<RegionId, [number, string][]>> = {
+  // Cisalpine Gaul was folded into Italy in 42 BCE and stopped being a province at all
+  cisalpina: [[-42, 'Northern Italy']],
+};
+
+export function regionName(id: RegionId, status: ControlStatus | 'unshown', name: string, year?: number): string {
+  if (status.startsWith('rival')) return LOCAL_NAME[id] ?? name;
+  let out = name;
+  if (year != null) for (const [from, later] of LATER_NAME[id] ?? []) if (year >= from) out = later;
+  return out;
 }

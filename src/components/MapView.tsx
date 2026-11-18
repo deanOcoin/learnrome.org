@@ -322,7 +322,7 @@ export default function MapView({ control, lastChanged, events, currentEvent, on
                     strokeWidth: 2,
                   }}
                 >
-                  {regionName(id, status, meta.name)}
+                  {regionName(id, status, meta.name, currentEvent.year)}
                 </text>
               );
             })}
@@ -421,7 +421,7 @@ export default function MapView({ control, lastChanged, events, currentEvent, on
             top: Math.min(tooltip.y + 14, size.h - 90),
           }}
         >
-          <div className="font-semibold text-ink">{regionName(tooltip!.region, tooltipStatus ?? 'unshown', tooltipMeta.name)}</div>
+          <div className="font-semibold text-ink">{regionName(tooltip!.region, tooltipStatus ?? 'unshown', tooltipMeta.name, currentEvent.year)}</div>
           <div className="text-ink-dim">{tooltipMeta.modernHint}</div>
           <div className="mt-1 text-ink">
             {STATUS_LABEL[tooltipStatus]}
