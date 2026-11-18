@@ -147,6 +147,11 @@ body {
   outline-offset: 2px;
   border-radius: 2px;
 }
+/* ...except a text field that fills its own sheet: the caret says enough. Unlayered on
+   purpose, a Tailwind utility can't beat the unlayered rule above. */
+.no-ring:focus-visible {
+  outline: none;
+}
 
 /* Era bands brighten as one unit on hover — they are zoom targets, and the
    brightening is the affordance. */

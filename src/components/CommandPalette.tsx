@@ -196,7 +196,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
             }}
             placeholder="An event, a person, a place or a year"
             aria-label="Search events, places and years"
-            className="tnum h-14 w-full bg-transparent text-[15px] text-ink placeholder:text-ink-dim/70 focus:outline-none"
+            className="tnum h-14 w-full bg-transparent text-[15px] text-ink placeholder:text-ink-dim/70 focus:outline-none no-ring"
           />
           <button onClick={onClose} className="keycap shrink-0 px-2 py-1 text-[11px] text-ink-dim">
             esc
