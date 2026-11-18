@@ -24,6 +24,14 @@ const LABEL_FONT = '500 9px "Inter Variable", system-ui, sans-serif';
 const READOUT_FONT = '600 10px "Inter Variable", system-ui, sans-serif';
 const RULER_FONT = '500 9px "Inter Variable", system-ui, sans-serif';
 const ERA_MARK_FONT = '600 8px "Inter Variable", system-ui, sans-serif';
+const ERA_FONT = '600 8.5px "Inter Variable", system-ui, sans-serif';
+// what an era band says when its full name won't fit
+const ERA_SHORT: Partial<Record<EraId, string>> = {
+  'early-republic': 'Early Rep.',
+  'middle-republic': 'Mid. Rep.',
+  'late-republic': 'Late Rep.',
+  collapse: 'Collapse',
+};
 const ERA_MARK_GAP = 4; // clear space between the divider and each era mark
 const LABEL_GAP = 9;
 const MAX_SHIFT = 14;
@@ -47,6 +55,15 @@ function textWidth(font: string, text: string): number {
 }
 
 const cubicOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
+/** the longest form of an era's name that fits its band, or nothing */
+function eraLabel(id: EraId, name: string, room: number): string | null {
+  // uppercase, tracked 0.07em, and a little air either side
+  const fits = (t: string) => textWidth(ERA_FONT, t.toUpperCase()) + t.length * 0.6 + 12 <= room;
+  if (fits(name)) return name;
+  const short = ERA_SHORT[id];
+  return short && fits(short) ? short : null;
+}
 
 interface Props {
   events: RomeEvent[];
@@ -529,21 +546,26 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 {active && (
                   <rect x={x0} y={ERA_Y - 1} width={x1 - x0} height={1.5} fill="var(--color-accent)" opacity={0.8} />
                 )}
-                {x1 - x0 > 58 && (
-                  <text
-                    x={(x0 + x1) / 2}
-                    y={ERA_Y + 11.5}
-                    textAnchor="middle"
-                    style={{
-                      font: '600 8.5px var(--font-ui)',
-                      fill: active ? 'var(--color-ink)' : 'var(--color-ink-dim)',
-                      letterSpacing: '0.07em',
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    {era.name}
-                  </text>
-                )}
+                {(() => {
+                  const label = eraLabel(era.id, era.name, x1 - x0);
+                  return (
+                    label && (
+                      <text
+                        x={(x0 + x1) / 2}
+                        y={ERA_Y + 11.5}
+                        textAnchor="middle"
+                        style={{
+                          font: '600 8.5px var(--font-ui)',
+                          fill: active ? 'var(--color-ink)' : 'var(--color-ink-dim)',
+                          letterSpacing: '0.07em',
+                          textTransform: 'uppercase',
+                        }}
+                      >
+                        {label}
+                      </text>
+                    )
+                  );
+                })()}
               </g>
             );
           })}

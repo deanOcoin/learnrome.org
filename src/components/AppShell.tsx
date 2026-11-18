@@ -59,7 +59,8 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const globeRef = useRef<GlobeHandle>(null);
   const sheetRef = useRef<BottomSheetHandle>(null);
   const dockRef = useRef<HTMLDivElement>(null);
-  const dock = useElementSize(dockRef);
+  // the dock only exists in the side layout, so the measuring follows the layout
+  const dock = useElementSize(dockRef, side);
   const [readerOpen, setReaderOpen] = useState(true);
   const [snap, setSnap] = useState<SnapId>('half');
   // start from the sheet's own opening height so nothing jumps when it reports in

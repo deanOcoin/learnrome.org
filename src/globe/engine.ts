@@ -637,44 +637,52 @@ export class GlobeEngine {
   private rebuildLabels() {
     const specs: LabelSpec[] = [];
     const statusRank: Record<string, number> = { core: 60, provincial: 50, client: 40, contested: 45, transient: 42, breakaway: 44 };
-    for (const r of this.regions) {
-      const s = this.control[r.id] ?? 'unshown';
-      if (s === 'unshown' || s === 'lost') continue;
-      const m = this.regionMeta[r.id as RegionId];
-      if (!m) continue;
-      specs.push({
-        id: `r:${r.id}`,
-        at: m.labelAnchor,
-        text: m.name,
-        kind: 'region',
-        priority: 500 + (statusRank[s] ?? 30) - m.labelMinZoom * 10,
-        minZoom: 9 + m.labelMinZoom * 9,
-        variant: s.startsWith('rival') ? 'gl-rival' : undefined,
-      });
-    }
+    const shown = (s: string) => s !== 'unshown' && s !== 'lost';
+    // a corpus region held by someone other than Rome is named for whoever held it, when the
+    // world layer knows them (Carthage, not "Africa Proconsularis", in 216 BCE)
+    const takenOver = new Set<string>();
+    const polityLabels: LabelSpec[] = [];
     if (this.world) {
-      const active = this.world.active(this.year);
-      for (const a of active) {
-        // a world polity under a corpus region with something to say defers to it
-        const covered = this.regions.some((r) => {
-          const s = this.control[r.id] ?? 'unshown';
-          return s !== 'unshown' && s !== 'lost' && inBox(a.phase.label, r.box) && r.polys.some((p) => inPolygon(a.phase.label, p));
-        });
-        if (covered) continue;
+      for (const a of this.world.active(this.year)) {
+        const host = this.regions.find((r) => shown(this.control[r.id] ?? 'unshown') && inBox(a.phase.label, r.box) && r.polys.some((p) => inPolygon(a.phase.label, p)));
+        const hostStatus = host ? (this.control[host.id] ?? 'unshown') : null;
+        // under a Roman region the corpus has more to say, so the polity defers to it
+        if (host && !hostStatus!.startsWith('rival')) continue;
+        if (host) takenOver.add(host.id);
         // the world isn't labelled from the start: a people the Mediterranean hadn't heard of
         // keeps its name until you come close enough to go looking for it
         const veiled = !a.known && this.shared.uVeil.value > 0.5;
-        specs.push({
+        polityLabels.push({
           id: `p:${a.polity.id}`,
           at: a.phase.label,
           text: a.polity.name.replace(/^the /, ''),
           kind: 'polity',
-          priority: 300 + (3 - a.polity.rank) * 60 + Math.min(40, Math.log10(1 + a.phase.areaKm2) * 4) - (veiled ? 120 : 0),
+          priority: 300 + (3 - a.polity.rank) * 60 + Math.min(40, Math.log10(1 + a.phase.areaKm2) * 4) - (veiled ? 120 : 0) + (host ? 150 : 0),
           minZoom: (a.polity.rank === 1 ? 0 : a.polity.rank === 2 ? 11 : 22) + (veiled ? 26 : 0),
           muted: !a.known,
-          variant: `gl-rank-${a.polity.rank}${a.polity.kind === 'peoples' || a.polity.kind === 'confederation' ? ' gl-soft' : ''}`,
+          variant: host ? 'gl-rival' : `gl-rank-${a.polity.rank}${a.polity.kind === 'peoples' || a.polity.kind === 'confederation' ? ' gl-soft' : ''}`,
         });
       }
+    }
+    for (const r of this.regions) {
+      const s = this.control[r.id] ?? 'unshown';
+      if (!shown(s) || takenOver.has(r.id)) continue;
+      const m = this.regionMeta[r.id as RegionId];
+      if (!m) continue;
+      const rival = s.startsWith('rival');
+      specs.push({
+        id: `r:${r.id}`,
+        at: m.labelAnchor,
+        // the Roman province names only make sense once there's a province
+        text: rival ? (LOCAL_NAME[r.id as RegionId] ?? m.name) : m.name,
+        kind: 'region',
+        priority: 500 + (statusRank[s] ?? 30) - m.labelMinZoom * 10,
+        minZoom: 9 + m.labelMinZoom * 9,
+        variant: rival ? 'gl-rival' : undefined,
+      });
+    }
+    specs.push(...polityLabels);
+    if (this.world) {
       for (const { place, name } of this.world.places(this.year)) {
         const unknown = !this.world.isKnown(place.at, this.year);
         const veiled = unknown && this.shared.uVeil.value > 0.5;
@@ -894,6 +902,36 @@ export class GlobeEngine {
     this.renderer.domElement.remove();
   }
 }
+
+// plain names for corpus regions while someone other than Rome holds them. the Latin ones
+// are province names, and a province is the one thing these places weren't yet
+const LOCAL_NAME: Partial<Record<RegionId, string>> = {
+  'africa-proconsularis': 'Africa',
+  'gallia-narbonensis': 'Southern Gaul',
+  'gallia-belgica': 'Belgic Gaul',
+  'gallia-lugdunensis': 'Central Gaul',
+  'hispania-baetica': 'Southern Iberia',
+  'hispania-tarraconensis': 'Eastern Iberia',
+  'hispania-interior': 'Celtiberia',
+  'mauretania-caesariensis': 'Eastern Mauretania',
+  'mauretania-tingitana': 'Western Mauretania',
+  aegyptus: 'Egypt',
+  achaea: 'Greece',
+  macedonia: 'Macedon',
+  thracia: 'Thrace',
+  sicilia: 'Sicily',
+  creta: 'Crete',
+  'sardinia-corsica': 'Sardinia & Corsica',
+  'lycia-pamphylia': 'Lycia & Pamphylia',
+  'bithynia-pontus': 'Bithynia & Pontus',
+  'germania-inferior': 'Lower Rhine',
+  'germania-superior': 'Upper Rhine',
+  'britannia-south': 'Britain',
+  'britannia-north': 'Northern Britain',
+  'arabia-petraea': 'Nabataea',
+  asia: 'Western Anatolia',
+  baleares: 'Balearic Islands',
+};
 
 /** a small, stable offset from an id, so equal-ranked fills always stack the same way */
 function tieBreak(id: string) {

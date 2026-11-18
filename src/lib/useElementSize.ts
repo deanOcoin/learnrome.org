@@ -8,7 +8,9 @@ export interface Size {
 // the sync getBoundingClientRect on mount matters: ResizeObserver's first callback
 // can never arrive (headless views, viewport resized to 0 and back) and a component
 // that bails on zero size would then never render. window resize is the second belt.
-export function useElementSize(ref: RefObject<HTMLElement | null>): Size {
+// `key` names what decides which element the ref points at (say, a layout that mounts a
+// different node): the observer moves to the new element when it changes
+export function useElementSize(ref: RefObject<HTMLElement | null>, key?: unknown): Size {
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
 
   useLayoutEffect(() => {
@@ -34,7 +36,7 @@ export function useElementSize(ref: RefObject<HTMLElement | null>): Size {
       ro.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [ref]);
+  }, [ref, key]);
 
   return size;
 }
