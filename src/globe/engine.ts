@@ -46,8 +46,8 @@ import { LabelLayer, type LabelSpec } from './labels';
 import { loadStars, skyMatrix } from './stars';
 import { World } from './world';
 import { boxOf, capOf, densify, inBox, inPolygon, toLonLat, toVec, type Box, type LonLat } from './geo';
-import type { ControlStatus, Marker, Movement, RegionId, RegionMeta } from '../types';
-import { regionName } from '../data/regionNames';
+import type { ControlStatus, Marker, Movement, RegionId, RegionMeta, RivalId } from '../types';
+import { RIVAL_FAMILY, regionName } from '../data/regionNames';
 
 export type Pick =
   | { kind: 'region'; id: RegionId; at: LonLat }
@@ -548,8 +548,10 @@ export class GlobeEngine {
       const strength = a.known ? base : base * 0.45;
       const colour = familyColourVar(a.polity.family);
       // where two fills overlap the first drawn wins (the stencil), so draw in a fixed order:
-      // great powers before lesser ones, states before peoples, held land before outer reach
-      const order = 1 + (a.polity.rank - 1) * 0.2 + (soft_ ? 0.1 : 0) + tieBreak(a.polity.id);
+      // great powers before lesser ones, states before peoples, the larger before the smaller,
+      // held land before outer reach
+      const area = 0.08 * (1 - Math.min(1, Math.log10(1 + a.phase.areaKm2) / 7.5));
+      const order = 1 + (a.polity.rank - 1) * 0.2 + (soft_ ? 0.1 : 0) + area + tieBreak(a.polity.id);
       wanted.set(`${a.polity.id}#${a.index}`, { build: () => a.rings.map((r) => [r]), colour, strength, order });
       if (a.outer.length) wanted.set(`${a.polity.id}#${a.index}#outer`, { build: () => a.outer.map((r) => [r]), colour, strength: strength * 0.5, order: order + 1 });
       for (const b of a.phase.border) (soft_ ? soft : firm).push(pairsOf(b));
@@ -646,10 +648,15 @@ export class GlobeEngine {
     if (this.world) {
       for (const a of this.world.active(this.year)) {
         const host = this.regions.find((r) => shown(this.control[r.id] ?? 'unshown') && inBox(a.phase.label, r.box) && r.polys.some((p) => inPolygon(a.phase.label, p)));
-        const hostStatus = host ? (this.control[host.id] ?? 'unshown') : null;
-        // under a Roman region the corpus has more to say, so the polity defers to it
-        if (host && !hostStatus!.startsWith('rival')) continue;
-        if (host) takenOver.add(host.id);
+        if (host) {
+          // the corpus has the say over its regions. a polity only names one when it is the
+          // kind of power the corpus says held it (a Hellenistic kingdom where the corpus has a
+          // Hellenistic rival); under Rome, or under a different rival, it defers
+          const s = this.control[host.id] ?? 'unshown';
+          const rival = s.startsWith('rival-') ? (s.slice(6) as RivalId) : null;
+          if (!rival || RIVAL_FAMILY[rival] !== a.polity.family) continue;
+          takenOver.add(host.id);
+        }
         // the world isn't labelled from the start: a people the Mediterranean hadn't heard of
         // keeps its name until you come close enough to go looking for it
         const veiled = !a.known && this.shared.uVeil.value > 0.5;

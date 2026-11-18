@@ -2,7 +2,17 @@
 // is right once Rome holds them; before that (or while a rival does) a plain name fits better.
 // shared by the globe and the flat map, and kept free of anything heavy
 
-import type { ControlStatus, RegionId } from '../types';
+import type { ControlStatus, RegionId, RivalId } from '../types';
+
+/** the world-layer family that stands for each of the corpus's rivals */
+export const RIVAL_FAMILY: Record<RivalId, string> = {
+  carthage: 'carthage',
+  hellenistic: 'hellenistic',
+  parthia: 'iranian',
+  celtic: 'celtic',
+  germanic: 'germanic',
+  steppe: 'steppe',
+};
 
 export const LOCAL_NAME: Partial<Record<RegionId, string>> = {
   'africa-proconsularis': 'Africa',
