@@ -311,6 +311,13 @@ export class TileLayer {
     }
   }
 
+  /** a throwaway patch, so the planet's (large) shader can compile before the first frame */
+  warmup(): Mesh {
+    const m = new Mesh(this.geom, this.material());
+    m.frustumCulled = false;
+    return m;
+  }
+
   baseReady() {
     return this.color.ready(0, 0, 0) && this.color.ready(0, 1, 0);
   }

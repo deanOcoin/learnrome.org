@@ -21,7 +21,7 @@ import SideReader from './Reader';
 import PanelContent from './PanelContent';
 import Timeline from './Timeline';
 import MobileTimelineRail from './MobileTimelineRail';
-import BottomSheet, { type BottomSheetHandle, type SnapId } from './BottomSheet';
+import BottomSheet, { SNAP_FRACTION, type BottomSheetHandle, type SnapId } from './BottomSheet';
 import TourBar from './TourBar';
 
 const Globe = lazy(() => import('../globe/Globe'));
@@ -42,17 +42,33 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const dock = useElementSize(dockRef);
   const [readerOpen, setReaderOpen] = useState(true);
   const [snap, setSnap] = useState<SnapId>('half');
-  const [sheetH, setSheetH] = useState(0);
+  // start from the sheet's own opening height so nothing jumps when it reports in
+  const [sheetH, setSheetH] = useState(() => Math.round(window.innerHeight * SNAP_FRACTION.half));
   const [menu, setMenu] = useState(false);
   const [list, setList] = useState(false);
   const [veil, setVeil] = useState(true);
   const [webgl] = useState(() => webgl2Available());
   const [glFailed, setGlFailed] = useState(false);
+  // the reading and the timeline paint first; the globe (three.js, shaders, imagery) starts
+  // once the browser has a moment, so it never competes with the text for the network
+  const [globeGo, setGlobeGo] = useState(false);
+  useEffect(() => {
+    const go = () => setGlobeGo(true);
+    // Safari only gained requestIdleCallback recently
+    const w = window as Window & { requestIdleCallback?: Window['requestIdleCallback'] };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(go, { timeout: 1200 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(go, 250);
+    return () => clearTimeout(t);
+  }, []);
   const displaced = useViewDisplaced();
 
   const topH = 56;
   const panelW = Math.round(Math.min(460, Math.max(340, vp.w * 0.3)));
-  const timelineH = dock.h || (vp.compact ? 84 : 112);
+  // the bar's height is known before it's measured (Timeline.tsx dimsFor, plus its border)
+  const timelineH = dock.h || (vp.h < 700 ? 82 : 104);
 
   const insets = useMemo(() => {
     if (side) {
@@ -119,6 +135,9 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   }, [side, vp.w, vp.h, controlsRight, controlsBottom]);
 
   const stage = webgl && !glFailed ? (
+    !globeGo ? (
+      <div className="globe-host absolute inset-0" />
+    ) : (
     <Suspense fallback={<div className="globe-host absolute inset-0" />}>
       <Globe
         ref={globeRef}
@@ -138,6 +157,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
         onWorld={onWorld}
       />
     </Suspense>
+    )
   ) : (
     // no WebGL2 here: the flat map the app used to have still tells the story
     <Suspense fallback={null}>

@@ -292,6 +292,19 @@ export class GlobeEngine {
       const small = Math.min(window.innerWidth, window.innerHeight) < 600;
       this.tiles = new TileLayer(`${base}/earth`, manifest, this.shared, Math.min(8, this.renderer.capabilities.getMaxAnisotropy()), () => (this.dirty = true), small);
       this.tiles.preload();
+      // compile the heavy shaders in the background (KHR_parallel_shader_compile where the GPU
+      // driver has it), so the first frame doesn't freeze the page while they build
+      const warm = new Scene();
+      const patch = this.tiles.warmup();
+      warm.add(patch);
+      this.cam.update();
+      await Promise.all([
+        this.renderer.compileAsync(warm, this.cam.cam),
+        this.renderer.compileAsync(this.spaceScene, this.cam.cam),
+        this.renderer.compileAsync(this.skyScene, this.cam.cam),
+      ]).catch(() => undefined);
+      // the warm-up material stays alive: disposing it would release the very program it built
+      if (this.disposed) return;
       loadStars(`${base}/sky/stars.bin`, this.shared).then((p) => {
         if (!p || this.disposed) return;
         this.spaceScene.add(p);
