@@ -188,7 +188,7 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
         <SheetHeader
           eyebrow="Three moments"
           title="Rome at a glance"
-          subtitle="The same globe at three moments, coloured the same way: brighter bronze means a firmer Roman hold. Six and a half centuries separate the first from the last."
+          subtitle="The same globe at three moments, colored the same way: brighter bronze means a firmer Roman hold. Six and a half centuries separate the first from the last."
           onClose={onClose}
         />
 

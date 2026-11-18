@@ -166,7 +166,7 @@ export class OverlayLayer {
   }
 
   /** world fills wanted this year: key -> geometry builder, colour var, strength */
-  setWorld(wanted: Map<string, { build: () => LonLat[][][]; colour: string; strength: number }>, instant: boolean) {
+  setWorld(wanted: Map<string, { build: () => LonLat[][][]; colour: string; strength: number; order: number }>, instant: boolean) {
     for (const [k, w] of wanted) {
       let f = this.world.get(k);
       if (!f) {
@@ -182,6 +182,7 @@ export class OverlayLayer {
         this.world.set(k, f);
         this.scene.add(f.mesh);
       }
+      f.mesh.renderOrder = w.order;
       f.target = w.strength;
       if (instant) f.strength = w.strength;
     }

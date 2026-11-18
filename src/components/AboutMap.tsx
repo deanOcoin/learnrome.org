@@ -8,13 +8,13 @@ interface Props {
 
 export default function AboutMap({ onClose }: Props) {
   return (
-    <Veil onClose={onClose} label="How to read the map">
+    <Veil onClose={onClose} label="How to read the globe">
       <div
         className="glass-strong plate-in scroll-slim my-0 h-full max-h-none w-full max-w-xl overflow-y-auto rounded-none p-5 sm:my-auto sm:h-auto sm:max-h-[88dvh] sm:rounded-2xl sm:p-7"
         onClick={(e) => e.stopPropagation()}
       >
         <SheetHeader
-          eyebrow="How to read the map"
+          eyebrow="How to read the globe"
           title="What this globe can and can't tell you"
           subtitle="A few honest words before you trust any map of the ancient world, this one included."
           onClose={onClose}
@@ -32,7 +32,7 @@ export default function AboutMap({ onClose }: Props) {
             to a king who took Roman money and did as he pleased.
           </p>
           <p>
-            <b>Colour means one thing.</b> Warm bronze is Rome, brighter where its hold was firmer. Cool colours are
+            <b>Color means one thing.</b> Warm bronze is Rome, brighter where its hold was firmer. Cool colors are
             everyone else. Hatching marks Roman territory that had stopped obeying Rome, and dots mark conquests that
             historians know were about to be given back.
           </p>
@@ -43,7 +43,7 @@ export default function AboutMap({ onClose }: Props) {
           </p>
           <p>
             <b>The veil.</b> Parts of the globe are dimmed. That's how much of the world the Mediterranean hadn't heard of
-            yet, and it lifts as merchants, soldiers and travellers bring word home: India after Alexander, the silk
+            yet, and it lifts as merchants, soldiers and travelers bring word home: India after Alexander, the silk
             people in the first century BCE, the coast of East Africa with the monsoon trade. You can switch it off in the
             menu.
           </p>

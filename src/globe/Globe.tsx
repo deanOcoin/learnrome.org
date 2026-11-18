@@ -37,6 +37,9 @@ export interface GlobeProps {
   onExplore?: () => void;
   /** the globe could not start; the shell shows its fallback */
   onFailed?: () => void;
+  /** the webgl context went away; it may come back (onRestored), or the page gives up */
+  onLost?: () => void;
+  onRestored?: () => void;
   onWorld?: (w: World) => void;
 }
 
@@ -80,6 +83,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       },
       ready: () => alive && setReady(true),
       failed: () => propsRef.current.onFailed?.(),
+      lost: () => propsRef.current.onLost?.(),
+      restored: () => propsRef.current.onRestored?.(),
     });
     engineRef.current = engine;
     engine.setInsets(propsRef.current.insets);
@@ -103,7 +108,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         if (pts.length) engine.frame(pts, { instant: true, min: 0.3 });
         else engine.home(true);
       }
-    );
+    // without the regions the globe has nothing to say; the flat map can still say it
+    ).catch(() => alive && propsRef.current.onFailed?.());
     return () => {
       alive = false;
       engine.dispose();
@@ -183,7 +189,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       {tip && tipBody && (
         <div
           className="globe-tip pointer-events-none absolute z-20 max-w-64 rounded-lg px-3 py-2 text-xs"
-          style={{ left: Math.min(tip.x + 16, (hostRef.current?.clientWidth ?? 9999) - 270), top: tip.y + 16 }}
+          style={tipPlace(tip, hostRef.current, props.insets)}
         >
           {tipBody}
         </div>
@@ -191,6 +197,16 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     </div>
   );
 });
+
+// the card stays in the part of the screen the globe has to itself: never under the reader,
+// the timeline or the sheet. near the bottom it opens upward
+function tipPlace(tip: { x: number; y: number }, host: HTMLElement | null, insets: GlobeProps['insets']): React.CSSProperties {
+  const w = host?.clientWidth ?? 9999;
+  const h = host?.clientHeight ?? 9999;
+  const left = Math.max(insets.left + 8, Math.min(tip.x + 16, w - insets.right - 264));
+  const below = tip.y + 16 + 140 < h - insets.bottom;
+  return below ? { left, top: tip.y + 16 } : { left, top: tip.y - 12, transform: 'translateY(-100%)' };
+}
 
 export default Globe;
 

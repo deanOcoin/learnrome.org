@@ -55,6 +55,8 @@ export default function BottomSheet({
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const grabRef = useRef<HTMLDivElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
   const [snap, setSnap] = useState<SnapId>(initial);
   const [dragging, setDragging] = useState(false);
 
@@ -73,7 +75,14 @@ export default function BottomSheet({
   });
 
   const availH = () => window.innerHeight;
-  const heightFor = useCallback((id: SnapId) => Math.round(availH() * SNAP_FRACTION[id]), []);
+  // a peek must still show the whole header and the timeline under it, whatever the screen
+  const heightFor = useCallback((id: SnapId) => {
+    const h = Math.round(availH() * SNAP_FRACTION[id]);
+    const chrome = (grabRef.current?.offsetHeight ?? 0) + (footRef.current?.offsetHeight ?? 0);
+    if (id === 'peek') return Math.max(h, chrome);
+    if (id === 'half') return Math.max(h, chrome + 120);
+    return h;
+  }, []);
 
   const applyHeight = useCallback(
     (px: number) => {
@@ -159,11 +168,8 @@ export default function BottomSheet({
     d.velocity = 0;
     d.dx = 0;
     setDragging(true);
-    try {
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    } catch {
-      /* capture is an enhancement */
-    }
+    // no pointer capture yet: capturing here would send the click to this wrapper instead of
+    // the button under the finger. it's taken once the movement is clearly a drag
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -178,6 +184,11 @@ export default function BottomSheet({
       if (Math.abs(d.dx) < AXIS_LOCK && Math.abs(dy) < AXIS_LOCK) return;
       d.axis = Math.abs(d.dx) > Math.abs(dy) ? 'x' : 'y';
       if (d.axis === 'x' && !onSwipeLeft && !onSwipeRight) d.axis = 'y';
+      try {
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      } catch {
+        /* capture is an enhancement */
+      }
     }
     if (d.axis === 'x') return;
 
@@ -211,6 +222,7 @@ export default function BottomSheet({
     >
       {/* touch-none so the browser doesn't claim the gesture */}
       <div
+        ref={grabRef}
         className="touch-none shrink-0 cursor-grab active:cursor-grabbing"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -228,7 +240,11 @@ export default function BottomSheet({
         {children}
       </div>
 
-      {footer && <div className="pad-bottom-safe shrink-0 border-t border-line/70">{footer}</div>}
+      {footer && (
+        <div ref={footRef} className="pad-bottom-safe shrink-0 border-t border-line/70">
+          {footer}
+        </div>
+      )}
     </div>
   );
 }

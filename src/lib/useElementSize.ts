@@ -25,10 +25,8 @@ export function useElementSize(ref: RefObject<HTMLElement | null>): Size {
 
     measure();
 
-    const ro = new ResizeObserver((entries) => {
-      const r = entries[0].contentRect;
-      apply(Math.round(r.width), Math.round(r.height));
-    });
+    // the border box, like the first measure: a dock padded for the home indicator is that tall
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
     window.addEventListener('resize', measure);
 

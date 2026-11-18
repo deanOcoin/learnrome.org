@@ -21,7 +21,9 @@ export interface TourState {
 }
 
 export interface GlobeRequest {
-  at: [number, number];
+  /** where to look; leave it out with home set to show the whole world */
+  at?: [number, number];
+  home?: boolean;
   /** earth radii from the surface, roughly how far in to come */
   distance?: number;
   nonce: number;
@@ -65,13 +67,14 @@ export function useAppState() {
   const [selectedRegion, setSelectedRegionRaw] = useState<RegionId | null>(null);
   const [selectedPolity, setSelectedPolityRaw] = useState<string | null>(null);
   // one thing is selected at a time: a corpus region or a polity of the wider world
+  // clearing either one clears the selection, so jumps, tours, search and Esc let go of a polity too
   const setSelectedRegion = useCallback((r: RegionId | null) => {
     setSelectedRegionRaw(r);
-    if (r) setSelectedPolityRaw(null);
+    setSelectedPolityRaw(null);
   }, []);
   const setSelectedPolity = useCallback((p: string | null) => {
     setSelectedPolityRaw(p);
-    if (p) setSelectedRegionRaw(null);
+    setSelectedRegionRaw(null);
   }, []);
   const [playing, setPlaying] = useState(false);
   const [playMs, setPlayMs] = useState(4000);
@@ -300,6 +303,8 @@ export function useAppState() {
           setIndex(EVENTS.length - 1);
           break;
         case ' ':
+          // space on a focused button or link belongs to that control
+          if (target.closest('button, a, summary, [role="button"], [role="slider"], [role="tab"], [role="menuitem"], [role="option"]')) break;
           e.preventDefault();
           setPlaying((p) => !p);
           break;

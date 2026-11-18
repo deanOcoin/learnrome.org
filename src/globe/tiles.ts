@@ -55,7 +55,13 @@ interface Entry {
   state: 'loading' | 'ready' | 'failed';
   tex?: Texture;
   used: number;
+  tries?: number;
+  retryAt?: number;
 }
+
+// a tile that fails (a dropped connection, a server hiccup) is tried again after 1.5, 3, 6 and
+// 12 seconds, then left to its parent's texture
+const MAX_TRIES = 5;
 
 class TileSource {
   private cache = new Map<string, Entry>();
@@ -110,6 +116,10 @@ class TileSource {
       const e = this.cache.get(k);
       if (e) {
         e.used = this.frame;
+        if (e.state === 'failed' && (e.tries ?? 0) < MAX_TRIES && performance.now() >= (e.retryAt ?? 0)) {
+          e.state = 'loading';
+          this.queue.push({ L: l, x: tx, y: ty, pri: pri + l * 1000 });
+        }
         continue;
       }
       this.cache.set(k, { state: 'loading', used: this.frame });
@@ -163,7 +173,28 @@ class TileSource {
       this.onLoad();
     } catch {
       entry.state = 'failed';
+      entry.tries = (entry.tries ?? 0) + 1;
+      if (entry.tries < MAX_TRIES) {
+        const wait = 1500 * 2 ** (entry.tries - 1);
+        entry.retryAt = performance.now() + wait;
+        // the render loop sleeps when nothing changes, so wake it when the tile is due again
+        setTimeout(() => this.onLoad(), wait + 20);
+      }
     }
+  }
+
+  /** something is still on its way for this tile or one of its ancestors */
+  pending(L: number, x: number, y: number) {
+    for (let l = L, tx = x, ty = y; l >= 0; l--, tx >>= 1, ty >>= 1) {
+      if (this.cache.get(key(l, tx, ty))?.state === 'loading') return true;
+    }
+    return false;
+  }
+
+  /** tried and given up on */
+  gaveUp(L: number, x: number, y: number) {
+    const e = this.cache.get(key(L, x, y));
+    return e?.state === 'failed' && (e.tries ?? 0) >= MAX_TRIES;
   }
 
   /** forget what hasn't been drawn for a while, coarsest levels are never dropped */
@@ -322,6 +353,11 @@ export class TileLayer {
     return this.color.ready(0, 0, 0) && this.color.ready(0, 1, 0);
   }
 
+  /** the whole-planet imagery couldn't be fetched, after every retry */
+  baseFailed() {
+    return this.color.gaveUp(0, 0, 0) || this.color.gaveUp(0, 1, 0);
+  }
+
   private material(): ShaderMaterial {
     return new ShaderMaterial({
       vertexShader: GLOBE_VERT,
@@ -415,11 +451,13 @@ export class TileLayer {
       const s = L - tL;
       if (this.terrain.has(tL, x >> s, y >> s)) this.terrain.want(tL, x >> s, y >> s, pri);
       const col = this.color.best(L, x, y);
+      // keep drawing only while something is actually in flight; a failed tile waits for its
+      // retry timer instead of spinning the loop
       if (!col) {
-        loading = true;
+        if (this.color.pending(L, x, y)) loading = true;
         return;
       }
-      if (!this.color.ready(L, x, y) && this.color.has(L, x, y)) loading = true;
+      if (!this.color.ready(L, x, y) && this.color.has(L, x, y) && this.color.pending(L, x, y)) loading = true;
       const ter = this.terrain.best(L, x, y);
       let mesh = this.pool[i];
       if (!mesh) {

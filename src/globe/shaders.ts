@@ -132,13 +132,13 @@ void main() {
     float dd = ndh * ndh * (a2 - 1.0) + 1.0;
     float D = a2 / (PI * dd * dd);
     float vdh = max(0.0, dot(V, Hh));
-    float F = 0.02 + 0.98 * pow(1.0 - vdh, 5.0);
+    float F = 0.02 + 0.98 * pow(max(0.0, 1.0 - vdh), 5.0);
     float nv = max(0.05, dot(nw, V));
     float nl = max(0.0, dot(nw, uSun));
     // seen from orbit the glint is a broad soft sheen, not a hot spot
     float spec = min(D * F * 0.25 / nv, 1.2) * 0.16;
     L += water * (1.0 - veil * 0.7) * spec * sunAtGround * nl;
-    float Fv = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
+    float Fv = 0.02 + 0.98 * pow(max(0.0, 1.0 - nv), 5.0);
     L += water * Fv * vec3(0.08, 0.14, 0.26) * dayness;
   }
 
@@ -211,10 +211,14 @@ void main() {
   vec3 gpole = vec3(-0.1981, 0.4560, -0.8677);
   vec3 gcen = vec3(-0.8734, -0.4838, -0.0549);
   float b = asin(clamp(dot(eq, gpole), -1.0, 1.0));
-  float band = exp(-pow(b / 0.16, 2.0));
-  float bulge = exp(-pow(acos(clamp(dot(eq, gcen), -1.0, 1.0)) / 0.45, 2.0));
+  // squared by hand: pow() with a negative base is undefined, and NaN on many mobile GPUs
+  float bb = b / 0.16;
+  float band = exp(-bb * bb);
+  float gc = acos(clamp(dot(eq, gcen), -1.0, 1.0)) / 0.45;
+  float bulge = exp(-gc * gc);
   float cloud = fbm(eq * 6.0) * 0.8 + fbm(eq * 19.0) * 0.4;
-  float dust = smoothstep(0.45, 0.85, fbm(eq * 11.0 + 3.0)) * exp(-pow(b / 0.05, 2.0));
+  float bd = b / 0.05;
+  float dust = smoothstep(0.45, 0.85, fbm(eq * 11.0 + 3.0)) * exp(-bd * bd);
   float l = (band * (0.55 + cloud) + bulge * 0.9) * (1.0 - 0.6 * dust);
   vec3 col = vec3(0.62, 0.66, 0.78) * l * 0.045 + vec3(0.004, 0.005, 0.009);
   gl_FragColor = vec4(col, 1.0);
@@ -346,7 +350,11 @@ void main() {
     a *= smoothstep(uDash.x + 0.8, uDash.x, d) * smoothstep(0.0, 0.8, d);
   }
   float day = mix(1.0, smoothstep(-0.2, 0.15, dot(normalize(vPos), uSun)) * 0.75 + 0.25, uLit);
-  gl_FragColor = vec4(uColor * day * a, a);
+  // lines go straight to the screen, which holds display-encoded colour (the globe's own pass
+  // encodes), so the palette's linear values are encoded here too
+  vec3 c = uColor * day;
+  c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+  gl_FragColor = vec4(c * a, a);
 }
 `;
 

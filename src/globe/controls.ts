@@ -1,7 +1,8 @@
 // how the planet answers a hand. one finger or the mouse grabs the surface and it follows
 // exactly; a flick keeps it spinning and it slows like something with weight; the wheel or a
 // pinch zooms toward what's under the pointer; two fingers twist and tilt; right-drag (or ctrl)
-// turns and tilts with a mouse
+// turns and tilts with a mouse. a tap waits a moment before it counts, so the first half of a
+// double tap never selects anything
 
 import { Quaternion, Vector3 } from 'three';
 import { frameAt, raySphere } from './geo';
@@ -26,6 +27,7 @@ interface Ptr {
 }
 
 const TAP_SLOP = 6;
+const DOUBLE_MS = 300;
 
 export class Controls {
   private ptrs = new Map<number, Ptr>();
@@ -33,8 +35,11 @@ export class Controls {
   private mode: 'none' | 'rotate' | 'turn' | 'pinch' = 'none';
   private spin: { axis: Vector3; rate: number } | null = null; // radians per ms
   private samples: { t: number; q: Quaternion }[] = [];
-  private pinch0 = { d: 0, a: 0, mx: 0, my: 0, dist: 0, heading: 0, tilt: 0, my0: 0 };
+  private pinch0 = { d: 0, mx: 0, my: 0, dist: 0, tilt: 0, my0: 0 };
+  private pinchA = 0; // finger angle at the last move; twist is applied a step at a time
+  private multi = false; // a second finger came down during this gesture
   private lastTap = { t: 0, x: 0, y: 0 };
+  private pendingTap = 0;
   enabled = true;
 
   constructor(
@@ -49,7 +54,6 @@ export class Controls {
     el.addEventListener('pointerleave', this.leave);
     el.addEventListener('wheel', this.wheel, { passive: false });
     el.addEventListener('contextmenu', this.noMenu);
-    el.addEventListener('dblclick', this.dbl);
   }
 
   dispose() {
@@ -60,7 +64,7 @@ export class Controls {
     this.el.removeEventListener('pointerleave', this.leave);
     this.el.removeEventListener('wheel', this.wheel);
     this.el.removeEventListener('contextmenu', this.noMenu);
-    this.el.removeEventListener('dblclick', this.dbl);
+    clearTimeout(this.pendingTap);
   }
 
   private local(e: PointerEvent | WheelEvent | MouseEvent) {
@@ -104,6 +108,8 @@ export class Controls {
     this.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, t0: performance.now(), button: e.button });
     this.spin = null;
     this.samples = [];
+    // a tap still waiting to count is dropped once the hand does something else
+    clearTimeout(this.pendingTap);
     this.on.interact();
     if (this.ptrs.size === 1) {
       const turn = e.button === 2 || e.ctrlKey || (e.shiftKey && e.pointerType === 'mouse');
@@ -112,14 +118,14 @@ export class Controls {
     } else if (this.ptrs.size === 2) {
       const [a, b] = [...this.ptrs.values()];
       this.mode = 'pinch';
+      this.multi = true;
+      this.pinchA = Math.atan2(b.y - a.y, b.x - a.x);
       this.pinch0 = {
         d: Math.hypot(b.x - a.x, b.y - a.y),
-        a: Math.atan2(b.y - a.y, b.x - a.x),
         mx: (a.x + b.x) / 2,
         my: (a.y + b.y) / 2,
         my0: (a.y + b.y) / 2,
         dist: this.cam.view.distance,
-        heading: this.cam.view.heading,
         tilt: this.cam.view.tilt,
       };
       this.grab = this.hit(this.pinch0.mx, this.pinch0.my);
@@ -169,7 +175,13 @@ export class Controls {
       const my = (a.y + b.y) / 2;
       const v = this.cam.view;
       v.distance = this.pinch0.dist * (this.pinch0.d / Math.max(10, d));
-      v.heading = this.pinch0.heading + (ang - this.pinch0.a);
+      // the map turns with the fingers. applied as a step, because pin() below carries the
+      // heading along as the globe moves and an absolute value would undo that mid-pan
+      let turn = ang - this.pinchA;
+      if (turn > Math.PI) turn -= 2 * Math.PI;
+      else if (turn < -Math.PI) turn += 2 * Math.PI;
+      this.pinchA = ang;
+      v.heading -= turn;
       // both fingers sliding up together tips the view toward the horizon
       const together = Math.abs(d - this.pinch0.d) < 40;
       if (together) v.tilt = this.pinch0.tilt - ((my - this.pinch0.my0) / Math.max(200, this.cam.height)) * 2.2;
@@ -196,16 +208,20 @@ export class Controls {
     const moved = Math.hypot(p.x - p.x0, p.y - p.y0);
     const quick = performance.now() - p.t0 < 450;
     if (this.ptrs.size === 0) {
-      if (moved < TAP_SLOP && quick && this.mode !== 'pinch') {
+      // the last finger of a pinch lifting is the end of the pinch, never a tap or a flick
+      const multi = this.multi;
+      this.multi = false;
+      if (!multi && moved < TAP_SLOP && quick && p.button === 0) {
         const now = performance.now();
-        if (e.pointerType !== 'mouse' && now - this.lastTap.t < 320 && Math.hypot(p.x - this.lastTap.x, p.y - this.lastTap.y) < 30) {
+        clearTimeout(this.pendingTap);
+        if (now - this.lastTap.t < DOUBLE_MS && Math.hypot(p.x - this.lastTap.x, p.y - this.lastTap.y) < 30) {
           this.on.doubleTap(p.x, p.y);
           this.lastTap.t = 0;
         } else {
-          this.on.tap(p.x, p.y);
           this.lastTap = { t: now, x: p.x, y: p.y };
+          this.pendingTap = window.setTimeout(() => this.on.tap(p.x, p.y), DOUBLE_MS);
         }
-      } else if (this.mode === 'rotate') this.fling();
+      } else if (!multi && this.mode === 'rotate') this.fling();
       this.mode = 'none';
       this.grab = null;
     } else if (this.ptrs.size === 1) {
@@ -216,8 +232,9 @@ export class Controls {
     }
   };
 
-  private leave = () => {
-    if (!this.ptrs.size) this.on.leave();
+  // a finger lifting also "leaves"; only a mouse going away should clear what it was hovering
+  private leave = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse' && !this.ptrs.size) this.on.leave();
   };
 
   private fling() {
@@ -268,11 +285,6 @@ export class Controls {
     const k = e.ctrlKey ? 0.012 : 0.0016;
     const f = Math.exp(Math.max(-0.6, Math.min(0.6, e.deltaY * unit * k)));
     this.zoomAt(f, x, y);
-  };
-
-  private dbl = (e: MouseEvent) => {
-    const { x, y } = this.local(e);
-    this.on.doubleTap(x, y);
   };
 
   private noMenu = (e: Event) => e.preventDefault();

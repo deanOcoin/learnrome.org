@@ -4,14 +4,14 @@
 // runs along the bottom; on a narrow one the reader becomes a sheet and the timeline its footer.
 // same components, same state, same behaviour: only the docking changes
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useApp } from '../lib/useAppState';
 import { useViewport } from '../lib/useViewport';
 import { useElementSize } from '../lib/useElementSize';
 import { fixMobileView, useViewDisplaced } from '../lib/fixView';
 import { ERAS, formatYear } from '../types';
 import { webgl2Available } from '../globe/support';
-import type { GlobeHandle } from '../globe/Globe';
+import type { GlobeHandle, GlobeProps } from '../globe/Globe';
 import type { World } from '../globe/world';
 import { useWorld } from '../lib/worldContext';
 import TopBar from './TopBar';
@@ -24,10 +24,30 @@ import MobileTimelineRail from './MobileTimelineRail';
 import BottomSheet, { SNAP_FRACTION, type BottomSheetHandle, type SnapId } from './BottomSheet';
 import TourBar from './TourBar';
 
-const Globe = lazy(() => import('../globe/Globe'));
-const MapView = lazy(() => import('./MapView'));
-const Menu = lazy(() => import('./Menu'));
-const MobileTimelineSheet = lazy(() => import('./MobileTimelineSheet'));
+// a chunk that never arrives (a flaky connection, a deploy mid-visit) shouldn't take the whole
+// app down with it, so each lazy piece has a stand-in
+function lazyOr<P extends object>(load: () => Promise<{ default: ComponentType<P> }>, standIn: ComponentType<P>) {
+  return lazy(() => load().catch(() => ({ default: standIn })));
+}
+
+const GlobeUnavailable = forwardRef<GlobeHandle, GlobeProps>(function GlobeUnavailable({ onFailed }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => onFailed?.(), []);
+  return null;
+});
+
+function MapUnavailable() {
+  return (
+    <div className="flex h-full items-center justify-center px-6 text-center text-[13px] text-ink-dim">
+      The map didn't load. Reloading the page usually brings it back.
+    </div>
+  );
+}
+
+const Globe = lazyOr(() => import('../globe/Globe'), GlobeUnavailable);
+const MapView = lazyOr(() => import('./MapView'), MapUnavailable);
+const Menu = lazyOr(() => import('./Menu'), () => null);
+const MobileTimelineSheet = lazyOr(() => import('./MobileTimelineSheet'), () => null);
 
 const GAP = 12;
 
@@ -49,6 +69,11 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const [veil, setVeil] = useState(true);
   const [webgl] = useState(() => webgl2Available());
   const [glFailed, setGlFailed] = useState(false);
+  // a lost webgl context usually comes back (a gpu reset, a long spell in the background); a
+  // fresh globe is mounted when it does, and the flat map takes over if it doesn't
+  const [globeGen, setGlobeGen] = useState(0);
+  const lostTimer = useRef(0);
+  useEffect(() => () => clearTimeout(lostTimer.current), []);
   // the reading and the timeline paint first; the globe (three.js, shaders, imagery) starts
   // once the browser has a moment, so it never competes with the text for the network
   const [globeGo, setGlobeGo] = useState(false);
@@ -82,13 +107,20 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     return { top: topH, right: 0, bottom: Math.min(sheetH, vp.h * 0.62), left: 0 };
   }, [side, readerOpen, panelW, timelineH, sheetH, vp.h]);
 
-  // somewhere else in the app asked the globe to look at a place
+  // somewhere else in the app asked the globe to look at a place. the dock is read through a
+  // ref so that turning the phone doesn't replay the last request
+  const sideRef = useRef(side);
+  useEffect(() => {
+    sideRef.current = side;
+  }, [side]);
   useEffect(() => {
     const r = app.globeRequest;
     if (!r) return;
-    globeRef.current?.flyTo(r.at, r.distance);
-    if (!side) sheetRef.current?.snapTo('peek');
-  }, [app.globeRequest, side]);
+    const g = globeRef.current;
+    if (r.home || !r.at) g?.home();
+    else g?.flyTo(r.at, r.distance);
+    if (!sideRef.current) sheetRef.current?.snapTo('peek');
+  }, [app.globeRequest]);
 
   // globe keys: zoom, back to the event, the whole world, north up
   useEffect(() => {
@@ -134,12 +166,20 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     return r;
   }, [side, vp.w, vp.h, controlsRight, controlsBottom]);
 
+  const captionW = 236;
+  const tourPlace: React.CSSProperties = !side
+    ? { top: topH + 44, left: 0, right: 0 }
+    : vp.w - insets.right - captionW >= 440
+      ? { top: topH + 4, left: captionW, right: insets.right }
+      : { top: topH + 104, left: 0, right: insets.right };
+
   const stage = webgl && !glFailed ? (
     !globeGo ? (
       <div className="globe-host absolute inset-0" />
     ) : (
     <Suspense fallback={<div className="globe-host absolute inset-0" />}>
       <Globe
+        key={globeGen}
         ref={globeRef}
         event={app.event}
         events={app.events}
@@ -154,6 +194,14 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
         onSelectRegion={app.setSelectedRegion}
         onSelectPolity={app.setSelectedPolity}
         onFailed={() => setGlFailed(true)}
+        onLost={() => {
+          clearTimeout(lostTimer.current);
+          lostTimer.current = window.setTimeout(() => setGlFailed(true), 8000);
+        }}
+        onRestored={() => {
+          clearTimeout(lostTimer.current);
+          setGlobeGen((g) => g + 1);
+        }}
         onWorld={onWorld}
       />
     </Suspense>
@@ -201,7 +249,15 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       )}
 
       {!sheetTall && webgl && !glFailed && (
-        <div className="pad-x-safe pointer-events-auto absolute z-10" style={{ right: controlsRight, bottom: controlsBottom, transition: 'right 260ms cubic-bezier(0.2,0.7,0.3,1), bottom 260ms cubic-bezier(0.2,0.7,0.3,1)' }}>
+        // offset from the notch by position rather than padding, so no dead margin sits on the globe
+        <div
+          className="pointer-events-auto absolute z-10"
+          style={{
+            right: `calc(${controlsRight}px + env(safe-area-inset-right, 0px))`,
+            bottom: controlsBottom,
+            transition: 'right 260ms cubic-bezier(0.2,0.7,0.3,1), bottom 260ms cubic-bezier(0.2,0.7,0.3,1)',
+          }}
+        >
           <GlobeControls
             minimal={!side}
             onZoomIn={() => globeRef.current?.zoomIn()}
@@ -215,13 +271,16 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
 
       {!sheetTall && (
         <div className="pad-x-safe pointer-events-none absolute z-10" style={{ left: GAP, bottom: controlsBottom, transition: 'bottom 260ms cubic-bezier(0.2,0.7,0.3,1)' }}>
-          <Legend control={app.control} families={families} veiled={veiled} onAbout={() => app.setShowAbout(true)} />
+          <Legend control={app.control} families={families} veiled={veiled} onAbout={() => app.setShowAbout(true)} maxH={vp.h - controlsBottom - topH - GAP * 2} />
         </div>
       )}
 
       {app.activeTour && app.tour && (
-        <div className="pad-x-safe absolute inset-x-0 z-30 flex justify-center px-3" style={{ top: topH + (side ? 4 : 44) }}>
-          <TourBar tour={app.activeTour} step={app.tourPos} stepCount={app.tourSteps.length} onStep={app.tourStep} onExit={() => app.setTour(null)} />
+        // over the globe only: never across the reader, and clear of the year when there's room
+        <div className="pointer-events-none absolute z-30 flex justify-center pl-[max(12px,env(safe-area-inset-left,0px))] pr-[max(12px,env(safe-area-inset-right,0px))]" style={tourPlace}>
+          <div className="pointer-events-auto flex w-full max-w-2xl justify-center">
+            <TourBar tour={app.activeTour} step={app.tourPos} stepCount={app.tourSteps.length} onStep={app.tourStep} onExit={() => app.setTour(null)} />
+          </div>
         </div>
       )}
 

@@ -1,7 +1,7 @@
 // the key. folded to a small chip until it's wanted, and only ever listing what is actually
 // on the globe this year, so it reads as a description of the picture, not a catalogue
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ControlStatus, RegionId } from '../types';
 
 const RAMP: { label: string; fill: string }[] = [
@@ -70,10 +70,23 @@ interface Props {
   /** some of the planet is still beyond the Mediterranean world's knowledge */
   veiled: boolean;
   onAbout: () => void;
+  /** room above the key's anchor, so the open key never runs under the top bar */
+  maxH?: number;
 }
 
-export default function Legend({ control, families, veiled, onAbout }: Props) {
+export default function Legend({ control, families, veiled, onAbout, maxH }: Props) {
   const [open, setOpen] = useState(false);
+  const hideRef = useRef<HTMLButtonElement>(null);
+  const showRef = useRef<HTMLButtonElement>(null);
+  // the button you pressed disappears as the key opens or folds; keep focus on its counterpart
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    if (!document.activeElement || document.activeElement === document.body) (open ? hideRef : showRef).current?.focus();
+  }, [open]);
   const present = useMemo(() => new Set(Object.values(control)), [control]);
   const powers = POWERS.filter((p) => (p.rival && present.has(p.rival as ControlStatus)) || p.families.some((f) => families.has(f)));
   const roman = RAMP.filter((_, i) => present.has((['core', 'provincial', 'client', 'contested'] as ControlStatus[])[i]));
@@ -81,10 +94,15 @@ export default function Legend({ control, families, veiled, onAbout }: Props) {
   return (
     <div className="pointer-events-auto">
       {open ? (
-        <div className="glass plate-in w-[min(300px,calc(100vw-24px))] rounded-2xl px-3.5 pb-3 pt-2.5 text-[11.5px] leading-tight" role="region" aria-label="Key to the globe">
+        <div
+          className="glass plate-in scroll-slim w-[min(300px,calc(100vw-24px))] overflow-y-auto rounded-2xl px-3.5 pb-3 pt-2.5 text-[11.5px] leading-tight"
+          style={maxH ? { maxHeight: Math.max(160, maxH) } : undefined}
+          role="region"
+          aria-label="Key to the globe"
+        >
           <div className="flex items-center justify-between">
             <span className="text-[10px] uppercase tracking-[0.16em] text-ink-dim">Key</span>
-            <button onClick={() => setOpen(false)} className="tap rounded px-1 text-[11px] text-ink-dim hover:text-ink" aria-label="Fold the key away">
+            <button ref={hideRef} onClick={() => setOpen(false)} className="tap rounded px-1 text-[11px] text-ink-dim hover:text-ink" aria-label="Fold the key away">
               Hide
             </button>
           </div>
@@ -135,11 +153,12 @@ export default function Legend({ control, families, veiled, onAbout }: Props) {
             </div>
           )}
           <button onClick={onAbout} className="mt-3 text-[11px] text-ink-dim underline-offset-2 hover:text-ink hover:underline">
-            How to read this map, and what it can't tell you
+            How to read this globe, and what it can't tell you
           </button>
         </div>
       ) : (
         <button
+          ref={showRef}
           onClick={() => setOpen(true)}
           className="glass tap flex select-none items-center gap-2 rounded-full py-1.5 pl-2 pr-3"
           aria-label="Open the key to the globe"

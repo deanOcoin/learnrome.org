@@ -61,6 +61,9 @@ export interface GlobeCallbacks {
   interact: () => void;
   ready: () => void;
   failed: (why: string) => void;
+  /** the browser took the webgl context away; it may hand it back */
+  lost?: () => void;
+  restored?: () => void;
 }
 
 export interface RegionGeo {
@@ -137,6 +140,8 @@ export class GlobeEngine {
   private raf = 0;
   private last = performance.now();
   private disposed = false;
+  private gaveUp = false;
+  private ro: ResizeObserver;
   private knownCanvas = [document.createElement('canvas'), document.createElement('canvas')];
   private knownTex: CanvasTexture[];
   private knownFront = 0;
@@ -167,6 +172,7 @@ export class GlobeEngine {
     this.renderer.autoClear = false;
     this.renderer.sortObjects = true;
     canvas.addEventListener('webglcontextlost', this.lost, false);
+    canvas.addEventListener('webglcontextrestored', this.restored, false);
 
     for (const c of this.knownCanvas) {
       c.width = 1024;
@@ -281,13 +287,15 @@ export class GlobeEngine {
       },
     });
     this.resize();
-    new ResizeObserver(() => this.resize()).observe(host);
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(host);
   }
 
   async init(base = '') {
     try {
       const res = await fetch(`${base}/earth/manifest.json`);
       const manifest = (await res.json()) as EarthManifest;
+      if (this.disposed) return;
       this.shared.uSlopeK.value = manifest.slopeK;
       const small = Math.min(window.innerWidth, window.innerHeight) < 600;
       this.tiles = new TileLayer(`${base}/earth`, manifest, this.shared, Math.min(8, this.renderer.capabilities.getMaxAnisotropy()), () => (this.dirty = true), small);
@@ -311,9 +319,11 @@ export class GlobeEngine {
         this.dirty = true;
       });
     } catch (e) {
-      this.cb.failed(String(e));
+      // an engine already thrown away (a remount, a dev reload) has nobody left to tell
+      if (!this.disposed) this.cb.failed(String(e));
       return;
     }
+    if (this.disposed) return;
     this.loop();
   }
 
@@ -528,7 +538,7 @@ export class GlobeEngine {
   private applyYear(instant: boolean) {
     if (!this.world || !this.overlay) return;
     const active = this.world.active(this.year);
-    const wanted = new Map<string, { build: () => LonLat[][][]; colour: string; strength: number }>();
+    const wanted = new Map<string, { build: () => LonLat[][][]; colour: string; strength: number; order: number }>();
     const firm: LonLat[][] = [];
     const soft: LonLat[][] = [];
     for (const a of active) {
@@ -536,8 +546,11 @@ export class GlobeEngine {
       const base = soft_ ? 0.36 : 0.5;
       const strength = a.known ? base : base * 0.45;
       const colour = familyColourVar(a.polity.family);
-      wanted.set(`${a.polity.id}#${a.index}`, { build: () => a.rings.map((r) => [r]), colour, strength });
-      if (a.outer.length) wanted.set(`${a.polity.id}#${a.index}#outer`, { build: () => a.outer.map((r) => [r]), colour, strength: strength * 0.5 });
+      // where two fills overlap the first drawn wins (the stencil), so draw in a fixed order:
+      // great powers before lesser ones, states before peoples, held land before outer reach
+      const order = 1 + (a.polity.rank - 1) * 0.2 + (soft_ ? 0.1 : 0) + tieBreak(a.polity.id);
+      wanted.set(`${a.polity.id}#${a.index}`, { build: () => a.rings.map((r) => [r]), colour, strength, order });
+      if (a.outer.length) wanted.set(`${a.polity.id}#${a.index}#outer`, { build: () => a.outer.map((r) => [r]), colour, strength: strength * 0.5, order: order + 1 });
       for (const b of a.phase.border) (soft_ ? soft : firm).push(pairsOf(b));
     }
     this.overlay.setWorld(wanted, instant || this.reduceMotion);
@@ -843,18 +856,30 @@ export class GlobeEngine {
     if (!this.ready && this.tiles?.baseReady()) {
       this.ready = true;
       this.cb.ready();
+    } else if (!this.ready && !this.gaveUp && this.tiles?.baseFailed()) {
+      this.gaveUp = true;
+      this.cb.failed('imagery');
     }
   }
 
+  // keeping the context lets the browser give it back after a gpu reset or a long spell in a
+  // background tab; the page decides how long to wait before settling for the flat map
   private lost = (e: Event) => {
     e.preventDefault();
     cancelAnimationFrame(this.raf);
-    this.cb.failed('context lost');
+    if (this.disposed) return;
+    if (this.cb.lost) this.cb.lost();
+    else this.cb.failed('context lost');
+  };
+
+  private restored = () => {
+    if (!this.disposed) this.cb.restored?.();
   };
 
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
+    this.ro.disconnect();
     this.controls.dispose();
     this.tiles?.dispose();
     this.overlay?.dispose();
@@ -868,6 +893,13 @@ export class GlobeEngine {
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
+}
+
+/** a small, stable offset from an id, so equal-ranked fills always stack the same way */
+function tieBreak(id: string) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return (h % 997) / 1e5;
 }
 
 function pairsOf(flat: number[]): LonLat[] {

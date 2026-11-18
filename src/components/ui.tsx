@@ -178,7 +178,7 @@ export function Veil({
   return (
     <div
       // on a phone the overlay is the screen, full bleed. the card treatment returns at sm
-      className={`veil-in graticule pad-top-safe pad-bottom-safe pad-x-safe fixed inset-0 z-50 flex justify-center overflow-y-auto bg-sea p-0 backdrop-blur-[3px] sm:bg-sea/88 sm:p-5 ${
+      className={`veil-in graticule fixed inset-0 z-50 flex justify-center overflow-y-auto bg-sea pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] backdrop-blur-[3px] sm:bg-sea/88 sm:p-5 ${
         align === 'center' ? 'items-stretch sm:items-center' : 'items-stretch sm:items-start'
       }`}
       onClick={onClose}

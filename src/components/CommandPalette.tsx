@@ -42,8 +42,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       { id: 'tours', label: 'Guided tours', hint: 'Seven paths through the story', group: 'Go', run: close(() => app.setShowLanding(true)) },
       { id: 'errata', label: 'What you probably had wrong', hint: 'Eighty-two corrections', group: 'Go', run: close(() => app.setShowMisconceptions(true)) },
       { id: 'glance', label: 'Rome at a glance', hint: '264 BCE, 117 CE and 400 CE side by side', group: 'Go', run: close(() => app.setShowGlance(true)) },
-      { id: 'world', label: 'Show the whole world', group: 'Go', run: close(() => app.requestGlobe({ at: [22, 30], distance: 2.6 })) },
-      { id: 'about', label: 'How to read the map', hint: 'And what no map of antiquity can tell you', group: 'Go', run: close(() => app.setShowAbout(true)) },
+      { id: 'world', label: 'Show the whole world', group: 'Go', run: close(() => app.requestGlobe({ home: true })) },
+      { id: 'about', label: 'How to read the globe', hint: 'And what no map of antiquity can tell you', group: 'Go', run: close(() => app.setShowAbout(true)) },
       { id: 'keys', label: 'Keyboard shortcuts', group: 'Go', run: close(() => app.setShowHelp(true)) },
       { id: 'surprise', label: 'Surprise me', hint: 'Somewhere worth a look', group: 'Do', run: close(app.surprise) },
       {
@@ -161,7 +161,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="veil-in pad-top-safe fixed inset-0 z-[60] flex items-stretch justify-center bg-space/75 backdrop-blur-[3px] sm:items-start sm:p-4 sm:pt-[12vh]"
+      className="veil-in fixed inset-0 z-[60] flex items-stretch justify-center bg-space/75 pt-[env(safe-area-inset-top,0px)] backdrop-blur-[3px] sm:items-start sm:p-4 sm:pt-[12vh]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
