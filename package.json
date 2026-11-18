@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:regions": "node scripts/build-regions.mjs",
-    "build:corpus": "node scripts/build-corpus.mjs"
+    "build:corpus": "node scripts/build-corpus.mjs",
+    "build:world": "node scripts/build-world.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.1.0",
@@ -24,7 +25,8 @@
     "d3-transition": "^3.0.1",
     "d3-zoom": "^3.0.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
@@ -36,9 +38,12 @@
     "@types/d3-zoom": "^3.0.8",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
     "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-react": "^4.3.4",
+    "geotiff": "^3.0.5",
     "polygon-clipping": "^0.15.7",
+    "sharp": "^0.35.5",
     "tailwindcss": "^4.0.0",
     "topojson-client": "^3.1.0",
     "typescript": "^5.7.0",
