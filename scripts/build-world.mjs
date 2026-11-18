@@ -239,7 +239,24 @@ function inlandRuns(rings) {
     if (run.length) runs.push(run);
   }
   // a run that wraps past the ring's start is two runs that touch, join them
-  return runs.filter((r) => r.length >= 2);
+  return runs.filter((r) => r.length >= 2).map(corners);
+}
+
+// the samples along one straight seed edge are collinear, and the globe densifies every line
+// itself (in lon/lat, as here), so a run only needs its ends and the seed corners it turns at
+function corners(run) {
+  if (run.length <= 2) return run;
+  const out = [run[0]];
+  for (let i = 1; i < run.length - 1; i++) {
+    const [ax, ay] = out[out.length - 1];
+    const [bx, by] = run[i];
+    const [cx, cy] = run[i + 1];
+    const cross = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    const scale = Math.hypot(bx - ax, by - ay) * Math.hypot(cx - ax, cy - ay);
+    if (scale > 0 && Math.abs(cross) / scale > 1e-6) out.push(run[i]);
+  }
+  out.push(run[run.length - 1]);
+  return out;
 }
 
 const round2 = (v) => Math.round(v * 100) / 100;
