@@ -4,9 +4,12 @@
 // runs along the bottom; on a narrow one the reader becomes a sheet and the timeline its footer.
 // same components, same state, same behaviour: only the docking changes
 
-import { forwardRef, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { lazyOr } from '../lib/lazyOr';
 import { useApp } from '../lib/useAppState';
+import { useTourMemory, type TourMark } from '../lib/tourMemory';
+import { TOURS } from '../data/tours';
+import { eventIndexById } from '../data/events';
 import { useViewport } from '../lib/useViewport';
 import { useElementSize } from '../lib/useElementSize';
 import { fixMobileView, useViewDisplaced } from '../lib/fixView';
@@ -26,7 +29,7 @@ import PanelContent from './PanelContent';
 import Timeline from './Timeline';
 import MobileTimelineRail from './MobileTimelineRail';
 import BottomSheet, { SNAP_FRACTION, type BottomSheetHandle, type SnapId } from './BottomSheet';
-import TourBar from './TourBar';
+import TourBar, { PathOffer } from './TourBar';
 import NotLoaded from './NotLoaded';
 import { ArrowGlyph, FilterChip } from './ui';
 import YearCaption, { eraPhrase } from './YearCaption';
@@ -106,6 +109,19 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const panelW = Math.round(Math.min(500, Math.max(340, vp.w * 0.32)));
   // the bar's height is known before it's measured (Timeline.tsx dimsFor, plus its border)
   const timelineH = dock.h || (vp.h < 700 ? 82 : 104);
+  const sheetTall = !side && snap === 'full';
+
+  // the path row: the path bar while a path runs, or the offer to carry one on. it is about 46px
+  // tall. over a sheet it sits a row down, clear of the drift pill. on a short screen (a small phone
+  // held sideways) that ran into the sheet's grab strip, so it rises to end above the sheet, never
+  // into the top bar. half is as high as the sheet stands while it shows (a peek is never taller),
+  // so it holds still as the sheet moves between them
+  const tourH = 46;
+  const tourShown = !!(app.activeTour && app.tour) && !sheetTall;
+  const [offerShown, setOfferShown] = useState(false);
+  const rowShown = tourShown || offerShown;
+  const halfH = Math.max(sheetH, Math.round(vp.h * SNAP_FRACTION.half));
+  const rowTopOverSheet = Math.max(topH + 4, Math.min(topH + 44, vp.h - halfH - tourH - GAP / 2));
 
   const insets = useMemo(() => {
     if (side) {
@@ -116,8 +132,14 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
         left: 0,
       };
     }
-    return { top: topH, right: 0, bottom: Math.min(sheetH, vp.h * 0.62), left: 0 };
-  }, [side, readerOpen, panelW, timelineH, sheetH, vp.h]);
+    // on a phone the globe's window between the top bar and the sheet is a few hundred px, and the
+    // row sat in it over the names: the camera frames below it while it shows. not where that
+    // leaves less than the 80px the camera frames into at the least (camera.ts): on a small phone
+    // held sideways the row fills the window, and framing under it put the place behind the sheet
+    const bottom = Math.min(sheetH, vp.h * 0.62);
+    const underRow = rowShown && vp.h - bottom - (rowTopOverSheet + tourH) >= 80;
+    return { top: underRow ? rowTopOverSheet + tourH : topH, right: 0, bottom, left: 0 };
+  }, [side, readerOpen, panelW, timelineH, sheetH, vp.h, rowShown, rowTopOverSheet]);
 
   // somewhere else in the app asked the globe to look at a place. the dock is read through a
   // ref so that turning the phone doesn't replay the last request
@@ -214,7 +236,6 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   // folded reader card at the top right, and the card covered Zoom in and out (a tap on + opened
   // the reader): there the card steps left of the column instead
   const foldedShift = side && !readerOpen && vp.h - controlsBottom - 188 < topH + 4 + 64 + GAP ? 48 + GAP : 0;
-  const sheetTall = !side && snap === 'full';
   // the open key (300) and the theme chip (about 120) side by side need about 430px left of the
   // globe buttons. on a narrow side dock they don't get it, and the chip slid under the reader;
   // stacked above the key it ran into the year caption on short screens, so there it rides in
@@ -226,6 +247,34 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     app.setTagFilter('all');
   };
   const chip = side && app.tagFilter !== 'all' ? <FilterChip tag={app.tagFilter} onClear={clearFilter} className="pointer-events-auto" /> : null;
+
+  // the path row floats over the globe: clear of the reader (open, or folded to its card), of the
+  // year, and of the globe controls wherever their column reaches up to it
+  // the year at its widest, with a step's 'how long' beside it (1000 BCE, 247 years earlier)
+  const captionW = 264;
+  const tourRight = side ? (readerOpen ? insets.right : FOLDED_W + GAP * 2 + foldedShift) : 0;
+  const ctlTop = vp.h - controlsBottom - (side ? 188 : 92);
+  // beside the year where there's room; on a narrower side dock under it, from the left edge
+  const tourLow = side && vp.w - tourRight - captionW < 440;
+  const tourTop = !side ? rowTopOverSheet : tourLow ? topH + 104 : topH + 4;
+  const tourLeft = side && !tourLow ? captionW : 0;
+  // it only has to stop short where the column actually reaches it
+  const rowRight = ctlTop < tourTop + tourH + 4 ? Math.max(tourRight, controlsRight + 48 + GAP) : tourRight;
+  const tourPlace: React.CSSProperties = { top: tourTop, left: tourLeft, right: `calc(${rowRight}px + env(safe-area-inset-right, 0px))` };
+  // the bar or the offer fills the row, less 12px a side, up to 672px (max-w-2xl), centred
+  const rowW = Math.max(0, vp.w - tourLeft - rowRight - 24);
+  const barW = Math.min(672, rowW);
+  const barX = tourLeft + 12 + (rowW - barW) / 2;
+  // the key grows up from above the dock or the sheet, and stops short of the year (side), the top
+  // bar, and the path row wherever it runs above the key from the left edge. open, the key is never
+  // shorter than 72px (Legend), so where the row leaves it less room than that it waits for the
+  // path (or the offer) to end or the sheet to go down: under the row it could be neither read nor
+  // folded
+  const tourOverKey = rowShown && (!side || tourLow);
+  const keyBottom = vp.h - controlsBottom;
+  const keyCeil = Math.max(side ? topH + 84 : topH, tourOverKey ? tourTop + tourH : 0);
+  const keyFits = !tourOverKey || keyBottom - 72 >= tourTop + tourH + GAP / 2;
+
   // where the chrome floats over the globe, so names on the planet keep clear of it
   const avoid = useMemo(() => {
     // the top bar: its wordmark, search and buttons sit on the globe without a backing
@@ -243,40 +292,10 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     } else {
       r.push({ x: 0, y: vp.h - sheetH, w: vp.w, h: sheetH });
     }
+    // the path row, on either dock: a name under its glass could be neither read nor told apart
+    if (rowShown) r.push({ x: barX, y: tourTop, w: barW, h: tourH });
     return r;
-  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift]);
-
-  // the tour bar floats over the globe: clear of the reader (open, or folded to its card), of the
-  // year, and of the globe controls wherever their column reaches up to the bar
-  // the year at its widest, with a step's 'how long' beside it (1000 BCE, 247 years earlier)
-  const captionW = 264;
-  // the bar is about 46px tall
-  const tourH = 46;
-  const tourShown = !!(app.activeTour && app.tour) && !sheetTall;
-  const tourRight = side ? (readerOpen ? insets.right : FOLDED_W + GAP * 2 + foldedShift) : 0;
-  const ctlTop = vp.h - controlsBottom - (side ? 188 : 92);
-  const tourAt = (top: number, left: number): React.CSSProperties => {
-    // it only has to stop short where the column actually reaches it
-    const right = ctlTop < top + tourH + 4 ? Math.max(tourRight, controlsRight + 48 + GAP) : tourRight;
-    return { top, left, right: `calc(${right}px + env(safe-area-inset-right, 0px))` };
-  };
-  // beside the year where there's room; on a narrower side dock under it, from the left edge
-  const tourLow = side && vp.w - tourRight - captionW < 440;
-  // over a sheet it sits a row down, clear of the drift pill. on a short screen (a small phone held
-  // sideways) that ran into the sheet's grab strip, so it rises to end above the sheet, never into
-  // the top bar. half is as high as the sheet stands while the bar shows (a peek is never taller),
-  // so the bar holds still as the sheet moves between them
-  const halfH = Math.max(sheetH, Math.round(vp.h * SNAP_FRACTION.half));
-  const tourTop = !side ? Math.max(topH + 4, Math.min(topH + 44, vp.h - halfH - tourH - GAP / 2)) : tourLow ? topH + 104 : topH + 4;
-  const tourPlace = tourAt(tourTop, side && !tourLow ? captionW : 0);
-  // the key grows up from above the dock or the sheet, and stops short of the year (side), the top
-  // bar, and the path bar wherever the bar runs above it from the left edge. open, the key is
-  // never shorter than 72px (Legend), so where the bar leaves it less room than that it waits for
-  // the path to end or the sheet to go down: under the bar it could be neither read nor folded
-  const tourOverKey = tourShown && (!side || tourLow);
-  const keyBottom = vp.h - controlsBottom;
-  const keyCeil = Math.max(side ? topH + 84 : topH, tourOverKey ? tourTop + tourH : 0);
-  const keyFits = !tourOverKey || keyBottom - 72 >= tourTop + tourH + GAP / 2;
+  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, rowShown, barX, tourTop, barW]);
 
   // where the globe will sit, for the planet drawn while it loads (here, and on the globe's own
   // curtain until its first frame)
@@ -342,6 +361,9 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       </div>
 
       <TopBar compact={vp.compact || !side} wide={side && vp.w >= 1180} onMenu={() => setMenu(true)} />
+      {/* the offer to carry on a path sits where the path bar would, and comes straight after the
+          top bar in the page, so the keyboard and a screen reader meet it near the top too */}
+      <OfferSlot place={tourPlace} hidden={sheetTall || tourShown} onShown={setOfferShown} onSay={setSpoken} />
 
       {/* the year, set large over the globe, so time is the first thing you see. a phone's sheet
           already carries it, and the little globe there needs every pixel */}
@@ -476,6 +498,78 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       <Suspense fallback={null}>
         {list && <MobileTimelineSheet events={app.events} index={app.index} visible={app.visibleSet} onSelect={app.jumpFree} onClose={() => setList(false)} />}
       </Suspense>
+    </div>
+  );
+}
+
+interface Offer {
+  id: string;
+  title: string;
+  /** the stop it was left at (0-based), of how many */
+  at: number;
+  of: number;
+}
+
+// the path a returning visitor left part way, counted as the welcome counts it (past its first
+// stop, short of its last): the one whose stop the visit opened on (the last event read), else one
+// that event is a stop of, else the first in the welcome's order
+function partWayPath(memory: Readonly<Record<string, TourMark>>, open: number): Offer | null {
+  const left = TOURS.map((t) => {
+    const stops = t.eventIds.map(eventIndexById).filter((i) => i >= 0);
+    const mark = memory[t.id];
+    return { t, stops, at: mark ? Math.min(mark.at, stops.length - 1) : 0 };
+  }).filter((p) => p.at > 0 && p.at < p.stops.length - 1);
+  const p = left.find((x) => x.stops[x.at] === open) ?? left.find((x) => x.stops.includes(open)) ?? left[0];
+  return p ? { id: p.t.id, title: p.t.title, at: p.at, of: p.stops.length } : null;
+}
+
+// a returning visitor who left a path part way gets it offered back, in the path bar's place: the
+// welcome, which says the same under Carry on, only greets a first visit. only on the bare address
+// (a link to an event is someone's choice of where to start), so it is read as the page opens,
+// before the address gains its ?e=. it goes for good on a close, any move, play, a path starting
+// or the welcome. a component of its own, so following the paths' progress (it changes at every
+// new stop) re-renders this and not the shell
+function OfferSlot({ place, hidden, onShown, onSay }: { place: React.CSSProperties; hidden: boolean; onShown: (shown: boolean) => void; onSay: (text: string) => void }) {
+  const app = useApp();
+  const memory = useTourMemory();
+  const [offer, setOffer] = useState<Offer | null>(() =>
+    !new URLSearchParams(window.location.search).get('e') && !app.isFirstVisit && !app.tour && !app.showLanding ? partWayPath(memory, app.index) : null
+  );
+  const from = useRef(app.index);
+  useEffect(() => {
+    if (offer && (app.index !== from.current || app.tour || app.playing || app.showLanding)) setOffer(null);
+  }, [offer, app.index, app.tour, app.playing, app.showLanding]);
+  // said once, a moment after the page opens, so it isn't lost under the page being read out
+  useEffect(() => {
+    if (!offer) return;
+    const t = window.setTimeout(() => onSay(`Carry on where you stopped: ${offer.title}, stop ${offer.at + 1} of ${offer.of}.`), 1000);
+    return () => window.clearTimeout(t);
+  }, [offer, onSay]);
+  const shown = !!offer && !hidden;
+  // the shell keeps the globe's framing and its names clear of it, as it does for the bar
+  useLayoutEffect(() => onShown(shown), [shown, onShown]);
+  // the first time it is simply there (nothing moves on first paint); back from under a sheet at
+  // full height it arrives as the bar does
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
+  if (!offer || !shown) return null;
+  return (
+    <div className="pointer-events-none absolute z-30 flex justify-center pl-[max(12px,env(safe-area-inset-left,0px))] pr-3" style={place}>
+      <div className="@container pointer-events-auto flex w-full max-w-2xl justify-center">
+        <PathOffer
+          title={offer.title}
+          at={offer.at}
+          of={offer.of}
+          arrive={mounted.current}
+          onCarryOn={() => {
+            setOffer(null);
+            app.startTour(offer.id, offer.at);
+          }}
+          onClose={() => setOffer(null)}
+        />
+      </div>
     </div>
   );
 }

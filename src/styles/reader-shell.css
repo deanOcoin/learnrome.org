@@ -171,6 +171,24 @@
    The phone and tablet sheet
    --------------------------------------------------------------------------- */
 
+/* at full height the reading is the page, and all the globe could add under it is noise: the sheet
+   takes the panel's own fill, fading in as it rises. webkit's blur doesn't reach over the globe's
+   canvas, and at 88% the names on the planet read through the glass there ('Rome' under the
+   header). a layer of its own, under everything in the sheet, so the fill fades by opacity */
+.reader-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--color-panel);
+  opacity: 0;
+  transition: opacity var(--dur-move) var(--ease-glide);
+}
+.reader-sheet[data-snap='full']::before {
+  opacity: 1;
+}
+
 /* a peek is the header and the timeline and nothing else: a rounding pixel mustn't show half a
    line of text. lifting the sheet by hand shows the reading as it comes up */
 .sheet-scroll {

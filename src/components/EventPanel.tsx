@@ -10,7 +10,7 @@ import { useLanding } from '../lib/landing';
 import { useReadLog } from '../lib/readLog';
 import { gapPhrase } from '../lib/timeWords';
 import { useViewport } from '../lib/useViewport';
-import { diffBetween, eraFacts, lastChangeBefore, turningPointsAhead, type EraFacts, type Journey } from '../lib/journey';
+import { JOURNEY_GROUPS, eraFacts, journeyBetween, journeyLine, lastChangeBefore, turningPointsAhead, type EraFacts } from '../lib/journey';
 import { placesFor, type PlaceLinks } from '../lib/places';
 import { ERAS, STATUS_PHRASE, formatEventDate, formatEventRange, formatYear, type ControlStatus, type RegionId, type RomeEvent, type Tag } from '../types';
 import Inline, { plain } from './Inline';
@@ -212,6 +212,93 @@ function useStackedRows(ref: RefObject<HTMLElement | null>, key: unknown) {
   }, [ref, key]);
 }
 
+/**
+ * the reading time ends the meta line where it fits on a row with something else. where it would
+ * wrap onto a row of its own (a narrow phone, a short side reader, two long themes) it isn't shown
+ * (data-lone; a screen reader still hears it): a row for three words pushed the headline under the
+ * fold. measured with the time in place. a change of column is seen through the heading's width,
+ * never the line's own size, which this changes, and acted on a frame later, outside the
+ * observer's callback
+ */
+function useLoneLength(line: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, key: unknown) {
+  useLayoutEffect(() => {
+    const el = line.current;
+    const col = column.current;
+    if (!el || !col) return;
+    const mark = () => {
+      el.removeAttribute('data-lone');
+      const len = el.querySelector('[data-length]');
+      const before = len?.previousElementSibling;
+      // it's the last item, so once it wraps it's alone on its row
+      if (len && before) el.toggleAttribute('data-lone', len.getBoundingClientRect().top >= before.getBoundingClientRect().bottom);
+    };
+    mark();
+    let raf = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(mark);
+    });
+    ro.observe(col);
+    let live = true;
+    document.fonts?.ready.then(() => live && mark());
+    return () => {
+      live = false;
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [line, column, key]);
+}
+
+/**
+ * a place pressed with the phone sheet at full brings the sheet down to half, so the globe can be
+ * seen turning (AppShell), and the word went down with it, under the fold. once the sheet has
+ * settled, the reading brings the word back into view a third of the way down what shows, so the
+ * lines before it come too. a wheel, a touch or a key in the reading meanwhile is the reader's
+ * own move and stops it, and so does another event
+ */
+function useBringBack(key: string) {
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(() => () => stop.current?.(), [key]);
+  return (el: HTMLElement) => {
+    stop.current?.();
+    const sc = el.closest<HTMLElement>('[data-reader-scroll]');
+    if (!sc) return;
+    const kinds = ['wheel', 'touchstart', 'keydown'] as const;
+    const t0 = performance.now();
+    let raf = 0;
+    let last = -1;
+    let still = 0;
+    const end = () => {
+      cancelAnimationFrame(raf);
+      kinds.forEach((k) => sc.removeEventListener(k, end));
+      if (stop.current === end) stop.current = null;
+    };
+    const tick = () => {
+      // settled: the sheet's 260 ms are over and the reading has kept its height for two frames
+      // (a busy phone can run late)
+      const h = sc.clientHeight;
+      still = h === last ? still + 1 : 0;
+      last = h;
+      const waited = performance.now() - t0;
+      if (waited < 300 || (still < 2 && waited < 1200)) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      end();
+      if (!el.isConnected) return;
+      const s = sc.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      // the side reader's strip covers its top, and its scroll padding says how far
+      const top = s.top + (parseFloat(getComputedStyle(sc).scrollPaddingTop) || 0);
+      if (r.top >= top && r.bottom <= s.bottom) return;
+      sc.scrollTo({ top: sc.scrollTop + r.top - top - (s.bottom - top - r.height) / 3, behavior: motionOK() ? 'smooth' : 'auto' });
+    };
+    kinds.forEach((k) => sc.addEventListener(k, end, { passive: true }));
+    raf = requestAnimationFrame(tick);
+    stop.current = end;
+  };
+}
+
 interface ChangeGroup {
   key: string;
   from: ControlStatus;
@@ -321,8 +408,8 @@ function ChangeLines({
     requestAnimationFrame(() => listRef.current?.querySelectorAll<HTMLElement>(`[data-group="${g.key}"] button`)[5]?.focus());
   };
   return (
-    // on touch the sentences stand further apart than their lines do (see reader-content.css)
-    <ul ref={listRef} className="change-lines space-y-1 pointer-coarse:space-y-2.5">
+    // the sentences stand further apart than their lines do (see reader-content.css)
+    <ul ref={listRef} className="change-lines space-y-2.5">
       {groups.map((g) => {
         const all = g.regions.length <= 6 || open.has(g.key);
         const shown = all ? g.regions : g.regions.slice(0, 5);
@@ -383,9 +470,17 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   const read = useReadLog();
   const cadence = useStepCadence(app.index);
   // a phone, or anything short: room for little more than the title before the fold
-  const { compact } = useViewport();
+  const { compact, h: viewH } = useViewport();
+  // a landscape phone has about 170px for the whole reader: there the headline comes before the
+  // meta line, so two of its lines show whatever the title and the themes take (a title on two
+  // lines, or themes on a second row spaced a finger apart, left one line or none)
+  const low = viewH <= 440;
   const metaRef = useRef<HTMLDivElement>(null);
-  useStackedRows(metaRef, event.id);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // the line moves when the screen turns, so it's measured again
+  useStackedRows(metaRef, `${event.id}:${low}`);
+  useLoneLength(metaRef, titleRef, `${event.id}:${low}`);
+  const bringBack = useBringBack(event.id);
 
   const follow = (id: string, from: HTMLElement) => {
     keepFocus(from);
@@ -404,8 +499,16 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   const placeLinks: PlaceLinks = {
     list: placesFor(event, diff),
     seen: new Set(),
-    onPick: (place) => app.requestGlobe({ at: place.at, distance: 0.45 }),
+    onPick: (place, from) => {
+      app.requestGlobe({ at: place.at, distance: 0.45 });
+      bringBack(from);
+    },
   };
+
+  // the journey's groups, open for the jump they were opened on
+  const journeyKey = `${event.id}:${app.jumpFrom}`;
+  const [journeyOpenFor, setJourneyOpenFor] = useState<string | null>(null);
+  const journeyOpen = app.jumpFrom != null && journeyOpenFor === journeyKey;
 
   // the dots in 'On the globe' light up as the camera lands on what they name
   const cardRef = useRef<HTMLElement>(null);
@@ -470,6 +573,64 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 
   const tags = event.tags;
 
+  const meta = (
+    <>
+      {/* one line in one voice: the era, the evidence, the themes (each a filter), the length. the
+          dots between them are drawn by the stylesheet, so a wrapped line never starts with one.
+          the length only shows where it shares a row (useLoneLength) */}
+      <div ref={metaRef} className={`meta-line ${low ? 'mt-3' : 'mt-2.5'} flex flex-wrap items-center text-[11.5px] leading-[1.5] text-ink-dim`}>
+        {era && <span>{era.name}</span>}
+        <span className="meta-sep">
+          <button
+            type="button"
+            onClick={() => setHintFor(hintOpen ? null : event.id)}
+            aria-expanded={hintOpen}
+            aria-controls="evidence-hint"
+            className={`meta-hit rounded-full border border-dashed px-1.5 leading-[1.5] transition-colors ${
+              event.reliability === 'well-attested' ? 'border-line text-ink-dim hover:text-ink' : 'border-accent/45 text-accent hover:border-accent'
+            }`}
+          >
+            {rel.label}
+            <span className="sr-only">: what this means</span>
+          </button>
+        </span>
+        {tags.map((t) => {
+          const on = app.tagFilter === t;
+          return (
+            <span key={t} className="meta-sep">
+              <button
+                type="button"
+                // pressed again, it lets the filter go
+                onClick={() => app.setTagFilter(on ? 'all' : t)}
+                aria-pressed={on}
+                aria-label={`Show only ${TAG_EVENTS[t]}`}
+                // a hint only when it adds to the name; the same words twice were read twice
+                title={on ? 'Showing only these. Press again for every event' : undefined}
+                className={`meta-hit rounded-sm transition-colors ${on ? 'text-accent' : 'text-ink-dim hover:text-ink'} underline-offset-2 hover:underline`}
+              >
+                {tagLabel(t)}
+              </button>
+            </span>
+          );
+        })}
+        {minutes != null && (
+          <>
+            <span data-length="" aria-hidden="true" className="meta-sep tnum">
+              {minutes} min read
+            </span>
+            {/* heard whether or not there's room to show it */}
+            <span className="sr-only">{minutes} min read</span>
+          </>
+        )}
+      </div>
+
+      {/* always there, so the button's aria-controls names something while it is closed */}
+      <p id="evidence-hint" hidden={!hintOpen} className="mt-1.5 text-[12px] leading-snug text-ink-dim">
+        {rel.hint}
+      </p>
+    </>
+  );
+
   return (
     <article className={bare ? '' : 'scroll-slim h-full overflow-y-auto px-6 py-6'} aria-label="Event details">
       {back && (
@@ -512,6 +673,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 
       {/* a landscape phone has about 170px for the whole reader: a smaller title leaves room to read */}
       <h1
+        ref={titleRef}
         data-reader-title=""
         className="mt-1.5 text-balance text-[29px] leading-[1.08] text-ink [@media(max-height:440px)]:text-[24px]"
         style={{ fontFamily: 'var(--font-display)', fontWeight: 560, letterSpacing: '-0.012em' }}
@@ -519,54 +681,18 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         {event.title}
       </h1>
 
-      {/* one line in one voice: the era, the evidence, the themes (each a filter), the length. the
-          dots between them are drawn by the stylesheet, so a wrapped line never starts with one */}
-      <div ref={metaRef} className="meta-line mt-2.5 flex flex-wrap items-center text-[11.5px] leading-[1.5] text-ink-dim">
-        {era && <span>{era.name}</span>}
-        <span className="meta-sep">
-          <button
-            type="button"
-            onClick={() => setHintFor(hintOpen ? null : event.id)}
-            aria-expanded={hintOpen}
-            aria-controls="evidence-hint"
-            className={`meta-hit rounded-full border border-dashed px-1.5 leading-[1.5] transition-colors ${
-              event.reliability === 'well-attested' ? 'border-line text-ink-dim hover:text-ink' : 'border-accent/45 text-accent hover:border-accent'
-            }`}
-          >
-            {rel.label}
-            <span className="sr-only">: what this means</span>
-          </button>
-        </span>
-        {tags.map((t) => {
-          const on = app.tagFilter === t;
-          return (
-            <span key={t} className="meta-sep">
-              <button
-                type="button"
-                // pressed again, it lets the filter go
-                onClick={() => app.setTagFilter(on ? 'all' : t)}
-                aria-pressed={on}
-                aria-label={`Show only ${TAG_EVENTS[t]}`}
-                // a hint only when it adds to the name; the same words twice were read twice
-                title={on ? 'Showing only these. Press again for every event' : undefined}
-                className={`meta-hit rounded-sm transition-colors ${on ? 'text-accent' : 'text-ink-dim hover:text-ink'} underline-offset-2 hover:underline`}
-              >
-                {tagLabel(t)}
-              </button>
-            </span>
-          );
-        })}
-        {minutes != null && <span className="meta-sep tnum">{minutes} min read</span>}
-      </div>
+      {!low && meta}
 
-      {/* always there, so the button's aria-controls names something while it is closed */}
-      <p id="evidence-hint" hidden={!hintOpen} className="mt-1.5 text-[12px] leading-snug text-ink-dim">
-        {rel.hint}
-      </p>
-
-      <p className="prose-body mt-4 text-balance text-[18px] leading-[1.45] text-ink [@media(max-height:440px)]:mt-3" style={{ fontWeight: 500 }}>
+      {/* on a landscape phone the 18px lead showed one line beside the globe, or none: there it's
+          smaller, and the meta line waits under it */}
+      <p
+        className="prose-body mt-4 text-balance text-[18px] leading-[1.45] text-ink [@media(max-height:440px)]:mt-3 [@media(max-height:440px)]:text-[16px] [@media(max-height:440px)]:leading-[1.4]"
+        style={{ fontWeight: 500 }}
+      >
         <Inline text={event.headline} places={placeLinks} />
       </p>
+
+      {low && meta}
 
       {compact && band}
 
@@ -575,22 +701,27 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">On the globe</div>
         {app.jumpFrom != null && (
           <JourneyNote
-            key={`${event.id}:${app.jumpFrom}`}
+            key={journeyKey}
             from={app.jumpFrom}
             to={index}
             events={events}
             timeline={app.timeline}
             year={event.year}
             quiet={cadence === 'fast'}
+            open={journeyOpen}
+            onToggle={() => setJourneyOpenFor(journeyOpen ? null : journeyKey)}
             onOpen={openRegion}
           />
         )}
         {diff.length > 0 ? (
           <div className="mt-1.5 text-[13px] leading-[1.6]">
+            {/* under the journey's open groups, the event's own change read as the last of them */}
+            {journeyOpen && <div className="mb-1 text-[10px] uppercase tracking-[0.12em] text-ink-dim">In {formatEventRange(event)}</div>}
             <ChangeLines key={event.id} changes={diff} year={event.year} nameAs="to" pulse onOpen={openRegion} onHover={relight} />
           </div>
         ) : (
-          <p className="quiet-note prose-body mt-1.5 text-[13.5px] leading-[1.6] text-ink-dim">
+          // for a mouse, the leading gives each name in the sentence a line 24px tall, its reach
+          <p className="quiet-note prose-body mt-1.5 text-[13.5px] leading-[1.6] text-ink-dim pointer-fine:leading-[1.8]">
             {unchangedNote(event)}
             <LastChange timeline={app.timeline} events={events} index={index} onOpen={openRegion} onPick={follow} />
           </p>
@@ -645,7 +776,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
                 keepFocus(e.currentTarget);
                 onDepthChange('full');
               }}
-              className="mt-3 text-[13px] text-accent hover:underline"
+              // a row as tall as a finger, which was a 21px line: the words sit where they did
+              className="mt-0.5 inline-flex min-h-[44px] items-center text-[13px] text-accent hover:underline"
             >
               Keep reading, about {keepReading === 1 ? 'a minute' : `${keepReading} minutes`} more →
             </button>
@@ -767,7 +899,8 @@ function EraBand({
           {eraSaid(facts.era)}, <span className="tnum whitespace-nowrap">{spanSaid(facts.era.start, facts.era.end)}</span>
         </span>
       </p>
-      <p className="tnum mt-0.5 text-pretty">
+      {/* said in words, each title a link, whose reach is its line: 24px tall for a mouse */}
+      <p className={`tnum mt-0.5 text-pretty ${top ? '' : 'pointer-fine:leading-[2]'}`}>
         {facts.count} event{facts.count === 1 ? '' : 's'}. {held}
         {/* in a phone's column the pills took a row each, and the band ran taller than a landscape
             phone's whole reading area: there the turning points run on from the counts, in words */}
@@ -833,39 +966,11 @@ function AheadSaid({ ahead, events, onPick }: { ahead: number[]; events: RomeEve
   );
 }
 
-// what a jump said nothing about until now: how the map changed between where the reader was and
-// where they are. told in time order either way, so it stays true going backwards
-function journeySentence(d: Journey, back: boolean): string {
-  const g = d.cameUnder.length;
-  const l = d.left.length;
-  const w = d.cameAndWent.length;
-  const r = d.wonBack.length;
-  const o = d.elsewhere.length + d.within.length;
-  const parts: string[] = [];
-  // the first clause says what is counted and the rest lean on it. a count never ends a line
-  // apart from what it counts
-  const count = (k: number) => (parts.length ? `${k}` : `${k}\u00a0${k === 1 ? 'region' : 'regions'}`);
-  const one = (k: number, a: string, b: string) => (k === 1 ? a : b);
-  if (!back) {
-    if (g) parts.push(`${count(g)} came under Rome`);
-    if (l) parts.push(`${count(l)} ${one(l, 'was', 'were')} lost${parts.length ? '' : ' to Rome'}`);
-    else if (g && !w && !r) parts.push('none were lost');
-    if (w) parts.push(`${count(w)} came and went`);
-    if (r) parts.push(`${count(r)} ${one(r, 'was', 'were')} lost and won back`);
-    if (o) parts.push(parts.length ? `${o}\u00a0${one(o, 'other', 'others')} changed on the map` : `no region came under Rome or left it, but ${o}\u00a0${one(o, 'other', 'others')} changed on the map`);
-    if (!parts.length) return 'the map is just as it was';
-  } else {
-    if (g) parts.push(`${count(g)} ${one(g, 'comes', 'come')} under Rome`);
-    if (l) parts.push(`${count(l)} ${one(l, 'is', 'are')} lost${parts.length ? '' : ' to Rome'}`);
-    else if (g && !w && !r) parts.push('none are lost');
-    if (w) parts.push(`${count(w)} ${one(w, 'comes and goes', 'come and go')}`);
-    if (r) parts.push(`${count(r)} ${one(r, 'is', 'are')} lost and won back`);
-    if (o) parts.push(parts.length ? `${o}\u00a0${one(o, 'other changes', 'others change')} on the map` : `no region comes under Rome or leaves it, but ${o}\u00a0${one(o, 'other changes', 'others change')} on the map`);
-    if (!parts.length) return 'nothing on the map changes';
-  }
-  return parts.length < 2 ? parts[0] : `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`;
-}
-
+/**
+ * after a jump, the 'On the globe' card first says what changed on the way, and on request which
+ * regions, each group headed by what happened to it. nothing at all when nothing changed: the card
+ * says that itself, and saying it twice read as two different things
+ */
 function JourneyNote({
   from,
   to,
@@ -873,6 +978,8 @@ function JourneyNote({
   timeline,
   year,
   quiet,
+  open,
+  onToggle,
   onOpen,
 }: {
   from: number;
@@ -882,12 +989,13 @@ function JourneyNote({
   year: number;
   /** the steps are coming fast (a scrub, a held key): keep the note's place but don't show it */
   quiet: boolean;
+  /** the groups are listed */
+  open: boolean;
+  onToggle: () => void;
   onOpen: (r: RegionId, el: HTMLElement) => void;
 }) {
   const back = from > to;
-  // always compared in time order: going back, the reader is at the earlier end
-  const d = useMemo(() => (back ? diffBetween(timeline, to, from) : diffBetween(timeline, from, to)), [timeline, from, to, back]);
-  const [open, setOpen] = useState(false);
+  const d = useMemo(() => journeyBetween(timeline, from, to), [timeline, from, to]);
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   // it arrives with the jump, or as a scrub settles: fade in rather than pop. mounted only once
@@ -896,43 +1004,29 @@ function JourneyNote({
   useLayoutEffect(() => {
     if (!quiet) play(ref.current, [{ opacity: 0 }, { opacity: 1 }], DUR.quick);
   }, [quiet]);
-  const when = formatYear(events[from].year);
-  const lead = back ? `Back from ${when}, where you were: between now and then, ` : `Since ${when}, where you were: `;
-  const groups: [string, ControlChange[], boolean][] = [
-    [back ? 'Come under Rome' : 'Came under Rome', d.cameUnder, false],
-    [back ? 'Leave Rome' : 'Left Rome', d.left, false],
-    [back ? 'Come and go' : 'Came and went', d.cameAndWent, true],
-    ['Lost and won back', d.wonBack, true],
-    ['Elsewhere on the map', d.elsewhere, false],
-    ['Within Rome', d.within, false],
-  ];
-  const any = groups.some(([, list]) => list.length > 0);
+  const line = journeyLine(events, from, to, d);
+  if (!line) return null;
   return (
     // invisible, not unmounted: out of sight and out of the accessibility tree, but holding its box
     <div ref={ref} className={`mt-1.5 border-b border-line/70 pb-2.5 text-[13px] leading-[1.55] ${quiet ? 'invisible' : ''}`}>
       <p className="text-ink">
-        {lead}
-        {journeySentence(d, back)}.{' '}
-        {any && (
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={id} className="tap whitespace-nowrap text-accent underline-offset-2 hover:underline">
-            {open ? 'Hide them' : 'Show them'}
-          </button>
-        )}
+        {line}{' '}
+        <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id} className="tap whitespace-nowrap text-accent underline-offset-2 hover:underline">
+          {open ? 'Hide them' : 'Show them'}
+        </button>
       </p>
       <div id={id} hidden={!open} className="mt-2 space-y-2.5">
         {open &&
-          groups
-            .filter(([, list]) => list.length > 0)
-            .map(([label, list, roundTrip]) => (
-              <div key={label}>
-                <div className="text-[10px] uppercase tracking-[0.12em] text-ink-dim">
-                  {label} <span className="tnum">· {list.length}</span>
-                </div>
-                <div className="mt-1">
-                  <ChangeLines changes={list} year={year} nameAs={back ? 'from' : 'to'} namesOnly={roundTrip} onOpen={onOpen} />
-                </div>
+          JOURNEY_GROUPS.filter((g) => d[g.key].length > 0).map((g) => (
+            <div key={g.key}>
+              <div className="text-[10px] uppercase tracking-[0.12em] text-ink-dim">
+                {g.label} <span className="tnum">· {d[g.key].length}</span>
               </div>
-            ))}
+              <div className="mt-1">
+                <ChangeLines changes={d[g.key]} year={year} nameAs={back ? 'from' : 'to'} namesOnly={g.roundTrip} onOpen={onOpen} />
+              </div>
+            </div>
+          ))}
       </div>
     </div>
   );
@@ -979,7 +1073,8 @@ function LastChange({ timeline, events, index, onOpen, onPick }: { timeline: Con
   return (
     <>
       {' '}
-      The last change was in <span className="tnum">{when}</span>, <TitleLink event={at} after="," onPick={onPick} /> when {clause(kinds[0], 3)}
+      {/* the year whole: '9' ended one line and 'CE,' began the next */}
+      The last change was in <span className="tnum whitespace-nowrap">{when}</span>, <TitleLink event={at} after="," onPick={onPick} /> when {clause(kinds[0], 3)}
       {kinds[1] && <>, and {clause(kinds[1], 2)}</>}
       {others > 0 && <>, with {others} more changing besides</>}.
     </>

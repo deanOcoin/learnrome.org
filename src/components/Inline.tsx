@@ -13,11 +13,46 @@ export default function Inline({ text, places }: { text: string; places?: PlaceL
   let last = 0;
   const plainText = (s: string, at: number) => {
     if (!places) return void out.push(s);
-    // keyed by the place as well as the spot: the next event can name another place in the same
-    // spot, and a link the keyboard was on would turn into it, ring and all
-    linkPlaces(s, places).forEach((p, i) =>
-      out.push(typeof p === 'string' ? p : <PlaceLink key={`${at}.${i}.${p.place.region ?? p.place.name}`} text={p.text} place={p.place} onPick={places.onPick} lead={at === 0 && i === 0} />)
-    );
+    // a link is a button, an inline block, and the line can break on either side of one where
+    // the words never would: ', kills a consul' or "'s army" could open a line. so each link is
+    // held on one line with the rest of its word, up to the space either side, as the changes on
+    // the globe hold their commas. `words` is text not yet out (its last word may go with the next
+    // link), `word` the word round a link while it lasts
+    let words = '';
+    let word: React.ReactNode[] | null = null;
+    let wordKey = '';
+    const flush = () => {
+      if (word) out.push(<span key={wordKey} className="whitespace-nowrap">{word}</span>);
+      word = null;
+      if (words) out.push(words);
+      words = '';
+    };
+    linkPlaces(s, places).forEach((p, i) => {
+      if (typeof p === 'string') {
+        // the word round a link runs on to the first space
+        const tail = word ? /^\S*/.exec(p)![0] : '';
+        if (word && tail) word.push(tail);
+        if (word && tail.length < p.length) flush();
+        words += p.slice(tail.length);
+        return;
+      }
+      // keyed by the place as well as the spot: the next event can name another place in the same
+      // spot, and a link the keyboard was on would turn into it, ring and all
+      const key = `${at}.${i}.${p.place.region ?? p.place.name}`;
+      const link = <PlaceLink key={key} text={p.text} place={p.place} onPick={places.onPick} lead={at === 0 && i === 0} />;
+      // a link that opens the text opens its line, and its raised first letter needs it to be the
+      // paragraph's own child
+      if (at === 0 && i === 0) return void out.push(link);
+      if (!word) {
+        const head = /\S*$/.exec(words)![0];
+        words = words.slice(0, words.length - head.length);
+        flush();
+        word = head ? [head] : [];
+        wordKey = key;
+      }
+      word.push(link);
+    });
+    flush();
   };
   for (const m of text.matchAll(EMPHASIS)) {
     if (m.index > last) plainText(text.slice(last, m.index), last);

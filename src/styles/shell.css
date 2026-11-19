@@ -25,9 +25,19 @@
   transform-origin: left;
   opacity: 0;
 }
-/* on the mark's baseline */
-.year-passed {
+/* the time-passed chip's place, on the mark's baseline */
+.year-passed-at {
   top: 23px;
+}
+/* every digit and both marks in the year's face, never seen: a count measures them to make room
+   for the widest year it will pass through */
+.year-probe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* ---------------------------------------------------------------------------

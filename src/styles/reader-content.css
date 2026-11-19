@@ -3,10 +3,11 @@
    the same element should be able to override goes in @layer components */
 
 @layer components {
-  /* the meta line wraps, so its small buttons reach 44px across but, for a mouse, only as far up
-     and down as their own row. touch gets its height below */
+  /* the meta line wraps, so its small buttons reach 44px across and, for a mouse, 24px up and down:
+     a 17px row's reach passes its edges by 3.5px, so wrapped rows stand 7px apart and neither row's
+     reach takes the other's. touch gets its height below */
   .meta-line {
-    row-gap: 4px;
+    row-gap: 7px;
     column-gap: 13px;
     /* each item's dot sits in the gap before it; one that starts a wrapped line has nothing
        before it, so its dot falls outside the left edge and is clipped there. the clip leaves
@@ -34,24 +35,39 @@
     left: 50%;
     top: 50%;
     width: max(100%, 44px);
-    height: calc(100% + 4px);
+    height: max(100% + 4px, 24px);
     transform: translate(-50%, -50%);
+  }
+  /* a reading time that would take a row of its own (EventPanel's useLoneLength) isn't shown; its
+     words are still read out, from a twin that is only ever heard */
+  .meta-line[data-lone] > [data-length] {
+    display: none;
   }
 
   /* the era's turning points where there's room (a phone says them in a sentence): pills that
-     wrap. a long title is cut short inside its pill, so the pill's own touch reach can pass its
-     edges */
+     wrap. a long title is cut short inside its pill, so the pill's own reach can pass its edges:
+     24px for a mouse, the pills' 21px rows 6px apart, and 44px for touch below */
   .era-chips {
     row-gap: 6px;
   }
   .chip-hit {
     position: relative;
   }
+  .chip-hit::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: max(100%, 24px);
+    transform: translateY(-50%);
+  }
 
   /* names inside a sentence (the changes on the globe, the last change, a phone's turning points)
      are buttons that read as text. their reach is the line they sit on, never the next one: a
      button is inline-block, so its box is already the line's full height, and reaching past it
-     took the neighbour's */
+     took the neighbour's. so the lines that hold them are at least 24px: the change lines here,
+     the last change and a phone's turning points (for a mouse) in EventPanel */
   .inline-hit {
     position: relative;
   }
@@ -59,6 +75,11 @@
     content: '';
     position: absolute;
     inset: 0 -2px;
+  }
+  /* each name is as tall as its line, so stacked names meet without overlapping, and the sentences
+     stand further apart than their lines do (space-y-2.5 on the list), so where one ends stays clear */
+  .change-lines {
+    line-height: 1.9;
   }
 
   /* a status dot, and the ring it sends out when the camera lands on what it names. the ring is
@@ -111,22 +132,11 @@
     padding-bottom: 5px;
   }
   .chip-hit::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
     height: 44px;
-    transform: translateY(-50%);
   }
   /* names inside a sentence can't reach 44px without the sentence coming apart, and a target in a
-     sentence is the exception WCAG 2.5.8 makes. the change lines get a little more leading (each
-     name is as tall as its line, so stacked names meet without overlapping) and stand further
-     apart than their lines do (space-y-2.5 on the list), so where one sentence ends stays clear.
-     the quiet note is a paragraph to read, and keeps its reading leading */
-  .change-lines {
-    line-height: 1.9;
-  }
+     sentence is the exception WCAG 2.5.8 makes: they reach their line (the change lines' 24px). the
+     quiet note is a paragraph to read, and keeps its reading leading on touch */
   .inline-hit::after {
     inset: 0 -3px;
   }

@@ -527,7 +527,9 @@ No one at the time marked 476 as the end of anything. The date's fame came later
   {
     id: 'nepos-480ce',
     year: 480,
-    era: 'collapse',
+    // the epilogue by the era table (476 to 1453): tagged 'collapse', it sorted after the
+    // epilogue's first event and stepping 476, 480, 527 announced three new periods
+    era: 'epilogue',
     weight: 1,
     reliability: 'well-attested',
     title: 'The Death of Julius Nepos',

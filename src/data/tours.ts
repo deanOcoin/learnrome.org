@@ -7,7 +7,7 @@ export const TOURS: Tour[] = [
     id: 'whole-thing',
     title: 'The whole story in fifteen minutes',
     pitch: 'The turning points, from the first huts on the Palatine to the fall of Constantinople. If you’re new, start here.',
-    minutes: 16,
+    minutes: 15,
     eventIds: [
       'rome-founding-753bce', 'expulsion-509bce', 'gallic-sack-390bce',
       'cannae-216bce', 'latifundia-crisis-180bce', 'carthage-corinth-146bce',

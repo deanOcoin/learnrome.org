@@ -1,10 +1,11 @@
 // tours are not a separate mode, just this bar over the normal interface.
 // position comes in derived from the current event, never counted here.
 
+import { useLayoutEffect, useRef } from 'react';
 import type { Tour } from '../types';
 import { useApp } from '../lib/useAppState';
 import { useStepCadence } from '../lib/motion';
-import { ArrowGlyph, CloseGlyph } from './ui';
+import { ArrowGlyph, CloseGlyph, RouteGlyph } from './ui';
 
 interface Props {
   tour: Tour;
@@ -26,8 +27,19 @@ function keepFocus() {
   }
 }
 
+// when Carry on was pressed from the keyboard: the bar that takes the offer's place gives its Next
+// the focus, the way on, rather than leaving it on play at the far end of the page. a moment's
+// grace only, so a bar that mounts later for some other reason never takes it
+let handOnAt = -Infinity;
+
 export default function TourBar({ tour, step, stepCount, onStep, onExit }: Props) {
   const app = useApp();
+  const nextRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (performance.now() - handOnAt > 500) return;
+    handOnAt = -Infinity;
+    nextRef.current?.focus({ preventScroll: true });
+  }, []);
   // a held key runs through the stops; the bar keeps up rather than chasing them
   const cadence = useStepCadence(app.index);
   const offPath = step < 0;
@@ -65,6 +77,7 @@ export default function TourBar({ tour, step, stepCount, onStep, onExit }: Props
         <ArrowGlyph dir="left" />
       </button>
       <button
+        ref={nextRef}
         type="button"
         onClick={() => {
           if (!atEnd) return onStep(1);
@@ -102,6 +115,61 @@ export default function TourBar({ tour, step, stepCount, onStep, onExit }: Props
         aria-label="Leave the path"
         title="Leave the path"
       >
+        <CloseGlyph size={11} />
+      </button>
+    </div>
+  );
+}
+
+interface OfferProps {
+  title: string;
+  /** the stop it was left at (0-based), of how many */
+  at: number;
+  of: number;
+  /** fade in as the bar does (never on first paint) */
+  arrive: boolean;
+  onCarryOn: () => void;
+  onClose: () => void;
+}
+
+// a path left part way, offered back in the bar's own place when a returning visitor opens the
+// bare address: which path, where it stopped, and the way on. quieter than the bar it becomes
+// (only the button is gold), and the same size, so Carry on swaps one for the other in place
+export function PathOffer({ title, at, of, arrive, onCarryOn, onClose }: OfferProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  // whatever takes it away (a close, Carry on, a step taken from the keyboard while it had focus),
+  // focus would fall to the page with it: it goes where the bar's would
+  useLayoutEffect(() => {
+    const el = ref.current;
+    return () => {
+      if (el?.contains(document.activeElement)) keepFocus();
+    };
+  }, []);
+  // in the welcome's words for the same thing, so a path left part way reads alike in both
+  const stopped = `Stopped at ${at + 1} of ${of}`;
+  return (
+    <div ref={ref} data-path-offer="" className={`glass z-20 flex w-full max-w-2xl items-center gap-2 rounded-full py-1.5 pl-4 pr-2 text-ink-dim @md:gap-3 ${arrive ? 'tour-arrive' : ''}`}>
+      <span className="hidden shrink-0 @md:block">
+        <RouteGlyph />
+      </span>
+      {/* the name over where it stopped in a narrow bar, so the stop is never the part cut off */}
+      <span className="min-w-0 flex-1 leading-tight @md:flex @md:items-baseline @md:gap-2">
+        <span className="block truncate text-[12px] font-medium text-ink @md:min-w-0">{title}</span>
+        <span className="tnum block shrink-0 text-[11px]">{stopped}</span>
+      </span>
+      <button
+        type="button"
+        onClick={(e) => {
+          if (e.currentTarget.matches(':focus-visible')) handOnAt = performance.now();
+          onCarryOn();
+        }}
+        aria-label={`Carry on: ${title}, stop ${at + 1} of ${of}`}
+        className="btn-accent tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 py-1 pl-3 pr-2.5 text-[12px] text-accent"
+      >
+        Carry on
+        <ArrowGlyph dir="right" size={10} />
+      </button>
+      <button type="button" onClick={onClose} className="btn-ghost tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full" aria-label="Not now" title="Not now">
         <CloseGlyph size={11} />
       </button>
     </div>

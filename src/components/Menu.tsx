@@ -1,12 +1,15 @@
 // everything that isn't the globe, the reading or the timeline. a sheet from the bottom edge
 // where a thumb reaches on a phone, a card under the button on a wider screen
 
-import { useId, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useApp, TAG_FILTERS } from '../lib/useAppState';
 import { useExit } from '../lib/useExit';
 import { useModalFocus } from '../lib/useModalFocus';
+import { forgetRead } from '../lib/readLog';
+import { forgetRecent } from '../lib/recent';
+import { forgetTours } from '../lib/tourMemory';
 import { TOURS } from '../data/tours';
-import { RouteGlyph, ErrataGlyph, PlatesGlyph, KeycapGlyph, ListGlyph, GlobeGlyph, KeyGlyph, RecentreGlyph, AuthorLink, countWord } from './ui';
+import { RouteGlyph, ErrataGlyph, PlatesGlyph, KeycapGlyph, ListGlyph, GlobeGlyph, KeyGlyph, RecentreGlyph, EraseGlyph, AuthorLink, countWord } from './ui';
 import type { Tag } from '../types';
 
 interface Props {
@@ -19,16 +22,118 @@ interface Props {
   onFixView?: () => void;
 }
 
-// every row has its glyph, so the column reads as one list rather than some rows and some extras
-function Row({ icon, label, hint, onClick }: { icon: ReactNode; label: string; hint?: string; onClick: () => void }) {
+// every row has its glyph, so the column reads as one list rather than some rows and some extras.
+// 44px, a finger's height, the label set snug: at 50 the menu ran past the foot of a 720px window
+const ROW = 'flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left';
+
+function Row({
+  icon,
+  label,
+  hint,
+  onClick,
+  ref,
+  done = false,
+}: {
+  icon: ReactNode;
+  label: string;
+  hint?: string;
+  onClick: () => void;
+  ref?: Ref<HTMLButtonElement>;
+  /** it has done its one thing: no hover or press that would invite another (not disabled, which drops focus) */
+  done?: boolean;
+}) {
   return (
-    <button type="button" onClick={onClick} className="flex min-h-[50px] w-full items-center gap-3 rounded-xl px-3 text-left transition-colors hover:bg-panel-3/70 active:bg-panel-3">
+    <button
+      ref={ref}
+      type="button"
+      onClick={onClick}
+      aria-disabled={done || undefined}
+      className={`${ROW} ${done ? 'cursor-default' : 'transition-colors hover:bg-panel-3/70 active:bg-panel-3'}`}
+    >
       <span className="flex w-5 justify-center text-ink-dim">{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[14px] text-ink">{label}</span>
-        {hint && <span className="mt-0.5 block text-pretty text-[11.5px] leading-tight text-ink-dim">{hint}</span>}
-      </span>
+      <RowText label={label} hint={hint} />
     </button>
+  );
+}
+
+function RowText({ label, hint, id }: { label: string; hint?: string; id?: string }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span id={id} className="block text-[14px] leading-snug text-ink">
+        {label}
+      </span>
+      {hint && <span className="mt-0.5 block text-pretty text-[11.5px] leading-tight text-ink-dim">{hint}</span>}
+    </span>
+  );
+}
+
+// 'Forget what I've read', which the About sheet keeps at the foot of a long page, offered where
+// people look for it. here it asks first, in place: every other row in the menu only opens
+// something, and a stray press shouldn't clear a reader's marks. focus follows the row as it
+// changes, so the keyboard never drops to the page
+function ForgetRow() {
+  const [step, setStep] = useState<'offer' | 'ask' | 'done'>('offer');
+  const rowRef = useRef<HTMLButtonElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const moved = useRef(false);
+  const question = useId();
+  const to = (s: typeof step) => {
+    moved.current = true;
+    setStep(s);
+  };
+  // before paint, as the control just pressed goes. 'Keep' first: Enter pressed twice clears nothing
+  useLayoutEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    (step === 'ask' ? keepRef : rowRef).current?.focus();
+  }, [step]);
+  const forget = () => {
+    forgetRead();
+    forgetRecent();
+    forgetTours();
+    to('done');
+  };
+  return (
+    <>
+      {step === 'ask' ? (
+        // the same height as the row it stands in for, so nothing below it moves
+        <div role="group" aria-labelledby={question} className={ROW}>
+          <span className="flex w-5 justify-center text-ink-dim">
+            <EraseGlyph />
+          </span>
+          <RowText id={question} label="Forget all of it?" hint="It can’t be undone" />
+          <span className="flex shrink-0 items-center gap-1.5">
+            <button
+              ref={keepRef}
+              type="button"
+              onClick={() => to('offer')}
+              className="btn-ghost tap h-8 rounded-lg px-2.5 text-[12.5px] text-ink-dim hover:text-ink"
+            >
+              Keep
+            </button>
+            <button
+              type="button"
+              onClick={forget}
+              className="btn-glass tap h-8 rounded-lg border border-line bg-panel-2 px-2.5 text-[12.5px] text-ink hover:border-line-bright"
+            >
+              Forget
+            </button>
+          </span>
+        </div>
+      ) : (
+        <Row
+          ref={rowRef}
+          icon={<EraseGlyph />}
+          label={step === 'done' ? 'Done' : 'Forget what I’ve read'}
+          hint={step === 'done' ? 'This browser has forgotten what you read' : 'Read marks, recent events and path progress'}
+          onClick={() => step === 'offer' && to('ask')}
+          done={step === 'done'}
+        />
+      )}
+      <span role="status" className="sr-only">
+        {step === 'done' ? 'Done. This browser has forgotten what you read, the recent events and how far you got on each path.' : ''}
+      </span>
+    </>
   );
 }
 
@@ -38,15 +143,18 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
   // way it came, and focus goes back to the menu button unless a panel it opened has it now
   const exit = useExit(onClose);
   useModalFocus(exit.ref);
-  // the choice happens at once (the camera pulls back, a sheet opens over this one) and the menu
-  // leaves while it does
+  // the menu starts to leave and the choice follows on the next frame (the camera pulls back, a
+  // sheet opens over this one) while it goes
   const go = (fn: () => void) => () => exit.leaveWith(fn);
   const depthLabel = useId();
   const depthHint = useId();
 
+  // the spacing is set so the card holds everything in a 720px window (a 1280x720 laptop) without
+  // scrolling. on a shorter screen it scrolls, as it always has
   const body = (
     <>
-      <Row icon={<RouteGlyph />} label="Paths" hint={`${countWord(TOURS.length, true)} of them, from fifteen minutes to an evening`} onClick={go(() => app.setShowLanding(true))} />
+      {/* one line in the card's width: 'Seven of them, from…' wrapped by a word */}
+      <Row icon={<RouteGlyph />} label="Paths" hint={`${countWord(TOURS.length, true)}, from fifteen minutes to an evening`} onClick={go(() => app.setShowLanding(true))} />
       <Row icon={<ErrataGlyph />} label="Common mistakes" hint="Eighty-two corrections, gently made" onClick={go(() => app.setShowMisconceptions(true))} />
       <Row icon={<PlatesGlyph />} label="Rome at a glance" hint="264 BCE, 117 CE and 400 CE side by side" onClick={go(() => app.setShowGlance(true))} />
       <Row icon={<ListGlyph />} label="Every event, in order" hint="The whole timeline as a list you can search" onClick={go(onBrowseAll)} />
@@ -54,14 +162,16 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
       <Row icon={<KeyGlyph />} label="How to read the globe" hint="And what no map of antiquity can tell you" onClick={go(() => app.setShowAbout(true))} />
       {!asSheet && <Row icon={<KeycapGlyph />} label="Keyboard shortcuts" onClick={go(() => app.setShowHelp(true))} />}
       {onFixView && <Row icon={<RecentreGlyph />} label="Fix the view" hint="If the page has drifted or zoomed, this puts it back" onClick={go(onFixView)} />}
+      <ForgetRow />
 
-      <div className="mt-2 space-y-4 border-t border-line/70 px-3 pb-1 pt-4">
+      {/* the captions set solid (a 10px line stood in a 15px box) and the gaps a little closer */}
+      <div className="mt-1 space-y-2.5 border-t border-line/70 px-3 pb-0.5 pt-2.5">
         <label className="block">
-          <span className="block text-[10px] uppercase tracking-[0.16em] text-ink-dim">Only show events about</span>
+          <span className="block text-[10px] uppercase leading-none tracking-[0.16em] text-ink-dim">Only show events about</span>
           <select
             value={app.tagFilter}
             onChange={(e) => app.setTagFilter(e.target.value as Tag | 'all')}
-            className="mt-2 h-10 w-full rounded-lg border border-line bg-panel-2 px-3 text-[13.5px] text-ink"
+            className="mt-1 h-9 w-full rounded-lg border border-line bg-panel-2 px-3 text-[13.5px] text-ink"
           >
             {TAG_FILTERS.map((t) => (
               <option key={t.value} value={t.value}>
@@ -73,20 +183,20 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
 
         {/* the same two words as the reader's own toggle */}
         <div>
-          <span id={depthLabel} className="block text-[10px] uppercase tracking-[0.16em] text-ink-dim">
+          <span id={depthLabel} className="block text-[10px] uppercase leading-none tracking-[0.16em] text-ink-dim">
             How much to read
           </span>
-          <span id={depthHint} className="mt-1 block text-[11.5px] leading-tight text-ink-dim">
+          <span id={depthHint} className="mt-0.5 block text-[11.5px] leading-tight text-ink-dim">
             The first paragraph, or everything
           </span>
-          <div className="mt-2 flex overflow-hidden rounded-lg border border-line" role="group" aria-labelledby={depthLabel} aria-describedby={depthHint}>
+          <div className="mt-1 flex overflow-hidden rounded-lg border border-line" role="group" aria-labelledby={depthLabel} aria-describedby={depthHint}>
             {(['brief', 'full'] as const).map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => app.setDepth(d)}
                 aria-pressed={app.depth === d}
-                className={`h-10 flex-1 text-[13px] transition-colors ${app.depth === d ? 'bg-panel-3 text-accent' : 'text-ink-dim hover:text-ink'}`}
+                className={`h-9 flex-1 text-[13px] transition-colors ${app.depth === d ? 'bg-panel-3 text-accent' : 'text-ink-dim hover:text-ink'}`}
               >
                 {d === 'brief' ? 'Short' : 'Full'}
               </button>
@@ -96,7 +206,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
 
         <label className="flex cursor-pointer items-center justify-between gap-3">
           <span>
-            <span className="block text-[13.5px] text-ink">Veil the unknown world</span>
+            <span className="block text-[13.5px] leading-snug text-ink">Veil the unknown world</span>
             <span className="block text-[11.5px] leading-tight text-ink-dim">Dim what the Mediterranean hadn't heard of yet</span>
           </span>
           <input type="checkbox" checked={veil} onChange={(e) => onVeil(e.target.checked)} className="h-5 w-5 accent-[var(--color-accent)]" />
@@ -169,7 +279,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
     <div {...root} className="fixed inset-0 z-50">
       <div className="glass-strong plate-in absolute right-3 top-[60px] max-h-[calc(100dvh-76px)] w-[340px] overflow-y-auto rounded-2xl p-2" onClick={(e) => e.stopPropagation()}>
         {body}
-        <p className="px-3 pb-1 pt-4 text-[11px] text-ink-dim">
+        <p className="px-3 pb-0.5 pt-2 text-[11px] text-ink-dim">
           Made with care by <AuthorLink />
         </p>
       </div>

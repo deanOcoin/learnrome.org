@@ -3,7 +3,9 @@
 
 import { useWorld } from '../lib/worldContext';
 import { formatYear } from '../types';
-import { ArrowGlyph, SpanBar } from './ui';
+// the same way back as a region's history gives
+import { BackButton } from './RegionHistoryPanel';
+import { SpanBar } from './ui';
 
 interface Props {
   id: string;
@@ -90,23 +92,5 @@ export default function PolityPanel({ id, year, onClose }: Props) {
         </ul>
       </div>
     </div>
-  );
-}
-
-// the same way back as a region's history gives
-function BackButton({ onClose }: { onClose: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        // the panel is about to be replaced by the event: keep focus in the reading
-        (e.currentTarget.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
-        onClose();
-      }}
-      className="tap mb-4 inline-flex items-center gap-1.5 text-[12px] text-accent/85 transition-colors hover:text-accent"
-    >
-      <ArrowGlyph dir="left" size={11} />
-      Back to the event
-    </button>
   );
 }

@@ -7,9 +7,49 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { DUR, motionOK, play } from './motion';
 import { releaseFocus, topmostModal } from './useModalFocus';
 
-// the exit runs for --dur-quick (160 ms) from the first frame that draws it, and a heavy choice
-// (a path's first stop, a far jump) holds that frame back by a tenth of a second or more. so the
-// fallback counts from the exit's start: animationend doesn't always arrive (an animation cut
+// a press while a sheet leaves lands on nothing. the leaving sheet is inert, so the second press of
+// a double click went through it to the app beneath: the timeline under the welcome's 'Just let me
+// explore' (a first visitor landed near 180 BCE), a region of the flat map under a path card, the
+// backdrop of the welcome the menu had just opened, which closed it again. one clear layer over the
+// whole page (.press-guard, dialogs.css) takes every press while a sheet leaves, and for a double
+// click's span at the least: under reduced motion the sheet goes at once, and the second press
+// comes all the same. 300 ms is the window a browser gives a double tap; a press made on purpose
+// after a sheet has gone comes later than that
+const GUARD_MS = 300;
+let guard: HTMLDivElement | null = null;
+let guarding = 0;
+
+/** guard the page from now. the function returned lets go, once GUARD_MS is up (or `now`) */
+function guardPresses(): (now?: boolean) => void {
+  if (!guard) {
+    guard = document.createElement('div');
+    guard.className = 'press-guard';
+    guard.setAttribute('aria-hidden', 'true');
+    // a press on it moves no focus (focus went back to the page as the sheet began to leave) and
+    // starts no selection
+    guard.addEventListener('mousedown', (e) => e.preventDefault());
+    document.body.append(guard);
+  }
+  guarding++;
+  const from = performance.now();
+  let on = true;
+  return (now = false) => {
+    if (!on) return;
+    on = false;
+    const off = () => {
+      if (--guarding > 0) return;
+      guard?.remove();
+      guard = null;
+    };
+    const left = now ? 0 : GUARD_MS - (performance.now() - from);
+    if (left > 0) window.setTimeout(off, left);
+    else off();
+  };
+}
+
+// the exit runs for --dur-quick (160 ms) from the first frame that draws it, and a busy page (a
+// slow phone, a heavy choice's work) can hold that frame back by a tenth of a second or more. so
+// the fallback counts from the exit's start: animationend doesn't always arrive (an animation cut
 // short), and a timer finishes it regardless. counted from the press, it cut the welcome's exit
 // off half way on a slow phone
 const FALLBACK_MS = 220;
@@ -34,9 +74,9 @@ export interface Exit<T extends HTMLElement = HTMLDivElement> {
   /** play the exit, then close */
   close: () => void;
   /**
-   * do `act` now (a path starts, the camera turns) and leave while it happens, so the globe is
-   * already moving as the sheet clears. an act that closes the dialog itself (starting a path
-   * closes the welcome) passes `stay`, which keeps it up until the exit has played
+   * leave, and do `act` (a path starts, the camera turns) on the next frame, once the exit is under
+   * way: the globe is moving as the sheet clears. an act that closes the dialog itself (starting a
+   * path closes the welcome) passes `stay`, which keeps it up until the exit has played
    */
   leaveWith: (act: () => void, stay?: () => void) => void;
   /** for the leaving element: the fallback counts from when its exit starts */
@@ -79,12 +119,22 @@ export function useExit<T extends HTMLElement = HTMLDivElement>(onClose: () => v
     closeRef.current = onClose;
     keysRef.current = keys;
   });
+  // the press guard this exit holds, if any
+  const unguard = useRef<((now?: boolean) => void) | null>(null);
+  // a choice waiting for the frame after its exit began (leaveWith), and whether the sheet is still
+  // here to be kept up for it
+  const pending = useRef<(() => void) | null>(null);
+  const live = useRef(true);
 
   const finish = useCallback(() => {
     if (phase.current !== 'leaving') return;
     window.clearTimeout(timer.current);
     phase.current = 'open';
     held.current = null;
+    // a choice whose frame never came (a hidden tab draws none) happens now, before the close
+    pending.current?.();
+    unguard.current?.();
+    unguard.current = null;
     // a component that stays mounted (the key folds, it doesn't go) is ready to open again
     setLeaving(false);
     closeRef.current();
@@ -92,13 +142,18 @@ export function useExit<T extends HTMLElement = HTMLDivElement>(onClose: () => v
 
   const close = useCallback(() => {
     if (phase.current !== 'open') return;
+    const el = ref.current;
+    // a sheet over the app keeps presses off it as it goes. not the key, which only folds into its
+    // corner of the globe
+    const sheet = !!el?.hasAttribute('aria-modal');
     if (!motionOK()) {
+      if (sheet) guardPresses()();
       closeRef.current();
       return;
     }
+    if (sheet && !unguard.current) unguard.current = guardPresses();
     // focus goes home as the exit starts: inert, with focus inside, it dropped to the page until
     // the sheet was gone, and a screen reader heard two moves instead of one
-    const el = ref.current;
     const at = document.activeElement;
     held.current = el && at instanceof HTMLElement && el.contains(at) ? at : null;
     releaseFocus(el);
@@ -118,12 +173,15 @@ export function useExit<T extends HTMLElement = HTMLDivElement>(onClose: () => v
     }, FALLBACK_MS);
   }, [finish]);
 
-  // called back mid-exit: it is still here, so it simply stays, from where the exit had got to
+  // called back mid-exit: it is still here, so it simply stays, from where the exit had got to, and
+  // takes presses again at once
   const remain = useCallback(() => {
     if (phase.current !== 'leaving') return;
     window.clearTimeout(timer.current);
     reached.current = exitParts(ref.current);
     phase.current = 'open';
+    unguard.current?.(true);
+    unguard.current = null;
     setKept(true);
     setLeaving(false);
   }, []);
@@ -150,9 +208,25 @@ export function useExit<T extends HTMLElement = HTMLDivElement>(onClose: () => v
   const leaveWith = useCallback(
     (act: () => void, stay?: () => void) => {
       if (phase.current !== 'open') return;
-      act();
-      if (motionOK()) stay?.();
+      // under reduced motion there is no exit to draw first: the choice and the close, at once
+      if (!motionOK()) {
+        act();
+        close();
+        return;
+      }
+      // the exit first, the choice on the next frame. the other way round, the choice's own work
+      // (a path's first stop, a far jump) held back the exit's first frame: the sheet stood whole
+      // for a tenth of a second or more, then went in two or three frames. this way its fade is
+      // under way before that work starts, and the camera follows a frame behind
       close();
+      const run = () => {
+        if (pending.current !== run) return;
+        pending.current = null;
+        act();
+        if (live.current && phase.current === 'leaving') stay?.();
+      };
+      pending.current = run;
+      requestAnimationFrame(run);
     },
     [close]
   );
@@ -218,7 +292,17 @@ export function useExit<T extends HTMLElement = HTMLDivElement>(onClose: () => v
     return () => window.removeEventListener('keydown', onKey, true);
   }, [close, remain]);
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // gone (closed from outside, mid-exit): the guard lets go on its own time, and a choice still
+  // waiting for its frame still happens there, without keeping the sheet up
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+      window.clearTimeout(timer.current);
+      unguard.current?.();
+      unguard.current = null;
+    };
+  }, []);
 
   return { ref, leaving, kept, close, leaveWith, onAnimationStart, onAnimationEnd, backdrop };
 }

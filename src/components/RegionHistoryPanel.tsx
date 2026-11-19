@@ -8,6 +8,7 @@ import type { ControlTimeline } from '../lib/resolveControl';
 import { STATUS_SWATCH } from '../lib/statusStyle';
 import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS, type TimelineScale } from '../lib/timelineScale';
 import { useStepCadence } from '../lib/motion';
+import { useElementSize } from '../lib/useElementSize';
 import { STATUS_LABEL, formatYear, type ControlStatus, type RegionId, type RomeEvent } from '../types';
 import { ArrowGlyph } from './ui';
 
@@ -66,18 +67,7 @@ export default function RegionHistoryPanel({
       className={bare ? '' : 'scroll-slim h-full overflow-y-auto bg-panel px-5 py-5'}
       aria-label="Region history"
     >
-      <button
-        type="button"
-        onClick={(e) => {
-          // the history is about to be replaced by the event: keep focus in the reading
-          (e.currentTarget.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
-          onClose();
-        }}
-        className="tap mb-4 inline-flex items-center gap-1.5 text-[12px] text-accent/85 transition-colors hover:text-accent"
-      >
-        <ArrowGlyph dir="left" size={11} />
-        Back to the event
-      </button>
+      <BackButton onClose={onClose} />
       <h1 ref={titleRef} tabIndex={-1} data-reader-title="" className="no-ring text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560, letterSpacing: '-0.01em' }}>
         {name}
       </h1>
@@ -86,7 +76,7 @@ export default function RegionHistoryPanel({
       <div className="mt-2 text-[13px] text-ink">
         At this point in the story: <span className="font-medium">{STATUS_LABEL[nowStatus]}</span>
       </div>
-      {history.length > 0 && <RegionArc history={history} events={events} year={year} fast={fast} />}
+      {history.length > 0 && <RegionArc history={history} events={events} year={year} status={nowStatus} fast={fast} />}
 
       <div className="mt-5 text-[10px] uppercase tracking-wider text-ink-dim">
         Everything that ever happened to it
@@ -135,6 +125,24 @@ export default function RegionHistoryPanel({
   );
 }
 
+/** the way back to the event, from a region's history or a power's */
+export function BackButton({ onClose }: { onClose: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        // the history is about to be replaced by the event: keep focus in the reading
+        (e.currentTarget.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
+        onClose();
+      }}
+      className="tap history-back inline-flex items-center gap-1.5 text-[12px] text-accent/85 transition-colors hover:text-accent"
+    >
+      <ArrowGlyph dir="left" size={11} />
+      Back to the event
+    </button>
+  );
+}
+
 // the timeline's own scale, so the arc lines up with the strip along the bottom of the screen
 const scales = new WeakMap<RomeEvent[], TimelineScale>();
 function timelineScale(events: RomeEvent[]): TimelineScale {
@@ -149,9 +157,41 @@ function hollow(s: ControlStatus | null): string {
   return s === 'lost' ? 'var(--color-status-lost-outline)' : 'var(--color-line-bright)';
 }
 
+// the narrowest a stretch is drawn, a square of the 6px strip. Apulia's contested 216-202 BCE was
+// 3px on a phone, and a sliver that thin beside the mark read as part of it
+const MIN_RUN = 6;
+
+/**
+ * edges moved as little as they can be (least squares) for every gap between them to be at least
+ * `min`, the first and last staying put. take k gaps of `min` off the k-th edge and the rule is
+ * only that the edges never go down: where they would, neighbours are pooled at their mean (pool
+ * adjacent violators), then held between the two ends
+ */
+function spread(edges: number[], min: number): number[] {
+  const n = edges.length - 1;
+  const m = Math.min(min, (edges[n] - edges[0]) / n);
+  if (!(m > 0)) return edges;
+  const pools: { sum: number; count: number }[] = [];
+  for (let k = 1; k < n; k++) {
+    let p = { sum: edges[k] - k * m, count: 1 };
+    for (let q = pools.at(-1); q && q.sum / q.count > p.sum / p.count; q = pools.at(-1)) {
+      pools.pop();
+      p = { sum: q.sum + p.sum, count: q.count + p.count };
+    }
+    pools.push(p);
+  }
+  const out = [edges[0]];
+  for (const p of pools) {
+    const c = Math.min(Math.max(p.sum / p.count, edges[0]), edges[n] - n * m);
+    for (let j = 0; j < p.count; j++) out.push(c + out.length * m);
+  }
+  out.push(edges[n]);
+  return out;
+}
+
 /** the region's whole story in one strip: each stretch in the colour the globe gives it, and a
  * mark at the year on screen. the list below says the same in words, so this is for the eye */
-function RegionArc({ history, events, year, fast }: { history: Change[]; events: RomeEvent[]; year: number; fast: boolean }) {
+function RegionArc({ history, events, year, status, fast }: { history: Change[]; events: RomeEvent[]; year: number; status: ControlStatus; fast: boolean }) {
   const scale = timelineScale(events);
   const [lo, hi] = scale.domain;
   // the map stops with the last event (565 CE) while the scale runs on to 1453: carried to the
@@ -160,38 +200,63 @@ function RegionArc({ history, events, year, fast }: { history: Change[]; events:
   const end = Math.min(final.yearEnd ?? final.year, hi);
   const runs: { from: number; to: number; status: ControlStatus | null }[] = [];
   let start = lo;
-  let status = history[0].from;
+  let held = history[0].from;
   for (const h of history) {
     const y = Math.min(Math.max(events[h.index].year, lo), end);
     // two changes in one year leave nothing to draw for the first
-    if (y > start) runs.push({ from: start, to: y, status });
+    if (y > start) runs.push({ from: start, to: y, status: held });
     start = Math.max(start, y);
-    status = h.to;
+    held = h.to;
   }
   // where it stood at the end, even if that only came with the last event
-  runs.push({ from: start, to: end, status });
+  runs.push({ from: start, to: end, status: held });
   if (hi > end) runs.push({ from: end, to: hi, status: null });
+
+  // the timeline's scale, with every stretch at least MIN_RUN wide: the ones round a short
+  // stretch give up the room, as little of it as they can
+  const stripRef = useRef<HTMLDivElement>(null);
+  const { w } = useElementSize(stripRef);
+  const natural = [...runs.map((r) => scale.toT(r.from)), scale.toT(runs[runs.length - 1].to)];
+  const edges = spread(natural, w > 0 ? MIN_RUN / w : 0);
+
+  // the mark, at its year. where a stretch begins or ends that year it stands just outside the
+  // one that holds what's on screen, so that one shows whole (Cannae opens the contested years
+  // with the mark at their start); inside a stretch, it sits where its year falls
+  const begins = runs.findIndex((r) => r.from === year && r.status === status);
+  const ends = runs.findIndex((r) => r.to === year && r.status === status);
+  let x: number;
+  let side = '';
+  if (begins >= 0) {
+    x = edges[begins];
+    side = 'region-arc-before';
+  } else if (ends >= 0) {
+    x = edges[ends + 1];
+    side = 'region-arc-after';
+  } else {
+    const found = runs.findIndex((r) => year < r.to);
+    const k = found < 0 ? runs.length - 1 : found;
+    const [a, b] = [natural[k], natural[k + 1]];
+    x = edges[k] + (b > a ? ((scale.toT(year) - a) / (b - a)) * (edges[k + 1] - edges[k]) : 0);
+  }
   const pct = (t: number) => `${(t * 100).toFixed(3)}%`;
 
   return (
     <div className="region-arc mt-3" aria-hidden="true">
-      <div className="relative h-[6px]">
+      <div ref={stripRef} className="relative h-[6px]">
         <div className="absolute inset-0 overflow-hidden rounded-[3px]">
-          {/* last to first: a run of a few years is drawn a little wider than it is, over the next */}
-          {runs.reverse().map((r) => {
-            const t0 = scale.toT(r.from);
+          {runs.map((r, k) => {
             const fill = r.status && STATUS_SWATCH[r.status];
             return (
               <span
                 key={`${r.from}:${r.to}`}
                 className={`region-arc-run ${fill ? '' : 'region-arc-hollow'}`}
                 title={`${r.status ? STATUS_LABEL[r.status] : 'After the story’s last event'}, ${formatYear(r.from)} to ${formatYear(r.to)}`}
-                style={{ left: pct(t0), width: pct(scale.toT(r.to) - t0), ...(fill ? { background: fill } : { borderColor: hollow(r.status) }) }}
+                style={{ left: pct(edges[k]), width: pct(edges[k + 1] - edges[k]), ...(fill ? { background: fill } : { borderColor: hollow(r.status) }) }}
               />
             );
           })}
         </div>
-        <span className={`region-arc-now ${fast ? 'region-arc-cut' : ''}`} style={{ transform: `translateX(${pct(scale.toT(year))})` }}>
+        <span className={`region-arc-now ${side} ${fast ? 'region-arc-cut' : ''}`} style={{ transform: `translateX(${pct(x)})` }}>
           <span />
         </span>
       </div>

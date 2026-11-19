@@ -8,6 +8,9 @@
   .place-link {
     position: relative;
     cursor: pointer;
+    /* held on its line with its comma (Inline.tsx), it would inherit the nowrap; a name too long
+       for the line still wraps */
+    white-space: normal;
     -webkit-user-select: text;
     user-select: text;
     text-decoration-line: underline;
@@ -73,19 +76,36 @@
   }
 }
 
+/* the way back from a region's or a power's history: 24px to a mouse and 44px to a finger, in the
+   button's own box. drawn past the box (.tap), the reach was cut off at the top of the phone's
+   sheet. the box grows round the words and the margins give back what it adds, so under a mouse
+   nothing moves; on a phone it can rise only into the sheet's 4px of padding, and grows down */
+@layer components {
+  .history-back {
+    min-height: 24px;
+    margin-top: -3px;
+    margin-bottom: 13px;
+  }
+  @media (pointer: coarse) {
+    .history-back {
+      min-height: 44px;
+      margin-top: -4px;
+      margin-bottom: 3px;
+    }
+  }
+}
+
 /* a region's whole arc: one strip on the timeline's scale, a run per status, a mark for now */
 @layer components {
   .region-arc {
     /* the colours are the point; forced colours would flatten them */
     forced-color-adjust: none;
   }
+  /* placed and sized by the component, none narrower than a square of the strip */
   .region-arc-run {
     position: absolute;
     top: 0;
     bottom: 0;
-    /* a stretch of a few years still shows; the runs are drawn last to first, so the one after
-       it doesn't cover the extra */
-    min-width: 2px;
     box-sizing: border-box;
   }
   .region-arc-hollow {
@@ -106,14 +126,22 @@
   .region-arc-cut {
     transition: none;
   }
-  /* the open year: a tick above the strip and one below, pointing in, with nothing across it. from
-     476 CE on the year's own stretch is barely 2px wide, and a bar over it hid what it marked */
+  /* the open year: a tick above the strip and one below, pointing in, with nothing across it: a
+     bar over a short stretch hid what it marked. centred on its year inside a stretch; where the
+     stretch it marks begins or ends that year, the mark stands just outside it (before, after)
+     and leaves all of it to be seen */
   .region-arc-now > span {
     position: absolute;
     top: 0;
     bottom: 0;
     right: -1px;
     width: 2px;
+  }
+  .region-arc-before > span {
+    right: 0;
+  }
+  .region-arc-after > span {
+    right: -2px;
   }
   .region-arc-now > span::before,
   .region-arc-now > span::after {

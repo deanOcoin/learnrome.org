@@ -3,6 +3,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { useApp, type AppState } from '../lib/useAppState';
+import { peekProse } from '../lib/prose';
 
 export type SnapId = 'peek' | 'half' | 'full';
 
@@ -49,6 +50,7 @@ export function useNewReadingAtTop(ref: RefObject<HTMLElement | null>) {
   const app = useApp();
   const reading = readingKey(app);
   const restore = app.restore;
+  const event = app.event;
   // the place has to be noted as you read: by the layout effect the shorter history has
   // already clamped it. listened for on the document because the side reader's scroller
   // remounts when it is folded and opened again
@@ -84,30 +86,54 @@ export function useNewReadingAtTop(ref: RefObject<HTMLElement | null>) {
     }
     if (el) el.scrollTop = top;
     last.current = { el, top };
-    // the text of an entry can still be on its way when Back returns to it: hold the place
-    if (el && el.scrollTop < top - 1) holding.current = holdPlace(el, top);
-    // the restore is read as it stands when the reading changes, not a reason to scroll again
+    // the text of an entry can still be on its way when Back returns to it (after a reload, say):
+    // hold the place until it has come
+    if (el && el.scrollTop < top - 1) holding.current = holdPlace(el, top, () => !!peekProse(event));
+    // the restore and the event are read as they stand when the reading changes, not a reason to
+    // scroll again
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reading, ref]);
 }
 
 /**
- * keeps putting a scroller back at `top` while its content grows into reach, for up to 2 s.
- * whatever the reader does with it first wins. returns the way to stop early
+ * keeps putting a scroller back at `top` while its content grows into reach. the text is what
+ * grows it, and on a slow line it took 9 s to come: the hold lasts until `arrived` says it is in,
+ * then 2 s more for what comes with it, and never more than 15 s. whatever the reader does with
+ * the scroller first wins, and so does anything else that scrolls it (a scrollbar, a search in the
+ * page, a screen reader). returns the way to stop early
  */
-function holdPlace(el: HTMLElement, top: number): () => void {
+function holdPlace(el: HTMLElement, top: number, arrived: () => boolean): () => void {
   const kinds = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+  // where the hold last put it. until the text is in, that is the bottom, and the bottom moves
+  // when the content or the sheet does; a scroll that leaves both is somebody else's
+  let put = el.scrollTop;
+  let grace = 0;
+  // once the text is in, the last 2 s start
+  const lastStretch = () => {
+    if (!grace && arrived()) grace = window.setTimeout(stop, 2000);
+  };
   const ro = new ResizeObserver(() => {
     el.scrollTop = top;
-    if (el.scrollTop >= top - 1) stop();
+    put = el.scrollTop;
+    if (put >= top - 1) stop();
+    else lastStretch();
   });
+  // the scroller itself too: a sheet dragged taller or shorter changes how far down it can go
+  ro.observe(el);
   for (const c of Array.from(el.children)) ro.observe(c);
-  const timer = window.setTimeout(stop, 2000);
+  const onScroll = () => {
+    if (el.scrollTop < el.scrollHeight - el.clientHeight - 1 && Math.abs(el.scrollTop - put) > 1) stop();
+  };
+  const cap = window.setTimeout(stop, 15000);
+  lastStretch();
   kinds.forEach((k) => el.addEventListener(k, stop, { passive: true }));
+  el.addEventListener('scroll', onScroll, { passive: true });
   function stop() {
     ro.disconnect();
-    window.clearTimeout(timer);
+    window.clearTimeout(grace);
+    window.clearTimeout(cap);
     kinds.forEach((k) => el.removeEventListener(k, stop));
+    el.removeEventListener('scroll', onScroll);
   }
   return stop;
 }
@@ -198,6 +224,8 @@ export default function BottomSheet({
   const footRef = useRef<HTMLDivElement>(null);
   const [snap, setSnap] = useState<SnapId>(initial);
   const [dragging, setDragging] = useState(false);
+  // the first height isn't a move: the sheet is drawn where it settles and glides only after that
+  const [placed, setPlaced] = useState(false);
 
   // live drag bookkeeping, kept out of React state on purpose
   const drag = useRef({
@@ -248,8 +276,13 @@ export default function BottomSheet({
     [applyHeight, heightFor, onSnapChange]
   );
 
-  useEffect(() => {
+  // before the first paint, so the page opens with the sheet where it belongs
+  useLayoutEffect(() => {
     settle(initial);
+    // taken in before the transition comes on: a height and a transition changed in the same
+    // style pass would still glide from the fallback, on load
+    rootRef.current?.getBoundingClientRect();
+    setPlaced(true);
     const onResize = () => settle(snapRef.current);
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
@@ -387,15 +420,16 @@ export default function BottomSheet({
       ref={rootRef}
       role="dialog"
       aria-label={label}
-      // what the reading does at a peek (it fades away) lives in reader-shell.css
+      // what the reading does at a peek (it fades away) and the sheet's fill at full live in
+      // reader-shell.css
       data-snap={snap}
       // h-[55dvh] is only a fallback until the imperative style.height lands
-      className="glass-strong pad-x-safe absolute inset-x-0 bottom-0 z-20 flex h-[55dvh] flex-col rounded-t-3xl border-b-0"
+      className="reader-sheet glass-strong pad-x-safe absolute inset-x-0 bottom-0 z-20 flex h-[55dvh] flex-col rounded-t-3xl border-b-0"
       // height is deliberately not in this style object: settle() and the drag write it
       // directly, and a React-owned value would snap the sheet back on any re-render
       style={{
-        // no transition mid-drag, the finger is the animation
-        transition: dragging ? 'none' : 'height 260ms cubic-bezier(0.2, 0.7, 0.3, 1)',
+        // no transition mid-drag, the finger is the animation, nor on the first paint
+        transition: dragging || !placed ? 'none' : 'height 260ms cubic-bezier(0.2, 0.7, 0.3, 1)',
         willChange: 'height',
       }}
     >

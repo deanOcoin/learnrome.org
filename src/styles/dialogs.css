@@ -48,6 +48,17 @@
   animation: dlg-veil-out var(--dur-quick) var(--ease-leave) both;
 }
 
+/* while a sheet leaves, a clear layer over everything takes the presses, so the second press of a
+   double click lands on nothing rather than on what the inert sheet uncovers (useExit). it has no
+   look of its own, and a touch that starts on it doesn't pan or zoom the page */
+.press-guard {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* the key's chip, back after the key folds: it arrives rather than blinks in. never on first paint */
 @keyframes dlg-key-return {
   from {

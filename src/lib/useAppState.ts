@@ -401,8 +401,12 @@ export function useAppState() {
   );
 
   // an event counts as read once it has been open for 8 s with the page in view (the clock stops
-  // while the tab is hidden). it joins the recent list sooner, after 2 s, but not from playback
+  // while the tab is hidden, and while a sheet covers the reading: time spent choosing a path on
+  // the welcome isn't time spent reading the event under it). it joins the recent list sooner,
+  // after 4 s, but not from playback and not from under a sheet
+  const covered = showLanding || showMisconceptions || showGlance || showAbout || showPalette || showHelp;
   useEffect(() => {
+    if (covered) return;
     const id = EVENTS[index].id;
     let left = 8000;
     let since = 0;
@@ -425,13 +429,13 @@ export function useAppState() {
       stop();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [index]);
+  }, [index, covered]);
   useEffect(() => {
-    if (playing) return;
+    if (playing || covered) return;
     const id = EVENTS[index].id;
-    const t = window.setTimeout(() => pushRecent(id), 2000);
+    const t = window.setTimeout(() => pushRecent(id), 4000);
     return () => window.clearTimeout(t);
-  }, [index, playing]);
+  }, [index, playing, covered]);
 
   const closeAllOverlays = useCallback(() => {
     setShowHelp(false);

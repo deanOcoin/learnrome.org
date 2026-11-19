@@ -104,6 +104,17 @@ export function KeyGlyph() {
   );
 }
 
+/** forget what this browser keeps: an eraser, and the line it has just taken off */
+export function EraseGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path d="M6 11.6 2.4 8a.9.9 0 0 1 0-1.3L7 2.1a.9.9 0 0 1 1.3 0L11.9 5.7a.9.9 0 0 1 0 1.3L7.3 11.6Z" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" />
+      <path d="M4.6 4.5 9.5 9.4" stroke="currentColor" strokeWidth="1.1" opacity=".7" />
+      <path d="M9.4 12.4h3.2" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" opacity=".8" />
+    </svg>
+  );
+}
+
 /** fix the view: a frame put back square around its centre */
 export function RecentreGlyph() {
   return (

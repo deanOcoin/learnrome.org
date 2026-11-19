@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS, eventIndexById } from '../data/events';
 import { buildControlTimeline, type ControlTimeline } from './resolveControl';
-import { HELD_STATUSES, ROMAN_STATUSES, diffBetween, eraFacts, isRoman, lastChangeBefore, turningPointsAhead } from './journey';
+import { HELD_STATUSES, JOURNEY_GROUPS, ROMAN_STATUSES, diffBetween, eraFacts, isRoman, journeyBetween, journeyLine, lastChangeBefore, turningPointsAhead } from './journey';
 import type { ControlStatus, RegionId, RomeEvent } from '../types';
 
 const timeline = buildControlTimeline(EVENTS);
@@ -84,6 +84,71 @@ describe('diffBetween', () => {
   });
 });
 
+describe('journeyLine', () => {
+  // the line as the card shows it after a jump from one event to the other
+  const line = (a: string, b: string) => journeyLine(EVENTS, at(a), at(b), journeyBetween(timeline, at(a), at(b)));
+  // the no-break spaces keep a count with what it counts
+  const plain = (s: string) => s.replace(/\u00a0/g, ' ');
+
+  it('says what a jump forward crossed', () => {
+    expect(plain(line('cannae-216bce', 'teutoburg-9ce'))).toBe(
+      'Since 216 BCE, where you were, 41 regions came under Rome, 1 was won and lost again, and 9 others changed on the map.'
+    );
+    expect(plain(line('diocletian-284ce', 'odoacer-476ce'))).toBe('Since 284 CE, where you were, 1 region came under Rome, 32 were lost, and 1 was won and lost again.');
+  });
+
+  it('tells a jump back as the same history, not as time running backwards', () => {
+    // 'between now and then, 41 regions come under Rome, 1 comes and goes' was hard to follow
+    expect(plain(line('teutoburg-9ce', 'cannae-216bce'))).toBe(
+      'Back from 9 CE, where you were. In the years between, 41 regions came under Rome, 1 was won and lost again, and 9 others changed on the map.'
+    );
+    expect(plain(line('odoacer-476ce', 'diocletian-284ce'))).toBe('Back from 476 CE, where you were. In the years between, 1 region came under Rome, 32 were lost, and 1 was won and lost again.');
+  });
+
+  it('names Rome once, in the first thing it counts', () => {
+    // from Cannae to Justinian's last years: everything but plain losses
+    expect(plain(line('cannae-216bce', 'why-west-fell-565ce'))).toBe(
+      'Since 216 BCE, where you were, 28 regions came under Rome, 23 were won and lost again, 11 were lost and won back, and 2 others changed on the map.'
+    );
+    // the Punic wars won Rome thirteen regions and cost it none
+    expect(plain(line('first-punic-264bce', 'carthage-corinth-146bce'))).toBe('Since 264 BCE, where you were, 13 regions came under Rome, none were lost, and 5 others changed on the map.');
+    // from Constantinople's founding to Stilicho only a loss: it says whose
+    expect(plain(line('constantinople-330ce', 'stilicho-395ce'))).toBe('Since 330 CE, where you were, 1 region was lost to Rome.');
+  });
+
+  it('says nothing when nothing changed, which the card already says', () => {
+    // path I's first step: Rome's founding to the expulsion of the kings
+    expect(line('rome-founding-753bce', 'expulsion-509bce')).toBe('');
+    expect(line('expulsion-509bce', 'rome-founding-753bce')).toBe('');
+    expect(line('aurelian-270ce', 'diocletian-284ce')).toBe('');
+  });
+
+  it('heads every group with what happened to its regions, the same both ways', () => {
+    const labels = JOURNEY_GROUPS.map((g) => g.label);
+    expect(labels).toEqual(['Came under Rome', 'Left Rome', 'Won by Rome and lost again', 'Lost and won back', "Changed outside Rome's lands", "Still Rome's, held differently"]);
+    // one group per list of the journey, and only the round trips are named alone
+    expect(JOURNEY_GROUPS.map((g) => g.key).sort()).toEqual(Object.keys(diffBetween(timeline, 0, 1)).sort());
+    expect(JOURNEY_GROUPS.filter((g) => g.roundTrip).map((g) => g.key)).toEqual(['cameAndWent', 'wonBack']);
+  });
+
+  it('reads plainly over every jump the corpus allows', () => {
+    // a sample of every kind of jump: each line is empty exactly when no group has a region, and
+    // otherwise one plain sentence or two, in the past tense
+    for (let a = 0; a < EVENTS.length; a += 7)
+      for (let b = 3; b < EVENTS.length; b += 11) {
+        if (Math.abs(a - b) < 2) continue;
+        const d = journeyBetween(timeline, a, b);
+        const s = plain(journeyLine(EVENTS, a, b, d));
+        const any = JOURNEY_GROUPS.some((g) => d[g.key].length > 0);
+        expect(s === '').toBe(!any);
+        if (!s) continue;
+        expect(s).toMatch(a < b ? /^Since \d+ (BCE|CE), where you were, / : /^Back from \d+ (BCE|CE), where you were\. In (the years )?between, /);
+        expect(s.endsWith('.')).toBe(true);
+        expect(s).not.toMatch(/now and then|comes|come and go|\bare lost\b|\bis lost\b|undefined|NaN/);
+      }
+  });
+});
+
 describe('lastChangeBefore', () => {
   it('points the death of Augustus back to Teutoburg', () => {
     const last = lastChangeBefore(timeline, EVENTS, at('augustus-dies-14ce'));
@@ -128,8 +193,8 @@ describe('eraFacts', () => {
     expect(counts('middle-republic')).toEqual([25, 9, 24]);
     expect(counts('late-republic')).toEqual([46, 25, 42]);
     expect(counts('principate')).toEqual([48, 42, 58]);
-    expect(counts('collapse')).toEqual([19, 56, 23]);
-    expect(counts('epilogue')).toEqual([3, 24, 39]);
+    expect(counts('collapse')).toEqual([18, 56, 24]);
+    expect(counts('epilogue')).toEqual([4, 24, 39]);
   });
 
   it("holds what a path's recap holds: not contested ground", () => {
@@ -150,8 +215,8 @@ describe('eraFacts', () => {
     expect(eraFacts(timeline, EVENTS, 'principate')!.endYear).toBe(180);
     // Aurelian's reunion runs 270 to 275, and the count is the one after it
     expect(eraFacts(timeline, EVENTS, 'crisis')!.endYear).toBe(275);
-    // the western collapse is said to end in 476; its last event is Nepos's death in 480
-    expect(eraFacts(timeline, EVENTS, 'collapse')!.endYear).toBe(480);
+    // the western collapse ends with Odoacer, in 476 (Nepos's death in 480 is the epilogue's)
+    expect(eraFacts(timeline, EVENTS, 'collapse')!.endYear).toBe(476);
   });
 
   it('reads its counts off the timeline it is given', () => {
@@ -167,12 +232,13 @@ describe('eraFacts', () => {
     expect(lastChangeBefore(bare, EVENTS, at('augustus-dies-14ce'))).toBeNull();
   });
 
-  it("names an era's own first event, not a return to it", () => {
-    // the epilogue's first entry (476) sits between two of the western collapse's
+  it("names an era's own first event", () => {
     const collapse = eraFacts(timeline, EVENTS, 'collapse')!;
     expect(EVENTS[collapse.first].id).toBe('stilicho-395ce');
-    expect(opensEra(EVENTS, at('nepos-480ce'))).toBe(true);
-    expect(collapse.first).not.toBe(at('nepos-480ce'));
+    // Nepos (480) was once tagged with the western collapse and sorted after the epilogue's first
+    // event (476), which made a return to the collapse; he belongs to the epilogue now
+    expect(opensEra(EVENTS, at('nepos-480ce'))).toBe(false);
+    expect(EVENTS[eraFacts(timeline, EVENTS, 'epilogue')!.first].id).toBe('east-continues-1453');
     expect(EVENTS[eraFacts(timeline, EVENTS, 'principate')!.first].id).toBe('egypt-annexed-30bce');
   });
 

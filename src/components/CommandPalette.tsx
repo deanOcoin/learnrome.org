@@ -34,7 +34,7 @@ interface Place {
 // a region's frame follows its size: the ones labelled from far out are the big ones
 const REGION_DISTANCE: Record<number, number> = { 1: 0.55, 2: 0.4, 3: 0.3 };
 
-// an event row may carry the name of its own group ('Recently read'); otherwise it is one of the 'Events'
+// an event row may carry the name of its own group ('Recently visited'); otherwise it is one of the 'Events'
 type Row = { kind: 'cmd'; cmd: Action } | { kind: 'event'; hit: SearchHit; group?: string } | { kind: 'place'; place: Place };
 
 // letters that only turn up in order, scattered through a name, are not a match: with
@@ -62,7 +62,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const listRef = useRef<HTMLDivElement>(null);
 
   // every way out leaves the way the sheet came in (useExit): Escape, Cmd-K, the backdrop, esc,
-  // and a choice, which happens at once so the globe is already moving as the sheet clears
+  // and a choice, which follows a frame behind the exit's start, so the globe moves as the sheet clears
   const exit = useExit(onClose, isToggleKey);
   const { leaveWith } = exit;
   // the search field takes focus itself; the hook keeps Tab inside and hands focus back on close
@@ -205,7 +205,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   }, [app.events, q, actions]);
 
   // with nothing typed: the way back to the events open lately (newest first, the open one left
-  // out), then the next turning point after this one that hasn't been read. typing hides both
+  // out), then the next turning point after this one that hasn't been read. typing hides both.
+  // 'visited', not 'read': a few seconds open puts an event on the recent list, well short of what
+  // the read marks count as read
   const recent = useRecent();
   const read = useReadLog();
   const memoryRows = useMemo<Row[]>(() => {
@@ -214,7 +216,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       .map(eventIndexById)
       .filter((i) => i >= 0)
       .slice(0, 5);
-    const rows: Row[] = back.map((i) => ({ kind: 'event', hit: { index: i, event: app.events[i] }, group: 'Recently read' }));
+    const rows: Row[] = back.map((i) => ({ kind: 'event', hit: { index: i, event: app.events[i] }, group: 'Recently visited' }));
     const next = app.events.findIndex((e, i) => i > app.index && e.weight === 3 && !read.has(e.id) && !back.includes(i));
     if (next >= 0) {
       const e = app.events[next];
@@ -422,7 +424,11 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                   const named = row.kind === 'event' ? `${formatEventDate(row.hit.event)}, ${row.hit.event.title}${row.hit.note ? `. ${row.hit.note}` : ''}` : undefined;
                   return (
                     // not a button: the field keeps focus and points at the row, so a row is no
-                    // tab stop, and a focusable one would end the dialog's Tab loop out of reach
+                    // tab stop, and a focusable one would end the dialog's Tab loop out of reach.
+                    // a row takes the highlight when the mouse moves over it, not when it comes to
+                    // lie under a mouse standing still: the list opening, filtering or scrolling
+                    // beneath the pointer sends the row a mouseenter all the same, and Enter on the
+                    // empty field then opened whatever the pointer rested on, not the first row
                     <div
                       key={key}
                       id={optionId(i)}
@@ -430,7 +436,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                       aria-label={named}
                       aria-selected={active}
                       data-active={active}
-                      onMouseEnter={() => setCursor(i)}
+                      onMouseMove={(e) => {
+                        if (e.movementX || e.movementY) setCursor(i);
+                      }}
                       onClick={() => activate(i)}
                       className={`flex min-h-[44px] w-full items-center gap-3 px-4 py-2 text-left ${
                         active ? 'bg-accent/12' : ''

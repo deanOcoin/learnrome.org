@@ -3,7 +3,7 @@
 // a new era is marked as it begins; and a deliberate step says how much time it covered.
 // aria-hidden: the shell's live region says the year and title once, after the move settles
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useApp } from '../lib/useAppState';
 import { DUR, EASE_GLIDE, EASE_LEAVE, motionOK, play } from '../lib/motion';
 import { timePassed } from '../lib/timeWords';
@@ -12,6 +12,23 @@ import { ERAS } from '../types';
 // years on a line with no gap: 1 BCE is 0 and 1 CE is 1, so a count never shows a year 0
 const toLine = (y: number) => (y < 0 ? y + 1 : y);
 const fromLine = (l: number) => (l <= 0 ? l - 1 : l);
+
+// the year's face, and the mark's, shared with the hidden copy that measures them
+const FACE: CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 44, letterSpacing: '-0.02em' };
+const MARK = 'ml-1.5 align-[0.35em] text-[0.36em] font-medium tracking-[0.12em] text-ink-dim';
+const DIGITS = [...'0123456789'];
+
+// the widest of the numbers lo to hi, given each digit's width. the face has no tabular figures and
+// no kerning between them (a 1 is two thirds of a 0), so a number is exactly its digits added up
+function widestOf(lo: number, hi: number, digit: readonly number[]): number {
+  let best = 0;
+  for (let n = Math.max(1, lo); n <= hi; n++) {
+    let w = 0;
+    for (let k = n; k > 0; k = Math.floor(k / 10)) w += digit[k % 10];
+    if (w > best) best = w;
+  }
+  return best;
+}
 
 /** how long the count runs: 260 ms up to ten years, rising with the log of the distance to 700 ms at five hundred */
 export function countMs(years: number): number {
@@ -41,6 +58,9 @@ export default function YearCaption({ top, left }: { top: number; left: number }
   const markRef = useRef<HTMLSpanElement>(null);
   const eraRef = useRef<HTMLDivElement>(null);
   const ruleRef = useRef<HTMLSpanElement>(null);
+  const probeRef = useRef<HTMLSpanElement>(null);
+  // where the time-passed chip sits, while one shows
+  const spotRef = useRef<HTMLSpanElement>(null);
   // the year on screen this instant, mid-count included, so a new move counts on from there
   const shown = useRef(year);
   const raf = useRef(0);
@@ -56,24 +76,81 @@ export default function YearCaption({ top, left }: { top: number; left: number }
     if (markRef.current && markRef.current.textContent !== mark) markRef.current.textContent = mark;
   };
 
-  // the face has no tabular figures (a 1 is two thirds the width of a 0), so digits left to their
-  // own widths shook the mark and the chip beside them on every frame of a count. while it counts
-  // the digits' box only grows (the mark moves out for a wider number, never back), and it lets
-  // go when the count lands
-  const held = useRef(0);
-  const hold = () => {
-    const el = numRef.current;
-    if (!el) return;
-    const text = document.createRange();
-    text.selectNodeContents(el);
-    const w = text.getBoundingClientRect().width;
-    if (w <= held.current) return;
-    held.current = w;
-    el.style.minWidth = `${w}px`;
+  // digits left to their own widths moved the mark and the chip beside them while a count ran (and
+  // BCE turning to CE moved the chip again), and the box that only grew let go with a jump as the
+  // count landed. so before a count starts it makes room for the widest year it will pass through,
+  // and the mark beside it for BCE when it crosses year 0; nothing beside them moves while the
+  // digits change. as the count lands the room goes, and the mark and the chip glide in to the year
+  const glides = useRef(new WeakMap<Element, Animation>());
+  // from where it shows (x0, mid-glide included) to where the layout now puts it
+  const glide = (el: HTMLElement | null, x0: number | undefined, ms: number) => {
+    if (!el || x0 == null) return null;
+    glides.current.get(el)?.cancel();
+    const dx = x0 - el.getBoundingClientRect().left;
+    if (Math.abs(dx) < 0.5) return null;
+    const a = play(el, [{ transform: `translateX(${dx}px)` }, { transform: 'none' }], ms, EASE_GLIDE);
+    if (a) glides.current.set(el, a);
+    return a;
   };
-  const letGo = () => {
-    held.current = 0;
+  const release = () => {
     if (numRef.current) numRef.current.style.minWidth = '';
+    if (markRef.current) markRef.current.style.minWidth = '';
+  };
+  // the mark on its way out to the room a count made, and its gap from the digits at rest
+  const out = useRef<{ a: Animation; gap: number } | null>(null);
+  const reserve = (from: number, to: number) => {
+    out.current = null;
+    const num = numRef.current;
+    const mark = markRef.current;
+    const kids = probeRef.current?.children;
+    if (!num || !mark || !kids || kids.length < DIGITS.length + 2) return;
+    const x0 = mark.getBoundingClientRect().left;
+    // measured each time, all read before anything is written: the face may still have been on
+    // its fallback the time before
+    const [bce, ce, ...digit] = [DIGITS.length, DIGITS.length + 1, ...DIGITS.keys()].map((i) => kids[i].getBoundingClientRect().width);
+    // through year 0 the count shows every year from 1 up to the larger of the two
+    const cross = (from < 0) !== (to < 0);
+    const lo = cross ? 1 : Math.min(Math.abs(from), Math.abs(to));
+    num.style.minWidth = `${widestOf(lo, Math.max(Math.abs(from), Math.abs(to)), digit)}px`;
+    mark.style.minWidth = cross ? `${Math.max(bce, ce)}px` : '';
+    const a = glide(mark, x0, DUR.quick);
+    if (a) out.current = { a, gap: parseFloat(getComputedStyle(mark).marginLeft) || 0 };
+  };
+  // the first frames of a count can already show a wider year than the one it left (215 BCE to
+  // 208 is 10px wider), before the mark has moved. rather than let the digits run into it, they
+  // push it: it moves just clear of them, as far as they grew, and glides the rest of the way
+  const keepClear = () => {
+    const o = out.current;
+    const num = numRef.current;
+    const mark = markRef.current;
+    if (!o || !num || !mark) return;
+    if (o.a.playState === 'finished' || o.a.playState === 'idle') {
+      out.current = null;
+      return;
+    }
+    const digits = document.createRange();
+    digits.selectNodeContents(num);
+    const clear = digits.getBoundingClientRect().right + o.gap;
+    if (mark.getBoundingClientRect().left < clear - 0.5) {
+      const a = glide(mark, clear, DUR.quick);
+      out.current = a ? { a, gap: o.gap } : null;
+    }
+  };
+  const settle = () => {
+    out.current = null;
+    const mark = markRef.current;
+    const spot = spotRef.current;
+    const m0 = mark?.getBoundingClientRect().left;
+    const c0 = spot?.getBoundingClientRect().left;
+    release();
+    glide(mark, m0, DUR.turn);
+    glide(spot, c0, DUR.turn);
+  };
+  // a cut: everything straight to its place
+  const letGo = () => {
+    out.current = null;
+    for (const el of [markRef.current, spotRef.current]) if (el) glides.current.get(el)?.cancel();
+    release();
   };
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
@@ -103,17 +180,17 @@ export default function YearCaption({ top, left }: { top: number; left: number }
       const tick = (t: number) => {
         const p = Math.max(0, Math.min(1, (t - t0) / ms));
         show(fromLine(Math.round(a + (b - a) * (1 - (1 - p) ** 3))));
-        if (p < 1) {
-          hold();
-          raf.current = requestAnimationFrame(tick);
-        } else {
-          letGo();
+        keepClear();
+        if (p < 1) raf.current = requestAnimationFrame(tick);
+        else {
           raf.current = 0;
+          settle();
         }
       };
       show(from);
-      // from the width on screen: the last year's, or as far as a count this one cut short had grown
-      hold();
+      // the room is made from where things show now: a count this one cut short hands its room
+      // on, and the mark glides from there rather than jumping
+      reserve(from, year);
       raf.current = requestAnimationFrame(tick);
     }
 
@@ -143,29 +220,42 @@ export default function YearCaption({ top, left }: { top: number; left: number }
   }, [app.index]);
 
   return (
-    <div className="stage-caption pad-x-safe pointer-events-none absolute z-10 select-none" style={{ top, left }} aria-hidden="true">
-      <div className="relative w-fit">
-        <div className="tnum whitespace-nowrap leading-none text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 44, letterSpacing: '-0.02em' }}>
-          <span ref={numRef} className="inline-block">
-            {Math.abs(year)}
-          </span>
-          <span ref={markRef} className="ml-1.5 align-[0.35em] text-[0.36em] font-medium tracking-[0.12em] text-ink-dim">
-            {year < 0 ? 'BCE' : 'CE'}
-          </span>
+    <>
+      <div className="stage-caption pad-x-safe pointer-events-none absolute z-10 select-none" style={{ top, left }} aria-hidden="true">
+        <div className="relative w-fit">
+          <div className="tnum whitespace-nowrap leading-none text-ink" style={FACE}>
+            <span ref={numRef} className="inline-block">
+              {Math.abs(year)}
+            </span>
+            {/* a box of its own, so it can keep room for BCE and glide */}
+            <span ref={markRef} className={`inline-block ${MARK}`}>
+              {year < 0 ? 'BCE' : 'CE'}
+            </span>
+          </div>
+          {chip && <Passed key={chip.key} text={chip.text} spot={spotRef} onDone={() => setChip((c) => (c?.key === chip.key ? null : c))} />}
         </div>
-        {chip && <Passed key={chip.key} text={chip.text} onDone={() => setChip((c) => (c?.key === chip.key ? null : c))} />}
+        <div ref={eraRef} className="relative mt-1.5 w-fit text-[10.5px] uppercase tracking-[0.2em] text-ink/80">
+          {era?.name}
+          <span ref={ruleRef} className="era-rule" />
+        </div>
       </div>
-      <div ref={eraRef} className="relative mt-1.5 w-fit text-[10.5px] uppercase tracking-[0.2em] text-ink/80">
-        {era?.name}
-        <span ref={ruleRef} className="era-rule" />
-      </div>
-    </div>
+      {/* every digit and both marks in the caption's face, unseen, measured before a count. outside
+          the caption, so its text is never read as part of the year */}
+      <span ref={probeRef} className="year-probe" style={{ ...FACE, fontVariantNumeric: 'tabular-nums', fontFeatureSettings: "'tnum'" }} aria-hidden="true">
+        {DIGITS.map((d) => (
+          <span key={d}>{d}</span>
+        ))}
+        <span className={MARK}>BCE</span>
+        <span className={MARK}>CE</span>
+      </span>
+    </>
   );
 }
 
 // how much time the step covered, beside the BCE/CE mark: it rises in, stays long enough to read,
-// and goes. under reduced motion it simply shows, a little longer, and goes
-function Passed({ text, onDone }: { text: string; onDone: () => void }) {
+// and goes. under reduced motion it simply shows, a little longer, and goes. its place (spot) is
+// the caption's to move, its face its own: one element each, so a glide never cancels the entrance
+function Passed({ text, spot, onDone }: { text: string; spot: RefObject<HTMLSpanElement | null>; onDone: () => void }) {
   const ref = useRef<HTMLSpanElement>(null);
   const done = useRef(onDone);
   done.current = onDone;
@@ -187,8 +277,10 @@ function Passed({ text, onDone }: { text: string; onDone: () => void }) {
     return () => window.clearTimeout(t);
   }, []);
   return (
-    <span ref={ref} className="year-passed tnum absolute left-full ml-2.5 whitespace-nowrap text-[11px] leading-none text-ink-dim">
-      {text}
+    <span ref={spot} className="year-passed-at absolute left-full ml-2.5">
+      <span ref={ref} className="year-passed tnum block whitespace-nowrap text-[11px] leading-none text-ink-dim">
+        {text}
+      </span>
     </span>
   );
 }

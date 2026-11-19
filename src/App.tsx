@@ -10,16 +10,21 @@ import AppShell from './components/AppShell';
 import Landing from './components/Landing';
 
 // none of these are needed for first paint
-const ShortcutsHelp = lazyOr(() => import('./components/ShortcutsHelp'), NotLoaded);
+const loadHelp = () => import('./components/ShortcutsHelp');
+const ShortcutsHelp = lazyOr(loadHelp, NotLoaded);
 const MisconceptionIndex = lazyOr(() => import('./components/MisconceptionIndex'), NotLoaded);
 const GlanceView = lazyOr(() => import('./components/GlanceView'), NotLoaded);
 const AboutMap = lazyOr(() => import('./components/AboutMap'), NotLoaded);
 const loadPalette = () => import('./components/CommandPalette');
 const CommandPalette = lazyOr(loadPalette, NotLoaded);
 // search is the first thing many people open, and its chunk took a second to arrive on WebKit;
-// fetch it once the page has settled (about 4.5 KB) so the field is there when they ask
+// fetch it once the page has settled (about 4.5 KB) so the field is there when they ask. help too:
+// a first '?' showed nothing for a second while its code arrived
 if (typeof window !== 'undefined') {
-  const warm = () => void loadPalette().catch(() => undefined);
+  const warm = () => {
+    void loadPalette().catch(() => undefined);
+    void loadHelp().catch(() => undefined);
+  };
   const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
   window.setTimeout(() => (ric ? ric(warm, { timeout: 4000 }) : warm()), 4000);
 }

@@ -1,9 +1,10 @@
 // what a move through time did to the map, read off the control timeline: what changed between
-// two moments, the last change before a quiet event, and what an era holds. pure, so the reader
-// can say it in words and the tests can hold it to the data
+// two moments (and how the reader is told it), the last change before a quiet event, and what an
+// era holds. pure, so the reader can say it in words and the tests can hold it to the data
 
 import type { ControlChange, ControlTimeline } from './resolveControl';
-import { ALL_REGION_IDS, ERAS, type ControlStatus, type EraId, type RomeEvent } from '../types';
+import { yearsBetween } from './timeWords';
+import { ALL_REGION_IDS, ERAS, formatYear, type ControlStatus, type EraId, type RomeEvent } from '../types';
 
 /** the statuses that count as Rome's: held firmly, as a province, through a client, for a
  * moment, while fought over, or by Romans who had broken away */
@@ -58,6 +59,58 @@ export function diffBetween(timeline: ControlTimeline, a: number, b: number): Jo
     else if (from !== to) out.elsewhere.push(c);
   }
   return out;
+}
+
+/** a jump from event `from` to event `to` in either direction, compared in time order: going
+ * back, the reader is at the earlier end */
+export const journeyBetween = (timeline: ControlTimeline, from: number, to: number): Journey =>
+  from > to ? diffBetween(timeline, to, from) : diffBetween(timeline, from, to);
+
+/** the groups a journey's regions fall in, each headed by what happened to them, the same either
+ * way through time. a round trip's regions are named alone, under where they ended up */
+export const JOURNEY_GROUPS: readonly { key: keyof Journey; label: string; roundTrip: boolean }[] = [
+  { key: 'cameUnder', label: 'Came under Rome', roundTrip: false },
+  { key: 'left', label: 'Left Rome', roundTrip: false },
+  { key: 'cameAndWent', label: 'Won by Rome and lost again', roundTrip: true },
+  { key: 'wonBack', label: 'Lost and won back', roundTrip: true },
+  { key: 'elsewhere', label: "Changed outside Rome's lands", roundTrip: false },
+  { key: 'within', label: "Still Rome's, held differently", roundTrip: false },
+];
+
+/**
+ * the line the 'On the globe' card opens with after a jump: 'Since 216 BCE, where you were, 41
+ * regions came under Rome, 1 was won and lost again, and 9 others changed on the map.' told as
+ * history, in time order and the past tense, whichever way the reader went: going back ('Back from
+ * 9 CE, where you were. In the years between, …') the same words say why the map has just lost
+ * what it had ('between now and then' left the reader to work out which was which). '' when
+ * nothing changed, which the card already says in its own words
+ */
+export function journeyLine(events: readonly RomeEvent[], from: number, to: number, d: Journey): string {
+  const g = d.cameUnder.length;
+  const l = d.left.length;
+  const w = d.cameAndWent.length;
+  const r = d.wonBack.length;
+  const o = d.elsewhere.length + d.within.length;
+  const parts: string[] = [];
+  // the first clause says what is counted, and whose, and the rest lean on it. a count never ends a
+  // line apart from what it counts
+  const count = (k: number) => (parts.length ? `${k}` : `${k}\u00a0${k === 1 ? 'region' : 'regions'}`);
+  const rome = (by: string) => (parts.length ? '' : ` ${by} Rome`);
+  const was = (k: number) => (k === 1 ? 'was' : 'were');
+  const others = (k: number) => `${k}\u00a0${k === 1 ? 'other' : 'others'} changed on the map`;
+  if (g) parts.push(`${count(g)} came under Rome`);
+  if (l) parts.push(`${count(l)} ${was(l)} lost${rome('to')}`);
+  else if (g && !w && !r) parts.push('none were lost');
+  if (w) parts.push(`${count(w)} ${was(w)} won${rome('by')} and lost again`);
+  if (r) parts.push(`${count(r)} ${was(r)} lost${rome('to')} and won back`);
+  if (o) parts.push(parts.length ? others(o) : `no region came under Rome or left it, but ${others(o)}`);
+  if (!parts.length) return '';
+  const said = parts.length < 2 ? parts[0] : `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`;
+  // nor a year apart from its era
+  const when = formatYear(events[from].year).replace(' ', '\u00a0');
+  if (from < to) return `Since ${when}, where you were, ${said}.`;
+  const between = Math.abs(yearsBetween(events[to].year, events[from].year)) > 1 ? 'In the years between' : 'In between';
+  return `Back from ${when}, where you were. ${between}, ${said}.`;
 }
 
 export interface LastChange {

@@ -52,7 +52,22 @@ describe('places in the text', () => {
     const l = links([{ name: 'Apulia', at }, { name: 'Rome', at }]);
     const out = html('Romans marched from Rome to Apulia, and Apulia burned while Rome watched.', l);
     expect(linked(out)).toEqual(['Rome', 'Apulia']);
-    expect(out.startsWith('Romans marched from <button')).toBe(true);
+    expect(out.startsWith('Romans marched from <span class="whitespace-nowrap"><button')).toBe(true);
+  });
+
+  it('holds a link on its line with the rest of its word', () => {
+    // a button is an inline block, and a line could break between it and its comma
+    const l = links(['Lake Trasimene', 'Rome', 'Bithynia', 'Pontus'].map((name) => ({ name, at })));
+    const out = html('An army dies above Lake Trasimene, and Rome’s allies (Bithynia-Pontus) wait.', l);
+    expect(out).toMatch(/above <span class="whitespace-nowrap"><button[^>]*>Lake Trasimene<\/button>,<\/span> and /);
+    expect(out).toMatch(/and <span class="whitespace-nowrap"><button[^>]*>Rome<\/button>’s<\/span> allies/);
+    // two links in one word, held whole
+    expect(out).toMatch(/allies <span class="whitespace-nowrap">\(<button[^>]*>Bithynia<\/button>-<button[^>]*>Pontus<\/button>\)<\/span> wait\.$/);
+    // with nothing touching it a link is held all the same, so the button the keyboard is on
+    // stays itself when the next event puts a comma after the same place
+    expect(html('From Rome to Ostia.', links([{ name: 'Rome', at }]))).toMatch(/^From <span class="whitespace-nowrap"><button[^>]*>Rome<\/button><\/span> to Ostia\.$/);
+    // a link that opens the text stays the paragraph's own child, for its raised first letter
+    expect(html('Numidia, the Berber kingdom.', links([{ name: 'Numidia', at }]))).toMatch(/^<button[^>]*>Numidia<\/button>, the Berber/);
   });
 
   it('never links inside *emphasis*', () => {
@@ -197,6 +212,15 @@ describe('places in the text', () => {
           expect(hit[1] ?? ' ', `${e.id} #${k}`).not.toMatch(/[\p{L}\p{N}]/u);
           expect(hit[2] ?? ' ', `${e.id} #${k}`).not.toMatch(/[\p{L}\p{N}]/u);
         }
+        // each held on its line with the rest of its word and nothing more, but one that opens
+        // the text
+        let held = 0;
+        for (const word of m.matchAll(/(.)?<span class="whitespace-nowrap">((?:[^<\s]*<button[^>]*>[^<]*<\/button>)+[^<\s]*)<\/span>(.)?/g)) {
+          expect(word[1] ?? ' ', `${e.id} #${k}`).toMatch(/[\s>]/);
+          expect(word[3] ?? ' ', `${e.id} #${k}`).toMatch(/[\s<]/);
+          held += word[2].split('<button').length - 1;
+        }
+        expect(held + (m.startsWith('<button') ? 1 : 0), `${e.id} #${k}`).toBe(linked(m).length);
         // and the text reads the same with or without its links
         expect(decode(m.replace(/<[^>]+>/g, '')), e.id).toBe(texts[k].replace(/(?<![*\w])\*([^*\n]+)\*(?![*\w])/g, '$1'));
       });
