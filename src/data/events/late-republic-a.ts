@@ -50,6 +50,7 @@ The response had no legal form at all. There was no emergency decree and no tria
       correction: "He can look like one, but he was a well-connected aristocrat using the real legal powers of the tribunate for a reform the Senate half accepted, and his land commission kept working for years after his death. What was truly new in 133 was the response to him, the Republic's first political massacre.",
     },
     control: {},
+    spatialFocus: ['latium'],
     connects: ['latifundia-crisis-180bce', 'licinio-sextian-367bce', 'numantia-143bce', 'pergamon-133bce'],
     sources: [
       { author: 'Plutarch', work: 'Life of Tiberius Gracchus', note: 'He wrote more than two centuries later, working from partisan pamphlets on both sides. The ride through Etruria is a literary set piece.' },
@@ -205,6 +206,7 @@ The Senate never created any regular pension for discharged veterans, and that o
       correction: "That's how we tend to picture them, but for nearly four centuries the legions were a conscript militia of property-owning citizens who supplied their own gear and went home after the campaign. The career volunteer army only begins here, in 107 BCE, and it took more than a century, until Augustus, to build the state pension system that made such an army safe to have.",
     },
     control: {},
+    spatialFocus: ['latium', 'numidia'],
     connects: ['latifundia-crisis-180bce', 'gracchus-tiberius-133bce', 'cimbri-teutones-113bce', 'jugurthine-112bce'],
     sources: [
       { author: 'Sallust', work: 'The Jugurthine War', note: 'Nearly contemporary, and hostile to the senatorial nobility. He presents the enrollment as ambition at work and gives necessity little room.' },
@@ -284,6 +286,7 @@ No army had ever entered Rome under arms. The city had no garrison and no walls 
 Then, having seized Rome, Sulla did something very strange. He held elections, which promptly returned his enemies, extracted oaths he must have known were worthless, and sailed east to fight Mithridates anyway. Anyone could now follow the precedent he left behind.`,
     whyItMatters: `The march put what 107 BCE had done to a real test, and the result left no doubt. When the constitution and the army's interest pointed in opposite directions, the army followed its interest. In the end, everything constitutional in Rome rested on "no one would ever", and now someone had, at no cost to himself, because the state had no force that could stop a Roman army except another Roman army. Within months Cinna reopened the road, and within a decade Sulla had taken it twice. Caesar's Rubicon in 49 re-enacted something already done, and every actor in between, the Senate included, planned around the new fact that political defeats could be reversed by whoever kept legions.`,
     control: {},
+    spatialFocus: ['campania', 'latium'],
     connects: ['marius-reform-107bce', 'social-war-91bce', 'marius-consulships-104bce'],
     sources: [
       { author: 'Appian', work: 'Civil Wars I', note: 'The fullest account, written two centuries later.' },

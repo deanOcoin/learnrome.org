@@ -67,6 +67,7 @@ The name came from a motion by Munatius Plancus. Romulus had been considered and
 Sulla had shown that power seized by force could be legalized afterward, and Caesar that a visible, permanent supremacy got you killed in a meeting room. The First Settlement combined the two lessons, and what it produced was a supremacy that was total and totally deniable.`,
     whyItMatters: `The real cleverness of the settlement was that the constitutional map and the military map were drawn to coincide. Wherever there were legions, the governor was Augustus, and the Senate got the rest, so the Republic was restored precisely where it had no teeth. Civil war no longer had a legal way in. To march on Rome a man first had to command legions, and to command legions he had to be Augustus's own legate, appointed by him and removable by him. That was the entire constitution, dressed up as an administrative convenience. It also explains why the question "when did the Republic end?" has no clean answer. Nothing was abolished, and people who lived through 27 BCE could disagree in good faith about what they were now living under. It's hard to organize against a system nobody can name, and that ambiguity was deliberate.`,
     control: {},
+    spatialFocus: ['latium'],
     sources: [
       {
         author: 'Cassius Dio',
@@ -480,6 +481,7 @@ Tacitus opens the Annals here, with senators competing in servility while Tiberi
         "It's natural to put it that way, but there was no throne and no line, because Roman law had no crown to bequeath. Augustus could leave Tiberius money and his name, while the powers had to be granted afresh, and the real preparation was years of shared rule, adoption and army oaths arranged in advance. Transfers with that preparation looked like inheritance, and the ones without it, which was most of them, were settled by the Guard or by civil war.",
     },
     control: {},
+    spatialFocus: ['campania'],
     sources: [
       {
         author: 'Tacitus',

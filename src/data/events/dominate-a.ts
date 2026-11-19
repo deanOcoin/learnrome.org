@@ -32,6 +32,7 @@ His reign also corrects the most stubborn wrong picture people have of Rome, the
         "The empire nearly came apart in the fifty years before 284, and then Diocletian and Constantine deliberately rebuilt it into a state that lasted nearly two more centuries in the west and over a millennium in the east. So the line from Marcus Aurelius to 476 looks less like a slope and more like a collapse, then a reconstruction, then a second and different empire.",
     },
     control: {},
+    spatialFocus: ['bithynia-pontus'],
     connects: ['crisis-begins-235ce', 'aurelian-270ce', 'army-transformation-270ce'],
     sources: [
       {

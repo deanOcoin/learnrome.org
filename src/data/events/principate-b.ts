@@ -426,6 +426,7 @@ Vespasian spent his reign answering that discovery. A lex de imperio was passed 
         'The Pax Romana contains the year 69, a full-scale civil war with two pitched battles in Italy, the sack of Cremona by Roman legions and the burning of the Capitol, and it also contains Boudica’s revolt, the Jewish wars and constant frontier fighting. What the phrase really describes is the interior provinces’ freedom from war. The legions were never idle.',
     },
     control: {},
+    spatialFocus: ['hispania-tarraconensis', 'latium', 'germania-inferior', 'judaea'],
     sources: [
       {
         author: 'Tacitus',

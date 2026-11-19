@@ -256,6 +256,7 @@ The turn came from the Danube. From the 260s a series of Illyrian professional s
         "The real shape is a near-death and a recovery. In the 260s the empire genuinely came apart, with three rival states, one emperor a captive in Persia and a collapsed currency, and then it was reassembled within a generation and stood for two more centuries in the west and eleven in the east. What didn't survive the crisis was the Principate, since the recovered empire was a different kind of state.",
     },
     control: {},
+    spatialFocus: ['germania-superior', 'mesopotamia'],
     sources: [
       {
         author: 'Historia Augusta',

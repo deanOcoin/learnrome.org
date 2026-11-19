@@ -440,6 +440,7 @@ The two halves weren't equal, and everyone in a treasury office knew it. The eas
         'No one in 395 saw two states. There was one empire with two co-emperors, an arrangement more than a century old, issuing laws in both names and sharing consuls and citizenship. "Eastern" and "Western Empire" are historians\' shorthand for something visible only in hindsight, which is that no one ever ruled both halves again.',
     },
     control: {},
+    spatialFocus: ['cisalpina', 'thracia'],
     sources: [
       {
         author: 'Claudian',

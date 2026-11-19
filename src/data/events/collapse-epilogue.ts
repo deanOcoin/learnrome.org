@@ -570,6 +570,7 @@ From the first Augustus to the last Constantine is roughly 1,480 years of contin
       correction: 'The empire spoke Greek, but it was the Roman Empire, in unbroken legal and institutional continuity from Augustus, and its citizens called themselves Romans to the end. "Byzantine" was coined in 1557, a century after the empire fell, and no one who lived under it ever used the word.',
     },
     control: {},
+    spatialFocus: ['thracia', 'asia'],
     connects: ['odoacer-476ce', 'constantinople-330ce', 'theodosius-division-395ce'],
     sources: [
       { author: 'Anthony Kaldellis', work: 'Romanland', note: 'The forceful modern case that "Byzantium" was simply Rome, and that denying its Romanness is a western tradition rather than a fact.' },

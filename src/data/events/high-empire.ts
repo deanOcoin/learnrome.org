@@ -517,6 +517,7 @@ The traces it left are administrative, and that's how we know it went deep. Tax 
 The empire survived the wound, and populations do rebuild, but that takes generations, far longer than any budget cycle. What changed was the margin. A state whose taxes, rents and legions all came, in the end, from human bodies had lost a substantial share of those bodies in two years. Every institution that depended on them, from the army's manpower to the cities' finances and the currency, now ran closer to the edge, and that is where the next shock would find it.`,
     whyItMatters: `Ask when the good times ended for Rome and popular history usually points to a bad emperor. I think the better answer is a virus. Ancient states ran on people, as taxpayers, tenants and recruits, so a sudden wave of deaths cut into everything at once. Revenue, rents and the army's manpower all fell in the same two years, and there was no policy that could answer it. In terms of population, the crisis of the third century begins here, even though the politics held for another generation, because thinner margins turned survivable problems into cascading ones. The plague also teaches us something about evidence. Our narrative sources give it a few sentences while the tax rolls are full of it, which is a standing reminder that ancient historians wrote about what interested them, and that wasn't always what mattered.`,
     control: {},
+    spatialFocus: ['mesopotamia', 'latium'],
     sources: [
       {
         author: 'Galen',
