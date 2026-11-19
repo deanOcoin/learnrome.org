@@ -5,14 +5,24 @@ import { WorldContext } from './lib/worldContext';
 import type { World } from './globe/world';
 import { useAppState, AppProvider, useApp } from './lib/useAppState';
 import AppShell from './components/AppShell';
+// the welcome is part of a first visit's first paint: loaded lazily it landed ~370 ms after the
+// reader and covered it. it costs about 4 KB here
+import Landing from './components/Landing';
 
 // none of these are needed for first paint
 const ShortcutsHelp = lazyOr(() => import('./components/ShortcutsHelp'), NotLoaded);
-const Landing = lazyOr(() => import('./components/Landing'), NotLoaded);
 const MisconceptionIndex = lazyOr(() => import('./components/MisconceptionIndex'), NotLoaded);
 const GlanceView = lazyOr(() => import('./components/GlanceView'), NotLoaded);
 const AboutMap = lazyOr(() => import('./components/AboutMap'), NotLoaded);
-const CommandPalette = lazyOr(() => import('./components/CommandPalette'), NotLoaded);
+const loadPalette = () => import('./components/CommandPalette');
+const CommandPalette = lazyOr(loadPalette, NotLoaded);
+// search is the first thing many people open, and its chunk took a second to arrive on WebKit;
+// fetch it once the page has settled (about 4.5 KB) so the field is there when they ask
+if (typeof window !== 'undefined') {
+  const warm = () => void loadPalette().catch(() => undefined);
+  const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  window.setTimeout(() => (ric ? ric(warm, { timeout: 4000 }) : warm()), 4000);
+}
 
 // import.meta.env.DEV is replaced at build time, so the audit tool is not
 // just unreachable in production, it is never bundled
@@ -46,25 +56,25 @@ function Shells() {
   return (
     <WorldContext.Provider value={world}>
       <AppShell onWorld={setWorld} />
+      {/* static, so outside the boundary: a lazy dialog loading over it doesn't hide it */}
+      {app.showLanding && (
+        <Landing
+          firstVisit={app.isFirstVisit}
+          onStartTour={app.startTour}
+          onSurprise={app.surprise}
+          onGlance={() => {
+            app.setShowLanding(false);
+            app.setShowGlance(true);
+          }}
+          onMisconceptions={() => {
+            app.setShowLanding(false);
+            app.setShowMisconceptions(true);
+          }}
+          onClose={() => app.setShowLanding(false)}
+        />
+      )}
 
       <Suspense fallback={null}>
-        {app.showHelp && <ShortcutsHelp onClose={() => app.setShowHelp(false)} />}
-        {app.showLanding && (
-          <Landing
-            firstVisit={app.isFirstVisit}
-            onStartTour={app.startTour}
-            onSurprise={app.surprise}
-            onGlance={() => {
-              app.setShowLanding(false);
-              app.setShowGlance(true);
-            }}
-            onMisconceptions={() => {
-              app.setShowLanding(false);
-              app.setShowMisconceptions(true);
-            }}
-            onClose={() => app.setShowLanding(false)}
-          />
-        )}
         {app.showMisconceptions && (
           <MisconceptionIndex
             onJump={(id) => {
@@ -78,6 +88,9 @@ function Shells() {
         {app.showAbout && <AboutMap onClose={() => app.setShowAbout(false)} />}
         {app.showPalette && <CommandPalette onClose={() => app.setShowPalette(false)} />}
       </Suspense>
+      {/* last of the z-50 dialogs, so ? from inside any of them shows help on top; a boundary of
+          its own, so its chunk loading doesn't hide the dialog under it */}
+      <Suspense fallback={null}>{app.showHelp && <ShortcutsHelp onClose={() => app.setShowHelp(false)} />}</Suspense>
     </WorldContext.Provider>
   );
 }

@@ -112,6 +112,54 @@ body {
   transform: translate(-50%, -50%);
 }
 
+/* On a touch screen the desktop dock's small buttons (the timeline's steps, the globe's,
+   the reader's fold) get a 44px hit area; the drawn button stays the size it was. Position
+   comes from a utility on each button: set here it would beat Tailwind's `absolute`. The
+   steps sit side by side, so each reaches outward rather than over its neighbour. */
+@media (pointer: coarse) {
+  .hit::after,
+  .hit-l::after,
+  .hit-r::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translateY(-50%);
+  }
+  .hit::after {
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .hit-l::after {
+    right: 0;
+  }
+  .hit-r::after {
+    left: 0;
+  }
+  /* room in the column for the steps' outward reach */
+  .play-col {
+    padding-inline: 16px;
+  }
+  /* the globe's buttons touch one another: reaching up or down would only take a neighbour's edge */
+  .hit-col > .hit::after {
+    height: 100%;
+  }
+}
+
+/* Forced colours (Windows high contrast) repaints every background, and a key whose
+   swatches have all gone the same colour is no key; a pressed toggle otherwise looks
+   exactly like an unpressed one. */
+@media (forced-colors: active) {
+  .swatch {
+    forced-color-adjust: none;
+  }
+  [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 /* Touch-behaviour primitives, so panning the map, dragging the sheet and
    scrubbing the timeline never fight each other or the page. */
 .touch-none {
@@ -388,6 +436,18 @@ svg path[data-region]:focus-visible {
   mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%);
 }
 
+/* on a short screen the welcome's wrapper scrolls, not its list, so the fade moves to the
+   wrapper's edge. unlayered on purpose: a tailwind utility can't beat .fade-b. the list's
+   extra bottom padding lets the last path clear the fade once the wrapper is scrolled to the end */
+@media (max-height: 720px) {
+  .fade-b.welcome-paths {
+    mask-image: none;
+  }
+  .welcome-scroll {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent 100%);
+  }
+}
+
 @keyframes plate-in {
   from {
     opacity: 0;
@@ -445,7 +505,8 @@ svg path[data-region]:focus-visible {
   left: 0;
   top: 0;
   white-space: nowrap;
-  will-change: transform, opacity;
+  /* no will-change: on all 530-odd names it held as many compositor layers to show about
+     fifteen. a shown name's translate3d keeps it on its own layer anyway */
   transition: opacity 220ms ease;
   color: var(--color-ink);
   text-shadow:
@@ -457,7 +518,6 @@ svg path[data-region]:focus-visible {
   font: 600 10px/1 var(--font-ui);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  opacity: 0.86;
 }
 .gl-region.gl-rival {
   font-weight: 500;
@@ -516,6 +576,10 @@ svg path[data-region]:focus-visible {
   font: 600 11px/1 var(--font-ui);
   color: var(--color-ink);
 }
+/* the name on the left of its point, when the right side was taken */
+.gl-flip {
+  flex-direction: row-reverse;
+}
 .gl-glyph {
   width: 12px;
   height: 12px;
@@ -531,8 +595,10 @@ svg path[data-region]:focus-visible {
   fill: var(--color-ink);
   stroke: none;
 }
+/* upright: Inter has no italic loaded, and a slanted copy of the upright face reads as a fault;
+   upright sans also keeps a journey's name apart from the italic serif of the polities */
 .gl-movement {
-  font: italic 500 11px/1 var(--font-ui);
+  font: 500 11px/1 var(--font-ui);
 }
 .gl-arrow {
   width: 12px;

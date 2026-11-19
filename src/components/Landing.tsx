@@ -43,10 +43,15 @@ export default function Landing({
 
   return (
     <Veil onClose={onClose} label="Guided tours">
+      {/* on a short screen (a small phone, a landscape laptop, 200% zoom) the introduction and
+          the buttons left the paths a strip of about 64px. there the introduction and the paths
+          scroll together, and the buttons below stay put, so the way out is always in view. the
+          card also stops short of the veil's padding, or the veil scrolled a few px of its own */}
       <div
-        className="glass-strong plate-in my-0 flex h-full max-h-none w-full max-w-3xl flex-col rounded-none sm:my-auto sm:h-auto sm:max-h-[94dvh] sm:rounded-2xl"
+        className="glass-strong plate-in my-0 flex h-full max-h-none w-full max-w-3xl flex-col rounded-none sm:my-auto sm:h-auto sm:max-h-[min(94dvh,calc(100dvh-40px))] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="welcome-scroll scroll-slim flex min-h-0 flex-1 flex-col [@media(max-height:720px)]:overflow-y-auto">
         <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-6">
           <SheetHeader
             eyebrow={firstVisit ? 'Welcome' : 'Guided paths'}
@@ -60,7 +65,7 @@ export default function Landing({
           />
         </div>
 
-        <div className="scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-5 pb-1 pt-4 sm:px-7">
+        <div className="welcome-paths scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-5 pb-1 pt-4 sm:px-7 [@media(max-height:720px)]:flex-none [@media(max-height:720px)]:overflow-visible [@media(max-height:720px)]:pb-7">
           <div className="grid gap-2.5 sm:grid-cols-2">
           {paths.map((t, i) => (
             <button
@@ -92,6 +97,7 @@ export default function Landing({
             </button>
             ))}
           </div>
+        </div>
         </div>
 
         <div className="shrink-0 px-5 pb-5 sm:px-7 sm:pb-6">

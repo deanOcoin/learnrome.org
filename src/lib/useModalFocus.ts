@@ -4,7 +4,8 @@
 
 import { useEffect, type RefObject } from 'react';
 
-const FOCUSABLE = 'button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+// a control taken out of the tab order (tabindex -1) is never the first or last stop of the trap
+const FOCUSABLE = 'button:not([tabindex="-1"]), [href]:not([tabindex="-1"]), input:not([tabindex="-1"]), select, textarea, summary, [tabindex]:not([tabindex="-1"])';
 
 export function useModalFocus(ref: RefObject<HTMLElement | null>, autoFocus = true) {
   useEffect(() => {
@@ -12,7 +13,12 @@ export function useModalFocus(ref: RefObject<HTMLElement | null>, autoFocus = tr
     if (!root) return;
     const opener = document.activeElement as HTMLElement | null;
     const focusables = () => [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.hasAttribute('disabled') && el.getClientRects().length > 0);
-    if (autoFocus && !root.contains(document.activeElement)) (focusables()[0] ?? root).focus({ preventScroll: true });
+    // not a text field: on a phone that raises the keyboard over the dialog, and a field swallows
+    // the keys (Escape among them) a reader expects from the dialog itself. a dialog that wants
+    // its field focused (search) passes autoFocus false and does it
+    if (autoFocus && !root.contains(document.activeElement)) {
+      (focusables().find((el) => !el.matches('input, textarea, select')) ?? root).focus({ preventScroll: true });
+    }
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
@@ -35,7 +41,11 @@ export function useModalFocus(ref: RefObject<HTMLElement | null>, autoFocus = tr
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      if (!document.activeElement || document.activeElement === document.body) opener?.focus?.({ preventScroll: true });
+      // the control that opened this may be gone (a dialog opened from another dialog): then the
+      // reading takes focus rather than the page, where Space would start playback
+      if (!document.activeElement || document.activeElement === document.body) {
+        (opener?.isConnected ? opener : document.querySelector<HTMLElement>('[data-reader-scroll]'))?.focus?.({ preventScroll: true });
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

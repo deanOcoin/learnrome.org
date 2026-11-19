@@ -13,10 +13,10 @@ interface Props {
 
 export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, onNorth, minimal }: Props) {
   const size = minimal ? 'h-11 w-11' : 'h-9 w-9';
-  const btn = `${size} flex items-center justify-center text-ink-dim transition-colors hover:text-ink active:text-accent`;
+  const btn = `${size} hit relative flex items-center justify-center text-ink-dim transition-colors hover:text-ink active:text-accent`;
   if (minimal) {
     return (
-      <div className="glass flex flex-col overflow-hidden rounded-full" role="group" aria-label="Globe">
+      <div className="glass hit-col flex flex-col rounded-full" role="group" aria-label="Globe">
         <button className={btn} onClick={onFrame} aria-label="Back to this event">
           <FrameGlyph />
         </button>
@@ -27,7 +27,7 @@ export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, o
     );
   }
   return (
-    <div className="glass flex flex-col overflow-hidden rounded-full" role="group" aria-label="Globe">
+    <div className="glass hit-col flex flex-col rounded-full" role="group" aria-label="Globe">
       <button className={btn} onClick={onZoomIn} aria-label="Zoom in" title="Zoom in (+)">
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
           <path d="M7 2.5v9M2.5 7h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />

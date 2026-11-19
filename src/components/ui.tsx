@@ -4,7 +4,8 @@
 import { useRef, type ReactNode, type Ref } from 'react';
 import { useModalFocus } from '../lib/useModalFocus';
 import { makeTimelineScale } from '../lib/timelineScale';
-import { ERAS } from '../types';
+import { ERAS, type Tag } from '../types';
+import { TAG_FILTERS } from '../lib/useAppState';
 
 const scale = makeTimelineScale();
 
@@ -207,5 +208,23 @@ export function Veil({
     >
       {children}
     </div>
+  );
+}
+
+/** what a theme filter is called wherever it shows: "Only religion" */
+export function onlyLabel(tag: Tag | 'all'): string {
+  const label = TAG_FILTERS.find((t) => t.value === tag)?.label ?? tag;
+  return `Only ${label.toLowerCase()}`;
+}
+
+/** the theme filter that's on, said where the timeline is, with a way to turn it off there */
+export function FilterChip({ tag, onClear, className = '' }: { tag: Tag | 'all'; onClear: () => void; className?: string }) {
+  return (
+    <span className={`glass flex items-center gap-1 whitespace-nowrap rounded-full py-0.5 pl-3 pr-0.5 text-[11px] text-accent ${className}`}>
+      {onlyLabel(tag)}
+      <button onClick={onClear} className="tap flex h-7 w-7 items-center justify-center rounded-full text-ink-dim hover:text-ink" aria-label="Show every event again" title="Show every event again">
+        ×
+      </button>
+    </span>
   );
 }

@@ -36,7 +36,7 @@ export const TOURS: Tour[] = [
   {
     id: 'republic-death',
     title: 'How the Republic died',
-    pitch: 'From 133 to 27 BCE. Less a story of villains than of a system that slowly stopped working.',
+    pitch: 'From 200 to 27 BCE. Less a story of villains than of a system that slowly stopped working.',
     minutes: 20,
     eventIds: [
       'latifundia-crisis-180bce', 'pergamon-133bce', 'gracchus-tiberius-133bce',

@@ -1,21 +1,52 @@
-// scored in three tiers: exact substring > all-words-prefix > subsequence
+// scored in four tiers: exact substring > query words found as word prefixes (or within a
+// typo of one) > letter subsequence. the middle tier is what a beginner's queries land in:
+// "why did the punic wars start", "hadrian wall", "agustus"
 
 export interface FuzzyHit<T> {
   item: T;
   score: number;
 }
 
+/** the subsequence tier scores at or below this; anything above it is a real match */
+export const SUBSEQUENCE_MAX = 10;
+
+// words a question carries that say nothing about what it's after
+const STOPWORDS = new Set([
+  'the', 'of', 'a', 'an', 'and', 'in', 'on', 'to', 'is', 'was', 'were',
+  'why', 'how', 'did', 'does', 'do', 'what', 'who', 'when',
+  // what's left of a possessive once the apostrophe splits it off ("nero's")
+  's',
+]);
+
+const PREFIX_WEIGHT = 1;
+// a typo still counts toward "at least half the words", but ranks below a clean match
+const TYPO_WEIGHT = 0.75;
+
 export function fuzzyFind<T>(
   items: T[],
-  text: (item: T) => string,
+  /** the text to search; given as fields, the first is the name, and a word found there counts for more */
+  text: (item: T) => string | readonly string[],
   query: string,
-  limit = 5
+  limit = 5,
+  /** the share of query words that must be found. short names with no headline to justify a
+   * partial match (places, commands) want all of them, or "julius caesar" lists every Caesarea */
+  minFound = 0.5
 ): FuzzyHit<T>[] {
-  const q = query.trim().toLowerCase();
+  const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!q) return [];
+  // split as the texts are, so "nero's" and "nero’s" (the apostrophe a phone types) are nero
+  const all = q.split(/\W+/).filter(Boolean);
+  if (!all.length) return [];
+  const kept = all.filter((w) => !STOPWORDS.has(w));
+  // a query made only of stopwords ("the", "who") is still what was asked for
+  const words = (kept.length ? kept : all).map((w, i, ws) => queryWord(w, i === ws.length - 1));
+  const multiWord = all.length > 1;
+
   const hits: FuzzyHit<T>[] = [];
   for (const item of items) {
-    const t = text(item).toLowerCase();
+    const raw = text(item);
+    const fields = typeof raw === 'string' ? [raw] : raw;
+    const t = fields.join(' ').toLowerCase();
     let score = 0;
     const idx = t.indexOf(q);
     if (idx >= 0) {
@@ -23,20 +54,142 @@ export function fuzzyFind<T>(
       score = 100 - Math.min(idx, 50) - Math.min(t.length / 20, 20);
       if (idx === 0 || /\W/.test(t[idx - 1])) score += 15; // word boundary
     } else {
-      const words = q.split(/\s+/);
-      const allPrefixes = words.every((w) =>
-        t.split(/\W+/).some((tw) => tw.startsWith(w))
-      );
-      if (allPrefixes) {
-        score = 40 - Math.min(t.length / 20, 20);
-      } else if (isSubsequence(q.replace(/\s+/g, ''), t)) {
-        score = 10 - Math.min(t.length / 40, 8);
+      score = wordScore(words, t, fields.length > 1 ? tokens(fields[0].toLowerCase()).length : 0, minFound);
+      // scattered letters only make sense for a single word typed fast ("kbd"); across a
+      // space they match nearly everything
+      if (score === 0 && !multiWord && isSubsequence(q, t)) {
+        score = SUBSEQUENCE_MAX - Math.min(t.length / 40, 8);
       }
     }
     if (score > 0) hits.push({ item, score });
   }
   hits.sort((a, b) => b.score - a.score);
   return hits.slice(0, limit);
+}
+
+interface QueryWord {
+  w: string;
+  /** the word without a trailing plural s, so "wars" finds "war" */
+  stem: string;
+  /** edits allowed for a typo, 0 when the word is too short to guess at */
+  edits: number;
+  /** the word still being typed, which may be a misspelt start of a longer one */
+  partial: boolean;
+  /** each text word's weight for this query word, worked out once per search */
+  memo: Map<string, number>;
+}
+
+function queryWord(w: string, partial: boolean): QueryWord {
+  const stem = w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w;
+  return { w, stem, edits: w.length >= 7 ? 2 : w.length >= 4 ? 1 : 0, partial, memo: new Map() };
+}
+
+// the same few hundred texts are split on every keystroke; keep their words
+const tokenCache = new Map<string, string[]>();
+function tokens(t: string): string[] {
+  let out = tokenCache.get(t);
+  if (!out) {
+    if (tokenCache.size > 4000) tokenCache.clear();
+    out = t.split(/\W+/).filter(Boolean);
+    tokenCache.set(t, out);
+  }
+  return out;
+}
+
+function weightOf(qw: QueryWord, tw: string): number {
+  let v = qw.memo.get(tw);
+  if (v === undefined) {
+    v = tw.startsWith(qw.w) || tw.startsWith(qw.stem) ? PREFIX_WEIGHT : qw.edits && typo(qw, tw) ? TYPO_WEIGHT : 0;
+    qw.memo.set(tw, v);
+  }
+  return v;
+}
+
+// share of the query found, each word as a word prefix or within a typo of a word: at least
+// minFound of the words, and at least half of them by count. longer words weigh more in the score, being the more specific ones; a
+// word found in the name (the first nameWords words) or more than once counts for a little
+// more, so "hadrian wall" puts Hadrian's own event above headlines that mention walls
+function wordScore(words: QueryWord[], t: string, nameWords: number, minFound: number): number {
+  const tws = tokens(t);
+  let weight = 0;
+  let total = 0;
+  let found = 0;
+  let bonus = 0;
+  let credit = 0;
+  for (const qw of words) {
+    const len = qw.w.length;
+    total += len;
+    let best = 0;
+    let inName = false;
+    let count = 0;
+    for (let i = 0; i < tws.length; i++) {
+      const v = weightOf(qw, tws[i]);
+      if (!v) continue;
+      count++;
+      if (v > best) best = v;
+      if (i < nameWords) inName = true;
+    }
+    if (best > 0) {
+      weight += best * len;
+      credit += best;
+      found++;
+      bonus += ((inName ? 6 : 0) + Math.min(count - 1, 2)) * len;
+    }
+  }
+  const share = weight / total;
+  // half the words, each counted once whatever its length (a typo counts three quarters), so
+  // one slip of two words ("romulus and remus") is not enough, but a long word that matches
+  // nothing can't outweigh a name that does ("caesar assassination" finds Caesar)
+  if (found === 0 || found < words.length * minFound || credit < words.length * 0.5) return 0;
+  // at share 1 this is the old all-words tier, 40 less a length penalty; the 13 floor
+  // keeps every word match above the subsequence tier and search's "strong" line
+  return 13 + share * (27 - Math.min(t.length / 20, 20)) + bonus / total;
+}
+
+// within the allowed edits of the whole word, or, for the word being typed, of the start of
+// a longer one (so "hanib" already finds Hannibal). people rarely miss the first letter,
+// and without that rule "tours" finds "hours"
+function typo(qw: QueryWord, tw: string): boolean {
+  const w = qw.w;
+  const n = w.length;
+  const k = qw.edits;
+  if (tw.length < n - k) return false;
+  if (tw[0] !== w[0] && !(tw[0] === w[1] && tw[1] === w[0])) return false;
+  if (Math.abs(tw.length - n) <= k && damerau(w, tw, k) <= k) return true;
+  if (!qw.partial) return false;
+  for (let len = n - k; len <= n + k; len++) {
+    if (len >= tw.length) continue;
+    const head = tw.slice(0, len);
+    // a start typed with a letter dropped, doubled or swapped, never a different one: that
+    // turns "remus" into "refus(e)" and "jesus" into "jerus(alem)"
+    if (len === n && [...head].sort().join('') !== [...w].sort().join('')) continue;
+    if (damerau(w, head, k) <= k) return true;
+  }
+  return false;
+}
+
+/** optimal string alignment distance (Damerau-Levenshtein with adjacent transpositions), stopping past max */
+function damerau(a: string, b: string, max: number): number {
+  const m = a.length;
+  const n = b.length;
+  if (Math.abs(m - n) > max) return max + 1;
+  let prev2: number[] = [];
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let d = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, prev2[j - 2] + 1);
+      cur.push(d);
+      if (d < rowMin) rowMin = d;
+    }
+    if (rowMin > max) return max + 1;
+    prev2 = prev;
+    prev = cur;
+  }
+  return prev[n];
 }
 
 function isSubsequence(needle: string, hay: string): boolean {

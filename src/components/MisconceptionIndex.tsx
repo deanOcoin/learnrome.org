@@ -88,6 +88,10 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                // the app's Escape closes this too; answering it here keeps the field working if that ever changes
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') onClose();
+                }}
                 placeholder="Look for…"
                 aria-label="Filter corrections"
                 className="h-8 w-28 rounded-md border border-line bg-panel-2 px-2.5 text-[12px] text-ink placeholder:text-ink-dim/70 focus:border-accent/50 sm:w-40"

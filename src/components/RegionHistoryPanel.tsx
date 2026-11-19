@@ -1,6 +1,8 @@
 // every event that ever changed this region's status, as jump links
 
+import { useEffect, useRef } from 'react';
 import { REGION_META } from '../data/regionMeta';
+import { regionName } from '../data/regionNames';
 import type { ControlTimeline } from '../lib/resolveControl';
 import { STATUS_LABEL, formatYear, type RegionId, type RomeEvent } from '../types';
 
@@ -27,18 +29,35 @@ export default function RegionHistoryPanel({
   const meta = REGION_META[region];
   const history = timeline.historyOf(region);
   const nowStatus = timeline.stateAt(currentIndex)[region];
+  // the name the globe shows for it now; Rome's own name for it follows when that differs
+  const name = meta ? regionName(region, nowStatus ?? 'unshown', meta.name, events[currentIndex]?.year) : region;
+
+  // a row in the reader hands focus to the reading as it goes; take it on to the title. a click
+  // on the globe leaves focus on the page, and it stays there so Space still plays
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const a = document.activeElement;
+    if (a instanceof HTMLElement && a.hasAttribute('data-reader-scroll') && a.contains(titleRef.current)) titleRef.current?.focus({ preventScroll: true });
+  }, [region]);
 
   return (
     <div
       className={bare ? '' : 'scroll-slim h-full overflow-y-auto bg-panel px-5 py-5'}
       aria-label="Region history"
     >
-      <button onClick={onClose} className="mb-4 text-[12px] text-ink-dim transition-colors hover:text-ink">
+      <button
+        onClick={(e) => {
+          // the history is about to be replaced by the event: keep focus in the reading
+          (e.currentTarget.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
+          onClose();
+        }}
+        className="mb-4 text-[12px] text-ink-dim transition-colors hover:text-ink">
         ← Back to the event
       </button>
-      <h1 className="text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560, letterSpacing: '-0.01em' }}>
-        {meta?.name ?? region}
+      <h1 ref={titleRef} tabIndex={-1} className="no-ring text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560, letterSpacing: '-0.01em' }}>
+        {name}
       </h1>
+      {meta && name !== meta.name && <div className="mt-1 text-[13px] text-ink-dim">As a Roman province, {meta.name}</div>}
       <div className="mt-1 text-[13px] text-ink-dim">{meta?.modernHint}</div>
       <div className="mt-2 text-[13px] text-ink">
         At this point in the story: <span className="font-medium">{STATUS_LABEL[nowStatus]}</span>

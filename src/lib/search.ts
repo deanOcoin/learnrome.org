@@ -1,7 +1,7 @@
 // one search for both dates and names, ranked on every keystroke
 
 import { parseDateInput, snapToEvent } from './dateParser';
-import { fuzzyFind } from './fuzzy';
+import { fuzzyFind, SUBSEQUENCE_MAX } from './fuzzy';
 import type { RomeEvent } from '../types';
 
 export interface SearchHit {
@@ -15,9 +15,11 @@ export type SearchResult =
   | { kind: 'idle' }
   /** a bare number under 476 could be either era, never guess */
   | { kind: 'ambiguous'; bce: number; ce: number; query: string }
-  // strong means the best hit scored above fuzzy's subsequence tier (<=10), i.e. the query
-  // really appears in the text. callers mixing events with other result kinds need to know.
-  | { kind: 'hits'; hits: SearchHit[]; exact?: SearchHit; asked?: number; strong: boolean }
+  // strong means the best hit really matches the query's words, not scattered letters. text
+  // hits that are only scattered letters come back as 'empty', so today every hit is strong;
+  // callers mixing events with other result kinds still read it
+  // best is the top fuzzy score of a text search, comparable with fuzzyFind over other things
+  | { kind: 'hits'; hits: SearchHit[]; exact?: SearchHit; asked?: number; strong: boolean; best?: number }
   | { kind: 'empty'; query: string };
 
 function yearNote(asked: number, e: RomeEvent): string {
@@ -62,17 +64,17 @@ export function search(events: RomeEvent[], raw: string, limit = 24): SearchResu
     }
 
     case 'text': {
-      const matches = fuzzyFind(events, (e) => `${e.title} ${e.headline}`, parsed.query, limit);
-      if (matches.length === 0) return { kind: 'empty', query: parsed.query };
+      const matches = fuzzyFind(events, (e) => [e.title, e.headline], parsed.query, limit);
+      const best = matches[0]?.score ?? 0;
+      // letters scattered in order through a headline are not a match: "romulus" landing on
+      // the Twelve Tables reads as the app's answer, so say nothing was found instead
+      if (best <= SUBSEQUENCE_MAX) return { kind: 'empty', query: parsed.query };
       // drop the long tail, otherwise "rubicon" trails 20-odd incidental hits behind the answer
-      const best = matches[0].score;
-      const relevant = matches.filter((m) => m.score >= best * 0.45).slice(0, 12);
+      const relevant = matches.filter((m) => m.score >= best * 0.45 && m.score > SUBSEQUENCE_MAX).slice(0, 12);
       const hits = relevant.map((m) => ({ index: events.indexOf(m.item), event: m.item }));
       // only teleport to an exact hit when one match clearly dominates
       const dominant = relevant.length === 1 || matches[0].score > matches[1].score * 1.8;
-      // 12 sits above fuzzy's subsequence tier
-      const strong = best > 12;
-      return { kind: 'hits', hits, exact: dominant && strong ? hits[0] : undefined, strong };
+      return { kind: 'hits', hits, exact: dominant ? hits[0] : undefined, strong: true, best };
     }
   }
 }

@@ -68,7 +68,8 @@ function eraLabel(id: EraId, name: string, room: number): string | null {
 interface Props {
   events: RomeEvent[];
   index: number;
-  onSelect: (index: number) => void;
+  /** replace: a move within one scrub, which shouldn't add to the back button's history */
+  onSelect: (index: number, replace?: boolean) => void;
   /** indices visible under the tag filter, the rest render dimmed */
   visible?: Set<number>;
   /** short screens: no landmark row */
@@ -100,14 +101,25 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   const [zoomedEra, setZoomedEra] = useState<EraId | null>(null);
   const [animating, setAnimating] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [, setFontsReady] = useState(false);
+  // bumped whenever a web font lands: widths measured in the fallback font are wrong
+  // once Inter arrives, so the cache is dropped and the labels repacked
+  const [fontEpoch, setFontEpoch] = useState(0);
   const rafRef = useRef(0);
 
   useEffect(() => {
     let live = true;
-    document.fonts?.ready.then(() => live && setFontsReady(true));
+    const fonts = document.fonts;
+    const remeasure = () => {
+      if (!live) return;
+      measureCache.clear();
+      setFontEpoch((n) => n + 1);
+    };
+    fonts?.ready.then(remeasure);
+    // ready can settle before the timeline's own text has asked for Inter, so a later load counts too
+    fonts?.addEventListener?.('loadingdone', remeasure);
     return () => {
       live = false;
+      fonts?.removeEventListener?.('loadingdone', remeasure);
       cancelAnimationFrame(rafRef.current);
     };
   }, []);
@@ -212,7 +224,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
       lastX = cx;
     }
     return { ticks, labeled, dividerVisible, dividerX };
-  }, [w, scale, view, x]);
+  }, [w, scale, view, x, fontEpoch]);
 
   const current = events[index];
 
@@ -247,7 +259,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
       }
     }
     return out;
-  }, [w, events, x, LABEL_ROWS.length]);
+  }, [w, events, x, LABEL_ROWS.length, fontEpoch]);
 
   // nearest event to a pixel, honouring the tag filter and span snapping
   const nearestTo = useCallback(
@@ -261,38 +273,86 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   );
 
   const draggingRef = useRef(false);
+  // whether this scrub has made its one history entry yet: a press on the event already open
+  // makes none, so the first move does (otherwise it would overwrite the entry being read)
+  const pushedRef = useRef(false);
 
   const endDrag = () => {
     draggingRef.current = false;
     setDragging(false);
   };
-  const onStripDown = (e: React.PointerEvent<SVGRectElement>) => {
-    const i = nearestTo(e.clientX, e.currentTarget.getBoundingClientRect());
+  // the strip's own rect, so a scrub that starts on a landmark label measures the same way
+  const svgRef = useRef<SVGSVGElement>(null);
+  const stripRect = () => svgRef.current?.getBoundingClientRect() ?? null;
+
+  const scrubFrom = (clientX: number, target: Element, pointerId: number) => {
+    const rect = stripRect();
+    const i = rect && nearestTo(clientX, rect);
     if (i == null) return;
     // capture so a scrub keeps tracking off the strip. a lost pointerup would leave a stale
     // capture swallowing every later click, so onLostPointerCapture is the authoritative end of drag
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
+      target.setPointerCapture(pointerId);
     } catch {
       /* capture is an enhancement, not a requirement */
     }
     draggingRef.current = true;
     setDragging(true);
+    pushedRef.current = i !== index;
     if (i !== index) onSelect(i);
   };
-  const onStripMove = (e: React.PointerEvent<SVGRectElement>) => {
-    const i = nearestTo(e.clientX, e.currentTarget.getBoundingClientRect());
+  const scrubTo = (clientX: number) => {
+    const rect = stripRect();
+    const i = rect && nearestTo(clientX, rect);
     if (i == null) return;
     setHover((prev) => (prev === i ? prev : i));
-    if (draggingRef.current && i !== index) onSelect(i);
+    // one scrub is one step back in the browser's history, not one per event it passed
+    if (draggingRef.current && i !== index) {
+      onSelect(i, pushedRef.current);
+      pushedRef.current = true;
+    }
   };
-  const onStripUp = (e: React.PointerEvent<SVGRectElement>) => {
+  const scrubEnd = (target: Element, pointerId: number) => {
     endDrag();
     try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+      target.releasePointerCapture(pointerId);
     } catch {
       /* already released */
     }
+  };
+  const onStripDown = (e: React.PointerEvent<SVGRectElement>) => scrubFrom(e.clientX, e.currentTarget, e.pointerId);
+  const onStripMove = (e: React.PointerEvent<SVGRectElement>) => scrubTo(e.clientX);
+  const stripRef = useRef<SVGRectElement>(null);
+  const onStripUp = (e: React.PointerEvent<SVGRectElement>) => {
+    // a scrub that began on a label: the click a browser may still send it is swallowed
+    if (pressRef.current?.scrub) pressRef.current.upAt = e.timeStamp;
+    scrubEnd(e.currentTarget, e.pointerId);
+  };
+
+  // a finger that lands on a landmark label and slides should scrub, as it would on the strip
+  // around it; a finger that lifts where it landed is a tap, and the click selects the label.
+  // the scrub only starts past a few px so a tap doesn't select the nearest tick first
+  const pressRef = useRef<{ id: number; x: number; scrub: boolean; upAt?: number } | null>(null);
+  // a fingertip drifts a few px on a tap: under ten it still selects the label, past it it scrubs
+  const SLOP = 10;
+  const onLabelDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    pressRef.current = e.pointerType === 'mouse' ? null : { id: e.pointerId, x: e.clientX, scrub: false };
+  };
+  const onLabelMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const p = pressRef.current;
+    if (!p || p.id !== e.pointerId || p.scrub) return;
+    if (Math.abs(e.clientX - p.x) < SLOP) return;
+    p.scrub = true;
+    // the strip takes the pointer, as if the press had begun there: its handlers carry the scrub
+    // on, and unlike a label it can't unmount mid-scrub when a zoomed window pans
+    if (stripRef.current) scrubFrom(e.clientX, stripRef.current, e.pointerId);
+  };
+  const onLabelClick = (e: React.MouseEvent, i: number) => {
+    const p = pressRef.current;
+    pressRef.current = null;
+    // the click a browser may send at the end of a scrub; only a fresh one, so a later Enter still works
+    if (p?.upAt != null && e.timeStamp - p.upAt < 500) return;
+    onSelect(i);
   };
 
   const tickHeight = (weight: number) => (weight === 3 ? 20 : weight === 2 ? 13 : 8);
@@ -362,7 +422,9 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
 
   return (
     <div ref={wrapRef} className="relative w-full select-none" onMouseLeave={() => setHover(null)}>
-      <svg width={w} height={H} className="block" role="group" aria-label="Timeline">
+      {/* touch-none on the svg itself: chrome ignores touch-action on an svg child, so with it only
+          on the strip a finger's drag turned into a pan and the scrub was cancelled after a few px */}
+      <svg ref={svgRef} width={w} height={H} className="block touch-none" role="group" aria-label="Timeline">
         {/* one full-width magnetic hit surface: anywhere on the strip hits the nearest event, dragging scrubs */}
         <rect
           x={0}
@@ -371,7 +433,10 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           height={ERA_Y}
           fill="transparent"
           className="cursor-crosshair"
-          style={{ touchAction: 'none' }}
+          ref={stripRef}
+          // an empty click handler makes chrome count the strip as tappable, so its touch adjustment
+          // stops moving a finger on the bottom of the ticks onto the era band below
+          onClick={() => {}}
           onPointerDown={onStripDown}
           onPointerMove={onStripMove}
           onPointerUp={onStripUp}
@@ -516,24 +581,43 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
             const x1 = Math.min(w - PAD + 1, rawX1);
             if (x1 - x0 <= 0) return null;
             const active = era.id === currentEra;
+            const zoomedHere = zoomedEra === era.id;
+            const toggle = () => {
+              if (zoomedHere) {
+                setZoomedEra(null);
+                animateView(FULL);
+              } else {
+                setZoomedEra(era.id);
+                const t0 = scale.toT(Math.max(era.start, scale.domain[0]));
+                const t1 = scale.toT(Math.min(era.end, scale.domain[1]));
+                const p = (t1 - t0) * 0.04;
+                animateView({ v0: Math.max(0, t0 - p), v1: Math.min(1, t1 + p) });
+              }
+            };
+            const name = `Look closer at the ${era.name}`;
             return (
               <g
                 key={era.id}
-                className="era-band cursor-pointer"
-                onClick={() => {
-                  if (zoomedEra === era.id) {
-                    setZoomedEra(null);
-                    animateView(FULL);
-                  } else {
-                    setZoomedEra(era.id);
-                    const t0 = scale.toT(Math.max(era.start, scale.domain[0]));
-                    const t1 = scale.toT(Math.min(era.end, scale.domain[1]));
-                    const p = (t1 - t0) * 0.04;
-                    animateView({ v0: Math.max(0, t0 - p), v1: Math.min(1, t1 + p) });
-                  }
+                // no-ring, not outline-none: the global :focus-visible outline is unlayered and beats
+                // a utility, which drew a second ring round the inner one
+                className="era-band group no-ring cursor-pointer"
+                tabIndex={0}
+                role="button"
+                // a toggle keeps one name and says its state with aria-pressed; only the tooltip flips
+                aria-label={name}
+                aria-pressed={zoomedHere}
+                // a click shouldn't take focus: Space after a click plays, as it does everywhere else
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={toggle}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' && e.key !== ' ') return;
+                  // the window's own Space would also start playback
+                  e.preventDefault();
+                  e.stopPropagation();
+                  toggle();
                 }}
               >
-                <title>{zoomedEra === era.id ? 'Back to the whole timeline' : `Look closer at the ${era.name}`}</title>
+                <title>{zoomedHere ? 'Back to the whole timeline' : name}</title>
                 <rect
                   x={x0}
                   y={ERA_Y}
@@ -546,6 +630,19 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 {active && (
                   <rect x={x0} y={ERA_Y - 1} width={x1 - x0} height={1.5} fill="var(--color-accent)" opacity={0.8} />
                 )}
+                {/* focus ring, drawn inside the band so the dock's edge can't clip it */}
+                <rect
+                  x={x0 + 1}
+                  y={ERA_Y + 1}
+                  width={Math.max(0, x1 - x0 - 2)}
+                  height={ERA_H - 2}
+                  rx={2}
+                  fill="none"
+                  stroke="var(--color-accent)"
+                  strokeWidth={1.5}
+                  className="opacity-0 group-focus-visible:opacity-100"
+                  pointerEvents="none"
+                />
                 {(() => {
                   const label = eraLabel(era.id, era.name, x1 - x0);
                   return (
@@ -594,14 +691,18 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
               key={l.i}
               type="button"
               disabled={dimmed}
-              onClick={() => onSelect(l.i)}
+              onClick={(e) => onLabelClick(e, l.i)}
+              onPointerDown={onLabelDown}
+              onPointerMove={onLabelMove}
               onMouseEnter={() => setHover(l.i)}
               onFocus={() => setHover(l.i)}
               onBlur={() => setHover(null)}
               aria-label={`${formatYear(events[l.i].year)} — ${l.title}`}
               aria-current={isCurrent ? 'true' : undefined}
-              className={`group absolute flex -translate-x-1/2 items-start justify-center ${
-                animating ? 'pointer-events-none' : 'pointer-events-auto'
+              // under a finger the hit area grows to 44px (mostly upward, clear of the ticks) while the
+              // label draws exactly as before. touch-none so a drag from it scrubs instead of panning
+              className={`group absolute flex -translate-x-1/2 items-start justify-center touch-none pointer-coarse:before:absolute pointer-coarse:before:-top-3 pointer-coarse:before:-bottom-2 pointer-coarse:before:left-1/2 pointer-coarse:before:w-full pointer-coarse:before:min-w-11 pointer-coarse:before:-translate-x-1/2 ${
+                animating || dimmed ? 'pointer-events-none' : 'pointer-events-auto'
               } ${dimmed ? 'cursor-default' : 'cursor-pointer'}`}
               style={{ left: l.x, top: LABEL_ROWS[l.row], height: LABEL_BTN_H }}
             >

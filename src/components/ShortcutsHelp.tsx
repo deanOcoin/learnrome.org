@@ -1,7 +1,7 @@
 // the shortcuts drawn as a keyboard, keys where they physically sit, and holding
 // a real Shift changes the arrow caps in place.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { Veil, SheetHeader } from './ui';
 
 interface Props {
@@ -36,6 +36,44 @@ const KEYS: Record<string, Key> = {
   minus: { cap: '−', action: 'Further away' },
 };
 
+// a real component at module level: declared inside the sheet it was a new type on every
+// render, so the focus that lights a key remounted every key and dropped focus to the page
+function Cap({
+  id,
+  hovered,
+  shift,
+  setHovered,
+}: {
+  id: string;
+  hovered: string | null;
+  shift: boolean;
+  setHovered: Dispatch<SetStateAction<string | null>>;
+}) {
+  const k = KEYS[id];
+  const lit = hovered === id;
+  const shifted = shift && !!k.shiftAction;
+  return (
+    <button
+      type="button"
+      onMouseEnter={() => setHovered(id)}
+      onMouseLeave={() => setHovered((h) => (h === id ? null : h))}
+      onFocus={() => setHovered(id)}
+      onBlur={() => setHovered((h) => (h === id ? null : h))}
+      aria-label={`${k.cap}: ${k.action}${k.shiftAction ? `. With Shift held: ${k.shiftAction}` : ''}`}
+      className={`keycap flex h-9 items-center justify-center px-2 text-[12px] transition-colors ${
+        k.wide ? 'flex-1' : (k.width ?? 'w-11')
+      } ${lit || shifted ? 'text-accent' : 'text-ink'}`}
+      style={
+        lit || shifted
+          ? { borderColor: 'var(--color-accent)', background: 'color-mix(in srgb, var(--color-accent) 12%, transparent)' }
+          : undefined
+      }
+    >
+      <span className="tnum">{k.cap}</span>
+    </button>
+  );
+}
+
 export default function ShortcutsHelp({ onClose }: Props) {
   const [hovered, setHovered] = useState<string | null>(null);
   const [shift, setShift] = useState(false);
@@ -55,37 +93,12 @@ export default function ShortcutsHelp({ onClose }: Props) {
   }, []);
 
   const active = hovered ? KEYS[hovered] : null;
+  const cap = { hovered, shift, setHovered };
   const readout = active
     ? shift && active.shiftAction
       ? active.shiftAction
       : active.action
     : null;
-
-  function Cap({ id }: { id: string }) {
-    const k = KEYS[id];
-    const lit = hovered === id;
-    const shifted = shift && !!k.shiftAction;
-    return (
-      <button
-        type="button"
-        onMouseEnter={() => setHovered(id)}
-        onMouseLeave={() => setHovered((h) => (h === id ? null : h))}
-        onFocus={() => setHovered(id)}
-        onBlur={() => setHovered((h) => (h === id ? null : h))}
-        aria-label={`${k.cap}: ${k.action}${k.shiftAction ? `. With Shift held: ${k.shiftAction}` : ''}`}
-        className={`keycap flex h-9 items-center justify-center px-2 text-[12px] transition-colors ${
-          k.wide ? 'flex-1' : (k.width ?? 'w-11')
-        } ${lit || shifted ? 'text-accent' : 'text-ink'}`}
-        style={
-          lit || shifted
-            ? { borderColor: 'var(--color-accent)', background: 'rgba(217,164,65,0.12)' }
-            : undefined
-        }
-      >
-        <span className="tnum">{k.cap}</span>
-      </button>
-    );
-  }
 
   return (
     <Veil onClose={onClose} label="Keyboard shortcuts">
@@ -106,37 +119,37 @@ export default function ShortcutsHelp({ onClose }: Props) {
             {/* typing side */}
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <div className="flex gap-2">
-                <Cap id="esc" />
+                <Cap id="esc" {...cap} />
                 <span className="w-3" />
-                <Cap id="slash" />
-                <Cap id="b" />
-                <Cap id="question" />
+                <Cap id="slash" {...cap} />
+                <Cap id="b" {...cap} />
+                <Cap id="question" {...cap} />
               </div>
               <div className="flex gap-2">
-                <Cap id="f" />
-                <Cap id="w" />
-                <Cap id="n" />
+                <Cap id="f" {...cap} />
+                <Cap id="w" {...cap} />
+                <Cap id="n" {...cap} />
                 <span className="w-3" />
-                <Cap id="minus" />
-                <Cap id="plus" />
+                <Cap id="minus" {...cap} />
+                <Cap id="plus" {...cap} />
               </div>
               <div className="flex gap-2">
-                <Cap id="shift" />
+                <Cap id="shift" {...cap} />
               </div>
               <div className="flex gap-2">
-                <Cap id="space" />
+                <Cap id="space" {...cap} />
               </div>
             </div>
 
             {/* navigation cluster, offset like the real one */}
             <div className="flex shrink-0 flex-col gap-2">
               <div className="flex gap-2">
-                <Cap id="home" />
-                <Cap id="end" />
+                <Cap id="home" {...cap} />
+                <Cap id="end" {...cap} />
               </div>
               <div className="flex justify-center gap-2 pt-[42px]">
-                <Cap id="left" />
-                <Cap id="right" />
+                <Cap id="left" {...cap} />
+                <Cap id="right" {...cap} />
               </div>
             </div>
           </div>

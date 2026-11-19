@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { search } from './search';
+import { fuzzyFind } from './fuzzy';
 import { FULL_EVENTS as EVENTS } from '../data/events/full';
 
 const hitTitles = (q: string) => {
@@ -64,8 +65,9 @@ describe('unified search', () => {
   });
 
   it('only auto-selects an exact hit when the match is strong', () => {
+    // scattered letters now come back as nothing found, which never auto-selects either
     const weak = search(EVENTS, 'glance');
-    expect(weak.kind === 'hits' && weak.exact).toBeUndefined();
+    expect(weak.kind === 'hits' ? weak.exact : undefined).toBeUndefined();
   });
 
   it('accepts the date forms the spec requires', () => {
@@ -73,5 +75,103 @@ describe('unified search', () => {
       const r = search(EVENTS, q);
       expect(r.kind, `${q} should resolve to events`).toBe('hits');
     }
+  });
+
+  // the queries a beginner types first (experience audit, ux-learning 5; device matrix 9)
+  describe('what a beginner types', () => {
+    it('forgives a letter dropped from a famous name', () => {
+      expect(hitTitles('agustus')[0]).toBe('The Death of Augustus');
+      expect(hitTitles('hanibal')[0]).toBe('Hannibal Crosses the Alps');
+      expect(hitTitles('caeser')[0]).toMatch(/Caesar/);
+      expect(hitTitles('colloseum')[0]).toBe('The Circus, Not the Colosseum');
+      expect(hitTitles('pompei')[0]).toBe('Vesuvius Buries Pompeii and Herculaneum');
+    });
+
+    it('counts a swapped pair of letters as one slip', () => {
+      // "cleopatra" with the t and r swapped: two edits as plain Levenshtein, one with transpositions
+      expect(hitTitles('cleoparta')).toContain('The Alexandrian War and Cleopatra');
+    });
+
+    it('finds a name while it is still being typed, misspelt', () => {
+      expect(hitTitles('hanib')).toContain('Hannibal Crosses the Alps');
+    });
+
+    it('needs half the words, not all of them', () => {
+      // no event says "Julius Caesar"; Caesar's own events should lead, not Julia or Jugurtha
+      expect(hitTitles('julius caesar').slice(0, 2).every((t) => t.includes('Caesar'))).toBe(true);
+      // nothing says "Hadrian's Wall" either; Hadrian's own event is the answer
+      expect(hitTitles('hadrian wall')[0]).toBe('Hadrian Trades Conquest for Frontiers');
+      expect(hitTitles("hadrian's wall")[0]).toBe('Hadrian Trades Conquest for Frontiers');
+    });
+
+    it('reads a plural as its singular', () => {
+      expect(hitTitles('punic wars').slice(0, 2).sort()).toEqual(['The First Punic War', 'The Third Punic War']);
+    });
+
+    it('ignores the little words of a question', () => {
+      expect(hitTitles('the battle of cannae')[0]).toBe('Cannae');
+      expect(hitTitles('why did rome fall').slice(0, 5)).toContain('Why the West Fell: the Argument');
+      expect(hitTitles('who was spartacus')[0]).toBe('Spartacus');
+    });
+
+    it('says nothing was found rather than offering scattered letters', () => {
+      // Romulus is in no title or headline; the old answer was the Twelve Tables
+      expect(search(EVENTS, 'romulus').kind).toBe('empty');
+      expect(search(EVENTS, 'glance').kind).toBe('empty');
+      // the letters of "tours" sit in order in a dozen headlines, and "hours" is one slip away
+      expect(search(EVENTS, 'tours').kind).toBe('empty');
+    });
+
+    it('does not read a different letter at the start of a word as a slip', () => {
+      // "refus(e)" is one letter from "remus", and "jerus(alem)" from "jesus"
+      expect(search(EVENTS, 'remus').kind).toBe('empty');
+      expect(search(EVENTS, 'romulus and remus').kind).toBe('empty');
+      expect(hitTitles('jesus').some((t) => t.includes('Jerusalem'))).toBe(false);
+      // a letter dropped from a name still being typed is still a slip
+      expect(hitTitles('hanib')).toContain('Hannibal Crosses the Alps');
+    });
+
+    it('reads a possessive as the name, whichever apostrophe the keyboard types', () => {
+      expect(hitTitles("nero's")[0]).toBe('Nero Falls Without a Battle');
+      expect(hitTitles('nero’s')[0]).toBe('Nero Falls Without a Battle');
+      expect(hitTitles('rome’s fall')).toContain('Why the West Fell: the Argument');
+    });
+
+    it('can ask for every word, for short names with no headline behind them', () => {
+      const places = ['Iol, later Caesarea', 'Mazaca, later Caesarea', 'Africa Proconsularis'];
+      // events need half the words; a list of names should not offer every Caesarea for Julius Caesar
+      expect(fuzzyFind(places, (s) => s, 'julius caesar', 5, 1)).toEqual([]);
+      expect(fuzzyFind(places, (s) => s, 'africa proconsularis', 5, 1).map((h) => h.item)).toEqual(['Africa Proconsularis']);
+      expect(fuzzyFind(places, (s) => s, 'julius caesar').length).toBeGreaterThan(0);
+    });
+
+    it('never matches scattered letters across a space', () => {
+      const items = ['the great fire', 'a quiet harbour'];
+      expect(fuzzyFind(items, (s) => s, 'tg fr')).toEqual([]);
+      // a single word may still match as letters typed in order, for the command list
+      expect(fuzzyFind(items, (s) => s, 'grfr').map((h) => h.item)).toEqual(['the great fire']);
+    });
+
+    it('counts the words of a query, not its letters', () => {
+      // a long word that matches nothing used to outweigh the name that does
+      expect(hitTitles('hannibal elephants')[0]).toBe('Hannibal Crosses the Alps');
+      expect(hitTitles('caesar assassination')[0]).toMatch(/Caesar/);
+    });
+
+    it('keeps exact words ahead of typos', () => {
+      expect(hitTitles('augustus')[0]).toBe('The Death of Augustus');
+      expect(hitTitles('rubicon')[0]).toBe('The Rubicon');
+      expect(hitTitles('nero')[0]).toBe('Nero Falls Without a Battle');
+    });
+
+    it('stays quick on every keystroke', () => {
+      const typed = 'why did hannibal cross the alps';
+      search(EVENTS, 'warm up');
+      const t0 = performance.now();
+      for (let i = 1; i <= typed.length; i++) search(EVENTS, typed.slice(0, i), 8);
+      const perKey = (performance.now() - t0) / typed.length;
+      // about half a millisecond on a laptop; the bound leaves room for a loaded test machine
+      expect(perKey).toBeLessThan(16);
+    });
   });
 });

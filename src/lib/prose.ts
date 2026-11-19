@@ -1,7 +1,8 @@
 // per-era prose chunks, cached forever once loaded, with neighbour prefetch so
 // ordinary stepping never waits on the network.
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { newBuildDeployed, reloadOnce } from './lazyOr';
 import { importProse, PROSE_ERAS, type EraKey } from '../data/events/generated/prose-index.gen';
 import type { Prose } from '../data/events/full';
 import type { EraId, RomeEvent } from '../types';
@@ -43,27 +44,69 @@ export function loadAllProse(): Promise<Record<string, Prose>> {
   return Promise.all(PROSE_ERAS.map(loadEraProse)).then((all) => Object.assign({}, ...all));
 }
 
-// resolves synchronously when the era is cached so there is no flash or layout shift
-export function useProse(event: Pick<RomeEvent, 'id' | 'era'>): Prose | null {
-  const [prose, setProse] = useState<Prose | null>(() => peekProse(event));
+export interface ProseState {
+  prose: Prose | null;
+  /** the era's text didn't arrive (offline, a flaky line); retry() asks again */
+  failed: boolean;
+  retry: () => void;
+}
+
+// an event whose era is resident is read straight from the cache during render, so a step
+// paints the new title together with its own text (never over the last event's) and costs no
+// second commit; setting the cached text from an effect did both, and stepping fast could
+// trip react's update-depth limit. a chunk that fails says so with a retry, tries again by
+// itself when the connection comes back, and reloads the page once if a new build replaced it
+export function useProse(event: Pick<RomeEvent, 'id' | 'era'>): ProseState {
+  const [loaded, setLoaded] = useState<{ id: string; prose: Prose | null; failed: boolean }>({ id: '', prose: null, failed: false });
+  const [attempt, setAttempt] = useState(0);
+  // retries made by itself for this event, so a flaky line that never goes offline still fills
+  const auto = useRef({ id: '', n: 0 });
+  const resident = peekProse(event);
+  const mine = loaded.id === event.id;
+  const prose = resident ?? (mine ? loaded.prose : null);
+  const failed = !resident && mine && loaded.failed;
 
   useEffect(() => {
-    const resident = peekProse(event);
-    if (resident) {
-      setProse(resident);
-      return;
-    }
+    if (peekProse(event)) return;
     let live = true;
-    setProse(null);
-    loadEraProse(event.era).then((byId) => {
-      if (live) setProse(byId[event.id] ?? null);
-    });
+    let timer = 0;
+    loadEraProse(event.era).then(
+      (byId) => {
+        if (live) setLoaded({ id: event.id, prose: byId[event.id] ?? null, failed: false });
+      },
+      async () => {
+        if ((await newBuildDeployed()) && reloadOnce()) return;
+        if (!live) return;
+        setLoaded({ id: event.id, prose: null, failed: true });
+        // then twice more by itself, 1 s and 3 s later, while the note offers a retry
+        if (auto.current.id !== event.id) auto.current = { id: event.id, n: 0 };
+        if (auto.current.n < 2) {
+          const wait = 1000 * 3 ** auto.current.n++;
+          timer = window.setTimeout(() => setAttempt((a) => a + 1), wait);
+        }
+      }
+    );
     return () => {
       live = false;
+      window.clearTimeout(timer);
     };
-  }, [event.id, event.era]);
+    // the event's identity is its id and era; the whole object changes on every app render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [event.id, event.era, attempt]);
 
-  return prose;
+  const retry = useCallback(() => {
+    // back to the placeholder while it tries
+    setLoaded((l) => (l.failed ? { ...l, failed: false } : l));
+    setAttempt((a) => a + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!failed) return;
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [failed, retry]);
+
+  return { prose, failed, retry };
 }
 
 // stepping is local, so the current era plus its neighbours covers almost every next move

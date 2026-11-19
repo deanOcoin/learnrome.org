@@ -6,29 +6,35 @@ import { ERAS, formatYear, type RomeEvent } from '../types';
 import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS } from '../lib/timelineScale';
 import { snapToEvent } from '../lib/dateParser';
 import { useElementSize } from '../lib/useElementSize';
+import { useApp } from '../lib/useAppState';
+import { onlyLabel } from './ui';
 
 // readout above, track in the middle, era control below, so they never collide
-const H = 74;
+const H = 78;
 const PAD = 10;
 const TRACK_Y = 22;
 const TRACK_H = 16;
 const SCRUB_TOP = TRACK_Y - 16; // 6
 const SCRUB_H = 44; // ends at 50
 const ERA_TOP = SCRUB_TOP + SCRUB_H + 2; // 52, strictly below the scrub band
+const ERA_BTN_H = H - ERA_TOP; // 26, over the 24px minimum for a target
 
 interface Props {
   events: RomeEvent[];
   index: number;
-  onSelect: (index: number) => void;
+  onSelect: (index: number, replace?: boolean) => void;
   visible?: Set<number>;
   onOpenFull: () => void;
 }
 
 export default function MobileTimelineRail({ events, index, onSelect, visible, onOpenFull }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const eraRef = useRef<HTMLButtonElement>(null);
   const { w } = useElementSize(wrapRef);
   const [scrubbing, setScrubbing] = useState(false);
   const draggingRef = useRef(false);
+  // whether this scrub has made its one history entry yet (see Timeline.tsx)
+  const pushedRef = useRef(false);
 
   const scale = useMemo(
     () => makeTimelineScale(rebalanceSegments(TIMELINE_SEGMENTS, events.map((e) => e.year))),
@@ -49,12 +55,17 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   );
 
   const current = events[index];
+  // a theme filter is otherwise shown only inside the menu. same words as the chip by the
+  // play controls on wider screens
+  const app = useApp();
+  const filterLabel = app.tagFilter === 'all' ? null : onlyLabel(app.tagFilter);
 
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const i = nearestTo(e.clientX, e.currentTarget.getBoundingClientRect());
     if (i == null) return;
     draggingRef.current = true;
     setScrubbing(true);
+    pushedRef.current = i !== index;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -65,14 +76,18 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingRef.current) return;
     const i = nearestTo(e.clientX, e.currentTarget.getBoundingClientRect());
-    if (i != null && i !== index) onSelect(i);
+    // one scrub is one step back in the browser's history, not one per event it passed
+    if (i != null && i !== index) {
+      onSelect(i, pushedRef.current);
+      pushedRef.current = true;
+    }
   };
   const end = () => {
     draggingRef.current = false;
     setScrubbing(false);
   };
 
-  if (w === 0) return <div ref={wrapRef} className="h-[74px] w-full" />;
+  if (w === 0) return <div ref={wrapRef} className="w-full" style={{ height: H }} />;
 
   const cx = x(current.year);
   const bubbleX = Math.min(Math.max(cx, 76), w - 76);
@@ -153,22 +168,36 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
         aria-valuemax={events.length - 1}
         aria-valuenow={index}
         aria-valuetext={`${formatYear(current.year)} — ${current.title}`}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowLeft') onSelect(Math.max(0, index - 1));
-          if (e.key === 'ArrowRight') onSelect(Math.min(events.length - 1, index + 1));
-        }}
+        // no key handler of its own: the window's arrows already step one event, past the
+        // filter and along a tour. a second handler here moved two events per press
       />
 
-      {/* era name doubles as the affordance for the precise view */}
-      <button
-        onClick={onOpenFull}
-        aria-label={`${ERAS.find((e) => e.id === current.era)?.name} — open the full timeline`}
-        className="absolute left-1/2 flex h-[22px] -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded px-3 text-[9.5px] uppercase leading-none tracking-[0.14em] text-ink-dim active:text-ink"
-        style={{ top: ERA_TOP }}
-      >
-        <span>{ERAS.find((e) => e.id === current.era)?.name}</span>
-        <span className="text-[8px] opacity-60">▾</span>
-      </button>
+      <div className="absolute inset-x-2 flex justify-center gap-1.5" style={{ top: ERA_TOP, height: ERA_BTN_H }}>
+        {/* era name doubles as the affordance for the precise view */}
+        <button
+          ref={eraRef}
+          onClick={onOpenFull}
+          aria-label={`${ERAS.find((e) => e.id === current.era)?.name} — open the full timeline`}
+          className="flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-3 text-[10px] uppercase leading-none tracking-[0.14em] text-ink-dim active:text-ink"
+        >
+          <span>{ERAS.find((e) => e.id === current.era)?.name}</span>
+          <span className="text-[8px] opacity-60">▾</span>
+        </button>
+        {filterLabel && (
+          <button
+            // the chip goes away once cleared, so hand focus to the control beside it rather than the page
+            onClick={() => {
+              eraRef.current?.focus();
+              app.setTagFilter('all');
+            }}
+            aria-label={`${filterLabel}. Show every event again`}
+            className="flex h-full min-w-0 items-center gap-1 rounded-full border border-accent/40 bg-panel-2 pl-2.5 pr-2 text-[10.5px] leading-none text-ink active:border-accent"
+          >
+            <span className="truncate">{filterLabel}</span>
+            <span aria-hidden="true" className="text-[12px] text-ink-dim">×</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
-// shown in place of a panel whose code didn't arrive. React keeps the stand-in for the rest of
-// the visit, so it says plainly what will bring the panel back
+// shown in place of a panel whose code didn't arrive. closing it lets the next open try again
+// (lazyOr), and Reload is there for when the network still won't give it up
 
 import { useEffect } from 'react';
 

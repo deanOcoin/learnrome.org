@@ -1,7 +1,7 @@
 // the key. folded to a small chip until it's wanted, and only ever listing what is actually
 // on the globe this year, so it reads as a description of the picture, not a catalogue
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ControlStatus, RegionId } from '../types';
 
 const RAMP: { label: string; fill: string }[] = [
@@ -37,7 +37,7 @@ const POWERS: { key: string; rival?: string; families: string[]; label: string; 
 function Swatch({ fill, pattern }: { fill?: string; pattern?: 'hatch' | 'dots' | 'lost' | 'veil' }) {
   if (pattern === 'hatch') {
     return (
-      <svg width="14" height="14" className="shrink-0 rounded-[3px]" aria-hidden="true">
+      <svg width="14" height="14" className="swatch shrink-0 rounded-[3px]" aria-hidden="true">
         <rect width="14" height="14" fill="var(--color-status-provincial)" />
         <path d="M -2 4 L 4 -2 M 0 14 L 14 0 M 10 16 L 16 10" stroke="var(--color-sea)" strokeWidth="2.4" />
       </svg>
@@ -45,7 +45,7 @@ function Swatch({ fill, pattern }: { fill?: string; pattern?: 'hatch' | 'dots' |
   }
   if (pattern === 'dots') {
     return (
-      <svg width="14" height="14" className="shrink-0 rounded-[3px]" aria-hidden="true">
+      <svg width="14" height="14" className="swatch shrink-0 rounded-[3px]" aria-hidden="true">
         <rect width="14" height="14" fill="var(--color-status-provincial)" />
         {[4, 10].flatMap((x) => [4, 10].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.3" fill="var(--color-sea)" />))}
       </svg>
@@ -53,15 +53,15 @@ function Swatch({ fill, pattern }: { fill?: string; pattern?: 'hatch' | 'dots' |
   }
   if (pattern === 'lost') {
     return (
-      <svg width="14" height="14" className="shrink-0" aria-hidden="true">
+      <svg width="14" height="14" className="swatch shrink-0" aria-hidden="true">
         <rect x="1" y="1" width="12" height="12" rx="2" fill="none" stroke="var(--color-status-lost-outline)" strokeWidth="1.5" strokeDasharray="3 2" />
       </svg>
     );
   }
   if (pattern === 'veil') {
-    return <span className="legend-veil h-3.5 w-3.5 shrink-0 rounded-[3px]" aria-hidden="true" />;
+    return <span className="swatch legend-veil h-3.5 w-3.5 shrink-0 rounded-[3px]" aria-hidden="true" />;
   }
-  return <span className="h-3.5 w-3.5 shrink-0 rounded-[3px]" style={{ background: fill }} aria-hidden="true" />;
+  return <span className="swatch h-3.5 w-3.5 shrink-0 rounded-[3px]" style={{ background: fill }} aria-hidden="true" />;
 }
 
 interface Props {
@@ -73,9 +73,14 @@ interface Props {
   onAbout: () => void;
   /** room above the key's anchor, so the open key never runs under the top bar */
   maxH?: number;
+  /** room beside the key's anchor, so the open key stops short of the globe buttons */
+  maxW?: number;
+  /** the theme filter's chip, on a dock too narrow for it beside the open key: it sits beside the
+   *  folded key and at the top of the open one, so it never stacks up into the year caption */
+  chip?: ReactNode;
 }
 
-export default function Legend({ control, families, veiled, onAbout, maxH }: Props) {
+export default function Legend({ control, families, veiled, onAbout, maxH, maxW, chip }: Props) {
   const [open, setOpen] = useState(false);
   const hideRef = useRef<HTMLButtonElement>(null);
   const showRef = useRef<HTMLButtonElement>(null);
@@ -97,7 +102,12 @@ export default function Legend({ control, families, veiled, onAbout, maxH }: Pro
       {open ? (
         <div
           className="glass plate-in scroll-slim w-[min(300px,calc(100vw-24px))] overflow-y-auto rounded-2xl px-3.5 pb-3 pt-2.5 text-[11.5px] leading-tight"
-          style={maxH ? { maxHeight: Math.max(72, maxH) } : undefined}
+          style={{
+            maxHeight: maxH ? Math.max(72, maxH) : undefined,
+            // the notch insets come off the room too, since the key and the buttons both clear them.
+            // never narrower than 210, where the two columns of names still fit
+            width: maxW ? `max(210px, min(300px, calc(100vw - 24px), calc(${maxW}px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))))` : undefined,
+          }}
           role="region"
           aria-label="Key to the globe"
         >
@@ -107,6 +117,7 @@ export default function Legend({ control, families, veiled, onAbout, maxH }: Pro
               Hide
             </button>
           </div>
+          {chip && <div className="mt-2 flex">{chip}</div>}
           <div className="mt-2 text-[10.5px] text-ink-dim">Rome, brighter where its hold is firmer</div>
           <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
             {(roman.length ? roman : RAMP).map((s) => (
@@ -158,6 +169,7 @@ export default function Legend({ control, families, veiled, onAbout, maxH }: Pro
           </button>
         </div>
       ) : (
+        <div className="flex items-end gap-2">
         <button
           ref={showRef}
           onClick={() => setOpen(true)}
@@ -166,11 +178,13 @@ export default function Legend({ control, families, veiled, onAbout, maxH }: Pro
         >
           <span className="flex overflow-hidden rounded-full" aria-hidden="true">
             {RAMP.map((s) => (
-              <span key={s.label} className="h-2.5 w-3.5" style={{ background: s.fill }} />
+              <span key={s.label} className="swatch h-2.5 w-3.5" style={{ background: s.fill }} />
             ))}
           </span>
           <span className="whitespace-nowrap text-[11px] text-ink-dim">Key</span>
         </button>
+        {chip}
+        </div>
       )}
     </div>
   );

@@ -18,14 +18,16 @@ import { useWorld } from '../lib/worldContext';
 import TopBar from './TopBar';
 import GlobeControls from './GlobeControls';
 import Legend from './Legend';
-import SideReader, { FOLDED_W } from './Reader';
+import SideReader, { FOLDED_W, useNeighbours } from './Reader';
 import PanelContent from './PanelContent';
 import Timeline from './Timeline';
 import MobileTimelineRail from './MobileTimelineRail';
 import BottomSheet, { SNAP_FRACTION, type BottomSheetHandle, type SnapId } from './BottomSheet';
 import TourBar from './TourBar';
+import NotLoaded from './NotLoaded';
+import { FilterChip } from './ui';
 
-const GlobeUnavailable = forwardRef<GlobeHandle, GlobeProps>(function GlobeUnavailable({ onFailed }) {
+const GlobeUnavailable = forwardRef<GlobeHandle, GlobeProps>(function GlobeUnavailable({ onFailed }, _ref) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => onFailed?.(), []);
   return null;
@@ -41,13 +43,15 @@ function MapUnavailable() {
 
 const Globe = lazyOr(() => import('../globe/Globe'), GlobeUnavailable);
 const MapView = lazyOr(() => import('./MapView'), MapUnavailable);
-const Menu = lazyOr(() => import('./Menu'), () => null);
-const MobileTimelineSheet = lazyOr(() => import('./MobileTimelineSheet'), () => null);
+// the note, not nothing: a stand-in that never closes left the menu button dead for the visit
+const Menu = lazyOr(() => import('./Menu'), NotLoaded);
+const MobileTimelineSheet = lazyOr(() => import('./MobileTimelineSheet'), NotLoaded);
 
 const GAP = 12;
 
 export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const app = useApp();
+  const nb = useNeighbours();
   const world = useWorld();
   const vp = useViewport();
   const side = vp.dock === 'side';
@@ -58,6 +62,8 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const dock = useElementSize(dockRef, side);
   const [readerOpen, setReaderOpen] = useState(true);
   const [snap, setSnap] = useState<SnapId>('half');
+  const snapRef = useRef(snap);
+  snapRef.current = snap;
   // start from the sheet's own opening height so nothing jumps when it reports in
   const [sheetH, setSheetH] = useState(() => Math.round(window.innerHeight * SNAP_FRACTION.half));
   const [menu, setMenu] = useState(false);
@@ -115,7 +121,16 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     const g = globeRef.current;
     if (r.home || !r.at) g?.home();
     else g?.flyTo(r.at, r.distance);
-    if (!sideRef.current) sheetRef.current?.snapTo('peek');
+    if (!sideRef.current) {
+      // a request that comes with something to read (a region from the reader's list or from
+      // search) needs the sheet up: from a peek it comes to half, and at half or full it stays.
+      // anything else folds it to a peek, so the place it flies to is on screen
+      if (app.selectedRegion || app.selectedPolity) {
+        if (snapRef.current === 'peek') sheetRef.current?.snapTo('half');
+      } else sheetRef.current?.snapTo('peek');
+    }
+    // the selection is read as it stands when the request lands, not a reason to fly again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.globeRequest]);
 
   // globe keys: zoom, back to the event, the whole world, north up
@@ -123,6 +138,8 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement;
       if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+      // an open dialog owns the keyboard; the globe behind it shouldn't move
+      if (document.querySelector('[aria-modal="true"]')) return;
       const g = globeRef.current;
       if (!g) return;
       if (e.key === '+' || e.key === '=') g.zoomIn();
@@ -134,6 +151,20 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // the caption over the globe is aria-hidden, so a screen reader hears the event here. it waits
+  // for a scrub to settle, says nothing while playing, and catches up when play stops
+  const [spoken, setSpoken] = useState('');
+  const spokenId = useRef(app.event.id);
+  const { id: eventId, year: eventYear, title: eventTitle } = app.event;
+  useEffect(() => {
+    if (app.playing || spokenId.current === eventId) return;
+    const t = setTimeout(() => {
+      spokenId.current = eventId;
+      setSpoken(`${formatYear(eventYear)}: ${eventTitle}`);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [eventId, eventYear, eventTitle, app.playing]);
 
   const families = useMemo(() => {
     const s = new Set<string>();
@@ -152,6 +183,17 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const controlsBottom = side ? timelineH + GAP * 2 : Math.min(sheetH, vp.h * 0.62) + GAP;
   const controlsRight = side ? (readerOpen ? panelW + GAP * 2 : GAP) : GAP;
   const sheetTall = !side && snap === 'full';
+  // the open key (300) and the theme chip (about 120) side by side need about 430px left of the
+  // globe buttons. on a narrow side dock they don't get it, and the chip slid under the reader;
+  // stacked above the key it ran into the year caption on short screens, so there it rides in
+  // the key itself (beside it folded, at its top open)
+  const chipInKey = side && app.tagFilter !== 'all' && vp.w - controlsRight - 48 - GAP * 3 < 430;
+  // clearing the filter takes the chip (and the button you pressed) away: focus goes to play first
+  const clearFilter = () => {
+    document.querySelector<HTMLElement>('[data-play]')?.focus();
+    app.setTagFilter('all');
+  };
+  const chip = side && app.tagFilter !== 'all' ? <FilterChip tag={app.tagFilter} onClear={clearFilter} className="pointer-events-auto" /> : null;
   // where the chrome floats over the globe, so names on the planet keep clear of it
   const avoid = useMemo(() => {
     // the top bar: its wordmark, search and buttons sit on the globe without a backing
@@ -159,9 +201,18 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     if (side) r.push({ x: 0, y: topH, w: 210, h: 84 });
     const ctlH = side ? 188 : 92;
     r.push({ x: vp.w - controlsRight - 48, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH });
-    r.push({ x: 0, y: vp.h - controlsBottom - 40, w: 120, h: 40 });
+    r.push({ x: 0, y: vp.h - controlsBottom - 40, w: side && app.tagFilter !== 'all' ? 260 : 120, h: 40 });
+    // the reader and the timeline: a name running under the edge of a panel was cut in half
+    // ("Thes" for Thessalonica beside the reader), and half a name reads worse than none
+    if (side) {
+      if (readerOpen) r.push({ x: vp.w - panelW - GAP * 2, y: topH, w: panelW + GAP * 2, h: vp.h - topH });
+      else r.push({ x: vp.w - FOLDED_W - GAP * 2, y: topH, w: FOLDED_W + GAP * 2, h: 80 });
+      r.push({ x: 0, y: vp.h - timelineH - GAP * 2, w: vp.w, h: timelineH + GAP * 2 });
+    } else {
+      r.push({ x: 0, y: vp.h - sheetH, w: vp.w, h: sheetH });
+    }
     return r;
-  }, [side, vp.w, vp.h, controlsRight, controlsBottom]);
+  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter]);
 
   // the tour bar floats over the globe: clear of the reader (open, or folded to its card), of the
   // year, and of the globe controls wherever their column reaches up to the bar
@@ -272,8 +323,19 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       )}
 
       {!sheetTall && (
-        <div className="pad-x-safe pointer-events-none absolute z-10" style={{ left: GAP, bottom: controlsBottom, transition: 'bottom 260ms cubic-bezier(0.2,0.7,0.3,1)' }}>
-          <Legend control={app.control} families={families} veiled={veiled} onAbout={() => app.setShowAbout(true)} maxH={vp.h - controlsBottom - topH - GAP * 2} />
+        // the key, and beside it in the side dock the theme filter if one is on (the phone's rail
+        // carries its own), so the shorter timeline is never a mystery
+        <div className="pad-x-safe pointer-events-none absolute z-10 flex items-end gap-2" style={{ left: GAP, bottom: controlsBottom, transition: 'bottom 260ms cubic-bezier(0.2,0.7,0.3,1)' }}>
+          <Legend
+            control={app.control}
+            families={families}
+            veiled={veiled}
+            onAbout={() => app.setShowAbout(true)}
+            maxH={vp.h - controlsBottom - (side ? topH + 84 : topH) - GAP * 2}
+            maxW={vp.w - controlsRight - 48 - GAP * 3}
+            chip={chipInKey ? chip : undefined}
+          />
+          {!chipInKey && chip}
         </div>
       )}
 
@@ -317,16 +379,17 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
             setSnap(id);
             setSheetH(px);
           }}
-          onSwipeLeft={() => app.step(1)}
-          onSwipeRight={() => app.step(-1)}
+          // on a tour the arrows and flicks walk the path, as the reader's own footer does
+          onSwipeLeft={() => nb.go(1)}
+          onSwipeRight={() => nb.go(-1)}
           label={app.selectedRegion || app.selectedPolity ? 'Region history' : 'Event details'}
           header={
             <div className="px-3 pb-2">
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => app.step(-1)}
-                  disabled={app.index === 0}
-                  aria-label="Previous event"
+                  onClick={() => nb.go(-1)}
+                  disabled={!nb.prev}
+                  aria-label={nb.onPath ? (nb.prev ? `Previous stop: ${nb.prev.title}` : 'Start of the path') : 'Previous event'}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim active:bg-panel-3 disabled:opacity-25"
                 >
                   ←
@@ -339,9 +402,9 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
                   <span className="sr-only">{snap === 'full' ? ', collapse the reading' : ', expand the reading'}</span>
                 </button>
                 <button
-                  onClick={() => app.step(1)}
-                  disabled={app.index === app.events.length - 1}
-                  aria-label="Next event"
+                  onClick={() => nb.go(1)}
+                  disabled={!nb.next}
+                  aria-label={nb.onPath ? (nb.next ? `Next stop: ${nb.next.title}` : 'End of the path') : 'Next event'}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim active:bg-panel-3 disabled:opacity-25"
                 >
                   →
@@ -356,6 +419,10 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
           </div>
         </BottomSheet>
       )}
+
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {spoken}
+      </div>
 
       <Suspense fallback={null}>
         {menu && (
@@ -377,11 +444,15 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
 
 function PlayControls() {
   const app = useApp();
+  const nb = useNeighbours();
   return (
-    <div className="flex shrink-0 flex-col items-center justify-center gap-1 border-r border-line/70 px-2.5">
+    <div className="play-col flex shrink-0 flex-col items-center justify-center gap-1 border-r border-line/70 px-2.5">
+      {/* above the steps: their touch reach runs up across the gap, and the play button's own
+          edge should still play */}
       <button
         onClick={() => app.setPlaying((p) => !p)}
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent transition-colors hover:bg-accent/20"
+        data-play
+        className="relative z-[1] flex h-10 w-10 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent transition-colors hover:bg-accent/20"
         aria-label={app.playing ? 'Pause' : 'Play through history'}
         title="Play or pause (Space)"
       >
@@ -397,10 +468,10 @@ function PlayControls() {
         )}
       </button>
       <div className="flex">
-        <button onClick={() => app.step(-1)} disabled={app.index === 0} className="flex h-7 w-7 items-center justify-center rounded-full text-ink-dim hover:text-ink disabled:opacity-30" aria-label="Previous event" title="Previous event (←)">
+        <button onClick={() => nb.go(-1)} disabled={!nb.prev} className="hit-l relative flex h-7 w-7 items-center justify-center rounded-full text-ink-dim hover:text-ink disabled:opacity-30" aria-label={nb.onPath ? 'Previous stop' : 'Previous event'} title={`${nb.onPath ? 'Previous stop' : 'Previous event'} (←)`}>
           ←
         </button>
-        <button onClick={() => app.step(1)} disabled={app.index === app.events.length - 1} className="flex h-7 w-7 items-center justify-center rounded-full text-ink-dim hover:text-ink disabled:opacity-30" aria-label="Next event" title="Next event (→)">
+        <button onClick={() => nb.go(1)} disabled={!nb.next} className="hit-r relative flex h-7 w-7 items-center justify-center rounded-full text-ink-dim hover:text-ink disabled:opacity-30" aria-label={nb.onPath ? 'Next stop' : 'Next event'} title={`${nb.onPath ? 'Next stop' : 'Next event'} (→)`}>
           →
         </button>
       </div>

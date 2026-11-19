@@ -13,6 +13,7 @@ import { EVENTS, eventIndexById } from '../data/events';
 import { buildControlTimeline } from '../lib/resolveControl';
 import { statusFill } from '../lib/statusStyle';
 import { makeTimelineScale } from '../lib/timelineScale';
+import { useApp } from '../lib/useAppState';
 import { formatYear, type ControlStatus, type RegionId } from '../types';
 import { Veil, SheetHeader, roman } from './ui';
 
@@ -157,6 +158,7 @@ interface Props {
 }
 
 export default function GlanceView({ onJumpToYear, onClose }: Props) {
+  const app = useApp();
   const tl = useMemo(() => buildControlTimeline(EVENTS), []);
   const scale = useMemo(() => makeTimelineScale(), []);
 
@@ -243,7 +245,18 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
 
         <p className="prose-body mt-4 border-t border-line pt-3 text-[11.5px] text-ink-dim">
           Ancient borders weren't lines. Frontiers were zones and control faded gradually, so any map of antiquity is a
-          simplification. There's more on that under “How to read the map”.
+          simplification. There's more on that in{' '}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              app.setShowAbout(true);
+            }}
+            className="text-accent underline decoration-accent/40 underline-offset-2 transition-opacity hover:opacity-75"
+          >
+            How to read the globe
+          </button>
+          .
         </p>
       </div>
     </Veil>

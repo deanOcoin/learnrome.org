@@ -3,7 +3,8 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useApp } from '../lib/useAppState';
-import { formatYear } from '../types';
+import { formatYear, type RomeEvent } from '../types';
+import { useNewReadingAtTop } from './BottomSheet';
 
 /** the folded reader's widest; the tour bar keeps clear of it */
 export const FOLDED_W = 320;
@@ -28,14 +29,9 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
     }
     if (!document.activeElement || document.activeElement === document.body) (open ? foldRef : openRef).current?.focus();
   }, [open]);
-  // the same neighbours the arrows go to, which skip whatever the theme filter hides
-  const near = (dir: 1 | -1) => {
-    let i = app.index + dir;
-    while (i >= 0 && i < app.events.length && app.visibleSet && !app.visibleSet.has(i)) i += dir;
-    return i >= 0 && i < app.events.length ? app.events[i] : null;
-  };
-  const prev = near(-1);
-  const next = near(1);
+  const { onPath, prev, next, go } = useNeighbours();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useNewReadingAtTop(scrollRef);
 
   if (!open) {
     return (
@@ -69,7 +65,7 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
       <button
         ref={foldRef}
         onClick={onToggle}
-        className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full text-ink-dim transition-colors hover:bg-panel-3 hover:text-ink"
+        className="hit absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full text-ink-dim transition-colors hover:bg-panel-3 hover:text-ink"
         aria-label="Fold the reading panel away"
         title="Fold away, keep the globe"
       >
@@ -77,29 +73,74 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
           <path d="M4.5 2 8.5 6l-4 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
-      <div className="scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-5">{children}</div>
-      <nav className="flex shrink-0 items-stretch border-t border-line/70 text-[12px]" aria-label="Neighboring events">
-        <StepButton dir={-1} label={prev ? prev.title : 'The beginning'} year={prev?.year} disabled={!prev} onClick={() => app.step(-1)} />
+      {/* focusable so Space, Page Down and End scroll the reading, and a click in the prose
+          leaves focus here rather than on the page, where those keys step the story */}
+      <div
+        ref={scrollRef}
+        tabIndex={0}
+        role="region"
+        aria-label="Reading"
+        data-reader-scroll=""
+        className="scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-5 focus-visible:outline-offset-[-2px] [@media(max-height:440px)]:pt-3"
+      >
+        {children}
+      </div>
+      {/* a landscape phone has no height to spare, and the timeline dock's arrows do the same job */}
+      <nav className="flex shrink-0 items-stretch border-t border-line/70 text-[12px] [@media(max-height:440px)]:hidden" aria-label={onPath ? 'Neighboring stops' : 'Neighboring events'}>
+        {onPath && !prev ? (
+          <div className="flex min-h-[52px] min-w-0 flex-1 items-center px-4 text-ink-dim">Start of the path</div>
+        ) : (
+          <StepButton dir={-1} onPath={onPath} event={prev} onClick={() => go(-1)} />
+        )}
         <span className="w-px bg-line/70" aria-hidden="true" />
-        <StepButton dir={1} label={next ? next.title : 'The end'} year={next?.year} disabled={!next} onClick={() => app.step(1)} />
+        {onPath && !next ? (
+          <div className="flex min-h-[52px] min-w-0 flex-1 items-center justify-end px-4 text-right text-ink-dim">End of the path</div>
+        ) : (
+          <StepButton dir={1} onPath={onPath} event={next} onClick={() => go(1)} />
+        )}
       </nav>
     </aside>
   );
 }
 
-function StepButton({ dir, label, year, disabled, onClick }: { dir: 1 | -1; label: string; year?: number; disabled: boolean; onClick: () => void }) {
+/**
+ * where Before and Next go. on a tour, and standing on one of its stops, they walk the path;
+ * anywhere else they go to the neighbouring event the arrows would, skipping whatever the
+ * theme filter hides. the phone sheet's arrows can share this
+ */
+export function useNeighbours(): { onPath: boolean; prev: RomeEvent | null; next: RomeEvent | null; go: (dir: 1 | -1) => void } {
+  const app = useApp();
+  if (app.tour && app.tourPos >= 0) {
+    const stop = (p: number) => (p >= 0 && p < app.tourSteps.length ? app.events[app.tourSteps[p]] : null);
+    return { onPath: true, prev: stop(app.tourPos - 1), next: stop(app.tourPos + 1), go: (dir) => app.tourStep(dir) };
+  }
+  const near = (dir: 1 | -1) => {
+    let i = app.index + dir;
+    while (i >= 0 && i < app.events.length && app.visibleSet && !app.visibleSet.has(i)) i += dir;
+    return i >= 0 && i < app.events.length ? app.events[i] : null;
+  };
+  return { onPath: false, prev: near(-1), next: near(1), go: (dir) => app.step(dir) };
+}
+
+function StepButton({ dir, onPath, event, onClick }: { dir: 1 | -1; onPath: boolean; event: RomeEvent | null; onClick: () => void }) {
+  const kicker = onPath ? (dir < 0 ? 'Stop before' : 'Next stop') : dir < 0 ? 'Before' : 'Next';
+  const label = event ? event.title : dir < 0 ? 'The beginning' : 'The end';
   return (
     <button
       onClick={onClick}
-      disabled={disabled}
-      title={dir < 0 ? 'Previous event (←)' : 'Next event (→)'}
+      disabled={!event}
+      title={`${dir < 0 ? (onPath ? 'Previous stop' : 'Previous event') : onPath ? 'Next stop' : 'Next event'} (${dir < 0 ? '←' : '→'})`}
       className={`group flex min-h-[52px] min-w-0 flex-1 items-center gap-2 px-4 transition-colors hover:bg-panel-3/60 disabled:opacity-35 disabled:hover:bg-transparent ${dir > 0 ? 'flex-row-reverse text-right' : 'text-left'}`}
     >
       <span className="text-accent/70 transition-colors group-hover:text-accent" aria-hidden="true">
         {dir < 0 ? '←' : '→'}
       </span>
       <span className="min-w-0">
-        <span className="tnum block text-[10px] uppercase tracking-[0.12em] text-ink-dim">{dir < 0 ? 'Before' : 'Next'}{year != null ? ` · ${formatYear(year)}` : ''}</span>
+        {/* the word gives way before the year does */}
+        <span className={`tnum flex min-w-0 gap-1 text-[10px] uppercase tracking-[0.12em] text-ink-dim ${dir > 0 ? 'justify-end' : ''}`}>
+          <span className="truncate">{kicker}</span>
+          {event && <span className="shrink-0">· {formatYear(event.year)}</span>}
+        </span>
         <span className="block truncate text-ink">{label}</span>
       </span>
     </button>

@@ -1,7 +1,8 @@
 // the drag writes the element's height directly and React only hears the final
 // snap, so the heavy content inside costs nothing per frame.
 
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
+import { createContext, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
+import { useApp } from '../lib/useAppState';
 
 export type SnapId = 'peek' | 'half' | 'full';
 
@@ -20,6 +21,53 @@ const RUBBER = 0.35; // resistance past the top stop
 
 export interface BottomSheetHandle {
   snapTo: (id: SnapId) => void;
+}
+
+// what is inside the sheet can move it: the reader's region rows open a history that has to be
+// read, so they lift the sheet back up after the globe's request has folded it to a peek
+const SheetContext = createContext<BottomSheetHandle | null>(null);
+/** the sheet this content sits in, or null in the side reader */
+export const useSheet = () => useContext(SheetContext);
+
+/**
+ * a new event, region or polity opens at the top; Short and Full keep your place. while a
+ * region's history is open, jumping along it changes the event but keeps your place in the list.
+ * coming back from a history to the event you left puts you where you were reading it
+ */
+export function useNewReadingAtTop(ref: RefObject<HTMLElement | null>) {
+  const app = useApp();
+  const reading = app.selectedRegion ? `region:${app.selectedRegion}` : app.selectedPolity ? `polity:${app.selectedPolity}` : `event:${app.event.id}`;
+  // the place has to be noted as you read: by the layout effect the shorter history has
+  // already clamped it. listened for on the document because the side reader's scroller
+  // remounts when it is folded and opened again
+  // a scroller that remounted (the side reader folded and opened) starts at the top with no
+  // scroll event, so a place noted on the old one no longer holds: keep which element it was
+  const last = useRef<{ el: HTMLElement | null; top: number }>({ el: null, top: 0 });
+  const left = useRef<{ id: string; top: number } | null>(null);
+  useEffect(() => {
+    if (!reading.startsWith('event:')) return;
+    const onScroll = (e: Event) => {
+      if (e.target === ref.current && ref.current) last.current = { el: ref.current, top: ref.current.scrollTop };
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, [reading, ref]);
+  const prevKey = useRef(reading);
+  useLayoutEffect(() => {
+    const was = prevKey.current;
+    prevKey.current = reading;
+    const el = ref.current;
+    if (was === reading) return;
+    let top = 0;
+    if (was.startsWith('event:') && !reading.startsWith('event:')) {
+      left.current = { id: was.slice(6), top: last.current.el === el ? last.current.top : 0 };
+    } else if (reading.startsWith('event:')) {
+      if (left.current && reading === `event:${left.current.id}`) top = left.current.top;
+      left.current = null;
+    }
+    if (el) el.scrollTop = top;
+    last.current = { el, top };
+  }, [reading, ref]);
 }
 
 interface Props {
@@ -124,6 +172,9 @@ export default function BottomSheet({
   }, [snap]);
 
   useImperativeHandle(handleRef, () => ({ snapTo: settle }), [settle]);
+  const handle = useMemo<BottomSheetHandle>(() => ({ snapTo: settle }), [settle]);
+
+  useNewReadingAtTop(scrollRef);
 
   const endDrag = useCallback(() => {
     const d = drag.current;
@@ -258,8 +309,16 @@ export default function BottomSheet({
         {header}
       </div>
 
-      <div ref={scrollRef} className="scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {children}
+      {/* focusable so a keyboard can scroll the reading, and the app's keys leave it to do so */}
+      <div
+        ref={scrollRef}
+        tabIndex={0}
+        role="region"
+        aria-label="Reading"
+        data-reader-scroll=""
+        className="scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline-offset-[-2px]"
+      >
+        <SheetContext.Provider value={handle}>{children}</SheetContext.Provider>
       </div>
 
       {footer && (

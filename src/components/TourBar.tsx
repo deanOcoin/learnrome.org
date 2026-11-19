@@ -2,6 +2,7 @@
 // position comes in derived from the current event, never counted here.
 
 import type { Tour } from '../types';
+import { useApp } from '../lib/useAppState';
 
 interface Props {
   tour: Tour;
@@ -13,7 +14,10 @@ interface Props {
 }
 
 export default function TourBar({ tour, step, stepCount, onStep, onExit }: Props) {
+  const app = useApp();
   const offPath = step < 0;
+  // the last stop offers somewhere to go next instead of a dead Next
+  const atEnd = !offPath && step >= stepCount - 1;
   const pct = offPath ? 0 : ((step + 1) / stepCount) * 100;
 
   return (
@@ -40,11 +44,22 @@ export default function TourBar({ tour, step, stepCount, onStep, onExit }: Props
         ←
       </button>
       <button
-        onClick={() => onStep(1)}
-        disabled={!offPath && step >= stepCount - 1}
-        className="shrink-0 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 px-3 py-1 text-[12px] text-accent hover:bg-accent/20 disabled:opacity-30"
+        onClick={() => {
+          if (!atEnd) return onStep(1);
+          // the bar goes with the tour; the sheet hands focus back to the reading
+          document.querySelector<HTMLElement>('[data-reader-scroll]')?.focus({ preventScroll: true });
+          app.setTour(null);
+          app.setShowLanding(true);
+        }}
+        className="shrink-0 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 px-3 py-1 text-[12px] text-accent hover:bg-accent/20"
       >
-        {offPath ? (
+        {atEnd ? (
+          <>
+            {/* the long label pushed the close button out of a 320px phone's bar */}
+            <span className="@xs:hidden">Other paths →</span>
+            <span className="hidden @xs:inline">Choose another path →</span>
+          </>
+        ) : offPath ? (
           <>
             <span className="@3xs:hidden">Back →</span>
             <span className="hidden @3xs:inline">Back to the path →</span>
