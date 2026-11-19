@@ -79,8 +79,7 @@ being resized across the line.
    stars sit at the far plane and are depth-tested, so the pixels the planet
    already covers are rejected before the Milky Way's noise runs: the costliest
    pass in the frame only pays for the sky you can see. The image is the same as
-   drawing space first (`browser-tests/compare-frames.mjs` checks it pixel for
-   pixel). City lights draw next, added on top.
+   drawing space first (checked pixel for pixel against the old order). City lights draw next, added on top.
 4. **The sky and the lines.** A full-screen pass ray-marches the limb for
    pixels that miss the planet; its transmittance table is filled in slices
    before the first frame, so building it never blocks the page. Borders,
@@ -118,12 +117,14 @@ a little history.
 geometry of fills that faded out is kept for a while, so stepping back and
 forth rebuilds nothing.
 
-**Resolution adapts** while something moves: if frames come too slowly (under
-about 37 fps against a 60 fps bar, or a phone held at 30 measured against its
-own pace) the canvas drops half a step of pixel ratio, and five seconds of
-smooth motion gives it back. Frames that are slow for their own reasons
-(textures going up, names being laid out, fills being built, the first three
-seconds) don't count. `browser-tests/adapt-check.mjs` checks both directions.
+**Resolution adapts** while something moves: a frame counts as slow if it comes
+more than 1.6 times later than the device's own best pace (never taken as faster
+than 60 fps, so under about 37 fps), or under about 26 fps whatever the pace, or
+after more than 22 ms of script. After a net twenty slow frames the canvas drops
+half a step of pixel ratio; 300 smooth frames in a row (five seconds at 60 fps)
+give half a step back. Only the gap between two clean frames counts: frames that
+are slow for their own reasons (textures going up, names being laid out, fills
+being built, the first three seconds) and the frame after one don't.
 
 ## The corpus split
 
@@ -141,7 +142,7 @@ checkpoint years against the manifests in `docs/content/`.
 
 ## The world layer
 
-Authored by region in `src/data/world/regions/` (twelve modules: 412
+Authored by region in `src/data/world/regions/` (eleven modules: 412
 polities, 591 places, 325 checkpoint assertions), rules in
 `docs/content/WORLD.md`. Each polity is a set of time phases with seed
 outlines; places carry name histories and the years they stood; the 95 zones
@@ -175,11 +176,12 @@ polities and places outside the known world are held back until you zoom in.
   script, a new build is out, and the page reloads once (at most once a minute)
   to pick it up. Nothing takes the app down.
 - **An era's reading text that doesn't arrive** says so in place of the
-  placeholder, with a button to try again; it also tries by itself after one
-  and three seconds and when the connection comes back, and reloads once onto
-  a new build like any chunk.
+  placeholder, with a button to try again; it also tries by itself after 1, 2,
+  4, 8 and 16 seconds, then every 30, and at once when the connection comes
+  back, and reloads once onto a new build like any chunk.
 - **The world layer failing** leaves the globe drawing the Roman layer alone;
-  it is fetched again when the connection returns. The region shapes failing
+  it is tried again after 0.8 s, then 5, 15, 45 and 120 seconds later, and
+  whenever the connection comes back. The region shapes failing
   hands over to the flat map, since the globe has nothing to say without them.
 - **A frame that throws** stops the loop and hands over to the flat map, once.
   An imagery manifest that doesn't validate, or a tile image of the wrong size,

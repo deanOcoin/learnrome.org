@@ -1,7 +1,8 @@
-// the globe: one WebGL2 canvas, four passes a frame.
+// the globe: one WebGL2 canvas, a few passes a frame.
 //   1. territory into an offscreen target (screen space, stencilled so the corpus wins)
-//   2. space: the Milky Way and the stars of the year on screen
-//   3. the planet, tile by tile, with the territory laid into its land, lit and hazed
+//   2. the planet, tile by tile, with the territory laid into its land, lit and hazed
+//   3. space, only where the planet isn't (the Milky Way and the stars of the year on screen,
+//      depth-tested at the far plane), then the city lights
 //   4. the sky around the limb, then borders and journeys on top
 // names are DOM text positioned over the canvas each frame (labels.ts)
 
