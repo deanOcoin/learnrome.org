@@ -44,7 +44,7 @@ export function useModalFocus(ref: RefObject<HTMLElement | null>, autoFocus = tr
       // the control that opened this may be gone (a dialog opened from another dialog): then the
       // reading takes focus rather than the page, where Space would start playback
       if (!document.activeElement || document.activeElement === document.body) {
-        (opener?.isConnected ? opener : document.querySelector<HTMLElement>('[data-reader-scroll]'))?.focus?.({ preventScroll: true });
+        (opener && opener !== document.body && opener.isConnected ? opener : document.querySelector<HTMLElement>('[data-reader-scroll]'))?.focus?.({ preventScroll: true });
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -332,12 +332,32 @@ function retryImport<T>(load: () => Promise<T>, untilOnline = false): Promise<T>
     .catch(() => new Promise<void>((r) => setTimeout(r, 800)).then(load))
     .catch((e) => {
       if (!untilOnline) throw e;
-      return new Promise<T>((resolve, reject) => {
-        const again = () => {
+      // then on a slowing timer as well as when the connection comes back: a flaky line or a 503
+      // never fires 'online', and waiting for it alone lost the world layer for the visit
+      return new Promise<T>((resolve) => {
+        const waits = [5000, 15000, 45000, 120000];
+        let busy = false;
+        let timer = 0;
+        const done = (v: T) => {
           window.removeEventListener('online', again);
-          load().then(resolve, reject);
+          window.clearTimeout(timer);
+          resolve(v);
+        };
+        const schedule = () => {
+          const w = waits.shift();
+          if (w != null) timer = window.setTimeout(again, w);
+        };
+        const again = () => {
+          if (busy) return;
+          busy = true;
+          window.clearTimeout(timer);
+          load().then(done, () => {
+            busy = false;
+            schedule();
+          });
         };
         window.addEventListener('online', again);
+        schedule();
       });
     });
 }

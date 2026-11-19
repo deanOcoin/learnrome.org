@@ -527,11 +527,10 @@ export class GlobeEngine {
 
   flyTo(to: ViewState) {
     this.controls.stopSpin();
-    // a card stays by the place it describes: once the camera moves off, it would point at nothing
-    if (this.lastHover) {
-      this.lastHover = '';
-      this.cb.hover(null);
-    }
+    // a card stays by the place it describes: once the camera moves off, it would point at
+    // nothing. always, since a card a tap opened leaves no hover key behind
+    this.lastHover = '';
+    this.cb.hover(null);
     // a flight replacing another: the first one's destination is no longer where we're going
     this.tiles?.release();
     const now = performance.now();

@@ -57,10 +57,22 @@ export default function Landing({
             eyebrow={firstVisit ? 'Welcome' : 'Guided paths'}
             title="Where would you like to start?"
             subtitle={
-              firstVisit
-                ? 'This is Roman history told on a globe that changes as you move through time, from the first villages above the Tiber to the end of the western empire, with the rest of the world turning alongside it. Pick a path and I’ll take you through it, or just start exploring. You can step off a path whenever you like.'
-                : 'Seven paths through the story. Each one runs in the ordinary view, so you can wander off and come back.'
+              firstVisit ? (
+                <>
+                  This is Roman history told on a globe that changes as you move through time, from the first villages above
+                  the Tiber to the end of the western empire, with the rest of the world turning alongside it.
+                  {/* on a short screen the paths need the room more than the rest of the introduction */}
+                  <span className="[@media(max-height:720px)]:hidden">
+                    {' '}
+                    Pick a path and I’ll take you through it, or just start exploring. You can step off a path whenever you like.
+                  </span>
+                </>
+              ) : (
+                'Seven paths through the story. Each one runs in the ordinary view, so you can wander off and come back.'
+              )
             }
+            // a landscape phone shows the title and the paths, and scrolls for nothing else
+            subtitleClassName="[@media(max-height:480px)]:hidden"
             onClose={onClose}
           />
         </div>

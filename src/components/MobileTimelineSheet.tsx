@@ -51,6 +51,21 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
 
   const rootRef = useRef<HTMLDivElement>(null);
   useModalFocus(rootRef);
+  // Escape closes it, as it does every dialog. its open state lives in AppShell, out of the app's
+  // own Escape, and the date field stops its keys: so capture, as the menu does, while this is the
+  // dialog on top (a search opened over it keeps its own Escape)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const modals = document.querySelectorAll('[aria-modal="true"]');
+      if (modals[modals.length - 1] !== rootRef.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
   const slice = rows.slice(win.start, win.end);
 
   return (

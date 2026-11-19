@@ -17,15 +17,39 @@ interface Props {
 export default function MisconceptionIndex({ onJump, onClose }: Props) {
   const [query, setQuery] = useState('');
   const bodyRef = useRef<HTMLDivElement>(null);
-  // the one screen that needs every era's prose
+  // the one screen that needs every era's prose. one era that fails used to leave the skeleton
+  // up for good; now it says so, offers a retry, and tries again by itself (after 1, 2, 4 ...
+  // seconds, then every 30, and when the connection comes back), as the reader does
   const [prose, setProse] = useState<Record<string, Prose> | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
-    loadAllProse().then((p) => live && setProse(p));
+    let timer = 0;
+    loadAllProse().then(
+      (p) => {
+        if (!live) return;
+        setFailed(false);
+        setProse(p);
+      },
+      () => {
+        if (!live) return;
+        setFailed(true);
+        // a flaky line never fires 'online': keep trying, further apart, while the note shows
+        timer = window.setTimeout(() => setAttempt((a) => a + 1), Math.min(1000 * 2 ** attempt, 30000));
+      }
+    );
     return () => {
       live = false;
+      window.clearTimeout(timer);
     };
-  }, []);
+  }, [attempt]);
+  useEffect(() => {
+    if (!failed) return;
+    const again = () => setAttempt((a) => a + 1);
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [failed]);
 
   // numbered from the unfiltered corpus so an entry keeps its number under any filter
   const all = useMemo(() => {
@@ -78,7 +102,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
             title="What you probably had wrong"
             subtitle={
               <>
-                {total} things almost everyone gets wrong about Rome, from every era of the story. None of them are silly
+                {prose ? `${total} things` : 'Things'} almost everyone gets wrong about Rome, from every era of the story. None of them are silly
                 mistakes, and most of us were taught them. It turns out that fixing something you already believe sticks
                 far better than learning a new fact from scratch.
               </>
@@ -125,12 +149,21 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
             </ul>
             <div className="rule-ticks mt-3" />
             <p className="tnum mt-2 px-1.5 text-[10.5px] text-ink-dim/70">
-              {query ? `${shown} of ${total} shown` : `${total} total`}
+              {!prose ? '' : query ? `${shown} of ${total} shown` : `${total} total`}
             </p>
           </nav>
 
           <div className="min-w-0 flex-1">
-            {!prose && (
+            {!prose && failed && (
+              <div role="alert" className="prose-body rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3 text-[14px] text-ink-dim">
+                Some of the corrections didn't arrive. They will try again when the connection is back, or{' '}
+                <button onClick={() => setAttempt((a) => a + 1)} className="text-accent underline-offset-2 hover:underline">
+                  try now
+                </button>
+                .
+              </div>
+            )}
+            {!prose && !failed && (
               <div role="status" aria-label="Loading the corrections" className="space-y-2 py-2">
                 {Array.from({ length: 6 }, (_, i) => (
                   <div key={i} className="rounded-md border border-line bg-panel-2/40 px-4 py-3.5">

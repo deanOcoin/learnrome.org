@@ -104,12 +104,15 @@ export function SheetHeader({
   subtitle,
   onClose,
   right,
+  subtitleClassName = '',
 }: {
   eyebrow: string;
   title: string;
   subtitle: ReactNode;
   onClose: () => void;
   right?: ReactNode;
+  /** extra classes for the subtitle, e.g. to drop it where a short screen needs the room */
+  subtitleClassName?: string;
 }) {
   return (
     <header>
@@ -128,7 +131,7 @@ export function SheetHeader({
           <CloseButton onClose={onClose} />
         </div>
       </div>
-      <p className="prose-body mt-2 max-w-xl text-[13.5px] text-ink-dim">{subtitle}</p>
+      <p className={`prose-body mt-2 max-w-xl text-[13.5px] text-ink-dim ${subtitleClassName}`}>{subtitle}</p>
       <div className="rule-ticks mt-4" />
     </header>
   );

@@ -182,6 +182,10 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
 
   const controlsBottom = side ? timelineH + GAP * 2 : Math.min(sheetH, vp.h * 0.62) + GAP;
   const controlsRight = side ? (readerOpen ? panelW + GAP * 2 : GAP) : GAP;
+  // on a short side dock the globe buttons' column (188 tall, from the timeline up) reaches the
+  // folded reader card at the top right, and the card covered Zoom in and out (a tap on + opened
+  // the reader): there the card steps left of the column instead
+  const foldedShift = side && !readerOpen && vp.h - controlsBottom - 188 < topH + 4 + 64 + GAP ? 48 + GAP : 0;
   const sheetTall = !side && snap === 'full';
   // the open key (300) and the theme chip (about 120) side by side need about 430px left of the
   // globe buttons. on a narrow side dock they don't get it, and the chip slid under the reader;
@@ -206,18 +210,18 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     // ("Thes" for Thessalonica beside the reader), and half a name reads worse than none
     if (side) {
       if (readerOpen) r.push({ x: vp.w - panelW - GAP * 2, y: topH, w: panelW + GAP * 2, h: vp.h - topH });
-      else r.push({ x: vp.w - FOLDED_W - GAP * 2, y: topH, w: FOLDED_W + GAP * 2, h: 80 });
+      else r.push({ x: vp.w - FOLDED_W - GAP * 2 - foldedShift, y: topH, w: FOLDED_W + GAP * 2 + foldedShift, h: 80 });
       r.push({ x: 0, y: vp.h - timelineH - GAP * 2, w: vp.w, h: timelineH + GAP * 2 });
     } else {
       r.push({ x: 0, y: vp.h - sheetH, w: vp.w, h: sheetH });
     }
     return r;
-  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter]);
+  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift]);
 
   // the tour bar floats over the globe: clear of the reader (open, or folded to its card), of the
   // year, and of the globe controls wherever their column reaches up to the bar
   const captionW = 236;
-  const tourRight = side ? (readerOpen ? insets.right : FOLDED_W + GAP * 2) : 0;
+  const tourRight = side ? (readerOpen ? insets.right : FOLDED_W + GAP * 2 + foldedShift) : 0;
   const ctlTop = vp.h - controlsBottom - (side ? 188 : 92);
   const tourAt = (top: number, left: number): React.CSSProperties => {
     // the bar is about 46px tall; it only has to stop short where the column actually reaches it
@@ -360,7 +364,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
           <SideReader
             open={readerOpen}
             onToggle={() => setReaderOpen((o) => !o)}
-            style={readerOpen ? { top: topH + 4, right: GAP, bottom: timelineH + GAP * 2, width: panelW } : { top: topH + 4, right: GAP }}
+            style={readerOpen ? { top: topH + 4, right: GAP, bottom: timelineH + GAP * 2, width: panelW } : { top: topH + 4, right: GAP + foldedShift }}
           >
             <PanelContent bare />
           </SideReader>

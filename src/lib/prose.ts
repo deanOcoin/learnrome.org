@@ -55,7 +55,8 @@ export interface ProseState {
 // paints the new title together with its own text (never over the last event's) and costs no
 // second commit; setting the cached text from an effect did both, and stepping fast could
 // trip react's update-depth limit. a chunk that fails says so with a retry, tries again by
-// itself when the connection comes back, and reloads the page once if a new build replaced it
+// itself (backing off to every 30 s, and at once when the connection comes back), and reloads
+// the page once if a new build replaced it
 export function useProse(event: Pick<RomeEvent, 'id' | 'era'>): ProseState {
   const [loaded, setLoaded] = useState<{ id: string; prose: Prose | null; failed: boolean }>({ id: '', prose: null, failed: false });
   const [attempt, setAttempt] = useState(0);
@@ -78,12 +79,11 @@ export function useProse(event: Pick<RomeEvent, 'id' | 'era'>): ProseState {
         if ((await newBuildDeployed()) && reloadOnce()) return;
         if (!live) return;
         setLoaded({ id: event.id, prose: null, failed: true });
-        // then twice more by itself, 1 s and 3 s later, while the note offers a retry
+        // then again by itself while the note offers a retry, after 1, 2, 4 ... seconds and then
+        // every 30: a flaky line that comes good never fires 'online'
         if (auto.current.id !== event.id) auto.current = { id: event.id, n: 0 };
-        if (auto.current.n < 2) {
-          const wait = 1000 * 3 ** auto.current.n++;
-          timer = window.setTimeout(() => setAttempt((a) => a + 1), wait);
-        }
+        const wait = Math.min(1000 * 2 ** auto.current.n++, 30000);
+        timer = window.setTimeout(() => setAttempt((a) => a + 1), wait);
       }
     );
     return () => {
