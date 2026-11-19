@@ -1,0 +1,3 @@
+/* a path's recap, a region's history, places named in the text.
+   tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. a rule that a utility on
+   the same element should be able to override goes in @layer components */

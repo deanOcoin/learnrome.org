@@ -9,6 +9,10 @@ import { snapToEvent } from './dateParser';
 import { ERAS, type RegionId, type Tag } from '../types';
 import type { ReadingDepth } from '../components/EventPanel';
 import { readStored, writeStored } from './storage';
+import { markRead } from './readLog';
+import { pushRecent } from './recent';
+import { noteTourStop, restartTour } from './tourMemory';
+import { landingTime, reportNextStep } from './landing';
 
 const LS_LAST = 'learnrome:last-event';
 const LS_DEPTH = 'learnrome:depth';
@@ -18,6 +22,31 @@ const LS_VISITED = 'learnrome:visited';
 // when the scrubber, palette or region history moves the event instead
 export interface TourState {
   tourId: string;
+}
+
+/**
+ * how the reader came to the open event: from which index (-1 on arrival), and by what kind of
+ * move. 'step' is next/previous (arrows, swipes, a tour's next stop), 'play' playback, 'scrub' the
+ * rest of a timeline drag after its first move (it keeps the index the drag started from),
+ * 'history' the browser's Back and Forward, 'start' the page opening or a path beginning, and
+ * 'jump' anything else (the timeline, search, a link in the reading, Home and End)
+ */
+export interface Arrival {
+  from: number;
+  by: 'start' | 'step' | 'play' | 'scrub' | 'jump' | 'history';
+}
+
+/** what the browser's history entry for an event can carry */
+interface EntryState {
+  /** the event whose reading linked here, for the 'Back to …' chip */
+  cameFrom?: string;
+  /** how far down its reading the reader was when they left this entry */
+  top?: number;
+}
+
+function entryState(): EntryState {
+  const s = window.history.state as unknown;
+  return s && typeof s === 'object' ? (s as EntryState) : {};
 }
 
 export interface GlobeRequest {
@@ -88,6 +117,17 @@ export function useAppState() {
     setSelectedRegionRaw(null);
   }, []);
   const [playing, setPlaying] = useState(false);
+  const playingRef = useRef(false);
+  playingRef.current = playing;
+  const indexRef = useRef(index);
+  indexRef.current = index;
+  const [arrival, setArrival] = useState<Arrival>({ from: -1, by: 'start' });
+  // the kind of the next move, set by the callers that know it just before they call setIndex
+  const moveKind = useRef<Arrival['by']>('jump');
+  // the event whose reading linked to this one (kept in the history entry, so a reload keeps it)
+  const [cameFrom, setCameFrom] = useState<string | null>(() => entryState().cameFrom ?? null);
+  // after Back or Forward, the place in the reading to return to
+  const [restore, setRestore] = useState<{ id: string; top: number } | null>(null);
   const [playMs, setPlayMs] = useState(4000);
   const [showHelp, setShowHelp] = useState(false);
   const [tagFilter, setTagFilter] = useState<Tag | 'all'>('all');
@@ -145,15 +185,32 @@ export function useAppState() {
     return s;
   }, [tagFilter]);
 
-  const setIndex = useCallback((i: number, push = false) => {
+  const setIndex = useCallback((i: number, push = false, entry?: EntryState) => {
     const clamped = Math.max(0, Math.min(EVENTS.length - 1, i));
+    const by = playingRef.current ? 'play' : moveKind.current;
+    moveKind.current = 'jump';
+    const from = indexRef.current;
+    if (clamped !== from) {
+      // a drag along the timeline is one move: it keeps the index it started from
+      setArrival((a) => ({ from: by === 'scrub' && (a.by === 'scrub' || a.by === 'jump') ? a.from : from, by }));
+    }
     setIndexRaw(clamped);
+    setRestore(null);
     const id = EVENTS[clamped].id;
     const url = new URL(window.location.href);
     url.searchParams.set('e', id);
     // a step that goes nowhere (Next on the last event) shouldn't leave a duplicate entry behind
-    if (push && url.href !== window.location.href) window.history.pushState(null, '', url);
-    else window.history.replaceState(null, '', url);
+    if (push && url.href !== window.location.href) {
+      // the entry being left remembers how far down its reading the reader was, so Back returns
+      // there rather than to the top
+      const scroller = document.querySelector<HTMLElement>('[data-reader-scroll]');
+      if (scroller) window.history.replaceState({ ...entryState(), top: Math.round(scroller.scrollTop) }, '');
+      window.history.pushState(entry ?? null, '', url);
+      setCameFrom(entry?.cameFrom ?? null);
+    } else {
+      window.history.replaceState(entry ?? null, '', url);
+      setCameFrom(entry?.cameFrom ?? null);
+    }
     writeStored(LS_LAST, id);
   }, []);
 
@@ -166,10 +223,16 @@ export function useAppState() {
   // playback and held keys pass push=false and replace instead
   const step = useCallback(
     (dir: 1 | -1, push = true) => {
-      if (!visibleSet) return setIndex(index + dir, push);
+      if (!visibleSet) {
+        moveKind.current = 'step';
+        return setIndex(index + dir, push);
+      }
       let i = index + dir;
       while (i >= 0 && i < EVENTS.length && !visibleSet.has(i)) i += dir;
-      if (i >= 0 && i < EVENTS.length) setIndex(i, push);
+      if (i >= 0 && i < EVENTS.length) {
+        moveKind.current = 'step';
+        setIndex(i, push);
+      }
     },
     [index, setIndex, visibleSet]
   );
@@ -187,23 +250,34 @@ export function useAppState() {
   );
 
   // play mode. one run of playback is one history entry: its first step pushes, so Back returns
-  // to where play was pressed, and the rest replace rather than queue up every event
+  // to where play was pressed, and the rest replace rather than queue up every event.
+  // the next step is timed from when the camera lands, not from when it took off: a long flight
+  // used to eat most of the reading time. so each step waits at least playMs, and at least
+  // playMs - 700 after landing. the globe reports its landing in an effect that runs before this
+  // one (children first); a landing that never comes (the flat map, a globe still loading) is
+  // stale and counts as already landed, and no flight counts for more than 4 s
   const playPushed = useRef(false);
   useEffect(() => {
     if (!playing) {
       playPushed.current = false;
+      reportNextStep(0);
       return;
     }
     if (index >= EVENTS.length - 1) {
       setPlaying(false);
       return;
     }
+    const started = performance.now();
+    const landed = Math.min(Math.max(landingTime(), started), started + 4000);
+    const due = Math.max(started + playMs, landed + playMs - 700);
+    reportNextStep(due);
     const t = window.setTimeout(() => {
       step(1, !playPushed.current);
       playPushed.current = true;
-    }, playMs);
+    }, due - started);
     return () => window.clearTimeout(t);
   }, [playing, index, playMs, step]);
+  useEffect(() => () => reportNextStep(0), []);
 
   // back/forward. an entry without ?e= (made before this page took charge of the address) falls
   // back the way a fresh load would, so the address and the reader never disagree. landing on an
@@ -212,6 +286,11 @@ export function useAppState() {
     function onPop() {
       const fromUrl = resolveEventId(new URLSearchParams(window.location.search).get('e'));
       const i = fromUrl >= 0 ? fromUrl : initialIndex();
+      const from = indexRef.current;
+      if (i !== from) setArrival({ from, by: 'history' });
+      const st = entryState();
+      setCameFrom(st.cameFrom ?? null);
+      setRestore(typeof st.top === 'number' && st.top > 0 ? { id: EVENTS[i].id, top: st.top } : null);
       setIndexRaw(i);
       // otherwise play's next tick would replace the entry Back just landed on
       setPlaying(false);
@@ -224,12 +303,14 @@ export function useAppState() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  // trail: the jump is a link followed from inside the reading (What led here, What came of it),
+  // so the new entry offers the way back to the event it came from
   const jumpToEventId = useCallback(
-    (id: string) => {
+    (id: string, opts?: { trail?: boolean }) => {
       const i = eventIndexById(id);
       if (i >= 0) {
         setSelectedRegion(null);
-        setIndex(i, true);
+        setIndex(i, true, opts?.trail && i !== indexRef.current ? { cameFrom: EVENTS[indexRef.current].id } : undefined);
       }
     },
     [setIndex]
@@ -243,24 +324,33 @@ export function useAppState() {
     [activeTour]
   );
 
+  // fromStop picks the walk up again at that stop (0-based, as tourMemory keeps it); without it,
+  // or at 0, the path starts from the beginning
   const startTour = useCallback(
-    (tourId: string) => {
+    (tourId: string, fromStop?: number) => {
       const t = TOURS.find((x) => x.id === tourId);
       if (!t) return;
-      const first = t.eventIds.map(eventIndexById).find((i) => i >= 0);
-      if (first == null) return;
+      const stops = t.eventIds.map(eventIndexById).filter((i) => i >= 0);
+      if (stops.length === 0) return;
+      const at = fromStop != null && fromStop > 0 ? Math.min(fromStop, stops.length - 1) : 0;
+      if (at === 0) restartTour(tourId, stops.length);
       setTour({ tourId });
       setShowLanding(false);
       setShowMisconceptions(false);
       setShowGlance(false);
       setSelectedRegion(null);
-      setIndex(first, true);
+      moveKind.current = 'start';
+      setIndex(stops[at], true);
     },
     [setIndex]
   );
 
   // -1 once the reader has wandered off the path
   const tourPos = tourSteps.indexOf(index);
+  // how far this path got, for the welcome's 'carry on'
+  useEffect(() => {
+    if (tour && tourPos >= 0) noteTourStop(tour.tourId, tourPos, tourSteps.length);
+  }, [tour, tourPos, tourSteps.length]);
 
   const tourStep = useCallback(
     (dir: 1 | -1, push = true) => {
@@ -276,6 +366,7 @@ export function useAppState() {
       }
       const next = tourPos + dir;
       if (next < 0 || next >= tourSteps.length) return;
+      moveKind.current = 'step';
       setIndex(tourSteps[next], push);
     },
     [tour, tourSteps, tourPos, index, setIndex]
@@ -303,10 +394,44 @@ export function useAppState() {
     (i: number, replace = false) => {
       setTour(null);
       setSelectedRegion(null);
+      if (replace) moveKind.current = 'scrub';
       setIndex(i, !replace);
     },
     [setIndex]
   );
+
+  // an event counts as read once it has been open for 8 s with the page in view (the clock stops
+  // while the tab is hidden). it joins the recent list sooner, after 2 s, but not from playback
+  useEffect(() => {
+    const id = EVENTS[index].id;
+    let left = 8000;
+    let since = 0;
+    let t = 0;
+    const start = () => {
+      if (t || document.visibilityState !== 'visible') return;
+      since = performance.now();
+      t = window.setTimeout(() => markRead(id), left);
+    };
+    const stop = () => {
+      if (!t) return;
+      window.clearTimeout(t);
+      t = 0;
+      left -= performance.now() - since;
+    };
+    const onVisibility = () => (document.visibilityState === 'visible' ? start() : stop());
+    start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [index]);
+  useEffect(() => {
+    if (playing) return;
+    const id = EVENTS[index].id;
+    const t = window.setTimeout(() => pushRecent(id), 2000);
+    return () => window.clearTimeout(t);
+  }, [index, playing]);
 
   const closeAllOverlays = useCallback(() => {
     setShowHelp(false);
@@ -418,6 +543,12 @@ export function useAppState() {
     depth,
     playing,
     playMs,
+    arrival,
+    // the index the reader jumped from, when the open event is more than one event away from it
+    // and playback didn't bring them (null otherwise): what changed on the way is worth saying
+    jumpFrom: arrival.by !== 'play' && arrival.by !== 'start' && arrival.from >= 0 && Math.abs(arrival.from - index) > 1 ? arrival.from : null,
+    cameFrom,
+    restore,
     tagFilter,
     tour,
     activeTour,

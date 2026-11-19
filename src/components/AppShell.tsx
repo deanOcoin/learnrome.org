@@ -19,6 +19,8 @@ import TopBar from './TopBar';
 import GlobeControls from './GlobeControls';
 import Legend from './Legend';
 import SideReader, { FOLDED_W, useNeighbours } from './Reader';
+import SheetHead from './SheetHead';
+import { reportLanding } from '../lib/landing';
 import PanelContent from './PanelContent';
 import Timeline from './Timeline';
 import MobileTimelineRail from './MobileTimelineRail';
@@ -260,6 +262,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
           setGlobeGen((g) => g + 1);
         }}
         onWorld={onWorld}
+        onLanding={(ms) => reportLanding(performance.now() + ms)}
       />
     </Suspense>
     )
@@ -387,35 +390,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
           onSwipeLeft={() => nb.go(1)}
           onSwipeRight={() => nb.go(-1)}
           label={app.selectedRegion || app.selectedPolity ? 'Region history' : 'Event details'}
-          header={
-            <div className="px-3 pb-2">
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => nb.go(-1)}
-                  disabled={!nb.prev}
-                  aria-label={nb.onPath ? (nb.prev ? `Previous stop: ${nb.prev.title}` : 'Start of the path') : 'Previous event'}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim active:bg-panel-3 disabled:opacity-25"
-                >
-                  ←
-                </button>
-                <button onClick={() => sheetRef.current?.snapTo(snap === 'full' ? 'half' : 'full')} className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center text-left">
-                  <span className="tnum text-[11px] leading-tight text-accent">{formatYear(app.event.year)}</span>
-                  <span className="truncate text-[15px] leading-tight text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
-                    {app.event.title}
-                  </span>
-                  <span className="sr-only">{snap === 'full' ? ', collapse the reading' : ', expand the reading'}</span>
-                </button>
-                <button
-                  onClick={() => nb.go(1)}
-                  disabled={!nb.next}
-                  aria-label={nb.onPath ? (nb.next ? `Next stop: ${nb.next.title}` : 'End of the path') : 'Next event'}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim active:bg-panel-3 disabled:opacity-25"
-                >
-                  →
-                </button>
-              </div>
-            </div>
-          }
+          header={<SheetHead snap={snap} onToggleSize={() => sheetRef.current?.snapTo(snap === 'full' ? 'half' : 'full')} />}
           footer={<MobileTimelineRail events={app.events} index={app.index} onSelect={app.jumpFree} visible={app.visibleSet} onOpenFull={() => setList(true)} />}
         >
           <div className="px-5 pb-4 pt-1">

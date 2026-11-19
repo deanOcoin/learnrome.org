@@ -7,6 +7,7 @@ import { useProse } from '../lib/prose';
 import { STATUS_PHRASE, formatEventDate, formatYear, type ControlStatus, type RegionId, type RomeEvent } from '../types';
 import { ERAS } from '../types';
 import Inline, { plain } from './Inline';
+import { STATUS_SWATCH } from '../lib/statusStyle';
 
 export type ReadingDepth = 'brief' | 'full';
 
@@ -28,21 +29,6 @@ const RELIABILITY: Record<RomeEvent['reliability'], { label: string; hint: strin
   reconstructed: { label: 'Reconstructed', hint: 'The sources are thin, so modern scholars have filled the gaps.' },
   contested: { label: 'Sources disagree', hint: 'Our sources are hostile, late, or partly invented here.' },
   'well-attested': { label: 'Well attested', hint: 'Several good sources agree on this.' },
-};
-
-const STATUS_SWATCH: Partial<Record<ControlStatus, string>> = {
-  core: 'var(--color-status-core)',
-  provincial: 'var(--color-status-provincial)',
-  client: 'var(--color-status-client)',
-  contested: 'var(--color-status-contested)',
-  transient: 'var(--color-status-provincial)',
-  breakaway: 'var(--color-status-provincial)',
-  'rival-carthage': 'var(--color-rival-carthage)',
-  'rival-hellenistic': 'var(--color-rival-hellenistic)',
-  'rival-parthia': 'var(--color-rival-parthia)',
-  'rival-celtic': 'var(--color-rival-celtic)',
-  'rival-germanic': 'var(--color-rival-germanic)',
-  'rival-steppe': 'var(--color-rival-steppe)',
 };
 
 // the later events that name each event in their connects, built once per corpus

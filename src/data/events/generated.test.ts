@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { FULL_EVENTS, PROSE_KEYS } from './full';
-import { EVENTS } from './index';
+import { EVENTS, READ_MINUTES } from './index';
+import { readMinutes } from './readTime';
 import { PROSE_ERAS, importProse } from './generated/prose-index.gen';
 
 describe('generated corpus is current', () => {
@@ -20,6 +21,13 @@ describe('generated corpus is current', () => {
       }
       expect(EVENTS[i], `${full.id} drifted — run npm run build:corpus`).toEqual(expected);
     });
+  });
+
+  it('reading times match the prose they were counted from', () => {
+    for (const full of FULL_EVENTS) {
+      expect(READ_MINUTES[full.id], `${full.id} reading time drifted — run npm run build:corpus`).toBe(readMinutes(full));
+    }
+    expect(Object.keys(READ_MINUTES).length).toBe(FULL_EVENTS.length);
   });
 
   it('light index carries no prose (that is the entire point)', () => {

@@ -52,3 +52,21 @@ export function statusStroke(s: ControlStatus): StrokeStyle {
       return { stroke: 'var(--color-sea)', strokeWidth: 0.6 };
   }
 }
+
+// the swatch for a status as a solid colour, for small marks (the reader's 'On the globe' dots,
+// the region history's arc): the patterns above only work inside MapView's svg. lost and unshown
+// have none, and are drawn as a dashed outline instead
+export const STATUS_SWATCH: Partial<Record<ControlStatus, string>> = {
+  core: 'var(--color-status-core)',
+  provincial: 'var(--color-status-provincial)',
+  client: 'var(--color-status-client)',
+  contested: 'var(--color-status-contested)',
+  transient: 'var(--color-status-provincial)',
+  breakaway: 'var(--color-status-provincial)',
+  'rival-carthage': 'var(--color-rival-carthage)',
+  'rival-hellenistic': 'var(--color-rival-hellenistic)',
+  'rival-parthia': 'var(--color-rival-parthia)',
+  'rival-celtic': 'var(--color-rival-celtic)',
+  'rival-germanic': 'var(--color-rival-germanic)',
+  'rival-steppe': 'var(--color-rival-steppe)',
+};

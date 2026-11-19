@@ -185,14 +185,23 @@ export function formatYear(year: number): string {
   return year < 0 ? `${-year} BCE` : `${year} CE`;
 }
 
+/** the year or span alone, '216 BCE' or '264–241 BCE': what a list sets in its date column */
+export function formatEventRange(e: Pick<RomeEvent, 'year' | 'yearEnd'>): string {
+  return e.yearEnd != null && e.yearEnd !== e.year
+    ? e.year < 0 && e.yearEnd < 0
+      ? `${-e.year}–${-e.yearEnd} BCE`
+      : e.year < 0 && e.yearEnd >= 0
+        ? `${-e.year} BCE – ${e.yearEnd} CE`
+        : `${e.year}–${e.yearEnd} CE`
+    : formatYear(e.year);
+}
+
+/** the date's qualifier ('August 2', 'c.', 'traditional'), or '' */
+export function formatEventNote(e: Pick<RomeEvent, 'dateNote'>): string {
+  return e.dateNote ?? '';
+}
+
 export function formatEventDate(e: Pick<RomeEvent, 'year' | 'yearEnd' | 'dateNote'>): string {
-  const base =
-    e.yearEnd != null && e.yearEnd !== e.year
-      ? e.year < 0 && e.yearEnd < 0
-        ? `${-e.year}–${-e.yearEnd} BCE`
-        : e.year < 0 && e.yearEnd >= 0
-          ? `${-e.year} BCE – ${e.yearEnd} CE`
-          : `${e.year}–${e.yearEnd} CE`
-      : formatYear(e.year);
+  const base = formatEventRange(e);
   return e.dateNote ? `${base} (${e.dateNote})` : base;
 }

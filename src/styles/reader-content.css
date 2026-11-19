@@ -1,0 +1,3 @@
+/* what the reader says: the entry itself, its lists, the jump summary, the era band.
+   tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. a rule that a utility on
+   the same element should be able to override goes in @layer components */

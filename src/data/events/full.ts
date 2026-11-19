@@ -62,6 +62,9 @@ for (const e of FULL_EVENTS) {
   ids.add(e.id);
 }
 
+// the corpus build reads this from the bundle it makes of this module
+export { readMinutes } from './readTime';
+
 /** fields the map, timeline and control fold never need */
 export const PROSE_KEYS = ['body', 'whyItMatters', 'sources', 'misconception'] as const;
 export type ProseKey = (typeof PROSE_KEYS)[number];

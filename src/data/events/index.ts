@@ -3,6 +3,7 @@
 
 import type { RomeEvent } from '../../types';
 import { LIGHT_EVENTS } from './generated/light.gen';
+export { READ_MINUTES } from './generated/light.gen';
 import type { LightEvent } from './full';
 
 export type { LightEvent };

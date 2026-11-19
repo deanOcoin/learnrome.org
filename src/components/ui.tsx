@@ -65,20 +65,29 @@ export function PlatesGlyph() {
   );
 }
 
-interface BankButtonProps {
-  glyph: ReactNode;
-  label: string;
-  onClick: () => void;
-  className?: string;
-  title?: string;
+// one arrow for every button that moves you (the side reader's chevron is the model): a ← or →
+// typed as a button's label sits at a different size and weight in every font. text that reads
+// as a sentence ('Keep reading →') keeps its character
+const ARROW_PATH = {
+  left: 'M7.5 2 3.5 6l4 4',
+  right: 'M4.5 2 8.5 6l-4 4',
+  up: 'M2 7.5 6 3.5l4 4',
+  down: 'M2 4.5 6 8.5l4-4',
+} as const;
+
+export function ArrowGlyph({ dir, size = 12 }: { dir: keyof typeof ARROW_PATH; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true">
+      <path d={ARROW_PATH[dir]} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
 }
 
-export function BankButton({ glyph, label, onClick, className = 'flex', title }: BankButtonProps) {
+export function CloseGlyph({ size = 12 }: { size?: number }) {
   return (
-    <button onClick={onClick} className={`bank-btn items-center gap-1.5 ${className}`} title={title ?? label}>
-      {glyph}
-      <span className="whitespace-nowrap">{label}</span>
-    </button>
+    <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M1.5 1.5 10.5 10.5M10.5 1.5 1.5 10.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -89,11 +98,9 @@ export function CloseButton({ onClose, ref }: { onClose: () => void; ref?: Ref<H
       onClick={onClose}
       aria-label="Close"
       title="Close (Esc)"
-      className="group -mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line text-ink-dim transition-colors hover:border-accent/60 hover:text-accent"
+      className="btn-ghost group -mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line text-ink-dim hover:border-accent/60"
     >
-      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-        <path d="M1.5 1.5 10.5 10.5M10.5 1.5 1.5 10.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-      </svg>
+      <CloseGlyph />
     </button>
   );
 }

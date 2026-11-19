@@ -2,10 +2,13 @@
 // everything else as plain text (no HTML ever comes from the data)
 
 import { Fragment } from 'react';
+import type { PlaceLinks } from '../lib/places';
 
 const EMPHASIS = /(?<![*\w])\*([^*\n]+)\*(?![*\w])/g;
 
-export default function Inline({ text }: { text: string }) {
+// places: the first mention of each named place becomes a link that turns the globe to it
+// (TODO(paths partition): not yet used)
+export default function Inline({ text }: { text: string; places?: PlaceLinks }) {
   const out: React.ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(EMPHASIS)) {

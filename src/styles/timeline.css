@@ -1,0 +1,3 @@
+/* the timeline, the phone rail and the event list.
+   tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. a rule that a utility on
+   the same element should be able to override goes in @layer components */

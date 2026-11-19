@@ -1,0 +1,3 @@
+/* the reader's frame: the side reader, the phone sheet and its header, the page turn.
+   tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. a rule that a utility on
+   the same element should be able to override goes in @layer components */

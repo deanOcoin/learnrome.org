@@ -1,4 +1,12 @@
 @import 'tailwindcss';
+/* styles that belong to one part of the app live beside this file, one sheet per part, so the
+   parts can change without touching each other. they use the tokens below and nothing else */
+@import './styles/reader-shell.css';
+@import './styles/reader-content.css';
+@import './styles/shell.css';
+@import './styles/timeline.css';
+@import './styles/dialogs.css';
+@import './styles/paths.css';
 
 /* Palette per DESIGN.md — the single source of truth for every color. */
 @theme {
@@ -182,14 +190,35 @@ body {
   color: var(--color-ink-dim);
 }
 
-/* Reading column for event bodies. */
-.prose-body {
-  font-family: var(--font-body);
-  font-size: 0.95rem;
-  line-height: 1.65;
+/* Reading column for event bodies. In the components layer, so a size or leading utility on the
+   same element wins: unlayered, this rule beat every text-[...] class it shared an element with,
+   and the reader's designed sizes (an 18px lead, a 16.5px body) never applied. */
+@layer components {
+  .prose-body {
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    line-height: 1.65;
+  }
+  .prose-body p + p {
+    margin-top: 0.85em;
+  }
+  /* no one-word last lines */
+  .prose-body p {
+    text-wrap: pretty;
+  }
 }
-.prose-body p + p {
-  margin-top: 0.85em;
+/* a phone's column is about 35 characters: long words break rather than leave a ragged edge.
+   Latin set in italics keeps its words whole */
+@media (max-width: 640px) {
+  .prose-body p {
+    hyphens: auto;
+    -webkit-hyphens: auto;
+    hyphenate-limit-chars: 7 3 3;
+  }
+  .prose-body em {
+    hyphens: manual;
+    -webkit-hyphens: manual;
+  }
 }
 
 /* Visible keyboard focus, everywhere. */
@@ -285,98 +314,92 @@ svg path[data-region]:focus-visible {
 .plate::after {
   content: '';
   position: absolute;
-  width: 9px;
-  height: 9px;
+  width: 14px;
+  height: 14px;
   border-color: var(--color-accent);
-  opacity: 0.4;
+  opacity: 0.45;
   pointer-events: none;
-  transition: opacity 200ms ease, width 200ms ease, height 200ms ease;
+  transition:
+    opacity 200ms ease,
+    width 200ms var(--ease-glide),
+    height 200ms var(--ease-glide);
 }
+/* each tick takes the card's own corner radius, so the gold sits on the curve rather than
+   cutting across it (every .plate sets a radius of its own) */
 .plate::before {
   top: -1px;
   left: -1px;
   border-top: 1px solid;
   border-left: 1px solid;
+  border-top-left-radius: inherit;
 }
 .plate::after {
   right: -1px;
   bottom: -1px;
   border-right: 1px solid;
   border-bottom: 1px solid;
+  border-bottom-right-radius: inherit;
 }
 .plate-hover:hover::before,
 .plate-hover:hover::after,
 .plate-hover:focus-visible::before,
 .plate-hover:focus-visible::after {
   opacity: 1;
-  width: 15px;
-  height: 15px;
+  width: 20px;
+  height: 20px;
 }
 .plate-patina::before,
 .plate-patina::after {
   border-color: var(--color-patina);
 }
 
-/* The button bank: one milled instrument surface, hairline-divided. */
-.bank {
-  display: flex;
-  align-items: stretch;
-  border: 1px solid var(--color-line);
-  border-radius: 7px;
-  background: linear-gradient(180deg, var(--color-panel-3), var(--color-panel-2));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 1px 2px rgba(0, 0, 0, 0.35);
-  overflow: hidden;
-}
-.bank > * + * {
-  border-left: 1px solid var(--color-line);
-}
-/* Note: no `display` here on purpose — responsive `hidden`/`sm:flex` utilities
-   must stay able to hide bank members, and unlayered rules beat Tailwind's
-   layered utilities. The flex box is applied from the component instead. */
-.bank-btn {
-  position: relative;
-  padding: 6px 11px;
-  font-size: 12px;
-  letter-spacing: 0.015em;
-  color: var(--color-ink-dim);
-  transition: color 160ms ease, background-color 160ms ease;
-}
-.bank-btn:hover,
-.bank-btn:focus-visible {
-  color: var(--color-ink);
-  background: rgba(217, 164, 65, 0.07);
-}
-/* A gold rule rises from the baseline on hover — the bank's only motion. */
-.bank-btn::after {
-  content: '';
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 3px;
-  height: 1px;
-  background: var(--color-accent);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
-}
-.bank-btn:hover::after,
-.bank-btn:focus-visible::after {
-  transform: scaleX(1);
-}
-.bank-btn[aria-expanded='true'] {
-  color: var(--color-accent);
-  background: rgba(217, 164, 65, 0.1);
-}
-.bank-btn svg {
-  flex: none;
-  opacity: 0.75;
-  transition: opacity 160ms ease;
-}
-.bank-btn:hover svg,
-.bank-btn:focus-visible svg {
-  opacity: 1;
+/* ---------------------------------------------------------------------------
+   Buttons. Three kinds, one behaviour each, so every control answers the same way:
+   .btn-ghost   a bare icon button (arrows, close, fold): it lifts on hover and gives on press
+   .btn-glass   a pill floating over the globe (the top bar, the globe controls)
+   .btn-accent  the gold ones that move you on (play, Next, a path's start)
+   Gold on hover only for things that are already gold. Hover is for pointers that can hover,
+   so a tapped button on a phone doesn't stay lit. In the components layer, so a component's
+   own utilities still win.
+   --------------------------------------------------------------------------- */
+@layer components {
+  .btn-ghost,
+  .btn-glass,
+  .btn-accent {
+    transition:
+      color var(--dur-quick) ease,
+      background-color var(--dur-quick) ease,
+      border-color var(--dur-quick) ease,
+      opacity var(--dur-quick) ease,
+      transform var(--dur-tap) var(--ease-glide);
+  }
+  .btn-ghost:active:not(:disabled):not([aria-disabled='true']) {
+    transform: scale(0.94);
+  }
+  .btn-accent:active:not(:disabled):not([aria-disabled='true']),
+  .btn-glass:active:not(:disabled):not([aria-disabled='true']) {
+    transform: scale(0.97);
+  }
+  .btn-ghost:disabled,
+  .btn-ghost[aria-disabled='true'],
+  .btn-glass:disabled,
+  .btn-accent:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  @media (hover: hover) {
+    .btn-ghost:hover:not(:disabled):not([aria-disabled='true']) {
+      color: var(--color-ink);
+      background-color: color-mix(in srgb, var(--color-panel-3) 60%, transparent);
+    }
+    .btn-glass:hover:not(:disabled) {
+      color: var(--color-ink);
+      border-color: color-mix(in srgb, var(--color-line-bright) 80%, transparent);
+    }
+    .btn-accent:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--color-accent) 20%, transparent);
+    }
+  }
 }
 
 /* Keycap treatment for the shortcuts button. */
@@ -480,6 +503,27 @@ svg path[data-region]:focus-visible {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Motion. One vocabulary for everything that moves (src/lib/motion.ts reads the
+   same values for the animations it plays from script): glide to enter or move,
+   leave to go, and five durations by what the motion is for. Short and
+   purposeful, transform and opacity only, and off under reduced motion.
+   --------------------------------------------------------------------------- */
+:root {
+  --ease-glide: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ease-leave: cubic-bezier(0.4, 0, 1, 1);
+  /* a press answering */
+  --dur-tap: 120ms;
+  /* fades, and anything leaving */
+  --dur-quick: 160ms;
+  /* the reader turning a page, the panel folding */
+  --dur-turn: 220ms;
+  /* the sheet, the controls, the playhead */
+  --dur-move: 260ms;
+  /* the year counting, an era beginning, a trail fading */
+  --dur-tell: 700ms;
 }
 
 /* ---------------------------------------------------------------------------
@@ -664,6 +708,20 @@ svg path[data-region]:focus-visible {
   text-shadow:
     0 0 18px rgba(4, 6, 12, 0.85),
     0 1px 2px rgba(4, 6, 12, 0.9);
+  /* its own stacking context, so the scrim below sits behind the text and not behind the globe */
+  isolation: isolate;
+}
+/* a soft patch of night behind the year, so it reads on desert and sea alike without a box */
+.stage-caption::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -56px;
+  top: -40px;
+  width: 340px;
+  height: 180px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-halo) 62%, transparent), transparent);
+  pointer-events: none;
 }
 
 .legend-veil {

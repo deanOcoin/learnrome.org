@@ -42,6 +42,8 @@ export interface GlobeProps {
   onLost?: () => void;
   onRestored?: () => void;
   onWorld?: (w: World) => void;
+  /** a new event's camera flight is planned: it lands this many ms from now (0 for no flight) */
+  onLanding?: (msFromNow: number) => void;
 }
 
 interface Tip {
@@ -173,6 +175,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       // leaving the last event's place on screen under this one's title
       if (pts.length) engine.frame(pts, { min: 0.3 });
       else engine.home();
+      propsRef.current.onLanding?.(Math.max(0, engine.landsAt() - performance.now()));
     }
     engine.setRoman(control, changed, first);
     engine.setEvent(graphicsOf(event, changed));

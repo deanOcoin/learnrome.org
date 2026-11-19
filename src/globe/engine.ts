@@ -526,6 +526,11 @@ export class GlobeEngine {
     } else this.flyTo(to);
   }
 
+  /** when the camera will have landed (performance.now() time): now if nothing is flying */
+  landsAt(): number {
+    return this.flight ? this.flight.start + this.flight.duration : performance.now();
+  }
+
   flyTo(to: ViewState) {
     this.controls.stopSpin();
     // a card stays by the place it describes: once the camera moves off, it would point at

@@ -22,7 +22,7 @@ await build({
   platform: 'node',
   logLevel: 'silent',
 });
-const { FULL_EVENTS, PROSE_KEYS } = await import(pathToFileURL(tmp).href);
+const { FULL_EVENTS, PROSE_KEYS, readMinutes } = await import(pathToFileURL(tmp).href);
 rmSync(tmp, { force: true });
 
 mkdirSync(outDir, { recursive: true });
@@ -44,6 +44,9 @@ writeFileSync(
 import type { LightEvent } from '../full';
 
 export const LIGHT_EVENTS: LightEvent[] = ${JSON.stringify(light, null, 0)};
+
+/** minutes to read each event in full (readTime.ts), known before its prose arrives */
+export const READ_MINUTES: Record<string, number> = ${JSON.stringify(Object.fromEntries(FULL_EVENTS.map((e) => [e.id, readMinutes(e)])), null, 0)};
 `,
   'utf8'
 );
