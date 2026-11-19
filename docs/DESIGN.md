@@ -37,7 +37,7 @@ they leave.
 - **Water.** A soft GGX glint, broad from orbit and rippled up close.
 - **The past, not the present.** Reservoirs behind modern dams are painted out
   of the imagery. Coastlines that have moved since antiquity are not; that is
-  noted in "How to read the map".
+  noted in "How to read the globe".
 
 ## Colour
 

@@ -104,14 +104,22 @@ checkpoint years against the manifests in `docs/content/`.
 
 ## The world layer
 
-Authored by region in `src/data/world/regions/`, rules in
+Authored by region in `src/data/world/regions/` (twelve modules: 353
+polities, 567 places, 210 checkpoint assertions), rules in
 `docs/content/WORLD.md`. Each polity is a set of time phases with seed
-outlines; places carry name histories and the years they stood; the horizon
-zones say when each part of the world became known. `npm run build:world`
-clips the outlines to land, finds the stretches of each outline that are real
-frontiers rather than coast, picks label positions, warns about overlaps and
+outlines; places carry name histories and the years they stood; the 69 zones
+in `horizon.ts` say when each part of the world became known. `npm run
+build:world` clips the outlines to land, finds the stretches of each outline
+that are real frontiers rather than coast (stored as their corners only; the
+globe densifies lines itself), picks label positions, warns about overlaps and
 checks every author's checkpoint assertions ("in 100 BCE, Han China held
 Panyu"). `world.test.ts` fails if the compiled file drifts from the source.
+`scripts/world-digest.mjs <year>` prints what the app shows in any year.
+
+The horizon becomes a veil: the zones known by the current year are painted
+white into a small equirectangular canvas, blurred, and sampled by the
+planet's shader, which dims and cools whatever lies outside them. Names of
+polities and places outside the known world are held back until you zoom in.
 
 ## When things go wrong
 
@@ -132,6 +140,17 @@ First paint is the shell, the light corpus and React: no three.js, no imagery.
 The globe chunk (engine and three.js) loads straight after, then the two
 hemispheres of imagery, then whatever the view needs. Prose arrives per era.
 The world layer and region geometry ride with the globe chunk.
+
+## Checking it
+
+`npm test` runs the corpus validators (control state pinned at twelve
+checkpoint years against the manifests), the generated-file drift tests, the
+world layer's checkpoints and drift test, and the globe's maths (projection,
+flights, picking geometry). `npx tsc -b` must be clean. Rendering, layout and
+input can only be checked in a real browser: headless Chrome through
+puppeteer-core renders the globe, `?debug=globe` makes it drawable on demand,
+and touch has to be tested with real touch events, since a finger is captured
+by the element it lands on and a mouse is not.
 
 ## Invariants
 

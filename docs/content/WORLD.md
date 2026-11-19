@@ -49,7 +49,9 @@ year 0 (1 BCE is -1, the next year is 1).
 - **Names.** The conventional English name modern historians use ("Han
   China", "the Xiongnu", "the Maurya Empire", "the Kingdom of Kush"). `aka`
   holds what Greek or Roman writers called it, when they did ("the Seres",
-  "Palibothra", "the Sinae").
+  "Palibothra", "the Sinae"). The polity panel prints it as "Greek and Roman
+  writers knew them as …", so it takes classical names only: no Assyrian,
+  Chinese or modern labels there (those belong in the summary).
 - **`knownFrom`** is the year the Mediterranean world first had concrete
   knowledge of this people: a named report, an embassy, trade it understood
   as trade with them. Omit it if that never happened in range.
@@ -99,6 +101,38 @@ even when they spread into a neighbour's (the Achaemenid Empire belongs to
 area contains them; the two Roman-world place modules own everything inside
 lon -12 to 45, lat 20 to 62, split at 19.5°E.
 
+## The knowledge horizon
+
+`src/data/world/horizon.ts` says when word of each part of the world first
+reached the Mediterranean world (Greeks, Phoenicians, Romans, the Hellenistic
+East). Each zone has a classical name, a modern gloss, `knownFrom`, a `how`
+line in the voice naming who brought word back, a source and coarse rings. In
+any year, a point is known if **any** zone known by then contains it, so zones
+may overlap freely and only the union counts. The globe dims everything else
+and holds back the names there until you zoom in close.
+
+- **Don't tile the planet.** Draw the known zones loosely where knowledge
+  actually arrived, splitting a region where it arrived at different times
+  (the coast before the interior, the sea route before the hinterland). Then
+  cover the rest with a few large never-known zones (`knownFrom: null`): "the
+  Americas", "Siberia", "the Pacific". They only make sure every point has a
+  name; the build samples a 3° grid and warns about any point in no zone.
+- **Date by concrete report**, not by rumour: Scylax for the Indus and the
+  Red Sea, Herodotus for Scythia, Pytheas for Britain and Thule, Megasthenes
+  for the Ganges, the Periplus for the monsoon coasts, Ptolemy for the Sinae.
+  Where scholars would argue (the open Arabian Sea before or after the
+  monsoon crossing, say), choose and say why in `how`.
+- Rings are blurred into a soft veil, so 8 to 30 points each is plenty.
+
+## Checking a year
+
+`node scripts/world-digest.mjs -216` prints the world as the app shows it in
+any year: the corpus's Roman and rival regions, every world polity active
+then with its phase, area and label point, every place standing with the
+name it had then and who held its ground, and which zones were known. Add
+`--json` for a machine-readable copy. It reads the compiled file, so run the
+build first.
+
 ## Run it
 
 ```bash
@@ -108,3 +142,19 @@ npm run build:world -- --only east-asia   # one module, standalone
 
 The build reports clipped areas, empty phases, time overlaps, spatial
 overlaps between polities active in the same year, and every failing check.
+`--only` checks one module alone and writes nothing; only the full build
+checks overlaps between modules and writes the compiled file.
+
+## Writing at scale
+
+The world layer was written by one author per module, each checked afterwards
+by a skeptical second reader, and that is still the way to change it in bulk:
+
+- One writer per module file at any moment. Neighbouring modules share edges
+  (a Roman frontier, a desert line), so after changing an edge, run the full
+  build and look at the overlap report.
+- Build big modules in pieces: a few polities per edit. A module written in a
+  single pass tends not to get written at all.
+- Every claim a specialist could check should survive one: dates to the year
+  where the year is known, real sources only, and a doubt said plainly in a
+  note rather than hidden.

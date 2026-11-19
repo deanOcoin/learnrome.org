@@ -26,12 +26,13 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   every event (core, province, client, contested, breakaway, lost), folded from
   deltas so the picture at any year is exactly the sum of what came before.
   Click a region for everything that ever happened to it.
-- **The rest of the world, more lightly.** Polities from Han China and the
-  Maurya to Kush, Aksum, the Xiongnu and the peoples of the north, each
-  changing shape over time; cities that are founded, renamed and destroyed
-  (Byzantium becomes Constantinople, Carthage goes dark in 146 BCE); and the
-  edge of the known world, moving outward as merchants and armies bring word
-  home.
+- **The rest of the world, more lightly.** 353 polities, from the Etruscans,
+  the Achaemenids and Han China to the Maurya and the Guptas, Kush, Aksum,
+  the Xiongnu, the Maya and the peoples of the north, each changing shape over
+  time; 567 cities that are founded, renamed and destroyed (Byzantium becomes
+  Constantinople, Carthage goes dark in 146 BCE); and the edge of the known
+  world, 69 zones dated by who first brought word home, from Scylax and
+  Pytheas to the Periplus and Ptolemy.
 - **82 corrections** to things almost everyone gets wrong about Rome, gently
   made, with an index of their own.
 - **A timeline** you can scrub, play, zoom by era or type a year into, and
@@ -98,6 +99,6 @@ layer), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and
 
 ## Licence
 
-MIT. The imagery (NASA, NOAA), map data (Natural Earth) and star catalogue
-(Yale) are in the public domain; the typefaces are under the SIL Open Font
-License.
+MIT, by [Dean Mostafa](https://github.com/deanOcoin). The imagery (NASA,
+NOAA), map data (Natural Earth) and star catalogue (Yale) are in the public
+domain; the typefaces are under the SIL Open Font License.
