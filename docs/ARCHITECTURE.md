@@ -195,7 +195,8 @@ before anything has arrived; then the Roman regions (about 80 KB) draw as soon
 as they land, and the world layer (2.2 MB, mostly geometry) follows. The two
 whole-planet hemispheres of imagery and their children are asked for first,
 then whatever the view needs. Prose arrives per era, neighbours prefetched at
-idle. The italic faces are fetched only when italic text is drawn. Search's
+idle. There are no italic faces: a late one relays out every line in its family,
+and a phone's browser counts that repaint as the page's largest paint. Search's
 chunk is warmed a few seconds after load, so the first Cmd-K finds its field
 ready.
 
