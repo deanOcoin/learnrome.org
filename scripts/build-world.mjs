@@ -311,6 +311,8 @@ for (const [modName, mod] of Object.entries(modules)) {
       ph.rings.forEach((r, ri) => checkRing(`${pat} ring ${ri}`, r));
       (ph.outer ?? []).forEach((r, ri) => checkRing(`${pat} outer ${ri}`, r));
       if (ph.label && !(Array.isArray(ph.label) && ph.label.length === 2)) err(`${pat}: bad label`);
+      if (ph.name != null && (typeof ph.name !== 'string' || !ph.name.trim())) err(`${pat}: empty phase name`);
+      if (ph.name != null && ph.name === p.name) warn(`${pat}: phase name repeats the polity's own`);
       let land = [];
       try {
         land = clipToLand(ph.rings);
@@ -347,6 +349,7 @@ for (const [modName, mod] of Object.entries(modules)) {
         label: ph.label ? [round2(ph.label[0]), round2(ph.label[1])] : labelPoint(land) ?? [round2(ph.rings[0][0][0]), round2(ph.rings[0][0][1])],
         areaKm2: area,
         ...(ph.note ? { note: ph.note } : {}),
+        ...(ph.name ? { name: ph.name } : {}),
       });
     });
     compiledPolities.push({

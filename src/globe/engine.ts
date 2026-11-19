@@ -659,16 +659,20 @@ export class GlobeEngine {
           takenOver.add(host.id);
         }
         // the world isn't labelled from the start: a people the Mediterranean hadn't heard of
-        // keeps its name until you come close enough to go looking for it
-        const veiled = !a.known && this.shared.uVeil.value > 0.5;
+        // keeps its name until you come close enough to go looking for it. that goes by the
+        // land as well as the people: nobody in Constantinople could have named the Guptas,
+        // but India had been on the map since Megasthenes, so the name stands where the veil
+        // doesn't fall (places are judged the same way, by where they are)
+        const heardOf = a.known || this.world.isKnown(a.phase.label, this.year);
+        const veiled = !heardOf && this.shared.uVeil.value > 0.5;
         polityLabels.push({
           id: `p:${a.polity.id}`,
           at: a.phase.label,
-          text: a.polity.name.replace(/^the /, ''),
+          text: (a.phase.name ?? a.polity.name).replace(/^the /, ''),
           kind: 'polity',
           priority: 300 + (3 - a.polity.rank) * 60 + Math.min(40, Math.log10(1 + a.phase.areaKm2) * 4) - (veiled ? 120 : 0) + (host ? 150 : 0),
           minZoom: (a.polity.rank === 1 ? 0 : a.polity.rank === 2 ? 11 : 22) + (veiled ? 26 : 0),
-          muted: !a.known,
+          muted: !heardOf,
           variant: host ? 'gl-rival' : `gl-rank-${a.polity.rank}${a.polity.kind === 'peoples' || a.polity.kind === 'confederation' ? ' gl-soft' : ''}`,
         });
       }

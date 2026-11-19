@@ -1177,8 +1177,8 @@ export const polities: WorldPolity[] = [
       'The Arsacids began as chiefs of the Parni, a nomad people from the steppe east of the Caspian, who took the Seleucid province of Parthia around 238 BCE. Mithridates I and Mithridates II built an empire from the Euphrates to the borders of India, which beat Crassus at Carrhae in 53 BCE and faced Rome as an equal for nearly three centuries. It was a loose empire of great noble houses and client kings, and one of those kings, Ardashir of Persis, overthrew the last Arsacid in 224 CE.',
     sources: ['Justin, Epitome 41–42', 'Isidore of Charax, Parthian Stations', 'Plutarch, Crassus', 'Curtis and Stewart (eds.), The Age of the Parthians', 'Overtoom, Reign of Arrows'],
     phases: [
-      { from: -247, to: -239, rings: [R_ASTAUENE], note: 'Arsaces I is proclaimed king of the Parni in Astauene.' },
-      { from: -238, to: -149, rings: [R_PARTHIA_2], note: 'The Parni take the Seleucid provinces of Parthia and Hyrcania.' },
+      { from: -247, to: -239, rings: [R_ASTAUENE], name: 'the Parthian kingdom', note: 'Arsaces I is proclaimed king of the Parni in Astauene.' },
+      { from: -238, to: -149, rings: [R_PARTHIA_2], name: 'the Parthian kingdom', note: 'The Parni take the Seleucid provinces of Parthia and Hyrcania.' },
       { from: -148, to: -142, rings: [R_PAR_3], note: 'Mithridates I conquers Media.' },
       { from: -141, to: -124, rings: [R_PAR_4], outer: [R_ELYMAIS, R_PERSIS], note: 'Babylonia and Susa fall to Mithridates I.' },
       {

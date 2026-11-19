@@ -55,7 +55,7 @@ for (const [id, s] of Object.entries(control)) {
 const active = world.active(year);
 const polities = active.map((a) => ({
   id: a.polity.id,
-  name: a.polity.name,
+  name: a.phase.name ?? a.polity.name,
   family: a.polity.family,
   kind: a.polity.kind,
   rank: a.polity.rank,

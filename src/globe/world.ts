@@ -12,6 +12,8 @@ export interface CompiledPhase {
   label: [number, number];
   areaKm2: number;
   note?: string;
+  /** the polity's name in this phase, where the usual one would be wrong for the year */
+  name?: string;
 }
 
 export interface CompiledPolity {
@@ -25,6 +27,12 @@ export interface CompiledPolity {
   summary: string;
   sources: string[];
   phases: CompiledPhase[];
+}
+
+/** what a polity is called in a given year: its phase's own name when it has one */
+export function polityNameIn(p: CompiledPolity, year: number): string {
+  const ph = p.phases.find((x) => year >= x.from && year <= x.to);
+  return ph?.name ?? p.name;
 }
 
 export interface CompiledZone {

@@ -52,6 +52,13 @@ year 0 (1 BCE is -1, the next year is 1).
   "Palibothra", "the Sinae"). The polity panel prints it as "Greek and Roman
   writers knew them as …", so it takes classical names only: no Assyrian,
   Chinese or modern labels there (those belong in the summary).
+- **A name that changed.** The polity's `name` is the one it is remembered
+  by. Where that would be wrong for part of its life, give that phase its own
+  `name`: Parthia is "the Parthian kingdom" until Mithridates I makes it an
+  empire, and the globe, the panel and the digest use the phase's name for
+  those years. Use it for a real change of standing (a kingdom that became an
+  empire, a league that became a kingdom), not for a change of dynasty or
+  spelling.
 - **`knownFrom`** is the year the Mediterranean world first had concrete
   knowledge of this people: a named report, an embassy, trade it understood
   as trade with them. Omit it if that never happened in range.

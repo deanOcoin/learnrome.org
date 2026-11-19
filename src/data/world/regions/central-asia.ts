@@ -103,11 +103,15 @@ const SEMIRECHYE: Line = [
   [82.0, 44.8], [80.5, 45.5], [79.0, 46.5], [77.0, 46.3], [74.5, 45.6], [73.0, 44.5], [72.5, 43.4],
 ];
 
-// the Gansu corridor between Dunhuang and the Qilian mountains
-const GANSU: Line = [
-  [93.5, 40.3], [95.0, 41.0], [97.5, 40.5], [100.0, 39.8], [102.5, 38.6], [103.5, 37.6], [103.0, 36.8], [101.5, 37.3],
-  [99.0, 38.2], [96.5, 39.0], [94.0, 39.4],
+// the Gansu corridor between Dunhuang and the Qilian mountains. the south edge is the crest
+// of the Qilian, vertex for vertex the line east-asia.ts draws for the Qiang's northern edge
+// and later for the Han commanderies' southern one, so the two modules meet without overlap
+const GANSU_N: Line = [[93.5, 40.3], [95.0, 41.0], [97.5, 40.5], [100.0, 39.8], [102.5, 38.6], [103.5, 37.6]];
+const GANSU_S: Line = [
+  [102.95, 37.15], [102.5, 37.4], [101.9, 37.75], [101.4, 37.95], [100.9, 38.15], [100.2, 38.4], [99.3, 38.75],
+  [98.8, 39.0], [98.0, 39.3], [96.9, 39.55], [94.0, 39.4],
 ];
+const GANSU: Line = [...GANSU_N, ...GANSU_S];
 // the western Tarim oases, Kashgar to Khotan, for the Hephthalites' loose hold
 const TARIM_W: Line = [[75.3, 40.0], [77.5, 40.0], [80.8, 37.6], [80.5, 36.5], [78.5, 36.6], [76.5, 37.5], [75.3, 38.8]];
 
@@ -511,7 +515,7 @@ export const polities: WorldPolity[] = [
           [[117.0, 44.0], [119.0, 45.5], [119.5, 47.0]],
           rev(STEPPE_N),
           [[90.5, 49.5], [91.5, 47.5], [93.0, 45.5], [95.0, 43.0]],
-          GANSU.slice(1, 6),
+          GANSU_N.slice(1),
         )],
         note: 'Modu crushes the Donghu and takes back the Ordos',
       },
@@ -525,7 +529,7 @@ export const polities: WorldPolity[] = [
           ALTAI_E,
           TIANSHAN.slice(8, 12),
           [[93.5, 40.3]],
-          rev(GANSU.slice(6, 11)),
+          rev(GANSU_S),
         )],
         outer: [TARIM_ALL],
         note: 'the Yuezhi are driven from Gansu; the oasis kingdoms pay tribute',
@@ -540,7 +544,7 @@ export const polities: WorldPolity[] = [
           ALTAI_E,
           TIANSHAN.slice(8, 12),
           [[93.5, 40.3]],
-          rev(GANSU.slice(6, 11)),
+          rev(GANSU_S),
         )],
         outer: [TARIM_ALL],
         note: 'the Han take the Ordos and the Hetao; the Hunye and Xiutu kings still hold the Gansu corridor',

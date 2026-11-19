@@ -50,6 +50,11 @@ export interface PolityPhase {
   outer?: Ring[];
   /** what changed at the start of this phase, one short line */
   note?: string;
+  /**
+   * what to call the polity during this phase, when its usual name would be wrong
+   * then: 'the Parthian kingdom' before there was an empire. omit to use the polity's
+   */
+  name?: string;
   /** label position override, otherwise the build picks the visual centre */
   label?: [number, number];
 }
