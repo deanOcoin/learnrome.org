@@ -46,6 +46,18 @@ export const places: WorldPlace[] = [
     note: "It first turns up in Polybius's account of 221 BCE, across the Tigris from Seleucia; it grew from a village into the Parthian kings' winter seat and then the Sasanian capital, and Roman armies took it several times without ever keeping it.",
   },
   {
+    id: 'al-hira',
+    // the point near-east's year-400 Lakhmid check pins
+    at: [44.45, 31.88],
+    names: [{ name: 'al-Hira' }],
+    // the start matches the Lakhmid phase in near-east; the town's beginnings are not dated
+    spans: [[300, null]],
+    rank: 2,
+    kind: 'city',
+    modern: 'near Kufa, Iraq',
+    note: "Arab tradition makes it the seat of the Lakhmid kings, Persia's Arab clients on the desert edge of the Euphrates. Syriac writers called it Hirta, and by the fifth century it had a bishop of the Church of the East.",
+  },
+  {
     id: 'nineveh',
     at: [43.15, 36.36],
     names: [{ name: 'Nineveh' }],
@@ -153,6 +165,40 @@ export const places: WorldPlace[] = [
     note: 'A fortress city on the upper Tigris whose fall to Shapur II in 359 is told by Ammianus Marcellinus, who was inside the walls and got away.',
   },
   {
+    id: 'singara',
+    at: [41.86, 36.32],
+    names: [{ name: 'Singara' }],
+    // Pliny (NH 5.86) is the first to name it and Trajan took it in 115 (Dio 68.22); the start is a round
+    // guess for a town that was already there by then
+    spans: [[-100, null]],
+    rank: 3,
+    kind: 'city',
+    modern: 'Sinjar, Iraq',
+    note: 'A walled town at the south foot of Jebel Sinjar where Severus based the legion I Parthica; Shapur II attacked it again and again from the 340s and took it in 360, carrying off its garrison.',
+  },
+  {
+    id: 'dara',
+    at: [40.94, 37.18],
+    names: [{ name: 'Dara' }],
+    // built 505-507; officially Anastasiopolis, but Procopius and nearly everyone else call it Dara
+    spans: [[505, null]],
+    rank: 2,
+    kind: 'fort',
+    modern: 'Oğuz, near Mardin, Turkey',
+    note: 'Anastasius built this fortress, officially Anastasiopolis, around 505, less than 20 km from Persian Nisibis; Belisarius beat a larger Persian army under its walls in 530, and its fall to Persia in 573 is said to have driven Justin II mad.',
+  },
+  {
+    id: 'tigranocerta',
+    // Sinclair's Arzan, the majority view; some still put it at Silvan (Martyropolis), 41.01,38.14
+    at: [41.18, 37.96],
+    names: [{ name: 'Tigranocerta' }],
+    spans: [[-80, null]],
+    rank: 2,
+    kind: 'city',
+    modern: 'probably Arzan, near Batman, Turkey',
+    note: 'Tigranes the Great founded it around 80 BCE and filled it with Greeks moved from conquered cities; Lucullus beat him under its walls in 69 BCE, and most scholars now put it at Arzan, though some argue for Silvan.',
+  },
+  {
     id: 'carchemish',
     at: [38.02, 36.83],
     names: [{ name: 'Carchemish' }],
@@ -165,7 +211,14 @@ export const places: WorldPlace[] = [
   {
     id: 'tushpa',
     at: [43.34, 38.5],
-    names: [{ name: 'Tushpa' }],
+    // Van from Biaina, a different name from Tushpa, not a new spelling. Faustus (Buzandaran 4.55) has Van among
+    // the cities Shapur II's armies took; the 300 date is a round one for when we first see it
+    names: [
+      { name: 'Tushpa' },
+      { name: 'Van', from: 300, note: 'The Armenian writers know the city as Van; the old name lives on in the district of Tosp' },
+    ],
+    // Sarduri I built the citadel on the rock around 840-830 BCE
+    spans: [[-840, null]],
     rank: 2,
     kind: 'city',
     modern: 'Van, Turkey',
@@ -191,6 +244,32 @@ export const places: WorldPlace[] = [
     kind: 'city',
     modern: 'near Artashat, Armenia',
     note: "Artaxias I founded it as his capital in 176 BCE, with advice, Strabo and Plutarch say, from the exiled Hannibal; Corbulo burned it in 58 CE, and Tiridates rebuilt it with Nero's help and for a while called it Neronia.",
+  },
+  {
+    id: 'dvin',
+    at: [44.58, 40.0],
+    names: [{ name: 'Dvin' }],
+    // Armenian tradition (Moses of Khorene) credits Khosrov III Kotak with moving the court here
+    spans: [[335, null]],
+    rank: 2,
+    kind: 'city',
+    modern: 'near Hnaberd, Armenia',
+    note: 'Khosrov III moved the Armenian court here from Artaxata around 335, and after the last Arsacid king was deposed in 428 it was the seat of the Persian governor, the marzban, through the Armenian rising that ended at Avarayr in 451.',
+  },
+  {
+    id: 'theodosiopolis',
+    at: [41.27, 39.91],
+    // Karin was the town of the district Strabo (11.14.5) calls Carenitis; the start is a round date
+    // from that first mention, since the settlement itself can't be dated
+    names: [
+      { name: 'Karin' },
+      { name: 'Theodosiopolis', from: 415, note: 'The Romans fortified the town as their main stronghold in Armenia and named it for the emperor' },
+    ],
+    spans: [[-190, null]],
+    rank: 2,
+    kind: 'city',
+    modern: 'Erzurum, Turkey',
+    note: "Rome's chief fortress on its share of Armenia after the partition of about 387; the founding is usually credited to Theodosius II, though some sources give it to Theodosius I.",
   },
 
   // ---------------------------------------------------------------- egypt and cyrenaica
@@ -306,6 +385,17 @@ export const places: WorldPlace[] = [
     kind: 'city',
     modern: 'Sheikh Ibada, Egypt',
     note: 'Hadrian founded it in 130 near the spot where his favorite, Antinous, drowned in the Nile, and gave it a Greek constitution.',
+  },
+  {
+    id: 'ptolemais-hermiou',
+    at: [31.8, 26.48],
+    names: [{ name: 'Ptolemais Hermiou' }],
+    // founded by Ptolemy I; the exact year isn't known
+    spans: [[-310, null]],
+    rank: 2,
+    kind: 'city',
+    modern: 'El Mansha, near Sohag, Egypt',
+    note: "Ptolemy I founded it as the Greek capital of Upper Egypt, the third Greek city in the country after Naukratis and Alexandria and the only one the Ptolemies founded there; Strabo thought it no smaller than Memphis.",
   },
   {
     id: 'abydos-egypt',
@@ -531,6 +621,8 @@ export const places: WorldPlace[] = [
     names: [
       { name: 'Jerusalem' },
       { name: 'Aelia Capitolina', from: 130, note: 'Hadrian refounded it as a Roman colony, named for his own family and for Jupiter of the Capitol' },
+      // not 325: canon 7 of Nicaea still calls the see Aelia. Aelia lingered in official use (and as Arabic Iliya)
+      { name: 'Jerusalem', from: 335, note: "Constantine's Church of the Holy Sepulchre, dedicated in 335, made it the Christians' holy city, and the old name came back" },
     ],
     rank: 1,
     kind: 'city',
@@ -679,6 +771,17 @@ export const places: WorldPlace[] = [
     note: "A date-palm oasis named among Nabonidus's conquests in the 6th century BCE; in 622 the Prophet Muhammad moved here, and it became Medina.",
   },
   {
+    id: 'mecca',
+    at: [39.83, 21.42],
+    names: [{ name: 'Mecca' }],
+    // Ptolemy's Macoraba may be Mecca, but the identification is disputed, so no knownFrom and no name entry
+    spans: [[450, null]],
+    rank: 3,
+    kind: 'sanctuary',
+    modern: 'Mecca, Saudi Arabia',
+    note: 'A sanctuary town of the Quraysh, gathered round the Kaaba by Qusayy in the 5th century as Arabic tradition tells it, and the birthplace of Muhammad around 570. It may be the Macoraba of Ptolemy, though that is disputed.',
+  },
+  {
     id: 'damascus',
     at: [36.31, 33.51],
     names: [{ name: 'Damascus' }],
@@ -783,7 +886,12 @@ export const places: WorldPlace[] = [
   {
     id: 'hierapolis-bambyce',
     at: [37.95, 36.53],
-    names: [{ name: 'Hierapolis' }],
+    // Manbog to its own people (Mnbg on the coins of its 4th-century priest-king Abd-Hadad), Bambyce in
+    // Greek (Strabo 16.1.27, Pliny NH 5.81). the date of the Greek rename is approximate
+    names: [
+      { name: 'Bambyce' },
+      { name: 'Hierapolis', from: -300, note: "Under the Seleucids the Syrian goddess's town took a Greek name, the holy city" },
+    ],
     rank: 3,
     kind: 'sanctuary',
     modern: 'Manbij, Syria',
@@ -866,6 +974,8 @@ export const places: WorldPlace[] = [
     id: 'pergamon',
     at: [27.18, 39.13],
     names: [{ name: 'Pergamon' }],
+    // a hill settlement from about the 8th century BCE; Xenophon is the first writer to name it
+    spans: [[-700, null]],
     rank: 1,
     kind: 'city',
     modern: 'Bergama, Turkey',
@@ -1007,6 +1117,9 @@ export const places: WorldPlace[] = [
     id: 'aphrodisias',
     at: [28.72, 37.71],
     names: [{ name: 'Aphrodisias' }],
+    // the polis and its name begin with the Plarasa-Aphrodisias sympolity of the later 2nd century BCE;
+    // before that a sanctuary and village. Stephanus's Ninoe is late antiquarian lore, so it isn't used
+    spans: [[-150, null]],
     rank: 3,
     kind: 'city',
     modern: 'Geyre, Turkey',
@@ -1678,6 +1791,29 @@ export const places: WorldPlace[] = [
     kind: 'city',
     modern: 'Plovdiv, Bulgaria',
     note: 'A hill town that Philip II took from the Thracians in 342 BCE, and under Rome the chief city of Thrace.',
+  },
+  {
+    id: 'seuthopolis',
+    at: [25.31, 42.62],
+    names: [{ name: 'Seuthopolis' }],
+    // abandoned some time in the mid-3rd century BCE; the end is approximate
+    spans: [[-320, -250]],
+    rank: 2,
+    kind: 'city',
+    modern: 'under the Koprinka reservoir, near Kazanlak, Bulgaria',
+    note: 'Seuthes III built his capital here around 320 BCE, a small walled town with a palace and Greek-style streets; archaeologists dug it out between 1948 and 1954, just before a dam flooded it.',
+  },
+  {
+    id: 'lysimacheia',
+    at: [26.77, 40.52],
+    names: [{ name: 'Lysimacheia' }],
+    // the Thracians sacked it a few years before 196 (Livy 33.38, Polybius 18.4) and Antiochus III
+    // rebuilt it in 196 (Polybius 18.51); it lived on, much reduced, into Roman times
+    spans: [[-309, -198], [-196, null]],
+    rank: 2,
+    kind: 'city',
+    modern: 'Bolayır, on the Gallipoli peninsula, Turkey',
+    note: 'Lysimachus founded it in 309 BCE across the neck of the Gallipoli peninsula as his capital; Thracians sacked it around 198, and when Antiochus III rebuilt it in 196 Rome read that as a claim on Europe and told him to leave.',
   },
   {
     id: 'serdica',

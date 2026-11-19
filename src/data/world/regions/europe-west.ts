@@ -8,6 +8,12 @@
 
 import type { WorldCheck, WorldPlace, WorldPolity } from '../types';
 
+// the plain of Aléria on Corsica's east coast, where Alalia stood. after the battle off Alalia
+// the Etruscans held the island's coast towns and took tribute in resin, wax and honey
+// (Diodorus 5.13); in 453 a Syracusan fleet raided Corsica as Etruscan ground (Diodorus 11.88).
+// corsi leaves the same notch for these years
+const ALALIA_COAST: [number, number][] = [[9.35, 41.9], [9.73, 41.9], [9.73, 42.3], [9.35, 42.3]];
+
 export const polities: WorldPolity[] = [
   {
     id: 'etruscans',
@@ -24,6 +30,8 @@ export const polities: WorldPolity[] = [
       'Polybius 2.17',
       'Dionysius of Halicarnassus 1.30',
       'Strabo 5.2',
+      'Herodotus 1.166-167',
+      'Diodorus 5.13 and 11.88',
       'Graeme Barker and Tom Rasmussen, The Etruscans (1998)',
     ],
     phases: [
@@ -49,7 +57,7 @@ export const polities: WorldPolity[] = [
       },
       {
         from: -600,
-        to: -424,
+        to: -541,
         note: 'Etruscan towns spread across the plain of the Po',
         rings: [
           [
@@ -70,6 +78,29 @@ export const polities: WorldPolity[] = [
         ],
       },
       {
+        from: -540,
+        to: -424,
+        note: 'After the sea battle off Alalia, Etruscan cities take tribute from the east coast of Corsica',
+        rings: [
+          [
+            [9.6, 44.95], [9.95, 44.82], [10.3, 44.68], [10.62, 44.58], [10.95, 44.47], [10.7, 44.19],
+            [10.66, 44.14], [10.5, 43.93], [10.22, 43.93], [10.08, 43.92], [9.95, 42.7], [12.25, 41.74],
+            [12.48, 41.89], [12.5, 41.94], [12.52, 41.98], [12.53, 42.22], [12.47, 42.4], [12.39, 42.46],
+            [12.4, 42.78], [12.44, 43.09], [12.33, 43.3], [12.24, 43.46], [12.14, 43.57], [12.07, 43.79],
+            [11.7, 43.87], [11.47, 44.02], [11.6, 44.33], [11.85, 44.25], [12.02, 44.17], [12.22, 44.1],
+            [12.35, 44.03], [12.43, 44.16], [12.55, 44.25], [12.65, 44.95], [12.25, 44.95], [11.6, 44.9],
+            [11.4, 44.9], [10.98, 45.06], [10.88, 45.2], [10.72, 45.32], [10.62, 45.3], [10.55, 45.15],
+            [10.65, 45.03], [10.02, 45.12], [9.88, 45.11], [9.62, 45.08]
+          ],
+          [
+            [13.75, 41.15], [13.9, 40.95], [14.06, 40.99], [14.2, 40.96], [14.33, 40.9], [14.27, 40.79],
+            [14.2, 40.5], [14.95, 40.5], [15.1, 40.62], [15.25, 40.7], [15, 40.8], [14.62, 40.98],
+            [14.4, 41.05], [14.36, 41.18], [14.07, 41.17], [13.88, 41.2]
+          ],
+        ],
+        outer: [ALALIA_COAST],
+      },
+      {
         from: -423,
         to: -397,
         note: 'Samnite newcomers take Capua',
@@ -85,6 +116,7 @@ export const polities: WorldPolity[] = [
             [10.65, 45.03], [10.02, 45.12], [9.88, 45.11], [9.62, 45.08]
           ],
         ],
+        outer: [ALALIA_COAST],
       },
       {
         from: -396,
@@ -98,6 +130,7 @@ export const polities: WorldPolity[] = [
             [10.66, 44.14], [10.5, 43.93], [10.22, 43.93], [10.08, 43.92]
           ],
         ],
+        outer: [ALALIA_COAST],
       },
       {
         from: -280,
@@ -107,6 +140,36 @@ export const polities: WorldPolity[] = [
           [
             [9.95, 42.7], [11, 42.38], [11.22, 42.52], [11.62, 42.55], [11.95, 42.5], [12.2, 42.41],
             [12.28, 42.47], [12.39, 42.46], [12.4, 42.78], [12.44, 43.09], [12.33, 43.3], [12.24, 43.46],
+            [12.14, 43.57], [12.07, 43.79], [11.7, 43.87], [11.47, 44.02], [11.27, 44.08], [10.84, 44.12],
+            [10.66, 44.14], [10.5, 43.93], [10.22, 43.93], [10.08, 43.92]
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    // the Final Bronze Age villages Etruria grew out of. a soft zone of its own, since
+    // 'etruscans' is city-states and would draw a firm edge round scattered hamlets.
+    // Etruria proper only: the Bologna plain and the Capua plain wait for the Villanovans
+    id: 'proto-villanovans',
+    name: 'the Proto-Villanovan communities',
+    family: 'italic',
+    kind: 'peoples',
+    rank: 3,
+    summary:
+      'In the last centuries of the Bronze Age, farming and herding villages sat on the same steep tufa plateaus where Veii, Tarquinii and Caere would later stand, and they burned their dead and buried the ashes in urns. Archaeologists call this the Proto-Villanovan phase. Around 900 these small communities drew together into the big Villanovan settlements that became the Etruscan cities.',
+    sources: [
+      'Graeme Barker and Tom Rasmussen, The Etruscans (1998)',
+      'Gilda Bartoloni, La cultura villanoviana (2002)',
+    ],
+    phases: [
+      {
+        from: -1000,
+        to: -901,
+        rings: [
+          [
+            [9.95, 42.7], [12.25, 41.74], [12.48, 41.89], [12.5, 41.94], [12.52, 41.98], [12.53, 42.22],
+            [12.47, 42.4], [12.39, 42.46], [12.4, 42.78], [12.44, 43.09], [12.33, 43.3], [12.24, 43.46],
             [12.14, 43.57], [12.07, 43.79], [11.7, 43.87], [11.47, 44.02], [11.27, 44.08], [10.84, 44.12],
             [10.66, 44.14], [10.5, 43.93], [10.22, 43.93], [10.08, 43.92]
           ],
@@ -134,6 +197,8 @@ export const polities: WorldPolity[] = [
       {
         from: -1000,
         to: -751,
+        // the computed centre falls under the corpus's Latium, which hides the name
+        label: [14.7, 41.4],
         rings: [
           [
             [11.47, 44.02], [11.7, 43.87], [12.07, 43.79], [12.14, 43.57], [12.24, 43.46], [12.33, 43.3],
@@ -156,6 +221,7 @@ export const polities: WorldPolity[] = [
         from: -750,
         to: -701,
         note: 'Greek settlers arrive on the Bay of Naples',
+        label: [14.7, 41.4],
         rings: [
           [
             [11.47, 44.02], [11.7, 43.87], [12.07, 43.79], [12.14, 43.57], [12.24, 43.46], [12.33, 43.3],
@@ -174,6 +240,7 @@ export const polities: WorldPolity[] = [
         from: -700,
         to: -601,
         note: 'Greek cities line the coast of the instep and toe',
+        label: [14.7, 41.4],
         rings: [
           [
             [11.47, 44.02], [11.7, 43.87], [12.07, 43.79], [12.14, 43.57], [12.24, 43.46], [12.33, 43.3],
@@ -193,6 +260,7 @@ export const polities: WorldPolity[] = [
         from: -600,
         to: -424,
         note: 'Greeks found Poseidonia south of the Sele',
+        label: [14.7, 41.4],
         rings: [
           [
             [11.47, 44.02], [11.7, 43.87], [12.07, 43.79], [12.14, 43.57], [12.24, 43.46], [12.33, 43.3],
@@ -212,6 +280,7 @@ export const polities: WorldPolity[] = [
         from: -423,
         to: -397,
         note: 'Samnite war bands take Capua and Cumae and become the Campanians',
+        label: [14.7, 41.4],
         rings: [
           [
             [11.47, 44.02], [11.7, 43.87], [12.07, 43.79], [12.14, 43.57], [12.24, 43.46], [12.33, 43.3],
@@ -233,6 +302,8 @@ export const polities: WorldPolity[] = [
         from: -396,
         to: -339,
         note: 'Lucanians take Poseidonia, and Gallic Senones the Adriatic coast',
+        // in Lucania, since the corpus shows Samnium from 343
+        label: [16.0, 40.3],
         rings: [
           [
             [11.47, 44.02], [11.7, 43.87], [12.07, 43.79], [12.14, 43.57], [12.24, 43.46], [12.33, 43.3],
@@ -365,6 +436,8 @@ export const polities: WorldPolity[] = [
         from: -700,
         to: -318,
         note: 'Spartan settlers found Taras on the gulf',
+        // Peucetia, clear of the corpus's Samnium
+        label: [17.0, 40.75],
         rings: [
           [
             [15.12, 41.62], [15.18, 41.48], [15.32, 41.25], [15.55, 40.95], [15.82, 40.97], [16.05, 40.88],
@@ -520,6 +593,9 @@ export const polities: WorldPolity[] = [
       {
         from: -900,
         to: -397,
+        // the Gauls proper come over the Alps about 400; before that these are the
+        // Lepontic-speaking Celts archaeologists call the Golasecca culture
+        name: 'the Golasecca culture',
         rings: [
           [
             [6.3, 45.45], [6.65, 45.4], [6.9, 45.25], [7.08, 45.2], [7.4, 45.1], [7.48, 45.28], [7.7, 45.38],
@@ -763,7 +839,12 @@ export const polities: WorldPolity[] = [
     knownFrom: -734,
     summary:
       "Greek settlers began arriving in 734 and within a few generations held most of Sicily's coast, and Syracuse grew into the largest city of the Greek world. Its tyrants, Gelon, Dionysius and Agathocles among them, turned the island's Greeks into something close to an empire and fought Carthage for the west for two hundred years.",
-    sources: ['Thucydides 6.3-5', 'Diodorus, books 11-21', 'T. J. Dunbabin, The Western Greeks (1948)'],
+    sources: [
+      'Thucydides 6.3-5',
+      'Diodorus, books 11-21',
+      'Justin 22-23',
+      'T. J. Dunbabin, The Western Greeks (1948)',
+    ],
     phases: [
       {
         from: -734,
@@ -839,8 +920,21 @@ export const polities: WorldPolity[] = [
       },
       {
         from: -392,
-        to: -289,
+        to: -305,
         note: 'Dionysius of Syracuse rules the east and the Sicel interior',
+        rings: [
+          [
+            [13.25, 37.3], [14.8, 36.62], [15.1, 36.58], [15.4, 37], [15.67, 38.3], [15.1, 38.3],
+            [14.08, 38.12], [14.08, 38.02], [13.95, 37.85], [14, 37.7], [14.05, 37.45], [14, 37.2],
+            [13.85, 37.4], [13.55, 37.5], [13.4, 37.52], [13.3, 37.4]
+          ],
+        ],
+      },
+      {
+        from: -304,
+        to: -289,
+        name: 'the kingdom of Agathocles',
+        note: "Agathocles takes the title of king, as Alexander's successors had just done",
         rings: [
           [
             [13.25, 37.3], [14.8, 36.62], [15.1, 36.58], [15.4, 37], [15.67, 38.3], [15.1, 38.3],
@@ -1029,11 +1123,37 @@ export const polities: WorldPolity[] = [
     phases: [
       {
         from: -1000,
-        to: -541,
+        to: -735,
         rings: [
           [
             [8.05, 41.05], [8.15, 39], [8.9, 38.75], [9.7, 39.05], [9.85, 41.05], [9.6, 41.32],
             [8.95, 41.31]
+          ],
+        ],
+      },
+      {
+        from: -734,
+        to: -655,
+        note: 'Phoenicians settle at Sulcis and Nora',
+        // the notches are africa's SULCIS and NORA, drawn there as phoenician-colonies
+        rings: [
+          [
+            [8.05, 41.05], [8.14, 39.2], [8.5, 39.2], [8.58, 39.08], [8.48, 38.92], [8.48, 38.88],
+            [8.92, 38.76], [8.92, 39.05], [9.1, 39.05], [9.1, 38.83], [9.7, 39.05], [9.85, 41.05],
+            [9.6, 41.32], [8.95, 41.31]
+          ],
+        ],
+      },
+      {
+        from: -654,
+        to: -541,
+        note: 'Tharros grows on the Sinis peninsula',
+        // and africa's THARROS
+        rings: [
+          [
+            [8.05, 41.05], [8.1, 40.02], [8.5, 40.02], [8.52, 39.82], [8.11, 39.82], [8.14, 39.2],
+            [8.5, 39.2], [8.58, 39.08], [8.48, 38.92], [8.48, 38.88], [8.92, 38.76], [8.92, 39.05],
+            [9.1, 39.05], [9.1, 38.83], [9.7, 39.05], [9.85, 41.05], [9.6, 41.32], [8.95, 41.31]
           ],
         ],
       },
@@ -1046,6 +1166,54 @@ export const polities: WorldPolity[] = [
             [8, 40.5], [8.55, 40.55], [8.78, 40.45], [8.72, 40.1], [8.95, 39.8], [9.25, 39.62],
             [9.55, 39.62], [9.9, 39.75], [10, 40.3], [9.9, 41.1], [9.6, 41.3], [8.95, 41.3], [8.05, 41.05],
             [7.95, 40.7]
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'corsi',
+    name: 'the Corsi',
+    aka: 'Corsi, Kyrnioi',
+    family: 'italic',
+    kind: 'peoples',
+    rank: 3,
+    knownFrom: -565,
+    summary:
+      "The native Corsicans lived on milk, honey and meat in the island's mountains, Diodorus says, and Greek and Punic sailors knew them well. Phocaeans founded Alalia on the east coast around 565, and after the sea battle off Alalia about 540 the Etruscans took tribute from the coast, but the interior stayed the Corsi's own. Rome landed in 259 and called the island a province from 227, yet it took campaigns until 163 to subdue them.",
+    sources: ['Herodotus 1.165-167', 'Diodorus 5.13-14 and 11.88', 'Strabo 5.2.7', 'Livy, Periochae 17'],
+    phases: [
+      {
+        from: -1000,
+        to: -541,
+        // kept north of Bonifacio, clear of nuragic-sardinia's ring
+        rings: [
+          [
+            [8.3, 41.34], [9.7, 41.34], [9.75, 42], [9.7, 43.1], [9.3, 43.12], [8.95, 42.7], [8.3, 42.4],
+            [8.2, 41.8]
+          ],
+        ],
+      },
+      {
+        from: -540,
+        to: -281,
+        note: 'After the sea battle off Alalia, the Etruscans take tribute from the east coast',
+        // the notch is the etruscans' outer ring on the plain of Aléria
+        rings: [
+          [
+            [8.3, 41.34], [9.7, 41.34], [9.73, 41.9], [9.35, 41.9], [9.35, 42.3], [9.73, 42.3],
+            [9.7, 43.1], [9.3, 43.12], [8.95, 42.7], [8.3, 42.4], [8.2, 41.8]
+          ],
+        ],
+      },
+      {
+        from: -280,
+        to: -238,
+        note: 'Etruria is falling to Rome, and the Etruscan hold on the coast lapses',
+        rings: [
+          [
+            [8.3, 41.34], [9.7, 41.34], [9.75, 42], [9.7, 43.1], [9.3, 43.12], [8.95, 42.7], [8.3, 42.4],
+            [8.2, 41.8]
           ],
         ],
       },
@@ -1091,12 +1259,60 @@ export const polities: WorldPolity[] = [
     phases: [
       {
         from: -900,
-        to: -501,
+        to: -801,
         rings: [
           [
             [-9.45, 38.62], [-9.15, 37], [-5.6, 35.96], [-4.25, 36.55], [-4.25, 36.75], [-4.4, 37.05],
             [-4.55, 37.7], [-4.5, 38.35], [-5.25, 38.55], [-5.3, 38.75], [-5.3, 39.3], [-5.7, 39.82],
             [-6.9, 39.67], [-7.55, 39.45], [-8.3, 39.3], [-8.95, 38.75]
+          ],
+        ],
+      },
+      {
+        from: -800,
+        to: -501,
+        note: 'Phoenicians settle at Gadir and along the coast east of the Strait',
+        // the coast is the inland edge of phoenician-spain
+        rings: [
+          [
+            [-9.45, 38.62], [-9.15, 37], [-6.45, 36.68], [-6.2, 36.68], [-6.05, 36.55], [-6, 36.3],
+            [-5.8, 36.2], [-5.45, 36.28], [-5.1, 36.5], [-4.85, 36.58], [-4.55, 36.65], [-4.42, 36.8],
+            [-4.25, 36.81], [-4.4, 37.05], [-4.55, 37.7], [-4.5, 38.35], [-5.25, 38.55], [-5.3, 38.75],
+            [-5.3, 39.3], [-5.7, 39.82], [-6.9, 39.67], [-7.55, 39.45], [-8.3, 39.3], [-8.95, 38.75]
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    // a thin strip, but Gades and its sister towns were Phoenician cities, not native ones.
+    // whether Carthage ruled them before 237 is argued over, so they are drawn on their own
+    id: 'phoenician-spain',
+    name: 'the Phoenician cities of Spain',
+    aka: 'Gadeira, Malaca, Sexi, Abdera',
+    family: 'carthage',
+    kind: 'city-states',
+    rank: 3,
+    knownFrom: -800,
+    summary:
+      "Phoenicians from Tyre founded Gadir, the Romans' Gades, on an island off the Atlantic coast, and a string of small towns along the Andalusian shore east of the Strait, Malaka, Sexs and Abdera among them, to trade for the silver of the interior. Tradition put Gadir's founding in 1104 BCE, but the oldest finds there are about three centuries younger. From the sixth century they lived in Carthage's orbit, though how far Carthage actually ruled them before the Barcids landed in 237 is still argued over.",
+    sources: [
+      'Velleius Paterculus 1.2.3',
+      'Strabo 3.4.2-3 and 3.5.5',
+      'Polybius 3.24',
+      'María Eugenia Aubet, The Phoenicians and the West (2001)',
+    ],
+    phases: [
+      {
+        from: -800,
+        to: -238,
+        // the inland edge is shared with tartessos and the iberians
+        rings: [
+          [
+            [-6.45, 36.68], [-6.2, 36.68], [-6.05, 36.55], [-6, 36.3], [-5.8, 36.2], [-5.45, 36.28],
+            [-5.1, 36.5], [-4.85, 36.58], [-4.55, 36.65], [-4.42, 36.8], [-4.1, 36.82], [-3.7, 36.8],
+            [-3.3, 36.8], [-2.9, 36.8], [-2.85, 36.6], [-4.5, 36.3], [-5.3, 35.97], [-5.65, 35.97],
+            [-6.1, 36.1], [-6.45, 36.4]
           ],
         ],
       },
@@ -1116,11 +1332,32 @@ export const polities: WorldPolity[] = [
     phases: [
       {
         from: -800,
-        to: -501,
+        to: -576,
         rings: [
           [
-            [-5.3, 38.75], [-5.25, 38.55], [-4.5, 38.35], [-4.55, 37.7], [-4.4, 37.05], [-4.25, 36.75],
-            [-4.25, 36.55], [-1.95, 36.55], [-0.55, 37.5], [3.45, 41.75], [3.55, 43.15], [3.43, 43.3],
+            [-5.3, 38.75], [-5.25, 38.55], [-4.5, 38.35], [-4.55, 37.7], [-4.4, 37.05], [-4.25, 36.81],
+            [-4.1, 36.82], [-3.7, 36.8], [-3.3, 36.8], [-2.9, 36.8], [-2.85, 36.6], [-1.95, 36.55],
+            [-0.55, 37.5], [3.45, 41.75], [3.55, 43.15], [3.43, 43.3],
+            [3.4, 43.6], [2.9, 43.55], [2.25, 43.42], [1.85, 43.35], [1.98, 42.9], [1.82, 42.55],
+            [1.55, 42.55], [1.3, 42.7], [0.65, 42.63], [-0.4, 42.8], [-0.53, 42.8], [-0.95, 42.55],
+            [-1.25, 42.2], [-1.65, 41.95], [-1.85, 41.8], [-1.55, 41.55], [-1.1, 41.15], [-0.4, 40.8],
+            [-0.75, 40.35], [-1.25, 40.05], [-1.7, 39.75], [-1.6, 39.3], [-2.05, 38.8], [-2.55, 39.15],
+            [-3.4, 39.4], [-4.4, 39.35], [-5.3, 39.3]
+          ],
+        ],
+      },
+      {
+        from: -575,
+        to: -501,
+        note: 'Phocaean Greeks found Emporion on the coast of Catalonia',
+        // the notch, kept to 206, is Greek Emporion (Strabo 3.4.8, Livy 34.9), not an Iberian town.
+        // no polity in this module draws it
+        rings: [
+          [
+            [-5.3, 38.75], [-5.25, 38.55], [-4.5, 38.35], [-4.55, 37.7], [-4.4, 37.05], [-4.25, 36.81],
+            [-4.1, 36.82], [-3.7, 36.8], [-3.3, 36.8], [-2.9, 36.8], [-2.85, 36.6], [-1.95, 36.55],
+            [-0.55, 37.5], [3.45, 41.75], [3.48, 42.09], [3.08, 42.09], [3.08, 42.17], [3.48, 42.17],
+            [3.55, 43.15], [3.43, 43.3],
             [3.4, 43.6], [2.9, 43.55], [2.25, 43.42], [1.85, 43.35], [1.98, 42.9], [1.82, 42.55],
             [1.55, 42.55], [1.3, 42.7], [0.65, 42.63], [-0.4, 42.8], [-0.53, 42.8], [-0.95, 42.55],
             [-1.25, 42.2], [-1.65, 41.95], [-1.85, 41.8], [-1.55, 41.55], [-1.1, 41.15], [-0.4, 40.8],
@@ -1135,8 +1372,10 @@ export const polities: WorldPolity[] = [
         note: 'The Turdetani inherit the lower Guadalquivir from Tartessos',
         rings: [
           [
-            [-6.1, 36.05], [-5.6, 35.96], [-1.95, 36.55], [-0.55, 37.5], [3.45, 41.75], [3.55, 43.15],
-            [3.43, 43.3], [3.4, 43.6], [2.9, 43.55], [2.25, 43.42], [1.85, 43.35], [1.98, 42.9],
+            [-6.45, 36.68], [-6.2, 36.68], [-6.05, 36.55], [-6, 36.3], [-5.8, 36.2], [-5.45, 36.28],
+            [-5.1, 36.5], [-4.85, 36.58], [-4.55, 36.65], [-4.42, 36.8], [-4.1, 36.82], [-3.7, 36.8],
+            [-3.3, 36.8], [-2.9, 36.8], [-2.85, 36.6], [-1.95, 36.55], [-0.55, 37.5], [3.45, 41.75], [3.48, 42.09], [3.08, 42.09],
+            [3.08, 42.17], [3.48, 42.17], [3.55, 43.15], [3.43, 43.3], [3.4, 43.6], [2.9, 43.55], [2.25, 43.42], [1.85, 43.35], [1.98, 42.9],
             [1.82, 42.55], [1.55, 42.55], [1.3, 42.7], [0.65, 42.63], [-0.4, 42.8], [-0.53, 42.8],
             [-0.95, 42.55], [-1.25, 42.2], [-1.65, 41.95], [-1.85, 41.8], [-1.55, 41.55], [-1.1, 41.15],
             [-0.4, 40.8], [-0.75, 40.35], [-1.25, 40.05], [-1.7, 39.75], [-1.6, 39.3], [-2.05, 38.8],
@@ -1151,8 +1390,10 @@ export const polities: WorldPolity[] = [
         note: 'Celtic Volcae push into Roussillon',
         rings: [
           [
-            [-6.1, 36.05], [-5.6, 35.96], [-1.95, 36.55], [-0.55, 37.5], [3.45, 41.75], [3.3, 42.45],
-            [3.17, 42.44], [2.87, 42.47], [2.45, 42.52], [1.82, 42.55], [1.55, 42.55], [1.3, 42.7],
+            [-6.45, 36.68], [-6.2, 36.68], [-6.05, 36.55], [-6, 36.3], [-5.8, 36.2], [-5.45, 36.28],
+            [-5.1, 36.5], [-4.85, 36.58], [-4.55, 36.65], [-4.42, 36.8], [-4.1, 36.82], [-3.7, 36.8],
+            [-3.3, 36.8], [-2.9, 36.8], [-2.85, 36.6], [-1.95, 36.55], [-0.55, 37.5], [3.45, 41.75], [3.38, 42.09], [3.08, 42.09],
+            [3.08, 42.17], [3.36, 42.17], [3.3, 42.45], [3.17, 42.44], [2.87, 42.47], [2.45, 42.52], [1.82, 42.55], [1.55, 42.55], [1.3, 42.7],
             [0.65, 42.63], [-0.4, 42.8], [-0.53, 42.8], [-0.95, 42.55], [-1.25, 42.2], [-1.65, 41.95],
             [-1.85, 41.8], [-1.55, 41.55], [-1.1, 41.15], [-0.4, 40.8], [-0.75, 40.35], [-1.25, 40.05],
             [-1.7, 39.75], [-1.6, 39.3], [-2.05, 38.8], [-2.55, 39.15], [-3.4, 39.4], [-4.4, 39.35],
@@ -1162,13 +1403,45 @@ export const polities: WorldPolity[] = [
       },
       {
         from: -237,
-        to: -206,
+        to: -220,
         note: 'Hamilcar Barca begins the Carthaginian conquest of the south',
         // the southern edge is the Barcid frontier in africa.ts
         rings: [
           [
             [-1.85, 41.8], [-1.55, 41.55], [-1.1, 41.15], [-0.4, 40.8], [-0.75, 40.35], [-1.25, 40.05],
-            [-1.7, 39.75], [-1.6, 39.3], [-0.9, 39.18], [-0.25, 39.17], [3.45, 41.75], [3.3, 42.45],
+            [-1.7, 39.75], [-1.6, 39.3], [-0.9, 39.18], [-0.25, 39.17], [3.45, 41.75], [3.38, 42.09],
+            [3.08, 42.09], [3.08, 42.17], [3.36, 42.17], [3.3, 42.45],
+            [3.17, 42.44], [2.87, 42.47], [2.45, 42.52], [1.82, 42.55], [1.55, 42.55], [1.3, 42.7],
+            [0.65, 42.63], [-0.4, 42.8], [-0.53, 42.8], [-0.95, 42.55], [-1.25, 42.2], [-1.65, 41.95]
+          ],
+        ],
+      },
+      {
+        from: -219,
+        to: -212,
+        note: 'Hannibal takes Saguntum, and the frontier moves north to the Mijares',
+        // the southern edge is africa's SAGUNTUM_EDGE. Carthage's EBRO_COAST outer lies over the coast
+        // north of it, the Ebro side of the line of 226
+        rings: [
+          [
+            [-1.85, 41.8], [-1.55, 41.55], [-1.1, 41.15], [-0.4, 40.8], [-0.75, 40.35], [-1.25, 40.05],
+            [-1.7, 39.75], [-1.6, 39.3], [-1.15, 39.55], [-0.75, 39.85], [-0.3, 40.05], [0.2, 40],
+            [0.6, 39.3], [3.45, 41.75], [3.38, 42.09], [3.08, 42.09], [3.08, 42.17], [3.36, 42.17], [3.3, 42.45],
+            [3.17, 42.44], [2.87, 42.47], [2.45, 42.52], [1.82, 42.55], [1.55, 42.55], [1.3, 42.7],
+            [0.65, 42.63], [-0.4, 42.8], [-0.53, 42.8], [-0.95, 42.55], [-1.25, 42.2], [-1.65, 41.95]
+          ],
+        ],
+      },
+      {
+        from: -211,
+        to: -206,
+        note: 'Rome has Saguntum back, and the frontier returns to the Júcar',
+        // the southern edge is the Barcid frontier in africa.ts
+        rings: [
+          [
+            [-1.85, 41.8], [-1.55, 41.55], [-1.1, 41.15], [-0.4, 40.8], [-0.75, 40.35], [-1.25, 40.05],
+            [-1.7, 39.75], [-1.6, 39.3], [-0.9, 39.18], [-0.25, 39.17], [3.45, 41.75], [3.38, 42.09],
+            [3.08, 42.09], [3.08, 42.17], [3.36, 42.17], [3.3, 42.45],
             [3.17, 42.44], [2.87, 42.47], [2.45, 42.52], [1.82, 42.55], [1.55, 42.55], [1.3, 42.7],
             [0.65, 42.63], [-0.4, 42.8], [-0.53, 42.8], [-0.95, 42.55], [-1.25, 42.2], [-1.65, 41.95]
           ],
@@ -1263,6 +1536,8 @@ export const polities: WorldPolity[] = [
         from: -179,
         to: -133,
         note: 'Gracchus binds the southern Celtiberians to Rome by treaty',
+        // Arevacan country, clear of the corpus's Lusitania that hides the computed centre
+        label: [-3.3, 41.3],
         rings: [
           [
             [-6.95, 40.05], [-6.9, 39.67], [-5.7, 39.82], [-4.83, 39.96], [-4.5, 40.3], [-4.35, 40.75],
@@ -1564,16 +1839,44 @@ export const polities: WorldPolity[] = [
     rank: 2,
     knownFrom: -600,
     summary:
-      'Named after a salt-mining village in Austria, the Hallstatt culture ran from eastern France across southern Germany to Bohemia and the eastern Alps, and its chieftains were buried with wagons, gold and Greek bronzes. The krater from Vix in Burgundy, more than a metre and a half tall, shows how far Mediterranean goods were travelling by about 500 BCE. Most of these people probably spoke Celtic languages, though they left no writing to tell us.',
+      'Named after a salt-mining village in Austria, the Hallstatt culture ran from eastern France across southern Germany to Bohemia and the eastern Alps, and its chieftains were buried with wagons, gold and Greek bronzes. The krater from Vix in Burgundy, more than a metre and a half tall, shows how far Mediterranean goods were travelling by about 500 BCE. It grew out of the Bronze Age Urnfield culture, named for its cemeteries of cremation urns, and most of these people probably spoke Celtic languages, though they left no writing to tell us.',
     sources: [
       'Herodotus 2.33',
+      'Anthony Harding, European Societies in the Bronze Age (2000)',
       'Peter S. Wells, Culture Contact and Culture Change (1980)',
       'Barry Cunliffe, The Ancient Celts (1997)',
     ],
     phases: [
       {
+        from: -1000,
+        to: -801,
+        // the Bronze Age forerunner on the same ground (Reinecke's Hallstatt A and B)
+        name: 'the Urnfield peoples',
+        note: 'Bronze Age farmers bury the ashes of their dead in urn cemeteries',
+        rings: [
+          [
+            [3.1, 46.9], [3.45, 46.55], [3.85, 46.2], [3.75, 45.9], [3.8, 45.55], [3.9, 45.25], [4.45, 45.1],
+            [4.83, 45.07], [4.82, 45.28], [4.86, 45.52], [4.83, 45.76], [5.3, 45.78], [5.69, 45.76],
+            [5.85, 45.62], [6.05, 45.5], [6.3, 45.45], [6.4, 45.68], [6.62, 45.88], [7.04, 45.92],
+            [7.17, 45.87], [7.66, 45.98], [7.87, 45.94], [8.03, 46.25], [8.37, 46.45], [8.57, 46.56],
+            [8.67, 46.66], [8.92, 46.8], [9.05, 46.95], [9.2, 47.12], [9.4, 47.3], [9.6, 47.52],
+            [9.75, 47.5], [10.2, 47.5], [10.7, 47.57], [11.1, 47.55], [11.7, 47.6], [12.17, 47.58],
+            [12.12, 47.3], [12.2, 47.05], [12.35, 46.75], [12.4, 46.45], [12.95, 46.58], [13.58, 46.5],
+            [13.65, 46.25], [13.95, 46.2], [14.5, 46.1], [15.25, 46.1], [15.7, 46.4], [16, 46.75],
+            [16.1, 47.15], [15.83, 47.63], [16.05, 48.05], [16.06, 48.33], [16.37, 48.21], [16.97, 48.17],
+            [17.45, 48.6], [18.1, 49], [18.4, 49.45], [17.95, 49.65], [17.2, 50.25], [16.55, 50.35],
+            [16, 50.62], [15.3, 50.8], [14.8, 50.85], [14.2, 50.85], [13.3, 50.58], [12.35, 50.35],
+            [11.95, 50.35], [11.4, 50.42], [10.7, 50.55], [10.05, 50.5], [9.7, 50.45], [9.2, 50.5],
+            [9, 50.3], [8.65, 50.5], [7.95, 50.65], [7.6, 50.36], [7.15, 50.35], [6.6, 50.35], [6.05, 50.3],
+            [5.8, 50.15], [5.35, 49.9], [4.95, 49.7], [4.4, 49.85], [3.95, 49.7], [3.65, 49.4], [3.5, 48.95],
+            [3.6, 48.5], [3.85, 48.1], [3.95, 47.85], [3.4, 47.55]
+          ],
+        ],
+      },
+      {
         from: -800,
         to: -451,
+        note: 'Iron comes into use, and chieftains are buried with wagons',
         rings: [
           [
             [3.1, 46.9], [3.45, 46.55], [3.85, 46.2], [3.75, 45.9], [3.8, 45.55], [3.9, 45.25], [4.45, 45.1],
@@ -1610,7 +1913,23 @@ export const polities: WorldPolity[] = [
     phases: [
       {
         from: -450,
+        to: -201,
+        // no Norican kingdom yet, and no name for these peoples that early
+        name: 'the peoples of the eastern Alps',
+        rings: [
+          [
+            [12.12, 47.3], [12.2, 47.05], [12.35, 46.75], [12.4, 46.45], [12.95, 46.58], [13.58, 46.5],
+            [13.65, 46.25], [13.95, 46.2], [14.5, 46.1], [15.25, 46.1], [15.7, 46.4], [16, 46.75],
+            [16.1, 47.15], [15.83, 47.63], [16.05, 48.05], [16.06, 48.33], [15.61, 48.41], [15.33, 48.23],
+            [14.47, 48.22], [14.29, 48.31], [13.46, 48.57], [13.03, 48.26], [12.22, 48.06], [12.13, 47.86],
+            [12.17, 47.58]
+          ],
+        ],
+      },
+      {
+        from: -200,
         to: -16,
+        note: 'The Norici join the eastern Alpine Celts into a kingdom',
         rings: [
           [
             [12.12, 47.3], [12.2, 47.05], [12.35, 46.75], [12.4, 46.45], [12.95, 46.58], [13.58, 46.5],
@@ -1637,7 +1956,7 @@ export const polities: WorldPolity[] = [
     phases: [
       {
         from: -450,
-        to: -15,
+        to: -61,
         rings: [
           [
             [9.6, 47.52], [9.75, 47.5], [10.2, 47.5], [10.7, 47.57], [11.1, 47.55], [11.7, 47.6],
@@ -1645,6 +1964,22 @@ export const polities: WorldPolity[] = [
             [12.57, 48.88], [12.1, 49.02], [11.89, 48.92], [11.78, 48.85], [11.42, 48.76], [11.18, 48.73],
             [10.88, 48.73], [10.78, 48.72], [10.27, 48.45], [9.99, 48.4], [10.08, 48.15], [10.2, 47.85],
             [9.85, 47.62]
+          ],
+        ],
+      },
+      {
+        from: -60,
+        to: -15,
+        note: 'The Suebi hold the land north of the upper Danube, and Celts the shore of Lake Constance',
+        // which of the Celtic peoples held the north shore of the lake is not certain: Strabo
+        // puts the Vindelici and the Helvetii on it
+        rings: [
+          [
+            [9.6, 47.52], [9.75, 47.5], [10.2, 47.5], [10.7, 47.57], [11.1, 47.55], [11.7, 47.6],
+            [12.17, 47.58], [12.13, 47.86], [12.22, 48.06], [13.03, 48.26], [13.46, 48.57], [12.96, 48.83],
+            [12.57, 48.88], [12.1, 49.02], [11.89, 48.92], [11.78, 48.85], [11.42, 48.76], [11.18, 48.73],
+            [10.88, 48.73], [10.78, 48.72], [10.27, 48.45], [9.99, 48.4], [9.2, 48.1], [8.5, 47.95],
+            [8.63, 47.7], [8.86, 47.66], [9.18, 47.66], [9.4, 47.58]
           ],
         ],
       },
@@ -1777,7 +2112,34 @@ export const polities: WorldPolity[] = [
     phases: [
       {
         from: -1000,
+        to: 79,
+        // Caledonii is a first-century name and Picti a late third-century one
+        name: 'the peoples of northern Britain',
+        rings: [
+          [
+            [-8, 56.8], [-5.7, 55.05], [-4.98, 55.55], [-4.9, 55.8], [-4.82, 55.97], [-4.85, 56.2],
+            [-4.55, 56.12], [-4.45, 55.93], [-4, 55.98], [-3.6, 56.02], [-2.45, 56.15], [-1.5, 57.6],
+            [-0.6, 61], [-2, 60.2], [-8, 58]
+          ],
+        ],
+      },
+      {
+        from: 80,
+        to: 296,
+        name: 'the Caledonians',
+        note: "Agricola's army pushes north to the Tay, into Caledonia",
+        rings: [
+          [
+            [-8, 56.8], [-5.7, 55.05], [-4.98, 55.55], [-4.9, 55.8], [-4.82, 55.97], [-4.85, 56.2],
+            [-4.55, 56.12], [-4.45, 55.93], [-4, 55.98], [-3.6, 56.02], [-2.45, 56.15], [-1.5, 57.6],
+            [-0.6, 61], [-2, 60.2], [-8, 58]
+          ],
+        ],
+      },
+      {
+        from: 297,
         to: 499,
+        note: 'Roman writers start calling the northern peoples Picts',
         rings: [
           [
             [-8, 56.8], [-5.7, 55.05], [-4.98, 55.55], [-4.9, 55.8], [-4.82, 55.97], [-4.85, 56.2],
@@ -1852,6 +2214,7 @@ export const polities: WorldPolity[] = [
       'Pliny, Natural History 4.96',
       'Tacitus, Germania 44',
       'Jordanes, Getica 16-25',
+      'Lotte Hedeager, Iron-Age Societies (1992)',
     ],
     phases: [
       {
@@ -1870,8 +2233,21 @@ export const polities: WorldPolity[] = [
       },
       {
         from: -600,
-        to: 600,
+        to: -1,
         note: 'The Jastorf culture takes shape south of Denmark',
+        rings: [
+          [
+            [5, 58.9], [8.4, 54.25], [8.9, 54.28], [9.67, 54.3], [10.05, 54.4], [10.4, 54.6], [12.1, 54.48],
+            [13.7, 54.8], [19.6, 55.4], [21.15, 60.05], [20.3, 63.25], [19.1, 63.45], [17.5, 63.5],
+            [15.5, 63.6], [14, 63.9], [13.6, 64.6], [14.2, 65.6], [18, 68.7], [19.3, 69.3], [18.9, 69.75],
+            [17.8, 70.15], [14.5, 69.3], [12, 68], [11.3, 66], [8.5, 64], [4.5, 62.4]
+          ],
+        ],
+      },
+      {
+        from: 1,
+        to: 600,
+        note: 'In the Roman Iron Age, chieftains are buried with Roman bronzes, glass and silver',
         rings: [
           [
             [5, 58.9], [8.4, 54.25], [8.9, 54.28], [9.67, 54.3], [10.05, 54.4], [10.4, 54.6], [12.1, 54.48],
@@ -1960,6 +2336,74 @@ export const polities: WorldPolity[] = [
     ],
   },
   {
+    // between the Elbe and the Bug until the Germanic peoples take the Vistula about 200.
+    // its language is unknown, so it takes the Slavs' colour rather than a Germanic or
+    // Celtic one. edges are shared with nordic-peoples, germanic-peoples, the Balts,
+    // hallstatt, the Boii and the Celts of the Danube basin
+    id: 'lusatian-culture',
+    name: 'the Lusatian culture',
+    family: 'balkan',
+    kind: 'peoples',
+    rank: 3,
+    summary:
+      "From about 1300 BCE the farming villages between the Elbe and the Bug buried their dead's ashes in urns, and archaeologists call them the Lusatian culture; in the eighth century they built timber-walled strongholds like Biskupin, whose oaks were felled in the 740s and 730s. From the seventh century the face-urn burials of the Pomeranian culture spread south from the Baltic coast over most of Poland. We don't know what language any of them spoke, and no Greek or Roman writer knew of them.",
+    sources: [
+      'Anthony Harding, European Societies in the Bronze Age (2000)',
+      'Peter Bogucki and Pam J. Crabtree (eds.), Ancient Europe 8000 B.C.-A.D. 1000 (2004)',
+      'Barry Cunliffe, Europe Between the Oceans (2008)',
+    ],
+    phases: [
+      {
+        from: -1000,
+        to: -601,
+        rings: [
+          [
+            [12.35, 50.35], [12.05, 50.8], [11.95, 51.45], [12.2, 52.3], [12.5, 53.08], [13.3, 53.1],
+            [13.9, 53.05], [14.35, 53], [14.55, 53.43], [14.35, 53.8], [13.7, 54.8], [15.5, 54.9],
+            [17.5, 55], [19.7, 54.7], [19.8, 54.4], [20.05, 53.9], [20.2, 53.4], [21.6, 53.1],
+            [22.8, 52.55], [23.66, 52.1], [24, 50.6], [23.4, 49.9], [22.6, 49.35], [21.5, 49.4],
+            [19.9, 49.25], [18.4, 49.45], [17.95, 49.65], [17.2, 50.25], [16.55, 50.35], [16, 50.62],
+            [15.3, 50.8], [14.8, 50.85], [14.2, 50.85], [13.3, 50.58]
+          ],
+        ],
+      },
+      {
+        from: -600,
+        to: -401,
+        name: 'the Lusatian and Pomeranian cultures',
+        note: 'Face-urn burials of the Pomeranian culture spread south from the Baltic coast',
+        rings: [
+          [
+            [12.35, 50.35], [12.05, 50.8], [11.95, 51.45], [12.25, 51.85], [12.8, 51.95], [13.9, 51.9],
+            [14.3, 51.95], [14.72, 52.07], [14.55, 52.35], [14.65, 52.6], [14.4, 52.8], [14.35, 53],
+            [14.55, 53.43], [14.35, 53.8], [13.7, 54.8], [15.5, 54.9], [17.5, 55], [19.7, 54.7],
+            [19.8, 54.4], [20.05, 53.9], [20.2, 53.4], [21.6, 53.1], [22.8, 52.55], [23.66, 52.1],
+            [24, 50.6], [23.4, 49.9], [22.6, 49.35], [21.5, 49.4], [19.9, 49.25], [18.4, 49.45],
+            [17.95, 49.65], [17.2, 50.25], [16.55, 50.35], [16, 50.62], [15.3, 50.8], [14.8, 50.85],
+            [14.2, 50.85], [13.3, 50.58]
+          ],
+        ],
+      },
+      {
+        from: -400,
+        to: -201,
+        name: 'the Pomeranian culture',
+        note: 'The Lusatian strongholds are abandoned, and the Pomeranian culture covers most of Poland',
+        rings: [
+          [
+            [12.35, 50.35], [12.05, 50.8], [11.95, 51.45], [12.25, 51.85], [12.8, 51.95], [13.9, 51.9],
+            [14.3, 51.95], [14.72, 52.07], [14.55, 52.35], [14.65, 52.6], [14.4, 52.8], [14.35, 53],
+            [14.55, 53.43], [14.35, 53.8], [13.7, 54.8], [15.5, 54.9], [17.5, 55], [19.7, 54.7],
+            [19.8, 54.4], [20.05, 53.9], [20.2, 53.4], [21.6, 53.1], [22.8, 52.55], [23.66, 52.1],
+            [24, 50.6], [23.4, 49.9], [22.6, 49.35], [21.5, 49.4], [19.9, 49.25], [18.4, 49.45],
+            [17.95, 49.65], [17.2, 50.25], [16.55, 50.35], [16, 50.62], [15.3, 50.8], [14.8, 50.85],
+            [14.2, 50.85], [13.3, 50.58]
+          ],
+        ],
+      },
+    ],
+  },
+  {
     id: 'germanic-peoples',
     name: 'the Germanic peoples',
     aka: 'Germani',
@@ -2012,14 +2456,17 @@ export const polities: WorldPolity[] = [
         from: -60,
         to: 19,
         note: 'Suebi under Ariovistus push into southern Germany',
+        // the Rhine edge runs just inside the right bank, so Mogontiacum and the other
+        // left-bank towns stay out, and the south edge follows the Danube: the land between
+        // it and Lake Constance was Vindelician, then Roman from 15 BCE
         rings: [
           [
             [4.4, 52.21], [4.49, 52.16], [5.12, 52.09], [5.35, 51.98], [5.9, 51.97], [6.1, 51.86],
             [6.25, 51.83], [6.62, 51.66], [6.75, 51.43], [6.7, 51.2], [6.96, 50.94], [7.1, 50.73],
-            [7.23, 50.58], [7.6, 50.36], [7.59, 50.23], [7.9, 49.97], [8.27, 50], [8.37, 49.63],
-            [8.43, 49.32], [8.2, 48.97], [7.78, 48.58], [7.58, 48.03], [7.59, 47.56], [7.79, 47.55],
-            [8.23, 47.6], [8.63, 47.7], [8.86, 47.66], [9.18, 47.66], [9.4, 47.58], [9.6, 47.52],
-            [9.85, 47.62], [10.2, 47.85], [10.08, 48.15], [9.99, 48.4], [10.27, 48.45], [10.78, 48.72],
+            [7.23, 50.58], [7.6, 50.36], [7.61, 50.24], [7.92, 49.985], [8.3, 50.02], [8.35, 49.95], [8.41, 49.63],
+            [8.46, 49.32], [8.22, 48.97], [7.8, 48.58], [7.61, 48.03], [7.6, 47.575], [7.79, 47.56],
+            [8.23, 47.615], [8.63, 47.7], [8.5, 47.95], [9.2, 48.1], [9.99, 48.4], [10.27, 48.45],
+            [10.78, 48.72],
             [10.88, 48.73], [11.18, 48.73], [11.42, 48.76], [11.78, 48.85], [11.89, 48.92], [12.1, 49.02],
             [12.57, 48.88], [12.96, 48.83], [13.46, 48.57], [13.55, 48.8], [13.2, 49.15], [12.7, 49.5],
             [12.4, 50], [12.35, 50.35], [13.3, 50.58], [14.2, 50.85], [14.8, 50.85], [15.3, 50.8],
@@ -2039,10 +2486,10 @@ export const polities: WorldPolity[] = [
           [
             [4.4, 52.21], [4.49, 52.16], [5.12, 52.09], [5.35, 51.98], [5.9, 51.97], [6.1, 51.86],
             [6.25, 51.83], [6.62, 51.66], [6.75, 51.43], [6.7, 51.2], [6.96, 50.94], [7.1, 50.73],
-            [7.23, 50.58], [7.6, 50.36], [7.59, 50.23], [7.9, 49.97], [8.27, 50], [8.37, 49.63],
-            [8.43, 49.32], [8.2, 48.97], [7.78, 48.58], [7.58, 48.03], [7.59, 47.56], [7.79, 47.55],
-            [8.23, 47.6], [8.63, 47.7], [8.86, 47.66], [9.18, 47.66], [9.4, 47.58], [9.6, 47.52],
-            [9.85, 47.62], [10.2, 47.85], [10.08, 48.15], [9.99, 48.4], [10.27, 48.45], [10.78, 48.72],
+            [7.23, 50.58], [7.6, 50.36], [7.61, 50.24], [7.92, 49.985], [8.3, 50.02], [8.35, 49.95], [8.41, 49.63],
+            [8.46, 49.32], [8.22, 48.97], [7.8, 48.58], [7.61, 48.03], [7.6, 47.575], [7.79, 47.56],
+            [8.23, 47.615], [8.63, 47.7], [8.5, 47.95], [9.2, 48.1], [9.99, 48.4], [10.27, 48.45],
+            [10.78, 48.72],
             [10.88, 48.73], [11.18, 48.73], [11.42, 48.76], [11.78, 48.85], [11.89, 48.92], [12.1, 49.02],
             [12.57, 48.88], [12.96, 48.83], [13.46, 48.57], [14.29, 48.31], [14.47, 48.22], [15.33, 48.23],
             [15.61, 48.41], [16.06, 48.33], [16.37, 48.21], [16.97, 48.17], [17.45, 48.6], [18.1, 49],
@@ -2117,6 +2564,7 @@ export const polities: WorldPolity[] = [
         from: 286,
         to: 399,
         note: 'Saxon raiders sail from the Elbe and the Weser',
+        // east past the Morava over the Quadi's valleys, the Vah, Nitra and Hron, to the Ipel
         rings: [
           [
             [4.4, 52.21], [4.49, 52.16], [5.12, 52.09], [5.35, 51.98], [5.9, 51.97], [6.19, 52.14],
@@ -2126,7 +2574,8 @@ export const polities: WorldPolity[] = [
             [10.45, 49.85], [10.6, 49.4], [10.75, 49.12], [10.97, 49.03], [11.4, 48.95], [11.78, 48.85],
             [11.89, 48.92], [12.1, 49.02], [12.57, 48.88], [12.96, 48.83], [13.46, 48.57], [14.29, 48.31],
             [14.47, 48.22], [15.33, 48.23], [15.61, 48.41], [16.06, 48.33], [16.37, 48.21], [16.97, 48.17],
-            [17.45, 48.6], [18.1, 49], [18.4, 49.45], [19.9, 49.25], [21.5, 49.4], [22.6, 49.35],
+            [17.1, 48.14], [17.6, 47.85], [18.2, 47.75], [18.74, 47.79], [18.85, 47.82], [18.95, 48.05],
+            [19.3, 48.08], [19.65, 48.25], [19.85, 48.55], [19.7, 48.95], [19.9, 49.25], [21.5, 49.4], [22.6, 49.35],
             [23.4, 49.9], [24, 50.6], [23.66, 52.1], [22.8, 52.55], [21.6, 53.1], [20.2, 53.4],
             [20.05, 53.9], [19.8, 54.4], [19.7, 54.7], [17.5, 55], [13.7, 54.8], [10.95, 54.05],
             [10.7, 53.88], [10.75, 53.62], [10.55, 53.37], [10.8, 53.05], [10.5, 52.6], [9.8, 52.45],
@@ -2267,15 +2716,17 @@ export const polities: WorldPolity[] = [
         from: 260,
         to: 285,
         note: 'The limes is given up, and the Alamanni move into the Agri Decumates',
+        // the Rhine and Hochrhein edge runs just inside the right bank: Mainz, Worms, Speyer,
+        // Breisach, Basel and Konstanz stayed Roman
         rings: [
           [
-            [7.58, 48.03], [7.59, 47.56], [7.79, 47.55], [8.23, 47.6], [8.63, 47.7], [8.86, 47.66],
-            [9.18, 47.66], [9.4, 47.58], [9.6, 47.52], [9.85, 47.62], [10.2, 47.85], [10.08, 48.15],
+            [7.61, 48.03], [7.6, 47.575], [7.79, 47.56], [8.23, 47.615], [8.63, 47.7], [8.86, 47.67],
+            [9.18, 47.675], [9.4, 47.58], [9.6, 47.52], [9.85, 47.62], [10.2, 47.85], [10.08, 48.15],
             [9.99, 48.4], [10.27, 48.45], [10.78, 48.72], [10.88, 48.73], [11.18, 48.73], [11.42, 48.76],
             [11.78, 48.85], [11.4, 48.95], [10.97, 49.03], [10.75, 49.12], [10.6, 49.4], [10.45, 49.85],
             [10.23, 50.05], [10.05, 50.5], [9.7, 50.45], [9.2, 50.5], [9, 50.3], [8.65, 50.5], [7.95, 50.65],
-            [7.6, 50.36], [7.59, 50.23], [7.9, 49.97], [8.27, 50], [8.37, 49.63], [8.43, 49.32],
-            [8.2, 48.97], [7.78, 48.58]
+            [7.6, 50.36], [7.61, 50.24], [7.92, 49.985], [8.3, 50.02], [8.35, 49.95], [8.41, 49.63],
+            [8.46, 49.32], [8.22, 48.97], [7.8, 48.58]
           ],
         ],
       },
@@ -2285,13 +2736,13 @@ export const polities: WorldPolity[] = [
         note: 'Burgundians settle on the Main beside them',
         rings: [
           [
-            [7.58, 48.03], [7.59, 47.56], [7.79, 47.55], [8.23, 47.6], [8.63, 47.7], [8.86, 47.66],
-            [9.18, 47.66], [9.4, 47.58], [9.6, 47.52], [9.85, 47.62], [10.2, 47.85], [10.08, 48.15],
+            [7.61, 48.03], [7.6, 47.575], [7.79, 47.56], [8.23, 47.615], [8.63, 47.7], [8.86, 47.67],
+            [9.18, 47.675], [9.4, 47.58], [9.6, 47.52], [9.85, 47.62], [10.2, 47.85], [10.08, 48.15],
             [9.99, 48.4], [10.27, 48.45], [10.78, 48.72], [10.88, 48.73], [11.18, 48.73], [11.42, 48.76],
             [11.78, 48.85], [11.4, 48.95], [10.97, 49.03], [10.75, 49.12], [10.35, 49], [10.09, 48.84],
             [9.7, 48.8], [9.63, 48.88], [9.47, 49.31], [9.43, 49.43], [9.26, 49.7], [8.98, 50.08], [9, 50.3],
-            [8.65, 50.5], [7.95, 50.65], [7.6, 50.36], [7.59, 50.23], [7.9, 49.97], [8.27, 50],
-            [8.37, 49.63], [8.43, 49.32], [8.2, 48.97], [7.78, 48.58]
+            [8.65, 50.5], [7.95, 50.65], [7.6, 50.36], [7.61, 50.24], [7.92, 49.985], [8.3, 50.02],
+            [8.35, 49.95], [8.41, 49.63], [8.46, 49.32], [8.22, 48.97], [7.8, 48.58]
           ],
         ],
       },
@@ -2654,6 +3105,38 @@ export const polities: WorldPolity[] = [
     ],
   },
   {
+    // the fourth-century Burgundians on the Main had a king, but nobody can say where their
+    // land ended, so they draw soft. the kingdoms of 413 and 443 are 'burgundians'
+    id: 'burgundians-main',
+    name: 'the Burgundians',
+    aka: 'Burgundiones',
+    family: 'germanic',
+    kind: 'peoples',
+    rank: 3,
+    knownFrom: 77,
+    summary:
+      "By the late third century the Burgundians, an East Germanic people, had come west to the middle Main, beside the Alamanni. Ammianus says their king was called the hendinos and could be deposed if the harvest failed or a war went badly, while their chief priest, the sinistus, held office for life; he also says they quarrelled with the Alamanni over salt springs and borders. In 406 or soon after they crossed the Rhine.",
+    sources: [
+      'Pliny, Natural History 4.99',
+      'Ammianus Marcellinus 28.5.9-14',
+      'Jerome, Letter 123.15',
+      'Ian Wood, The Merovingian Kingdoms 450-751 (1994)',
+    ],
+    phases: [
+      {
+        from: 286,
+        to: 406,
+        rings: [
+          [
+            [8.98, 50.08], [9.26, 49.7], [9.43, 49.43], [9.47, 49.31], [9.63, 48.88], [9.7, 48.8],
+            [10.09, 48.84], [10.35, 49], [10.75, 49.12], [10.6, 49.4], [10.45, 49.85], [10.23, 50.05],
+            [10.05, 50.5], [9.7, 50.45], [9.2, 50.5], [9, 50.3]
+          ],
+        ],
+      },
+    ],
+  },
+  {
     id: 'burgundians',
     name: 'the Burgundians',
     aka: 'Burgundiones',
@@ -2671,17 +3154,6 @@ export const polities: WorldPolity[] = [
       'Gregory of Tours, Histories 2.32-33',
     ],
     phases: [
-      {
-        from: 286,
-        to: 406,
-        rings: [
-          [
-            [8.98, 50.08], [9.26, 49.7], [9.43, 49.43], [9.47, 49.31], [9.63, 48.88], [9.7, 48.8],
-            [10.09, 48.84], [10.35, 49], [10.75, 49.12], [10.6, 49.4], [10.45, 49.85], [10.23, 50.05],
-            [10.05, 50.5], [9.7, 50.45], [9.2, 50.5], [9, 50.3]
-          ],
-        ],
-      },
       {
         from: 413,
         to: 436,
@@ -3112,20 +3584,29 @@ export const polities: WorldPolity[] = [
     knownFrom: 476,
     summary:
       'Odoacer, a commander of barbarian troops in Italy, deposed the boy emperor Romulus in 476 and ruled as king while acknowledging the emperor in Constantinople. He kept the Senate and the Roman administration working, got Sicily back from the Vandals, and added Dalmatia. Theodoric invaded in 489 and in 493 killed him with his own hand at a banquet.',
-    sources: ['Anonymus Valesianus II', 'Procopius, Wars 5.1', 'Eugippius, Life of Severinus 44'],
+    sources: [
+      'Anonymus Valesianus II',
+      'Procopius, Wars 5.1',
+      'Eugippius, Life of Severinus 44',
+      'Cassiodorus, Variae 1.11 and 7.4',
+    ],
     phases: [
       {
         from: 476,
         to: 481,
+        // Noricum Mediterraneum and Raetia I came with the Italian administration he took
+        // over; this northern edge is the one Theodoric inherited in 493
         rings: [
           [
             [6.3, 45.45], [6.65, 45.4], [6.9, 45.25], [6.57, 45.12], [6.72, 44.93], [7.09, 44.67],
             [6.89, 44.42], [7.3, 44.18], [7.56, 44.14], [7.6, 43.8], [7.58, 43.6], [9.95, 43.7],
             [9.95, 42.7], [12.3, 37.8], [12.75, 37.48], [14.8, 36.62], [15.1, 36.58],
             [18.7, 40.15], [16.35, 41.98], [13.9, 44.6], [14.07, 45.02], [14.18, 45.3],
-            [14.15, 45.7], [13.65, 46.25], [13.58, 46.5], [12.95, 46.58], [12.4, 46.45],
-            [12.35, 46.75], [12.2, 47.05], [11.85, 47.02], [11.51, 47], [11, 46.8], [10.53, 46.83],
-            [10.35, 46.6], [9.95, 46.4], [9.35, 46.5], [9.18, 46.5], [8.8, 46.56], [8.57, 46.56],
+            [14.15, 45.7], [13.95, 46.2], [14.5, 46.1], [15.25, 46.1], [15.7, 46.4], [16, 46.75],
+            [16.1, 47.15], [15.83, 47.63], [14.85, 47.55], [14.2, 47.35], [13.4, 47.18],
+            [12.69, 47.07], [12.2, 47.05], [12.12, 47.3], [12.17, 47.58], [11.7, 47.6],
+            [11.1, 47.55], [10.7, 47.57], [10.2, 47.5], [9.75, 47.5], [9.6, 47.52], [9.4, 47.3],
+            [9.2, 47.12], [9.05, 46.95], [8.92, 46.8], [8.67, 46.66], [8.57, 46.56],
             [8.37, 46.45], [8.03, 46.25], [7.87, 45.94], [7.66, 45.98], [7.17, 45.87],
             [7.04, 45.92], [6.62, 45.88], [6.4, 45.68]
           ],
@@ -3141,9 +3622,11 @@ export const polities: WorldPolity[] = [
             [6.89, 44.42], [7.3, 44.18], [7.56, 44.14], [7.6, 43.8], [7.58, 43.6], [9.95, 43.7],
             [9.95, 42.7], [12.3, 37.8], [12.75, 37.48], [14.8, 36.62], [15.1, 36.58],
             [18.7, 40.15], [16.35, 41.98], [13.9, 44.6], [14.07, 45.02], [14.18, 45.3],
-            [14.15, 45.7], [13.65, 46.25], [13.58, 46.5], [12.95, 46.58], [12.4, 46.45],
-            [12.35, 46.75], [12.2, 47.05], [11.85, 47.02], [11.51, 47], [11, 46.8], [10.53, 46.83],
-            [10.35, 46.6], [9.95, 46.4], [9.35, 46.5], [9.18, 46.5], [8.8, 46.56], [8.57, 46.56],
+            [14.15, 45.7], [13.95, 46.2], [14.5, 46.1], [15.25, 46.1], [15.7, 46.4], [16, 46.75],
+            [16.1, 47.15], [15.83, 47.63], [14.85, 47.55], [14.2, 47.35], [13.4, 47.18],
+            [12.69, 47.07], [12.2, 47.05], [12.12, 47.3], [12.17, 47.58], [11.7, 47.6],
+            [11.1, 47.55], [10.7, 47.57], [10.2, 47.5], [9.75, 47.5], [9.6, 47.52], [9.4, 47.3],
+            [9.2, 47.12], [9.05, 46.95], [8.92, 46.8], [8.67, 46.66], [8.57, 46.56],
             [8.37, 46.45], [8.03, 46.25], [7.87, 45.94], [7.66, 45.98], [7.17, 45.87],
             [7.04, 45.92], [6.62, 45.88], [6.4, 45.68]
           ],
@@ -3349,8 +3832,33 @@ export const polities: WorldPolity[] = [
       },
       {
         from: 450,
+        to: 499,
+        note: 'Saxon settlers take the east coast, and Britons cross to Armorica',
+        // two overlapping rings, so the Saxon enclave on the upper Thames stays out
+        rings: [
+          [
+            [-6.6, 49.85], [-3.7, 50.1], [-2, 50.4], [-2, 51.65], [-1.85, 51.7], [-1.6, 51.82],
+            [-1.25, 51.8], [-1, 51.7], [-0.1, 52.1], [-0.5, 52.4], [-0.85, 52.75], [-0.65, 52.9],
+            [-0.8, 53.08], [-0.78, 53.4], [-1.15, 53.52], [-1, 53.62], [-0.7, 53.71], [-0.95, 53.9],
+            [-0.8, 54.15], [-0.45, 54.3], [-0.45, 54.6], [-2, 56.05], [-2.45, 56.15], [-3.6, 56.02],
+            [-4, 55.98], [-4.45, 55.93], [-4.55, 56.12], [-4.85, 56.2], [-4.82, 55.97], [-5.4, 54.7],
+            [-4.6, 54.55], [-3.4, 53.8], [-4.9, 53.3]
+          ],
+          [
+            [-2.1, 50.4], [-2.1, 51.67], [-1.85, 51.7], [-1.7, 51.62], [-1.4, 51.58], [-1.05, 51.55],
+            [-1, 51.7], [-0.1, 52.1], [0.15, 51.85], [0.45, 51.6], [0.35, 51.5], [0.25, 51.45],
+            [0.15, 51.3], [0.15, 51.1], [0.75, 50.95], [0.7, 50.7], [-1.3, 50.45]
+          ],
+          [
+            [-5.3, 48.5], [-4.95, 47.95], [-2.75, 47.35], [-2.42, 47.5], [-2.3, 47.9], [-2.15, 48.25],
+            [-2, 48.62], [-4, 49.35]
+          ],
+        ],
+      },
+      {
+        from: 500,
         to: 551,
-        note: 'Saxon settlers take the east, and Britons cross to Armorica',
+        note: 'Saxons take Sussex, the Thames valley and Hampshire as far as the Avon',
         rings: [
           [
             [-6.6, 49.85], [-3.7, 50.1], [-1.9, 50.5], [-1.75, 50.73], [-1.85, 50.95], [-1.9, 51.05],
@@ -3375,9 +3883,8 @@ export const polities: WorldPolity[] = [
           [
             [-6.6, 49.85], [-3.7, 50.1], [-1.9, 50.5], [-1.75, 50.73], [-1.85, 50.95], [-1.9, 51.05],
             [-2.3, 51.05], [-2.35, 51.3], [-2.2, 51.45], [-1.85, 51.65], [-1.75, 51.9], [-1.95, 51.98],
-            [-2.15, 52.05], [-2.25, 51.88], [-2.45, 52.05], [-2.4, 52.4], [-2.55, 52.75], [-2.85, 53.1],
-            [-2.45, 53.05], [-2.05, 53.2], [-1.55, 53.3], [-1.15, 53.52], [-1.4, 53.85], [-1.85, 54],
-            [-2.2, 54.7], [-2.4, 55], [-2.5, 55.3], [-2.15, 55.45], [-2.3, 55.62], [-2, 55.77],
+            [-2, 52.2], [-2.05, 52.5], [-2.1, 52.85], [-2.05, 53.2], [-1.55, 53.3], [-1.15, 53.52],
+            [-1.4, 53.85], [-1.5, 54], [-1.5, 54.5], [-1.8, 54.6], [-1.8, 55.55], [-1.85, 55.72],
             [-1.7, 55.85], [-2.45, 56.15], [-3.6, 56.02], [-4, 55.98], [-4.45, 55.93], [-4.55, 56.12],
             [-4.85, 56.2], [-4.82, 55.97], [-5.4, 54.7], [-4.6, 54.55], [-3.4, 53.8], [-4.9, 53.3]
           ],
@@ -3419,11 +3926,37 @@ export const polities: WorldPolity[] = [
     knownFrom: 98,
     summary:
       "Angles, Saxons and Jutes from the North Sea coasts settled eastern Britain from the middle of the fifth century; Bede dates their coming to around 449. They spread west slowly, and by 600 there were kingdoms from Kent in the south to Bernicia in the far north, one of which, Kent, received Augustine's mission in 597.",
-    sources: ['Gildas, The Ruin of Britain 23-26', 'Bede, Ecclesiastical History 1.15', 'Anglo-Saxon Chronicle'],
+    sources: [
+      'Gildas, The Ruin of Britain 23-26',
+      'Bede, Ecclesiastical History 1.15',
+      'Anglo-Saxon Chronicle',
+      'Barbara Yorke, Kings and Kingdoms of Early Anglo-Saxon England (1990)',
+      'Guy Halsall, Worlds of Arthur (2013)',
+    ],
     phases: [
       {
         from: 450,
+        to: 499,
+        // the first settlements: Kent, the Essex shore, East Anglia, Lindsey, the East Riding,
+        // and an enclave on the upper Thames round Dorchester. London, Verulamium, the
+        // Chilterns and the south coast are still British
+        rings: [
+          [
+            [-0.85, 52.75], [-0.5, 52.4], [-0.1, 52.1], [0.15, 51.85], [0.45, 51.6], [0.35, 51.5],
+            [0.25, 51.45], [0.15, 51.3], [0.15, 51.1], [0.75, 50.95], [0.7, 50.7], [1.55, 51.02],
+            [2.1, 52.5], [-0.45, 54.6], [-0.45, 54.3], [-0.8, 54.15], [-0.95, 53.9], [-0.7, 53.71],
+            [-1, 53.62], [-1.15, 53.52], [-0.78, 53.4], [-0.8, 53.08], [-0.65, 52.9]
+          ],
+          [
+            [-1.85, 51.7], [-1.6, 51.82], [-1.25, 51.8], [-1, 51.7], [-1.05, 51.55], [-1.4, 51.58],
+            [-1.7, 51.62]
+          ],
+        ],
+      },
+      {
+        from: 500,
         to: 551,
+        note: 'Saxons settle Sussex, Hampshire and the middle Thames',
         rings: [
           [
             [-1.95, 51.98], [-1.75, 51.9], [-1.85, 51.65], [-1.7, 51.55], [-1.65, 51.3], [-1.7, 51.05],
@@ -3438,14 +3971,14 @@ export const polities: WorldPolity[] = [
         from: 552,
         to: 576,
         note: 'Wessex, Mercia and the northern kingdoms take shape',
+        // Bernicia is still a coastal foothold round Bamburgh; Elmet, Rheged and the upper
+        // Severn are British
         rings: [
           [
-            [-2.85, 53.1], [-2.55, 52.75], [-2.4, 52.4], [-2.45, 52.05], [-2.25, 51.88], [-2.15, 52.05],
-            [-1.95, 51.98], [-1.75, 51.9], [-1.85, 51.65], [-2.2, 51.45], [-2.35, 51.3], [-2.3, 51.05],
-            [-1.9, 51.05], [-1.85, 50.95], [-1.75, 50.73], [-1.3, 50.45], [1.55, 51.02], [2.1, 52.5],
-            [-1.7, 55.85], [-2, 55.77], [-2.3, 55.62], [-2.15, 55.45], [-2.5, 55.3], [-2.4, 55],
-            [-2.2, 54.7], [-1.85, 54], [-1.4, 53.85], [-1.15, 53.52], [-1.55, 53.3], [-2.05, 53.2],
-            [-2.45, 53.05]
+            [-2.1, 52.85], [-2.05, 52.5], [-2, 52.2], [-1.95, 51.98], [-1.75, 51.9], [-1.85, 51.65],
+            [-2.2, 51.45], [-2.35, 51.3], [-2.3, 51.05], [-1.9, 51.05], [-1.85, 50.95], [-1.75, 50.73], [-1.3, 50.45], [1.55, 51.02], [2.1, 52.5],
+            [-1.7, 55.85], [-1.85, 55.72], [-1.8, 55.55], [-1.8, 54.6], [-1.5, 54.5], [-1.5, 54],
+            [-1.4, 53.85], [-1.15, 53.52], [-1.55, 53.3], [-2.05, 53.2]
           ],
         ],
       },
@@ -3637,4 +4170,10 @@ export const checks: WorldCheck[] = [
   { year: 580, at: [12.39, 43.11], expect: null, why: 'Perugia on the Byzantine corridor between Rome and Ravenna' },
   { year: 590, at: [9.16, 45.19], expect: 'lombard-italy', why: 'Pavia, the Lombard capital' },
   { year: 600, at: [-6.4, 56.33], expect: 'irish', why: 'Iona in Dál Riata, where Columba settled in 563' },
+  { year: -509, at: [17.75, 52.8], expect: 'lusatian-culture', why: 'Biskupin, the timber-walled stronghold on its lake' },
+  { year: -300, at: [-6.29, 36.53], expect: 'phoenician-spain', why: 'Gades, the Phoenician city on its island, before the Barcids' },
+  { year: -264, at: [9.2, 42.2], expect: 'corsi', why: "Corsica's interior, five years before Rome's first landing" },
+  { year: 378, at: [8.27, 50.0], expect: null, why: 'Mogontiacum on the left bank of the Rhine, still Roman' },
+  { year: 451, at: [-0.36, 51.75], expect: 'post-roman-britons', why: 'Verulamium, still a Romano-British town' },
+  { year: 476, at: [14.37, 46.66], expect: 'odoacer', why: 'Virunum in Noricum Mediterraneum, under the government in Italy' },
 ];

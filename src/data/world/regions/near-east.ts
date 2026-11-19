@@ -63,6 +63,9 @@ const R_ARAM = ring(PHO_IN.slice(0, 3), ARAM_N, ARAM_E, rev(ISR_ARAM));
 const R_AMMON = ring(rev(ISR_AMMON), AMMON_E, rev(MOAB_N).slice(1, 4));
 const R_MOAB = ring(MOAB_N, [[36.3, 31.0]], MOAB_S, rev(DEAD_SEA));
 const R_EDOM = ring(rev(MOAB_S), EDOM_E, ARABAH);
+// Josiah's Judah once Assyria had gone: north to Bethel, with Jericho, back to the Jordan mouth
+const JUD_N_JOSIAH: Pt[] = [[34.93, 31.95], [35.1, 32.0], [35.25, 32.0], [35.5, 31.95], [35.56, 31.77]];
+const R_JUDAH_JOSIAH = ring(JUD_N_JOSIAH, DEAD_SEA, JUD_S, rev(PHIL_E));
 
 // ---------------------------------------------------------------- Syria and the Euphrates
 
@@ -160,6 +163,13 @@ const R_URARTU_3 = ring(
   [[41.6, 38.3]],
 );
 
+// the Nairi lands before Urartu: the highlands round Lake Van, down to the Assyrian frontier under the Taurus
+const R_NAIRI = ring(
+  [[40.3, 38.2], [40.6, 38.7], [41.4, 39.2], [42.6, 39.8], [44.0, 39.85], [44.9, 39.0], [45.3, 38.2], [45.8, 37.6]],
+  rev(URARTU_MANNAEA).slice(1),
+  rev(ASSYR_N).slice(0, 4),
+);
+
 // ---------------------------------------------------------------- Egypt
 
 const EGY_W: Pt[] = [[28.8, 31.4], [28.8, 30.6], [28.3, 28.6], [27.6, 27.2], [28.2, 25.8], [28.6, 24.7]];
@@ -173,6 +183,11 @@ const R_EGYPT = ring(EGY_W, EGY_S, RED_SEA_W, ISTHMUS, MED_EGYPT);
 // Middle and Lower Egypt only, for the years Kush held Thebes and the south (africa draws Kush up to 27°N)
 const R_EGYPT_NORTH = ring(EGY_W.slice(0, 4), [[27.8, 27.0], [30.75, 27.0], [31.91, 27.0]], RED_SEA_W.slice(2), ISTHMUS, MED_EGYPT);
 const R_CYPRUS = ring([[32.0, 34.4], [34.4, 34.4], [35.0, 35.6], [34.7, 35.9], [32.6, 35.4], [32.0, 35.0]]);
+// Kition and its land round Larnaca bay, the Tyrian city on Cyprus, and Cyprus with Kition's district cut out of
+// its south side. The landward edge is europe-east's KITION_IN, so both Cypruses take the same cut
+const KITION_IN: Pt[] = [[33.42, 34.4], [33.42, 34.6], [33.42, 34.88], [33.45, 35.05], [33.65, 35.08], [33.82, 35.0], [33.9, 34.6], [33.9, 34.4]];
+const R_KITION = ring(KITION_IN);
+const R_CYPRUS_K = ring([[32.0, 34.4]], KITION_IN, [[34.4, 34.4], [35.0, 35.6], [34.7, 35.9], [32.6, 35.4], [32.0, 35.0]]);
 
 // ---------------------------------------------------------------- loosely held lands
 
@@ -180,6 +195,11 @@ const R_CYPRUS = ring([[32.0, 34.4], [34.4, 34.4], [35.0, 35.6], [34.7, 35.9], [
 const OUT_SOUTH_LEVANT = ring(PHIL_N, ISR_JUD, [[35.72, 31.82]], rev(ISR_AMMON), AMMON_E, [[36.3, 31.0]], EDOM_E.slice(1), [[34.6, 30.1], [34.3, 30.9]], PHIL_S.slice(1), PHIL_SEA);
 // Necho II's Levant, from Gaza to Carchemish, 609 to 605
 const OUT_NECHO = ring(PHIL_SEA, [[34.85, 32.86]], rev(PHO_SEA), rev(SYR_COAST), NORTH_S, EUPH_N.slice(5), SYR_DESERT.slice(1), ARAM_E.slice(2), [[36.4, 32.1], [36.35, 31.75], [36.3, 31.0]], EDOM_E.slice(1), [[34.6, 30.1], [34.3, 30.9]], PHIL_S.slice(1));
+// Psamtik I's share of Assyria's Levant: the coastal plain, Samaria and the Jezreel valley up to Galilee,
+// west of the Jordan only and north of Josiah's Judah
+const OUT_PSAMTIK = ring(PHIL_N, JUD_N_JOSIAH.slice(1), ISR_REM_E.slice(1), [[35.57, 32.65]], rev(ISR_ARAM).slice(3), rev(ISR_PHO).slice(1));
+// north Syria between the coast and the Euphrates, where Assyrian provinces may have lingered into the 610s
+const OUT_NORTH_SYRIA = ring(SH_N, SYR_COAST.slice(1), rev(PHO_IN).slice(0, 5), ARAM_N.slice(1), [[37.7, 34.5]], SYR_STEPPE.slice(1), rev(EUPH_N));
 // Nabonidus's Arabian oases: Tayma, Dedan, Khaybar, Yathrib
 const OUT_TAYMA = ring([[37.9, 28.2], [39.2, 27.9], [40.2, 25.6], [39.9, 24.2], [39.0, 24.2], [37.6, 26.3]]);
 // the Armenian highlands and Cappadocia to the Halys, Herodotus's Median sphere
@@ -202,6 +222,8 @@ const ASSYR_SE_LATE: Pt[] = ring(ZAG_2N, ZAG_MEDES, [[46.9, 32.5]], BAB_E.slice(
 const ASSYR_SE_LATE_NOBAB: Pt[] = ring(ZAG_2N, ZAG_MEDES, rev(BAB_E.slice(0, 4)), rev(BAB_N));
 // from the Euphrates round the southern Levant, leaving the vassals out, up the coast to Issus
 const ASSYR_LEVANT: Pt[] = ring(SYR_DESERT, ARAM_E.slice(1), ISR_AMMON, [[35.56, 31.77]], rev(ISR_JUD), rev(PHIL_N), [[34.85, 32.86]], ISR_PHO, PHO_IN, [[35.75, 35.28]]);
+// the same, going round Josiah's larger Judah
+const ASSYR_LEVANT_J: Pt[] = ring(SYR_DESERT, ARAM_E.slice(1), ISR_AMMON, [[35.56, 31.77]], rev(JUD_N_JOSIAH), rev(PHIL_N), [[34.85, 32.86]], ISR_PHO, PHO_IN, [[35.75, 35.28]]);
 // Tiglath-Pileser III's first years: the Zagros provinces, but Arpad still under siege
 const R_ASSYRIA_2B = ring(ASSYR_N, ASSYR_SE, rev(EUPH_S2), rev(EUPH_S1), rev(EUPH_N));
 const R_ASSYRIA_3 = ring(ASSYR_N, ASSYR_SE, rev(EUPH_S2), [[38.6, 35.82], [38.4, 35.3], [37.6, 35.3]], rev(HAMATH_N), [[35.75, 35.28]], rev(SYR_COAST), NORTH_S, rev(EUPH_N.slice(0, 5)));
@@ -229,12 +251,15 @@ const R_ASSYRIA_4 = ring(
 const R_ASSYRIA_5 = ring(ASSYR_N, ASSYR_SE, rev(EUPH_S2), ASSYR_LEVANT, SYR_COAST.slice(2, 5).reverse(), QUE, NORTH_S2, [[38.58, 37.45]]);
 const R_ASSYRIA_6 = ring(ASSYR_N, ASSYR_SE_BAB, rev(EUPH_S2), ASSYR_LEVANT, SYR_COAST.slice(2, 5).reverse(), QUE, [[36.6, 37.5]], rev(SH_N.slice(0, 3)));
 const R_ASSYRIA_7 = ring(ASSYR_N, ASSYR_SE_LATE, rev(EUPH_S2), ASSYR_LEVANT, SYR_COAST.slice(2, 5).reverse(), QUE, [[36.6, 37.5]], rev(SH_N.slice(0, 3)));
-const R_ASSYRIA_9 = ring(ASSYR_N, ASSYR_SE_LATE_NOBAB, rev(EUPH_S2), ASSYR_LEVANT, rev(SYR_COAST), [[36.45, 37.2], [36.6, 37.5]], rev(SH_N.slice(0, 3)));
+// from 626 Assyria rules only its heartland and the Jazira, up to the Euphrates; its hold west of the river had lapsed
+const R_ASSYRIA_9 = ring(ASSYR_N, ASSYR_SE_LATE_NOBAB, rev(EUPH_S2), rev(EUPH_S1), rev(EUPH_N));
 
 // ---------------------------------------------------------------- the Babylonian and Median outlines
 
 const R_BABYLON_2 = ring(rev(HARRAN_E), rev(BAB_TAURUS), TIGRIS_N, LOWER_ZAB, ZAG_BAB, BAB_E.slice(1), BAB_S.slice(1), rev(EUPH_S2));
 const R_BABYLON_3 = ring([[36.6, 37.5], [37.3, 37.9], [38.5, 38.0], [39.4, 38.0], [40.3, 37.9], [41.4, 37.75]], TIGRIS_N, LOWER_ZAB, ZAG_BAB, BAB_E.slice(1), BAB_S.slice(1), rev(EUPH_S2), ASSYR_LEVANT, rev(SYR_COAST), [[36.45, 37.2]]);
+// while Judah still stands, Babylon's provinces go round Josiah's northern gains
+const R_BABYLON_3J = ring([[36.6, 37.5], [37.3, 37.9], [38.5, 38.0], [39.4, 38.0], [40.3, 37.9], [41.4, 37.75]], TIGRIS_N, LOWER_ZAB, ZAG_BAB, BAB_E.slice(1), BAB_S.slice(1), rev(EUPH_S2), ASSYR_LEVANT_J, rev(SYR_COAST), [[36.45, 37.2]]);
 const R_MEDES_0 = ring(rev(ZAG_ASSYR), MEDIA_N, MEDIA_SE, rev(ELAM_N).slice(1, 4));
 const R_MEDES_1 = ring(rev(ZAG_MEDES), [[46.8, 35.65]], MEDIA_N, MEDIA_SE, rev(ELAM_N).slice(1, 5));
 // after Nineveh: Assyria east of the Tigris, Mannaea and the Zagros
@@ -248,15 +273,26 @@ const BLACK_SEA_S: Pt[] = [[29.13, 41.25], [30.5, 41.45], [32.0, 41.75], [34.0, 
 // the Kura and the Lesser Caucasus, to the Caspian
 const CAUCASUS_S: Pt[] = [[41.6, 41.45], [42.5, 41.2], [43.5, 41.15], [44.6, 41.1], [45.6, 40.9], [46.7, 40.6], [47.8, 40.2], [48.8, 39.7], [49.25, 39.3], [49.6, 39.0]];
 const CASPIAN_S: Pt[] = [[49.6, 39.0], [50.5, 38.0], [51.5, 37.2], [53.5, 37.0], [53.7, 38.2]];
-// the edge of the Karakum, the Oxus crossing at Amul, Sogdia and the Jaxartes, the Pamirs, then down to the Indus
+// the edge of the Karakum, the Oxus crossing at Amul, Sogdia and the Jaxartes, the Pamirs, then down to the Indus.
+// the Jaxartes bend at Khujand runs just north of Alexandria Eschate, so the city sits inside
 const ACH_NE: Pt[] = [
   [54.2, 38.0], [55.5, 38.4], [57.0, 38.65], [58.3, 38.35], [60.0, 37.6], [61.2, 38.3], [62.6, 38.4], [63.6, 39.3], [64.3, 40.1],
-  [65.8, 40.6], [67.3, 40.6], [68.8, 41.0], [69.25, 40.35], [69.65, 40.25], [69.8, 39.8], [70.3, 39.3], [71.2, 38.6], [71.6, 37.5],
-  [71.5, 36.6], [71.0, 35.8], [72.3, 35.3], [72.9, 34.9], [72.69, 34.09], [72.25, 33.9],
+  [65.8, 40.6], [67.3, 40.6], [68.8, 41.0], [69.25, 40.35], [69.65, 40.33], [69.8, 39.8], [70.3, 39.3], [71.2, 38.6], [71.6, 37.5],
+  [71.5, 36.6], [71.0, 35.8], [72.3, 35.3], [72.9, 34.9],
 ];
-const INDUS: Pt[] = [[72.25, 33.9], [71.6, 33.0], [71.25, 32.4], [70.95, 31.8], [70.85, 30.5], [70.4, 29.0], [69.7, 28.42], [68.85, 27.72], [68.15, 27.3], [67.9, 26.45], [68.3, 25.45], [68.0, 24.8], [67.5, 24.15], [67.4, 23.9]];
+// the Indus itself, Attock down to the delta: the empire's edge after the fifth century, when Taxila had its own
+// king again by Alexander's day (south-asia draws the kingdoms east of it)
+const INDUS: Pt[] = [[72.69, 34.09], [72.25, 33.9], [71.6, 33.0], [71.25, 32.4], [70.95, 31.8], [70.85, 30.5], [70.4, 29.0], [69.7, 28.42], [68.85, 27.72], [68.15, 27.3], [67.9, 26.45], [68.3, 25.45], [68.0, 24.8], [67.5, 24.15], [67.4, 23.9]];
+// Darius's Gandhara and Hindush: across the Indus to take in the Taxila valley up to the Margalla hills
+// (not the whole Potohar, which we can't show was Persian), then down the river and, in Sindh, over to
+// the edge of the Thar, since Hindush lay on both banks
+const INDUS_DARIUS: Pt[] = [
+  [72.95, 34.1], [73.15, 33.85], [73.15, 33.68], [72.7, 33.62], [72.3, 33.6], [71.93, 33.45], [71.6, 33.0], [71.25, 32.4],
+  [70.95, 31.8], [70.85, 30.5], [70.4, 29.0], [70.15, 28.3], [69.95, 27.5], [69.75, 26.5], [69.6, 25.5], [69.4, 24.6],
+  [69.0, 24.15], [68.5, 23.7], [68.4, 23.55], [67.4, 23.9],
+];
 // before Darius took the Indus valley: Gandhara, Arachosia and Gedrosia only
-const EAST_PRE_INDUS: Pt[] = [[72.25, 33.9], [71.6, 33.0], [70.3, 32.0], [69.6, 30.6], [68.4, 29.0], [67.4, 27.6], [67.1, 26.0], [66.65, 25.4], [66.4, 24.8]];
+const EAST_PRE_INDUS: Pt[] = [[72.69, 34.09], [72.25, 33.9], [71.6, 33.0], [70.3, 32.0], [69.6, 30.6], [68.4, 29.0], [67.4, 27.6], [67.1, 26.0], [66.65, 25.4], [66.4, 24.8]];
 // out at sea from the Indus delta to the head of the Gulf
 const SOUTH_COAST: Pt[] = [[67.4, 23.9], [64.0, 24.6], [61.5, 24.9], [58.5, 25.2], [57.3, 25.6], [56.55, 26.45], [55.5, 26.2], [54.5, 26.5], [54.0, 26.1], [52.5, 26.8], [51.0, 27.6], [50.2, 28.9], [49.4, 29.6], [48.75, 29.75]];
 // the desert edge from the head of the Gulf to Aqaba. Herodotus (3.88) says the Arabs of the desert
@@ -275,6 +311,36 @@ const MED_N: Pt[] = [
   [27.5, 35.8], [26.8, 36.6], [26.5, 37.3], [25.85, 37.45], [25.9, 38.0], [25.75, 38.6], [25.75, 39.3], [25.9, 39.9], [26.19, 40.02],
 ];
 const STRAITS: Pt[] = [[26.19, 40.02], [26.37, 40.14], [26.55, 40.28], [26.67, 40.38], [26.85, 40.45], [27.5, 40.6], [28.5, 40.8], [28.95, 40.95], [29.02, 41.05], [29.05, 41.1], [29.07, 41.15], [29.12, 41.22], [29.13, 41.25]];
+// the Asian shore at sea, south to north, threaded between the mainland and Rhodes, Kos, Samos, Chios and
+// Lesbos, from Lycia to the Hellespont (as europe-east draws it, so the islands meet Asia on one seam)
+const ASIA_W: Pt[] = [
+  [29.0, 36.45], [28.6, 36.5], [28.15, 36.52], [27.82, 36.53], [27.65, 36.63], [27.3, 36.66], [27.42, 36.88], [27.18, 36.97], [27.08, 37.25],
+  [27.12, 37.45], [27.06, 37.63], [27.08, 37.69], [27.15, 37.76], [26.95, 37.95], [26.55, 38.1], [26.22, 38.3], [26.27, 38.55], [26.33, 38.72],
+  [26.6, 38.8], [26.7, 39.0], [26.62, 39.35], [26.25, 39.44], [26.0, 39.45], [26.02, 39.6], [26.13, 39.85], [26.19, 40.02],
+];
+// the landward edge of the Greek cities of Asia, Pitane south to Priene, and of the Dorian and Milesian
+// peninsulas, south to north (as europe-east draws them)
+const GR_ASIA_IN: Pt[] = [[26.95, 39.05], [27.15, 38.95], [27.2, 38.7], [27.35, 38.5], [27.4, 38.25], [27.45, 38.0], [27.5, 37.8], [27.55, 37.58]];
+const GR_CARIA: Pt[] = [[28.08, 36.6], [28.1, 36.75], [28.03, 36.85], [27.6, 37.0], [27.55, 37.12], [27.55, 37.22], [27.45, 37.32], [27.45, 37.48], [27.55, 37.58]];
+// the Greek towns on the Asian side of the straits, west to east, going round each: Sigeum, Dardanus and
+// Abydos on the Hellespont, then Lampsacus, Parium and Cyzicus, then a lane at sea down the gulf to Astacus
+// and round it, then round Chalcedon's land to the Bosporus mouth. From Lampsacus on these are europe-east's
+// lines (its PROP_ASIA_IN, R_ASTACUS, ASTACUS_CUT and CHALC_IN), walked the other way
+const PROP_ASIA_IN: Pt[] = [
+  [26.19, 40.02], [26.3, 39.95], [26.45, 40.05], [26.55, 40.18],
+  [26.64, 40.26], [26.8, 40.28], [27.0, 40.3], [27.3, 40.3], [27.5, 40.28], [27.75, 40.3], [27.95, 40.3], [28.1, 40.36], [28.12, 40.4], [28.15, 40.48],
+  [28.55, 40.72], [29.0, 40.72], [29.45, 40.74],
+  [29.68, 40.74], [29.75, 40.69], [29.95, 40.65], [30.05, 40.72], [29.95, 40.82], [29.7, 40.79], [29.65, 40.765], [29.45, 40.765],
+  [29.25, 40.8], [29.28, 40.87], [29.25, 40.95], [29.15, 41.12], [29.07, 41.15], [29.12, 41.22], [29.13, 41.25],
+];
+// the landward edges of Heraclea's and Sinope's land (as europe-east draws them) and Trapezus's ring (likewise)
+const HERACLEA_IN: Pt[] = [[30.8, 41.3], [30.75, 40.95], [31.2, 40.8], [31.8, 40.95], [32.3, 41.3], [32.45, 41.6], [32.6, 41.95]];
+const SINOPE_IN: Pt[] = [[34.75, 41.95], [35.0, 41.8], [35.3, 41.9]];
+const TRAPEZUS_IN: Pt[] = [[39.45, 41.2], [39.5, 41.0], [39.7, 40.92], [39.95, 40.95], [40.0, 41.2]];
+// the Black Sea shore after 404, going round the free Greek cities of Heraclea, Sinope and Trapezus
+const BLACK_SEA_FREE: Pt[] = ring(BLACK_SEA_S.slice(0, 2), HERACLEA_IN, [[34.0, 42.25]], SINOPE_IN, [[35.3, 42.15]], BLACK_SEA_S.slice(5, 7), TRAPEZUS_IN, BLACK_SEA_S.slice(8));
+// the same shore going round Heraclea alone, which kept its own tyrants through the 340s and 330s
+const BLACK_SEA_HERACLEA: Pt[] = ring(BLACK_SEA_S.slice(0, 2), HERACLEA_IN, BLACK_SEA_S.slice(3));
 // Alexander's gains of 334: everything west of this line in Asia Minor
 const WEST_ASIA_334: Pt[] = [[31.75, 36.35], [31.7, 36.65], [31.2, 37.6], [30.6, 38.7], [30.4, 40.0], [30.6, 41.1], [30.7, 41.4]];
 // the upper Euphrates from Trapezus's hinterland to Samosata
@@ -288,7 +354,15 @@ const R_CHORASMIA_OUT = ring([[58.6, 43.6], [60.2, 43.7], [61.3, 42.6], [61.7, 4
 const ACH_EGYPT: Pt[] = ring(AQABA_RED, rev(EGY_S), rev(EGY_W), MED_SINAI.slice(1, 3).reverse(), [[34.0, 31.5]]);
 // from the Levant coast round the Phoenician cities and on to the Hellespont
 const ACH_LEVANT_ASIA: Pt[] = ring(LEVANT_SEA.slice(0, 5), ISR_PHO.slice(1), PHO_IN.slice(1), LEVANT_SEA.slice(8), MED_N, STRAITS);
+// after Mycale: the Greek coast of Asia, the islands and the Hellespontine towns are Athens's allies
+const ACH_LEVANT_DELIAN: Pt[] = ring(
+  LEVANT_SEA.slice(0, 5), ISR_PHO.slice(1), PHO_IN.slice(1), LEVANT_SEA.slice(8), MED_N.slice(0, 9), [[29.2, 36.25]],
+  ASIA_W.slice(0, 3), GR_CARIA, rev(GR_ASIA_IN), ASIA_W.slice(19), PROP_ASIA_IN,
+);
+// after 404 the cities of Asia are the King's again, but not the islands off them
+const ACH_LEVANT_MAINLAND: Pt[] = ring(LEVANT_SEA.slice(0, 5), ISR_PHO.slice(1), PHO_IN.slice(1), LEVANT_SEA.slice(8), MED_N.slice(0, 9), [[29.2, 36.25]], ASIA_W, STRAITS);
 const ACH_EAST_INDUS: Pt[] = ring(CAUCASUS_S, CASPIAN_S, ACH_NE, INDUS, SOUTH_COAST);
+const ACH_EAST_DARIUS: Pt[] = ring(CAUCASUS_S, CASPIAN_S, ACH_NE, INDUS_DARIUS, SOUTH_COAST);
 const ACH_EAST_PRE: Pt[] = ring(CAUCASUS_S, CASPIAN_S, ACH_NE, EAST_PRE_INDUS, SOUTH_COAST.slice(1));
 
 const R_ACH_1 = ring(TIGRIS_N, LOWER_ZAB, ZAG_BAB, BAB_E.slice(1, 4), SUSIANA_N.slice(1), SUSIANA_E.slice(1), [[50.2, 28.9], [51.0, 27.6], [52.5, 26.8], [54.5, 26.5]], rev(FARS_N).slice(1, 4), [[53.5, 32.0], [52.6, 33.5], [52.6, 35.6]], MEDES_NORTH);
@@ -308,9 +382,13 @@ const R_ACH_2 = ring(
 );
 const R_ACH_3 = ring(BLACK_SEA_S, ACH_EAST_PRE, ACH_ARABIA, SINAI_LINE, ACH_LEVANT_ASIA);
 const R_ACH_4 = ring(BLACK_SEA_S, ACH_EAST_PRE, ACH_ARABIA, ACH_EGYPT, ACH_LEVANT_ASIA);
-const R_ACH_5 = ring(BLACK_SEA_S, ACH_EAST_INDUS, ACH_ARABIA, ACH_EGYPT, ACH_LEVANT_ASIA);
-const R_ACH_7 = ring(BLACK_SEA_S, ACH_EAST_INDUS, ACH_ARABIA, SINAI_LINE, ACH_LEVANT_ASIA);
-const R_ACH_9 = ring(BLACK_SEA_S.slice(2), ACH_EAST_INDUS, ACH_ARABIA, ACH_EGYPT, LEVANT_SEA.slice(0, 5), ISR_PHO.slice(1), PHO_IN.slice(1), LEVANT_SEA.slice(8), MED_N.slice(0, 5), WEST_ASIA_334);
+const R_ACH_5 = ring(BLACK_SEA_S, ACH_EAST_DARIUS, ACH_ARABIA, ACH_EGYPT, ACH_LEVANT_ASIA);
+const R_ACH_6 = ring(BLACK_SEA_S, ACH_EAST_DARIUS, ACH_ARABIA, ACH_EGYPT, ACH_LEVANT_DELIAN);
+// Artaxerxes III's empire, 343 to 335: Egypt back, the Indus as the eastern edge, and still neither Heraclea
+// nor the islands off Asia (Samos was an Athenian cleruchy from 365)
+const R_ACH_8 = ring(BLACK_SEA_HERACLEA, ACH_EAST_INDUS, ACH_ARABIA, ACH_EGYPT, ACH_LEVANT_MAINLAND);
+const R_ACH_7 = ring(BLACK_SEA_FREE, ACH_EAST_INDUS, ACH_ARABIA, SINAI_LINE, ACH_LEVANT_MAINLAND);
+const R_ACH_9 = ring(BLACK_SEA_HERACLEA.slice(2), ACH_EAST_INDUS, ACH_ARABIA, ACH_EGYPT, LEVANT_SEA.slice(0, 5), ISR_PHO.slice(1), PHO_IN.slice(1), LEVANT_SEA.slice(8), MED_N.slice(0, 5), WEST_ASIA_334);
 const R_ACH_10 = ring(BLACK_SEA_S.slice(7), ACH_EAST_INDUS, BAB_S.slice(1), rev(EUPH_S2), rev(EUPH_S1), rev(EUPH_N), UPPER_EUPH.slice(1));
 const R_ACH_11 = ring(
   BLACK_SEA_S.slice(7),
@@ -345,14 +423,26 @@ const PAR_N: Pt[] = [[53.7, 38.2], [54.4, 38.5], [55.6, 38.6], [57.0, 38.8], [58
 const PAR_E: Pt[] = [[59.6, 37.4], [60.4, 36.6], [60.2, 35.6], [59.0, 34.8]];
 const PAR_S: Pt[] = [[59.0, 34.8], [57.0, 34.6], [55.5, 34.4], [53.5, 34.6], [52.8, 35.3], [52.3, 36.0]];
 const R_PARTHIA_2 = ring(PAR_N, PAR_E, PAR_S, [[52.3, 36.8], [53.5, 37.0]]);
+// Margiana, Aria and Sistan, which Mithridates I took from the Bactrian Greeks, on central-asia's lines for them.
+// Margiana's west edge follows the Dahae's edge round to Parthia's, so the Tejen valley between them isn't left empty
+const PAR_MARGIANA: Pt[] = [[63.6, 39.1], [62.5, 39.0], [61.0, 38.5], [60.87, 38.11], [60.0, 37.6], [59.6, 37.4], [60.4, 36.6], [61.5, 36.0], [63.0, 35.6], [64.0, 35.5], [64.0, 36.6], [64.6, 37.4], [65.2, 37.8]];
+const PAR_ARIA: Pt[] = [[60.5, 37.0], [61.5, 36.0], [63.0, 35.6], [64.0, 35.5], [64.5, 33.0], [62.5, 33.5], [60.8, 32.0], [60.2, 33.5], [60.2, 35.6], [60.4, 36.6]];
+const PAR_SISTAN: Pt[] = [[60.8, 30.0], [60.8, 32.0], [62.5, 33.5], [64.5, 33.0], [63.5, 31.0], [63.5, 29.8], [63.0, 29.5], [61.5, 29.2]];
 // Margiana, Aria and the Lut, the Parthian east once Mithridates II had restored it
 const PAR_FAR_E: Pt[] = [[59.6, 37.4], [60.0, 37.6], [61.2, 38.3], [62.6, 38.4], [62.8, 37.4], [62.6, 36.0], [62.3, 34.6], [62.0, 33.6], [61.0, 33.2], [60.0, 32.0], [59.3, 30.5], [58.8, 28.8], [58.6, 27.5], [58.5, 25.6], [58.5, 25.2]];
-// the Seleucid east before Bactria broke away: Margiana, Sogdia, Bactria, the Hindu Kush, Drangiana, Carmania
+// the Mauryan frontier after the treaty of about 303, Gedrosia's coast north to the Hindu Kush, south to
+// north (as south-asia draws it): Arachosia and eastern Gedrosia went to Chandragupta
+const GEDROSIA_W: Pt[] = [[64.5, 25.0], [64.6, 26.2], [65.0, 27.5], [64.8, 29.2], [64.6, 30.2], [64.3, 31.3], [64.6, 32.4], [65.5, 33.4], [66.8, 34.3], [67.6, 34.9]];
+// the Seleucid east before Bactria broke away: Margiana, Sogdia, Bactria, the Hindu Kush, Aria, Drangiana,
+// western Gedrosia and Carmania, meeting the Maurya on one line
 const SEL_FAR_E: Pt[] = ring(
   [[53.9, 36.85], [53.5, 37.0], [53.95, 37.45], [55.2, 37.6]],
   R_ASTAUENE.slice(1, 5),
   ACH_NE.slice(4, 19),
-  [[70.5, 35.8], [69.0, 35.3], [67.5, 34.9], [66.0, 34.5], [64.5, 33.5], [63.5, 32.0], [63.0, 30.5], [62.5, 29.5], [61.5, 28.5], [59.5, 27.5], [58.6, 26.8], [58.5, 25.6], [58.5, 25.2]],
+  // the Hindu Kush as south-asia draws it, so the seam has no overlap at the Paropamisadae
+  [[70.5, 35.8], [69.6, 35.6], [68.5, 35.3]],
+  rev(GEDROSIA_W),
+  SOUTH_COAST.slice(1, 4),
 );
 // Carmania alone, once the east was gone
 const SEL_CARMANIA: Pt[] = [[59.0, 34.8], [58.2, 33.5], [57.5, 32.0], [58.0, 30.5], [58.7, 29.0], [58.6, 27.5], [58.5, 25.6], [58.5, 25.2]];
@@ -422,19 +512,76 @@ const SEL_IRAN: Pt[] = ring(rev(ATRO_S).slice(1), ALBORZ.slice(1));
 const SEL_SYRIA_W: Pt[] = ring(rev(EUPH_S2).slice(0, 5), [[39.0, 34.2], [37.6, 33.6]], rev(PTOL_SEL), LEVANT_SEA.slice(8), MED_N.slice(1, 4), CILICIA_N);
 // with Coele-Syria: down the desert edge, along the Nabataean border, up the coast
 const SEL_COELE_W: Pt[] = ring(rev(EUPH_S2).slice(0, 5), [[39.0, 34.2], [37.6, 33.6]], rev(COELE_E), rev(NAB_N), SINAI_LINE.slice(3), LEVANT_SEA.slice(1), MED_N.slice(1, 4), CILICIA_N);
-const SEL_AEGEAN: Pt[] = ring(MED_N.slice(1, 4), rev(SEL_ANAT_S), [[27.15, 37.3]], MED_N.slice(12, 16), [[26.2, 38.75]]);
+// the same without Cilicia, which Pleistarchus and then Demetrius held from 301 to about 294
+const SEL_SYRIA_W_NOCIL: Pt[] = ring(rev(EUPH_S2).slice(0, 5), [[39.0, 34.2], [37.6, 33.6]], rev(PTOL_SEL), LEVANT_SEA.slice(8), [[36.25, 36.95], [36.45, 37.2]]);
+// the Ionian coast up to the Pergamene edge, keeping to the mainland: Chios, Samos and the other islands
+// were never Seleucid
+const SEL_AEGEAN: Pt[] = ring(MED_N.slice(1, 4), rev(SEL_ANAT_S), [[27.15, 37.3]], ASIA_W.slice(8, 18));
+// Ephesus and its land, a Ptolemaic base from the Third Syrian War until 197. The north-west edge is
+// europe-east's line for the Aeolis and northern Ionia that Attalus won back in 218, which leaves Colophon to him
+const EPHESUS_IN: Pt[] = [[27.3, 37.8], [27.5, 37.88], [27.55, 38.0], [27.3, 38.15], [27.2, 38.02], [27.1, 37.97]];
+const R_EPHESUS = ring([[27.15, 37.76]], EPHESUS_IN, [[26.95, 37.95]]);
+const R_SAMOS = ring(ASIA_W.slice(9, 13), [[27.0, 37.9], [26.5, 37.85], [26.5, 37.55]]);
+// Thera, a Ptolemaic naval base from the 270s until Ptolemy VIII pulled the garrisons out (europe-east's ring)
+const R_THERA = ring([[25.58, 36.36], [25.55, 36.5], [25.2, 36.52], [25.2, 36.3], [25.5, 36.27]]);
+// Miletus and its peninsula, Didyma included, up to the Maeander: Ptolemy II's from 279 until Antiochus II
+// took it from the tyrant Timarchus. The landward edge is europe-east's line for the Milesian peninsula
+const MILETUS_IN: Pt[] = [[27.35, 37.2], [27.45, 37.32], [27.45, 37.48], [27.55, 37.58], [27.35, 37.56], [27.11, 37.55]];
+const R_MILETUS = ring([[27.15, 37.3]], MILETUS_IN, ASIA_W.slice(9, 10));
+const SEL_AEGEAN_M: Pt[] = ring(MED_N.slice(1, 4), rev(SEL_ANAT_S), MILETUS_IN.slice(1), ASIA_W.slice(10, 18));
+// Sophene and Armenia, which owed Antiochus III obedience from his siege of Arsamosata (about 212) and his
+// generals Artaxias and Zariadris (from about 200) until Magnesia. europe-east's outlines
+const R_SEL_SOPHENE_OUT = ring([[38.62, 37.65], [38.6, 38.3], [38.73, 39.0], [39.5, 39.05], [40.3, 39.0], [40.7, 38.65], [40.3, 38.2], [39.4, 38.0]]);
+const R_SEL_ARMENIA_OUT = ring([
+  [40.7, 38.65], [40.3, 39.0], [39.5, 39.05], [38.73, 39.0], [38.8, 39.4], [38.9, 40.0], [39.8, 40.9], [40.5, 40.75], [41.2, 41.05], [41.6, 41.45],
+  [42.5, 41.2], [43.5, 41.15], [44.6, 41.1], [45.6, 40.9], [46.7, 40.6], [47.8, 40.2], [48.8, 39.7], [47.9, 39.4], [47.4, 39.2], [46.5, 38.9],
+  [45.6, 38.95], [45.0, 39.25], [44.4, 39.4], [44.3, 38.3], [44.0, 38.0], [43.3, 38.15], [42.3, 38.25], [41.5, 38.4],
+]);
+const SEL_AEGEAN_E: Pt[] = ring(MED_N.slice(1, 4), rev(SEL_ANAT_S), [[27.15, 37.3]], ASIA_W.slice(8, 13), EPHESUS_IN, ASIA_W.slice(13, 18));
+// the same while Attalus holds Aeolis, Smyrna, Teos and Colophon, 218 to 203: up europe-east's edge for them
+// to the Pergamene line
+const AEOLIS_218_E: Pt[] = [[27.3, 38.15], [27.35, 38.4], [27.35, 38.6], [27.4, 38.85]];
+const SEL_AEGEAN_EA: Pt[] = ring(MED_N.slice(1, 4), rev(SEL_ANAT_S), [[27.15, 37.3]], ASIA_W.slice(8, 13), EPHESUS_IN.slice(0, 4), AEOLIS_218_E);
+// Smyrna held out against Antiochus III from 197, so the coast goes round it: in through the gulf, round the
+// city's land and back out on the water
+const SMYRNA_SLIT: Pt[] = [
+  [26.6, 38.62], [26.9, 38.45], [26.97, 38.425], [27.0, 38.418], [27.0, 38.37], [27.2, 38.33], [27.33, 38.43], [27.25, 38.5],
+  [27.13, 38.46], [27.11, 38.443], [26.96, 38.44], [26.91, 38.465], [26.62, 38.64],
+];
+const SEL_AEGEAN_192: Pt[] = ring(MED_N.slice(1, 4), rev(SEL_ANAT_S), [[27.15, 37.3]], ASIA_W.slice(8, 18), SMYRNA_SLIT);
+// Achaeus's kingdom, 220 to 213: Seleucid Asia Minor west of the Taurus and Cilicia, without Ptolemaic Ephesus
+const R_ACHAEUS = ring(SEL_ANAT_N, rev(CILICIA_N).slice(1, 6), rev(SEL_ANAT_S).slice(2), [[27.15, 37.3]], ASIA_W.slice(8, 13), EPHESUS_IN, ASIA_W.slice(13, 18));
+const R_ACHAEUS_A = ring(SEL_ANAT_N.slice(1), rev(CILICIA_N).slice(1, 6), rev(SEL_ANAT_S).slice(2), [[27.15, 37.3]], ASIA_W.slice(8, 13), EPHESUS_IN.slice(0, 4), AEOLIS_218_E.slice(1, 3));
 const SEL_PERSIS_WRAP: Pt[] = ring(SOUTH_COAST.slice(4, 7), rev(PERSIS_N), [[50.3, 30.5], [50.0, 30.2], [49.8, 29.9], [49.4, 29.6], [48.75, 29.75]]);
 
 const R_SEL_1 = ring(EUPH_N.slice(0, 1), SEL_TAURUS.slice(3), SEL_IRAN, SEL_FAR_E, SOUTH_COAST.slice(4), BAB_S.slice(1), rev(EUPH_S2), rev(EUPH_S1), rev(EUPH_N));
+const R_SEL_2N = ring(SEL_TAURUS, SEL_IRAN, SEL_FAR_E, SOUTH_COAST.slice(4), BAB_S.slice(1), SEL_SYRIA_W_NOCIL);
 const R_SEL_2 = ring(SEL_TAURUS, SEL_IRAN, SEL_FAR_E, SOUTH_COAST.slice(4), BAB_S.slice(1), SEL_SYRIA_W);
 const R_SEL_3 = ring(SEL_ANAT_N, SEL_TAURUS.slice(1), SEL_IRAN, SEL_FAR_E, SOUTH_COAST.slice(4), BAB_S.slice(1), rev(EUPH_S2).slice(0, 5), [[39.0, 34.2], [37.6, 33.6]], rev(PTOL_SEL), LEVANT_SEA.slice(8), SEL_AEGEAN);
+const R_SEL_3M = ring(SEL_ANAT_N, SEL_TAURUS.slice(1), SEL_IRAN, SEL_FAR_E, SOUTH_COAST.slice(4), BAB_S.slice(1), rev(EUPH_S2).slice(0, 5), [[39.0, 34.2], [37.6, 33.6]], rev(PTOL_SEL), LEVANT_SEA.slice(8), SEL_AEGEAN_M);
 const R_SEL_4 = ring(SEL_TAURUS, rev(ATRO_S).slice(1), ALBORZ.slice(1, 5), rev(PAR_S).slice(1), SEL_CARMANIA.slice(1), SOUTH_COAST.slice(4), BAB_S.slice(1), SEL_SYRIA_W);
-const R_SEL_5 = ring(SEL_ANAT_N, SEL_TAURUS.slice(1), rev(ATRO_S).slice(1), ALBORZ.slice(1, 5), rev(PAR_S).slice(1), SEL_CARMANIA.slice(1), SOUTH_COAST.slice(4), BAB_S.slice(1), rev(EUPH_S2).slice(0, 5), [[39.0, 34.2], [37.6, 33.6]], rev(PTOL_SEL), LEVANT_SEA.slice(8), SEL_AEGEAN);
-const R_SEL_6 = ring(SEL_ANAT_N, SEL_TAURUS.slice(1), rev(ATRO_S).slice(1), ALBORZ.slice(1, 5), rev(PAR_S).slice(1), SEL_CARMANIA.slice(1), SEL_PERSIS_WRAP, BAB_S.slice(1), rev(EUPH_S2).slice(0, 5), [[39.0, 34.2], [37.6, 33.6]], rev(COELE_E), rev(NAB_N), SINAI_LINE.slice(3), LEVANT_SEA.slice(1), SEL_AEGEAN);
+const R_SEL_5 = ring(SEL_ANAT_N, SEL_TAURUS.slice(1), rev(ATRO_S).slice(1), ALBORZ.slice(1, 5), rev(PAR_S).slice(1), SEL_CARMANIA.slice(1), SOUTH_COAST.slice(4), BAB_S.slice(1), rev(EUPH_S2).slice(0, 5), [[39.0, 34.2], [37.6, 33.6]], rev(PTOL_SEL), LEVANT_SEA.slice(8), SEL_AEGEAN_E);
+const R_SEL_5A = ring(SEL_ANAT_N.slice(1), SEL_TAURUS.slice(1), rev(ATRO_S).slice(1), ALBORZ.slice(1, 5), rev(PAR_S).slice(1), SEL_CARMANIA.slice(1), SOUTH_COAST.slice(4), BAB_S.slice(1), rev(EUPH_S2).slice(0, 5), [[39.0, 34.2], [37.6, 33.6]], rev(PTOL_SEL), LEVANT_SEA.slice(8), SEL_AEGEAN_EA);
+const R_SEL_6 = ring(SEL_ANAT_N, SEL_TAURUS.slice(1), rev(ATRO_S).slice(1), ALBORZ.slice(1, 5), rev(PAR_S).slice(1), SEL_CARMANIA.slice(1), SEL_PERSIS_WRAP, BAB_S.slice(1), rev(EUPH_S2).slice(0, 5), [[39.0, 34.2], [37.6, 33.6]], rev(COELE_E), rev(NAB_N), SINAI_LINE.slice(3), LEVANT_SEA.slice(1), SEL_AEGEAN_192);
+// Antiochus III's coastal gains of 197 without the places Rhodes protected (Caunus, Halicarnassus and Myndus)
+// and without Kos
+const R_PTOL_ANATOLIA_192 = ring(SEL_ANAT_S, [[32.8, 35.9], [31.8, 36.4], [30.7, 36.6], [30.4, 36.2], [29.8, 36.05], [28.6, 36.25], [28.85, 36.62], [28.78, 36.8], [28.72, 36.95], [28.55, 37.0], [28.4, 36.88], [28.38, 36.78], [28.35, 36.7], [28.05, 36.6], [27.95, 36.45], [27.45, 36.4], [27.42, 36.93], [27.5, 37.02], [27.53, 37.15], [27.45, 37.22]]);
+// Antiochus III in Europe, 196 to 190: the Chersonese with Lysimachia, and the coast from Aenus to Maroneia
+// (europe-east's Thracian and Chersonese edges)
+const TC_IN_E: Pt[] = [[25.5, 41.0], [25.9, 40.95], [26.1, 40.85], [26.35, 40.62]];
+const CHERS_NECK: Pt[] = [[26.6, 40.62], [26.78, 40.55], [26.92, 40.5]];
+const R_SEL_THRACE = ring([[25.35, 40.75], [25.35, 41.01]], TC_IN_E, CHERS_NECK, rev(STRAITS.slice(0, 5)), [[26.12, 40.12], [26.15, 40.3], [26.3, 40.5], [25.85, 40.62]]);
+// Drangiana and Arachosia, which acknowledged Antiochus III when he marched home through them in 206. The north
+// edge is central-asia's line for Aria, which stays Greco-Bactrian
+const R_SEL_UPPER_OUT = ring(SEL_CARMANIA.slice(1, 5), [[60.5, 29.3], [62.5, 29.3], [64.0, 29.4], [66.0, 29.3], [67.6, 29.5], [67.9, 30.6], [67.6, 32.0], [66.5, 32.9], [64.5, 33.0], [62.5, 33.5], [60.8, 32.0], [60.2, 33.5], [59.5, 33.6]]);
 // Commagene stays a Seleucid province under its governor until 163
 const R_SEL_7A = ring(SEL_TAURUS, rev(ATRO_S).slice(1), ALBORZ.slice(1, 5), rev(PAR_S).slice(1), SEL_CARMANIA.slice(1), SEL_PERSIS_WRAP, BAB_S.slice(1), SEL_COELE_W);
 const R_SEL_7 = ring(SEL_TAURUS_C, rev(ATRO_S).slice(1), ALBORZ.slice(1, 5), rev(PAR_S).slice(1), SEL_CARMANIA.slice(1), SEL_PERSIS_WRAP, BAB_S.slice(1), SEL_COELE_W);
 const R_SEL_8 = ring(SEL_TAURUS_C.slice(0, -1), ZAG_1.slice(1), MEDIA_S.slice(1, 6), [[48.9, 32.0], [49.3, 31.3], [49.7, 30.75], [50.3, 30.5], [50.0, 30.2], [49.8, 29.9], [49.4, 29.6], [48.75, 29.75]], BAB_S.slice(1), SEL_COELE_W);
+// the Susa plain between the Karkheh and the Karun, which Kamnaskires of Elymais held for a few years
+const SUSA_PLAIN_S: Pt[] = [[47.4, 32.4], [47.8, 31.85], [48.4, 31.55], [49.07, 31.7]];
+const R_SUSA_PLAIN = ring([[47.6, 32.95], [48.6, 32.85], [48.9, 32.0]], rev(SUSA_PLAIN_S));
+const R_SEL_8E = ring(SEL_TAURUS_C.slice(0, -1), ZAG_1.slice(1), MEDIA_S.slice(1, 5), SUSA_PLAIN_S, [[49.3, 31.3], [49.7, 30.75], [50.3, 30.5], [50.0, 30.2], [49.8, 29.9], [49.4, 29.6], [48.75, 29.75]], BAB_S.slice(1), SEL_COELE_W);
 // Judea under the Hasmoneans: Simon's state, then John Hyrcanus's, then Alexander Jannaeus's, then what Pompey left
 const R_HAS_1 = ring([[34.6, 32.12], [34.77, 32.08], [34.95, 32.1], [35.25, 32.05], [35.5, 31.95], [35.56, 31.77], [35.5, 31.5], [35.47, 31.4], [35.2, 31.45], [35.05, 31.62], [34.9, 31.75], [34.75, 31.85], [34.6, 31.9]]);
 const R_HAS_2 = ring([[34.6, 32.12], [34.77, 32.08], [34.98, 32.3], [35.1, 32.45], [35.4, 32.5], [35.55, 32.35], [35.53, 32.05], [35.56, 31.77], [35.5, 31.5], [35.44, 31.2], [35.42, 31.03], [35.15, 30.88], [34.75, 30.92], [34.5, 31.22], [34.72, 31.42], [34.85, 31.7], [34.75, 31.85], [34.6, 31.9]]);
@@ -450,8 +597,13 @@ const R_NAB_2 = ring([[34.95, 29.45], [34.6, 29.9]], NAB_N.slice(0, 4), rev(HAS_
 const R_NAB_3 = ring(
   [[34.95, 29.45], [34.6, 29.9]],
   NAB_N.slice(0, 4),
-  [[35.75, 31.15], [35.9, 31.45], [36.2, 31.8], [36.4, 32.3], [36.3, 32.7], [36.8, 33.0], [37.2, 32.6], [37.5, 31.5], [38.6, 30.2], [39.9, 29.6], [38.8, 28.0], [38.5, 27.0], [38.2, 26.4], [37.4, 26.0], [36.6, 26.0], [36.3, 25.9], [35.2, 27.4], [34.39, 27.98], [34.65, 28.6]],
+  // down the Wadi Sirhan to Dumat al-Jandal, which a dedication of Malichus II's reign shows was Nabataean,
+  // on the edge arabia-horn's tribes share
+  [[35.75, 31.15], [35.9, 31.45], [36.2, 31.8], [36.4, 32.3], [36.3, 32.7], [36.8, 33.0], [37.2, 32.6], [37.5, 31.5], [38.3, 31.0], [39.3, 30.5], [40.1, 30.0], [40.0, 29.4], [38.8, 28.0], [38.5, 27.0], [38.2, 26.4], [37.4, 26.0], [36.6, 26.0], [36.3, 25.9], [35.2, 27.4], [34.39, 27.98], [34.65, 28.6]],
 );
+// the Nabataeans before their kings: Petra, Edom, the Negev and the Hisma, between Coele-Syria and Thamud
+// (arabia-horn's line along 28.5°N)
+const R_NABATAEANS = ring([[34.95, 29.45], [34.6, 29.9]], NAB_N, [[37.2, 30.8], [38.3, 30.1], [38.2, 28.2], [37.6, 28.55], [36.2, 28.7], [34.75, 28.45]]);
 
 // ---------------------------------------------------------------- Ptolemaic Egypt
 
@@ -469,8 +621,16 @@ const PT_COELE: Pt[] = ring([[34.6, 29.9]], NAB_N, COELE_E.slice(1), rev(PTOL_SE
 const EGY_S_PTOL: Pt[] = [[28.6, 24.7], [30.0, 24.0], [31.5, 23.5], [32.2, 23.1], [33.1, 23.1], [33.35, 23.5], [36.3, 23.5], [36.0, 24.4]];
 const R_PTOL_1 = ring(PT_LIBYA_N, PT_LIBYA_S, EGY_S, rev(AQABA_RED), SINAI_LINE.slice(1), MED_SINAI);
 const R_PTOL_1S = ring(PT_LIBYA_N, PT_LIBYA_S, EGY_S_PTOL, rev(AQABA_RED), SINAI_LINE.slice(1), MED_SINAI);
-const R_PTOL_2 = ring(PT_LIBYA_N, PT_LIBYA_S, EGY_S, rev(AQABA_RED), PT_COELE, MED_SINAI.slice(1));
+// Tyre and Sidon with their land, south to north. Demetrius kept them after Ipsus, and they were free cities
+// again from 126 (Tyre) and 111 (Sidon)
+const TYRE_SIDON_IN: Pt[] = [[34.95, 33.1], [35.12, 33.08], [35.3, 33.2], [35.4, 33.4], [35.5, 33.6], [35.48, 33.72], [35.3, 33.75]];
+const PT_COELE_301: Pt[] = ring([[34.6, 29.9]], NAB_N, COELE_E.slice(1), rev(PTOL_SEL).slice(1), [[35.3, 33.95]], rev(TYRE_SIDON_IN), [[34.85, 32.86], [34.55, 32.12], [34.3, 31.85], [34.1, 31.45], [34.0, 31.5]]);
+const R_PTOL_2 = ring(PT_LIBYA_N, PT_LIBYA_S, EGY_S, rev(AQABA_RED), PT_COELE_301, MED_SINAI.slice(1));
 const R_PTOL_2S = ring(PT_LIBYA_N, PT_LIBYA_S, EGY_S_PTOL, rev(AQABA_RED), PT_COELE, MED_SINAI.slice(1));
+// while Magas held Cyrene, 275 to 246: Egypt with Marmarica only, to the Catabathmus
+const R_PTOL_2M = ring(PT_MARMARICA, EGY_S_PTOL, rev(AQABA_RED), PT_COELE, MED_SINAI.slice(1));
+// Cyrenaica from the Catabathmus west, the Ptolemaic province Magas made his kingdom
+const R_CYRENE_KINGDOM = ring([[25.4, 31.75]], rev(PT_LIBYA_S.slice(0, 7)), rev(PT_LIBYA_N).slice(1, 7));
 const R_PTOL_4 = ring(PT_LIBYA_N, PT_LIBYA_S, EGY_S_REVOLT, rev(AQABA_RED), PT_COELE, MED_SINAI.slice(1));
 const R_PTOL_5 = ring(PT_LIBYA_N, PT_LIBYA_S, EGY_S_REVOLT, rev(AQABA_RED), SINAI_LINE.slice(1), MED_SINAI);
 const R_PTOL_7 = ring(PT_MARMARICA, EGY_S_PTOL, rev(AQABA_RED), SINAI_LINE.slice(1), MED_SINAI);
@@ -500,7 +660,8 @@ const R_SEL_10 = ring(
   [[36.6, 32.3]],
   rev(HAS_3_NE),
   rev(ISR_PHO).slice(1),
-  LEVANT_SEA.slice(5),
+  TYRE_SIDON_IN,
+  LEVANT_SEA.slice(6),
   MED_N.slice(1, 4),
   CILICIA_N,
 );
@@ -529,6 +690,9 @@ const R_PAR_10 = ring(
 );
 // Sakastan and Arachosia, under Saka and Parthian lords who answered loosely to the king
 const R_SAKA_OUT = ring([[62.0, 33.6], [63.5, 33.5], [65.5, 33.0], [67.0, 32.0], [67.5, 30.5], [66.5, 29.0], [64.0, 29.5], [62.0, 29.5], [60.5, 30.0], [59.3, 30.5], [60.0, 32.0], [61.0, 33.2]]);
+// what is left of that once the Indo-Parthian kings hold Sistan and Arachosia from about 20 CE: the strip west
+// of their Sistan (central-asia's line)
+const R_SAKA_W = ring([[60.0, 32.0], [61.0, 33.2], [62.0, 33.6], [62.5, 33.5], [60.8, 32.0], [60.8, 30.0], [60.5, 30.0], [59.3, 30.5]]);
 
 // ---------------------------------------------------------------- the Sasanians
 
@@ -541,8 +705,28 @@ const R_SAS_2 = ring(SAS_SOUTH, rev(ARABA).slice(1, 5), [[42.7, 36.6], [42.7, 36
 const R_SAS_3 = ring(SAS_SOUTH, rev(EUPH_S2).slice(1, 4), SEVERAN.slice(1), SAS_NORTH);
 const R_SAS_4 = ring(SAS_SOUTH, rev(EUPH_S2).slice(1, 5), JOVIAN.slice(1), SAS_NORTH.slice(2));
 const R_KUSHAN_OUT = ring([[62.8, 37.4], [63.6, 37.9], [65.0, 37.6], [66.5, 37.4], [68.0, 38.2], [70.0, 38.4], [71.6, 37.5], [71.5, 36.6], [71.0, 35.8], [72.3, 35.3], [72.9, 34.9], [72.69, 34.09], [72.25, 33.9], [71.0, 33.4], [69.5, 33.8], [68.0, 34.3], [66.0, 34.5], [64.0, 35.0], [62.6, 36.0]]);
-const R_PERSARMENIA_OUT = ring([[41.6, 40.6], [43.5, 41.15], [45.6, 40.9], [46.7, 40.6], [47.8, 40.2], [48.6, 39.6], [47.9, 39.4], [47.4, 39.2], [46.5, 38.9], [45.6, 38.95], [45.0, 39.25], [44.4, 39.4], [44.3, 38.3], [44.6, 37.6], [44.3, 37.4], [43.5, 37.85], [42.5, 38.1], [41.4, 38.35], [41.2, 39.4], [41.4, 40.0]]);
+// Persian Armenia without Utik and Artsakh, which went to Albania at the partition (its edge is R_UTIK's)
+const R_PERSARMENIA_OUT = ring([[41.6, 40.6], [43.5, 41.15], [45.6, 40.9], [45.95, 40.8], [45.8, 40.4], [46.2, 39.9], [46.7, 39.4], [47.4, 39.2], [46.5, 38.9], [45.6, 38.95], [45.0, 39.25], [44.4, 39.4], [44.3, 38.3], [44.6, 37.6], [44.3, 37.4], [43.5, 37.85], [42.5, 38.1], [41.4, 38.35], [41.2, 39.4], [41.4, 40.0]]);
 const R_YEMEN_OUT = ring([[42.3, 16.8], [42.6, 15.0], [43.2, 13.3], [44.5, 12.6], [46.5, 13.3], [48.5, 14.1], [49.0, 15.5], [47.0, 17.0], [44.5, 17.5], [43.0, 17.4]]);
+// Sakastan's eastern march, Arachosia and Turan out to the Bolan and the Kirthar, under the Sakanshah and
+// vassal kings until the Huns took Zabul. Its north edge is central-asia's Arachosia, meeting their Kabul
+const R_SAS_TURAN_OUT = ring(
+  SAS_E.slice(7, 14),
+  [[64.6, 24.9], [65.5, 24.9], [66.5, 24.9], [66.9, 24.75], [67.2, 25.4], [67.4, 26.5], [67.6, 27.5], [67.75, 28.5]],
+  [[68.0, 29.3], [69.5, 30.5], [70.8, 31.8], [69.8, 33.2], [68.4, 33.5], [67.6, 34.2], [66.5, 33.8], [64.5, 33.0]],
+);
+// Hajar and Bahrain: Thaj, the Hasa oasis and Tylos, with the coast from Jubail to the foot of Qatar
+const R_HAJAR_OUT = ring([[48.0, 27.6], [49.6, 27.6], [50.3, 26.9], [50.9, 26.4], [50.72, 25.5], [50.78, 24.9], [50.75, 24.6], [49.3, 24.5], [48.3, 25.3], [47.8, 26.3]]);
+// Mazun: the coast of Oman from Ras al-Khaimah round Musandam and down the Batinah to Ras al-Hadd,
+// up to arabia-horn's line for the tribes of the mountains
+const R_MAZUN_OUT = ring(
+  [[55.8, 25.75], [56.0, 25.0], [56.2, 24.6], [56.6, 24.0], [57.4, 23.4], [58.3, 23.1], [59.0, 22.6], [59.2, 22.0], [58.8, 21.4]],
+  [[59.8, 21.2], [60.2, 22.6], [59.0, 23.9], [57.0, 24.6], [56.5, 25.3], [56.5, 26.6], [55.9, 26.2]],
+);
+// Caucasian Albania with Utik, Derbent to the Kura and Artsakh (europe-east's outlines), for the years Persia
+// ruled it through governors or held it as a dependency
+const R_ALBANIA = ring([[45.6, 42.4], [45.9, 41.9], [46.2, 41.45], [46.1, 41.0], [45.95, 40.8], [46.7, 40.6], [47.8, 40.2], [48.8, 39.7], [49.25, 39.3], [49.6, 39.0], [49.7, 39.5], [49.75, 40.0], [50.55, 40.2], [50.6, 40.6], [49.8, 40.8], [49.2, 41.35], [48.75, 41.85], [48.6, 42.25], [48.35, 42.2], [47.9, 41.75], [47.86, 41.22], [46.5, 41.95]]);
+const R_UTIK = ring([[45.95, 40.8], [46.7, 40.6], [47.8, 40.2], [48.8, 39.7], [47.9, 39.4], [47.4, 39.2], [46.7, 39.4], [46.2, 39.9], [45.8, 40.4]]);
 
 // ---------------------------------------------------------------- Zenobia
 
@@ -579,7 +763,7 @@ export const polities: WorldPolity[] = [
       'Frahm (ed.), A Companion to Assyria',
     ],
     phases: [
-      { from: -1000, to: -912, rings: [R_ASSYRIA_CORE], note: 'Assyria holds little beyond its old heartland around Assur, Nineveh and Arbela.' },
+      { from: -1000, to: -912, rings: [R_ASSYRIA_CORE], name: 'Assyria', note: 'Assyria holds little beyond its old heartland around Assur, Nineveh and Arbela.' },
       { from: -911, to: -857, rings: [R_ASSYRIA_1], note: 'Adad-nirari II and his heirs win back the Khabur valley and the middle Euphrates.' },
       { from: -856, to: -746, rings: [R_ASSYRIA_2], note: 'Shalmaneser III takes Bit-Adini and makes the Euphrates the western frontier.' },
       {
@@ -631,7 +815,13 @@ export const polities: WorldPolity[] = [
         outer: [R_PHOENICIA, OUT_SOUTH_LEVANT, R_CYPRUS],
         note: 'Egypt slips away under Psamtik I, and Ashurbanipal sacks Susa around 646 BCE.',
       },
-      { from: -626, to: -613, rings: [R_ASSYRIA_9], note: 'Nabopolassar takes Babylon in 626 BCE, and Assyria loses the south.' },
+      {
+        from: -626,
+        to: -613,
+        rings: [R_ASSYRIA_9],
+        outer: [OUT_NORTH_SYRIA],
+        note: 'Nabopolassar takes Babylon in 626 BCE, and Assyria loses the south. West of the Euphrates its rule has lapsed, except perhaps in north Syria.',
+      },
       { from: -612, to: -610, rings: [R_HARRAN], note: 'After Nineveh falls in 612 BCE, the last king holds out at Harran until 610.' },
     ],
   },
@@ -665,6 +855,17 @@ export const polities: WorldPolity[] = [
       { from: -785, to: -735, rings: [R_URARTU_2], note: 'Argishti I and Sarduri II push north into the Ararat plain and west toward the Euphrates.' },
       { from: -734, to: -590, rings: [R_URARTU_3], note: 'Beaten by Tiglath-Pileser III and Sargon II, the kingdom falls back on its heartland.' },
     ],
+  },
+  {
+    id: 'nairi',
+    name: 'the Nairi lands',
+    family: 'near-eastern',
+    kind: 'confederation',
+    rank: 3,
+    summary:
+      "Nairi was the Assyrians' name for the highlands around Lake Van and the upper Tigris, where dozens of small chiefdoms shared the valleys. Tiglath-Pileser I boasts of beating twenty-three kings of the Nairi lands around 1100 BCE, and his successors went on raiding them until, in the ninth century, Urartu grew up in the same country.",
+    sources: ['Grayson, Assyrian Rulers of the Early First Millennium BC (RIMA 2)', 'Salvini, Geschichte und Kultur der Urartäer', 'Zimansky, Ecology and Empire: The Structure of the Urartian State'],
+    phases: [{ from: -1000, to: -861, rings: [R_NAIRI] }],
   },
   {
     id: 'mannaea',
@@ -740,15 +941,22 @@ export const polities: WorldPolity[] = [
       'Nabopolassar drove the Assyrians out of Babylon in 626 BCE, and his son Nebuchadnezzar II inherited most of their empire. This is the Babylon of the Ishtar Gate and of the exile of Judah. Its last king, Nabonidus, spent ten years at the Arabian oasis of Tayma, and Cyrus took the city without a fight in October 539 BCE.',
     sources: ['Babylonian Chronicles (ABC 2–7)', 'Beaulieu, The Reign of Nabonidus', 'Beaulieu, A History of Babylon, 2200 BC–AD 75', '2 Kings 24–25'],
     phases: [
-      { from: -626, to: -613, rings: [R_BABYLONIA], note: 'Nabopolassar takes Babylon and fights the Assyrians for the south.' },
+      { from: -626, to: -613, rings: [R_BABYLONIA], name: 'the kingdom of Babylon', note: 'Nabopolassar takes Babylon and fights the Assyrians for the south.' },
       { from: -612, to: -610, rings: [R_BABYLON_2], note: 'After Nineveh falls, Babylon takes the old Assyrian lands west of the Tigris.' },
       { from: -609, to: -605, rings: [R_BABYLON_2, R_HARRAN], note: 'Harran, taken in 610 BCE, holds out against the last Assyrian king and his Egyptian allies.' },
       {
         from: -604,
+        to: -587,
+        rings: [R_BABYLON_3J],
+        outer: [R_PHOENICIA, OUT_SOUTH_LEVANT, R_JUDAH_JOSIAH],
+        note: 'After beating Egypt at Carchemish in 605 BCE, Nebuchadnezzar takes Syria and the Levant.',
+      },
+      {
+        from: -586,
         to: -553,
         rings: [R_BABYLON_3],
         outer: [R_PHOENICIA, OUT_SOUTH_LEVANT],
-        note: 'After beating Egypt at Carchemish in 605 BCE, Nebuchadnezzar takes Syria and the Levant.',
+        note: 'Jerusalem falls in 587 BCE, and Judah is a Babylonian province.',
       },
       {
         from: -552,
@@ -786,6 +994,8 @@ export const polities: WorldPolity[] = [
         from: -1000,
         to: -912,
         rings: [ring(rev(PHO_IN.slice(2)), ARAM_N, SYR_STEPPE.slice(0, 1), SYR_STEPPE.slice(1), EUPH_S1.slice(2), EUPH_S2.slice(1, 5), [[42.2, 35.4], [42.6, 35.8], [42.6, 36.9]], rev(ASSYR_N.slice(0, 5)), SH_N.slice(1), SYR_COAST.slice(1))],
+        // west of Assyria's label, between Carchemish and Hamath, so the two don't collide
+        label: [38.3, 35.9],
         note: 'Aramean tribes hold the Jazira as far as the edge of the Assyrian heartland.',
       },
       {
@@ -815,7 +1025,15 @@ export const polities: WorldPolity[] = [
     summary:
       'Tyre, Sidon, Byblos and Arwad were separate city-states that shared a language, gods and an extraordinary reach by sea, from Cyprus to Carthage and Gades. Assyria, Babylon and Persia all took their tribute and used their fleets while leaving their kings in place. Alexander took them over in 332 BCE, after a siege of Tyre that lasted seven months.',
     sources: ['Arrian, Anabasis 2.15–24', 'Josephus, Against Apion 1.116–126', 'Elayi, The History of Phoenicia', 'Markoe, Phoenicians'],
-    phases: [{ from: -1000, to: -333, rings: [R_PHOENICIA] }],
+    phases: [
+      { from: -1000, to: -821, rings: [R_PHOENICIA] },
+      {
+        from: -820,
+        to: -333,
+        rings: [R_PHOENICIA, R_KITION],
+        note: 'Tyre settles Kition on Cyprus, late in the ninth century by the archaeology, and it stays a Phoenician kingdom.',
+      },
+    ],
   },
   {
     id: 'philistines',
@@ -866,7 +1084,10 @@ export const polities: WorldPolity[] = [
     summary:
       "A small highland kingdom ruled from Jerusalem by the house of David for more than three centuries. It survived Sennacherib's invasion of 701 BCE, which both the Bible and Sennacherib's own annals describe. Nebuchadnezzar destroyed Jerusalem and its temple in 587 BCE (some scholars prefer 586) and took much of its people to Babylon.",
     sources: ['2 Kings 18–25', 'Grayson and Novotny, The Royal Inscriptions of Sennacherib (RINAP 3)', 'Lachish letters'],
-    phases: [{ from: -930, to: -587, rings: [R_JUDAH] }],
+    phases: [
+      { from: -930, to: -626, rings: [R_JUDAH] },
+      { from: -625, to: -587, rings: [R_JUDAH_JOSIAH], note: "With Assyria gone, Josiah's Judah reaches north to Bethel and holds Jericho." },
+    ],
   },
   {
     id: 'ammon',
@@ -919,7 +1140,14 @@ export const polities: WorldPolity[] = [
       { from: -1000, to: -745, rings: [R_EGYPT], note: 'Tanis, Thebes and the Libyan chiefs of the Delta share power.' },
       { from: -744, to: -713, rings: [R_EGYPT_NORTH], note: 'Kushite kings hold Thebes, while Libyan dynasts at Sais, Tanis and other towns rule the north.' },
       { from: -664, to: -656, rings: [R_EGYPT_NORTH], note: 'Psamtik I of Sais rules the north as an Assyrian vassal, while Thebes still answers to Kush.' },
-      { from: -655, to: -610, rings: [R_EGYPT], note: 'Psamtik I, once an Assyrian vassal, has reunited the country.' },
+      { from: -655, to: -626, rings: [R_EGYPT], note: 'Psamtik I, once an Assyrian vassal, has reunited the country.' },
+      {
+        from: -625,
+        to: -610,
+        rings: [R_EGYPT],
+        outer: [R_PHILISTIA, OUT_PSAMTIK],
+        note: 'As Assyria pulls back, Psamtik I takes its place on the Philistine coast and in the old provinces of Samaria and Megiddo.',
+      },
       { from: -609, to: -605, rings: [R_EGYPT], outer: [OUT_NECHO], note: 'Necho II kills Josiah at Megiddo and holds the Levant up to Carchemish.' },
       { from: -604, to: -526, rings: [R_EGYPT], note: 'Defeat at Carchemish in 605 BCE ends Egyptian rule in the Levant.' },
       { from: -404, to: -344, rings: [R_EGYPT], note: 'Amyrtaeus throws off Persian rule, and his dynasty and two more hold Egypt for sixty years.' },
@@ -940,12 +1168,25 @@ export const polities: WorldPolity[] = [
       { from: -550, to: -547, rings: [R_ACH_1], outer: [OUT_MEDIAN_WEST], note: 'Cyrus defeats his Median overlord Astyages and takes Ecbatana.' },
       { from: -546, to: -540, rings: [R_ACH_2], outer: [R_CHORASMIA_OUT], note: 'Lydia falls, and Cyrus campaigns east as far as the Jaxartes.' },
       { from: -539, to: -526, rings: [R_ACH_3], outer: [R_CHORASMIA_OUT], note: 'Babylon opens its gates to Cyrus, and Syria and the Levant come with it.' },
-      { from: -525, to: -513, rings: [R_ACH_4, R_CYPRUS], outer: [R_CHORASMIA_OUT, R_CYRENE_OUT], note: 'Cambyses conquers Egypt, and Cyprus and Cyrene submit.' },
-      { from: -512, to: -480, rings: [R_ACH_5, R_CYPRUS], outer: [R_CHORASMIA_OUT, R_CYRENE_OUT, R_THRACE_OUT], note: 'Darius takes the Indus valley and crosses into Europe.' },
-      { from: -479, to: -405, rings: [R_ACH_5, R_CYPRUS], outer: [R_CHORASMIA_OUT], note: "After Xerxes's defeat in Greece the European lands are lost." },
-      { from: -404, to: -344, rings: [R_ACH_7, R_CYPRUS], note: 'Egypt breaks free.' },
-      { from: -343, to: -335, rings: [R_ACH_5, R_CYPRUS], note: 'Artaxerxes III wins Egypt back.' },
-      { from: -334, to: -333, rings: [R_ACH_9, R_CYPRUS], note: 'Alexander crosses into Asia and takes its western coast.' },
+      { from: -525, to: -513, rings: [R_ACH_4, R_CYPRUS_K], outer: [R_CHORASMIA_OUT, R_CYRENE_OUT], note: 'Cambyses conquers Egypt, and Cyprus and Cyrene submit.' },
+      { from: -512, to: -480, rings: [R_ACH_5, R_CYPRUS_K], outer: [R_CHORASMIA_OUT, R_CYRENE_OUT, R_THRACE_OUT], note: 'Darius takes the Indus valley and crosses into Europe.' },
+      {
+        from: -479,
+        to: -405,
+        rings: [R_ACH_6, R_CYPRUS_K],
+        outer: [R_CHORASMIA_OUT],
+        note: "After Xerxes's defeat in Greece the European lands are lost, and the Greek cities of the Asian coast and the islands join Athens.",
+      },
+      {
+        from: -404,
+        to: -392,
+        rings: [R_ACH_7, R_CYPRUS_K],
+        note: 'Egypt breaks free, and the Greek cities of Asia fall back to the King, though not the islands or the free cities of the Black Sea.',
+      },
+      { from: -391, to: -381, rings: [R_ACH_7], outer: [R_CYPRUS_K], note: 'Evagoras of Salamis takes most of Cyprus and holds it against the King, with help from Athens and Egypt.' },
+      { from: -380, to: -344, rings: [R_ACH_7, R_CYPRUS_K], note: 'The peace of 380 BCE brings Cyprus back under Persian rule.' },
+      { from: -343, to: -335, rings: [R_ACH_8, R_CYPRUS_K], note: 'Artaxerxes III wins Egypt back.' },
+      { from: -334, to: -333, rings: [R_ACH_9, R_CYPRUS_K], note: 'Alexander crosses into Asia and takes its western coast.' },
       { from: -332, to: -332, rings: [R_ACH_10], note: 'After Issus, Asia Minor, Syria, Phoenicia and Egypt go over to Alexander.' },
       { from: -331, to: -331, rings: [R_ACH_11], note: 'Defeat at Gaugamela costs Darius III Babylon and Susa.' },
       { from: -330, to: -330, rings: [R_ACH_12], note: 'Persepolis and Ecbatana fall, and Darius III is killed by his own officers.' },
@@ -974,25 +1215,59 @@ export const polities: WorldPolity[] = [
     knownFrom: -312,
     summary:
       "Seleucus I, one of Alexander's generals, won the largest share of the empire, from Asia Minor to Bactria, and his heirs ruled it from Antioch and Seleucia on the Tigris. Over two centuries it came apart piece by piece: Bactria and Parthia broke away in the 240s, Rome stripped it of Asia Minor in 188 BCE, the Parthians took Iran and Babylonia in the 140s, and the last kings fought each other over Syria until Pompey annexed it.",
-    sources: ['Polybius 5', 'Appian, Syrian Wars', 'Sherwin-White and Kuhrt, From Samarkhand to Sardis', 'Kosmin, The Land of the Elephant Kings'],
+    sources: ['Polybius 5', 'Polybius 8.23', 'Appian, Syrian Wars', 'Strabo 11.14.15', 'Sherwin-White and Kuhrt, From Samarkhand to Sardis', 'Kosmin, The Land of the Elephant Kings'],
     phases: [
       { from: -312, to: -302, rings: [R_SEL_1], note: 'Seleucus takes back Babylon and wins the eastern provinces.' },
-      { from: -301, to: -282, rings: [R_SEL_2], note: 'Victory at Ipsus brings northern Syria, where Seleucus founds Antioch.' },
-      { from: -281, to: -246, rings: [R_SEL_3], note: 'Victory over Lysimachus at Corupedium adds most of Asia Minor.' },
+      { from: -301, to: -295, rings: [R_SEL_2N], note: "Victory at Ipsus brings northern Syria, where Seleucus founds Antioch. Cilicia goes to Cassander's brother Pleistarchus, and then to Demetrius." },
+      { from: -294, to: -282, rings: [R_SEL_2], note: 'Seleucus takes Cilicia from Demetrius.' },
+      { from: -281, to: -280, rings: [R_SEL_3], note: 'Victory over Lysimachus at Corupedium adds most of Asia Minor.' },
+      { from: -279, to: -259, rings: [R_SEL_3M], note: 'Miletus goes over to Ptolemy II.' },
+      {
+        from: -258,
+        to: -246,
+        rings: [R_SEL_3],
+        note: 'Antiochus II takes Miletus from its tyrant Timarchus, and the grateful Milesians hail him as a god.',
+      },
       { from: -245, to: -224, rings: [R_SEL_4], note: 'Ptolemy III invades, Bactria and Parthia break away, and Asia Minor goes its own way.' },
-      { from: -223, to: -201, rings: [R_SEL_5], outer: [R_ATROPATENE], note: 'Achaeus wins back Asia Minor for the young Antiochus III, who later marches east to the borders of India.' },
+      { from: -223, to: -221, rings: [R_SEL_5], outer: [R_ATROPATENE], note: 'Achaeus wins back Asia Minor for the young Antiochus III.' },
+      { from: -220, to: -213, rings: [R_SEL_4], outer: [R_ATROPATENE], note: 'Achaeus makes himself king of Asia Minor, and it takes Antiochus until 213 to catch him.' },
+      {
+        from: -212,
+        to: -206,
+        rings: [R_SEL_5A],
+        outer: [R_ATROPATENE, R_SEL_SOPHENE_OUT],
+        note: 'Achaeus is dead. Antiochus III besieges Xerxes of Sophene in Arsamosata and makes him a vassal, then sets out on his long march to the east.',
+      },
+      {
+        from: -205,
+        to: -203,
+        rings: [R_SEL_5A],
+        outer: [R_ATROPATENE, R_SEL_SOPHENE_OUT, R_SEL_UPPER_OUT],
+        note: 'Antiochus comes home through Arachosia and Drangiana, which acknowledge him again, though Arachosia may have gone to Demetrius of Bactria in the 190s.',
+      },
+      { from: -202, to: -201, rings: [R_SEL_5], outer: [R_ATROPATENE, R_SEL_SOPHENE_OUT, R_SEL_UPPER_OUT], note: 'Antiochus takes Teos and the Ionian coast back from Attalus.' },
       {
         from: -200,
-        to: -190,
-        rings: [R_SEL_6, R_PTOL_ANATOLIA],
-        outer: [R_ATROPATENE, R_PERSIS],
-        note: 'Victory over Egypt at Panium gives Antiochus III Coele-Syria, and in 197 he takes the Ptolemaic towns of the Anatolian coast.',
+        to: -197,
+        rings: [R_SEL_6, R_PTOL_ANATOLIA_192],
+        outer: [R_ATROPATENE, R_PERSIS, R_SEL_UPPER_OUT, R_SEL_ARMENIA_OUT, R_SEL_SOPHENE_OUT],
+        note: 'Victory over Egypt at Panium gives Antiochus III Coele-Syria, and in 197 he takes the Ptolemaic towns of the Anatolian coast. His generals Artaxias and Zariadris govern Armenia and Sophene for him.',
       },
-      { from: -189, to: -164, rings: [R_SEL_7A], outer: [R_ATROPATENE, R_PERSIS], note: 'Beaten by Rome at Magnesia, the kingdom gives up everything beyond the Taurus.' },
+      {
+        from: -196,
+        to: -190,
+        rings: [R_SEL_6, R_PTOL_ANATOLIA_192, R_SEL_THRACE],
+        outer: [R_ATROPATENE, R_PERSIS, R_SEL_UPPER_OUT, R_SEL_ARMENIA_OUT, R_SEL_SOPHENE_OUT],
+        note: "Antiochus crosses into Europe, rebuilds Lysimachia and takes the Thracian coast, and Rome's demand that he leave Europe leads to war.",
+      },
+      { from: -189, to: -181, rings: [R_SEL_7A], outer: [R_ATROPATENE, R_PERSIS, R_SEL_UPPER_OUT], note: 'Beaten by Rome at Magnesia, the kingdom gives up everything beyond the Taurus.' },
+      { from: -180, to: -164, rings: [R_SEL_7A], outer: [R_ATROPATENE, R_PERSIS], note: 'Arachosia is in the hands of the Greek kings from Bactria.' },
       { from: -163, to: -149, rings: [R_SEL_7], outer: [R_ATROPATENE, R_PERSIS, R_COMMAGENE], note: 'Ptolemaeus, the governor of Commagene, breaks away and rules it as his own kingdom.' },
-      { from: -148, to: -142, rings: [R_SEL_8], note: 'The Parthians take Media.' },
+      { from: -148, to: -148, rings: [R_SEL_8], note: 'The Parthians take Media.' },
+      { from: -147, to: -145, rings: [R_SEL_8E], note: 'Kamnaskires of Elymais takes Susa.' },
+      { from: -144, to: -142, rings: [R_SEL_8], note: 'Susa is Seleucid again.' },
       { from: -141, to: -130, rings: [R_SEL_9], outer: [R_HAS_1], note: 'Babylonia falls to the Parthians, and Judea wins its independence.' },
-      { from: -129, to: -85, rings: [R_SEL_10], note: 'Antiochus VII dies fighting in Media, and the kingdom shrinks to Syria and Cilicia.' },
+      { from: -129, to: -85, rings: [R_SEL_10], note: 'Antiochus VII dies fighting in Media, and the kingdom shrinks to Syria and Cilicia, without Tyre and Sidon, which go free.' },
       { from: -69, to: -63, rings: [R_SEL_11], note: 'After fourteen years of Armenian rule, Lucullus restores Antiochus XIII until Pompey deposes him.' },
     ],
   },
@@ -1005,23 +1280,113 @@ export const polities: WorldPolity[] = [
     knownFrom: -322,
     summary:
       "Ptolemy, another of Alexander's generals, made Egypt a Greek-speaking monarchy ruled from Alexandria, with its Library, its Lighthouse and an economy run on papyrus paperwork. For a century it also held Coele-Syria and stretches of the Aegean coast, and it kept Cyprus far longer. Its last ruler, Cleopatra VII, died in 30 BCE, and Egypt became Roman.",
-    sources: ['Polybius 5.79–86', 'Hölbl, A History of the Ptolemaic Empire', 'Manning, The Last Pharaohs', 'Plutarch, Antony'],
+    sources: ['Diodorus 19.79', 'Polybius 5.79–86', 'Livy 33.20', 'Hölbl, A History of the Ptolemaic Empire', 'Manning, The Last Pharaohs', 'Plutarch, Antony'],
     phases: [
-      { from: -322, to: -306, rings: [R_PTOL_1], note: "After Alexander's death Ptolemy governs Egypt, adds Cyrene, and rules both as his own." },
-      { from: -305, to: -302, rings: [R_PTOL_1], note: 'Ptolemy takes the title of king.' },
-      { from: -301, to: -295, rings: [R_PTOL_2], note: 'Coele-Syria is occupied after Ipsus.' },
+      { from: -322, to: -313, rings: [R_PTOL_1], note: "After Alexander's death Ptolemy governs Egypt, adds Cyrene, and rules both as his own." },
+      {
+        // Kition goes with the rest of Cyprus from 332 (Alexander's, then its kings'); Ptolemy ends its kingdom here
+        from: -312,
+        to: -307,
+        rings: [R_PTOL_1, R_CYPRUS],
+        note: 'Ptolemy brings Cyprus under his own rule and puts Pumiathon, the last king of Kition, to death.',
+      },
+      { from: -306, to: -302, rings: [R_PTOL_1], note: 'Demetrius wins Cyprus in the sea battle off Salamis, and Ptolemy takes the title of king.' },
+      { from: -301, to: -295, rings: [R_PTOL_2], note: 'Coele-Syria is occupied after Ipsus, though Demetrius keeps Tyre and Sidon.' },
       {
         from: -294,
-        to: -206,
+        to: -280,
         rings: [R_PTOL_2S, R_CYPRUS, R_PTOL_ANATOLIA],
         note: 'Cyprus is won back from Demetrius, and within twenty years the south coast of Asia Minor and the Nile above Aswan are added.',
       },
-      { from: -205, to: -201, rings: [R_PTOL_4, R_CYPRUS, R_PTOL_ANATOLIA], note: 'Upper Egypt rises under native pharaohs.' },
-      { from: -200, to: -187, rings: [R_PTOL_5, R_CYPRUS], note: 'Antiochus III wins Coele-Syria at Panium and takes the Anatolian coast.' },
-      { from: -186, to: -97, rings: [R_PTOL_1S, R_CYPRUS], note: 'The Theban revolt is crushed, and the frontier goes back up the Nile to Hiera Sykaminos.' },
+      {
+        from: -279,
+        to: -278,
+        rings: [R_PTOL_2S, R_CYPRUS, R_PTOL_ANATOLIA, R_SAMOS, R_MILETUS],
+        note: "With Lysimachus gone, Samos and Miletus come over to Ptolemy II, who gives the Milesians land of their own.",
+      },
+      {
+        from: -277,
+        to: -276,
+        rings: [R_PTOL_2S, R_CYPRUS, R_PTOL_ANATOLIA, R_SAMOS, R_MILETUS, R_THERA],
+        note: 'Thera takes a Ptolemaic garrison and becomes a base for the fleet in the southern Aegean.',
+      },
+      {
+        from: -275,
+        to: -259,
+        rings: [R_PTOL_2M, R_CYPRUS, R_PTOL_ANATOLIA, R_SAMOS, R_MILETUS, R_THERA],
+        note: "Magas, Ptolemy II's half-brother, makes himself king of Cyrene, and Samos is the fleet's base in the Aegean.",
+      },
+      {
+        from: -258,
+        to: -246,
+        rings: [R_PTOL_2M, R_CYPRUS, R_PTOL_ANATOLIA, R_SAMOS, R_THERA],
+        note: 'Miletus is lost, first to the tyrant Timarchus and then to Antiochus II.',
+      },
+      {
+        from: -245,
+        to: -206,
+        rings: [R_PTOL_2S, R_CYPRUS, R_PTOL_ANATOLIA, R_EPHESUS, R_SAMOS, R_THERA],
+        note: "Berenice's marriage to Ptolemy III brings Cyrene back, and the Third Syrian War wins Ephesus.",
+      },
+      {
+        from: -205,
+        to: -201,
+        rings: [R_PTOL_4, R_CYPRUS, R_PTOL_ANATOLIA, R_EPHESUS, R_SAMOS, R_THERA],
+        note: 'Upper Egypt rises under native pharaohs, and in 201 Philip V of Macedon seizes Samos.',
+      },
+      {
+        from: -200,
+        to: -197,
+        rings: [R_PTOL_5, R_CYPRUS, R_SAMOS, R_THERA],
+        note: "Antiochus III wins Coele-Syria at Panium and takes the Anatolian coast. Samos seems to have come back once Philip left, and Livy still counts it among Ptolemy's allies in 197.",
+      },
+      { from: -196, to: -187, rings: [R_PTOL_5, R_CYPRUS, R_THERA], note: 'Samos goes its own way, and Thera stays a Ptolemaic base.' },
+      {
+        from: -186,
+        to: -145,
+        rings: [R_PTOL_1S, R_CYPRUS, R_THERA],
+        note: 'The Theban revolt is crushed, and the frontier goes back up the Nile to Hiera Sykaminos.',
+      },
+      { from: -144, to: -97, rings: [R_PTOL_1S, R_CYPRUS], note: 'Ptolemy VIII withdraws the garrisons from the Aegean, Thera among them.' },
       { from: -96, to: -59, rings: [R_PTOL_7, R_CYPRUS], note: 'Ptolemy Apion leaves Cyrenaica to Rome.' },
       { from: -58, to: -48, rings: [R_PTOL_7], note: 'Rome annexes Cyprus.' },
       { from: -47, to: -30, rings: [R_PTOL_7, R_CYPRUS], note: 'Caesar, and then Antony, return Cyprus to the Ptolemies.' },
+    ],
+  },
+  {
+    id: 'cyrene-kingdom',
+    name: 'the kingdom of Cyrene',
+    family: 'hellenistic',
+    kind: 'kingdom',
+    rank: 3,
+    knownFrom: -275,
+    summary:
+      "Magas, Ptolemy II's half-brother and his governor at Cyrene, broke away around 275 BCE and ruled the Greek cities of Cyrenaica as their king for some twenty-five years, once even marching on Egypt. After his death his widow brought in Demetrius the Fair, who was murdered, and for a few years the cities governed themselves, until Magas's daughter Berenice married Ptolemy III in 246 and Cyrene went back to Egypt.",
+    sources: ['Pausanias 1.7', 'Justin 26.3', 'Polybius 10.22', 'Hölbl, A History of the Ptolemaic Empire'],
+    phases: [
+      { from: -275, to: -250, rings: [R_CYRENE_KINGDOM], note: 'Magas breaks with Ptolemy II and rules Cyrene as king.' },
+      {
+        from: -249,
+        to: -246,
+        rings: [R_CYRENE_KINGDOM],
+        name: 'the free cities of Cyrenaica',
+        note: 'Magas is dead and Demetrius the Fair murdered, and the cities govern themselves. Magas died around 250, though some put it earlier.',
+      },
+    ],
+  },
+  {
+    id: 'achaeus',
+    name: 'the kingdom of Achaeus',
+    family: 'hellenistic',
+    kind: 'kingdom',
+    rank: 3,
+    knownFrom: -220,
+    summary:
+      "Achaeus, a cousin of Antiochus III, won back Asia Minor for him from Attalus of Pergamon, and then in 220 BCE took the royal diadem himself at Laodicea and ruled the country west of the Taurus from Sardis. Antiochus crossed the Taurus against him in 216 and besieged him in Sardis, and in 213 a Cretan named Bolis betrayed him into Antiochus's hands. Polybius tells the story at length, and it doesn't flatter anyone.",
+    sources: ['Polybius 4.48, 5.57, 7.15–18, 8.15–21', 'Grainger, The Seleukid Empire of Antiochus III'],
+    phases: [
+      { from: -220, to: -219, rings: [R_ACHAEUS], note: 'Achaeus takes the title of king at Laodicea.' },
+      { from: -218, to: -213, rings: [R_ACHAEUS_A], note: 'While Achaeus is away in Pisidia, Attalus of Pergamon wins back Aeolis and the coast down to Smyrna, Teos and Colophon.' },
     ],
   },
   {
@@ -1048,11 +1413,31 @@ export const polities: WorldPolity[] = [
       "Under Simon, the last of the Maccabee brothers, and his heirs, the revolt against Antiochus IV became an independent Jewish state that grew to cover almost all of the old land of Israel. Its rulers were Jewish high priests and also very much a Hellenistic dynasty, with Greek names, mercenaries and court styles, which is why the globe gives them the Seleucids' color. Pompey cut the kingdom down in 63 BCE, and Herod, with Roman backing, ended it in 37.",
     sources: ['1 Maccabees', 'Josephus, Jewish Antiquities 13–14', 'Regev, The Hasmoneans: Ideology, Archaeology, Identity'],
     phases: [
-      { from: -140, to: -113, rings: [R_HAS_1], note: 'Simon drives the last Seleucid garrison out of Jerusalem.' },
-      { from: -112, to: -104, rings: [R_HAS_2], note: 'John Hyrcanus conquers Idumea and Samaria.' },
-      { from: -103, to: -64, rings: [R_HAS_3], note: 'Alexander Jannaeus takes Galilee, the coast and much of Transjordan.' },
-      { from: -63, to: -37, rings: [R_HAS_4_JUDEA, R_HAS_4_GALILEE], note: 'Pompey takes Jerusalem and strips away the conquered lands.' },
+      { from: -140, to: -113, rings: [R_HAS_1], name: 'Hasmonean Judaea', note: 'Simon drives the last Seleucid garrison out of Jerusalem and rules as high priest and ethnarch.' },
+      { from: -112, to: -104, rings: [R_HAS_2], name: 'Hasmonean Judaea', note: 'John Hyrcanus conquers Idumea and Samaria.' },
+      { from: -103, to: -64, rings: [R_HAS_3], note: 'Aristobulus I has taken the title of king, and Alexander Jannaeus takes Galilee, the coast and much of Transjordan.' },
+      {
+        from: -63,
+        to: -41,
+        rings: [R_HAS_4_JUDEA, R_HAS_4_GALILEE],
+        name: 'Hasmonean Judaea',
+        note: 'Pompey takes Jerusalem, strips away the conquered lands and leaves Hyrcanus II high priest without the crown.',
+      },
+      { from: -40, to: -37, rings: [R_HAS_4_JUDEA, R_HAS_4_GALILEE], note: 'Antigonus, with Parthian help, takes Jerusalem and rules as king until Herod takes it back.' },
     ],
+  },
+  {
+    // a people before they were a kingdom, so drawn soft, and a polity of its own: kind is set per polity
+    id: 'nabataeans',
+    name: 'the Nabataeans',
+    family: 'arabian',
+    kind: 'peoples',
+    rank: 3,
+    knownFrom: -312,
+    summary:
+      "Long before they had kings, the Nabataeans were masters of the desert round Petra and the caravan roads from Arabia. Hieronymus of Cardia, who saw them himself in 312 BCE when Antigonus sent two raids against them, describes Arabs who lived in tents, planted nothing and built no houses, and kept their goods on a great rock. Papyri from Egypt name them again in the 250s.",
+    sources: ['Diodorus 19.94–100', 'Zenon papyri', 'Bowersock, Roman Arabia'],
+    phases: [{ from: -312, to: -169, rings: [R_NABATAEANS] }],
   },
   {
     id: 'nabataea',
@@ -1136,7 +1521,15 @@ export const polities: WorldPolity[] = [
     summary:
       "The Elymaeans held the mountains above Susa, and their Greek name preserves the old name of Elam. Antiochus III died in 187 BCE trying to plunder one of their temples, and their own kings kept a stubborn self-rule under Parthian overlordship until Ardashir I conquered them.",
     sources: ['Strabo 16.1.18', '1 Maccabees 6.1–4', 'Hansman, "Elymais", Encyclopaedia Iranica'],
-    phases: [{ from: -147, to: 221, rings: [R_ELYMAIS] }],
+    phases: [
+      {
+        from: -147,
+        to: -145,
+        rings: [R_ELYMAIS, R_SUSA_PLAIN],
+        note: 'Kamnaskires I strikes coins at Susa. When the Seleucids got it back is debated, and the coins only show these few years.',
+      },
+      { from: -144, to: 221, rings: [R_ELYMAIS], note: 'Susa goes back to the Seleucids, and from about 141 to the Parthians.' },
+    ],
   },
   {
     id: 'persis',
@@ -1179,8 +1572,20 @@ export const polities: WorldPolity[] = [
     phases: [
       { from: -247, to: -239, rings: [R_ASTAUENE], name: 'the Parthian kingdom', note: 'Arsaces I is proclaimed king of the Parni in Astauene.' },
       { from: -238, to: -149, rings: [R_PARTHIA_2], name: 'the Parthian kingdom', note: 'The Parni take the Seleucid provinces of Parthia and Hyrcania.' },
-      { from: -148, to: -142, rings: [R_PAR_3], note: 'Mithridates I conquers Media.' },
-      { from: -141, to: -124, rings: [R_PAR_4], outer: [R_ELYMAIS, R_PERSIS], note: 'Babylonia and Susa fall to Mithridates I.' },
+      {
+        from: -148,
+        to: -142,
+        rings: [R_PAR_3, PAR_MARGIANA, PAR_ARIA],
+        outer: [PAR_SISTAN],
+        note: "Mithridates I has taken Margiana and Aria from the Bactrian Greeks, and now he conquers Media. Drangiana may have been his as well, but we can't be sure.",
+      },
+      {
+        from: -141,
+        to: -124,
+        rings: [R_PAR_4, PAR_MARGIANA, PAR_ARIA],
+        outer: [R_ELYMAIS, R_PERSIS, PAR_SISTAN],
+        note: 'Babylonia and Susa fall to Mithridates I.',
+      },
       {
         from: -123,
         to: -89,
@@ -1191,10 +1596,17 @@ export const polities: WorldPolity[] = [
       { from: -88, to: -66, rings: [R_PAR_6], outer: [R_CHARACENE, R_ELYMAIS, R_PERSIS, R_SAKA_OUT], note: 'Tigranes of Armenia takes Adiabene and northern Mesopotamia.' },
       {
         from: -65,
-        to: 164,
+        to: 19,
         rings: [R_PAR_7],
         outer: [R_ARABA, R_OSROENE, R_ADIABENE, R_CHARACENE, R_ELYMAIS, R_PERSIS, R_ATROPATENE, R_SAKA_OUT],
         note: 'The Euphrates frontier with Rome holds, with client kings all around the edges.',
+      },
+      {
+        from: 20,
+        to: 164,
+        rings: [R_PAR_7],
+        outer: [R_ARABA, R_OSROENE, R_ADIABENE, R_CHARACENE, R_ELYMAIS, R_PERSIS, R_ATROPATENE, R_SAKA_W],
+        note: 'Gondophares makes Sistan and Arachosia the heart of an Indo-Parthian kingdom that owes the Arsacids nothing, and his heirs keep Sistan.',
       },
       { from: 165, to: 194, rings: [R_PAR_8], outer: [R_ARABA, R_ADIABENE, R_CHARACENE, R_ELYMAIS, R_PERSIS, R_ATROPATENE], note: 'Rome takes Dura-Europos and the land west of the Khabur.' },
       { from: 195, to: 221, rings: [R_PAR_9], outer: [R_ARABA, R_ADIABENE, R_CHARACENE, R_ELYMAIS, R_PERSIS, R_ATROPATENE], note: 'Septimius Severus annexes northern Mesopotamia.' },
@@ -1215,11 +1627,57 @@ export const polities: WorldPolity[] = [
     phases: [
       { from: 224, to: 225, rings: [R_ARDASHIR], note: 'Ardashir defeats and kills Artabanus IV.' },
       { from: 226, to: 240, rings: [R_SAS_2], note: 'Ardashir is crowned at Ctesiphon and takes over the Parthian lands.' },
-      { from: 241, to: 362, rings: [R_SAS_3], outer: [R_KUSHAN_OUT], note: 'Shapur I takes Hatra, beats Roman emperors three times and sets Persian princes over the Kushans.' },
-      { from: 363, to: 386, rings: [R_SAS_4], note: 'After Julian dies in Persia, Jovian hands over Nisibis and the lands beyond the Tigris.' },
-      { from: 387, to: 569, rings: [R_SAS_4], outer: [R_PERSARMENIA_OUT], note: 'Armenia is divided, and Persia takes the larger eastern share.' },
-      { from: 570, to: 590, rings: [R_SAS_4], outer: [R_PERSARMENIA_OUT, R_YEMEN_OUT], note: "Khosrow I's army takes Yemen." },
-      { from: 591, to: 602, rings: [R_SAS_4], outer: [R_YEMEN_OUT], note: 'Khosrow II, restored with Roman help, gives most of Armenia to Rome.' },
+      {
+        from: 241,
+        to: 362,
+        rings: [R_SAS_3],
+        outer: [R_KUSHAN_OUT, R_SAS_TURAN_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
+        note: 'Ardashir takes Bahrain, and Shapur I takes Hatra, beats Roman emperors three times and sets Persian princes over the Kushans.',
+      },
+      {
+        from: 363,
+        to: 386,
+        rings: [R_SAS_4],
+        outer: [R_SAS_TURAN_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
+        note: 'After Julian dies in Persia, Jovian hands over Nisibis and the lands beyond the Tigris.',
+      },
+      {
+        from: 387,
+        to: 460,
+        rings: [R_SAS_4],
+        outer: [R_PERSARMENIA_OUT, R_SAS_TURAN_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
+        note: 'Armenia is divided, and Persia takes the larger eastern share.',
+      },
+      {
+        from: 461,
+        to: 486,
+        rings: [R_SAS_4, R_ALBANIA, R_UTIK],
+        outer: [R_PERSARMENIA_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
+        note: 'Albania has no king and is ruled by Persian governors, and in the east the lands beyond Sistan slip away to the Huns.',
+      },
+      {
+        from: 487,
+        to: 510,
+        rings: [R_SAS_4],
+        // Albania is left to its own king here, as europe-east draws it, though he answered to the Persian king
+        outer: [R_PERSARMENIA_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
+        note: 'Vachagan III is king of Albania again, under Persian overlordship.',
+      },
+      {
+        from: 511,
+        to: 569,
+        rings: [R_SAS_4, R_ALBANIA, R_UTIK],
+        outer: [R_PERSARMENIA_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
+        note: 'The Albanian kings are set aside, and Persia walls the pass at Derbent.',
+      },
+      { from: 570, to: 590, rings: [R_SAS_4, R_ALBANIA, R_UTIK], outer: [R_PERSARMENIA_OUT, R_YEMEN_OUT, R_HAJAR_OUT, R_MAZUN_OUT], note: "Khosrow I's army takes Yemen." },
+      {
+        from: 591,
+        to: 602,
+        rings: [R_SAS_4, R_ALBANIA, R_UTIK],
+        outer: [R_YEMEN_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
+        note: 'Khosrow II, restored with Roman help, gives most of Armenia to Rome.',
+      },
     ],
   },
   {
@@ -1268,6 +1726,8 @@ export const places: WorldPlace[] = [
     id: 'ecbatana',
     at: [48.52, 34.81],
     names: [{ name: 'Ecbatana' }],
+    // Herodotus has Deioces found it around 700 BCE, and nothing earlier has turned up at Hamadan
+    spans: [[-700, null]],
     rank: 1,
     kind: 'city',
     modern: 'Hamadan, Iran',
@@ -1278,7 +1738,8 @@ export const places: WorldPlace[] = [
     id: 'persepolis',
     at: [52.89, 29.94],
     names: [{ name: 'Persepolis' }],
-    spans: [[-518, null]],
+    // a ruin after Alexander burned it; the living town was Istakhr, next door
+    spans: [[-518, -330]],
     rank: 1,
     kind: 'city',
     modern: 'Takht-e Jamshid, Iran',
@@ -1321,7 +1782,7 @@ export const places: WorldPlace[] = [
     at: [52.91, 29.98],
     names: [{ name: 'Istakhr' }],
     spans: [[-330, null]],
-    rank: 2,
+    rank: 1,
     kind: 'city',
     modern: 'near Marvdasht, Iran',
     note: "The town that grew up beside the ruins of Persepolis and became the seat of the kings of Persis, where tradition says Ardashir's grandfather Sasan served the goddess Anahita.",
@@ -1354,6 +1815,7 @@ export const places: WorldPlace[] = [
       { name: 'Alexandria' },
       { name: 'Antiochia', from: -166, note: 'Rebuilt after floods by Antiochus IV' },
       { name: 'Charax Spasinou', from: -141, note: 'Rebuilt by Hyspaosines and named after him' },
+      { name: 'Astarabad-Ardashir', from: 224, note: 'Refounded by Ardashir I; Syriac writers call it Karka d-Maishan' },
     ],
     spans: [[-324, null]],
     rank: 2,
@@ -1449,4 +1911,23 @@ export const checks: WorldCheck[] = [
   { year: 300, at: [44.58, 33.09], expect: 'sasanian', why: 'Ctesiphon, the Sasanian capital' },
   { year: 400, at: [41.22, 37.07], expect: 'sasanian', why: 'Nisibis, handed over to Persia by Jovian in 363' },
   { year: 400, at: [44.45, 31.88], expect: 'lakhmids', why: 'al-Hira, the Lakhmid capital, on the desert side of the Euphrates' },
+  { year: -900, at: [43.33, 38.5], expect: 'nairi', why: 'Tushpa, among the Nairi chiefdoms before Urartu' },
+  { year: -616, at: [35.22, 31.93], expect: 'judah', why: "Bethel, inside Josiah's Judah" },
+  { year: -616, at: [35.19, 32.28], expect: 'egypt', why: "Samaria, under Psamtik I's Egypt once Assyria had gone" },
+  { year: -509, at: [72.82, 33.74], expect: 'achaemenid', why: "Taxila, in Darius's Gandhara" },
+  { year: -390, at: [26.49, 38.38], expect: 'achaemenid', why: 'Erythrae, a city of Asia, Persian under the peace of 386, though Chios offshore was not' },
+  { year: -264, at: [35.44, 30.33], expect: 'nabataeans', why: 'Petra, before the Nabataeans had kings' },
+  { year: -264, at: [60.5, 27.2], expect: 'seleucid', why: 'Pura, the capital of western Gedrosia, on the Seleucid side of the Mauryan line' },
+  { year: -260, at: [21.86, 32.82], expect: 'cyrene-kingdom', why: 'Cyrene under Magas' },
+  { year: -216, at: [27.34, 37.94], expect: 'ptolemaic', why: 'Ephesus, a Ptolemaic base from the Third Syrian War' },
+  { year: -216, at: [28.04, 38.48], expect: 'achaeus', why: 'Sardis, where Achaeus ruled as king' },
+  { year: -195, at: [65.7, 31.6], expect: 'seleucid', why: "Kandahar in Arachosia, which acknowledged Antiochus III after his march home" },
+  { year: -192, at: [26.08, 40.72], expect: 'seleucid', why: 'Aenus on the Thracian coast, held by Antiochus III until 190' },
+  { year: -146, at: [48.26, 32.19], expect: 'elymais', why: 'Susa, where Kamnaskires I struck coins' },
+  { year: 70, at: [39.87, 29.81], expect: 'nabataea', why: 'Dumat al-Jandal, Nabataean under Malichus II' },
+  { year: 260, at: [50.55, 26.2], expect: 'sasanian', why: 'Tylos, taken by Ardashir I' },
+  { year: 378, at: [65.7, 31.6], expect: 'sasanian', why: 'Kandahar, in the Sakanshah\'s eastern march' },
+  { year: 476, at: [48.29, 42.06], expect: 'sasanian', why: 'Derbent, under a Persian governor while Albania had no king' },
+  { year: -600, at: [33.63, 34.92], expect: 'phoenician-cities', why: 'Kition, the Tyrian city on Cyprus' },
+  { year: -264, at: [27.28, 37.53], expect: 'ptolemaic', why: 'Miletus, held by Ptolemy II until Timarchus and Antiochus II took it' },
 ];

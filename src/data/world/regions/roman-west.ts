@@ -294,6 +294,8 @@ export const places: WorldPlace[] = [
     id: 'capua',
     at: [14.25, 41.08],
     names: [{ name: 'Capua' }],
+    // the earliest iron age graves are of about 900; nothing says town before that
+    spans: [[-900, null]],
     rank: 1,
     kind: 'city',
     modern: 'Santa Maria Capua Vetere, Italy',
@@ -719,6 +721,36 @@ export const places: WorldPlace[] = [
     note: 'A Punic port on the Bay of Gibraltar. In 171 BCE it became a Latin colony for the sons of Roman soldiers and Spanish women, the first outside Italy.',
   },
   {
+    id: 'malaka',
+    at: [-4.42, 36.72],
+    names: [{ name: 'Malaka' }],
+    spans: [[-700, null]],
+    rank: 2,
+    kind: 'port',
+    modern: 'Málaga, Spain',
+    note: "A Phoenician harbour east of the Strait; Strabo says it still looked like a Phoenician town in his day. Its Flavian town charter survives on bronze tablets found in 1851.",
+  },
+  {
+    id: 'sexi',
+    at: [-3.69, 36.73],
+    names: [{ name: 'Sexi' }],
+    spans: [[-750, null]],
+    rank: 3,
+    kind: 'port',
+    modern: 'Almuñécar, Spain',
+    note: 'A Phoenician town famous for salted fish, with tunny on its coins. Around 700 BCE its people buried their dead in Egyptian alabaster jars, some carrying the names of pharaohs.',
+  },
+  {
+    id: 'abdera-hispania',
+    at: [-3.02, 36.75],
+    names: [{ name: 'Abdera' }],
+    spans: [[-750, null]],
+    rank: 3,
+    kind: 'port',
+    modern: 'Adra, Spain',
+    note: 'A Phoenician harbour on the hill of Montecristo above Adra. Its coins under Tiberius show a temple whose columns are two tunny fish.',
+  },
+  {
     id: 'carthago-nova',
     at: [-0.98, 37.6],
     names: [
@@ -832,6 +864,17 @@ export const places: WorldPlace[] = [
     kind: 'city',
     modern: 'Córdoba, Spain',
     note: 'A native town on the Baetis where Marcellus settled Romans in the second century BCE. It became the capital of Baetica and the home of both Senecas and the poet Lucan.',
+  },
+  {
+    id: 'toletum',
+    at: [-4.02, 39.86],
+    names: [{ name: 'Toletum' }],
+    // rank 2, not 1: a rank holds for every year, and for most of the range this was
+    // a small town. it matters as the visigothic capital only from the 560s
+    rank: 2,
+    kind: 'city',
+    modern: 'Toledo, Spain',
+    note: "A Carpetanian town on a rock in a loop of the Tagus, 'small but strongly placed', Livy says, when Rome took it in 193 BCE. Athanagild ruled the Visigoths from here in the 560s, and under Leovigild it became their capital for good.",
   },
   {
     id: 'hispalis',
@@ -1088,7 +1131,14 @@ export const places: WorldPlace[] = [
   {
     id: 'lutetia',
     at: [2.35, 48.85],
-    names: [{ name: 'Lutetia' }],
+    names: [
+      { name: 'Lutetia' },
+      {
+        name: 'Parisius',
+        from: 400,
+        note: 'Late Roman Gaul called its towns after their peoples, and the Notitia Galliarum lists the civitas Parisiorum',
+      },
+    ],
     spans: [[-100, null]],
     rank: 2,
     kind: 'city',
@@ -1098,7 +1148,10 @@ export const places: WorldPlace[] = [
   {
     id: 'durocortorum',
     at: [4.03, 49.25],
-    names: [{ name: 'Durocortorum' }],
+    names: [
+      { name: 'Durocortorum' },
+      { name: 'Remi', from: 400, note: 'Late Roman Gaul called its towns after their peoples' },
+    ],
     spans: [[-100, null]],
     rank: 2,
     kind: 'city',
@@ -1108,7 +1161,14 @@ export const places: WorldPlace[] = [
   {
     id: 'gesoriacum',
     at: [1.61, 50.73],
-    names: [{ name: 'Gesoriacum' }],
+    names: [
+      { name: 'Gesoriacum' },
+      {
+        name: 'Bononia',
+        from: 300,
+        note: 'Renamed around 300: a speech of 310 calls it Bononia, and the Antonine Itinerary has Gesoriacum "which is now Bononia"',
+      },
+    ],
     spans: [[-55, null]],
     rank: 3,
     kind: 'port',
@@ -1128,12 +1188,49 @@ export const places: WorldPlace[] = [
   {
     id: 'suessiones',
     at: [3.32, 49.38],
-    names: [{ name: 'Augusta Suessionum' }],
+    names: [
+      { name: 'Augusta Suessionum' },
+      { name: 'Suessiones', from: 400, note: 'Late Roman Gaul called its towns after their peoples' },
+    ],
     spans: [[-10, null]],
     rank: 3,
     kind: 'city',
     modern: 'Soissons, France',
     note: 'Syagrius ruled a last Roman enclave in northern Gaul from here until Clovis defeated him in 486.',
+  },
+  {
+    id: 'cenabum',
+    at: [1.91, 47.9],
+    names: [
+      { name: 'Cenabum', note: 'The trading town of the Carnutes on the Loire' },
+      {
+        name: 'Aurelianum',
+        from: 275,
+        note: 'Renamed in the later third century, probably after the emperor Aurelian',
+      },
+    ],
+    spans: [[-100, null]],
+    rank: 2,
+    kind: 'city',
+    modern: 'Orléans, France',
+    note: "The Gallic revolt of 52 BCE began here with a massacre of Roman traders. In 451 Attila besieged it, and Gregory of Tours says Bishop Anianus held the town until Aëtius and Theodoric came to relieve it.",
+  },
+  {
+    id: 'divodurum',
+    at: [6.18, 49.12],
+    names: [
+      { name: 'Divodurum', note: 'Divodurum of the Mediomatrici' },
+      {
+        name: 'Mettis',
+        from: 400,
+        note: "Late Roman Gaul called its towns after their peoples, and the name Mediomatrici probably wore down to Mettis",
+      },
+    ],
+    spans: [[-100, null]],
+    rank: 2,
+    kind: 'city',
+    modern: 'Metz, France',
+    note: 'The town of the Mediomatrici on the Moselle, where the roads from Reims and Trier met. Gregory of Tours says the Huns burned it on Easter Eve 451 and killed people at the very altars.',
   },
 
   // ------------------------------------------------------------ the Rhine, Raetia, Noricum and free Germany

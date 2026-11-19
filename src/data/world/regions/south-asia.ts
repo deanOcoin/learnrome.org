@@ -226,8 +226,21 @@ const OUT_SAMATATA = ring([[89.7, 24.0], [90.6, 24.3], [91.4, 24.1], [91.9, 23.2
 const OUT_NEPALA = ring([[84.9, 27.45], [85.0, 27.9], [85.7, 27.95], [86.0, 27.5], [85.5, 27.25]]);
 const OUT_SAURASHTRA = ring(SAUR_NECK, [[69.6, 22.65], [69.0, 22.55], [68.7, 22.4], [68.7, 22.2], [69.5, 21.2], [71.0, 20.3], [72.0, 21.0]]);
 
-const R_VAKATAKA = ring([[75.3, 20.8], [75.9, 21.2], [76.5, 21.55], [77.0, 21.95], [77.6, 22.25], [78.5, 22.4], [79.5, 22.45], [80.5, 22.25], [80.9, 21.7], [80.7, 20.7], [80.3, 19.8], [79.9, 19.1], [79.0, 19.3], [78.0, 19.4], [77.3, 19.6], [76.5, 19.8], [75.7, 20.1], [75.3, 20.4]]);
-const R_KADAMBA = ring([[73.4, 15.9], [74.2, 15.95], [74.6, 16.1], [75.4, 15.9], [76.0, 15.2], [76.0, 14.4], [75.6, 13.8], [75.0, 13.5], [74.85, 13.4], [74.3, 13.4], [73.6, 15.0]]);
+const VAK_N: Pt[] = [[75.3, 20.8], [75.9, 21.2], [76.5, 21.55], [77.0, 21.95], [77.6, 22.25], [78.5, 22.4], [79.5, 22.45], [80.5, 22.25], [80.9, 21.7], [80.7, 20.7], [80.3, 19.8]];
+const R_VAKATAKA = ring(VAK_N, [[79.9, 19.1], [79.0, 19.3], [78.0, 19.4], [77.3, 19.6], [76.5, 19.8], [75.7, 20.1], [75.3, 20.4]]);
+// the Godavari from Paithan down past Nanded to the Pranhita confluence
+const GODAVARI_VAK: Pt[] = [[79.9, 18.8], [79.45, 18.85], [78.6, 18.85], [77.95, 18.88], [77.3, 19.0], [76.75, 18.97], [76.0, 19.25], [75.3, 19.4]];
+const R_VAKATAKA_2 = ring(VAK_N, GODAVARI_VAK, [[75.3, 20.4]]);
+// Harishena's time: up the Godavari past Paithan, short of Nashik
+const R_VAKATAKA_3 = ring(VAK_N, GODAVARI_VAK.slice(0, -1), [[75.4, 19.2], [74.8, 19.2], [74.7, 19.7], [74.9, 20.3]]);
+// Banavasi and the Malnad, north to the Malaprabha country round Halsi and Belgaum
+const KAD_N: Pt[] = [[73.4, 15.9], [74.2, 15.95], [74.6, 16.1], [75.4, 15.9], [76.0, 15.2]];
+const KAD_S: Pt[] = [[76.0, 15.2], [76.0, 14.4], [75.6, 13.8], [75.0, 13.5], [74.85, 13.4], [74.3, 13.4], [73.6, 15.0]];
+const R_KADAMBA = ring(KAD_N, KAD_S);
+// the early Chalukyas round Vatapi: the lower Malaprabha and the middle Krishna
+const CHAL_N: Pt[] = [[74.6, 16.1], [74.9, 16.7], [75.4, 17.1], [76.2, 17.3], [76.9, 17.0], [77.3, 16.5], [77.2, 15.9], [76.7, 15.4], [76.0, 15.2]];
+const R_CHALUKYA_1 = ring(CHAL_N, rev(KAD_N.slice(2)));
+const R_CHALUKYA_2 = ring(KAD_N.slice(0, 3), CHAL_N, KAD_S);
 const R_IKSHVAKU = ring([[78.9, 16.9], [79.6, 17.1], [80.4, 17.0], [80.9, 16.7], [81.3, 16.45], [81.8, 16.0], [81.0, 15.4], [80.2, 15.8], [79.4, 15.9], [78.9, 16.3]]);
 const R_PALLAVA_1 = ring(PALLAVA_N, PONN, [[80.6, 12.8]]);
 const R_PALLAVA_2 = ring(PALLAVA_N, CHOLA_W.slice(1, 4), rev(KAVERI), [[80.3, 11.1], [80.6, 12.8]]);
@@ -246,6 +259,79 @@ const R_LANKA = ring([[79.6, 9.95], [80.4, 10.05], [81.0, 9.4], [81.6, 8.6], [82
 const R_KAMARUPA = ring([[89.9, 26.0], [89.85, 26.6], [90.6, 26.85], [91.5, 26.85], [92.5, 26.95], [93.6, 27.1], [94.4, 27.0], [94.2, 26.5], [93.4, 26.0], [92.6, 25.9], [92.0, 25.95], [91.2, 25.9], [90.3, 25.85]]);
 // between the Sutlej and the Yamuna
 const R_YAUDHEYA = ring(YAMUNA_W.slice(7), [[77.2, 30.55], [76.7, 30.8], [76.53, 30.97], [75.85, 30.95], [74.95, 31.15], [74.6, 30.92], [74.0, 30.4], [74.3, 29.6], [75.0, 29.0], [75.7, 28.3], [76.4, 28.0], [77.0, 28.2]]);
+
+// ---------------------------------------------------------------- additions after the year-by-year review
+
+// Kashi on its own, before Kosala swallowed it
+const R_KASHI = ring(KOS_KASHI, GHAGHARA, GANGA_SARAN, SON_KASHI, KASHI_S, rev(GANGA_KASHI_W));
+// Surasena, the Yamuna country round Mathura, under the Kuru edge
+const R_SURASENA = ring(KURU_S.slice(1, 4), [[78.75, 27.0], [78.5, 26.7], [78.0, 26.6], [77.5, 26.75], [77.1, 27.0], [76.95, 27.4], [77.0, 27.75]]);
+
+// the north-west. Swat, Dir and the Peshawar valley, the Punjab to the Kuru edge, the Indus to the sea
+const NW_SWAT: Pt[] = [[71.1, 34.1], [71.2, 34.9], [71.6, 35.5], [71.9, 35.9], [72.5, 35.6], [73.0, 35.2], [73.4, 34.6]];
+const NW_PUNJAB_N: Pt[] = [[73.4, 34.6], [73.4, 33.8], [74.0, 33.2], [75.0, 32.6], [75.7, 32.1], [76.3, 31.3], [76.7, 30.8]];
+const NW_KURU: Pt[] = KURU_W.slice(0, 4);
+// the desert edge back west to the Indus at the Sulaiman foot
+const NW_THAR: Pt[] = [[76.05, 29.35], [75.0, 29.6], [74.0, 29.85], [72.9, 29.6], [71.7, 29.25]];
+// the Achaemenid edge as near-east draws it: Cyrus's line, then Darius's once he took the Indus
+const ACH_E1: Pt[] = [[72.9, 34.9], [72.69, 34.09], [72.25, 33.9], [71.6, 33.0], [70.3, 32.0], [69.6, 30.6], [68.4, 29.0], [67.4, 27.6], [67.1, 26.0], [66.65, 25.4], [66.4, 24.8]];
+const ACH_E4: Pt[] = [[72.9, 34.9], [72.69, 34.09], [72.25, 33.9], [71.6, 33.0], [71.25, 32.4], [70.95, 31.8], [70.85, 30.5], [70.4, 29.0], [69.7, 28.42], [68.85, 27.72], [68.15, 27.3], [67.9, 26.45], [68.3, 25.45], [68.0, 24.8], [67.5, 24.15], [67.4, 23.9]];
+const R_NW_VEDIC = ring(NW_SWAT, NW_PUNJAB_N, NW_KURU, NW_THAR, [[70.6, 29.4], [70.2, 30.0], [70.4, 31.8], [70.6, 33.0], [71.3, 33.5]]);
+const NW_EAST: Pt[][] = [NW_PUNJAB_N, NW_KURU, NW_THAR.slice(0, -1), THAR_E.slice(0, -4).reverse()];
+const R_NW_INDUS = ring(NW_SWAT, ...NW_EAST, rev(SINDH_SEA), rev(INDUS_W));
+const R_NW_CYRUS = ring([[73.4, 34.6]], ...NW_EAST, [[67.5, 23.2], [66.6, 24.3]], rev(ACH_E1));
+const R_NW_DARIUS = ring([[73.4, 34.6]], ...NW_EAST, [[67.5, 23.2]], rev(ACH_E4));
+// Darius's own line as near-east draws it (its INDUS_DARIUS), down to where it crosses the Thar edge. it takes
+// the Taxila valley across the river, and in Sindh it runs to the desert, so Hindush leaves this zone nothing there
+const ACH_E5: Pt[] = [[72.9, 34.9], [72.95, 34.1], [73.15, 33.85], [73.15, 33.68], [72.7, 33.62], [72.3, 33.6], [71.93, 33.45], [71.6, 33.0], [71.25, 32.4], [70.95, 31.8], [70.85, 30.5], [70.4, 29.0], [70.15, 28.3]];
+const R_NW_DARIUS_GANDHARA = ring([[73.4, 34.6]], NW_PUNJAB_N, NW_KURU, NW_THAR.slice(0, -1), rev(THAR_E.slice(7, -4)), [[70.04, 27.86]], rev(ACH_E5));
+
+// the Deccan and the south before the Mauryas, south of the Satpuras and west of Kalinga
+const DECCAN_E_SEA: Pt[] = [[83.0, 17.0], [82.5, 16.4], [81.5, 15.6], [80.6, 15.3], [80.5, 14.0], [80.4, 12.8]];
+const WEST_COAST_S: Pt[] = [[75.9, 9.75], [75.3, 10.8], [74.8, 12.1], [74.2, 14.0]];
+const R_DECCAN = ring(NDECCAN, SATA3_NE, SATA3_E, DECCAN_E_SEA, CHOLA_SEA, rev(PANDYA_SEA).slice(1, -1), WEST_COAST_S, SATA3_SEA_W.slice(1));
+// what the Mauryas left: the far south below Ashoka's edicts
+const R_DECCAN_SOUTH = ring(MAUR_S, WEST_COAST_S.slice().reverse(), PANDYA_SEA.slice(2, -1), [[79.25, 10.05]], rev(CHOLA_SEA), [[80.4, 12.8], [80.5, 14.0]]);
+
+// the Saka satraps of Mathura, east of the Yaudheya country
+const R_MATHURA_SATRAPS = ring([[77.3, 28.3], [78.2, 28.3], [79.0, 27.9], [79.0, 27.2], [78.6, 26.8], [77.9, 26.7], [77.4, 26.9], [77.35, 27.5], [77.35, 28.0]]);
+
+// the Abhiras: the Nashik country and the north Konkan, Paithan left out
+const R_ABHIRA = ring(NDECCAN.slice(0, 5), [[74.4, 21.0], [74.6, 20.2], [74.5, 19.3], [74.0, 18.85], [73.2, 18.8], [72.6, 18.8], [72.3, 19.5]]);
+
+// the Malavas round Nagar and Tonk in eastern Rajasthan, north of the satraps' line
+const R_MALAVA = ring([[74.6, 26.0], [74.9, 26.9], [75.8, 27.1], [76.5, 26.9], [76.9, 26.4], [76.9, 25.6], [76.5, 25.1], [75.6, 24.95], [74.9, 25.3]]);
+
+// the Naga kings: Padmavati, the Gwalior country and Vidisha, then Mathura too
+const NAGA_S: Pt[] = [[76.75, 23.5], [77.3, 23.1], [78.2, 23.2], [78.9, 23.8], [79.2, 24.6], [79.3, 25.4]];
+const NAGA_W: Pt[] = [[77.5, 26.0], [77.3, 25.4], [76.9, 24.8], [76.8, 24.2]];
+const R_NAGA_1 = ring(NAGA_S, [[79.0, 26.2], [78.6, 26.6], [77.9, 26.6]], NAGA_W);
+const R_NAGA_2 = ring(NAGA_S, [[79.0, 26.2], [79.1, 26.9], [79.0, 27.6], [78.4, 28.2], [77.3, 28.3], [77.35, 28.0], [77.35, 27.5], [77.4, 26.9]], NAGA_W);
+
+// Vengi, the delta country between the Krishna and the Godavari
+const SAL_N: Pt[] = [[80.4, 17.0], [80.8, 17.3], [81.4, 17.45], [81.75, 17.15], [82.2, 17.25], [82.7, 17.1], [82.6, 16.6], [82.1, 16.1]];
+// the Krishna from Vijayawada to the sea
+const KRISHNA_LOW: Pt[] = [[80.62, 16.5], [80.85, 16.2], [81.1, 15.85], [81.3, 15.6]];
+// beside the Ikshvakus, who still hold the lower Krishna
+const R_SALANKAYANA_1 = ring(SAL_N, [[81.8, 16.0], [81.3, 16.45], [80.9, 16.7]]);
+const R_SALANKAYANA_2 = ring(SAL_N, [[81.3, 15.6], [80.3, 15.5], [80.0, 15.9], [80.0, 16.6]]);
+// the Vishnukundins' Telangana heartland, then the lower Krishna, then Vengi too
+const VK_W: Pt[] = [[79.9, 15.5], [79.2, 15.7], [78.6, 16.1], [78.3, 16.6], [78.1, 17.1], [78.3, 17.6], [79.2, 17.75], [79.9, 17.5], [80.4, 17.0]];
+const R_VISHNUKUNDINA_1 = ring(VK_W, [[80.0, 16.6], [80.0, 15.9], [80.3, 15.5]]);
+const R_VISHNUKUNDINA_2 = ring(VK_W, KRISHNA_LOW, [[80.3, 15.5]]);
+const OUT_VENGI = ring(SAL_N, [[81.3, 15.6]], rev(KRISHNA_LOW));
+const R_VISHNUKUNDINA_3 = ring(VK_W, SAL_N, [[81.3, 15.6], [80.3, 15.5]]);
+
+// the Kathmandu valley and the hills round it, above the plains kingdoms' Terai
+const R_NEPALA = ring([[84.6, 27.6], [84.8, 27.95], [85.3, 28.1], [85.8, 28.05], [86.2, 27.85], [86.3, 27.5], [86.0, 27.25], [85.5, 27.3], [85.0, 27.42]]);
+
+// the Maitrakas: Saurashtra, then the mainland up to Kheda, leaving Barygaza out
+const R_MAITRAKA_1 = ring(SAUR_NECK, [[69.6, 22.65], [69.0, 22.55], [68.7, 22.4], [68.7, 22.2], [69.5, 21.2], [71.0, 20.3], [72.0, 20.6], [72.35, 21.4]]);
+const R_MAITRAKA_2 = ring([[72.0, 20.6], [72.3, 21.0], [72.45, 21.8], [72.6, 22.3], [72.85, 22.75], [72.8, 23.5], [72.0, 23.9], [71.2, 23.6], [70.6, 23.2], [70.2, 22.85]], KUTCH_GULF.slice(1, 3), [[68.7, 22.4], [68.7, 22.2], [69.5, 21.2], [71.0, 20.3]]);
+// the early Kalachuris: west Malwa, the Narmada, Khandesh, Nashik and the north Konkan
+const R_KALACHURI = ring([[74.6, 24.0], [75.9, 24.4], [76.8, 24.2], [77.5, 23.6], [77.9, 23.0], [77.6, 22.3], [77.0, 21.6], [76.3, 20.9], [75.4, 20.2], [74.6, 19.3], [74.0, 18.9], [73.2, 18.8], [72.6, 18.8], [72.3, 19.5], [72.4, 20.55], [72.6, 21.0], [73.3, 21.3], [73.8, 22.0], [74.15, 22.8], [74.3, 23.3]]);
+// the Maukharis: the doab and Awadh, from below Mathura to short of Varanasi's east
+const R_MAUKHARI = ring([[78.1, 28.5], [79.3, 28.6], [80.6, 28.4], [81.5, 28.1], [82.4, 27.75], [83.3, 27.5], [83.5, 26.3], [83.5, 25.0], [82.6, 24.9], [81.6, 25.0], [80.3, 25.4], [79.4, 25.75], [78.6, 26.2], [78.0, 27.0], [77.8, 27.8]]);
 
 // ---------------------------------------------------------------- polities
 
@@ -309,9 +395,16 @@ export const polities: WorldPolity[] = [
     sources: [
       'Samyutta Nikaya 3 (Kosala Samyutta)',
       'Anguttara Nikaya',
+      'Shatapatha Brahmana 1.4.1',
       'Raychaudhuri, Political History of Ancient India (1923)',
     ],
     phases: [
+      {
+        from: -700,
+        to: -601,
+        rings: [R_KOSALA],
+        note: 'Kosala in the later Vedic texts, a kingdom of its own beside Kashi and Videha.',
+      },
       { from: -600, to: -485, rings: [R_KOSALA_KASHI], note: 'Kosala with Kashi and the holy city of Varanasi.' },
       { from: -484, to: -414, rings: [R_KOSALA], note: 'Kashi is lost to Magadha.' },
     ],
@@ -352,10 +445,54 @@ export const polities: WorldPolity[] = [
       "The Vajji league north of the Ganges was a confederacy of clans, the Licchavis of Vaishali and the Videhas among them, who ran their affairs in an assembly. The Buddha admired it, and in the Pali account of his last days he says, with Ajatashatru's minister listening, that the Vajjis will prosper as long as they keep meeting in concord. Ajatashatru conquered them anyway, after a long war, soon after the Buddha's death.",
     sources: [
       'Digha Nikaya 16 (Mahaparinibbana Sutta)',
+      'Shatapatha Brahmana 1.4.1',
+      'Brihadaranyaka Upanishad 3-4',
       'Raychaudhuri, Political History of Ancient India (1923)',
       'Thapar, Early India (2002)',
     ],
-    phases: [{ from: -600, to: -476, rings: [R_VAJJI] }],
+    phases: [
+      {
+        from: -700,
+        to: -601,
+        rings: [R_VAJJI],
+        name: 'Videha',
+        note: 'Before the league, Videha is a kingdom: the Upanishads remember its king Janaka holding debates at his court.',
+      },
+      { from: -600, to: -476, rings: [R_VAJJI], note: 'The clans of the north Ganges plain govern themselves as a league.' },
+    ],
+  },
+  {
+    id: 'kashi',
+    name: 'Kashi',
+    family: 'indian',
+    kind: 'kingdom',
+    rank: 3,
+    summary:
+      "Kashi, the country around Varanasi, had kings of its own in the later Vedic texts: in the Brihadaranyaka Upanishad a king Ajatashatru of Kashi teaches a proud Brahmin a lesson about the self. By the Buddha's day Kosala had swallowed it. We don't know when, and the dates of these eastern texts are argued over, so the line at 600 BCE is a convention.",
+    sources: [
+      'Brihadaranyaka Upanishad 2.1',
+      'Raychaudhuri, Political History of Ancient India (1923)',
+      'Witzel, Early Sanskritization: Origins and Development of the Kuru State (1995)',
+    ],
+    phases: [{ from: -700, to: -601, rings: [R_KASHI] }],
+  },
+  {
+    id: 'surasena',
+    name: 'Surasena',
+    aka: 'the Sourasenoi',
+    family: 'indian',
+    kind: 'kingdom',
+    rank: 3,
+    knownFrom: -300,
+    summary:
+      "Surasena was the kingdom of the Yamuna round Mathura, one of the sixteen great kingdoms in the Buddhist lists. A sutta set at Mathura names its king Avantiputta, a generation after the Buddha, and Megasthenes later heard of the Sourasenoi, who honoured a god the Greeks took for Herakles, with their cities Methora and Kleisobora. Its borders are guesswork, and the Nanda kings absorbed it in the 4th century BCE.",
+    sources: [
+      'Anguttara Nikaya',
+      'Majjhima Nikaya 84 (Madhura Sutta)',
+      'Arrian, Indica 8',
+      'Raychaudhuri, Political History of Ancient India (1923)',
+    ],
+    phases: [{ from: -600, to: -346, rings: [R_SURASENA] }],
   },
   {
     id: 'nanda',
@@ -434,9 +571,11 @@ export const polities: WorldPolity[] = [
   {
     id: 'shunga',
     name: 'the Shunga kingdom',
+    aka: 'the Prasii',
     family: 'indian',
     kind: 'kingdom',
     rank: 2,
+    knownFrom: -305,
     summary:
       'In about 185 BCE the general Pushyamitra Shunga killed the last Maurya king during a review of the army and took the throne. His family held the middle Ganges and eastern Malwa for about a century, from Pataliputra and Vidisha, and fought off Greek raids from the north-west. The gateway of the stupa at Bharhut went up, its inscription says, in the reign of the Shungas.',
     sources: [
@@ -450,9 +589,11 @@ export const polities: WorldPolity[] = [
   {
     id: 'kanva',
     name: 'the Kanva kingdom',
+    aka: 'the Prasii',
     family: 'indian',
     kind: 'kingdom',
     rank: 3,
+    knownFrom: -305,
     summary:
       'The Kanvas were Brahmin ministers who killed the last Shunga king, Devabhuti, around 73 BCE, and the Puranas give their four kings 45 years. We know almost nothing else about them, not even for certain where they ruled from, so the outline here is just Magadha, the heart of the old kingdom they inherited.',
     sources: [
@@ -464,12 +605,14 @@ export const polities: WorldPolity[] = [
   {
     id: 'mahameghavahana',
     name: 'Kalinga under the Mahameghavahanas',
+    aka: 'the Calingae',
     family: 'indian',
     kind: 'kingdom',
     rank: 3,
+    knownFrom: -300,
     summary:
       'After the Mauryas, Kalinga had its own kings again, and the greatest of them, Kharavela of the Mahameghavahana line, had a long account of his reign carved in a cave above Bhubaneswar, the Hathigumpha inscription. He was a Jain, and he boasts of raids as far as Magadha and the Tamil country and of bringing into his capital a canal first dug by a Nanda king. Most scholars place him in the 1st century BCE, but his dates are far from settled.',
-    sources: ['Hathigumpha inscription of Kharavela', 'Singh, A History of Ancient and Early Medieval India (2008)'],
+    sources: ['Hathigumpha inscription of Kharavela', 'Pliny, Natural History 6.64-65', 'Singh, A History of Ancient and Early Medieval India (2008)'],
     phases: [{ from: -100, to: -1, rings: [R_KALINGA] }],
   },
   {
@@ -679,10 +822,26 @@ export const polities: WorldPolity[] = [
     sources: [
       'Poona copper plates of Prabhavatigupta',
       'Ajanta Cave 16 inscription of Varahadeva',
+      'Basim plates of Vindhyashakti II',
+      'Mirashi, Inscriptions of the Vakatakas (CII V, 1963)',
       'Bakker, The Vakatakas: An Essay in Hindu Iconology (1997)',
       'Singh, A History of Ancient and Early Medieval India (2008)',
     ],
-    phases: [{ from: 250, to: 500, rings: [R_VAKATAKA] }],
+    phases: [
+      { from: 250, to: 399, rings: [R_VAKATAKA] },
+      {
+        from: 400,
+        to: 459,
+        rings: [R_VAKATAKA_2],
+        note: "The Vatsagulma branch holds southern Vidarbha down to the Godavari. Vindhyashakti II's Basim plates grant land in the Nanded country.",
+      },
+      {
+        from: 460,
+        to: 500,
+        rings: [R_VAKATAKA_3],
+        note: "Under Harishena the kingdom reaches up the Godavari past Paithan. His minister's inscription at Ajanta claims far more, but that is a boast rather than a map.",
+      },
+    ],
   },
   {
     id: 'kadamba',
@@ -691,9 +850,14 @@ export const polities: WorldPolity[] = [
     kind: 'kingdom',
     rank: 3,
     summary:
-      "The Kadambas were the first dynasty native to Karnataka, founded around 345 by Mayurasharma, a Brahmin who, his family's inscription at Talagunda says, took up the sword after a quarrel with a Pallava horseman at Kanchi. They ruled from Banavasi, married their daughters into the Gupta and Vakataka houses, and fell to the Chalukyas of Badami in the 6th century.",
-    sources: ['Talagunda pillar inscription', 'Singh, A History of Ancient and Early Medieval India (2008)'],
-    phases: [{ from: 345, to: 540, rings: [R_KADAMBA] }],
+      "The Kadambas were the first dynasty native to Karnataka, founded around 345 by Mayurasharma, a Brahmin who, his family's inscription at Talagunda says, took up the sword after a quarrel with a Pallava horseman at Kanchi. They ruled from Banavasi, married their daughters into the Gupta and Vakataka houses, and fell to Kirtivarman I of the Chalukyas of Badami early in his reign, which began in 566 or 567. We don't know the year, so the end here is approximate.",
+    sources: [
+      'Talagunda pillar inscription',
+      'Aihole inscription of Pulakeshin II',
+      'Moraes, The Kadamba Kula (1931)',
+      'Singh, A History of Ancient and Early Medieval India (2008)',
+    ],
+    phases: [{ from: 345, to: 570, rings: [R_KADAMBA] }],
   },
   {
     id: 'pallava',
@@ -787,8 +951,311 @@ export const polities: WorldPolity[] = [
     ],
     phases: [
       { from: -150, to: 100, rings: [R_YAUDHEYA] },
-      { from: 300, to: 375, rings: [R_YAUDHEYA], note: 'As Kushan power fades, the Yaudheya republic rises again.' },
+      { from: 230, to: 375, rings: [R_YAUDHEYA], note: 'As Kushan power fades after Vasudeva I, the Yaudheya republic rises again.' },
     ],
+  },
+  {
+    id: 'vedic-punjab',
+    name: 'the peoples of the Punjab and Gandhara',
+    family: 'indian',
+    kind: 'peoples',
+    rank: 3,
+    summary:
+      "West of the Kurus, the later Vedic texts know peoples called the Madras, the Kekayas and the Gandharis, in the Punjab and the country round Peshawar. In the valleys of Swat and Dir, archaeologists have dug thousands of graves of the Gandhara grave culture, and the mound at Charsadda, old Pushkalavati, was already settled late in the 2nd millennium BCE. Nobody drew these peoples' borders, so take this as the country they lived in rather than a state.",
+    sources: [
+      'Witzel, Early Sanskritization: Origins and Development of the Kuru State (1995)',
+      'Stacul, Prehistoric and Protohistoric Swat, Pakistan (1987)',
+      'Coningham and Ali, Charsadda: The British-Pakistani Excavations at the Bala Hisar (2007)',
+    ],
+    phases: [{ from: -1000, to: -601, rings: [R_NW_VEDIC] }],
+  },
+  {
+    id: 'punjab-kingdoms',
+    name: 'the kingdoms and republics of the Punjab and Sindh',
+    family: 'indian',
+    kind: 'peoples',
+    rank: 3,
+    knownFrom: -326,
+    summary:
+      "When Alexander crossed the Indus in 326 BCE he found the land full of states that had clearly been there a long while: the king of Taxila, Porus between the Jhelum and the Chenab, the king of Abhisara in the hills, and republics such as the Kathaioi, the Malloi and the Oxydracae, whom Indian writers call the Kathas, the Malavas and the Kshudrakas. Further down the Indus, Musicanus and the princes of Patala ruled Sindh. Gandhara sits among the sixteen great kingdoms of the Buddhist lists, and the Achaemenids held it and the west bank of the Indus for two centuries, which is why this zone shrinks back from them.",
+    sources: [
+      'Arrian, Anabasis 5-6',
+      'Curtius 8.12-9.8',
+      'Anguttara Nikaya',
+      'Herodotus 3.91',
+      'Panini, Ashtadhyayi 5.3',
+      'Raychaudhuri, Political History of Ancient India (1923)',
+    ],
+    phases: [
+      {
+        from: -600,
+        to: -547,
+        rings: [R_NW_INDUS],
+        note: 'Gandhara is one of the great kingdoms, beside the peoples of the Punjab and the Indus.',
+      },
+      { from: -546, to: -513, rings: [R_NW_CYRUS], note: 'Cyrus takes Gandhara and the country west of the Indus.' },
+      {
+        from: -512,
+        to: -405,
+        rings: [R_NW_DARIUS_GANDHARA],
+        note: 'Darius takes Hindush, the lower Indus out to the desert, and Gandhara across the river as far as Taxila.',
+      },
+      {
+        from: -404,
+        to: -327,
+        rings: [R_NW_DARIUS],
+        note: "We don't know when Taxila slipped free of Persia, only that it has its own king by Alexander's day. Here it goes at the end of the fifth century, with Sindh east of the river.",
+      },
+      {
+        from: -322,
+        to: -317,
+        rings: [R_NW_INDUS],
+        note: "Alexander's officers lose their hold, and the Punjab and Sindh are their own again until Chandragupta takes them.",
+      },
+    ],
+  },
+  {
+    id: 'deccan-peoples',
+    name: 'the farmers and herders of the Deccan and the south',
+    family: 'indian',
+    kind: 'peoples',
+    rank: 3,
+    summary:
+      "The peninsula was farmed long before any kingdom there left a name. Around 1000 BCE the cattle-herders of the southern Deccan, whose burnt dung heaps survive as great ash mounds, were taking up iron, which turns up that early at Hallur and Komaranahalli in Karnataka, along with black-and-red pottery. After about 800 BCE they buried their dead in stone-lined megalith graves that spread across Andhra and Tamil Nadu, at Brahmagiri and at Adichanallur on the Tamraparni. These are the ancestors of the Tamil kingdoms; the Buddhist lists know only one southern kingdom, Assaka on the Godavari.",
+    sources: [
+      'Allchin, Neolithic Cattle-Keepers of South India (1963)',
+      'Wheeler, Brahmagiri and Chandravalli 1947 (Ancient India 4, 1948)',
+      'Moorti, Megalithic Culture of South India (1994)',
+      'Sutta Nipata 977',
+      'Singh, A History of Ancient and Early Medieval India (2008)',
+    ],
+    phases: [
+      { from: -1000, to: -801, rings: [R_DECCAN], note: 'Ash-mound herders and the first iron in Karnataka.' },
+      { from: -800, to: -304, rings: [R_DECCAN], note: 'Megalith cemeteries spread across the south.' },
+      {
+        from: -303,
+        to: -301,
+        rings: [R_DECCAN_SOUTH],
+        note: 'The Mauryas hold the Deccan, and only the far south is left to its own peoples.',
+      },
+    ],
+  },
+  {
+    id: 'mathura-satraps',
+    name: 'the Northern Satraps of Mathura',
+    family: 'steppe',
+    kind: 'kingdom',
+    rank: 3,
+    summary:
+      "Around the turn of the era Mathura was ruled by Saka satraps, Rajuvula and then his son Sodasa. We know them from the Mathura lion capital, carved with Kharoshthi inscriptions about Rajuvula's chief queen, from a well inscription at Mora, and from Sodasa's inscription of the year 72, which falls around 15 CE or around 25 CE depending on which era it counts from. How far they answered to the Azes kings at Taxila, some 800 km away, nobody can say.",
+    sources: [
+      'Mathura lion capital inscriptions',
+      'Mora well inscription',
+      'Konow, Kharoshthi Inscriptions (CII II.1, 1929)',
+      'Falk and Bennett, Macedonian Intercalary Months and the Era of Azes (2009)',
+    ],
+    phases: [{ from: -10, to: 25, rings: [R_MATHURA_SATRAPS] }],
+  },
+  {
+    id: 'abhira',
+    name: 'the Abhira kingdom',
+    family: 'indian',
+    kind: 'kingdom',
+    rank: 3,
+    summary:
+      "As the Satavahana kingdom broke up, an Abhira king, Ishvarasena son of Shivadatta, ruled the Nashik country, and an inscription in the Buddhist caves there is dated in the ninth year of his reign. Following V. V. Mirashi, most historians count the era that begins in 248 or 249, later called the Kalachuri-Chedi era, from his accession, though that isn't certain. The Puranas give the Abhiras ten kings, and we don't know where their eastern border ran, so Pratishthana is left outside.",
+    sources: [
+      'Nasik cave inscription of Ishvarasena',
+      'Mirashi, Inscriptions of the Kalachuri-Chedi Era (CII IV, 1955)',
+      'Pargiter, The Purana Text of the Dynasties of the Kali Age (1913)',
+    ],
+    phases: [{ from: 249, to: 415, rings: [R_ABHIRA] }],
+  },
+  {
+    id: 'malava',
+    name: 'the Malava republic',
+    family: 'indian',
+    kind: 'confederation',
+    rank: 3,
+    summary:
+      "The Malavas were a republic, a gana, and their little copper coins say simply 'victory to the Malavas'. By the 3rd century CE they lived in eastern Rajasthan, where the coins turn up by the thousand at Nagar near Tonk and where the first inscriptions dated in their era, the Krita era that became the Vikrama era, were cut in the 220s. Many historians think they are the Malloi whom Alexander fought on the Ravi six centuries earlier, and Samudragupta's inscription lists them among the republics that paid him tribute.",
+    sources: [
+      'Nandsa yupa inscription',
+      'Allahabad pillar inscription of Samudragupta',
+      'Allan, Catalogue of the Coins of Ancient India (1936)',
+      'Singh, A History of Ancient and Early Medieval India (2008)',
+    ],
+    phases: [{ from: 225, to: 400, rings: [R_MALAVA] }],
+  },
+  {
+    id: 'naga',
+    name: 'the Naga kings',
+    family: 'indian',
+    kind: 'kingdom',
+    rank: 3,
+    summary:
+      "As Kushan rule faded on the Yamuna, kings whose names end in -naga held Padmavati, Vidisha and in the end Mathura, and the Puranas list Naga kings at Padmavati and at Mathura. The Vakataka grants remember the Bharashiva king Bhavanaga, grandfather of Rudrasena I on his mother's side, and the ten horse sacrifices of his line, and Samudragupta's Allahabad inscription names Nagasena and Ganapatinaga among the northern kings he uprooted. Their coins, found in great numbers at Padmavati, are most of what we have, and we can't say how far the separate houses acted as one.",
+    sources: [
+      'Pargiter, The Purana Text of the Dynasties of the Kali Age (1913)',
+      'Allahabad pillar inscription of Samudragupta',
+      'Chammak copper plates of Pravarasena II',
+      'Allan, Catalogue of the Coins of Ancient India (1936)',
+    ],
+    phases: [
+      { from: 250, to: 299, rings: [R_NAGA_1], note: 'Padmavati, the Gwalior country and Vidisha, with the Kushans still at Mathura.' },
+      { from: 300, to: 334, rings: [R_NAGA_2], note: 'Mathura and the upper doab, once the Kushans have gone.' },
+    ],
+  },
+  {
+    id: 'salankayana',
+    name: 'the Salankayanas of Vengi',
+    family: 'indian',
+    kind: 'kingdom',
+    rank: 3,
+    summary:
+      "The Salankayanas ruled Vengi, the rich delta country between the lower Krishna and the Godavari, from about 300 until some time in the 5th century, and their copper-plate grants come from round Eluru and Pedavegi, the old Vengi. Samudragupta's Allahabad inscription lists a Hastivarman of Vengi among the southern kings he captured and let go, and most historians take him for a Salankayana.",
+    sources: [
+      'Allahabad pillar inscription of Samudragupta',
+      'Sircar, The Successors of the Satavahanas in Lower Deccan (1939)',
+      'Singh, A History of Ancient and Early Medieval India (2008)',
+    ],
+    phases: [
+      { from: 300, to: 320, rings: [R_SALANKAYANA_1], note: 'The Godavari side of the delta, with the Ikshvakus still on the lower Krishna.' },
+      { from: 321, to: 440, rings: [R_SALANKAYANA_2], note: 'Both deltas and the lower Krishna, once the Ikshvakus have gone.' },
+    ],
+  },
+  {
+    id: 'vishnukundina',
+    name: 'the Vishnukundins',
+    family: 'indian',
+    kind: 'kingdom',
+    rank: 3,
+    summary:
+      "The Vishnukundins came out of Telangana, where an early seat was Indrapalanagara in the Nalgonda country, and went on to rule the Andhra country down to the sea, with royal seats at Amarapura beside the Amaravati stupa and at Denduluru near Vengi. Their grants credit Madhavavarman, the greatest of them, with eleven horse sacrifices. Their dates are still argued over: this follows the common reckoning of about 420 to 624, when the Chalukyas took Vengi.",
+    sources: [
+      'Tummalagudem copper plates',
+      'Sircar, The Successors of the Satavahanas in Lower Deccan (1939)',
+      'Sankaranarayanan, The Vishnukundis and Their Times (1977)',
+    ],
+    phases: [
+      { from: 420, to: 440, rings: [R_VISHNUKUNDINA_1], note: 'The Telangana heartland, down to Vijayapuri and Vinukonda.' },
+      {
+        from: 441,
+        to: 499,
+        rings: [R_VISHNUKUNDINA_2],
+        outer: [OUT_VENGI],
+        note: 'The lower Krishna is theirs. Whether they already held Vengi itself is uncertain.',
+      },
+      {
+        from: 500,
+        to: 600,
+        rings: [R_VISHNUKUNDINA_3],
+        note: "By the 6th century the Godavari delta is theirs too, with a royal seat at Denduluru. When they took it we don't know.",
+      },
+    ],
+  },
+  {
+    id: 'licchavi-nepal',
+    name: 'the Licchavi kingdom of Nepal',
+    family: 'indian',
+    kind: 'kingdom',
+    rank: 3,
+    summary:
+      "The Licchavi kings of the Kathmandu valley claimed descent from the Licchavis of Vaishali, the old republic of the Buddha's day. Manadeva I's pillar inscription at Changu Narayan, dated 464, is the earliest dated record in Nepal, and it names his father and grandfather as kings before him, so the line was ruling by about 400. Their Sanskrit inscriptions and endowed temples run on through the 6th century and beyond.",
+    sources: [
+      'Changu Narayan pillar inscription of Manadeva I',
+      'Regmi, Ancient Nepal (1960)',
+      'Slusser, Nepal Mandala (1982)',
+    ],
+    phases: [{ from: 400, to: 600, rings: [R_NEPALA] }],
+  },
+  {
+    id: 'chalukya-badami',
+    name: 'the Chalukyas of Badami',
+    family: 'indian',
+    kind: 'kingdom',
+    rank: 2,
+    summary:
+      "In 543 Pulakeshin I fortified the hill of Vatapi, today's Badami, and an inscription cut into the cliff there says so, giving the date in the Shaka era. His son Kirtivarman I, who came to the throne in 566 or 567, is called in the Aihole inscription the 'night of doom' to the Nalas, the Mauryas of the Konkan and the Kadambas, and he took Banavasi. Under his son Pulakeshin II, in the next century, the dynasty ruled most of the Deccan.",
+    sources: [
+      'Badami cliff inscription of Pulakeshin I',
+      'Aihole inscription of Pulakeshin II',
+      'Moraes, The Kadamba Kula (1931)',
+      'Singh, A History of Ancient and Early Medieval India (2008)',
+    ],
+    phases: [
+      { from: 543, to: 570, rings: [R_CHALUKYA_1], note: 'Pulakeshin I fortifies Vatapi.' },
+      { from: 571, to: 600, rings: [R_CHALUKYA_2], note: 'Kirtivarman I takes Banavasi and the Kadamba country.' },
+    ],
+  },
+  {
+    id: 'kalachuri-mahishmati',
+    name: 'the Kalachuris of Mahishmati',
+    family: 'indian',
+    kind: 'kingdom',
+    rank: 2,
+    summary:
+      "The early Kalachuris ruled western India in the later 6th century, probably from Mahishmati on the Narmada. Krishnaraja's silver coins, copied from the Western Satraps' and the Guptas', are found from Malwa to the Konkan, and his grandson Buddharaja lost to the Chalukya Mangalesha early in the 7th century. Their hold on Ujjayini is first attested by a grant Shankaragana issued from there in the 590s, so for the earlier years this outline rests on where the coins turn up.",
+    sources: [
+      'Mirashi, Inscriptions of the Kalachuri-Chedi Era (CII IV, 1955)',
+      'Abhona plates of Shankaragana',
+      'Aihole inscription of Pulakeshin II',
+      'Singh, A History of Ancient and Early Medieval India (2008)',
+    ],
+    phases: [{ from: 550, to: 600, rings: [R_KALACHURI] }],
+  },
+  {
+    id: 'maitraka',
+    name: 'the Maitrakas of Valabhi',
+    aka: 'Orrhotha',
+    family: 'indian',
+    kind: 'kingdom',
+    rank: 2,
+    knownFrom: 550,
+    summary:
+      "Bhatarka, of the Maitraka clan, was a Gupta general in Saurashtra, and from about 475 his family ruled there on their own from Valabhi, at first still using Gupta titles. Valabhi became a great seat of learning: a Jain council met there, traditionally in 453 or 466, to write the canon down, and Xuanzang in the 7th century counted about a hundred monasteries. Cosmas, the Alexandrian merchant, lists Orrhotha, the Saurashtra coast, among the ports of India, and the kingdom lasted until about 776.",
+    sources: [
+      'Cosmas Indicopleustes, Christian Topography 11',
+      'Xuanzang, Da Tang Xiyu Ji',
+      'Virji, Ancient History of Saurashtra (1955)',
+      'Singh, A History of Ancient and Early Medieval India (2008)',
+    ],
+    phases: [
+      { from: 480, to: 510, rings: [R_MAITRAKA_1], note: 'Saurashtra, still nominally under the Guptas.' },
+      { from: 511, to: 600, rings: [R_MAITRAKA_2], note: 'The Guptas have gone, and the Maitrakas take the mainland up to Kheda.' },
+    ],
+  },
+  {
+    id: 'maukhari',
+    name: 'the Maukhari kingdom',
+    family: 'indian',
+    kind: 'kingdom',
+    rank: 2,
+    summary:
+      "The Maukharis were a family of Gupta vassals in the middle Ganges who made themselves kings as the empire broke up. Ishanavarman took the imperial title, and his Haraha inscription of 554 boasts of beating the Andhras, the Shulikas and the Gaudas. Kanyakubja is securely their capital only by about 600, under Grahavarman, Harsha's brother-in-law, and a separate branch of the family cut its inscriptions in the caves of the Barabar and Nagarjuni hills near Gaya.",
+    sources: [
+      'Haraha inscription of Ishanavarman',
+      'Jaunpur inscription of Ishvaravarman',
+      'Barabar and Nagarjuni hill cave inscriptions of Anantavarman',
+      'Bana, Harshacharita',
+      'Singh, A History of Ancient and Early Medieval India (2008)',
+    ],
+    phases: [{ from: 551, to: 600, rings: [R_MAUKHARI] }],
+  },
+  {
+    id: 'later-gupta',
+    name: 'the Later Guptas',
+    family: 'indian',
+    kind: 'peoples',
+    rank: 3,
+    summary:
+      "After the imperial Guptas, another family of kings with names ending in -gupta, whom historians call the Later Guptas, fought the Maukharis for the Ganges plain; Adityasena's Aphsad inscription, of the later 7th century, says his ancestor Kumaragupta beat Ishanavarman. Where they ruled in the 6th century is disputed. Some historians put them in Magadha throughout, others in eastern Malwa until Mahasenagupta late in the century, so take this soft zone over Magadha as one reading of thin evidence.",
+    sources: [
+      'Aphsad inscription of Adityasena',
+      'Raychaudhuri, Political History of Ancient India (1923)',
+      'Singh, A History of Ancient and Early Medieval India (2008)',
+    ],
+    phases: [{ from: 551, to: 600, rings: [R_MAGADHA_ANGA] }],
   },
 ];
 
@@ -1268,6 +1735,25 @@ export const places: WorldPlace[] = [
     modern: 'Hastinapur, Uttar Pradesh',
     note: 'The Kuru capital of the epic. Excavators found that a Ganges flood ended its Painted Grey Ware town, which fits the Puranic story of a king moving to Kausambi after the river carried Hastinapura away.',
   },
+  {
+    id: 'sagala',
+    at: [74.53, 32.49],
+    names: [{ name: 'Sagala' }],
+    rank: 2,
+    kind: 'city',
+    modern: 'Sialkot, Punjab, Pakistan',
+    note: "Old Sakala of the Madras, and later the royal city of the Greek king Menander, who in the Milindapanha questions the monk Nagasena here. Ptolemy calls it Sagala and gives a second name that his manuscripts spell Euthymedia.",
+  },
+  {
+    id: 'vatapi',
+    at: [75.68, 15.92],
+    names: [{ name: 'Vatapi' }],
+    spans: [[543, null]],
+    rank: 2,
+    kind: 'fort',
+    modern: 'Badami, Karnataka',
+    note: 'The red sandstone hill Pulakeshin I fortified in 543, and the Chalukya capital from then on. Its cave temples were cut a generation later.',
+  },
 ];
 
 // ---------------------------------------------------------------- checks
@@ -1291,6 +1777,24 @@ const AT = {
   nasika: [73.79, 20.0] as Pt,
   muziris: [76.21, 10.15] as Pt,
   kanchi: [79.7, 12.84] as Pt,
+  mathura: [77.67, 27.49] as Pt,
+  varanasi: [83.03, 25.33] as Pt,
+  taxila: [72.84, 33.75] as Pt,
+  lahore: [74.35, 31.55] as Pt,
+  patala: [68.4, 25.4] as Pt,
+  hallur: [75.62, 14.33] as Pt,
+  adichanallur: [77.86, 8.63] as Pt,
+  nanded: [77.32, 19.15] as Pt,
+  badami: [75.68, 15.92] as Pt,
+  banavasi: [75.02, 14.53] as Pt,
+  padmavati: [78.2, 25.8] as Pt,
+  tonk: [75.79, 26.17] as Pt,
+  vengi: [81.1, 16.75] as Pt,
+  dhanyakataka: [80.36, 16.58] as Pt,
+  kathmandu: [85.32, 27.7] as Pt,
+  valabhi: [71.88, 21.89] as Pt,
+  haraha: [82.6, 26.75] as Pt,
+  rohtak: [76.6, 28.9] as Pt,
 };
 
 export const checks: WorldCheck[] = [
@@ -1319,4 +1823,32 @@ export const checks: WorldCheck[] = [
   { year: 350, at: AT.pataliputra, expect: 'gupta', why: "Pataliputra is in the Gupta heartland under Samudragupta." },
   { year: 420, at: AT.ujjayini, expect: 'gupta', why: 'Chandragupta II has taken Malwa from the Western Satraps.' },
   { year: 450, at: AT.kanchi, expect: 'pallava', why: 'Kanchi is the Pallava capital.' },
+  { year: -900, at: AT.taxila, expect: 'vedic-punjab', why: 'The Gandhari and their neighbours west of the Kurus, in the later Vedic texts.' },
+  { year: -650, at: AT.varanasi, expect: 'kashi', why: 'Ajatashatru of Kashi is a king in his own right in the Brihadaranyaka Upanishad.' },
+  { year: -650, at: AT.vaishali, expect: 'vajji', why: 'Videha is a kingdom of the later Vedic texts, before the Vajji league.' },
+  { year: -509, at: AT.mathura, expect: 'surasena', why: 'Mathura is the chief city of Surasena, one of the sixteen great kingdoms.' },
+  { year: -451, at: AT.adichanallur, expect: 'deccan-peoples', why: 'The urn burials at Adichanallur belong to the megalith builders of the far south.' },
+  { year: -900, at: AT.hallur, expect: 'deccan-peoples', why: 'Iron is in use at Hallur by about 1000 BCE.' },
+  { year: -343, at: AT.taxila, expect: 'punjab-kingdoms', why: 'Taxila has its own king when Alexander arrives, east of the Achaemenid line.' },
+  { year: -343, at: AT.lahore, expect: 'punjab-kingdoms', why: 'The Punjab between the rivers is a patchwork of kingdoms and republics.' },
+  { year: -343, at: AT.patala, expect: 'punjab-kingdoms', why: "Patala in the Indus delta has its own princes in Arrian's account." },
+  { year: -320, at: AT.taxila, expect: 'punjab-kingdoms', why: "Alexander's officers have lost their hold, and Chandragupta hasn't yet taken the Punjab." },
+  { year: 9, at: AT.mathura, expect: 'mathura-satraps', why: 'Rajuvula and Sodasa rule Mathura as Saka satraps around the turn of the era.' },
+  { year: 260, at: AT.nasika, expect: 'abhira', why: "Ishvarasena's inscription in the Nashik caves." },
+  { year: 260, at: AT.rohtak, expect: 'yaudheya', why: 'The Yaudheyas have won back their country from the Kushans.' },
+  { year: 330, at: AT.tonk, expect: 'malava', why: 'Malava coins turn up by the thousand at Nagar, near Tonk.' },
+  { year: 330, at: AT.padmavati, expect: 'naga', why: 'Padmavati is the Naga kings\' city before Samudragupta.' },
+  { year: 336, at: AT.padmavati, expect: 'gupta', why: 'Samudragupta has uprooted Ganapatinaga and Nagasena.' },
+  { year: 378, at: AT.vengi, expect: 'salankayana', why: 'Hastivarman of Vengi is one of the southern kings Samudragupta names.' },
+  { year: 451, at: AT.nanded, expect: 'vakataka', why: "Vindhyashakti II's Basim plates grant land in the Nanded country." },
+  { year: 476, at: AT.pratishthana, expect: 'vakataka', why: 'Under Harishena the Vakatakas hold the upper Godavari round Paithan.' },
+  { year: 476, at: AT.dhanyakataka, expect: 'vishnukundina', why: 'The Vishnukundins hold the lower Krishna.' },
+  { year: 476, at: AT.kathmandu, expect: 'licchavi-nepal', why: "Manadeva I's inscription of 464 at Changu Narayan." },
+  { year: 565, at: AT.badami, expect: 'chalukya-badami', why: 'Pulakeshin I fortified Vatapi in 543.' },
+  { year: 565, at: AT.banavasi, expect: 'kadamba', why: 'Kirtivarman I has not yet taken Banavasi.' },
+  { year: 580, at: AT.banavasi, expect: 'chalukya-badami', why: 'Kirtivarman I has conquered the Kadambas.' },
+  { year: 565, at: AT.ujjayini, expect: 'kalachuri-mahishmati', why: "Krishnaraja's coins are common in Malwa." },
+  { year: 565, at: AT.valabhi, expect: 'maitraka', why: 'Valabhi is the Maitraka capital.' },
+  { year: 565, at: AT.haraha, expect: 'maukhari', why: "Ishanavarman's Haraha inscription of 554." },
+  { year: 565, at: AT.pataliputra, expect: 'later-gupta', why: 'On one reading, the Later Guptas hold Magadha against the Maukharis.' },
 ];

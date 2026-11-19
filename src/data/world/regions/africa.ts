@@ -65,6 +65,11 @@ const KW11: Pt = [31.5, 22.8];
 const NILE_EAST: Pt[] = [KE2, KEX, KE3, KE4, KE5, KE6, KE7, KE8, KE9, KE10, KE11];
 const NILE_WEST: Pt[] = [KW1, KW2, KW3, KW4, KW5, KW6, KW7, KW8, KWX, KW9];
 
+// Makuria, cut across the corridor: a line by the Third Cataract in the north, and in the south a line
+// from the Fifth Cataract back across the Bayuda to the river above Old Dongola
+const MAKURIA_N: Pt = [29.76, 19.85];
+const MAKURIA_S: Pt[] = [[34.51, 18.4], [33.7, 18.2], [32.8, 17.8], [31.8, 17.6], [30.9, 17.7], KW6];
+
 // Kordofan, the Noba's country west of the river (Strabo 17.1.2)
 const KORDOFAN: Pt[] = [
   [32.3, 12.6],
@@ -150,7 +155,11 @@ const FOSSA_REGIA: Pt[] = [[8.95, 37.3], [8.95, 36.95], [9.35, 36.7], [9.5, 36.3
 // the inland edge of the Emporia, the Punic towns of the Gulf of Gabès and Tripolitania,
 // out to the Altars of the Philaeni at the bottom of the Gulf of Sirte
 const PHILAENI: Pt = [18.95, 30.12];
-const EMPORIA_INLAND: Pt[] = [GABES, [10.25, 33.45], [10.7, 33.05], [11.6, 32.55], [12.45, 32.45], [13.2, 32.45], [14.1, 32.3], [14.8, 32.15], [15.3, 31.8], [16.0, 31.2], [16.6, 30.85], [17.5, 30.55], [18.4, 30.25], PHILAENI];
+// LEPTIS_W and LEPTIS_E sit on the old straight edges, so they change nothing; they are where
+// Leptis's own territory meets the inland edge after the town leaves Numidia in 108
+const LEPTIS_W: Pt = [13.9, 32.333];
+const LEPTIS_E: Pt = [14.6, 32.193];
+const EMPORIA_INLAND: Pt[] = [GABES, [10.25, 33.45], [10.7, 33.05], [11.6, 32.55], [12.45, 32.45], [13.2, 32.45], LEPTIS_W, [14.1, 32.3], LEPTIS_E, [14.8, 32.15], [15.3, 31.8], [16.0, 31.2], [16.6, 30.85], [17.5, 30.55], [18.4, 30.25], PHILAENI];
 // open sea from the Philaeni back up to the Gulf of Gabès, and on round Cape Bon
 const SYRTIS_SEA: Pt[] = [[19.1, 30.6], [17.0, 31.5], [15.6, 32.6], [14.3, 33.0], [12.5, 33.2], [11.3, 33.8]];
 const TUNISIA_SEA: Pt[] = [[11.6, 34.6], [11.5, 35.4], [11.4, 36.6], [11.3, 37.3], [9.8, 37.6]];
@@ -176,10 +185,22 @@ const LIBYA_EAST_SOUTH: Pt[] = [[28.8, 30.6], [28.3, 28.6], [26.0, 28.8], [24.6,
 const TINGITANA: Pt[] = [[-7.4, 33.9], [-6.9, 33.7], [-6.2, 33.7], [-5.6, 33.85], [-5.15, 34.05], [-5.15, 34.6], [-5.25, 35.2], [-5.2, 35.4], [-5.0, 35.65]];
 const TINGITANA_LATE: Pt[] = [[-6.45, 35.25], [-6.05, 35.12], [-5.6, 35.15], [-5.3, 35.35], [-5.1, 35.6]];
 
+// the Fezzan south of the Garamantes' northern edge. before the Garamantian state, about 500,
+// the Libyans' zone runs over it
+const GARAMANTES_SOUTH: Pt[] = [[15.7, 25.6], [14.7, 25.1], [12.6, 25.0], [11.5, 26.0]];
+const FEZZAN_SOUTH: Pt[] = [GARAMANTES_NORTH[GARAMANTES_NORTH.length - 1], ...GARAMANTES_SOUTH, GARAMANTES_NORTH[0]];
+
 // Carthage overseas
 const CARTHAGE_CITY: Pt[] = [[10.12, 37.02], [10.45, 37.02], [10.45, 36.72], [10.12, 36.72]];
-// the Libyans' coast before 540 steps round the city's box
+// Utica and the Medjerda mouth, north of the city's box: by tradition older than Carthage
+const UTICA: Pt[] = [[9.95, 37.3], [10.6, 37.3], [10.45, 37.02], [10.12, 37.02], [9.95, 37.02]];
+// the Libyans' coast before 540 steps round Utica and the city's box
 const CITY_DETOUR: Pt[] = [CARTHAGE_CITY[0], ...rev(CARTHAGE_CITY.slice(1))];
+const UTICA_DETOUR: Pt[] = [UTICA[0], UTICA[4], ...CITY_DETOUR];
+// after 540 Utica is Carthage's partner, not its subject: the part of it west of Cape Bon's edge
+const UTICA_ALLY: Pt[] = [[9.95, 37.3], [10.2, 37.3], [10.12, 37.0], [9.95, 37.0]];
+// the Sahel coast, Hadrumetum and Leptis Minor, old Phoenician towns in Carthage's orbit after 540
+const SAHEL_INLAND: Pt[] = [[10.42, 35.95], [10.48, 35.65], [10.8, 35.42], [11.15, 35.3]];
 const CAPE_BON: Pt[] = [[10.2, 37.3], [10.12, 37.0], [10.0, 36.65], [10.2, 36.4], [10.5, 36.25], [10.75, 36.1], [11.4, 36.6], [11.3, 37.3]];
 // the coasts and plains; the inland edge is the one europe-west gives the Nuragic interior
 const SARDINIA: Pt[] = [[8.0, 40.5], [7.9, 39.8], [8.1, 38.8], [9.0, 38.7], [9.8, 39.0], [9.9, 39.75], [9.55, 39.62], [9.25, 39.62], [8.95, 39.8], [8.72, 40.1], [8.78, 40.45], [8.55, 40.55]];
@@ -192,10 +213,42 @@ const WEST_SICILY_PHOENICIAN: Pt[] = [[11.9, 37.8], [12.0, 38.3], [13.0, 38.35],
 // Barcid Spain, from the Guadiana to the Júcar (Sucro), with Saguntum left outside, and north to the
 // Baeturia and La Mancha. the land edge is the one europe-west's Cynetes, Celtiberians and Iberians share
 const BARCID_SPAIN: Pt[] = [[-7.6, 36.85], [-7.4, 36.95], [-7.4, 37.18], [-7.35, 37.6], [-7.0, 38.0], [-7.0, 38.72], [-6.0, 38.78], [-5.3, 38.75], [-5.3, 39.3], [-4.4, 39.35], [-3.4, 39.4], [-2.55, 39.15], [-2.05, 38.8], [-1.6, 39.3], [-0.9, 39.18], [-0.25, 39.17], [0.5, 38.7],[-0.2, 37.8], [-1.6, 36.7], [-3.0, 36.5], [-4.5, 36.4], [-5.15, 36.05], [-5.45, 36.0], [-5.75, 35.97], [-6.3, 36.15], [-6.7, 36.55]];
+// from 219 to about 212 the frontier runs past Saguntum to the Mijares, and the coast on to the
+// Ebro, the line agreed with Rome in 226, is Carthage's sphere, raided by both sides from 217
+const SAGUNTUM_EDGE: Pt[] = [[-1.15, 39.55], [-0.75, 39.85], [-0.3, 40.05], [0.2, 40.0], [0.6, 39.3]];
+const BARCID_SAGUNTUM: Pt[] = [...BARCID_SPAIN.slice(0, 14), ...SAGUNTUM_EDGE, ...BARCID_SPAIN.slice(16)];
+const EBRO_COAST: Pt[] = [[-0.3, 40.05], [-0.55, 40.5], [0.05, 40.85], [0.52, 40.8], [1.2, 40.65], [0.7, 40.1], [0.2, 40.0]];
+// the Phoenician colonies before Carthage led them: small coastal patches, the hinterland stays native.
+// Gadir and the towns of the Spanish coast, Gadir to Abdera, are europe-west's phoenician-spain until
+// the Barcids land in 237. carthage draws nothing over them before then, not even an outer ring: the
+// checks count outer rings as holders, and how far Carthage ruled them before 237 is argued over
+const LIXUS: Pt[] = [[-6.45, 35.05], [-6.0, 35.08], [-6.0, 35.32], [-6.45, 35.35]];
+// Hadrumetum (Sousse) and the Monastir headland. Sallust (Jugurtha 19) says Phoenicians founded it but
+// not when; it is drawn from 800, with the place in roman-west, and the date is a guess
+const HADRUMETUM: Pt[] = [[10.52, 35.92], [11.1, 35.92], [11.1, 35.74], [10.52, 35.74]];
+// the Libyans' east coast before 540, out at sea down the Gulf of Hammamet and round Hadrumetum
+const TUNISIA_SEA_HADRUMETUM: Pt[] = [[11.3, 37.3], [11.4, 36.6], HADRUMETUM[1], HADRUMETUM[0], HADRUMETUM[3], HADRUMETUM[2], [11.5, 35.4], [11.6, 34.6]];
+// the Libyans' Atlantic coast steps round Lixus while it is a Phoenician town
+const MOROCCO_SEA_LIXUS: Pt[] = [...MOROCCO_SEA.slice(1, 6), ...LIXUS, ...MOROCCO_SEA.slice(6)];
+// Motya at the western tip, and Panormus and Solus on the north coast: the notches europe-west's Sicels
+// leave after 734, when Thucydides (6.2.6) says the Phoenicians drew back to these three
+const MOTYA: Pt[] = [[12.0, 38.3], [12.4, 38.05], [12.53, 38.0], [12.68, 37.92], [12.72, 37.72], [12.59, 37.66], [12.5, 37.58], [12.1, 37.6]];
+const PANORMUS: Pt[] = [[13.15, 38.3], [13.18, 38.18], [13.25, 38.02], [13.5, 37.98], [13.56, 38.05], [13.6, 38.15], [13.7, 38.35]];
+// Sulcis on Sant'Antioco, Nora on its headland, Tharros on the Sinis peninsula
+const SULCIS: Pt[] = [[8.2, 39.2], [8.2, 38.92], [8.48, 38.92], [8.58, 39.08], [8.5, 39.2]];
+const NORA: Pt[] = [[8.92, 39.05], [8.92, 38.92], [9.1, 38.92], [9.1, 39.05]];
+const THARROS: Pt[] = [[8.3, 40.02], [8.3, 39.82], [8.52, 39.82], [8.5, 40.02]];
 
+const SAHEL_COAST: Ring = ring([[10.75, 36.1]], SAHEL_INLAND, [[11.5, 35.4]]);
 const AFRICA_CARTHAGE: Ring = ring(CARTHAGE_WEST, CARTHAGE_SOUTH, EMPORIA_INLAND, SYRTIS_SEA, TUNISIA_SEA);
 const AFRICA_VETUS: Ring = ring(FOSSA_REGIA, TUNISIA_SEA);
 const EMPORIA: Ring = ring([[10.4, 34.05]], EMPORIA_INLAND, SYRTIS_SEA);
+// Leptis and its land, about 13.9 to 14.6°E with Zliten at the eastern edge, from the coast to the Emporia's inland edge
+const EMPORIA_W: Pt[] = EMPORIA_INLAND.slice(0, EMPORIA_INLAND.indexOf(LEPTIS_W) + 1);
+const EMPORIA_E: Pt[] = EMPORIA_INLAND.slice(EMPORIA_INLAND.indexOf(LEPTIS_E));
+const LEPTIS: Ring = ring([[13.9, 33.0]], EMPORIA_INLAND.slice(EMPORIA_INLAND.indexOf(LEPTIS_W), EMPORIA_INLAND.indexOf(LEPTIS_E) + 1), [[14.6, 32.9]]);
+// Numidia's Emporia east of Leptis, on to the Philaeni, once Leptis has gone over to Rome
+const EMPORIA_EAST_OF_LEPTIS: Ring = ring([[14.6, 32.9], [15.6, 32.6], [17.0, 31.5], [19.1, 30.6]], rev(EMPORIA_E));
 
 // ---------------------------------------------------------------- south of the Sahara
 
@@ -244,9 +297,16 @@ export const polities: WorldPolity[] = [
     phases: [
       {
         from: -850,
-        to: -745,
+        to: -761,
         note: 'A line of rulers buried at el-Kurru holds the land around Napata; how far it reached is guesswork',
         rings: [ring([[29.88, 20.8]], [KE3, KE4, KE5, KE6, KE7, KE8, KE9, KE10], [[33.6, 15.0], [31.9, 15.2]], [KW3, KW4, KW5, KW6, KW7, KW8])],
+      },
+      {
+        from: -760,
+        to: -745,
+        note: 'Kashta rules down to the First Cataract, where a stela of his was found on Elephantine',
+        // the north edge sits on near-east's Egypt at 24°N, so Elephantine itself stays Egyptian
+        rings: [ring([[32.2, 24.0], [33.25, 24.0], KN2, KE1], NILE_EAST.slice(0, -1), [[33.6, 15.0], [31.9, 15.2]], [KW3, KW4, KW5, KW6, KW7, KW8, KWX, KW9, KW10, KW11], [[32.25, 23.45]])],
       },
       {
         from: -744,
@@ -300,9 +360,35 @@ export const polities: WorldPolity[] = [
       },
       {
         from: 351,
-        to: 600,
+        to: 549,
         note: 'With Meroë gone, the Noba settle the river upstream of Nobadia, as far as the Gezira',
         rings: [ring([KWX], NILE_EAST.slice(1), KS, KORDOFAN, [KW6, KW7, KW8])],
+      },
+      {
+        from: 550,
+        to: 600,
+        note: 'Makuria holds the river from the Third Cataract to the Fifth; the Noba keep the Butana, the Gezira and Kordofan, where Alodia is taking shape',
+        rings: [ring([KWX, KEX, KE3, KE4, MAKURIA_N, KW8]), ring(rev(MAKURIA_S), [KE8, KE9, KE10, KE11], KS, KORDOFAN)],
+      },
+    ],
+  },
+  {
+    id: 'makuria',
+    name: 'Makuria',
+    aka: 'the Maccuritae',
+    family: 'nile',
+    kind: 'kingdom',
+    rank: 2,
+    knownFrom: 568,
+    summary:
+      "Makuria was a Nubian kingdom on the great bend of the Nile, ruled from Dongola, a fortress town built on the east bank early in the 6th century. John of Biclar, a Spanish monk who was living in Constantinople at the time, says the Makurians took up Christianity in the late 560s and in 573 sent envoys to Justin II with gifts of ivory and a giraffe. Within the next century or so it took in Nobadia to the north, though exactly when we don't know.",
+    sources: ['John of Biclar, Chronicle', 'John of Ephesus, Ecclesiastical History 4', 'Derek A. Welsby, The Medieval Kingdoms of Nubia (2002)', 'William Y. Adams, Nubia: Corridor to Africa (1977)'],
+    phases: [
+      {
+        from: 550,
+        to: 600,
+        note: 'A kingdom on the Dongola reach and the great bend, from the Third Cataract to the Fifth',
+        rings: [ring([MAKURIA_N, KE4, KE5, KE6, KE7], MAKURIA_S, [KW7])],
       },
     ],
   },
@@ -374,25 +460,20 @@ export const polities: WorldPolity[] = [
     summary:
       "Carthage began as a colony of Tyre and became the leading power of the western Mediterranean, holding western Sicily, Sardinia and a ring of trading towns while its fleet kept others out. It lost Sicily and Sardinia to Rome in the 240s and 230s, built a new empire in Spain under the Barcid family, and lost that too in Hannibal's war. Rome destroyed the city in 146 BCE.",
     sources: ['Polybius 1-3', 'Justin, Epitome 18-19', 'Diodorus Siculus 13-14', 'Appian, Punic Wars', 'Serge Lancel, Carthage: A History (1995)', 'Dexter Hoyos, The Carthaginians (2010)'],
+    // before 540 the city is one of the Phoenician colonies, drawn with them below
     phases: [
-      {
-        from: -814,
-        to: -541,
-        note: 'A colony of Tyre, founded by the traditional date in 814',
-        rings: [CARTHAGE_CITY],
-      },
       {
         from: -540,
         to: -410,
-        note: 'Carthage leads the western Phoenicians: Sardinia, Ibiza, the Emporia, and allies at the tip of Sicily',
+        note: 'Carthage leads the western Phoenicians: Sardinia, Ibiza, the Emporia, with Utica, Hadrumetum and the towns at the tip of Sicily as allies',
         rings: [CAPE_BON, EMPORIA, SARDINIA, EBUSUS, MALTA],
-        outer: [WEST_SICILY_PHOENICIAN],
+        outer: [WEST_SICILY_PHOENICIAN, UTICA_ALLY, SAHEL_COAST],
         label: [10.3, 36.7],
       },
       {
         from: -409,
         to: -242,
-        note: 'After the campaigns of 409 to 405 Carthage rules western Sicily outright, and its African territory has grown',
+        note: 'After the campaigns of 409 to 405 Carthage rules western Sicily outright and its African territory has grown. The Phoenician towns of southern Spain look to it, but how far it ruled them is argued over, so they are drawn on their own',
         rings: [AFRICA_CARTHAGE, WEST_SICILY, SARDINIA, EBUSUS, MALTA],
       },
       {
@@ -403,14 +484,28 @@ export const polities: WorldPolity[] = [
       },
       {
         from: -237,
-        to: -219,
+        to: -220,
         note: 'Hamilcar, Hasdrubal and Hannibal win an empire in Spain; Malta is still Carthaginian',
         rings: [AFRICA_CARTHAGE, BARCID_SPAIN, EBUSUS, MALTA],
       },
       {
+        from: -219,
+        to: -219,
+        note: 'Hannibal takes Saguntum after an eight-month siege; the coast on to the Ebro is Carthage’s side of the line of 226',
+        rings: [AFRICA_CARTHAGE, BARCID_SAGUNTUM, EBUSUS, MALTA],
+        outer: [EBRO_COAST],
+      },
+      {
         from: -218,
+        to: -212,
+        note: 'Rome takes Malta in 218 as Hannibal marches on Italy; from 217 the Scipios raid south of the Ebro',
+        rings: [AFRICA_CARTHAGE, BARCID_SAGUNTUM, EBUSUS],
+        outer: [EBRO_COAST],
+      },
+      {
+        from: -211,
         to: -206,
-        note: 'Rome takes Malta in 218 as Hannibal marches on Italy, and wins Spain between 209 and 206',
+        note: 'Rome has Saguntum back by about 212, and wins the rest of Spain between 209 and 206',
         rings: [AFRICA_CARTHAGE, BARCID_SPAIN, EBUSUS],
       },
       {
@@ -424,6 +519,49 @@ export const polities: WorldPolity[] = [
         to: -146,
         note: 'Masinissa takes the Emporia and the Great Plains; what is left becomes Rome’s province in 146',
         rings: [AFRICA_VETUS],
+      },
+    ],
+  },
+  {
+    id: 'phoenician-colonies',
+    name: 'the Phoenician colonies',
+    family: 'carthage',
+    kind: 'city-states',
+    rank: 3,
+    knownFrom: -814,
+    summary:
+      "Before Carthage led them, the Phoenician towns of the west were independent daughters of Tyre: Utica, Hadrumetum and Carthage in Africa, Lixus on the Atlantic coast of Morocco, Motya, Panormus and Solus in Sicily, Sulcis and Nora in Sardinia, and from 654 Ebusus on Ibiza. Each held little more than its harbour and a strip of farmland. Carthage took the lead among them from about 540; Lixus, far out beyond the Straits, seems to have gone its own way, and a Greek sailing guide of the 4th century still calls it simply a Phoenician city.",
+    sources: ['Thucydides 6.2.6', 'Velleius Paterculus 1.2.4', 'Diodorus Siculus 5.16', 'Sallust, The Jugurthine War 19', 'Pseudo-Scylax, Periplus', 'María Eugenia Aubet, The Phoenicians and the West (2nd ed., 2001)'],
+    phases: [
+      {
+        from: -814,
+        to: -801,
+        note: 'Tyrians found Carthage, by the traditional date in 814, near Utica, which tradition made older still',
+        rings: [CARTHAGE_CITY, UTICA],
+      },
+      {
+        from: -800,
+        to: -735,
+        note: 'Phoenicians settle at Lixus on the Atlantic coast of Morocco, and at Hadrumetum, though Sallust, who says they founded it, gives no date and this one is a guess',
+        rings: [CARTHAGE_CITY, UTICA, LIXUS, HADRUMETUM],
+      },
+      {
+        from: -734,
+        to: -655,
+        note: 'As the Greeks reach Sicily the Phoenicians draw back to Motya, Panormus and Solus; Sulcis and Nora are Phoenician towns too',
+        rings: [CARTHAGE_CITY, UTICA, LIXUS, HADRUMETUM, MOTYA, PANORMUS, SULCIS, NORA],
+      },
+      {
+        from: -654,
+        to: -541,
+        note: 'Ibiza is settled in 654, by Diodorus’s count, and Tharros grows on the Sinis peninsula',
+        rings: [CARTHAGE_CITY, UTICA, LIXUS, HADRUMETUM, MOTYA, PANORMUS, SULCIS, NORA, THARROS, EBUSUS],
+      },
+      {
+        from: -540,
+        to: -301,
+        note: 'Carthage now leads the Phoenicians of Africa, Sicily and Sardinia; Lixus, as far as we can tell, goes its own way',
+        rings: [LIXUS],
       },
     ],
   },
@@ -461,6 +599,8 @@ export const polities: WorldPolity[] = [
         from: -300,
         to: -203,
         note: 'A Numidian kingdom with its capital at Siga, and later at Cirta too',
+        // east of the visual centre, so it doesn't run on from Mauretania's label in the Mediterranean view
+        label: [2.8, 35.4],
         rings: [ring(MOULOUYA.slice(0, 1), ALGERIA_SEA, AMPSAGA.slice(1), rev(SAHARAN_ATLAS.slice(0, SAHARAN_ATLAS.indexOf(AMPSAGA_S) + 1)), rev(MOULOUYA).slice(1))],
       },
     ],
@@ -485,15 +625,51 @@ export const polities: WorldPolity[] = [
       },
       {
         from: -161,
-        to: -106,
+        to: -109,
         note: 'Masinissa takes the Emporia and the Great Plains from Carthage; after 146 Numidia borders Rome',
         rings: [ring(MOULOUYA.slice(0, 1), ALGERIA_SEA, FOSSA_REGIA, [[10.4, 34.05]], rev(SYRTIS_SEA), rev(EMPORIA_INLAND), rev(CARTHAGE_SOUTH), rev(SAHARAN_ATLAS), rev(MOULOUYA))],
+      },
+      // from 108 Leptis is out of the kingdom, so the Emporia come in two pieces either side of it
+      {
+        from: -108,
+        to: -106,
+        note: 'Leptis asks Metellus for a Roman garrison in 108 and leaves the kingdom (Sallust, Jugurtha 77)',
+        rings: [
+          ring(MOULOUYA.slice(0, 1), ALGERIA_SEA, FOSSA_REGIA, [[10.4, 34.05], [11.3, 33.8], [12.5, 33.2], [13.9, 33.0]], rev(EMPORIA_W), rev(CARTHAGE_SOUTH), rev(SAHARAN_ATLAS), rev(MOULOUYA)),
+          EMPORIA_EAST_OF_LEPTIS,
+        ],
       },
       {
         from: -105,
         to: -46,
         note: 'Bocchus of Mauretania is paid with the western part of the kingdom for handing over Jugurtha',
-        rings: [ring(CHELIF.slice(0, 1), ALGERIA_SEA.slice(2), FOSSA_REGIA, [[10.4, 34.05]], rev(SYRTIS_SEA), rev(EMPORIA_INLAND), rev(CARTHAGE_SOUTH), rev(SAHARAN_ATLAS.slice(2)), rev(CHELIF))],
+        // between the Chelif and the Hodna, clear of Mauretania's label and the corpus
+        label: [3.6, 35.4],
+        rings: [
+          ring(CHELIF.slice(0, 1), ALGERIA_SEA.slice(2), FOSSA_REGIA, [[10.4, 34.05], [11.3, 33.8], [12.5, 33.2], [13.9, 33.0]], rev(EMPORIA_W), rev(CARTHAGE_SOUTH), rev(SAHARAN_ATLAS.slice(2)), rev(CHELIF)),
+          EMPORIA_EAST_OF_LEPTIS,
+        ],
+      },
+    ],
+  },
+  {
+    // a small free city between Numidia's pieces of the Emporia, from the Jugurthine War to Caesar's province
+    id: 'leptis',
+    name: 'Leptis Magna',
+    aka: 'Leptis',
+    family: 'carthage',
+    kind: 'city-states',
+    rank: 3,
+    knownFrom: -193,
+    summary:
+      "Leptis was an old Phoenician town on the Tripolitanian coast, one of the Emporia; Livy says it paid Carthage a talent a day in dues. Masinissa took it with the rest of the Emporia, but during the Jugurthine War it asked Rome for friendship, and in 108 BCE Metellus sent a garrison of Ligurian cohorts at the town's own request. Sallust, who tells the story, adds that marriage with Numidians had changed its language while its laws and customs stayed mostly Sidonian. It stayed a free city allied to Rome until Caesar's war in Africa, when it sided with Juba I and was fined three million pounds of olive oil a year.",
+    sources: ['Sallust, The Jugurthine War 19, 77-79', 'Livy 34.62', 'Caesar (attrib.), The African War 97', 'David J. Mattingly, Tripolitania (1995)'],
+    phases: [
+      {
+        from: -108,
+        to: -46,
+        note: 'A free city allied to Rome, with a Roman garrison from 108',
+        rings: [LEPTIS],
       },
     ],
   },
@@ -550,6 +726,8 @@ export const polities: WorldPolity[] = [
         from: -300,
         to: 600,
         note: 'Herding peoples of the pre-desert, from the Draa to the chotts',
+        // south of the Saharan Atlas, near Ghardaïa, outside every corpus region
+        label: [3.5, 32.0],
         rings: [ring(rev(HIGH_ATLAS), SAHARAN_ATLAS, CARTHAGE_SOUTH, GAETULI_EAST, GAETULI_SOUTH, MOROCCO_SEA.slice(1, 2))],
       },
     ],
@@ -566,29 +744,49 @@ export const polities: WorldPolity[] = [
       'Greeks called every native people of North Africa west of Egypt Libyans, a name taken from the Libu, one of the peoples on Egypt’s western border, and from about 945 BCE a family of Libyan descent sat on Egypt’s own throne. Herodotus lists them tribe by tribe going west from Egypt: the Adyrmachidae, the Nasamones, who went to the oasis of Augila for the date harvest, the Psylli, the Macae and many more. Once the Numidian and Moorish kingdoms take shape, the name here covers the peoples of the Libyan desert and the land behind the Syrtic coast.',
     sources: ['Herodotus 4.168-199', 'Sallust, The Jugurthine War 17-19', 'Synesius, Letters', 'David J. Mattingly, Tripolitania (1995)'],
     phases: [
+      // until about 500 the zone runs south over the Fezzan: Mattingly's Early Garamantian
+      // hillfort villages, Zinkekra among them, were not yet a state
       {
         from: -1000,
-        to: -631,
+        to: -815,
+        note: 'Native peoples from the Atlantic to the edge of Egypt; in the Fezzan, hillfort villages along the Wadi al-Ajal',
+        rings: [ring(MOROCCO_SEA.slice(1), ALGERIA_SEA, [[8.6, 37.3], [9.8, 37.6], [10.2, 37.3]], rev(TUNISIA_SEA).slice(1), rev(SYRTIS_SEA), CYRENAICA_SEA, LIBYA_EAST_SOUTH, FEZZAN_SOUTH, rev(LIBYA_WEST), GAETULI_SOUTH)],
+      },
+      {
+        from: -814,
+        to: -801,
         note: 'Native peoples from the Atlantic to the edge of Egypt, with a few Phoenician towns along the coast',
-        rings: [ring(MOROCCO_SEA.slice(1), ALGERIA_SEA, [[8.6, 37.3], [9.8, 37.6], [10.2, 37.3]], CITY_DETOUR, rev(TUNISIA_SEA).slice(1), rev(SYRTIS_SEA), CYRENAICA_SEA, LIBYA_EAST_SOUTH, rev(GARAMANTES_NORTH), rev(LIBYA_WEST), GAETULI_SOUTH)],
+        rings: [ring(MOROCCO_SEA.slice(1), ALGERIA_SEA, [[8.6, 37.3], [9.8, 37.6]], UTICA_DETOUR, rev(TUNISIA_SEA).slice(1), rev(SYRTIS_SEA), CYRENAICA_SEA, LIBYA_EAST_SOUTH, FEZZAN_SOUTH, rev(LIBYA_WEST), GAETULI_SOUTH)],
+      },
+      {
+        from: -800,
+        to: -631,
+        note: 'Phoenicians settle at Lixus, on the Atlantic coast of Morocco, and at Hadrumetum',
+        rings: [ring(MOROCCO_SEA_LIXUS, ALGERIA_SEA, [[8.6, 37.3], [9.8, 37.6]], UTICA_DETOUR, TUNISIA_SEA_HADRUMETUM, rev(SYRTIS_SEA), CYRENAICA_SEA, LIBYA_EAST_SOUTH, FEZZAN_SOUTH, rev(LIBYA_WEST), GAETULI_SOUTH)],
       },
       {
         from: -630,
         to: -541,
         note: 'Greeks from Thera found Cyrene in about 631, and from now on Greeks and Libyans share the Cyrenaican plateau',
-        rings: [ring(MOROCCO_SEA.slice(1), ALGERIA_SEA, [[8.6, 37.3], [9.8, 37.6], [10.2, 37.3]], CITY_DETOUR, rev(TUNISIA_SEA).slice(1), rev(SYRTIS_SEA), CYRENAICA_SEA.slice(0, 1), CYRENE_SOUTH, LIBYA_EAST_SOUTH, rev(GARAMANTES_NORTH), rev(LIBYA_WEST), GAETULI_SOUTH)],
+        rings: [ring(MOROCCO_SEA_LIXUS, ALGERIA_SEA, [[8.6, 37.3], [9.8, 37.6]], UTICA_DETOUR, TUNISIA_SEA_HADRUMETUM, rev(SYRTIS_SEA), CYRENAICA_SEA.slice(0, 1), CYRENE_SOUTH, LIBYA_EAST_SOUTH, FEZZAN_SOUTH, rev(LIBYA_WEST), GAETULI_SOUTH)],
       },
       {
         from: -540,
+        to: -501,
+        note: 'Carthage takes Cape Bon and leads the Phoenician towns of the coast, Utica, Hadrumetum and the Syrtic Emporia',
+        rings: [ring(MOROCCO_SEA_LIXUS, ALGERIA_SEA, [[8.6, 37.3], [9.8, 37.6]], UTICA_ALLY.slice(0, 1), UTICA_ALLY.slice(3), CAPE_BON.slice(1, 6), SAHEL_INLAND, [[11.5, 35.4], [11.6, 34.6], [10.4, 34.05]], EMPORIA_INLAND, CYRENE_SOUTH, LIBYA_EAST_SOUTH, FEZZAN_SOUTH, rev(LIBYA_WEST), GAETULI_SOUTH)],
+      },
+      {
+        from: -500,
         to: -410,
-        note: 'Carthage takes Cape Bon and leads the Phoenician towns of the Syrtic coast',
-        rings: [ring(MOROCCO_SEA.slice(1), ALGERIA_SEA, [[8.6, 37.3], [9.8, 37.6]], CAPE_BON.slice(0, 6), [[11.5, 35.4], [11.6, 34.6], [10.4, 34.05]], EMPORIA_INLAND, CYRENE_SOUTH, LIBYA_EAST_SOUTH, rev(GARAMANTES_NORTH), rev(LIBYA_WEST), GAETULI_SOUTH)],
+        note: 'The Garamantes of the Fezzan are becoming a kingdom of their own',
+        rings: [ring(MOROCCO_SEA_LIXUS, ALGERIA_SEA, [[8.6, 37.3], [9.8, 37.6]], UTICA_ALLY.slice(0, 1), UTICA_ALLY.slice(3), CAPE_BON.slice(1, 6), SAHEL_INLAND, [[11.5, 35.4], [11.6, 34.6], [10.4, 34.05]], EMPORIA_INLAND, CYRENE_SOUTH, LIBYA_EAST_SOUTH, rev(GARAMANTES_NORTH), rev(LIBYA_WEST), GAETULI_SOUTH)],
       },
       {
         from: -409,
         to: -301,
         note: 'Carthage now rules the north of Tunisia; the rest is still Libyan country',
-        rings: [ring(MOROCCO_SEA.slice(1), ALGERIA_SEA, CARTHAGE_WEST, CARTHAGE_SOUTH, EMPORIA_INLAND, CYRENE_SOUTH, LIBYA_EAST_SOUTH, rev(GARAMANTES_NORTH), rev(LIBYA_WEST), GAETULI_SOUTH)],
+        rings: [ring(MOROCCO_SEA_LIXUS, ALGERIA_SEA, CARTHAGE_WEST, CARTHAGE_SOUTH, EMPORIA_INLAND, CYRENE_SOUTH, LIBYA_EAST_SOUTH, rev(GARAMANTES_NORTH), rev(LIBYA_WEST), GAETULI_SOUTH)],
       },
       {
         from: -300,
@@ -609,17 +807,12 @@ export const polities: WorldPolity[] = [
       'The Garamantes built a kingdom in the Fezzan, around their capital Garama, by digging long underground channels called foggaras to bring water to their fields. Herodotus heard that they hunted cave-dwelling Ethiopians from four-horse chariots. Rome fought them, then traded with them, and Roman amphorae and glass turn up in their graves; as the groundwater ran down in late antiquity, their towns shrank.',
     sources: ['Herodotus 4.183', 'Pliny, Natural History 5.35-38', 'Tacitus, Histories 4.50', 'David J. Mattingly (ed.), The Archaeology of Fazzan (2003-2013)'],
     phases: [
-      {
-        from: -1000,
-        to: -501,
-        note: 'Villages and hillforts along the Wadi al-Ajal',
-        rings: [[[12.2, 26.3], [12.3, 26.85], [13.2, 26.95], [14.2, 26.9], [14.4, 26.5], [13.3, 26.25]]],
-      },
+      // before about 500 the hillfort villages of the Wadi al-Ajal are drawn with the Libyans
       {
         from: -500,
         to: 399,
-        note: 'A kingdom of oasis towns and foggaras, with Garama at its heart',
-        rings: [ring(GARAMANTES_NORTH, [[15.7, 25.6], [14.7, 25.1], [12.6, 25.0], [11.5, 26.0]])],
+        note: 'The hillfort villages of the Wadi al-Ajal grow into a kingdom of oasis towns and foggaras, with Garama at its heart',
+        rings: [ring(GARAMANTES_NORTH, GARAMANTES_SOUTH)],
       },
       {
         from: 400,
@@ -853,7 +1046,7 @@ export const places: WorldPlace[] = [
     id: 'meroe',
     at: [33.73, 16.94],
     names: [{ name: 'Meroë' }],
-    spans: [[-800, null]],
+    spans: [[-800, 350]],
     rank: 1,
     kind: 'city',
     modern: 'Bagrawiya, Sudan',
@@ -881,6 +1074,16 @@ export const places: WorldPlace[] = [
     note: 'Its Lion Temple shows King Natakamani and Queen Amanitore, early in the 1st century CE, beside a three-headed, four-armed lion god, Apedemek.',
   },
   {
+    id: 'dongola',
+    at: [30.74, 18.22],
+    names: [{ name: 'Dongola' }],
+    spans: [[500, null]],
+    rank: 2,
+    kind: 'city',
+    modern: 'Old Dongola, Sudan',
+    note: 'The capital of Makuria, a walled town on a bluff above the east bank, first built as a fortress early in the 6th century.',
+  },
+  {
     id: 'djenne-djeno',
     at: [-4.54, 13.89],
     names: [{ name: 'Djenne-Djeno' }],
@@ -905,11 +1108,21 @@ export const places: WorldPlace[] = [
 export const checks: WorldCheck[] = [
   { year: -730, at: [32.65, 25.7], expect: 'kush', why: 'Thebes under Piye, around the time of his march north' },
   { year: -700, at: [31.25, 29.85], expect: 'kush', why: 'Memphis under the Kushite pharaohs, before Assyria came' },
+  { year: -750, at: [31.99, 22.65], expect: 'kush', why: 'Qasr Ibrim in Lower Nubia under Kashta, whose stela was found on Elephantine' },
   { year: -650, at: [31.83, 18.54], expect: 'kush', why: 'Napata, after the kings lost Egypt' },
   { year: 100, at: [33.73, 16.94], expect: 'kush', why: 'Meroë at the height of the Meroitic kingdom' },
   { year: 500, at: [33.73, 16.94], expect: 'noba', why: 'Meroë in Noba hands after the kingdom fell' },
   { year: 400, at: [32.87, 23.55], expect: 'blemmyes', why: 'Talmis, the Blemmyes’ town on the Nile' },
   { year: 500, at: [32.87, 23.55], expect: 'nobatia', why: 'Talmis after Silko drove the Blemmyes out' },
+  { year: 573, at: [30.74, 18.22], expect: 'makuria', why: 'Dongola, the year the Makurian embassy reached Constantinople' },
+  { year: -616, at: [10.06, 37.06], expect: 'phoenician-colonies', why: 'Utica, an independent Phoenician town before Carthage led the west' },
+  { year: -616, at: [10.64, 35.83], expect: 'phoenician-colonies', why: 'Hadrumetum, a Phoenician town before Carthage led the west' },
+  { year: -780, at: [-6.12, 35.2], expect: 'phoenician-colonies', why: 'Lixus, a Phoenician trading town on the Atlantic coast in the 8th century' },
+  { year: -110, at: [14.29, 32.64], expect: 'numidia', why: 'Leptis in Numidia, before it asked Rome for a garrison' },
+  { year: -104, at: [14.29, 32.64], expect: 'leptis', why: 'Leptis as a free city allied to Rome, after Metellus sent it a garrison in 108' },
+  { year: -104, at: [15.05, 32.3], expect: 'numidia', why: 'the coast east of Leptis, still Numidian under Gauda' },
+  { year: -451, at: [10.06, 37.06], expect: 'carthage', why: 'Utica as Carthage’s partner, as in the treaty Polybius gives (3.24)' },
+  { year: -451, at: [10.64, 35.83], expect: 'carthage', why: 'Hadrumetum, a Phoenician town in Carthage’s orbit' },
   { year: -400, at: [9.11, 39.22], expect: 'carthage', why: 'Karalis in Carthaginian Sardinia' },
   { year: -300, at: [12.44, 37.8], expect: 'carthage', why: 'Lilybaeum, founded after Motya fell in 397, in Carthage’s western Sicily' },
   { year: -220, at: [-0.98, 37.6], expect: 'carthage', why: 'Carthago Nova, Hasdrubal’s capital in Spain' },
@@ -921,6 +1134,7 @@ export const checks: WorldCheck[] = [
   { year: 10, at: [2.19, 36.61], expect: 'mauretania', why: 'Caesarea, the old Iol, capital of Juba II' },
   { year: 300, at: [-5.55, 34.07], expect: 'mauri', why: 'Volubilis after Rome pulled back to the north of the province' },
   { year: 510, at: [-1.03, 34.9], expect: 'mauro-roman-kingdom', why: 'Altava, where Masuna’s inscription of 508 was set up' },
+  { year: -700, at: [12.85, 26.55], expect: 'libyans', why: 'the Wadi al-Ajal in the Early Garamantian period, hillfort villages rather than a state' },
   { year: 200, at: [13.0, 26.5], expect: 'garamantes', why: 'Garama at the height of the Garamantian kingdom' },
   { year: 100, at: [4.0, 33.0], expect: 'gaetuli', why: 'the pre-desert south of the Saharan Atlas' },
   { year: -500, at: [8.0, 9.5], expect: 'nok', why: 'Nok itself, at the height of the culture' },

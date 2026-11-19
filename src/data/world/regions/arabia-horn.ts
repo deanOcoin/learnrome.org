@@ -367,8 +367,9 @@ export const polities: WorldPolity[] = [
           [[42.3, 25], [42.5, 23], [43.2, 21.5], [44.6, 20.2], [44.4, 19], [45, 18.9], [45.5, 19.3],
             [46, 19.8], [46.6, 20.6], [47.5, 21.7], [47.8, 23.2], [47.4, 24.6], [46.6, 25.8], [45.6, 26.8],
             [44.6, 27.6], [42.5, 27]],
-          [[47.8, 26.3], [48, 27.6], [49.4, 27.9], [50, 27], [50.32, 26.6], [50.3, 26], [50.35, 25.7],
-            [50.55, 25], [50.75, 24.65], [50.4, 24.2], [49, 24], [48.2, 25]],
+          // the same Hagar as near-east's Sasanian Hajar outer, so it stays off the tribes' coast strip
+          [[48, 27.6], [49.6, 27.6], [50.3, 26.9], [50.9, 26.4], [50.72, 25.5], [50.78, 24.9], [50.75, 24.6],
+            [49.3, 24.5], [48.3, 25.3], [47.8, 26.3]],
         ],
       },
     ],
@@ -453,12 +454,27 @@ export const polities: WorldPolity[] = [
       'Arrian, Anabasis 7.20',
       'Theophrastus, Enquiry into Plants 4.7',
       'Polybius 13.9',
+      'Gatier, Lombard and Al-Sindi, Arabian Archaeology and Epigraphy 13 (2002)',
+      'Palmyrene inscription of 131 CE (Yarhai, satrap of Thilouana)',
       'Potts, The Arabian Gulf in Antiquity (1990)',
     ],
+    // Characene's hold on Tylos rests on two inscriptions three centuries apart, so the island stays its
+    // own polity here rather than a ring of near-east's characene, and it runs on alone after Characene falls
     phases: [
       {
         from: -800,
+        to: -325,
+        note: 'Kings of Dilmun send gifts to the Assyrian kings, and after the 7th century BCE we hear of no more of them.',
+        rings: [
+          [[50.36, 26.42], [50.72, 26.42], [50.72, 25.75], [50.36, 25.75]],
+        ],
+      },
+      {
+        from: -324,
         to: 239,
+        name: 'Tylos',
+        note:
+          "Governors rule the island for others: a strategos of Tylos for Hyspaosines of Characene around 130 BCE, and a satrap of Thilouana for Characene's king in 131 CE.",
         rings: [
           [[50.36, 26.42], [50.72, 26.42], [50.72, 25.75], [50.36, 25.75]],
         ],
@@ -628,23 +644,65 @@ export const polities: WorldPolity[] = [
     family: 'arabian',
     kind: 'peoples',
     rank: 2,
-    knownFrom: -25,
+    // Eratosthenes is the first concrete report of the interior. Herodotus's Arabs lived in Sinai and the
+    // Negev, north of this ring, and Alexander's surveys reached only the Gulf coast
+    knownFrom: -230,
     summary:
-      'Most of the interior belonged to no state at all. Camel-herding tribes moved between the wells and oasis towns of the Najd and the Hejaz, places like Yathrib, which the Babylonian king Nabonidus already knew in the 6th century BCE. Greek and Roman writers knew next to nothing of this country until Aelius Gallus marched a Roman army down its western edge in 26 to 25 BCE.',
+      'Most of the interior belonged to no state at all. Camel-herding tribes moved between the wells and oasis towns of the Najd and the Hejaz, places like Yathrib, which the Babylonian king Nabonidus already knew in the 6th century BCE. Greek geographers knew the country in outline from Eratosthenes in the 3rd century BCE, who describes the tent-dwelling camel herders and the caravans that took seventy days from the Minaeans to Aelana, but the first Roman to see it was Aelius Gallus, who marched an army down its western edge in 26 to 25 BCE.',
     sources: [
+      'Strabo 16.4.2-4 (Eratosthenes)',
       'Strabo 16.4.22-24',
       'Nabonidus, Harran stele',
       'Ptolemy, Geography 6.7',
       'Hoyland, Arabia and the Arabs (2001)',
       'Retsö, The Arabs in Antiquity (2003)',
     ],
+    // the Nafud and the desert behind Kuwait join once Qedar fades. 40,29.4 and 40.1,30 are
+    // near-east's Nabataean edge, and the line from 43.5,29.75 runs just under the Lakhmids'.
+    // From -350 the tribes also have the Gulf shore nobody else holds: Kuwait up to the Lakhmid and
+    // Babylonian line (47,29.3 / 48,30 / 48.4,29.7), Qatar, and the coast east to Oman. Before 240 that
+    // shore stops at gerrha and oman#0; from 240 it follows near-east's Hajar and Mazun outers instead,
+    // and oman#1's west edge. The strip runs only about a degree inland, so the Empty Quarter stays empty
     phases: [
       {
-        from: -800,
-        to: 449,
+        from: -1000,
+        to: -351,
         rings: [
           [[37, 25], [38, 25.3], [38.8, 25.6], [39.4, 26.6], [39, 28], [41, 28], [42.6, 28.4], [44.6, 27.6],
             [45.6, 26.8], [46.6, 25.8], [47.4, 24.6], [47.8, 23.2], [47.5, 21.7], [46.6, 20.6], [46.2, 21],
+            [45.2, 20.9], [44.6, 20.2], [44.4, 19], [44.6, 18], [43.95, 17.9], [43.6, 17.3], [43.6, 16.43],
+            [43.3, 16.4], [43, 16.5], [42.4, 16.5], [41.7, 17.6], [40.8, 19.1], [39.9, 20.3], [38.9, 21.5],
+            [38.6, 22.8], [37.8, 24]],
+        ],
+      },
+      {
+        from: -350,
+        to: 239,
+        note: 'With Qedar gone, the Nafud and the desert behind the head of the Gulf are tribal country too.',
+        rings: [
+          [[37, 25], [38, 25.3], [38.8, 25.6], [39.4, 26.6], [39, 28], [40, 29.4], [40.1, 30], [41.5, 30.3],
+            [42.5, 30.3], [43.5, 29.75], [45.5, 28.95], [46.9, 29.2], [47, 29.3], [48, 30], [48.4, 29.7],
+            [48.75, 29.75], [49.1, 29.2], [49.5, 28.4], [49.4, 27.9], [48, 27.6], [47.8, 26.3], [48.2, 25],
+            [49, 24], [50.4, 24.2], [50.75, 24.65], [50.82, 25.1], [50.85, 25.7], [50.9, 26.4], [51.6, 26.4],
+            [52.5, 25.9], [53.5, 25.7], [54.8, 25.1], [54.8, 24.4], [55.1, 23.6], [54.5, 23.5], [53.5, 23.55],
+            [52.5, 23.7], [51.5, 23.85], [50.5, 23.8], [49.3, 23.65], [48.4, 23.45], [47.8, 23.2], [47.5, 21.7],
+            [46.6, 20.6], [46.2, 21], [45.2, 20.9], [44.6, 20.2], [44.4, 19], [44.6, 18], [43.95, 17.9],
+            [43.6, 17.3], [43.6, 16.43], [43.3, 16.4], [43, 16.5], [42.4, 16.5], [41.7, 17.6], [40.8, 19.1],
+            [39.9, 20.3], [38.9, 21.5], [38.6, 22.8], [37.8, 24]],
+        ],
+      },
+      {
+        from: 240,
+        to: 449,
+        note: 'Persia holds Bahrain, the Hasa oasis and the Oman coast, and the tribes keep the shore between: Kuwait, Qatar and the coast west of Ras al-Khaimah.',
+        rings: [
+          [[37, 25], [38, 25.3], [38.8, 25.6], [39.4, 26.6], [39, 28], [40, 29.4], [40.1, 30], [41.5, 30.3],
+            [42.5, 30.3], [43.5, 29.75], [45.5, 28.95], [46.9, 29.2], [47, 29.3], [48, 30], [48.4, 29.7],
+            [48.75, 29.75], [49.1, 29.2], [49.5, 28.4], [49.6, 27.6], [48, 27.6], [47.8, 26.3], [48.3, 25.3],
+            [49.3, 24.5], [50.75, 24.6], [50.78, 24.9], [50.72, 25.5], [50.9, 26.4], [51.6, 26.4], [52.5, 25.9],
+            [53.5, 25.7], [54.6, 25.6], [55.5, 25.95], [55.9, 26.2], [55.8, 25.75], [56, 25], [55.6, 24.4],
+            [55.5, 23.4], [54.5, 23.5], [53.5, 23.55], [52.5, 23.7], [51.5, 23.85], [50.5, 23.8], [49.3, 23.65],
+            [48.4, 23.45], [47.8, 23.2], [47.5, 21.7], [46.6, 20.6], [46.2, 21],
             [45.2, 20.9], [44.6, 20.2], [44.4, 19], [44.6, 18], [43.95, 17.9], [43.6, 17.3], [43.6, 16.43],
             [43.3, 16.4], [43, 16.5], [42.4, 16.5], [41.7, 17.6], [40.8, 19.1], [39.9, 20.3], [38.9, 21.5],
             [38.6, 22.8], [37.8, 24]],
@@ -655,8 +713,13 @@ export const polities: WorldPolity[] = [
         to: 550,
         note: "Kindah's kings take charge of the tribes of the Najd.",
         rings: [
-          [[37, 25], [38, 25.3], [38.8, 25.6], [39.4, 26.6], [39, 28], [41, 28], [42.6, 28.4], [44.6, 27.6],
-            [42.5, 27], [42.3, 25], [42.5, 23], [43.2, 21.5], [44.6, 20.2], [44.4, 19], [44.6, 18],
+          [[37, 25], [38, 25.3], [38.8, 25.6], [39.4, 26.6], [39, 28], [40, 29.4], [40.1, 30], [41.5, 30.3],
+            [42.5, 30.3], [43.5, 29.75], [45.5, 28.95], [46.9, 29.2], [47, 29.3], [48, 30], [48.4, 29.7],
+            [48.75, 29.75], [49.1, 29.2], [49.5, 28.4], [49.6, 27.6], [48, 27.6], [47.8, 26.3], [48.3, 25.3],
+            [49.3, 24.5], [50.75, 24.6], [50.78, 24.9], [50.72, 25.5], [50.9, 26.4], [51.6, 26.4], [52.5, 25.9],
+            [53.5, 25.7], [54.6, 25.6], [55.5, 25.95], [55.9, 26.2], [55.8, 25.75], [56, 25], [55.6, 24.4],
+            [55.5, 23.4], [54.5, 23.5], [53.5, 23.55], [52.5, 23.7], [51.5, 23.85], [50.5, 23.8], [49.3, 23.65],
+            [48.4, 23.45], [47.8, 23.2], [47.4, 24.6], [46.6, 25.8], [45.6, 26.8], [44.6, 27.6], [42.5, 27], [42.3, 25], [42.5, 23], [43.2, 21.5], [44.6, 20.2], [44.4, 19], [44.6, 18],
             [43.95, 17.9], [43.6, 17.3], [43.6, 16.43], [43.3, 16.4], [43, 16.5], [42.4, 16.5], [41.7, 17.6],
             [40.8, 19.1], [39.9, 20.3], [38.9, 21.5], [38.6, 22.8], [37.8, 24]],
         ],
@@ -666,11 +729,49 @@ export const polities: WorldPolity[] = [
         to: 600,
         note: "Kindah's power breaks up and the tribes go their own way.",
         rings: [
-          [[37, 25], [38, 25.3], [38.8, 25.6], [39.4, 26.6], [39, 28], [41, 28], [42.6, 28.4], [44.6, 27.6],
-            [45.6, 26.8], [46.6, 25.8], [47.4, 24.6], [47.8, 23.2], [47.5, 21.7], [46.6, 20.6], [46.2, 21],
+          [[37, 25], [38, 25.3], [38.8, 25.6], [39.4, 26.6], [39, 28], [40, 29.4], [40.1, 30], [41.5, 30.3],
+            [42.5, 30.3], [43.5, 29.75], [45.5, 28.95], [46.9, 29.2], [47, 29.3], [48, 30], [48.4, 29.7],
+            [48.75, 29.75], [49.1, 29.2], [49.5, 28.4], [49.6, 27.6], [48, 27.6], [47.8, 26.3], [48.3, 25.3],
+            [49.3, 24.5], [50.75, 24.6], [50.78, 24.9], [50.72, 25.5], [50.9, 26.4], [51.6, 26.4], [52.5, 25.9],
+            [53.5, 25.7], [54.6, 25.6], [55.5, 25.95], [55.9, 26.2], [55.8, 25.75], [56, 25], [55.6, 24.4],
+            [55.5, 23.4], [54.5, 23.5], [53.5, 23.55], [52.5, 23.7], [51.5, 23.85], [50.5, 23.8], [49.3, 23.65],
+            [48.4, 23.45], [47.8, 23.2], [47.5, 21.7], [46.6, 20.6], [46.2, 21],
             [45.2, 20.9], [44.6, 20.2], [44.4, 19], [44.6, 18], [43.95, 17.9], [43.6, 17.3], [43.6, 16.43],
             [43.3, 16.4], [43, 16.5], [42.4, 16.5], [41.7, 17.6], [40.8, 19.1], [39.9, 20.3], [38.9, 21.5],
             [38.6, 22.8], [37.8, 24]],
+        ],
+      },
+    ],
+  },
+  {
+    // Most of this ring lies under the corpus's Roman provinces, which win there. What shows is the
+    // desert north-east of Dumat al-Jandal, against the Lakhmids, so the label is pinned there.
+    // The east edge follows arab-tribes (40,29.4 / 40.1,30 / 41,30.2)
+    id: 'ghassanids',
+    name: 'the Ghassanids',
+    family: 'arabian',
+    kind: 'confederation',
+    rank: 3,
+    knownFrom: 529,
+    summary:
+      "The Ghassanids, or Jafnids after their ruling family, were the Arab allies who kept Rome's desert frontier in the 6th century, as the Lakhmids did for Persia, with their camp at al-Jabiya in the Golan. Around 529, Procopius says, Justinian made al-Harith son of Jabala king over Rome's Arab allies; al-Harith beat the Lakhmid al-Mundhir in 554 and came to Constantinople in 563. They were Miaphysite Christians, often at odds with the emperors' church, and after his son al-Mundhir was arrested in 581 the confederation broke apart.",
+    sources: [
+      'Procopius, Wars 1.17.47-48',
+      'John of Ephesus, Ecclesiastical History 3',
+      'Theophanes, Chronographia',
+      'Shahîd, Byzantium and the Arabs in the Sixth Century (1995-2010)',
+      'Fisher, Between Empires (2011)',
+    ],
+    phases: [
+      {
+        from: 529,
+        to: 584,
+        note: "Justinian makes al-Harith son of Jabala king over Rome's Arab allies.",
+        label: [40.35, 30.45],
+        rings: [
+          [[35.85, 33.15], [36.5, 33.45], [37.5, 33.5], [38.5, 33], [39.3, 32.3], [39.9, 31.6], [40.6, 31],
+            [41, 30.2], [40.1, 30], [40, 29.4], [39, 28], [38.6, 27.2], [37.6, 27], [36.6, 27.3], [35.6, 28],
+            [35.5, 29], [35.9, 29.6], [36.1, 30.6], [36.2, 31.6], [36.2, 32.3], [35.8, 32.7]],
         ],
       },
     ],
@@ -903,6 +1004,18 @@ export const places: WorldPlace[] = [
     knownFrom: 50,
   },
   {
+    id: 'sanaa',
+    at: [44.21, 15.35],
+    names: [{ name: "Sana'a" }],
+    // first named in Sabaic inscriptions around the turn of the era; the date is approximate
+    spans: [[1, null]],
+    rank: 1,
+    kind: 'city',
+    modern: "Sana'a, Yemen",
+    note:
+      'A Sabaean highland town where kings kept the palace of Ghumdan. In the 6th century Abraha ruled Yemen from here and built a great church, which Arabic writers call al-Qalis.',
+  },
+  {
     id: 'qana',
     at: [48.34, 14.03],
     names: [{ name: 'Qana' }],
@@ -918,6 +1031,8 @@ export const places: WorldPlace[] = [
     id: 'muza',
     at: [43.3, 13.32],
     names: [{ name: 'Muza' }],
+    // first named by Pliny and the Periplus
+    spans: [[-50, null]],
     rank: 2,
     kind: 'port',
     modern: 'near Mocha, Yemen',
@@ -1041,10 +1156,13 @@ export const places: WorldPlace[] = [
     id: 'aksum',
     at: [38.72, 14.13],
     names: [{ name: 'Aksum' }],
+    // Fattovich's Early Aksumite phase. before it there was only a hamlet on Beta Giyorgis, and Yeha led
+    spans: [[-150, null]],
     rank: 1,
     kind: 'city',
     modern: 'Aksum, Ethiopia',
-    note: 'The capital of the kingdom of Aksum, famous for its tall carved stone stelae and its gold coins.',
+    note:
+      'The capital of the kingdom of Aksum, a town from the last centuries BCE, famous for its tall carved stone stelae and its gold coins.',
     knownFrom: 50,
   },
   {
@@ -1057,6 +1175,19 @@ export const places: WorldPlace[] = [
     note:
       "Aksum's port on the Red Sea, where ivory, tortoiseshell and rhinoceros horn were loaded for Roman Egypt.",
     knownFrom: 50,
+  },
+  {
+    // the Barrington Atlas puts it on the bay at Aqiq. we lose sight of it after Ptolemy's Geography
+    id: 'ptolemais-theron',
+    at: [38.2, 18.2],
+    names: [{ name: 'Ptolemais Theron' }],
+    spans: [[-270, 150]],
+    rank: 3,
+    kind: 'port',
+    modern: 'near Aqiq, Sudan (site not certain)',
+    note:
+      "Ptolemy II's officer Eumedes founded it as the main base for the elephant hunts, where war elephants were gathered for the voyage north to Egypt. By the Periplus's day it was a small trading post with no proper harbour.",
+    knownFrom: -270,
   },
   {
     id: 'yeha',
@@ -1072,6 +1203,8 @@ export const places: WorldPlace[] = [
     id: 'opone',
     at: [51.3, 10.42],
     names: [{ name: 'Opone' }],
+    // the earliest levels at Ras Hafun are about 1st century BCE (Smith and Wright, Azania 1988)
+    spans: [[-100, null]],
     rank: 3,
     kind: 'port',
     modern: 'Ras Hafun, Somalia',
@@ -1083,6 +1216,7 @@ export const places: WorldPlace[] = [
     id: 'malao',
     at: [45.02, 10.44],
     names: [{ name: 'Malao' }],
+    spans: [[-50, null]],
     rank: 3,
     kind: 'port',
     modern: 'Berbera',
@@ -1093,6 +1227,8 @@ export const places: WorldPlace[] = [
     id: 'rhapta',
     at: [39.3, -7.85],
     names: [{ name: 'Rhapta' }],
+    // nothing earlier than the Periplus knows it, and its site is unknown
+    spans: [[1, null]],
     rank: 3,
     kind: 'port',
     modern: 'Tanzanian coast (site unknown)',
@@ -1146,6 +1282,12 @@ export const checks: WorldCheck[] = [
     why: "Eratosthenes says Qataban's land reached the straits.",
   },
   {
+    year: -400,
+    at: [42, 29.3],
+    expect: 'qedarites',
+    why: "Under the Persians the northern Nafud is still Qedar's.",
+  },
+  {
     year: -150,
     at: [37.95, 26.79],
     expect: 'lihyan',
@@ -1158,6 +1300,12 @@ export const checks: WorldCheck[] = [
     why: "Sumhuram is Hadramawt's frankincense port in Dhofar.",
   },
   { year: 50, at: [44.4, 14.21], expect: 'himyar', why: "The Periplus's Charibael rules from Zafar." },
+  {
+    year: 70,
+    at: [42, 29.3],
+    expect: 'arab-tribes',
+    why: 'The Nafud and the northern Najd are tribal country, between the Nabataeans and Parthia.',
+  },
   {
     year: 50,
     at: [54.02, 12.65],
@@ -1192,6 +1340,18 @@ export const checks: WorldCheck[] = [
   { year: 280, at: [45.33, 15.43], expect: 'himyar', why: 'Himyar has annexed Saba for good.' },
   { year: 350, at: [47.02, 15.37], expect: 'himyar', why: 'Shabwa has fallen to Himyar.' },
   {
+    year: 378,
+    at: [51.53, 25.29],
+    expect: 'arab-tribes',
+    why: "Qatar lies between Persia's Hajar and Mazun, and belongs to the tribes.",
+  },
+  {
+    year: 378,
+    at: [47.98, 29.37],
+    expect: 'arab-tribes',
+    why: 'The bay of Kuwait, south of the Lakhmids and Babylonia, is tribal country.',
+  },
+  {
     year: 530,
     at: [44.5, 23],
     expect: 'kindah',
@@ -1202,5 +1362,11 @@ export const checks: WorldCheck[] = [
     at: [44.4, 14.21],
     expect: 'aksum',
     why: "Abraha rules Yemen, and Procopius says he paid tribute to Aksum's king.",
+  },
+  {
+    year: 565,
+    at: [40.35, 30.45],
+    expect: 'ghassanids',
+    why: "The desert north-east of Dumat al-Jandal is the Ghassanids' side of the line against the Lakhmids.",
   },
 ];

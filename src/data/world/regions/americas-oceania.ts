@@ -1,8 +1,10 @@
 // americas-oceania. rules in docs/content/WORLD.md, voice in docs/content/VOICE.md
 //
 // none of this was known to the Mediterranean world, so nothing here has a knownFrom.
-// the outlines are lighter than anywhere else on the globe, because most of these
-// peoples are known only from archaeology and their edges are our guesses
+// the islands of south-east Asia reached Ptolemy only as a name or two (Iabadiou), and
+// the horizon's own zones say that much. the outlines are lighter than anywhere else on
+// the globe, because most of these peoples are known only from archaeology and their
+// edges are our guesses
 
 import type { WorldCheck, WorldPlace, WorldPolity } from '../types';
 
@@ -415,6 +417,25 @@ const RECUAY: Pt[] = [
   [-78.15, -8.7],
 ];
 
+// Cupisnique: the coast from the Jequetepeque to the Virú, with the Cajamarca basin and
+// Kuntur Wasi up the Jequetepeque. Casma is left out on purpose: Sechín Alto and Moxeke
+// belong to their own tradition, and Moxeke had mostly faded before 1000 BCE
+const CUPISNIQUE: Pt[] = [
+  [-79.75, -7.05],
+  [-79.35, -7.0],
+  [-78.95, -6.95],
+  [-78.6, -6.9],
+  [-78.3, -7.0],
+  [-78.25, -7.3],
+  [-78.45, -7.6],
+  [-78.55, -7.95],
+  [-78.5, -8.3],
+  [-78.65, -8.47],
+  [-78.98, -8.55],
+  [-79.25, -8.25],
+  [-79.6, -7.7],
+];
+
 // the temple's own country either side of the Cordillera Blanca
 const CHAVIN_CORE: Pt[] = [
   [-77.95, -9.0],
@@ -730,6 +751,71 @@ const UVEA: Pt[] = [
 
 const LAPITA_WEST: Pt[][] = [MUSSAU, SANTA_CRUZ, VANUATU, NEW_CALEDONIA, FIJI_WEST, FIJI_EAST];
 
+// Micronesia, island group by island group, drawn loose over the sea. the Marianas run
+// from Guam north to Agrihan; the Carolines ring takes Chuuk, Pohnpei and Kosrae and the
+// atolls between
+const MARIANAS: Pt[] = [
+  [144.3, 13.0],
+  [145.2, 12.9],
+  [146.1, 14.5],
+  [146.2, 17.5],
+  [146.1, 20.7],
+  [145.2, 20.8],
+  [144.9, 17.5],
+  [144.4, 14.6],
+];
+const PALAU: Pt[] = [
+  [133.9, 6.7],
+  [134.6, 6.6],
+  [135.0, 7.0],
+  [135.0, 7.8],
+  [134.8, 8.3],
+  [134.3, 8.3],
+  [133.9, 7.9],
+  [133.8, 7.2],
+];
+const YAP: Pt[] = [
+  [137.7, 9.1],
+  [138.2, 9.0],
+  [138.5, 9.3],
+  [138.5, 9.7],
+  [138.3, 10.0],
+  [137.9, 10.0],
+  [137.6, 9.7],
+  [137.6, 9.3],
+];
+const CAROLINES: Pt[] = [
+  [151.2, 7.0],
+  [155.0, 6.3],
+  [158.0, 6.3],
+  [162.6, 4.9],
+  [163.4, 5.0],
+  [163.3, 5.7],
+  [158.5, 7.3],
+  [151.4, 7.8],
+];
+const MARSHALLS: Pt[] = [
+  [165.5, 4.8],
+  [169.0, 4.8],
+  [172.3, 6.2],
+  [172.2, 8.0],
+  [170.0, 11.8],
+  [166.6, 12.0],
+  [165.0, 9.5],
+  [165.2, 7.0],
+];
+// the Gilberts, the western islands of modern Kiribati
+const GILBERTS: Pt[] = [
+  [172.4, 3.6],
+  [173.6, 3.6],
+  [176.0, -1.0],
+  [177.1, -2.4],
+  [176.6, -2.9],
+  [175.6, -2.8],
+  [173.8, -0.5],
+  [172.3, 1.0],
+];
+
 export const polities: WorldPolity[] = [
   {
     id: 'olmec',
@@ -776,6 +862,31 @@ export const polities: WorldPolity[] = [
     ],
   },
   {
+    // the Middle Preclassic gets its own soft polity: villages and ceremonial centres, with
+    // no kings or city-states we can see, and a 'city-states' kind can't be set per phase
+    id: 'early-maya',
+    name: 'the early Maya',
+    family: 'americas',
+    kind: 'peoples',
+    rank: 2,
+    summary:
+      "In the Middle Preclassic, the centuries before about 350 BCE, the Maya lowlands were a country of farming villages, and some of them joined to build very large ceremonial platforms and plazas. At Aguada Fénix in Tabasco, people raised a platform about 1.4 kilometres long between roughly 1000 and 800 BCE, Ceibal had its own plaza by about 950 BCE, and Nakbe's pyramids followed over the next few centuries. Kings are hard to find in all this, a carving or two at Nakbe at most, and the city-states and their rulers belong to the Late Preclassic that follows.",
+    sources: [
+      'Takeshi Inomata et al., "Early Ceremonial Constructions at Ceibal, Guatemala, and the Origins of Lowland Maya Civilization" (Science, 2013)',
+      'Takeshi Inomata et al., "Monumental Architecture at Aguada Fénix and the Rise of Maya Civilization" (Nature, 2020)',
+      'Robert J. Sharer and Loa P. Traxler, The Ancient Maya (6th ed., 2006)',
+      'Francisco Estrada-Belli, The First Maya Civilization: Ritual and Power Before the Classic Period (2011)',
+    ],
+    phases: [
+      {
+        from: -1000,
+        to: -351,
+        note: 'Farming villages spread through the lowlands, and the first big ceremonial plazas go up at Ceibal and Nakbe',
+        rings: [MAYA],
+      },
+    ],
+  },
+  {
     id: 'maya',
     name: 'the Maya city-states',
     family: 'americas',
@@ -786,16 +897,10 @@ export const polities: WorldPolity[] = [
     sources: [
       'Robert J. Sharer and Loa P. Traxler, The Ancient Maya (6th ed., 2006)',
       'Simon Martin and Nikolai Grube, Chronicle of the Maya Kings and Queens (2nd ed., 2008)',
-      'Takeshi Inomata et al., "Early Ceremonial Constructions at Ceibal, Guatemala, and the Origins of Lowland Maya Civilization" (Science, 2013)',
+      'William A. Saturno, David Stuart and Boris Beltrán, "Early Maya Writing at San Bartolo, Guatemala" (Science, 2006)',
       'David Stuart, "The Arrival of Strangers: Teotihuacan and Tollan in Classic Maya History" (2000)',
     ],
     phases: [
-      {
-        from: -1000,
-        to: -351,
-        note: 'Farming villages spread through the lowlands, and the first big ceremonial plazas go up at Ceibal and Nakbe',
-        rings: [MAYA],
-      },
       {
         from: -350,
         to: 249,
@@ -817,7 +922,7 @@ export const polities: WorldPolity[] = [
     kind: 'kingdom',
     rank: 2,
     summary:
-      "Around 500 BCE the Zapotecs of the Valley of Oaxaca founded a new capital on a levelled mountaintop, Monte Albán, and over the next few centuries it brought the whole valley under one rule and reached well beyond it. Its early rulers set up hundreds of carved slabs showing slain captives, nicknamed Danzantes, 'dancers', long before anyone understood what they showed. The Zapotecs also kept one of the oldest writing systems in the Americas.",
+      "Around 500 BCE the Zapotecs of the Valley of Oaxaca founded a new centre on a levelled mountaintop, Monte Albán, and over the next four centuries it grew into the capital of a state that ruled the whole valley and reached well beyond it. Its early rulers set up hundreds of carved slabs showing slain captives, nicknamed Danzantes, 'dancers', long before anyone understood what they showed. The Zapotecs also kept one of the oldest writing systems in the Americas.",
     sources: [
       'Joyce Marcus and Kent V. Flannery, Zapotec Civilization (1996)',
       'Richard E. Blanton, Monte Albán: Settlement Patterns at the Ancient Zapotec Capital (1978)',
@@ -827,7 +932,10 @@ export const polities: WorldPolity[] = [
       {
         from: -500,
         to: -101,
-        note: 'Monte Albán is founded and draws in the Valley of Oaxaca, though rivals such as Tilcajete hold out',
+        // Monte Albán I was a paramount centre among rival chiefdoms. Marcus and Flannery put
+        // the state in Monte Albán II, Spencer and Redmond no earlier than Late I (after 300)
+        name: 'the Zapotecs of Monte Albán',
+        note: 'Monte Albán is founded and draws in the Valley of Oaxaca, though rivals such as Tilcajete hold out and there is no state yet',
         rings: [ZAP_VALLEY],
       },
       {
@@ -1062,6 +1170,28 @@ export const polities: WorldPolity[] = [
     ],
   },
   {
+    id: 'cupisnique',
+    name: 'the Cupisnique culture',
+    family: 'americas',
+    kind: 'peoples',
+    rank: 2,
+    summary:
+      "Around 1000 BCE the biggest temples in the Andes stood on the north coast of Peru and in the highlands behind it, built by people archaeologists call Cupisnique, after the dry gorge whose graves Rafael Larco Hoyle published in 1941. At Caballo Muerto in the Moche valley, the courts of Huaca de los Reyes are lined with great clay friezes of fanged faces, and up the Jequetepeque, Kuntur Wasi was begun around 950 BCE and later held burials with gold crowns. Much of what we call the Chavín style seems to have started here, and many of the coastal temples were already being left by about 500 BCE.",
+    sources: [
+      'Richard L. Burger, Chavín and the Origins of Andean Civilization (1992)',
+      'Rafael Larco Hoyle, Los Cupisniques (1941)',
+      'Yoshio Onuki (ed.), Kuntur Wasi y Cerro Blanco: dos sitios del Formativo en el norte del Perú (1995)',
+    ],
+    phases: [
+      {
+        from: -1000,
+        to: -401,
+        note: 'Temple centres from the Jequetepeque to the Virú, with Huacaloma and Kuntur Wasi in the highlands',
+        rings: [CUPISNIQUE],
+      },
+    ],
+  },
+  {
     id: 'chavin',
     name: 'Chavín',
     family: 'americas',
@@ -1197,6 +1327,30 @@ export const polities: WorldPolity[] = [
         to: 200,
         note: 'A great ceremonial town and its farmland on the plains north of the lake',
         rings: [PUKARA],
+      },
+    ],
+  },
+  {
+    // between Pukara's height and Tiwanaku's, so the southern basin isn't left empty. soft,
+    // because it was several rival centres, not one polity
+    id: 'titicaca-late-formative',
+    name: 'the Late Formative peoples of the Titicaca basin',
+    family: 'americas',
+    kind: 'peoples',
+    rank: 3,
+    summary:
+      "South of Lake Titicaca, in the centuries archaeologists call the Late Formative, the people of the Taraco peninsula and the Tiwanaku and Machaca valleys gathered at several rival ceremonial centres, each with its sunken court and carved stone stelae. Khonkho Wankane, in the Machaca hills, was among the largest. Tiwanaku itself was founded in the 2nd century CE and was at first one centre among several, before it outgrew them all.",
+    sources: [
+      'John Wayne Janusek, Ancient Tiwanaku (2008)',
+      'Charles Stanish, Ancient Titicaca: The Evolution of Complex Society in Southern Peru and Northern Bolivia (2003)',
+      'John Wayne Janusek (ed.), Khonkho Wankane: Archaeological Investigations in Jesus de Machaca, Bolivia (2018)',
+    ],
+    phases: [
+      {
+        from: -200,
+        to: 499,
+        note: 'Rival ceremonial centres round the southern lake, Khonkho Wankane and later Tiwanaku among them',
+        rings: [TIWANAKU],
       },
     ],
   },
@@ -1351,6 +1505,36 @@ export const polities: WorldPolity[] = [
       },
     ],
   },
+  {
+    id: 'micronesians',
+    name: 'the peoples of Micronesia',
+    family: 'oceanic',
+    kind: 'peoples',
+    rank: 3,
+    summary:
+      "The Mariana Islands were settled by about 1500 BCE, by people who seem to have sailed from the Philippines across more than 2,000 kilometres of open sea, perhaps the longest voyage anyone had made by then, and their red-slipped pottery with stamped, lime-filled patterns looks much like Philippine wares. Palau was settled by about 1000 BCE. Chuuk, Pohnpei, Kosrae, the Marshalls and the Gilberts, further east, were reached later, around the turn of the era, by people whose languages seem closest to those of the south-east Solomons and Vanuatu.",
+    sources: [
+      'Hsiao-chun Hung et al., "The First Settlement of Remote Oceania: The Philippines to the Marianas" (Antiquity, 2011)',
+      'Mike T. Carson, First Settlement of Remote Oceania: Earliest Sites in the Mariana Islands (2014)',
+      'Paul Rainbird, The Archaeology of Micronesia (2004)',
+      'Patrick V. Kirch, On the Road of the Winds (2nd ed., 2017)',
+    ],
+    phases: [
+      {
+        from: -1000,
+        to: -1,
+        note: 'The Marianas and Palau, the western islands',
+        rings: [MARIANAS, PALAU],
+      },
+      {
+        // pollen cores hint at people on Yap earlier, but the first sure sites are about 2,000 years old
+        from: 1,
+        to: 600,
+        note: 'Settlers reach Yap and, from the south, Chuuk, Pohnpei, Kosrae, the Marshalls and the Gilberts',
+        rings: [MARIANAS, PALAU, YAP, CAROLINES, MARSHALLS, GILBERTS],
+      },
+    ],
+  },
 ];
 
 // modern names throughout. we know a few ancient ones (Mutal for Tikal), but only from
@@ -1421,6 +1605,9 @@ export const places: WorldPlace[] = [
     id: 'copan',
     at: [-89.14, 14.84],
     names: [{ name: 'Copán' }],
+    // the valley was thinly settled in the Late Preclassic; the town at the acropolis grows
+    // from the Bijac phase, about 100 CE
+    spans: [[100, null]],
     rank: 2,
     kind: 'city',
     modern: 'Copán Ruinas, Honduras',
@@ -1575,4 +1762,11 @@ export const checks: WorldCheck[] = [
   { year: 200, at: [-82.44, 40.05], expect: 'hopewell', why: 'the Newark Earthworks, built by Ohio Hopewell communities' },
   { year: -850, at: [-175.2, -21.15], expect: 'lapita', why: 'Tongatapu, settled around 890 BCE' },
   { year: 200, at: [168.4, -17.77], expect: 'melanesians', why: 'Efate after the Lapita era' },
+  { year: -600, at: [-90.06, 16.51], expect: 'early-maya', why: 'Ceibal in the Middle Preclassic, before there were Maya kings to see' },
+  { year: -300, at: [-89.92, 17.75], expect: 'maya', why: 'El Mirador in the Late Preclassic' },
+  { year: -900, at: [-78.92, -8.03], expect: 'cupisnique', why: 'Caballo Muerto and Huaca de los Reyes in the Moche valley' },
+  { year: 260, at: [-68.67, -16.55], expect: 'titicaca-late-formative', why: 'Tiwanaku while it was still one Late Formative centre among several' },
+  { year: -500, at: [144.79, 13.45], expect: 'micronesians', why: 'Guam, settled with the rest of the Marianas by about 1500 BCE' },
+  { year: -300, at: [158.22, 6.88], expect: null, why: 'Pohnpei before its first settlers' },
+  { year: 400, at: [158.22, 6.88], expect: 'micronesians', why: 'Pohnpei after its settlement around the turn of the era' },
 ];

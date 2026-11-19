@@ -1,6 +1,7 @@
 // east-asia. rules in docs/content/WORLD.md, voice in docs/content/VOICE.md
 //
-// China, Korea, Manchuria, Japan, Tibet, Vietnam and the mainland south-east.
+// China, Korea, Manchuria, Japan, Tibet, Vietnam and the mainland south-east, with Taiwan and the islands from the
+// Philippines and Sumatra to Timor and Maluku (New Guinea and Melanesia belong to americas-oceania).
 //
 // The land is cut into cells along the frontiers that kept coming back: the Qinling,
 // the Taihang, the Huai, the Yangzi, the Nanling, the old Yellow River, the walls of
@@ -162,6 +163,8 @@ const J = {
   // the Wei valley and the Loess plateau
   LBG: [106.45, 34.95],
   LGW: [106.65, 34.15],
+  QWN: [107.45, 35.1],
+  QWS: [107.45, 33.89],
   GB2: [108.4, 35.3],
   BSG: [109.0, 35.4],
   GSH: [109.6, 35.5],
@@ -203,9 +206,13 @@ const J = {
   ZSHJ_N: [115.85, 38.95],
   SYY: [116.4, 40.45],
   YYS: [117.9, 38.95],
+  YYF: [117.3, 39.85], // where the Yan mountains meet the plain
+  YYL: [119.59, 39.2], // off the mouth of the Luan
   YHS: [117.65, 38.6],
   YLXC: [119.75, 40.0], // Shanhaiguan
   YLN: [119.0, 42.1],
+  XLMW: [117.0, 42.2],
+  XLME: [121.5, 42.7],
   LXLD: [122.05, 40.75], // the mouth of the Liao
   LLN: [123.7, 42.6],
   BH0: [119.5, 38.9], // the middle of the Bohai
@@ -243,6 +250,10 @@ const J = {
   DHH: [118.45, 33.15],
   HMS: [120.5, 34.2], // the old mouth of the Huai
   CCH: [115.9, 32.55],
+  ZLW: [116.35, 32.58],
+  ZLE: [117.25, 32.87],
+  ZLS: [117.25, 32.25],
+  CHS: [117.5, 30.75], // the Yangzi below Anqing
   NXC: [113.55, 32.35],
   HGW: [118.6, 32.0], // the Yangzi below Nanjing
   YDY: [116.75, 30.15],
@@ -350,8 +361,11 @@ const MAIN_LINES: Pt[][] = [
   [J.TENG, [105.4, 38.2], [105.9, 38.9], [106.3, 39.5], [106.6, 40.0], J.DENGK],
   [J.DENGK, [106.6, 40.9], [107.5, 41.2], J.YZLZ1],
   [J.YZLZ1, [108.8, 41.8], [110.5, 42.0], [112.5, 42.1], [114.5, 42.0], J.LZNE],
-  [J.LZNE, [117.0, 42.2], [118.0, 42.15], J.YLN],
-  [J.YLN, [120.0, 42.5], [121.5, 42.7], [122.8, 42.8], J.LLN],
+  [J.LZNE, J.XLMW],
+  [J.XLMW, [118.0, 42.15], J.YLN],
+  [J.YLN, [120.0, 42.5], J.XLME],
+  [J.XLME, [122.8, 42.8], J.LLN],
+  [J.XLMW, [117.3, 43.8], [118.6, 44.6], [120.6, 44.6], [121.9, 43.6], J.XLME], // round the Xilamulun and the Laoha
   [J.LLN, [123.6, 43.4], [123.8, 44.5], [124.6, 45.6], [126.0, 46.2], J.BYN],
   [J.BYN, [129.0, 47.5], [131.5, 47.9], [134.5, 47.8], J.YNE2],
   [J.YNE2, [137.2, 46.5], [136.5, 45.5], [135.6, 44.5], [134.5, 43.5], [133.2, 42.6], [132.3, 42.75], [131.2, 42.5], J.OYC],
@@ -384,6 +398,8 @@ const MAIN_LINES: Pt[][] = [
   [J.JRO, [107.1, 17.3], [107.8, 16.7], J.RXO],
   [J.RXO, [108.75, 15.6], [109.15, 15.0], J.XLC],
   [J.XLC, [108.6, 14.45], J.XLS],
+  // the coast of south-central Vietnam below Xianglin, foothills included, the Central Highlands and Funan's delta left out
+  [J.XLC, [109.7, 14.45], [109.6, 12.5], [109.4, 11.3], [108.4, 10.4], [107.4, 10.2], [107.4, 10.9], [107.8, 11.3], [108.3, 11.8], [108.6, 12.6], [108.4, 13.6], J.XLS],
   [J.XLS, [107.7, 15.2], J.RXW],
   [J.RXW, [107.2, 16.1], [106.8, 16.6], [106.2, 17.3], J.JRN],
   [J.JRN, [104.9, 18.5], [104.3, 19.0], [104.6, 19.6], J.JZJ],
@@ -405,7 +421,8 @@ const MAIN_LINES: Pt[][] = [
   [J.ARS, J.BH0],
   [J.YHS, J.BH0],
   [J.YYS, J.BH0],
-  [J.YLXC, [119.75, 39.7], J.BH0],
+  [J.YLXC, [119.75, 39.7], J.YYL],
+  [J.YYL, J.BH0],
   [J.LXLD, [121.6, 40.3], J.BH0],
 
   // ---- Hexi and Qinghai
@@ -441,10 +458,13 @@ const MAIN_LINES: Pt[][] = [
 
   // ---- the Wei valley, the Loess plateau and the Ordos
   [J.WUQI, [108.6, 36.2], [108.9, 35.65], J.BSG],
-  [J.LBG, [107.2, 35.05], J.GB2],
+  [J.LBG, [107.2, 35.05], J.QWN],
+  [J.QWN, J.GB2],
   [J.GB2, J.BSG],
   [J.GB2, [108.45, 34.6], J.QL1],
-  [J.LGW, [107.3, 33.9], [108.0, 33.85], J.QL1], // the Qinling crest
+  [J.LGW, [107.3, 33.9], J.QWS], // the Qinling crest
+  [J.QWS, [108.0, 33.85], J.QL1],
+  [J.QWN, [107.5, 34.7], [107.45, 34.3], J.QWS], // west of Mount Qi: the Qian-Wei confluence and Chencang
   [J.QL1, [109.2, 33.6], [110.0, 33.35], J.GHN],
   [J.BSG, J.GSH],
   [J.GSH, [109.75, 35.0], [109.95, 34.7], J.TONGG], // the Luo
@@ -496,7 +516,9 @@ const MAIN_LINES: Pt[][] = [
   [J.TZH, [114.5, 37.55], [115.2, 37.55], J.ZSHJ_S],
   [J.ZSHJ_S, [115.75, 38.2], J.ZSHJ_N],
   [J.ZSHJ_N, [116.4, 38.85], [117.0, 38.75], J.YHS],
-  [J.SYY, [116.9, 40.15], [117.3, 39.85], [117.7, 39.4], J.YYS],
+  [J.SYY, [116.9, 40.15], J.YYF],
+  [J.YYF, [117.7, 39.4], J.YYS],
+  [J.YYF, [117.6, 40.05], [118.2, 40.2], [118.9, 40.1], [119.0, 39.85], [119.3, 39.5], J.YYL], // the foot of the Yan mountains, then the lower Luan
   [J.YLXC, [119.6, 40.6], [119.3, 41.2], J.YLN],
   [J.LXLD, [122.3, 41.3], [122.75, 41.85], [123.25, 42.2], J.LLN], // the Liao
 
@@ -548,13 +570,19 @@ const MAIN_LINES: Pt[][] = [
   [J.SNG_S, [117.0, 33.95], J.SDH],
   [J.SNG_N, [116.5, 34.75], [116.45, 34.35], J.SNG_S], // between the Song heartland round Shangqiu and Pengcheng
   [J.SDH, [118.2, 33.5], J.DHH],
-  [J.CCH, [116.8, 32.6], [117.4, 32.95], [117.9, 33.15], J.DHH], // the middle Huai
+  [J.CCH, J.ZLW], // the middle Huai
+  [J.ZLW, [116.8, 32.65], J.ZLE],
+  [J.ZLE, [117.4, 32.95], [117.9, 33.15], J.DHH],
+  [J.ZLW, [116.4, 32.3], J.ZLS], // Zhoulai, the crossing of the Huai at Shou county
+  [J.ZLE, [117.3, 32.55], J.ZLS],
+  [J.ZLS, [117.1, 31.9], [117.0, 31.4], J.CHS], // west of Chao and its lake
   [J.DHH, [119.0, 33.55], [119.4, 33.85], [119.9, 34.1], J.HMS], // the lower Huai, before 1194
   [J.DHH, [118.3, 32.6], J.HGW],
 
   // ---- the Yangzi, from Jiujiang to the sea
   [J.JHY, [116.4, 29.95], J.YDY],
-  [J.YDY, [117.05, 30.5], [117.5, 30.75], [117.85, 30.95], [118.35, 31.35], [118.5, 31.7], J.HGW],
+  [J.YDY, [117.05, 30.5], J.CHS],
+  [J.CHS, [117.85, 30.95], [118.35, 31.35], [118.5, 31.7], J.HGW],
   [J.HGW, [118.9, 32.2], [119.45, 32.25], [120.0, 32.0], [120.3, 31.95], [120.9, 31.95], [121.4, 31.75], J.GWM],
   [J.HGW, [118.75, 31.6], [119.2, 31.2], J.WDY],
   [J.WDY, [119.9, 30.65], [120.4, 30.6], [120.85, 30.65], J.WYS],
@@ -684,7 +712,8 @@ const MAIN_SEEDS: Record<string, Pt> = {
   BD: [107.3, 35.8],
   SJ: [109.5, 37.0],
   HX: [110.2, 35.2],
-  GZW: [107.5, 34.5],
+  GZW: [107.9, 34.4],
+  QW: [107.0, 34.45],
   GZE: [109.0, 34.3],
   ORD: [108.5, 39.0],
   YZW: [108.0, 40.95],
@@ -705,7 +734,9 @@ const MAIN_SEEDS: Record<string, Pt> = {
   HJ: [116.4, 38.2],
   YAN: [116.5, 39.5],
   YY: [118.0, 40.6],
+  YYC: [118.3, 39.7],
   LXI: [120.8, 41.6],
+  XLM: [119.5, 43.5],
   LD: [123.0, 41.2],
   HNG: [111.3, 34.4],
   LYG: [112.6, 34.6],
@@ -727,7 +758,9 @@ const MAIN_SEEDS: Record<string, Pt> = {
   JL: [112.2, 30.6],
   JX: [114.6, 30.6],
   XINY: [114.9, 32.0],
-  HUAINAN: [117.0, 31.6],
+  HUAINAN: [116.5, 31.5],
+  ZHOULAI: [116.8, 32.45],
+  CHAO: [117.7, 31.7],
   GUANGLING: [119.8, 32.9],
   WU: [120.3, 31.4],
   YUE: [120.3, 29.7],
@@ -761,6 +794,7 @@ const MAIN_SEEDS: Record<string, Pt> = {
   JZN: [105.5, 19.3],
   RN: [107.0, 16.9],
   XL: [108.4, 15.2],
+  SAH: [108.9, 12.5],
   BUYEO: [125.8, 44.3],
   YILOU: [131.5, 45.0],
   GGR: [126.2, 41.6],
@@ -869,8 +903,75 @@ const ZZ_LINE: Pt[] = [[78.7, 33.5], [80.5, 34.1], [83.5, 33.2], [85.6, 31.6], [
 // held loosely, drawn as outer rings rather than cells
 // the Tarim basin and Turfan, the Han protectorate of the Western Regions
 const WESTERN_REGIONS: Pt[] = [[75.3, 39.4], [76.2, 40.1], [78.5, 41.0], [80.5, 41.7], [83.0, 42.0], [86.0, 42.4], [88.3, 43.3], [90.0, 43.1], [91.2, 41.2], [90.8, 40.0], [89.0, 39.0], [86.0, 37.9], [83.0, 36.8], [80.0, 36.7], [77.6, 37.2], [76.1, 38.0]];
+// these three are the same lines central-asia draws its oases with, so the edges meet exactly.
+// the eastern half of the Turfan oasis round Gaochang; Jushi, at Jiaohe, kept the western half
+const TURFAN_E: Pt[] = [[89.3, 43.2], [90.0, 43.2], [90.4, 42.6], [89.5, 42.3], [89.3, 42.37]];
+// Shanshan, the old Loulan, on the lower Tarim and Lop Nur, and Charchan up the road to Khotan
+const SHANSHAN: Pt[] = [[87.9, 39.2], [89.0, 39.6], [89.6, 40.8], [90.8, 40.8], [90.8, 39.8], [89.3, 39.0], [88.0, 38.8]];
+const CHARCHAN: Pt[] = [[85.2, 38.3], [85.9, 38.3], [85.9, 37.9], [85.2, 37.8]];
 // the isthmus and the north of the Malay peninsula, where Funan's vassals traded
 const ISTHMUS: Pt[] = [[98.3, 12.6], [99.6, 12.6], [100.2, 10.0], [100.6, 8.0], [101.2, 6.6], [100.3, 6.2], [99.6, 7.3], [98.4, 8.0], [98.3, 10.0]];
+
+// Taiwan and Penghu, Kinmen and the Ryukyus left out
+const TW_LINE: Pt[] = [[120.7, 25.2], [121.5, 25.45], [122.1, 25.2], [122.1, 24.0], [121.6, 22.6], [121.0, 21.75], [120.6, 21.85], [120.0, 22.5], [119.3, 23.3], [119.35, 23.9], [120.2, 24.6], [120.7, 25.2]];
+
+// island Southeast Asia from the Philippines to Timor, cut along the straits. it keeps clear of the Malay peninsula,
+// of Melanesia beyond Misool and Maluku (americas-oceania) and of Australia
+const IJ = {
+  O1: [94.8, 6.2], // off Aceh
+  OB: [107.2, 5.0], // off the Natunas
+  P1: [116.3, 7.55], // off Balabac
+  OPS: [126.0, 5.0], // off Mindanao
+  OMK: [127.5, 4.5], // between Talaud and Morotai
+  ONM: [127.9, -9.3], // south of Timor's eastern tip
+  ONJ: [115.77, -9.4], // the Lombok strait
+  WJS: [107.9, -8.2], // south of the Citarum country
+  OSJ: [104.7, -6.6], // the Sunda strait
+  JSJ: [106.5, -4.8],
+  JEN: [107.9, -4.7],
+  JLN: [115.77, -5.0],
+  JBSN: [117.5, -5.2],
+  BSP: [121.0, 3.5], // the Celebes sea
+  NTMK: [125.0, -7.0],
+} satisfies Record<string, Pt>;
+
+const ISLAND_LINES: Pt[][] = [
+  // the outer edge, east down the strait of Malacca, round the Philippines and Maluku, then west along the Indian Ocean
+  [IJ.O1, [97.6, 5.6], [99.4, 4.2], [100.7, 2.9], [102.1, 1.85], [103.3, 1.15], [104.9, 1.15], [105.6, 2.4], IJ.OB],
+  [IJ.OB, [109.5, 5.2], [112.5, 6.2], [115.3, 7.3], IJ.P1],
+  [IJ.P1, [116.4, 8.6], [118.7, 11.0], [119.3, 12.3], [119.6, 14.0], [119.5, 16.2], [120.0, 18.6], [120.9, 19.3], [121.4, 21.3], [122.3, 21.3], [122.6, 18.4], [122.6, 16.0], [124.5, 14.2], [126.0, 12.0], [126.8, 7.5], IJ.OPS],
+  [IJ.OPS, IJ.OMK],
+  [IJ.OMK, [129.0, 2.8], [129.9, 0.6], [130.05, -1.45], [131.1, -1.75], [131.15, -2.6], [131.5, -3.6], [131.6, -4.6], [132.0, -6.6], [131.9, -8.5], IJ.ONM],
+  [IJ.ONM, [125.5, -10.0], [123.5, -11.2], [120.5, -10.8], [118.0, -9.7], IJ.ONJ],
+  [IJ.ONJ, [111.0, -8.9], IJ.WJS],
+  [IJ.WJS, [106.5, -7.7], [105.6, -7.3], IJ.OSJ],
+  [IJ.OSJ, [102.0, -5.9], [99.6, -3.6], [98.2, -1.2], [96.6, 1.0], [95.4, 2.4], [94.8, 4.0], IJ.O1],
+  // inside
+  [IJ.OB, [106.9, 3.0], [107.6, 0.5], [108.8, -2.0], [108.6, -3.8], IJ.JSJ], // Sumatra and Borneo, Belitung to Sumatra
+  [IJ.OSJ, [105.5, -6.2], [105.9, -5.85], [106.2, -5.5], IJ.JSJ], // the Sunda strait
+  [IJ.JSJ, IJ.JEN], // the Java sea
+  [IJ.JEN, [109.0, -4.6], [113.0, -4.8], IJ.JLN],
+  [IJ.JEN, [107.9, -6.0], IJ.WJS], // east of the Citarum
+  [IJ.JLN, IJ.JBSN],
+  [IJ.JLN, IJ.ONJ], // the Lombok strait
+  [IJ.JBSN, [117.9, -3.6], [118.6, -1.2], [119.6, 1.3], IJ.BSP], // the Makassar strait
+  [IJ.P1, [117.7, 7.4], [118.6, 6.3], [119.6, 5.4], [119.25, 4.85], [119.2, 4.3], IJ.BSP], // the Balabac strait and the Sulu sea
+  [IJ.BSP, [124.8, 4.8], IJ.OPS],
+  [IJ.JBSN, [120.0, -7.4], [122.5, -7.7], IJ.NTMK], // the Flores sea
+  [IJ.NTMK, [124.6, -4.5], [123.95, -2.5], [123.95, -1.3], [125.8, -0.8], [126.5, 1.0], [126.9, 3.0], IJ.OMK], // the Banda and Molucca seas
+  [IJ.NTMK, [127.6, -7.0], [127.45, -8.3], IJ.ONM],
+];
+
+const ISLAND_SEEDS: Record<string, Pt> = {
+  SUM: [102.0, -1.0], // Sumatra, Bangka and Belitung
+  BOR: [114.0, 0.5], // Borneo
+  PHI: [122.0, 12.0], // the Philippines and Sulu
+  SUL: [121.0, -2.0], // Sulawesi, Sangihe and Talaud
+  MAL: [128.0, -3.0], // Maluku, Halmahera to Tanimbar
+  NTT: [120.0, -8.8], // Lombok to Timor
+  WJ: [106.8, -6.6], // western Java, the Ciliwung and Citarum country
+  JAV: [110.5, -7.3], // the rest of Java, Madura and Bali
+};
 
 const NETS = [
   network(MAIN_LINES, MAIN_SEEDS),
@@ -878,6 +979,8 @@ const NETS = [
   network(MEKONG_LINES, MEKONG_SEEDS),
   network([PYU_LINE], { PYU: [95.5, 20.5] }),
   network([ZZ_LINE], { ZZ: [81.5, 31.8] }),
+  network([TW_LINE], { TW: [121.0, 23.7] }),
+  network(ISLAND_LINES, ISLAND_SEEDS),
 ];
 
 /** every cell, and the outline of any set of them */
@@ -937,6 +1040,9 @@ const HUAIBEI_LINE = [266, 'western-jin', 317, 'eastern-jin', 323, 'later-zhao',
 const HEXI = [190, 'late-han-warlords', 215, 'eastern-han', 220, 'cao-wei', 266, 'western-jin', 317, 'former-liang', 376, 'former-qin', 386, 'later-liang'];
 // Nanzhong (Yunnan and Guizhou); after 316 the Cuan family ruled it, owning the southern courts only in name
 const NANZHONG = [190, 'late-han-warlords', 214, 'shu-han', 263, 'cao-wei', 266, 'western-jin', 317, null];
+// Zangke, Yuexi and Yizhou, which rose under Zhu Bao, Gao Ding and Yong Kai when Liu Bei died in 223 and were won back by
+// Zhuge Liang in 225 (Sanguozhi 35 and 43). Lü Kai held Yongchang for Shu throughout
+const NANZHONG_RISING = [190, 'late-han-warlords', 214, 'shu-han', 223, null, 225, 'shu-han', 263, 'cao-wei', 266, 'western-jin', 317, null];
 // Sichuan and Ba, from the Han to Sui
 const SHU_TAIL = [263, 'cao-wei', 266, 'western-jin', 314, 'cheng-han', 347, 'eastern-jin', 373, 'former-qin', 384, 'eastern-jin', 405, 'western-shu', 413, 'eastern-jin', 420, 'liu-song', 479, 'southern-qi', 502, 'liang', 553, 'western-wei', 557, 'northern-zhou', 581, 'sui'];
 // Lingnan
@@ -964,12 +1070,15 @@ const HELD: Record<string, [number, Holder][]> = {
   SJ: h(-1000, 'rong-di', -408, 'wei', -330, 'qin-state', -221, 'qin', -206, 'eighteen-kingdoms', ...HAN205, 190, null, 329, 'later-zhao', 350, 'former-qin', 384, 'later-qin', 407, 'xia', 427, 'northern-wei', ...WEST_AFTER_WEI),
   HX: h(-1000, 'western-zhou', -770, 'central-states', -640, 'qin-state', -408, 'wei', -330, 'qin-state', -221, 'qin', -206, 'eighteen-kingdoms', ...HAN205, 190, 'late-han-warlords', 211, 'eastern-han', 220, 'cao-wei', ...GUANZHONG),
   // the Rong overran the old Zhou lands in 771; Duke Wen of Qin drove them out west of Mount Qi in 750
+  // Duke Wen reached the meeting of the Qian and the Wei in his fourth year, 762, and built his seat there (Shiji 5)
+  QW: h(-1000, 'western-zhou', -770, 'rong-di', -762, 'qin-state', -221, 'qin', -206, 'eighteen-kingdoms', ...HAN205, 190, 'late-han-warlords', 211, 'eastern-han', 220, 'cao-wei', ...GUANZHONG),
   GZW: h(-1000, 'western-zhou', -770, 'rong-di', -750, 'qin-state', -221, 'qin', -206, 'eighteen-kingdoms', ...HAN205, 190, 'late-han-warlords', 211, 'eastern-han', 220, 'cao-wei', ...GUANZHONG),
   GZE: h(-1000, 'western-zhou', -770, 'rong-di', -688, 'qin-state', -221, 'qin', -206, 'eighteen-kingdoms', ...HAN205, 190, 'late-han-warlords', 211, 'eastern-han', 220, 'cao-wei', ...GUANZHONG),
   // in 140 the Han pulled the Ordos commanderies back inside the wall and left the plateau to the Southern Xiongnu
-  ORD: h(-1000, null, -214, 'qin', -208, null, -127, 'han', 9, 'xin', 24, 'eastern-han', 140, null, 407, 'xia', 427, 'northern-wei', ...WEST_AFTER_WEI),
-  YZW: h(-1000, null, -300, 'zhao', -222, 'qin-state', -221, 'qin', -208, null, -127, 'han', 9, 'xin', 24, 'eastern-han', 140, null, 396, 'northern-wei', 524, null),
-  YZE: h(-1000, null, -300, 'zhao', -222, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, null, 310, 'dai', 376, 'former-qin', 386, 'northern-wei', 524, null),
+  // the Linhu and Loufan until the Xiongnu tribes took the Ordos (central-asia draws them there from 250 BCE)
+  ORD: h(-1000, null, -500, 'linhu-loufan', -250, null, -214, 'qin', -208, null, -127, 'han', 9, 'xin', 24, 'eastern-han', 140, null, 407, 'xia', 427, 'northern-wei', ...WEST_AFTER_WEI),
+  YZW: h(-1000, null, -500, 'linhu-loufan', -300, 'zhao', -222, 'qin-state', -221, 'qin', -208, null, -127, 'han', 9, 'xin', 24, 'eastern-han', 140, null, 396, 'northern-wei', 524, null),
+  YZE: h(-1000, null, -500, 'linhu-loufan', -300, 'zhao', -222, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, null, 310, 'dai', 376, 'former-qin', 386, 'northern-wei', 524, null),
   LZ: h(-1000, null, 310, 'dai', 376, 'former-qin', 386, 'northern-wei', 524, null),
 
   // ---- Shanxi
@@ -991,8 +1100,10 @@ const HELD: Record<string, [number, Holder][]> = {
   HJ: h(-1000, null, -453, 'zhao', -228, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 205, 'eastern-han', 220, 'cao-wei', ...HEBEI),
   YAN: h(-1000, 'western-zhou', -770, 'yan', -226, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 205, 'eastern-han', 220, 'cao-wei', ...YOU),
   SG: h(-1000, 'rong-di', -300, 'yan', -226, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 205, 'eastern-han', 220, 'cao-wei', ...YOU),
+  // the coastal plain east to the Luan: Lingzhi and Guzhu, then Yan's by the early Warring States (the Jiagezhuang tombs at Tangshan)
+  YYC: h(-1000, 'rong-di', -475, 'yan', -226, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 205, 'eastern-han', 220, 'cao-wei', ...YOU),
   YY: h(-1000, 'rong-di', -300, 'yan', -226, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 205, 'eastern-han', 220, 'cao-wei', ...YOU),
-  LXI: h(-1000, null, -300, 'yan', -222, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 208, 'eastern-han', 220, 'cao-wei', 266, 'western-jin', 311, 'former-yan', 370, 'former-qin', 384, 'later-yan', 407, 'northern-yan', 436, 'northern-wei', ...EAST_AFTER_WEI),
+  LXI: h(-1000, 'upper-xiajiadian', -600, null, -300, 'yan', -222, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 208, 'eastern-han', 220, 'cao-wei', 266, 'western-jin', 311, 'former-yan', 370, 'former-qin', 384, 'later-yan', 407, 'northern-yan', 436, 'northern-wei', ...EAST_AFTER_WEI),
   LD: h(-1000, null, -300, 'yan', -222, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'gongsun-liaodong', 238, 'cao-wei', 266, 'western-jin', 317, null, 319, 'former-yan', 370, 'former-qin', 384, 'later-yan', 404, 'goguryeo'),
 
   // ---- the central plain
@@ -1020,8 +1131,13 @@ const HELD: Record<string, [number, Holder][]> = {
   NY: h(-1000, 'western-zhou', -770, 'central-states', -688, 'chu', -301, 'han-state', -290, 'qin-state', -221, 'qin', -206, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 200, 'eastern-han', 220, 'cao-wei', 266, 'western-jin', 317, 'eastern-jin', 323, 'later-zhao', 350, 'eastern-jin', 365, 'former-yan', 370, 'former-qin', 384, 'eastern-jin', 420, 'liu-song', 479, 'southern-qi', 498, 'northern-wei', ...WEST_AFTER_WEI),
   XY: h(-1000, 'western-zhou', -770, 'central-states', -688, 'chu', -278, 'qin-state', -221, 'qin', -206, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 208, 'eastern-han', 220, 'cao-wei', 266, 'western-jin', 317, 'eastern-jin', 379, 'former-qin', 384, 'eastern-jin', 420, 'liu-song', 479, 'southern-qi', 502, 'liang', 550, 'western-wei', 557, 'northern-zhou', 581, 'sui'),
   JL: h(-1000, 'chu', -278, 'qin-state', -221, 'qin', -206, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 208, 'eastern-han', 210, 'shu-han', 219, 'eastern-wu', 280, 'western-jin', 317, 'eastern-jin', ...LATE_SOUTH),
-  JX: h(-1000, 'chu', -223, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 210, 'eastern-wu', ...SOUTH),
+  // Chu reached down the Yangzi to E only under Xiong Qu, in the time of King Yi of Zhou (Shiji 40)
+  JX: h(-1000, null, -880, 'chu', -223, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 210, 'eastern-wu', ...SOUTH),
   XINY: h(-1000, 'western-zhou', -770, 'central-states', -632, 'chu', -223, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 200, 'eastern-han', 220, 'cao-wei', 266, 'western-jin', 317, 'eastern-jin', 420, 'liu-song', 479, 'southern-qi', 502, 'liang', 505, 'northern-wei', ...EAST_AFTER_WEI),
+  // Wu took Zhoulai after Jifu in 519 and moved the Cai court there in 493; Chu destroyed Cai in 447. Chao fell to Wu in 508
+  // (Zuozhuan, Ding 2), and after Wu's fall Goujian handed the Huai country to Chu (Shiji 41)
+  ZHOULAI: h(-1000, 'eastern-yi', -611, 'chu', -519, 'wu', -493, 'central-states', -447, 'chu', -223, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 200, 'eastern-han', 220, 'cao-wei', 266, 'western-jin', 317, 'eastern-jin', 420, 'liu-song', 479, 'southern-qi', 500, 'northern-wei', 526, 'liang', 550, 'northern-qi', 573, 'chen', 579, 'northern-zhou', 581, 'sui'),
+  CHAO: h(-1000, 'eastern-yi', -611, 'chu', -508, 'wu', -473, 'chu', -223, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 200, 'eastern-han', 220, 'cao-wei', 266, 'western-jin', 317, 'eastern-jin', 420, 'liu-song', 479, 'southern-qi', 500, 'northern-wei', 526, 'liang', 550, 'northern-qi', 573, 'chen', 579, 'northern-zhou', 581, 'sui'),
   HUAINAN: h(-1000, 'eastern-yi', -611, 'chu', -223, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 200, 'eastern-han', 220, 'cao-wei', 266, 'western-jin', 317, 'eastern-jin', 420, 'liu-song', 479, 'southern-qi', 500, 'northern-wei', 526, 'liang', 550, 'northern-qi', 573, 'chen', 579, 'northern-zhou', 581, 'sui'),
   GUANGLING: h(-1000, 'eastern-yi', -512, 'wu', -473, 'yue', -334, 'chu', -223, 'qin-state', -221, 'qin', -208, 'eighteen-kingdoms', -206, 'western-chu', ...HAN, 190, 'late-han-warlords', 200, 'eastern-han', 220, 'cao-wei', 266, 'western-jin', 317, 'eastern-jin', 420, 'liu-song', 479, 'southern-qi', 502, 'liang', 550, 'northern-qi', 573, 'chen', 579, 'northern-zhou', 581, 'sui'),
 
@@ -1040,7 +1156,9 @@ const HELD: Record<string, [number, Holder][]> = {
 
   // ---- Hanzhong, Sichuan and the gorges
   // the Zhou never reached south of the Qinling; Bao, the hill state here, was a target of King You's raids
-  HZW: h(-1000, null, -770, 'ba-shu', -316, 'qin-state', -221, 'qin', -206, 'han', 9, 'xin', 24, 'chengjia', 37, 'eastern-han', 190, 'late-han-warlords', 215, 'eastern-han', 219, 'shu-han', 263, 'cao-wei', 266, 'western-jin', 314, 'cheng-han', 347, 'eastern-jin', 373, 'former-qin', 384, 'eastern-jin', 420, 'liu-song', 479, 'southern-qi', 502, 'liang', 505, 'northern-wei', 535, 'liang', 553, 'western-wei', 557, 'northern-zhou', 581, 'sui'),
+  // Qin's zuo shuzhang walled Nanzheng in 451, and Nanzheng revolted in 441 (Shiji 5); in 387 Shiji 5 has Qin take it from Shu
+  // and the year table has Shu take it from Qin, so that one is left undrawn
+  HZW: h(-1000, null, -770, 'ba-shu', -451, 'qin-state', -441, 'ba-shu', -316, 'qin-state', -221, 'qin', -206, 'han', 9, 'xin', 24, 'chengjia', 37, 'eastern-han', 190, 'late-han-warlords', 215, 'eastern-han', 219, 'shu-han', 263, 'cao-wei', 266, 'western-jin', 314, 'cheng-han', 347, 'eastern-jin', 373, 'former-qin', 384, 'eastern-jin', 420, 'liu-song', 479, 'southern-qi', 502, 'liang', 505, 'northern-wei', 535, 'liang', 553, 'western-wei', 557, 'northern-zhou', 581, 'sui'),
   HZE: h(-1000, null, -611, 'chu', -312, 'qin-state', -221, 'qin', -206, 'han', 9, 'xin', 24, 'eastern-han', 190, 'late-han-warlords', 215, 'eastern-han', 220, 'cao-wei', 266, 'western-jin', 317, 'eastern-jin', 373, 'former-qin', 384, 'eastern-jin', 420, 'liu-song', 479, 'southern-qi', 502, 'liang', 553, 'western-wei', 557, 'northern-zhou', 581, 'sui'),
   SHU: h(-1000, 'ba-shu', -316, 'qin-state', -221, 'qin', -206, 'han', 9, 'xin', 24, 'chengjia', 37, 'eastern-han', 190, 'late-han-warlords', 214, 'shu-han', 263, 'cao-wei', 266, 'western-jin', 304, 'cheng-han', ...SHU_TAIL.slice(6)),
   BA: h(-1000, 'ba-shu', -316, 'qin-state', -221, 'qin', -206, 'han', 9, 'xin', 24, 'chengjia', 37, 'eastern-han', 190, 'late-han-warlords', 214, 'shu-han', ...SHU_TAIL),
@@ -1048,10 +1166,10 @@ const HELD: Record<string, [number, Holder][]> = {
   BADE: h(-1000, 'chu', -278, 'qin-state', -221, 'qin', -206, 'eighteen-kingdoms', ...HAN, 190, 'late-han-warlords', 210, 'shu-han', 219, 'eastern-wu', 280, 'western-jin', 317, 'eastern-jin', ...LATE_SOUTH),
 
   // ---- the south-west
-  YL: h(-1000, null, -400, 'southwest-yi', -300, 'yelang', -111, 'han', 9, 'xin', 24, 'eastern-han', ...NANZHONG),
+  YL: h(-1000, null, -400, 'southwest-yi', -300, 'yelang', -111, 'han', 9, 'xin', 24, 'eastern-han', ...NANZHONG_RISING),
   ZT: h(-1000, null, -400, 'southwest-yi', -111, 'han', 9, 'xin', 24, 'eastern-han', ...NANZHONG),
-  YX: h(-1000, null, -400, 'southwest-yi', -111, 'han', 9, 'xin', 24, 'eastern-han', ...NANZHONG),
-  DIAN: h(-1000, null, -400, 'dian', -109, 'han', 9, 'xin', 24, 'eastern-han', ...NANZHONG),
+  YX: h(-1000, null, -400, 'southwest-yi', -111, 'han', 9, 'xin', 24, 'eastern-han', ...NANZHONG_RISING),
+  DIAN: h(-1000, null, -400, 'dian', -109, 'han', 9, 'xin', 24, 'eastern-han', ...NANZHONG_RISING),
   YNWE: h(-1000, null, -400, 'southwest-yi', -109, 'han', 9, 'xin', 24, 'eastern-han', ...NANZHONG),
   YNWW: h(-1000, null, -400, 'southwest-yi', 69, 'eastern-han', ...NANZHONG),
 
@@ -1063,24 +1181,25 @@ const HELD: Record<string, [number, Holder][]> = {
   HAINAN: h(-1000, null, -111, 'han', -46, null),
   JZ: h(...JIAO),
   JZN: h(...JIAO),
-  RN: h(-1000, null, -111, 'han', 9, 'xin', 24, 'eastern-han', 190, 'late-han-warlords', 210, 'eastern-wu', 280, 'western-jin', 317, 'eastern-jin', 347, 'lin-yi'),
-  XL: h(-1000, null, -111, 'han', 9, 'xin', 24, 'eastern-han', 190, null, 192, 'lin-yi'),
+  RN: h(-1000, null, -500, 'sa-huynh', -111, 'han', 9, 'xin', 24, 'eastern-han', 190, 'late-han-warlords', 210, 'eastern-wu', 280, 'western-jin', 317, 'eastern-jin', 347, 'lin-yi'),
+  XL: h(-1000, null, -500, 'sa-huynh', -111, 'han', 9, 'xin', 24, 'eastern-han', 190, null, 192, 'lin-yi'),
 
   // ---- Manchuria and Korea
-  BUYEO: h(-1000, null, -200, 'buyeo', 494, 'goguryeo'),
+  // Goguryeo ruled the Songhua country from Gwanggaeto's time (the Moduru epitaph names a governor of Northern Buyeo); about 410
+  BUYEO: h(-1000, null, -200, 'buyeo', 410, 'goguryeo'),
   YILOU: h(-1000, null, -200, 'yilou'),
   GGR: h(-1000, null, -108, 'han', -37, 'goguryeo'),
-  YALUS: h(-1000, null, -400, 'gojoseon', -300, 'yan', -222, 'qin-state', -221, 'qin', -208, null, -194, 'gojoseon', -108, 'han', 9, 'xin', 24, 'eastern-han', 190, 'gongsun-liaodong', 238, 'cao-wei', 266, 'western-jin', 313, 'goguryeo'),
-  NWK: h(-1000, null, -400, 'gojoseon', -108, 'han', 9, 'xin', 24, 'eastern-han', 190, 'gongsun-liaodong', 238, 'cao-wei', 266, 'western-jin', 313, 'goguryeo'),
-  HWH: h(-1000, null, -300, 'gojoseon', -108, 'han', 9, 'xin', 24, 'eastern-han', 190, 'gongsun-liaodong', 238, 'cao-wei', 266, 'western-jin', 314, 'goguryeo', 369, 'baekje', 392, 'goguryeo'),
+  YALUS: h(-1000, 'mumun', -400, 'gojoseon', -300, 'yan', -222, 'qin-state', -221, 'qin', -208, null, -194, 'gojoseon', -108, 'han', 9, 'xin', 24, 'eastern-han', 190, 'gongsun-liaodong', 238, 'cao-wei', 266, 'western-jin', 313, 'goguryeo'),
+  NWK: h(-1000, 'mumun', -400, 'gojoseon', -108, 'han', 9, 'xin', 24, 'eastern-han', 190, 'gongsun-liaodong', 238, 'cao-wei', 266, 'western-jin', 313, 'goguryeo'),
+  HWH: h(-1000, 'mumun', -300, 'gojoseon', -108, 'han', 9, 'xin', 24, 'eastern-han', 190, 'gongsun-liaodong', 238, 'cao-wei', 266, 'western-jin', 314, 'goguryeo', 369, 'baekje', 392, 'goguryeo'),
   // the commandery posts east of the ridge were given up in 30 CE (Hou Hanshu 85); the chiefs ran them from the fall of Xin
   OKJ: h(-1000, null, -200, 'okjeo-ye', -108, 'han', 9, 'xin', 24, 'okjeo-ye', 56, 'goguryeo'),
-  YE: h(-1000, null, -200, 'okjeo-ye', -108, 'han', 9, 'xin', 24, 'okjeo-ye', 404, 'goguryeo', 505, 'silla'),
-  HANR: h(-1000, null, -200, 'samhan', 250, 'baekje', 475, 'goguryeo', 551, 'baekje', 553, 'silla'),
-  CHUNG: h(-1000, null, -200, 'samhan', 346, 'baekje'),
-  JEOLLA: h(-1000, null, -200, 'samhan', 369, 'baekje'),
-  JINHAN: h(-1000, null, -200, 'samhan', 356, 'silla'),
-  GAYA: h(-1000, null, -200, 'samhan', 300, 'gaya', 562, 'silla'),
+  YE: h(-1000, 'mumun', -200, 'okjeo-ye', -108, 'han', 9, 'xin', 24, 'okjeo-ye', 404, 'goguryeo', 505, 'silla'),
+  HANR: h(-1000, 'mumun', -200, 'samhan', 250, 'baekje', 475, 'goguryeo', 551, 'baekje', 553, 'silla'),
+  CHUNG: h(-1000, 'mumun', -200, 'samhan', 346, 'baekje'),
+  JEOLLA: h(-1000, 'mumun', -200, 'samhan', 369, 'baekje'),
+  JINHAN: h(-1000, 'mumun', -200, 'samhan', 356, 'silla'),
+  GAYA: h(-1000, 'mumun', -200, 'samhan', 300, 'gaya', 562, 'silla'),
 
   // ---- Japan. Yamato's looser reach is in LOOSE below
   KYN: h(-1000, 'jomon', -800, 'wa', 300, null, 528, 'yamato'),
@@ -1099,6 +1218,20 @@ const HELD: Record<string, [number, Holder][]> = {
   CHN: h(-1000, null, 550, 'chenla'),
   PYU: h(-1000, null, -200, 'pyu'),
   ZZ: h(-1000, null, 100, 'zhangzhung'),
+
+  // ---- the Liao steppe, the Vietnamese coast below Xianglin, Taiwan and the islands
+  XLM: h(-1000, 'upper-xiajiadian', -600, null),
+  SAH: h(-1000, null, -500, 'sa-huynh', 192, null),
+  TW: h(-1000, 'austronesians'),
+  SUM: h(-1000, 'austronesians'),
+  BOR: h(-1000, 'austronesians'),
+  PHI: h(-1000, 'austronesians'),
+  SUL: h(-1000, 'austronesians'),
+  MAL: h(-1000, 'austronesians'),
+  NTT: h(-1000, 'austronesians'),
+  JAV: h(-1000, 'austronesians'),
+  // Purnavarman's inscriptions, dated by their script to about the middle of the fifth century
+  WJ: h(-1000, 'austronesians', 450, 'tarumanagara'),
 };
 
 // ---------------------------------------------------------------- held loosely
@@ -1123,6 +1256,13 @@ const LOOSE: Record<string, Loose[]> = {
   ],
   // Fan Shiman's conquests down the peninsula in the early third century
   funan: [{ from: 225, to: 549, rings: [ISTHMUS] }],
+  // after Dai fell in 376, Fu Jian made Liu Weichen of the Tiefu his Western Chanyu over the tribes west of the Yellow
+  // River, at Dailai in the Ordos, until the Fei river (Jinshu 130; Zizhi tongjian 104)
+  'former-qin': [{ from: 376, to: 383, cells: ['ORD', 'YZW'] }],
+  // Wan Duogui took Shanshan in 445, and in 448 the Wei sent Han Ba to rule it and taxed it like a commandery
+  // (Weishu 102). we don't know when the hold lapsed: when Song Yun came through in 518 a Tuyuhun prince ruled
+  // there, and 470 is a guess, from the years the Rouran were pressing on Dunhuang
+  'northern-wei': [{ from: 445, to: 470, rings: [SHANSHAN, CHARCHAN] }],
   // chiefs who built keyhole-shaped tombs on the Yamato pattern and, by the fifth century, served its king
   yamato: [
     { from: 300, to: 399, cells: ['CHU', 'SHI', 'KYN', 'TOK'] },
@@ -1130,6 +1270,22 @@ const LOOSE: Record<string, Loose[]> = {
     { from: 528, to: 600, cells: ['KAN', 'TOH'] },
   ],
 };
+
+// ---------------------------------------------------------------- held beyond the cells
+
+/**
+ * land outside the cell network that went with one of its cells: whoever held that cell held this
+ * too, as firmly. drawn as ordinary rings
+ */
+const ANNEX: { from: number; to: number; cell: string; rings: Pt[][] }[] = [
+  // Zhang Jun of the Former Liang made Gaochang a commandery in 327, and it was ruled from the Gansu corridor
+  // (Former Liang, Former Qin, Later Liang, Western and Northern Liang) until the Wei took the corridor in 439.
+  // Dunhuang was the road to it, so it goes with whoever held Dunhuang. that puts 397-399 with Duan Ye's
+  // Northern Liang and 420 with the Northern Liang, which the sources don't date for Gaochang itself
+  // (Jinshu 86-87; Weishu 101). it stops at 438: the Wei never held Gaochang, and when the Northern Liang
+  // fell its governor Kan Shuang kept the town for himself
+  { from: 327, to: 438, cell: 'DH', rings: [TURFAN_E] },
+];
 
 // ---------------------------------------------------------------- phases from the cells
 
@@ -1151,6 +1307,7 @@ interface Run {
   key: string;
   cells: string[];
   loose: Loose[];
+  annex: Pt[][];
 }
 
 /** every year, who held which cells; a polity gets a new phase whenever its cells or its loose reach change */
@@ -1165,11 +1322,13 @@ const RUNS = (() => {
     }
     for (const [id, cells] of held) {
       const loose = (LOOSE[id] ?? []).filter((l) => l.from <= y && y <= l.to);
-      const key = `${cells.join(' ')} | ${loose.map((l) => LOOSE[id].indexOf(l)).join(' ')}`;
+      const annexed = ANNEX.filter((a) => a.from <= y && y <= a.to && cells.includes(a.cell));
+      const annex = annexed.flatMap((a) => a.rings);
+      const key = `${cells.join(' ')} | ${loose.map((l) => LOOSE[id].indexOf(l)).join(' ')} | ${annexed.map((a) => ANNEX.indexOf(a)).join(' ')}`;
       const list = runs.get(id) ?? [];
       const last = list[list.length - 1];
       if (last && last.key === key && last.to === (y === 1 ? -1 : y - 1)) last.to = y;
-      else list.push({ from: y, to: y, key, cells, loose });
+      else list.push({ from: y, to: y, key, cells, loose, annex });
       runs.set(id, list);
     }
   }
@@ -1200,23 +1359,46 @@ function outline(cells: string[]): Pt[][] {
   return cuts.reduce((best, c) => (perimeter(c) < perimeter(best) ? c : best));
 }
 
-function phasesOf(id: string, notes: Record<number, string>): PolityPhase[] {
-  const runs = RUNS.get(id);
-  if (!runs) throw new Error(`east-asia: ${id} never holds any land`);
+/**
+ * names are keyed by the year a name takes effect and last until the next key; null goes back
+ * to the polity's own name. a name key starts a new phase even where the land didn't change,
+ * since a change of name or standing is something the globe should show
+ */
+function phasesOf(id: string, notes: Record<number, string>, names: Record<number, string | null> = {}): PolityPhase[] {
+  const held = RUNS.get(id);
+  if (!held) throw new Error(`east-asia: ${id} never holds any land`);
+  const keys = Object.keys(names).map(Number).sort((a, b) => a - b);
+  const runs: Run[] = [];
+  for (const r of held) {
+    let from = r.from;
+    for (const k of keys.filter((k) => k > r.from && k <= r.to)) {
+      runs.push({ ...r, from, to: k === 1 ? -1 : k - 1 });
+      from = k;
+    }
+    runs.push({ ...r, from });
+  }
+  for (const k of keys) {
+    if (!runs.some((r) => r.from === k)) throw new Error(`east-asia: ${id} has a name for ${k}, outside its years`);
+  }
   for (const y of Object.keys(notes)) {
     if (!runs.some((r) => r.from === Number(y))) throw new Error(`east-asia: ${id} has a note for ${y}, where no phase starts`);
   }
   return runs.map((r) => {
     const outer = r.loose.flatMap((l) => [...(l.rings ?? []), ...(l.cells ? outline(l.cells) : [])]);
     const note = notes[r.from];
-    return { from: r.from, to: r.to, rings: outline(r.cells), ...(outer.length ? { outer } : {}), ...(note ? { note } : {}) };
+    const key = keys.filter((k) => k <= r.from).pop();
+    const name = key == null ? null : names[key];
+    return { from: r.from, to: r.to, rings: [...outline(r.cells), ...r.annex], ...(outer.length ? { outer } : {}), ...(note ? { note } : {}), ...(name ? { name } : {}) };
   });
 }
 
 // ---------------------------------------------------------------- the polities
 
-/** a polity before its phases are worked out; notes are keyed by the year a phase starts */
-type Entry = Omit<WorldPolity, 'phases'> & { notes?: Record<number, string> };
+/**
+ * a polity before its phases are worked out; notes are keyed by the year a phase starts, and
+ * names (see phasesOf) by the year a phase name takes effect
+ */
+type Entry = Omit<WorldPolity, 'phases'> & { notes?: Record<number, string>; names?: Record<number, string | null> };
 
 const ZHOU_WORLD: Entry[] = [
   {
@@ -1239,7 +1421,7 @@ const ZHOU_WORLD: Entry[] = [
     summary:
       'After 771 BCE the Zhou kings lived on at Luoyang, honoured by every lord as the Son of Heaven and obeyed by almost none of them. Their domain shrank to a pocket of land round the city, and in 256 BCE Qin took even that and, Sima Qian says, carried off the nine bronze cauldrons that stood for the right to rule.',
     sources: ['Sima Qian, Shiji 4', 'Zuozhuan', 'Hsu Cho-yun, Ancient China in Transition (1965)'],
-    notes: { [-770]: 'King Ping moves the court to Luoyang', [-635]: 'King Xiang gives the land north of the river to Jin, a reward for restoring him to his throne' },
+    notes: { [-770]: 'King Ping moves the court east to Luoyi', [-635]: 'King Xiang gives the land north of the river to Jin, a reward for restoring him to his throne' },
   },
   {
     id: 'central-states',
@@ -1257,8 +1439,10 @@ const ZHOU_WORLD: Entry[] = [
       [-640]: 'Qin takes Liang and Rui, west of the Yellow River',
       [-632]: "Jin takes Wey's land north of the river, and Chu the little states of the upper Huai",
       [-541]: 'Jin takes the country round Handan',
+      [-493]: 'Cai moves its court to Zhoulai on the Huai, under Wu protection',
       [-478]: 'Chu destroys Chen',
       [-453]: 'the Wei family takes the country round Daliang',
+      [-447]: 'Chu destroys Cai',
       [-375]: 'Han destroys Zheng and moves its capital there',
       [-286]: 'Qi destroys Song',
       [-256]: 'Chu annexes Lu',
@@ -1311,11 +1495,16 @@ const ZHOU_WORLD: Entry[] = [
       'Chu was the great power of the south, centred on the middle Yangzi and the lakes of Hubei, and its rulers called themselves kings when the northern lords were still dukes. Its culture had a flavour all its own, from its lacquerware to the shamanic poems of the Chuci, and its armies pushed north to the Huai and east to the sea. Qin drove it from its capital Ying in 278 BCE and conquered the rest in 223.',
     sources: ['Sima Qian, Shiji 40', 'Zuozhuan', 'C. Cook and J. Major (eds), Defining Chu (1999)'],
     notes: {
-      [-1000]: 'the country round the middle Yangzi and the gorges',
+      [-1000]: 'a small fief in the hills of the Ju and Zhang, between the Han and the gorges; where its capital Danyang stood is argued over',
+      [-880]: 'Xiong Qu campaigns down the Yangzi to E and makes his son Hong its king',
       [-688]: 'King Wen moves to Ying and takes Shen and Deng',
       [-632]: 'the little states of the upper Huai',
       [-611]: 'Chu destroys Yong in the Hanzhong hills and reaches down the Huai',
+      [-519]: 'Wu wins at Jifu and takes Zhoulai on the Huai',
+      [-508]: 'Wu wins at Yuzhang and takes Chao',
       [-478]: 'Chen is destroyed, and Chu settles round the lakes of Jiangxi and Hunan',
+      [-473]: 'Goujian of Yue destroys Wu and hands the land on the Huai to Chu',
+      [-447]: 'Chu destroys Cai at Xiacai',
       [-381]: "Wu Qi's campaigns carry Chu south into Hunan",
       [-334]: 'Chu breaks Yue and takes the old lands of Wu',
       [-312]: 'Qin takes Hanzhong after the battle of Danyang',
@@ -1336,9 +1525,12 @@ const ZHOU_WORLD: Entry[] = [
     sources: ['Sima Qian, Shiji 5 and 6', 'Book of Lord Shang', 'Y. Pines et al. (eds), Birth of an Empire (2014)'],
     notes: {
       [-770]: 'Qin is made a state, with a claim to the old Zhou lands in the west',
+      [-762]: 'Duke Wen builds his seat where the Qian meets the Wei',
       [-750]: 'Duke Wen drives the Rong out of the old Zhou lands west of Mount Qi',
       [-688]: 'Duke Wu reaches the eastern end of the Wei valley',
       [-640]: 'Duke Mu takes Liang and Rui, west of the Yellow River',
+      [-451]: 'Qin walls Nanzheng, in the Hanzhong basin',
+      [-441]: 'Nanzheng revolts, and Hanzhong goes back to Shu',
       [-408]: "Wei's general Wu Qi takes the land west of the river",
       [-330]: 'Wei hands back the land west of the river, and Shangjun two years later',
       [-316]: 'Qin conquers Ba and Shu',
@@ -1369,6 +1561,7 @@ const ZHOU_WORLD: Entry[] = [
     sources: ['Sima Qian, Shiji 34, 86 and 110', 'Zhanguo ce'],
     notes: {
       [-770]: 'Ji and the plain at the foot of the Yan mountains',
+      [-475]: 'the coastal plain east to the Luan, where the Yan tombs at Jiagezhuang near Tangshan begin',
       [-300]: "Qin Kai's campaigns carry Yan's frontier out past Liaodong",
       [-284]: 'Yue Yi takes Linzi and almost all of Qi',
       [-279]: 'Qi takes its land back',
@@ -1384,7 +1577,13 @@ const ZHOU_WORLD: Entry[] = [
     summary:
       'Wu was a kingdom of the lower Yangzi whose rulers claimed descent from a Zhou prince, though its people cut their hair short and tattooed their bodies, as northern writers never tired of mentioning. It burst into the wider world in the sixth century, sacked the Chu capital in 506 BCE under King Helü, and was destroyed in 473 by its southern neighbour Yue.',
     sources: ['Sima Qian, Shiji 31 and 41', 'Zuozhuan', 'E. Brindley, Ancient China and the Yue (2015)'],
-    notes: { [-585]: 'King Shoumeng, the first Wu king the northern states take notice of', [-512]: 'Wu destroys Xu and pushes north of the Yangzi' },
+    notes: {
+      [-585]: 'King Shoumeng, the first Wu king the northern states take notice of',
+      [-519]: 'Wu beats Chu at Jifu and takes Zhoulai, far up the Huai',
+      [-512]: 'Wu destroys Xu and pushes north of the Yangzi',
+      [-508]: 'Wu beats Chu at Yuzhang and takes Chao',
+      [-493]: 'the Cai court moves to Zhoulai, under Wu protection',
+    },
   },
   {
     id: 'yue',
@@ -1483,15 +1682,30 @@ const NEIGHBOURS: Entry[] = [
     notes: {
       [-1000]: 'the hills of Shanxi and the edges of the Wei valley',
       [-770]: 'the Rong move into the old Zhou heartland as the court flees east',
+      [-762]: 'Duke Wen of Qin builds his seat where the Qian meets the Wei',
       [-750]: 'Qin drives the Rong from the lands west of Mount Qi',
       [-688]: 'Qin drives the Rong from the lower Wei valley',
       [-593]: 'Jin destroys the Red Di of Shangdang',
       [-541]: 'the Di of the Taiyuan basin are beaten at Dalu',
-      [-475]: 'Zhao Xiangzi, a minister of Jin, takes Dai',
+      [-475]: 'Zhao Xiangzi, a minister of Jin, takes Dai, and Yan reaches the Luan',
       [-453]: 'Zhao absorbs the hills west of the Fen',
       [-414]: 'the Xianyu found the kingdom of Zhongshan',
       [-408]: 'Wei takes the plateau north of the Luo',
       [-300]: 'the walls of Zhao and Yan push north',
+    },
+  },
+  {
+    id: 'linhu-loufan',
+    name: 'the Linhu and Loufan',
+    family: 'steppe',
+    kind: 'peoples',
+    rank: 3,
+    summary:
+      "The Linhu, the 'forest Hu', and the Loufan were the herding peoples beyond Zhao's northern frontier, in the Ordos and round the great bend of the Yellow River. It was to fight them, the Shiji says, that King Wuling of Zhao put his soldiers into nomad trousers around 307 BCE, and by 300 he had driven them from the Yinshan country and set up the Yunzhong and Yanmen commanderies. Cemeteries such as Maoqinggou and Taohongbala, with their bronze belt plaques and sacrificed horses and sheep, are usually linked to them, and the Loufan lived on in the Ordos until the Han general Wei Qing drove them out in 127 BCE.",
+    sources: ['Sima Qian, Shiji 43 and 110', 'N. Di Cosmo, Ancient China and Its Enemies (2002)'],
+    notes: {
+      [-500]: 'the Ordos and the great bend of the Yellow River',
+      [-300]: "King Wuling's horsemen take the Yinshan country; the Loufan hold on in the Ordos",
     },
   },
   {
@@ -1510,6 +1724,17 @@ const NEIGHBOURS: Entry[] = [
       [-567]: 'Qi conquers Lai',
       [-512]: 'Wu destroys Xu',
     },
+  },
+  {
+    id: 'upper-xiajiadian',
+    name: 'the Upper Xiajiadian culture',
+    family: 'east-asian',
+    kind: 'peoples',
+    rank: 3,
+    summary:
+      "Upper Xiajiadian is the archaeologists' name, after a village near Chifeng, for the herders and farmers of the Liao and Laoha valleys between about 1000 and 600 BCE. Their chiefs were buried with bronze daggers, helmets and horse gear, and the great tomb at Nanshangen in Ningcheng held Zhou ritual vessels as well. Many scholars link these people with the Shanrong, the Mountain Rong of the Zhou texts, though nothing in the graves can prove it.",
+    sources: ['G. Shelach, Prehistoric Societies on the Northern Frontiers of China (2009)', 'N. Di Cosmo, Ancient China and Its Enemies (2002)'],
+    notes: { [-1000]: 'the Liao and Laoha valleys and the Xilamulun' },
   },
   {
     id: 'baiyue',
@@ -1540,7 +1765,12 @@ const NEIGHBOURS: Entry[] = [
     summary:
       "Shu was a kingdom on the Chengdu plain with a bronze culture all its own: the masks and bronze trees of Sanxingdui and Jinsha, with their great staring eyes, look like nothing else in ancient China. Ba was its neighbour downriver, round modern Chongqing, famous for its boatmen and its war dances. Qin conquered both in 316 BCE, and once the Dujiangyan weir had tamed the Min river the Chengdu plain became the granary that fed Qin's wars.",
     sources: ['Chang Qu, Huayang guozhi', 'Sima Qian, Shiji 70', 'S. Sage, Ancient Sichuan and the Unification of China (1992)'],
-    notes: { [-1000]: 'the Chengdu plain and the Yangzi valley below it', [-770]: 'Shu reaches over the Micang hills to Hanzhong' },
+    notes: {
+      [-1000]: 'the Chengdu plain and the Yangzi valley below it',
+      [-770]: 'Shu reaches over the Micang hills to Hanzhong',
+      [-451]: 'Qin walls Nanzheng and holds the Hanzhong basin',
+      [-441]: 'Nanzheng revolts against Qin, and Shu holds Hanzhong again',
+    },
   },
   {
     id: 'qiang',
@@ -1821,6 +2051,20 @@ const SOUTH_AND_EAST: Entry[] = [
     notes: { [544]: 'Lý Bí proclaims his own kingdom' },
   },
   {
+    id: 'sa-huynh',
+    name: 'the Sa Huỳnh culture',
+    family: 'east-asian',
+    kind: 'peoples',
+    rank: 3,
+    summary:
+      "Sa Huỳnh is the archaeologists' name, after a coastal village in Quảng Ngãi, for the Iron Age people of the central and southern Vietnamese coast, who buried their dead in big pottery jars set in the dunes. They wore ear pendants of Taiwan jade, among them a double-headed animal kind also found in the Philippines and Thailand, and most scholars think they were ancestors of the Cham, who spoke an Austronesian language, though the link is still argued over.",
+    sources: ['C. Higham, Early Mainland Southeast Asia (2014)', 'H.-C. Hung et al., "Ancient jades map 3,000 years of prehistoric exchange in Southeast Asia", PNAS 104 (2007)', 'A. Hardy et al. (eds), Champa and the Archaeology of Mỹ Sơn (2009)'],
+    notes: {
+      [-500]: 'jar burials along the coast from the Hoành Sơn to the Đồng Nai',
+      [-111]: 'the Han take the coast down to Quảng Ngãi as their Rinan commandery',
+    },
+  },
+  {
     id: 'lin-yi',
     name: 'Linyi',
     family: 'east-asian',
@@ -1858,6 +2102,28 @@ const SOUTH_AND_EAST: Entry[] = [
     notes: { [550]: 'Bhavavarman overruns the middle Mekong' },
   },
   {
+    id: 'austronesians',
+    name: 'the Austronesian-speaking peoples',
+    family: 'east-asian',
+    kind: 'peoples',
+    rank: 3,
+    summary:
+      "By 1000 BCE farmers and seafarers speaking Austronesian languages, whose ancestors had sailed south from Taiwan, had settled the Philippines and much of eastern Indonesia; in Borneo, Java and Sumatra they mixed with older peoples, and how early they arrived there is less clear. Negrito hunter-gatherers lived among them in the Philippines, and in Halmahera and Timor so did peoples who spoke Papuan languages. Their boats carried jade from Taiwan across the South China Sea, and later glass beads from India and bronze drums from the Red River delta; Ptolemy's Iabadiou is probably Java, but no Greek or Roman writer knew the people themselves.",
+    sources: ['P. Bellwood, Prehistory of the Indo-Malaysian Archipelago (2007)', 'H.-C. Hung et al., "Ancient jades map 3,000 years of prehistoric exchange in Southeast Asia", PNAS 104 (2007)', 'Ptolemy, Geography 7.2'],
+    notes: { [-1000]: 'farmers and seafarers from Taiwan to Timor', [450]: 'Tarumanagara takes shape in western Java' },
+  },
+  {
+    id: 'tarumanagara',
+    name: 'Tarumanagara',
+    family: 'east-asian',
+    kind: 'kingdom',
+    rank: 3,
+    summary:
+      "Tarumanagara is the first kingdom on Java we can name, known from the Sanskrit inscriptions of its king Purnavarman, cut on boulders near Bogor and on a stone at Tugu by Jakarta. At Ciaruteun a pair of his footprints is carved into the rock beside verses likening them to Vishnu's, and the Tugu stone tells of a canal dug in twenty-one days. The script dates the inscriptions to about the middle of the fifth century, and many scholars identify the kingdom with the Duoluomo that sent envoys to China in the sixth and seventh centuries.",
+    sources: ['J. Ph. Vogel, "The earliest Sanskrit inscriptions of Java" (1925)', 'G. Coedès, The Indianized States of Southeast Asia (1968)'],
+    notes: { [450]: "the Ciliwung and Citarum country, by Purnavarman's inscriptions; their script dates them to about 450, and the kingdom may be older" },
+  },
+  {
     id: 'pyu',
     name: 'the Pyu city-states',
     family: 'east-asian',
@@ -1883,6 +2149,22 @@ const SOUTH_AND_EAST: Entry[] = [
 
 const KOREA_JAPAN: Entry[] = [
   {
+    id: 'mumun',
+    name: 'the Mumun farmers',
+    family: 'east-asian',
+    kind: 'peoples',
+    rank: 3,
+    summary:
+      "Mumun, 'plain pottery', is the archaeologists' name for Korea's first farming age, from about 1500 to 300 BCE, when villages of pit-houses and longhouses grew rice and millet across the peninsula. At Songguk-ri, a big village of round houses from about 850 BCE, a leading man was buried in a stone cist with a bronze dagger of the Liaoning type, and dolmens by the tens of thousands went up across the peninsula. We don't know what these people called themselves or what language they spoke.",
+    sources: ['S. M. Nelson, The Archaeology of Korea (1993)', 'G. Barnes, State Formation in Korea (2001)', 'M. Bale and Ko Min-jung, "Craft production and social change in Mumun pottery period Korea", Asian Perspectives 45 (2006)'],
+    names: { [-300]: 'the farmers of southern Korea' },
+    notes: {
+      [-1000]: 'rice and millet villages across the peninsula',
+      [-400]: 'Gojoseon rises in the north-west',
+      [-300]: 'Gojoseon takes Hwanghae; in the south, clay-rimmed pottery and then iron bring the Mumun period to an end',
+    },
+  },
+  {
     id: 'gojoseon',
     name: 'Gojoseon',
     family: 'east-asian',
@@ -1904,8 +2186,8 @@ const KOREA_JAPAN: Entry[] = [
     kind: 'kingdom',
     rank: 2,
     summary:
-      'Buyeo was a kingdom of farmers and horse-breeders on the Songhua plain of Manchuria, and both Goguryeo and Baekje later claimed descent from it. The Chinese histories admired its order and its harvests, and noted that its people loved white clothes and that a bad harvest could cost the king his throne or his life. Raided by the Murong Xianbei in 285 and 346, it faded under Goguryeo, which took in its last king in 494.',
-    sources: ['Sanguozhi 30', 'Hou Hanshu 85', 'M. Byington, The Ancient State of Puyŏ in Northeast Asia (2016)'],
+      'Buyeo was a kingdom of farmers and horse-breeders on the Songhua plain of Manchuria, and both Goguryeo and Baekje later claimed descent from it. The Chinese histories admired its order and its harvests, and noted that its people loved white clothes and that a bad harvest could cost the king his throne or his life. Raided by the Murong Xianbei in 285 and 346, it fell under Goguryeo, which ruled the Songhua plain by about 410 and took in the last of the Buyeo royal line in 494.',
+    sources: ['Sanguozhi 30', 'Hou Hanshu 85', 'Gwanggaeto stele (414)', 'M. Byington, The Ancient State of Puyŏ in Northeast Asia (2016)'],
     notes: { [-200]: 'the Songhua plain round modern Jilin' },
   },
   {
@@ -1916,8 +2198,13 @@ const KOREA_JAPAN: Entry[] = [
     rank: 3,
     summary:
       'The Yilou lived in the forests east of Buyeo, down to the coast of the Sea of Japan, in pit houses dug deep against the cold, and they were feared for their poisoned arrows. Later Chinese writers called the peoples of the same country the Wuji and then the Mohe, ancestors of the Jurchen.',
-    sources: ['Sanguozhi 30', 'Hou Hanshu 85', 'Weishu 100'],
-    notes: { [-200]: 'the forests of the Ussuri and the coast' },
+    sources: ['Sanguozhi 30', 'Hou Hanshu 85', 'Weishu 100', 'Bei Qi shu 7', 'Suishu 81'],
+    names: { [475]: 'the Wuji', [563]: 'the Mohe' },
+    notes: {
+      [-200]: 'the forests of the Ussuri and the coast',
+      [475]: 'the Weishu calls the peoples of this country the Wuji, whose envoys reach the Wei court in the 470s',
+      [563]: 'the Mohe send tribute to the Northern Qi',
+    },
   },
   {
     id: 'okjeo-ye',
@@ -1943,8 +2230,10 @@ const KOREA_JAPAN: Entry[] = [
     summary:
       "Samhan, 'the Three Han', is the name for the leagues of small statelets in southern Korea: Mahan in the west with fifty-four, Jinhan in the east with twelve and Byeonhan on the south coast with twelve, according to the Sanguozhi. Byeonhan's iron was traded to Lelang and to the Wa across the strait, and out of these leagues grew Baekje, Silla and Gaya.",
     sources: ['Sanguozhi 30', 'Hou Hanshu 85', 'Ki-baik Lee, A New History of Korea (1984)'],
+    names: { [-200]: 'the chiefdoms of southern Korea', [-108]: null },
     notes: {
-      [-200]: 'Mahan, Jinhan and Byeonhan',
+      [-200]: "chiefdoms of the south; the Hanshu calls the land Jin, though some copies of the Shiji read 'the many states'",
+      [-108]: 'Mahan, Jinhan and Byeonhan take shape after Gojoseon falls',
       [250]: 'Baekje rises on the Han river',
       [300]: 'the Byeonhan states grow into Gaya',
       [346]: 'Baekje takes the Geum valley',
@@ -1959,7 +2248,7 @@ const KOREA_JAPAN: Entry[] = [
     rank: 2,
     summary:
       'Goguryeo grew up in the steep valleys of the Hun and Yalu rivers, founded by tradition by Jumong in 37 BCE. It survived the sack of its capital by the Wei in 244 and by the Former Yan in 342, took Lelang in 313, and under King Gwanggaeto (391 to 412) and his son Jangsu became the great power of north-east Asia, moving its capital to Pyongyang in 427.',
-    sources: ['Kim Busik, Samguk sagi', 'Sanguozhi 30', 'Weishu 100', 'Gwanggaeto stele (414)'],
+    sources: ['Kim Busik, Samguk sagi', 'Sanguozhi 30', 'Weishu 100', 'Gwanggaeto stele (414)', 'Moduru epitaph'],
     notes: {
       [-37]: "Jumong's kingdom at Jolbon, by tradition",
       [56]: 'Okjeo is made to pay tribute',
@@ -1968,8 +2257,8 @@ const KOREA_JAPAN: Entry[] = [
       [369]: 'Baekje drives Goguryeo out of Hwanghae',
       [392]: 'Gwanggaeto takes Hwanghae back',
       [404]: 'Liaodong, and the east coast down to the Taebaek mountains',
+      [410]: "the Buyeo country, about now: the Moduru epitaph names Gwanggaeto's governor of Northern Buyeo, and the last Buyeo king submits in 494",
       [475]: 'Jangsu takes the Baekje capital on the Han river',
-      [494]: 'the last king of Buyeo submits',
       [505]: 'Silla takes the east coast',
       [551]: 'Silla and Baekje take the Han valley',
     },
@@ -2027,13 +2316,14 @@ const KOREA_JAPAN: Entry[] = [
     kind: 'peoples',
     rank: 3,
     summary:
-      'The Jōmon were the hunters, fishers and gatherers of the Japanese islands, named after the cord-marked patterns on their pottery, some of the oldest pottery anywhere. Many lived in settled villages for thousands of years, mostly on nuts, fish and game, and in Hokkaido and the far north their way of life carried on long after rice reached the south.',
+      'The Jōmon were the hunters, fishers and gatherers of the Japanese islands, named after the cord-marked patterns on their pottery, some of the oldest pottery anywhere. Many lived in settled villages for thousands of years, mostly on nuts, fish and game, and in Hokkaido and the far north their way of life carried on long after rice reached the south, in what archaeologists call the Epi-Jōmon culture.',
     sources: ['J. Habu, Ancient Jomon of Japan (2004)', 'K. Mizoguchi, The Archaeology of Japan (2013)'],
+    names: { [-300]: 'the Epi-Jōmon peoples' },
     notes: {
       [-1000]: 'the whole archipelago',
       [-800]: 'rice farmers settle northern Kyushu',
       [-600]: 'rice farming spreads along the Inland Sea',
-      [-300]: 'farming reaches the Kanto and Tohoku; the Jōmon way lives on in the far north',
+      [-300]: 'farming reaches the Kanto and Tohoku; in the far north the Epi-Jōmon carry the old way on, and Okhotsk seal hunters settle the north coast from about the fifth century',
     },
   },
   {
@@ -2126,12 +2416,14 @@ const DIVIDED: Entry[] = [
     rank: 2,
     summary:
       'Liu Bei, a distant kinsman of the Han emperors, spent most of his life as a general without a home before he took Sichuan in 214, and after Cao Pi ended the Han he declared himself its rightful emperor at Chengdu. His chancellor Zhuge Liang led five campaigns north over the Qinling and never broke through. Shu was the smallest of the Three Kingdoms, and it surrendered to Wei in 263.',
-    sources: ['Sanguozhi 31-35', 'Chang Qu, Huayang guozhi', 'A. Dien and K. Knapp (eds), The Cambridge History of China, vol. 2 (2019)'],
+    sources: ['Sanguozhi 31-35 and 43', 'Chang Qu, Huayang guozhi', 'A. Dien and K. Knapp (eds), The Cambridge History of China, vol. 2 (2019)'],
     notes: {
       [210]: 'Liu Bei holds Jiangling and the south of Jingzhou',
       [214]: 'Liu Bei takes Chengdu',
       [215]: 'Changsha goes to Sun Quan by treaty',
       [219]: 'Hanzhong is won, then Guan Yu is killed and Jingzhou lost',
+      [223]: 'Liu Bei dies, and Yong Kai, Gao Ding and Zhu Bao take the south out of Shu; Lü Kai holds Yongchang',
+      [225]: "Zhuge Liang's southern campaign wins Nanzhong back",
       [229]: 'Zhuge Liang takes Wudu and Yinping',
     },
   },
@@ -2259,7 +2551,7 @@ const DIVIDED: Entry[] = [
     summary:
       'Zhang Gui went out to govern the Gansu corridor for the Jin in 301, and when the dynasty fell in the north his family simply carried on, loyal in name to the Jin in the south and ruling from Guzang for more than seventy years. Their country was a refuge for scholars and a stopping place for Buddhist missionaries from Central Asia, and the Former Qin conquered it in 376.',
     sources: ['Jinshu 86', 'M. Lewis, China between Empires (2009)'],
-    notes: { [317]: "Zhang Shi rules Liangzhou from Guzang in the Jin emperor's name" },
+    notes: { [317]: "Zhang Shi rules Liangzhou from Guzang in the Jin emperor's name", [327]: 'Zhang Jun makes Gaochang, in the Turfan oasis, a commandery' },
   },
   {
     id: 'dai',
@@ -2281,9 +2573,11 @@ const DIVIDED: Entry[] = [
     summary:
       'The Murong were a Xianbei people of Liaoxi who took up Chinese ways early, and Murong Huang proclaimed himself King of Yan in 337, building his capital at Longcheng a few years later. When the Later Zhao collapsed his son Murong Jun swept south, killed Ran Min and moved the court to Ye, and for a decade the Former Yan held the whole north-east. It fell to the Former Qin in 370.',
     sources: ['Jinshu 108-111', 'Weishu 95'],
+    names: { [311]: 'the Murong Xianbei', [337]: null },
     notes: {
       [311]: 'Murong Hui, the Xianbei chief of Liaoxi, rules on his own account',
       [319]: 'Murong Hui takes Liaodong',
+      [337]: 'Murong Huang proclaims himself King of Yan',
       [350]: 'Murong Jun crosses into the plain and takes Ji',
       [352]: 'Ran Min is killed and Ye taken',
       [358]: 'Shandong, the Shanxi hills and most of Henan',
@@ -2304,19 +2598,21 @@ const DIVIDED: Entry[] = [
   {
     id: 'former-qin',
     name: 'Former Qin',
+    aka: 'the Seres',
     family: 'chinese',
     kind: 'empire',
     rank: 2,
+    knownFrom: -30,
     summary:
       "The Former Qin was founded at Chang'an in 351 by the Fu family, chiefs of the Di. Fu Jian, who took the throne in 357, ruled with the help of a brilliant Chinese minister, Wang Meng, and between 370 and 376 conquered the Former Yan, the Former Liang and Dai, uniting the north for the first time since 316. In 383 he marched south with a huge army to finish the job, was routed on the Fei river, and his empire flew apart within two years.",
-    sources: ['Jinshu 112-115', 'M. Rogers, The Chronicle of Fu Chien (1968)'],
+    sources: ['Jinshu 112-115 and 130', 'Zizhi tongjian 104', 'M. Rogers, The Chronicle of Fu Chien (1968)'],
     notes: {
       [350]: 'the Fu family takes Guanzhong',
       [358]: 'Hedong and Pingyang',
       [370]: 'Wang Meng conquers the Former Yan',
       [371]: 'Chouchi and the Di of Wudu',
       [373]: 'Sichuan and Hanzhong are taken from Jin',
-      [376]: 'the Former Liang and Dai are conquered, and the north is one',
+      [376]: 'the Former Liang and Dai are conquered, and the north is one; Liu Weichen of the Tiefu holds the Ordos for Fu Jian',
       [379]: 'Xiangyang and Pengcheng',
       [384]: 'after the rout on the Fei river, the east and Sichuan are lost in a year',
       [386]: "Chang'an is lost; Fu Deng fights on in Longxi until 394",
@@ -2526,6 +2822,8 @@ const NORTH_AND_SOUTH: Entry[] = [
       [431]: 'Guanzhong and Longxi, as the Xia collapses',
       [436]: 'the Northern Yan',
       [439]: 'the Northern Liang, and the north is one',
+      [445]: 'Wan Duogui takes Shanshan, with Charchan',
+      [471]: "the hold on Shanshan has lapsed, though we don't know quite when",
       [467]: 'Pengcheng and the land north of the Huai',
       [469]: 'Shandong',
       [498]: 'Emperor Xiaowen takes Nanyang from the Southern Qi',
@@ -2688,15 +2986,15 @@ for (const id of RUNS.keys()) {
   if (!ENTRIES.some((e) => e.id === id)) throw new Error(`east-asia: ${id} holds land but has no entry`);
 }
 
-export const polities: WorldPolity[] = ENTRIES.map(({ notes, ...rest }) => ({ ...rest, phases: phasesOf(rest.id, notes ?? {}) }));
+export const polities: WorldPolity[] = ENTRIES.map(({ notes, names, ...rest }) => ({ ...rest, phases: phasesOf(rest.id, notes ?? {}, names ?? {}) }));
 
 // ---------------------------------------------------------------- places
 
 export const places: WorldPlace[] = [
   // ---- the Zhou and the Warring States
   { id: 'hao', at: [108.74, 34.22], names: [{ name: 'Hao' }], spans: [[-1000, -771]], rank: 1, kind: 'city', modern: "south-west of Xi'an", note: 'The Western Zhou capital on the Feng river, until the Quanrong sacked it in 771 BCE.' },
-  { id: 'luoyang', at: [112.62, 34.72], names: [{ name: 'Luoyang' }], rank: 1, kind: 'city', note: 'The eastern capital: home of the Zhou kings after 770 BCE, then of the Eastern Han, the Wei and the Western Jin, and of the Northern Wei from 494.' },
-  { id: 'linzi', at: [118.35, 36.85], names: [{ name: 'Linzi' }], rank: 2, kind: 'city', note: 'The capital of Qi, whose streets, the Zhanguo ce says, were so crowded that carriage hubs knocked together.' },
+  { id: 'luoyang', at: [112.62, 34.72], names: [{ name: 'Chengzhou' }, { name: 'Luoyang', from: -400, note: 'the Warring States name, kept by Qin and Han; the date is approximate' }], rank: 1, kind: 'city', note: 'The eastern capital, which the Duke of Zhou founded as Chengzhou: home of the Zhou kings after 770 BCE, then of the Eastern Han, the Wei and the Western Jin, and of the Northern Wei from 494.' },
+  { id: 'linzi', at: [118.35, 36.85], names: [{ name: 'Yingqiu' }, { name: 'Linzi', from: -859, note: "Duke Xian moves from Bogu and rules from Linzi, Sima Qian says" }], rank: 2, kind: 'city', note: 'The capital of Qi, whose streets, the Zhanguo ce says, were so crowded that carriage hubs knocked together. Calling it Yingqiu before 859 BCE follows the traditional identification (Hanshu 28); some now put Yingqiu at the walled Western Zhou site of Chenzhuang in Gaoqing.' },
   { id: 'qufu', at: [116.99, 35.6], names: [{ name: 'Qufu' }], rank: 2, kind: 'city', note: 'The capital of Lu and the home of Confucius, who died here in 479 BCE.' },
   { id: 'xinzheng', at: [113.73, 34.39], names: [{ name: 'Xinzheng' }], spans: [[-770, null]], rank: 3, kind: 'city', note: 'The capital of Zheng, and of Han after it conquered Zheng in 375 BCE.' },
   { id: 'anyi', at: [111.2, 35.08], names: [{ name: 'Anyi' }], rank: 3, kind: 'city', modern: 'Xia county', note: "The first capital of Wei, and later the seat of the Hedong commandery." },
@@ -2707,8 +3005,9 @@ export const places: WorldPlace[] = [
   { id: 'ying', at: [112.18, 30.42], names: [{ name: 'Ying' }, { name: 'Jiangling', from: -278, note: "after Qin took Ying, its new commandery seat close by was called Jiangling" }], spans: [[-689, null]], rank: 1, kind: 'city', modern: 'Jingzhou', note: 'The Chu capital for four hundred years, until Bai Qi took it in 278 BCE.' },
   { id: 'yong', at: [107.38, 34.51], names: [{ name: 'Yong' }], spans: [[-677, null]], rank: 3, kind: 'city', modern: 'Fengxiang', note: "Qin's capital from 677 to 383 BCE, whose altars Qin and Han emperors still came to use." },
   { id: 'wu-city', at: [120.62, 31.32], names: [{ name: 'Wu' }], spans: [[-514, null]], rank: 2, kind: 'city', modern: 'Suzhou', note: 'The capital King Helü built in 514 BCE; Suzhou still stands on the same ground.' },
-  { id: 'kuaiji', at: [120.58, 30.0], names: [{ name: 'Kuaiji' }], spans: [[-490, null]], rank: 2, kind: 'city', modern: 'Shaoxing', note: "Goujian's capital, founded in 490 BCE, and later a favourite retreat of the Jin aristocracy." },
-  { id: 'shouchun', at: [116.78, 32.58], names: [{ name: 'Shouchun' }], rank: 3, kind: 'fort', modern: 'Shou county', note: 'The last Chu capital, from 241 BCE, and for centuries the key fortress of the Huai frontier.' },
+  { id: 'kuaiji', at: [120.58, 30.0], names: [{ name: 'Kuaiji' }, { name: 'Shanyin', from: -222, note: 'Qin makes it Shanyin county; Kuaiji becomes the name of the commandery, governed from Wu until 129 CE' }, { name: 'Kuaiji', from: 589, note: 'the Sui fold Shanyin and its neighbours into one county and call it Kuaiji' }], spans: [[-490, null]], rank: 2, kind: 'city', modern: 'Shaoxing', note: "Goujian's capital, founded in 490 BCE, then the seat of Kuaiji commandery from 129 CE and a favourite retreat of the Jin aristocracy; Wang Xizhi dated his Orchid Pavilion preface of 353 at 'Shanyin in Kuaiji'." },
+  { id: 'shouchun', at: [116.78, 32.58], names: [{ name: 'Zhoulai' }, { name: 'Xiacai', from: -493, note: 'Cai moves its court here under Wu protection' }, { name: 'Shouchun', from: -241, note: 'Chu moves its capital here, under the town\'s Warring States name' }], rank: 3, kind: 'fort', modern: 'Shou county', note: 'Zhoulai, a little state on the Huai, then Xiacai, the last seat of Cai, and the last Chu capital from 241 BCE; for centuries after, the key fortress of the Huai frontier. Zhoulai and Xiacai are put either here or at Fengtai, across the river, the same spot at this scale.' },
+  { id: 'chen-huaiyang', at: [114.88, 33.73], names: [{ name: 'Chen' }], rank: 2, kind: 'city', modern: 'Huaiyang', note: "The capital of the state of Chen until Chu destroyed it in 478 BCE, then Chu's own capital from 278, when Bai Qi took Ying, until the court moved to Juyang in 253; in 209 Chen Sheng made it the capital of his rising, which he called Zhang Chu." },
 
   // ---- Qin and Han
   { id: 'xianyang', at: [108.81, 34.39], names: [{ name: 'Xianyang' }], spans: [[-350, -206]], rank: 1, kind: 'city', note: "Qin's capital from 350 BCE and the First Emperor's; Xiang Yu burned it in 206, and Sima Qian says the fire lasted three months." },
@@ -2784,9 +3083,16 @@ export const checks: WorldCheck[] = [
   { year: 41, at: [106.07, 21.04], expect: 'trung-sisters', why: 'Luy Lâu during the rising of the Trưng sisters' },
   { year: 100, at: [112.62, 34.72], expect: 'eastern-han', why: 'Luoyang, the Eastern Han capital' },
   { year: 250, at: [118.78, 32.05], expect: 'eastern-wu', why: 'Jianye, the Wu capital' },
+  { year: -755, at: [107.15, 34.38], expect: 'qin-state', why: 'Duke Wen built his seat at the Qian-Wei confluence in 762' },
+  { year: 224, at: [102.7, 25.0], expect: null, why: 'Yizhou commandery under Yong Kai, between Liu Bei\'s death and Zhuge Liang\'s southern campaign' },
+  { year: 224, at: [99.16, 25.11], expect: 'shu-han', why: 'Yongchang, which Lü Kai held for Shu through the rising' },
   { year: 380, at: [108.87, 34.31], expect: 'former-qin', why: "Chang'an under Fu Jian, three years before the Fei river" },
   { year: 300, at: [105.15, 10.25], expect: 'funan', why: 'Óc Eo, the Funan port' },
   { year: 450, at: [113.3, 40.08], expect: 'northern-wei', why: 'Pingcheng, the Northern Wei capital' },
+  { year: 330, at: [89.53, 42.85], expect: 'former-liang', why: 'Gaochang, three years after Zhang Jun made it a commandery' },
+  { year: 430, at: [89.53, 42.85], expect: 'northern-liang', why: 'Gaochang under Juqu Mengxun, after the Western Liang fell' },
+  { year: 450, at: [88.4, 39.1], expect: 'northern-wei', why: 'Shanshan, two years after the Wei sent Han Ba to rule it' },
   { year: 450, at: [129.21, 35.83], expect: 'silla', why: 'Saro, the Silla capital' },
   { year: 480, at: [135.84, 34.55], expect: 'yamato', why: 'the Nara basin, heart of Yamato' },
+  { year: 476, at: [106.8, -6.6], expect: 'tarumanagara', why: "Ciaruteun, near Bogor, where Purnavarman's footprints are carved" },
 ];
