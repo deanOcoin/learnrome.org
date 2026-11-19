@@ -3,10 +3,10 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/literata';
 import '@fontsource-variable/inter';
-// the real italics, so polity names and Latin in the prose aren't the upright face slanted by
-// the browser. nothing is fetched until italic text is drawn: first paint doesn't pay for them
-import '@fontsource-variable/fraunces/wght-italic.css';
-import '@fontsource-variable/literata/wght-italic.css';
+// no italic faces: the browser slants the upright ones. the real italics were tried, but one
+// fetched late (polity names arriving with the world layer on a slow line) relaid out every
+// Fraunces and Literata line, and Chrome took that repaint as the page's largest paint: 11 s
+// instead of under 2 on Lighthouse's phone
 import './index.css';
 import App from './App';
 import { EVENTS } from './data/events';

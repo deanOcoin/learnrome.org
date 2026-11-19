@@ -244,7 +244,9 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         </section>
       )}
 
-      {!brief && connects.length > 0 && (
+      {/* both lists wait for the text: drawn under its placeholder, they were pushed down when it
+          arrived, which counts as the page shifting under the reader */}
+      {!brief && prose && connects.length > 0 && (
         <section className="mt-6" aria-label="What led here">
           <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">What led here</div>
           {/* real row height rather than .tap hit areas, which would overlap the next link and steal its taps */}
@@ -263,7 +265,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         </section>
       )}
 
-      {!brief && cameOf.length > 0 && (
+      {!brief && prose && cameOf.length > 0 && (
         <section className="mt-6" aria-label="What came of it">
           <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">What came of it</div>
           <div className="mt-1.5 flex flex-col">
