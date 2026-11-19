@@ -26,7 +26,10 @@ export default class ErrorBoundary extends Component<Props, State> {
   private startClean = () => {
     removeStored('learnrome:last-event');
     removeStored('learnrome:layout');
-    window.location.href = window.location.pathname;
+    removeStored('learnrome:dock');
+    // not location.pathname: a path that starts with two slashes reads as another host, and
+    // the app only ever lives at the root
+    window.location.replace('/');
   };
 
   render() {
