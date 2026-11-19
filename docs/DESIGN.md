@@ -74,9 +74,16 @@ There is still no red/green pair anywhere.
 
 ## Type
 
-- **Fraunces** for display: the year over the globe, titles.
-- **Literata** for reading. People read around a hundred thousand words here.
+- **Fraunces** for display: the year over the globe, titles, the raised first
+  letter where an entry's story begins.
+- **Literata** for reading. People read around a hundred thousand words here:
+  an 18px opening line, a 16.5px body at 1.68, no one-word last lines, and on a
+  phone's narrow column long words may hyphenate (Latin in italics never does).
 - **Inter** for interface and figures, with true tabular numerals.
+
+`.prose-body` sets the reading face in the components layer, so a size
+utility on the same element wins. Unlayered, it once flattened every size in
+the reader to 15px.
 
 ## Layout
 
@@ -92,14 +99,67 @@ the viewport is where the reader docks:
 The choice is made from the viewport, never the user-agent, so "Request
 Desktop Site" works. `?dock=side` or `?dock=bottom` pins it for testing.
 
+The title is said once. In the side reader, a slim strip with the year and the
+title takes over at the top as the heading scrolls away, with a hairline that
+shows how far you've read; clicking it goes back to the top. On the phone the
+sheet's header works like iOS's large titles: while the heading is on screen
+its arrows carry the neighbouring years, and the compact year and title appear
+only once the heading has scrolled under it. At peek the sheet is exactly its
+header and the timeline, with no sliver of text.
+
+Buttons come in three kinds with one behaviour each (`index.css`): `.btn-ghost`
+for bare icons, `.btn-glass` for the pills over the globe, `.btn-accent` for the
+gold ones that move you on. Gold on hover only for what is already gold.
+
 ## Motion
 
 Stepping between events flies the camera to what changed (van Wijk and Nuij's
 zoom-and-pan, carried onto the sphere: long hops rise for the overview, short
 ones glide) and gives the regions that changed a brief flash of light. A
 flick keeps the planet spinning and it slows like something with weight.
-Everything else is short utility easing. Under `prefers-reduced-motion`,
-flights are cuts and nothing flashes.
+
+Everything else that moves says something about time or place, and nothing
+moves for decoration:
+
+- **Direction.** The reading turns like a page: a later event comes in from
+  the right, an earlier one from the left, a region's history from the right
+  (one level deeper) and the way back from the left.
+- **Distance.** The big year counts through the years between, longer for a
+  longer jump, with no year 0. A long jump leaves a fading trail on the
+  timeline, and after a step a small chip says how far it went ('+247 years').
+- **Arrival.** Playback waits for the camera to land before it starts the
+  reading time, and a hairline shows the next step coming. The 'On the globe'
+  dots pulse once as the camera lands, so the list and the lit regions read as
+  one thing.
+- **Thresholds.** A new era is marked on the year's caption and flashes on its
+  timeline band. Dialogs leave the way they came in. Text that arrived late
+  fades in instead of popping.
+
+One vocabulary (`--ease-glide` to enter or move, `--ease-leave` to go, and
+five durations from 120 ms for a press to 700 ms for a count) lives in
+`index.css`, and `src/lib/motion.ts` plays the same values from script. It is
+transform and opacity only. When steps come quickly (a scrub, a held key)
+transitions cut rather than queue, nothing animates on the first paint, and
+under `prefers-reduced-motion` flights are cuts, nothing flashes or counts,
+and every final state is right without its animation.
+
+## Helping people learn
+
+Small things that orient a reader, all derived from data the app already has:
+
+- After a jump, the 'On the globe' card says what changed on the way ('Since
+  216 BCE, where you were: …'), with the regions to open.
+- When no frontier moves, it points back to the last change that did.
+- The first event of an era opens with a band: the era's span, how much Rome
+  held as it began and ended, and its turning points ahead.
+- Causes run nearest first and say how long before; each carries its headline.
+- A link followed from the reading offers the way back, and Back returns to
+  the same place in the text.
+- Read events are marked quietly on the timeline and in the lists; search
+  remembers what you read lately; a path remembers where you stopped and ends
+  with a recap. All of it stays in the browser's localStorage, and 'Forget what
+  I've read' in About clears it.
+- Places the text names turn the globe to them.
 
 ## Voice
 

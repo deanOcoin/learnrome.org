@@ -54,6 +54,29 @@ the reader docks at the side; on a narrow one it becomes a bottom sheet. The
 components are the same, so a tour's position or a selection survives a window
 being resized across the line.
 
+It also knows how the reader got where they are. `arrival` is the index they
+came from and the kind of move (a step, playback, a timeline drag, a jump, the
+browser's Back), and `jumpFrom` is that index when the move covered more than
+one event: the reader uses it to say what changed on the way. Each history
+entry carries the reader's scroll position when it was left (so Back returns
+to the same place, `restore`) and, for a link followed from inside the
+reading, the event it came from (`cameFrom`, the 'Back to …' chip).
+
+Playback is timed from the camera's landing, not from the step: the globe
+reports when each flight will land (`src/lib/landing.ts`, a tiny store outside
+React state, so reporting it re-renders nothing), and the next step waits at
+least the chosen speed, and at least that minus 700 ms after landing.
+
+What a browser remembers between visits lives in small localStorage stores
+built on `src/lib/localStore.ts`: the read log (`readLog.ts`, an event counts
+after 8 s open with the page visible), recent events (`recent.ts`) and how far
+each path got (`tourMemory.ts`). Every access goes through `storage.ts`, so
+private mode just means nothing persists. Nothing leaves the browser.
+
+Styles that belong to one part of the app (the reader's frame, its content,
+the stage, the timeline, the dialogs, the paths) live in `src/styles/<part>.css`,
+imported by `index.css`; the tokens and anything shared stay in `index.css`.
+
 ## The globe, frame by frame
 
 1. **Territory, into an offscreen target.** Every fill is drawn in screen space
