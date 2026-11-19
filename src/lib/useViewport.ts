@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { readStored, writeStored, removeStored } from './storage';
+import { removeStored } from './storage';
 
 // one shell for every screen. what changes with the viewport is where the reader docks:
 // beside the globe when there's width to spare, under it as a sheet when there isn't.
@@ -19,16 +19,16 @@ export interface Viewport {
 
 const LS_KEY = 'learnrome:dock';
 
-// ?dock=side|bottom (or the older ?layout=desktop|mobile) sticks until clearDockOverride
+// ?dock=side|bottom (or the older ?layout=desktop|mobile) pins the layout for testing. it lives
+// in the address only: it used to be saved, so one link could pin a visitor's layout for good
+// with nothing in the app to undo it. what an older build saved is forgotten here
+removeStored(LS_KEY);
+removeStored('learnrome:layout');
+
 function readOverride(): Dock | null {
   const p = new URLSearchParams(window.location.search);
   const q = p.get('dock') ?? ({ desktop: 'side', mobile: 'bottom' } as Record<string, string>)[p.get('layout') ?? ''];
-  if (q === 'side' || q === 'bottom') {
-    writeStored(LS_KEY, q);
-    return q;
-  }
-  const stored = readStored(LS_KEY);
-  return stored === 'side' || stored === 'bottom' ? stored : null;
+  return q === 'side' || q === 'bottom' ? q : null;
 }
 
 export function dockFor(w: number, h: number): Dock {
@@ -72,8 +72,6 @@ export function useViewport(): Viewport {
 }
 
 export function clearDockOverride() {
-  removeStored(LS_KEY);
-  removeStored('learnrome:layout');
   const url = new URL(window.location.href);
   url.searchParams.delete('dock');
   url.searchParams.delete('layout');

@@ -23,11 +23,25 @@ function preloadFonts(): Plugin {
     },
   };
 }
+// the dev server injects CSS in <style> tags, which the page's policy (index.html) refuses;
+// it gets 'unsafe-inline' for styles while developing, and the built page never does
+function devStyles(): Plugin {
+  return {
+    name: 'dev-styles',
+    apply: 'serve',
+    transformIndexHtml: (html) => {
+      const out = html.replace("style-src 'self';", "style-src 'self' 'unsafe-inline';");
+      // an edit to the policy that moves this text would otherwise leave the dev server unstyled
+      if (out === html) throw new Error("dev-styles: style-src 'self'; not found in index.html's policy");
+      return out;
+    },
+  };
+}
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), preloadFonts()],
+  plugins: [react(), tailwindcss(), preloadFonts(), devStyles()],
   build: {
     rollupOptions: {
       output: {

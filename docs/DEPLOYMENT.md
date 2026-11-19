@@ -30,9 +30,10 @@ image in `public/` (1200×630 works everywhere).
 
 ## 2. Response headers
 
-The app sets what it can from a `<meta>` tag — a strict Content Security Policy
-that locks every resource type to `'self'`. Three protections **cannot** be set
-that way and must be configured on the host:
+The app sets what it can from a `<meta>` tag: a strict Content Security Policy
+that locks every resource type to `'self'` (no inline styles, no `data:` images,
+no workers). Three protections **cannot** be set that way and must be configured
+on the host:
 
 | Header | Value | Why |
 |---|---|---|
@@ -40,10 +41,13 @@ that way and must be configured on the host:
 | `X-Content-Type-Options` | `nosniff` | stops MIME sniffing |
 | `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload` | HTTPS only — add once the domain is confirmed on HTTPS |
 
-Optionally move the CSP itself into a response header (same policy as the meta
-tag) and add `frame-ancestors 'none'` there. A header CSP supersedes the meta
-one and is strictly better; the meta tag exists so the policy applies even on a
-host where headers cannot be configured.
+A CSP can also be sent as a response header, with `frame-ancestors 'none'`
+added. It does not replace the meta tag: the browser enforces both, and each
+request has to pass both, so a header policy can only tighten what the meta tag
+allows. Keep the two in step, and test any header change against every kind of
+page the host serves before it goes out. Worth adding on the host as well:
+`Referrer-Policy`, `Permissions-Policy` and `Cross-Origin-Opener-Policy:
+same-origin`, which cost this build nothing.
 
 ## 3. Caching
 
