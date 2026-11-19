@@ -1,0 +1,24 @@
+LearnRome: notices for what the site distributes
+
+The Earth
+- NASA Blue Marble Next Generation, July 2004 (Reto Stöckli, NASA Earth Observatory). Public domain.
+- NOAA ETOPO1 Ice Surface, NOAA National Centers for Environmental Information. Public domain.
+- Natural Earth (naturalearthdata.com): land through the world-atlas package (version 4.1.0), and
+  lakes, reservoirs and rivers from version 5.1.2. Public domain.
+
+The sky
+- Yale Bright Star Catalogue, 5th revised edition (Hoffleit and Warren, 1991), via the
+  Harvard-Smithsonian Center for Astrophysics. Public domain.
+
+History on the map
+- The Roman regions, the world layer and the knowledge horizon are LearnRome's own teaching
+  approximations, not surveyed borders.
+
+Typefaces
+- Fraunces, Literata and Inter, distributed through Fontsource under the SIL Open Font License 1.1.
+  Their copyright notices and licence texts are beside this file: Fraunces-OFL.txt,
+  Literata-OFL.txt, Inter-OFL.txt.
+
+Code
+- The packages bundled into the site keep their own licences (MIT, ISC, BSD-3-Clause). Each one's
+  notice is in dependency-licenses.txt, beside this file.

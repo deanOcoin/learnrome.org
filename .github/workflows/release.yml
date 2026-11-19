@@ -2,22 +2,33 @@ name: Release
 on:
   push:
     branches: [main]
-permissions:
-  contents: write
+# the build runs every dependency's code with a read-only token; only the small publish job,
+# which runs nothing from the repository, may write. actions are pinned to the commits of
+# their release tags, so a moved tag can't change what runs
+permissions: {}
+concurrency: release
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      exists: ${{ steps.version.outputs.exists }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - id: version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="v$(node -p "require('./package.json').version")"
+          [[ "$v" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "unexpected version $v" >&2; exit 1; }
           echo "tag=$v" >> "$GITHUB_OUTPUT"
-          if gh release view "$v" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; fi
+          if gh release view "$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; fi
       - if: steps.version.outputs.exists != 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -25,14 +36,33 @@ jobs:
         run: npm ci && npm test && npm run build
       - if: steps.version.outputs.exists != 'true'
         name: Package the static site
-        run: |
-          v="${{ steps.version.outputs.tag }}"
-          (cd dist && zip -qr "../learnrome-${v#v}-static.zip" .)
-          sha256sum learnrome-*-static.zip > SHA256SUMS.txt
-      - if: steps.version.outputs.exists != 'true'
-        name: Publish
         env:
-          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          v="${{ steps.version.outputs.tag }}"
-          gh release create "$v" --target "$GITHUB_SHA" --title "LearnRome ${v#v}" --notes-file .github/release-notes.md learnrome-*-static.zip SHA256SUMS.txt
+          mkdir out
+          (cd dist && zip -qr "../out/learnrome-${TAG#v}-static.zip" .)
+          (cd out && sha256sum learnrome-*-static.zip > SHA256SUMS.txt)
+          cp .github/release-notes.md out/
+      - if: steps.version.outputs.exists != 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release
+          path: out/
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: needs.build.outputs.exists != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          # catches a zip damaged between the jobs; it is not a signature
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "LearnRome ${TAG#v}" --notes-file release-notes.md learnrome-*-static.zip SHA256SUMS.txt

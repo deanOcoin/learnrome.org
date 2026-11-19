@@ -72,7 +72,16 @@ export default function AboutMap({ onClose }: Props) {
             Coastlines, lakes and rivers come from <span className="text-ink">Natural Earth</span>, also public domain.
             The territorial readings are the app's own. The type is <span className="text-ink">Fraunces</span>,{' '}
             <span className="text-ink">Literata</span> and <span className="text-ink">Inter</span>, under the SIL Open
-            Font License.
+            Font License. Every credit and licence the site owes is in its{' '}
+            <a
+              href="/licenses/NOTICE.txt"
+              target="_blank"
+              rel="noopener"
+              className="text-ink underline decoration-line-bright underline-offset-2 transition-colors hover:text-accent hover:decoration-accent"
+            >
+              notices
+            </a>
+            .
           </p>
         </div>
       </div>
