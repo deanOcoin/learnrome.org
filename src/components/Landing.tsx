@@ -77,7 +77,7 @@ export default function Landing({
           />
         </div>
 
-        <div className="welcome-paths scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-5 pb-1 pt-4 sm:px-7 [@media(max-height:720px)]:flex-none [@media(max-height:720px)]:overflow-visible [@media(max-height:720px)]:pb-7">
+        <div className="welcome-paths scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-5 pb-1 pt-4 sm:px-7 [@media(max-height:720px)]:flex-none [@media(max-height:720px)]:overflow-visible [@media(max-height:720px)]:pb-7 [@media(max-height:480px)]:pb-3">
           <div className="grid gap-2.5 sm:grid-cols-2">
           {paths.map((t, i) => (
             <button

@@ -109,6 +109,8 @@ export function useAppState() {
   const [globeRequest, setGlobeRequest] = useState<GlobeRequest | null>(null);
   const requestGlobe = useCallback((r: Omit<GlobeRequest, 'nonce'>) => setGlobeRequest({ ...r, nonce: Date.now() }), []);
 
+  // read once, before this visit marks itself: the welcome's wording doesn't change mid-visit
+  const [isFirstVisit] = useState(() => !readStored(LS_VISITED));
   useEffect(() => {
     writeStored(LS_VISITED, '1');
   }, []);
@@ -119,6 +121,9 @@ export function useAppState() {
     const url = new URL(window.location.href);
     url.searchParams.set('e', EVENTS[index].id);
     window.history.replaceState(window.history.state, '', url);
+    // the event a page opens on counts as read: someone who only followed a shared link comes
+    // back to it next time, not to the beginning
+    writeStored(LS_LAST, EVENTS[index].id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -450,7 +455,7 @@ export function useAppState() {
     tourStep,
     surprise,
     closeAllOverlays,
-    isFirstVisit: !readStored(LS_LAST),
+    isFirstVisit,
   };
 }
 
