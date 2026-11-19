@@ -138,7 +138,9 @@ export class LabelLayer {
         rect = [x - l.w / 2, y - l.h / 2, x + l.w / 2, y + l.h / 2];
       }
       const hit = placed.some((r) => rect[0] - pad < r[2] && rect[2] + pad > r[0] && rect[1] - pad < r[3] && rect[3] + pad > r[1]);
-      if (hit && !s.pinned) {
+      // a name the window edge would cut in half reads worse than no name at all
+      const cut = rect[0] < pad || rect[1] < pad || rect[2] > cam.width - pad || rect[3] > cam.height - pad;
+      if ((hit || cut) && !s.pinned) {
         this.hide(l);
         continue;
       }
