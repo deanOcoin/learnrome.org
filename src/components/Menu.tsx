@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useApp, TAG_FILTERS } from '../lib/useAppState';
-import { RouteGlyph, ErrataGlyph, PlatesGlyph, KeycapGlyph } from './ui';
+import { RouteGlyph, ErrataGlyph, PlatesGlyph, KeycapGlyph, AuthorLink } from './ui';
 import type { Tag } from '../types';
 
 interface Props {
@@ -171,7 +171,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
             </button>
           </div>
           <p className="px-3 pt-3 text-center text-[11px] text-ink-dim">
-            Made with care by <span className="text-ink">Dean Mostafa</span>
+            Made with care by <AuthorLink />
           </p>
         </div>
       </div>
@@ -183,7 +183,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
       <div ref={panelRef} className="glass-strong plate-in absolute right-3 top-[60px] max-h-[calc(100dvh-76px)] w-[340px] overflow-y-auto rounded-2xl p-2" onClick={(e) => e.stopPropagation()}>
         {body}
         <p className="px-3 pb-1 pt-4 text-[11px] text-ink-dim">
-          Made with care by <span className="text-ink">Dean Mostafa</span>
+          Made with care by <AuthorLink />
         </p>
       </div>
     </div>

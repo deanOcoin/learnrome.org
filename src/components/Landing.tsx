@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { TOURS } from '../data/tours';
 import { EVENTS, eventIndexById } from '../data/events';
 import { formatYear } from '../types';
-import { Veil, SheetHeader, SpanBar, roman } from './ui';
+import { Veil, SheetHeader, SpanBar, roman, AuthorLink } from './ui';
 
 interface Props {
   firstVisit: boolean;
@@ -125,7 +125,7 @@ export default function Landing({
 
           {/* same footnote scale as the About sheet's credits */}
           <p className="mt-3.5 text-[11px] leading-relaxed text-ink-dim">
-            Maintained by <span className="text-ink">Dean Mostafa</span>
+            Maintained by <AuthorLink />
           </p>
         </div>
       </div>

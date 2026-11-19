@@ -161,6 +161,20 @@ export function SpanBar({ from, to, tone = 'accent' }: { from: number; to: numbe
 }
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+/** Dean's name, wherever it appears, links to his GitHub */
+export function AuthorLink() {
+  return (
+    <a
+      href="https://github.com/deanOcoin"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-ink underline decoration-line-bright underline-offset-2 transition-colors hover:text-accent hover:decoration-accent"
+    >
+      Dean Mostafa
+    </a>
+  );
+}
+
 export function roman(n: number): string {
   return ROMAN[n] ?? String(n + 1);
 }
