@@ -19,7 +19,7 @@ const outFile = join(worldDir, 'generated/world.gen.json');
 const MIN_YEAR = -1000;
 const MAX_YEAR = 600;
 const FAMILIES = new Set([
-  'hellenistic', 'iranian', 'carthage', 'celtic', 'germanic', 'steppe', 'italic', 'balkan',
+  'hellenistic', 'iranian', 'carthage', 'celtic', 'iberian', 'germanic', 'steppe', 'italic', 'balkan',
   'near-eastern', 'nile', 'african', 'arabian', 'indian', 'central-asian', 'chinese',
   'east-asian', 'americas', 'oceanic',
 ]);

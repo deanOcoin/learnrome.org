@@ -37,6 +37,9 @@
   /* The world beyond the corpus: cool and neutral hues only, so warm still means Rome.
      The six rival hues above double as the families they name. */
   --color-world-italic: #6e6390;
+  /* the Iberians, Tartessos and the Basques were drawn in the Celtic green, which says they were
+     Celts; a periwinkle apart from the Celts' green and Carthage's plum beside them */
+  --color-world-iberian: #6c7aa6;
   --color-world-balkan: #5a7a8a;
   --color-world-near-eastern: #6a5c98;
   --color-world-nile: #3f8277;

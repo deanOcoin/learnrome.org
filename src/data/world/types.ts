@@ -14,6 +14,7 @@ export type WorldFamily =
   | 'iranian' // Medes, Achaemenids, Parthians, Sasanians
   | 'carthage' // Phoenician cities and Carthage
   | 'celtic' // Hallstatt and La Tène peoples, Celtiberians, Britons
+  | 'iberian' // the peoples of Iberia and Aquitaine who weren't Celts: Iberians, Tartessos, the Cynetes, the Vascones and Aquitani, the Balearic islanders
   | 'germanic' // Germanic peoples and the successor kingdoms
   | 'steppe' // Cimmerians, Scythians, Sarmatians, Xiongnu, Xianbei, Huns
   | 'italic' // Etruscans, Samnites and other peoples of Italy before Rome took them

@@ -65,7 +65,9 @@ year 0 (1 BCE is -1, the next year is 1).
 - **Families** set the colour. Use the six shared with the Roman layer
   (`hellenistic`, `iranian`, `carthage`, `celtic`, `germanic`, `steppe`)
   whenever the polity is that power or its kin, so Ptolemaic Egypt and the
-  Seleucids read the same as the corpus's Hellenistic rivals.
+  Seleucids read the same as the corpus's Hellenistic rivals. The peoples of
+  Iberia and Aquitaine who weren't Celts (Iberians, Tartessos, the Cynetes, the
+  Vascones and Aquitani, the Balearic islanders) are `iberian`, not `celtic`.
 - **`rank`**: 1 for the great powers (shown from orbit), 2 for significant
   kingdoms, 3 for the rest.
 - **`summary`**: one to three sentences in the voice of `VOICE.md`.

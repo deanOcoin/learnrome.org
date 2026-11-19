@@ -17,6 +17,7 @@ const POWERS: { key: string; rival?: string; families: string[]; label: string; 
   { key: 'hellenistic', rival: 'rival-hellenistic', families: ['hellenistic'], label: 'Greek and Hellenistic', fill: 'var(--color-rival-hellenistic)' },
   { key: 'iranian', rival: 'rival-parthia', families: ['iranian'], label: 'Persia: Achaemenid, Parthian, Sasanian', fill: 'var(--color-rival-parthia)' },
   { key: 'celtic', rival: 'rival-celtic', families: ['celtic'], label: 'Celtic peoples', fill: 'var(--color-rival-celtic)' },
+  { key: 'iberian', families: ['iberian'], label: 'Iberians, Tartessos, Basques', fill: 'var(--color-world-iberian)' },
   { key: 'germanic', rival: 'rival-germanic', families: ['germanic'], label: 'Germanic peoples', fill: 'var(--color-rival-germanic)' },
   { key: 'steppe', rival: 'rival-steppe', families: ['steppe'], label: 'Peoples of the steppe', fill: 'var(--color-rival-steppe)' },
   { key: 'italic', families: ['italic'], label: 'Etruscans and Italic peoples', fill: 'var(--color-world-italic)' },
