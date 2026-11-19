@@ -3,7 +3,7 @@
 
 import { useWorld } from '../lib/worldContext';
 import { formatYear } from '../types';
-import { SpanBar } from './ui';
+import { ArrowGlyph, SpanBar } from './ui';
 
 interface Props {
   id: string;
@@ -17,9 +17,7 @@ export default function PolityPanel({ id, year, onClose }: Props) {
   if (!p) {
     return (
       <div>
-        <button onClick={onClose} className="mb-3 text-[12px] text-ink-dim hover:text-ink">
-          ← Back to the event
-        </button>
+        <BackButton onClose={onClose} />
         <p className="prose-body text-ink-dim">Loading…</p>
       </div>
     );
@@ -34,13 +32,11 @@ export default function PolityPanel({ id, year, onClose }: Props) {
 
   return (
     <div aria-label={title}>
-      <button onClick={onClose} className="mb-4 text-[12px] text-ink-dim transition-colors hover:text-ink">
-        ← Back to the event
-      </button>
+      <BackButton onClose={onClose} />
       <div className="tnum text-[12px] tracking-wide text-ink-dim">
         {formatYear(from)} to {formatYear(to)}
       </div>
-      <h1 className="mt-1 text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560, letterSpacing: '-0.01em' }}>
+      <h1 data-reader-title="" className="mt-1 text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560, letterSpacing: '-0.01em' }}>
         {title}
       </h1>
       {title !== p.name && <p className="mt-1.5 text-[13px] text-ink-dim">Usually remembered as {p.name}.</p>}
@@ -94,5 +90,23 @@ export default function PolityPanel({ id, year, onClose }: Props) {
         </ul>
       </div>
     </div>
+  );
+}
+
+// the same way back as a region's history gives
+function BackButton({ onClose }: { onClose: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        // the panel is about to be replaced by the event: keep focus in the reading
+        (e.currentTarget.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
+        onClose();
+      }}
+      className="tap mb-4 inline-flex items-center gap-1.5 text-[12px] text-accent/85 transition-colors hover:text-accent"
+    >
+      <ArrowGlyph dir="left" size={11} />
+      Back to the event
+    </button>
   );
 }

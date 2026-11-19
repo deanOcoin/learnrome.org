@@ -1,3 +1,131 @@
 /* the timeline, the phone rail and the event list.
    tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. a rule that a utility on
    the same element should be able to override goes in @layer components */
+
+/* era bands: two strengths of the accent, alternating, so neighbours read apart */
+.tl-band {
+  fill: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  stroke: var(--color-line);
+}
+.tl-band-alt {
+  fill: color-mix(in srgb, var(--color-accent) 4.5%, transparent);
+}
+/* the rail's track is the bands themselves, the current era's lit */
+.tl-rail-band {
+  fill: color-mix(in srgb, var(--color-accent) 9%, transparent);
+}
+.tl-rail-band-alt {
+  fill: color-mix(in srgb, var(--color-accent) 4%, transparent);
+}
+.tl-rail-band-on {
+  fill: color-mix(in srgb, var(--color-accent) 28%, transparent);
+}
+
+/* the readout chip: solid, so no tick, span or leader shows through the year. the svg chip
+   takes fill and stroke, the rail's html chip and its notch the same colours as background
+   and border */
+.tl-chip {
+  fill: color-mix(in srgb, var(--color-accent) 14%, var(--color-panel-2));
+  stroke: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  stroke-width: 1px;
+}
+.tl-chip-box {
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-panel-2));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+/* a square turned on its corner, two edges drawn: the point under the chip that meets the knob */
+.tl-notch {
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-panel-2));
+  border-right: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+
+/* a long jump's trail: collapses into the playhead's new place while it fades. invisible
+   without the animation, so reduced motion simply shows nothing. its 500 ms is TRAIL_MS in the
+   timeline and the rail, which clear it by then whatever became of the element */
+.tl-trail {
+  opacity: 0;
+  transform-box: fill-box;
+  animation: tl-trail 500ms var(--ease-glide) forwards;
+}
+.tl-trail-right {
+  transform-origin: right center;
+}
+.tl-trail-left {
+  transform-origin: left center;
+}
+@keyframes tl-trail {
+  /* the tail shrinks with the playhead's own glide, and holds its light a little longer so the
+     distance can be seen */
+  0% {
+    opacity: 0.55;
+    transform: scaleX(1);
+  }
+  45% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+
+/* a new era: its band lights once, holding the light a moment before it goes */
+.tl-era-flash {
+  opacity: 0;
+  animation: tl-era-flash var(--dur-tell) var(--ease-leave) forwards;
+}
+@keyframes tl-era-flash {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* and a band too narrow for its name says it for a moment, then gives the room back. its 1.6 s
+   is FLASH_MS in the timeline */
+.tl-era-name {
+  opacity: 0;
+  animation: tl-era-name 1600ms var(--ease-glide) forwards;
+}
+@keyframes tl-era-name {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  12% {
+    opacity: 1;
+    transform: none;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* a line that arrives: the chip's era name */
+.tl-rise {
+  animation: tl-rise var(--dur-move) var(--ease-glide) both;
+}
+@keyframes tl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* the event list leaving after a jump from its date field: the field's note on that jump ('Nearest
+   event: ...', whatever follows its form) would pop up over the sheet as it fades, so it stays hidden */
+[data-leaving] .tl-list-find form ~ * {
+  visibility: hidden;
+}
+
+/* a path's progress along the baseline grows from its first stop */
+.tl-path-line {
+  transform-box: fill-box;
+  transform-origin: left center;
+}

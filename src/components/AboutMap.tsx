@@ -1,5 +1,11 @@
-// the caveats stated once, properly, instead of hedging inside every event
+// the caveats stated once, properly, instead of hedging inside every event. and, at the foot,
+// what this browser keeps of the reading, with the way to forget it
 
+import { useState } from 'react';
+import { useExit } from '../lib/useExit';
+import { forgetRead } from '../lib/readLog';
+import { forgetRecent } from '../lib/recent';
+import { forgetTours } from '../lib/tourMemory';
 import { Veil, SheetHeader } from './ui';
 
 interface Props {
@@ -7,8 +13,17 @@ interface Props {
 }
 
 export default function AboutMap({ onClose }: Props) {
+  const exit = useExit(onClose);
+  const [forgotten, setForgotten] = useState(false);
+  const forget = () => {
+    if (forgotten) return;
+    forgetRead();
+    forgetRecent();
+    forgetTours();
+    setForgotten(true);
+  };
   return (
-    <Veil onClose={onClose} label="How to read the globe">
+    <Veil exit={exit} label="How to read the globe">
       <div
         className="glass-strong plate-in scroll-slim my-0 h-full max-h-none w-full max-w-xl overflow-y-auto rounded-none p-5 sm:my-auto sm:h-auto sm:max-h-[88dvh] sm:rounded-2xl sm:p-7"
         onClick={(e) => e.stopPropagation()}
@@ -17,7 +32,7 @@ export default function AboutMap({ onClose }: Props) {
           eyebrow="How to read the globe"
           title="What this globe can and can't tell you"
           subtitle="A few honest words before you trust any map of the ancient world, this one included."
-          onClose={onClose}
+          onClose={exit.close}
         />
         <div className="prose-body mt-5 space-y-3.5 text-[15px] leading-[1.6] text-ink">
           <p>
@@ -83,6 +98,36 @@ export default function AboutMap({ onClose }: Props) {
             </a>
             .
           </p>
+        </div>
+
+        <div className="rule-ticks mt-6" />
+        <div className="mt-3 text-[12px] leading-relaxed text-ink-dim">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-ink-dim">What this browser remembers</div>
+          <p className="mt-2">
+            The events you've read, the ones you opened lately and how far you got on each path are kept here, in this
+            browser, and nowhere else. Nothing is sent anywhere.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            {/* not disabled once done: a disabled button drops focus to the page, out of the sheet.
+                both labels share one cell, so saying 'Done' doesn't shrink the button under the
+                pointer or move the line beside it; the hidden one is out of its name too. done, it
+                drops the shared hover and press, which would invite a click that does nothing */}
+            <button
+              type="button"
+              onClick={forget}
+              aria-disabled={forgotten || undefined}
+              className={`tap grid justify-items-center rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[12.5px] text-ink-dim transition-colors ${
+                forgotten ? 'cursor-default' : 'btn-glass hover:border-line-bright hover:text-ink'
+              }`}
+            >
+              <span className={`col-start-1 row-start-1 ${forgotten ? 'invisible' : ''}`}>Forget what I’ve read</span>
+              <span className={`col-start-1 row-start-1 ${forgotten ? '' : 'invisible'}`}>Done</span>
+            </button>
+            <span className="text-[11.5px] text-ink-dim/80">Clears the read marks, recent events and path progress</span>
+          </div>
+          <span role="status" className="sr-only">
+            {forgotten ? 'Done. This browser has forgotten what you read, the recent events and how far you got on each path.' : ''}
+          </span>
         </div>
       </div>
     </Veil>

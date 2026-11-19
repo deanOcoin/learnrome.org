@@ -1,3 +1,185 @@
 /* what the reader says: the entry itself, its lists, the jump summary, the era band.
    tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. a rule that a utility on
    the same element should be able to override goes in @layer components */
+
+@layer components {
+  /* the meta line wraps, so its small buttons reach 44px across but, for a mouse, only as far up
+     and down as their own row. touch gets its height below */
+  .meta-line {
+    row-gap: 4px;
+    column-gap: 13px;
+    /* each item's dot sits in the gap before it; one that starts a wrapped line has nothing
+       before it, so its dot falls outside the left edge and is clipped there. the clip leaves
+       room for a focus ring and reaches past the other edges for the touch areas */
+    clip-path: inset(-16px -16px -16px -4.5px);
+  }
+  .meta-sep {
+    position: relative;
+  }
+  .meta-sep::before {
+    content: '·';
+    content: '·' / '';
+    position: absolute;
+    left: -9px;
+    width: 5px;
+    text-align: center;
+    pointer-events: none;
+  }
+  .meta-hit {
+    position: relative;
+  }
+  .meta-hit::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: calc(100% + 4px);
+    transform: translate(-50%, -50%);
+  }
+
+  /* the era's turning points where there's room (a phone says them in a sentence): pills that
+     wrap. a long title is cut short inside its pill, so the pill's own touch reach can pass its
+     edges */
+  .era-chips {
+    row-gap: 6px;
+  }
+  .chip-hit {
+    position: relative;
+  }
+
+  /* names inside a sentence (the changes on the globe, the last change, a phone's turning points)
+     are buttons that read as text. their reach is the line they sit on, never the next one: a
+     button is inline-block, so its box is already the line's full height, and reaching past it
+     took the neighbour's */
+  .inline-hit {
+    position: relative;
+  }
+  .inline-hit::after {
+    content: '';
+    position: absolute;
+    inset: 0 -2px;
+  }
+
+  /* a status dot, and the ring it sends out when the camera lands on what it names. the ring is
+     drawn at rest (opacity 0) so the animation only has to move it */
+  .status-dot {
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    /* forced colours would paint every dot the same, or not at all, and the colour is the point */
+    forced-color-adjust: none;
+  }
+  .status-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1.5px solid currentColor;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* the text is on its way: the placeholder bars breathe, so loading reads as loading */
+  .skeleton-bar {
+    opacity: 0.6;
+    animation: rc-breathe 1.4s ease-in-out infinite alternate;
+  }
+}
+
+/* on touch, small controls reach 44px. the meta line's first row reaches up into the gap under
+   the title and its last down into the one above the headline, inside the clip above; rows that
+   put a button over a button (EventPanel marks them data-stacked) sit 44px apart so neither takes
+   the other's taps, and a wrap with plain words under a button keeps a reading gap */
+@media (pointer: coarse) {
+  .meta-line {
+    row-gap: 8px;
+  }
+  .meta-line[data-stacked] {
+    row-gap: 27px;
+  }
+  .meta-hit::after {
+    height: max(100%, 44px);
+  }
+  .era-chips {
+    row-gap: 15px;
+  }
+  .chip-hit {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .chip-hit::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+  /* names inside a sentence can't reach 44px without the sentence coming apart, and a target in a
+     sentence is the exception WCAG 2.5.8 makes. the change lines get a little more leading (each
+     name is as tall as its line, so stacked names meet without overlapping) and stand further
+     apart than their lines do (space-y-2.5 on the list), so where one sentence ends stays clear.
+     the quiet note is a paragraph to read, and keeps its reading leading */
+  .change-lines {
+    line-height: 1.9;
+  }
+  .inline-hit::after {
+    inset: 0 -3px;
+  }
+}
+
+@keyframes rc-breathe {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+/* still under reduced motion: the global rule would only speed an endless loop into a flicker */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bar {
+    animation: none;
+  }
+}
+
+/* the start of an era: a ruled line that fades out to the right, like a part title in a book */
+.era-start::before {
+  content: '';
+  display: block;
+  height: 1px;
+  margin-bottom: 9px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 60%, transparent), transparent 85%);
+}
+
+/* where the story begins: the first letter raised (not dropped, so it holds in a 35-character
+   phone column). line-height 1 keeps the first line from growing around it. a lede that opens on
+   a place (jugurthine-112bce): the link's box keeps the paragraph's letter from reaching the word,
+   so the link raises its own */
+.lede::first-letter,
+.lede > .place-link-lead::first-letter {
+  font-family: var(--font-display);
+  font-size: 1.6em;
+  font-weight: 560;
+  line-height: 1;
+  color: var(--color-accent);
+  margin-right: 0.02em;
+}
+
+/* where the short reading ends and the full one carries on */
+.story-mark {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+}
+.story-mark > span {
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  opacity: 0.7;
+}

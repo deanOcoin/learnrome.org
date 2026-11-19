@@ -86,7 +86,7 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
             }
             e.stopPropagation();
           }}
-          placeholder="Type a date — 216 BCE, 476, rubicon…"
+          placeholder="216 BCE, 476 or Rubicon"
           aria-label="Jump to a date or event"
           className="tnum w-64 rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[13px] text-ink placeholder:text-ink-dim/70 focus:border-accent/50"
         />
@@ -99,7 +99,7 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
       </form>
 
       {feedback && (
-        <div className="absolute left-0 top-full z-40 mt-1.5 w-[340px] rounded-md border border-line bg-panel p-3 text-[13px] shadow-xl">
+        <div className="absolute left-0 top-full z-40 mt-1.5 w-[min(340px,calc(100vw-2rem))] rounded-md border border-line bg-panel p-3 text-[13px] shadow-xl">
           {feedback.kind === 'snap' && snapEvent && (
             <>
               <div className="text-ink">

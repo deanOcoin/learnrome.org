@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { ERAS, formatEventDate, formatYear, type EraId, type RomeEvent } from '../types';
 import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS } from '../lib/timelineScale';
 import { snapToEvent } from '../lib/dateParser';
 import { useElementSize } from '../lib/useElementSize';
+import { useApp } from '../lib/useAppState';
+import { useReadLog } from '../lib/readLog';
+import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 
 const PAD = 18;
 const RULER_Y = 15; // century ruler baseline
@@ -22,9 +25,11 @@ function dimsFor(compact: boolean) {
 
 const LABEL_FONT = '500 9px "Inter Variable", system-ui, sans-serif';
 const READOUT_FONT = '600 10px "Inter Variable", system-ui, sans-serif';
+const CHIP_ERA_FONT = '600 8px "Inter Variable", system-ui, sans-serif';
 const RULER_FONT = '500 9px "Inter Variable", system-ui, sans-serif';
 const ERA_MARK_FONT = '600 8px "Inter Variable", system-ui, sans-serif';
 const ERA_FONT = '600 8.5px "Inter Variable", system-ui, sans-serif';
+const ERA_TINY_FONT = '600 7.5px "Inter Variable", system-ui, sans-serif';
 // what an era band says when its full name won't fit
 const ERA_SHORT: Partial<Record<EraId, string>> = {
   'early-republic': 'Early Rep.',
@@ -32,12 +37,28 @@ const ERA_SHORT: Partial<Record<EraId, string>> = {
   'late-republic': 'Late Rep.',
   collapse: 'Collapse',
 };
+// and when even that won't: the triumvirs' own abbreviation, as it stands on their coins
+const ERA_TINY: Partial<Record<EraId, string>> = { triumviral: 'III vir' };
 const ERA_MARK_GAP = 4; // clear space between the divider and each era mark
 const LABEL_GAP = 9;
 const MAX_SHIFT = 14;
 
-const GLIDE = 'transform 240ms cubic-bezier(0.2, 0.7, 0.3, 1)';
-const MAGNET = 'transform 130ms cubic-bezier(0.2, 0.7, 0.3, 1)';
+// the readout chip: how far its top sits above the baseline, its height, and the extra line
+// that names the era when the era's own band is too narrow to
+const CHIP_RISE = 31;
+const CHIP_H = 14;
+const CHIP_ERA_H = 9;
+// a playhead move longer than this leaves a trail behind it
+const TRAIL_MIN = 40;
+// how long the trail and a new era's flash last, as their animations in timeline.css do
+const TRAIL_MS = 500;
+const FLASH_MS = 1600;
+// the rest of the timeline while a path runs
+const OFF_PATH = 0.35;
+const PATH_FADE = 'opacity 200ms ease';
+
+const GLIDE = `transform ${DUR.move}ms ${EASE_GLIDE}`;
+const MAGNET = `transform ${DUR.tap}ms ${EASE_GLIDE}`;
 
 // measured once per (font, text). label packing runs every frame during an era zoom
 const measureCache = new Map<string, number>();
@@ -55,14 +76,68 @@ function textWidth(font: string, text: string): number {
 }
 
 const cubicOut = (t: number) => 1 - Math.pow(1 - t, 3);
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 
-/** the longest form of an era's name that fits its band, or nothing */
-function eraLabel(id: EraId, name: string, room: number): string | null {
+// a ref that sets a cue's css animation back by the time since its move (`at`, performance.now()):
+// an element drawn again before the cue is over (a zoom away and back) picks up where it would be,
+// rather than playing from the start. once per element, so a re-render doesn't move it on
+const onClock = (at: number) => (el: SVGElement | null) => {
+  if (el && !el.style.animationDelay) el.style.animationDelay = `${Math.min(0, Math.round(at - performance.now()))}ms`;
+};
+
+interface EraFit {
+  text: string;
+  /** the abbreviation, set smaller */
+  tiny: boolean;
+}
+
+/** the longest form of an era's name that fits its band, or nothing (the band then shows a dot) */
+function eraLabel(id: EraId, name: string, room: number): EraFit | null {
   // uppercase, tracked 0.07em, and a little air either side
-  const fits = (t: string) => textWidth(ERA_FONT, t.toUpperCase()) + t.length * 0.6 + 12 <= room;
-  if (fits(name)) return name;
+  const fits = (t: string, font: string, px: number, air: number) =>
+    textWidth(font, t.toUpperCase()) + t.length * px * 0.07 + air <= room;
+  if (fits(name, ERA_FONT, 8.5, 9)) return { text: name, tiny: false };
   const short = ERA_SHORT[id];
-  return short && fits(short) ? short : null;
+  if (short && fits(short, ERA_FONT, 8.5, 9)) return { text: short, tiny: false };
+  const tiny = ERA_TINY[id];
+  if (tiny && fits(tiny, ERA_TINY_FONT, 7.5, 6)) return { text: tiny, tiny: true };
+  return null;
+}
+
+/** a running path as the timeline draws it, held a moment after it ends so its marks can fade */
+export interface PathView {
+  id: string;
+  /** event indices of its stops, in order */
+  stops: number[];
+  /** the stop the reader is at, or the last one they stood on while they're off the path */
+  at: number;
+  /** the reader is standing on one of its stops */
+  on: boolean;
+  /** the path has just ended and its marks are fading out */
+  leaving: boolean;
+}
+
+export function usePathView(): PathView | null {
+  const app = useApp();
+  const [view, setView] = useState<PathView | null>(null);
+  const id = app.activeTour?.id ?? null;
+  const on = app.tourPos >= 0;
+  const next: PathView | null = id
+    ? { id, stops: app.tourSteps, at: on ? app.tourPos : view?.id === id ? view.at : 0, on, leaving: false }
+    : view && (view.leaving ? view : { ...view, leaving: true });
+  const same =
+    view === next ||
+    (!!view && !!next && view.id === next.id && view.stops === next.stops && view.at === next.at && view.on === next.on && view.leaving === next.leaving);
+  // set during render rather than in an effect, so the marks are never missing for a frame:
+  // that frame would remount them and their fade out would never be seen
+  if (!same) setView(next);
+  const leaving = !!view?.leaving;
+  useEffect(() => {
+    if (!leaving) return;
+    const t = window.setTimeout(() => setView(null), 240);
+    return () => window.clearTimeout(t);
+  }, [leaving]);
+  return same ? view : next;
 }
 
 interface Props {
@@ -105,6 +180,10 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   // once Inter arrives, so the cache is dropped and the labels repacked
   const [fontEpoch, setFontEpoch] = useState(0);
   const rafRef = useRef(0);
+  const fast = useStepCadence(index) === 'fast';
+  const read = useReadLog();
+  const path = usePathView();
+  const pathOn = !!path && !path.leaving;
 
   useEffect(() => {
     let live = true;
@@ -147,7 +226,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   // jumps instead of animating under prefers-reduced-motion
   const animateView = useCallback((target: View) => {
     cancelAnimationFrame(rafRef.current);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!motionOK()) {
       setView(target);
       return;
     }
@@ -261,6 +340,19 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     return out;
   }, [w, events, x, LABEL_ROWS.length, fontEpoch]);
 
+  // each era's band in the current window, and what it can say
+  const bands = useMemo(
+    () =>
+      ERAS.map((era, i) => {
+        const x0 = Math.max(PAD - 1, x(Math.max(era.start, scale.domain[0])));
+        const x1 = Math.min(w - PAD + 1, x(Math.min(era.end, scale.domain[1])));
+        return { era, i, x0, x1, fit: x1 - x0 > 0 ? eraLabel(era.id, era.name, x1 - x0) : null };
+      }),
+    // fontEpoch: the fit is measured text
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [x, scale, w, fontEpoch]
+  );
+
   // nearest event to a pixel, honouring the tag filter and span snapping
   const nearestTo = useCallback(
     (clientX: number, rect: DOMRect): number | null => {
@@ -276,6 +368,66 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   // whether this scrub has made its one history entry yet: a press on the event already open
   // makes none, so the first move does (otherwise it would overwrite the entry being read)
   const pushedRef = useRef(false);
+
+  // what a move along the timeline leaves behind: a trail on a long jump, a flash on the band of
+  // a new era. both only for a move made at a reading pace (cadence is decided here, at the move,
+  // the way useStepCadence decides it: a step within 350 ms of the last one is fast), and no trail
+  // for the moves of a drag, which the playhead follows as they happen
+  const scrubbed = useApp().arrival.by === 'scrub';
+  // at: when the move was made, the clock both run on (see onClock)
+  const [trail, setTrail] = useState<{ from: number; to: number; key: number; at: number } | null>(null);
+  const [flash, setFlash] = useState<{ era: EraId; key: number; at: number } | null>(null);
+  const seen = useRef<{ year: number; era: EraId; at: number } | null>(null);
+  useLayoutEffect(() => {
+    const e = events[index];
+    const was = seen.current;
+    const now = performance.now();
+    seen.current = { year: e.year, era: e.era, at: now };
+    // the first paint moves nothing
+    if (!was) return;
+    const calm = now - was.at >= 350 && motionOK();
+    // a trail still fading points at a place the playhead has left: a new move always replaces it
+    setTrail(
+      calm && !scrubbed && w > 0 && Math.abs(x(e.year) - x(was.year)) > TRAIL_MIN ? { from: was.year, to: e.year, key: index, at: now } : null
+    );
+    if (!calm) setFlash(null);
+    else if (e.era !== was.era) setFlash({ era: e.era, key: index, at: now });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index]);
+  // each is over by its time as well as by its own animationend: a zoom or a resize can take the
+  // element away first, and a cue still set would play again whenever it next came into view. one
+  // that comes back into view before then picks up where it would be (onClock)
+  useEffect(() => {
+    if (!trail) return;
+    const t = window.setTimeout(() => setTrail((v) => (v?.key === trail.key ? null : v)), TRAIL_MS);
+    return () => window.clearTimeout(t);
+  }, [trail]);
+  useEffect(() => {
+    if (!flash) return;
+    const t = window.setTimeout(() => setFlash((v) => (v?.key === flash.key ? null : v)), FLASH_MS);
+    return () => window.clearTimeout(t);
+  }, [flash]);
+
+  // a path's marks come in left to right when it starts (never when the timeline mounts with one
+  // already running), and the line along the baseline draws out to where the reader starts
+  const marksRef = useRef<SVGGElement>(null);
+  const startedId = pathOn ? path.id : null;
+  const mountedPath = useRef(false);
+  useLayoutEffect(() => {
+    const first = !mountedPath.current;
+    mountedPath.current = true;
+    const g = marksRef.current;
+    if (first || !startedId || !g) return;
+    const marks = g.querySelectorAll('[data-mark]');
+    // 16 ms apart, the whole entrance inside 450 ms however many stops there are
+    const gap = Math.min(16, (450 - DUR.quick) / Math.max(1, marks.length - 1));
+    marks.forEach((m, k) =>
+      play(m, [{ opacity: 0, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }], DUR.quick, EASE_GLIDE, k * gap)
+    );
+    const line = g.querySelector<SVGElement>('[data-path-line]');
+    const p = Number(line?.dataset.p ?? 0);
+    if (p > 0) play(line, [{ transform: 'scaleX(0)' }, { transform: `scaleX(${p})` }], 450, EASE_GLIDE);
+  }, [startedId]);
 
   const endDrag = () => {
     draggingRef.current = false;
@@ -352,46 +504,82 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     pressRef.current = null;
     // the click a browser may send at the end of a scrub; only a fresh one, so a later Enter still works
     if (p?.upAt != null && e.timeStamp - p.upAt < 500) return;
+    // on a path, the event already open isn't a jump: choosing it again would end the path without
+    // going anywhere. the strip around it does nothing there either
+    if (i === index && pathOn) return;
     onSelect(i);
   };
 
   const tickHeight = (weight: number) => (weight === 3 ? 20 : weight === 2 ? 13 : 8);
 
-  // static tick field, all interaction lives on the strip
-  const ticksLayer = useMemo(
-    () => (
+  const stops = useMemo(() => (path ? new Set(path.stops) : null), [path?.stops]);
+
+  // static tick field, all interaction lives on the strip. while a path runs, the ticks off it sit
+  // in a group of their own that dims as one, so starting and leaving the path is a single fade
+  const ticksLayer = useMemo(() => {
+    const onPath: ReactElement[] = [];
+    const rest: ReactElement[] = [];
+    events.forEach((e, i) => {
+      const cx = x(e.year);
+      if (cx < PAD - 4 || cx > w - PAD + 4) return;
+      const h = tickHeight(e.weight);
+      const isCurrent = i === index;
+      const dimmed = visible ? !visible.has(i) : false;
+      const tw = isCurrent ? 2.5 : e.weight === 3 ? 2 : 1.2;
+      const tick = (
+        <rect
+          key={e.id}
+          x={cx - tw / 2}
+          y={TICK_BASE - h - (isCurrent ? 3 : 0)}
+          width={tw}
+          height={h + (isCurrent ? 3 : 0)}
+          rx={tw / 2}
+          fill={isCurrent ? 'var(--color-accent)' : e.weight === 3 ? 'var(--color-ink)' : 'var(--color-ink-dim)'}
+          opacity={dimmed ? 0.12 : isCurrent ? 1 : e.weight === 1 ? 0.55 : 0.8}
+        />
+      );
+      (stops && (isCurrent || stops.has(i)) ? onPath : rest).push(tick);
+    });
+    return (
       <g pointerEvents="none">
-        {events.map((e, i) => {
-          const cx = x(e.year);
-          if (cx < PAD - 4 || cx > w - PAD + 4) return null;
-          const h = tickHeight(e.weight);
-          const isCurrent = i === index;
-          const dimmed = visible ? !visible.has(i) : false;
-          const tw = isCurrent ? 2.5 : e.weight === 3 ? 2 : 1.2;
-          return (
-            <rect
-              key={e.id}
-              x={cx - tw / 2}
-              y={TICK_BASE - h - (isCurrent ? 3 : 0)}
-              width={tw}
-              height={h + (isCurrent ? 3 : 0)}
-              rx={tw / 2}
-              fill={isCurrent ? 'var(--color-accent)' : e.weight === 3 ? 'var(--color-ink)' : 'var(--color-ink-dim)'}
-              opacity={dimmed ? 0.12 : isCurrent ? 1 : e.weight === 1 ? 0.55 : 0.8}
-            />
-          );
-        })}
+        <g style={{ opacity: pathOn ? OFF_PATH : 1, transition: PATH_FADE }}>{rest}</g>
+        <g>{onPath}</g>
       </g>
-    ),
-    [events, index, visible, x, w, TICK_BASE]
-  );
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, index, visible, x, w, TICK_BASE, stops, pathOn]);
+
+  // a quiet dot under each tick already read. while a path runs, the dots under the ticks off it
+  // dim with those ticks, or a stretch already read would stand out as much as the path
+  const readLayer = useMemo(() => {
+    if (read.size === 0) return null;
+    const r = compact ? 1 : 1.5;
+    const cy = TICK_BASE + (compact ? 2 : 2.5);
+    const onPath: ReactElement[] = [];
+    const rest: ReactElement[] = [];
+    events.forEach((e, i) => {
+      if (!read.has(e.id)) return;
+      const cx = x(e.year);
+      if (cx < PAD - 2 || cx > w - PAD + 2) return;
+      const dot = (
+        <circle key={e.id} cx={cx} cy={cy} r={r} fill="var(--color-ink-dim)" opacity={visible && !visible.has(i) ? 0.2 : 0.7} />
+      );
+      (stops && (i === index || stops.has(i)) ? onPath : rest).push(dot);
+    });
+    return (
+      <g pointerEvents="none" aria-hidden="true">
+        <g style={{ opacity: pathOn ? OFF_PATH : 1, transition: PATH_FADE }}>{rest}</g>
+        <g>{onPath}</g>
+      </g>
+    );
+  }, [read, events, index, x, w, TICK_BASE, compact, visible, stops, pathOn]);
 
   if (w === 0) {
     return <div ref={wrapRef} className="w-full" style={{ height: H }} />;
   }
 
   const hovered = hover != null && hover !== index ? events[hover] : null;
-  const glide = animating || dragging ? 'none' : GLIDE;
+  const glide = animating || dragging || fast ? 'none' : GLIDE;
   const magnet = animating || dragging ? 'none' : MAGNET;
 
   // tooltip follows the snapped tick, not the raw pointer
@@ -419,6 +607,47 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
 
   const leaders = labels.filter((l) => l.i === index || l.i === hover || Math.abs(l.x - l.tickX) >= 1.5);
   const currentEra = current.era;
+
+  // the readout: a solid chip sized to its text. when the current era's band is too narrow to say
+  // the era's name, the chip says it under the year
+  const band = bands.find((b) => b.era.id === currentEra);
+  const chipEra = band && (!band.fit || band.fit.tiny) ? band.era.name : null;
+  const yearText = formatYear(current.year);
+  const chipW =
+    Math.ceil(
+      Math.max(
+        textWidth(READOUT_FONT, yearText),
+        chipEra ? textWidth(CHIP_ERA_FONT, chipEra.toUpperCase()) + chipEra.length * 8 * 0.07 : 0
+      )
+    ) + 12;
+  const chipH = chipEra ? CHIP_H + CHIP_ERA_H : CHIP_H;
+  const chipTop = TICK_BASE - CHIP_RISE;
+  const chipX = clamp(x(current.year), PAD + chipW / 2, w - PAD - chipW / 2);
+
+  // the path: a bead on the baseline for each stop (filled up to where the reader is, hollow ahead),
+  // threaded by an accent line from the first stop to the current one
+  const R = compact ? 2.5 : 3.25;
+  const marks: { i: number; k: number; x: number }[] = [];
+  let line: { x0: number; x1: number; p: number } | null = null;
+  if (path && path.stops.length) {
+    let last = -Infinity;
+    path.stops.forEach((i, k) => {
+      const cx = x(events[i].year);
+      if (cx < PAD - 4 || cx > w - PAD + 4) return;
+      // stops a few px apart would draw as one blot; the one the reader stands on always draws
+      if (cx - last < 3 && k !== path.at) return;
+      marks.push({ i, k, x: cx });
+      last = cx;
+    });
+    const x0 = clamp(x(events[path.stops[0]].year), PAD, w - PAD);
+    const x1 = clamp(x(events[path.stops[path.stops.length - 1]].year), PAD, w - PAD);
+    const atX = clamp(x(events[path.stops[Math.min(path.at, path.stops.length - 1)]].year), x0, x1);
+    line = { x0, x1, p: x1 > x0 ? (atX - x0) / (x1 - x0) : 0 };
+  }
+  const stopNo = (i: number) => (pathOn && path ? path.stops.indexOf(i) : -1);
+  const hoverStop = hovered ? stopNo(hover!) : -1;
+
+  const flashBand = flash ? bands.find((b) => b.era.id === flash.era && b.x1 - b.x0 > 0) : undefined;
 
   return (
     <div ref={wrapRef} className="relative w-full select-none" onMouseLeave={() => setHover(null)}>
@@ -501,7 +730,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
         </g>
 
         {/* label leaders */}
-        <g pointerEvents="none" style={{ opacity: animating ? 0 : 1, transition: 'opacity 150ms ease' }}>
+        <g pointerEvents="none" style={{ opacity: animating ? 0 : 1, transition: `opacity ${DUR.quick}ms ease` }}>
           {leaders.map((l) => leaderFor(l, l.i === index || l.i === hover))}
         </g>
 
@@ -531,6 +760,69 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
         </g>
 
         {ticksLayer}
+        {readLayer}
+
+        {/* the path, when one runs. dimmed while the reader is off it, faded out when it ends */}
+        {path && (
+          <g
+            ref={marksRef}
+            pointerEvents="none"
+            aria-hidden="true"
+            style={{ opacity: path.leaving ? 0 : path.on ? 1 : 0.4, transition: PATH_FADE }}
+          >
+            {line && line.x1 > line.x0 && (
+              <rect
+                data-path-line=""
+                data-p={line.p}
+                className="tl-path-line"
+                x={line.x0}
+                y={TICK_BASE - 0.5}
+                width={line.x1 - line.x0}
+                height={1}
+                fill="var(--color-accent)"
+                style={{ transform: `scaleX(${line.p})`, transition: animating || fast ? 'none' : `transform ${DUR.move}ms ${EASE_GLIDE}` }}
+              />
+            )}
+            {marks.map((m) => (
+              <g key={m.i} data-mark="">
+                <circle cx={m.x} cy={TICK_BASE} r={R} fill="var(--color-panel-2)" stroke="var(--color-accent)" strokeWidth={1.2} />
+                <circle
+                  cx={m.x}
+                  cy={TICK_BASE}
+                  r={R + 0.6}
+                  fill="var(--color-accent)"
+                  style={{ opacity: m.k <= path.at ? 1 : 0, transition: fast ? 'none' : PATH_FADE }}
+                />
+              </g>
+            ))}
+          </g>
+        )}
+
+        {/* a long jump leaves a trail that shrinks into the playhead's new place */}
+        {trail &&
+          (() => {
+            const a = x(trail.from);
+            const b = x(trail.to);
+            const lo = Math.max(PAD, Math.min(a, b));
+            const hi = Math.min(w - PAD, Math.max(a, b));
+            if (hi - lo < 1) return null;
+            return (
+              <rect
+                key={`trail-${trail.key}`}
+                ref={onClock(trail.at)}
+                className={`tl-trail ${b > a ? 'tl-trail-right' : 'tl-trail-left'}`}
+                x={lo}
+                y={TICK_BASE - 1}
+                width={hi - lo}
+                height={2}
+                rx={1}
+                fill="var(--color-accent)"
+                pointerEvents="none"
+                aria-hidden="true"
+                onAnimationEnd={() => setTrail((t) => (t?.key === trail.key ? null : t))}
+              />
+            );
+          })()}
 
         {/* magnet ghost, slides between ticks instead of teleporting */}
         {hovered && (
@@ -559,9 +851,9 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           </g>
         )}
 
-        {/* playhead */}
+        {/* playhead: its line stops just under the readout chip, so nothing crosses the year */}
         <g pointerEvents="none" style={{ transform: `translateX(${x(current.year)}px)`, transition: glide }}>
-          <line x1={0} x2={0} y1={RULER_Y + 4} y2={TICK_BASE} stroke="var(--color-accent)" strokeWidth={1} opacity={0.45} />
+          <line x1={0} x2={0} y1={chipTop + chipH + 2} y2={TICK_BASE} stroke="var(--color-accent)" strokeWidth={1} opacity={0.45} />
           <rect
             x={-3}
             y={TICK_BASE - 3}
@@ -574,11 +866,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
 
         {/* era bands, click to zoom to that era, click again to reset */}
         <g>
-          {ERAS.map((era, i) => {
-            const rawX0 = x(Math.max(era.start, scale.domain[0]));
-            const rawX1 = x(Math.min(era.end, scale.domain[1]));
-            const x0 = Math.max(PAD - 1, rawX0);
-            const x1 = Math.min(w - PAD + 1, rawX1);
+          {bands.map(({ era, i, x0, x1, fit }) => {
             if (x1 - x0 <= 0) return null;
             const active = era.id === currentEra;
             const zoomedHere = zoomedEra === era.id;
@@ -594,7 +882,10 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 animateView({ v0: Math.max(0, t0 - p), v1: Math.min(1, t1 + p) });
               }
             };
-            const name = `Look closer at the ${era.name}`;
+            // the name holds what the band prints, so a reader who says what they see finds it: a short
+            // form ('Mid. Rep.', 'III vir') follows the era's own name
+            const short = fit && !era.name.toLowerCase().includes(fit.text.toLowerCase()) ? ` (${fit.text})` : '';
+            const name = `Look closer at the ${era.name}${short}`;
             return (
               <g
                 key={era.id}
@@ -603,8 +894,11 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 className="era-band group no-ring cursor-pointer"
                 tabIndex={0}
                 role="button"
-                // a toggle keeps one name and says its state with aria-pressed; only the tooltip flips
-                aria-label={name}
+                // a toggle keeps one name and says its state with aria-pressed; only the tooltip flips.
+                // the title below is the name: an aria-label saying the same made the title a description
+                // too, read after the name. zoomed in, the label holds the name and the title says what a
+                // press does now
+                aria-label={zoomedHere ? name : undefined}
                 aria-pressed={zoomedHere}
                 // a click shouldn't take focus: Space after a click plays, as it does everywhere else
                 onMouseDown={(e) => e.preventDefault()}
@@ -617,14 +911,15 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                   toggle();
                 }}
               >
+                {/* the band's own name, so hovering names the era (the bands too narrow to print it most
+                    of all) */}
                 <title>{zoomedHere ? 'Back to the whole timeline' : name}</title>
                 <rect
                   x={x0}
                   y={ERA_Y}
                   width={x1 - x0}
                   height={ERA_H}
-                  fill={i % 2 === 0 ? 'rgba(217,164,65,0.10)' : 'rgba(217,164,65,0.045)'}
-                  stroke="var(--color-line)"
+                  className={i % 2 === 0 ? 'tl-band' : 'tl-band tl-band-alt'}
                   strokeWidth={0.5}
                 />
                 {active && (
@@ -643,49 +938,106 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                   className="opacity-0 group-focus-visible:opacity-100"
                   pointerEvents="none"
                 />
-                {(() => {
-                  const label = eraLabel(era.id, era.name, x1 - x0);
-                  return (
-                    label && (
-                      <text
-                        x={(x0 + x1) / 2}
-                        y={ERA_Y + 11.5}
-                        textAnchor="middle"
-                        style={{
-                          font: '600 8.5px var(--font-ui)',
-                          fill: active ? 'var(--color-ink)' : 'var(--color-ink-dim)',
-                          letterSpacing: '0.07em',
-                          textTransform: 'uppercase',
-                        }}
-                      >
-                        {label}
-                      </text>
-                    )
-                  );
-                })()}
+                {fit ? (
+                  <text
+                    x={(x0 + x1) / 2}
+                    y={ERA_Y + (fit.tiny ? 11 : 11.5)}
+                    textAnchor="middle"
+                    style={{
+                      font: fit.tiny ? '600 7.5px var(--font-ui)' : '600 8.5px var(--font-ui)',
+                      fill: active ? 'var(--color-ink)' : 'var(--color-ink-dim)',
+                      letterSpacing: '0.07em',
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    {fit.text}
+                  </text>
+                ) : (
+                  // too narrow for any name: a dot says there's a band here, its title says which
+                  x1 - x0 >= 6 && (
+                    <circle cx={(x0 + x1) / 2} cy={ERA_Y + ERA_H / 2} r={1.5} fill="var(--color-accent)" opacity={active ? 0.9 : 0.5} />
+                  )
+                )}
               </g>
             );
           })}
         </g>
 
-        {/* the current year under the playhead, in the era strip's own voice */}
-        <g pointerEvents="none" style={{ transform: `translateX(${Math.min(Math.max(x(current.year), PAD + 26), w - PAD - 26)}px)`, transition: glide }}>
-          <rect x={-25} y={TICK_BASE - 31} width={50} height={14} rx={7} fill="var(--color-accent)" opacity={0.14} />
-          <text x={0} y={TICK_BASE - 21} textAnchor="middle" className="tnum" style={{ font: READOUT_FONT, fill: 'var(--color-accent)' }}>
-            {formatYear(current.year)}
+        {/* a new era: its band lights up and fades, and a band too narrow for the name prints it
+            over itself for a moment. drawn above the bands, never in the way of a click */}
+        {flash && flashBand && (
+          <g key={`flash-${flash.key}`} pointerEvents="none" aria-hidden="true">
+            <rect
+              ref={onClock(flash.at)}
+              className="tl-era-flash"
+              x={flashBand.x0}
+              y={ERA_Y}
+              width={flashBand.x1 - flashBand.x0}
+              height={ERA_H}
+              fill="var(--color-accent)"
+              onAnimationEnd={() => {
+                if (flashBand.fit && !flashBand.fit.tiny) setFlash((f) => (f?.key === flash.key ? null : f));
+              }}
+            />
+            {(!flashBand.fit || flashBand.fit.tiny) &&
+              (() => {
+                const text = flashBand.era.name;
+                const tw = Math.ceil(textWidth(ERA_FONT, text.toUpperCase()) + text.length * 8.5 * 0.07) + 14;
+                const cx = clamp((flashBand.x0 + flashBand.x1) / 2, PAD + tw / 2, w - PAD - tw / 2);
+                return (
+                  <g ref={onClock(flash.at)} className="tl-era-name" onAnimationEnd={() => setFlash((f) => (f?.key === flash.key ? null : f))}>
+                    <rect className="tl-chip" x={cx - tw / 2} y={ERA_Y + 0.5} width={tw} height={ERA_H - 1} rx={3} />
+                    <text
+                      x={cx}
+                      y={ERA_Y + 11.5}
+                      textAnchor="middle"
+                      style={{ font: '600 8.5px var(--font-ui)', fill: 'var(--color-ink)', letterSpacing: '0.07em', textTransform: 'uppercase' }}
+                    >
+                      {text}
+                    </text>
+                  </g>
+                );
+              })()}
+          </g>
+        )}
+
+        {/* the current year under the playhead, on a solid chip so no tick or leader shows through */}
+        <g pointerEvents="none" style={{ transform: `translateX(${chipX}px)`, transition: glide }}>
+          {/* half a pixel in, so the hairline lands on whole pixels */}
+          <rect className="tl-chip" x={-chipW / 2} y={chipTop + 0.5} width={chipW} height={chipH - 1} rx={6.5} />
+          <text x={0} y={chipTop + 10} textAnchor="middle" className="tnum" style={{ font: READOUT_FONT, fill: 'var(--color-accent)' }}>
+            {yearText}
           </text>
+          {chipEra && (
+            <text
+              key={currentEra}
+              // rises in when the move into this era was the one just made
+              ref={flash?.era === currentEra ? onClock(flash.at) : undefined}
+              className={flash?.era === currentEra ? 'tl-rise' : undefined}
+              x={0}
+              y={chipTop + 19}
+              textAnchor="middle"
+              style={{ font: CHIP_ERA_FONT, fill: 'var(--color-ink-dim)', letterSpacing: '0.07em', textTransform: 'uppercase' }}
+            >
+              {chipEra}
+            </text>
+          )}
         </g>
       </svg>
 
       {/* landmark labels are real buttons, hidden while the window animates */}
       <div
         className="pointer-events-none absolute inset-0"
-        style={{ opacity: animating ? 0 : 1, transition: 'opacity 150ms ease' }}
+        style={{ opacity: animating ? 0 : 1, transition: `opacity ${DUR.quick}ms ease` }}
       >
         {labels.map((l) => {
           const dimmed = visible ? !visible.has(l.i) : false;
           const isCurrent = l.i === index;
           const isHover = l.i === hover;
+          const stop = stopNo(l.i);
+          // on a path: which stop it is, and that choosing it ends the path, as the hover card says
+          const onPath =
+            pathOn && path ? `${stop >= 0 ? `, stop ${stop + 1} of ${path.stops.length}` : ''}${isCurrent ? '' : ', leaves the path'}` : '';
           return (
             <button
               key={l.i}
@@ -697,7 +1049,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
               onMouseEnter={() => setHover(l.i)}
               onFocus={() => setHover(l.i)}
               onBlur={() => setHover(null)}
-              aria-label={`${formatYear(events[l.i].year)} — ${l.title}`}
+              aria-label={`${formatYear(events[l.i].year)}, ${l.title}${onPath}`}
               aria-current={isCurrent ? 'true' : undefined}
               // under a finger the hit area grows to 44px (mostly upward, clear of the ticks) while the
               // label draws exactly as before. touch-none so a drag from it scrubs instead of panning
@@ -732,15 +1084,21 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
         wrapRef.current &&
         createPortal(
           <div
-            className="glass-strong pointer-events-none fixed z-40 -translate-x-1/2 -translate-y-full rounded-lg px-2.5 py-1.5"
+            className="glass-strong pointer-events-none fixed left-0 top-0 z-40 -translate-x-1/2 -translate-y-full rounded-lg px-2.5 py-1.5"
             style={{
-              left: wrapRef.current.getBoundingClientRect().left + tipX,
-              top: wrapRef.current.getBoundingClientRect().top - 6,
-              transition: magnet === 'none' ? 'none' : 'left 130ms cubic-bezier(0.2,0.7,0.3,1)',
+              transform: `translate(${wrapRef.current.getBoundingClientRect().left + tipX}px, ${wrapRef.current.getBoundingClientRect().top - 6}px)`,
+              transition: magnet,
             }}
           >
             <div className="tnum text-[10px] leading-tight text-ink-dim">{formatEventDate(hovered)}</div>
             <div className="max-w-[240px] truncate text-[12px] font-medium leading-tight text-ink">{hovered.title}</div>
+            {/* choosing any tick here ends the path, a stop's as much as any other (the timeline jumps
+                freely; only the path's own arrows walk it), so say so before the click */}
+            {pathOn && path && (
+              <div className="mt-0.5 text-[10px] leading-tight text-accent/85">
+                {hoverStop >= 0 ? `Stop ${hoverStop + 1} of ${path.stops.length} · leaves the path` : 'Leaves the path'}
+              </div>
+            )}
           </div>,
           document.body
         )}
@@ -748,14 +1106,15 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
       {/* zoom state chip */}
       {zoomed && (
         <button
+          type="button"
           onClick={() => {
             setZoomedEra(null);
             animateView(FULL);
           }}
-          className="absolute right-2 top-1 z-20 rounded-full border border-line bg-panel-2/90 px-2.5 py-0.5 text-[10.5px] text-ink-dim transition-colors hover:border-line-bright hover:text-ink"
+          className="btn-glass absolute right-2 top-1 z-20 rounded-full border border-line bg-panel-2/90 px-2.5 py-0.5 text-[10.5px] text-ink-dim hover:border-line-bright hover:text-ink"
           title="Show the whole timeline"
         >
-          ⟲ All of it
+          <span aria-hidden="true">⟲ </span>All of it
         </button>
       )}
     </div>

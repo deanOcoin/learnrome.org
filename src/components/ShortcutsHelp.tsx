@@ -2,6 +2,7 @@
 // a real Shift changes the arrow caps in place.
 
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useExit } from '../lib/useExit';
 import { Veil, SheetHeader } from './ui';
 
 interface Props {
@@ -18,9 +19,10 @@ interface Key {
 }
 
 const KEYS: Record<string, Key> = {
-  esc: { cap: 'Esc', action: 'Close whatever is open' },
+  // one at a time: help over the welcome closes to the welcome
+  esc: { cap: 'Esc', action: 'Close what’s on top' },
   slash: { cap: '/', action: 'Search for an event, a place or a year' },
-  b: { cap: 'B', action: 'Switch between the short version and everything' },
+  b: { cap: 'B', action: 'Switch between Short and Full' },
   question: { cap: '?', action: 'This sheet' },
   space: { cap: 'Space', action: 'Play through history, or pause', wide: true },
   // two units wide and hard left, where Shift is. full width would read as another space bar
@@ -74,7 +76,12 @@ function Cap({
   );
 }
 
+// ? opens this sheet and ? closes it, the same way Escape does (and, pressed while it leaves,
+// keeps it). not from a text field, where the app never takes it for help either: it's a '?'
+const isHelpKey = (e: KeyboardEvent) => e.key === '?' && !(e.target as Element | null)?.closest?.('input, textarea, select');
+
 export default function ShortcutsHelp({ onClose }: Props) {
+  const exit = useExit(onClose, isHelpKey);
   const [hovered, setHovered] = useState<string | null>(null);
   const [shift, setShift] = useState(false);
 
@@ -101,7 +108,7 @@ export default function ShortcutsHelp({ onClose }: Props) {
     : null;
 
   return (
-    <Veil onClose={onClose} label="Keyboard shortcuts">
+    <Veil exit={exit} label="Keyboard shortcuts">
       <div
         className="glass-strong plate-in my-0 h-full w-full rounded-none p-5 sm:my-auto sm:h-auto sm:max-w-lg sm:rounded-2xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
@@ -110,7 +117,7 @@ export default function ShortcutsHelp({ onClose }: Props) {
           eyebrow="For the keyboard"
           title="Keyboard shortcuts"
           subtitle="Everything you can do without the mouse, drawn where the keys actually sit under your hands."
-          onClose={onClose}
+          onClose={exit.close}
         />
 
         {/* opaque on purpose, a translucent plate lets the planet run through the keys */}

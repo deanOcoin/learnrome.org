@@ -1,8 +1,9 @@
 // the key. folded to a small chip until it's wanted, and only ever listing what is actually
 // on the globe this year, so it reads as a description of the picture, not a catalogue
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ControlStatus, RegionId } from '../types';
+import { useExit } from '../lib/useExit';
 
 const RAMP: { label: string; fill: string }[] = [
   { label: 'Roman core', fill: 'var(--color-status-core)' },
@@ -82,15 +83,22 @@ interface Props {
 
 export default function Legend({ control, families, veiled, onAbout, maxH, maxW, chip }: Props) {
   const [open, setOpen] = useState(false);
+  // folding plays the key out the way the sheets leave, and the chip comes back after it (never
+  // on first paint: only once the key has been folded)
+  const [folded, setFolded] = useState(false);
+  const exit = useExit(() => {
+    setOpen(false);
+    setFolded(true);
+  });
   const hideRef = useRef<HTMLButtonElement>(null);
   const showRef = useRef<HTMLButtonElement>(null);
-  // the button you pressed disappears as the key opens or folds; keep focus on its counterpart
-  const mounted = useRef(false);
-  useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true;
-      return;
-    }
+  // the button you pressed disappears as the key opens or folds; keep focus on its counterpart.
+  // before paint, so focus never rests on the page for a frame. only when `open` really changes:
+  // a has-run flag let StrictMode's second mount put focus on the chip as the page loaded
+  const was = useRef(open);
+  useLayoutEffect(() => {
+    if (was.current === open) return;
+    was.current = open;
     if (!document.activeElement || document.activeElement === document.body) (open ? hideRef : showRef).current?.focus();
   }, [open]);
   const present = useMemo(() => new Set(Object.values(control)), [control]);
@@ -101,7 +109,13 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
     <div className="pointer-events-auto">
       {open ? (
         <div
-          className="glass plate-in scroll-slim w-[min(300px,calc(100vw-24px))] overflow-y-auto rounded-2xl px-3.5 pb-3 pt-2.5 text-[11.5px] leading-tight"
+          ref={exit.ref}
+          onAnimationStart={exit.onAnimationStart}
+          onAnimationEnd={exit.onAnimationEnd}
+          data-leaving={exit.leaving ? '' : undefined}
+          // folding, it only stops taking the pointer. it isn't modal: made inert with focus on
+          // Hide, it dropped focus to the page for the length of the exit
+          className={`glass plate-in scroll-slim w-[min(300px,calc(100vw-24px))] overflow-y-auto rounded-2xl px-3.5 pb-3 pt-2.5 text-[11.5px] leading-tight ${exit.leaving ? 'pointer-events-none' : ''}`}
           style={{
             maxHeight: maxH ? Math.max(72, maxH) : undefined,
             // the notch insets come off the room too, since the key and the buttons both clear them.
@@ -113,7 +127,7 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
         >
           <div className="flex items-center justify-between">
             <span className="text-[10px] uppercase tracking-[0.16em] text-ink-dim">Key</span>
-            <button ref={hideRef} onClick={() => setOpen(false)} className="tap rounded px-1 text-[11px] text-ink-dim hover:text-ink" aria-label="Fold the key away">
+            <button ref={hideRef} type="button" onClick={exit.close} className="btn-ghost tap rounded px-1.5 py-0.5 text-[11px] text-ink-dim hover:text-ink" aria-label="Hide the key">
               Hide
             </button>
           </div>
@@ -164,7 +178,7 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
               Not yet known to the Mediterranean world
             </div>
           )}
-          <button onClick={onAbout} className="mt-3 text-[11px] text-ink-dim underline-offset-2 hover:text-ink hover:underline">
+          <button type="button" onClick={onAbout} className="mt-3 text-left text-[11px] text-ink-dim underline-offset-2 hover:text-ink hover:underline">
             How to read this globe, and what it can't tell you
           </button>
         </div>
@@ -172,8 +186,9 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
         <div className="flex items-end gap-2">
         <button
           ref={showRef}
+          type="button"
           onClick={() => setOpen(true)}
-          className="glass tap flex select-none items-center gap-2 rounded-full py-1.5 pl-2 pr-3"
+          className={`btn-glass glass tap group flex select-none items-center gap-2 rounded-full py-1.5 pl-2 pr-3 ${folded ? 'key-return' : ''}`}
           aria-label="Open the key to the globe"
         >
           <span className="flex overflow-hidden rounded-full" aria-hidden="true">
@@ -181,7 +196,7 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
               <span key={s.label} className="swatch h-2.5 w-3.5" style={{ background: s.fill }} />
             ))}
           </span>
-          <span className="whitespace-nowrap text-[11px] text-ink-dim">Key</span>
+          <span className="whitespace-nowrap text-[11px] text-ink-dim transition-colors group-hover:text-ink">Key</span>
         </button>
         {chip}
         </div>

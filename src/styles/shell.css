@@ -1,3 +1,168 @@
 /* the stage: the year over the globe, the globe's placeholder, playback, the tour bar.
    tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. a rule that a utility on
    the same element should be able to override goes in @layer components */
+
+/* the top bar's dates sit on the planet the way the year does, so they get its shadow */
+.over-globe {
+  text-shadow:
+    0 0 18px color-mix(in srgb, var(--color-space) 85%, transparent),
+    0 1px 2px color-mix(in srgb, var(--color-space) 90%, transparent);
+}
+
+
+/* ---------------------------------------------------------------------------
+   The year (YearCaption.tsx). The count, the era's entrance and the rule are played from script;
+   at rest the rule is invisible, so nothing is left behind without the animation.
+   --------------------------------------------------------------------------- */
+.era-rule {
+  position: absolute;
+  left: 0;
+  /* the tracking leaves a space after the last letter; the rule stops with the word */
+  right: 0.2em;
+  bottom: -4px;
+  height: 1px;
+  background: var(--color-accent);
+  transform-origin: left;
+  opacity: 0;
+}
+/* on the mark's baseline */
+.year-passed {
+  top: 23px;
+}
+
+/* ---------------------------------------------------------------------------
+   The globe while it loads (GlobePlaceholder.tsx). The globe's curtain (Globe.tsx) wears the same
+   planet until its first frame and then fades over the real one, so both share these rules.
+   --globe-x, --globe-y and --globe-r come from the stage (globeSpot). The words are here rather
+   than in the markup because the curtain has no children to hold them.
+   --------------------------------------------------------------------------- */
+.globe-waiting,
+.globe-host > .globe-curtain {
+  background-color: var(--color-space);
+  background-image: radial-gradient(
+    circle var(--globe-r) at var(--globe-x) var(--globe-y),
+    color-mix(in srgb, var(--color-sea) 85%, var(--color-space)) 0%,
+    color-mix(in srgb, var(--color-sea) 45%, var(--color-space)) 98%,
+    transparent 100%
+  );
+}
+/* the limb */
+.globe-waiting::before,
+.globe-host > .globe-curtain::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--globe-x) - var(--globe-r));
+  top: calc(var(--globe-y) - var(--globe-r));
+  width: calc(var(--globe-r) * 2);
+  height: calc(var(--globe-r) * 2);
+  border: 1px solid color-mix(in srgb, var(--color-line-bright) 40%, transparent);
+  border-radius: 50%;
+  opacity: 0.65;
+  /* it starts at its resting value and waits a moment, so the first paint holds still, and a
+     placeholder swapped for the curtain picks up where the eye left it */
+  animation: globe-breathe 3.6s ease-in-out 1s infinite;
+  pointer-events: none;
+}
+.globe-waiting::after,
+.globe-host > .globe-curtain::after {
+  content: 'Drawing the world';
+  position: absolute;
+  left: var(--globe-x);
+  top: calc(var(--globe-y) + var(--globe-r) + 12px);
+  transform: translateX(-50%);
+  font: 400 11px/1 var(--font-ui);
+  letter-spacing: 0.02em;
+  color: var(--color-ink-dim);
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* once the globe is up its curtain stays in the page at opacity 0 (Globe.tsx swaps opacity-100
+   for opacity-0), and an endless breath under it kept the page from ever going idle */
+.globe-host > .globe-curtain.opacity-0::before {
+  animation: none;
+}
+@keyframes globe-breathe {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  25% {
+    opacity: 0.8;
+  }
+  75% {
+    opacity: 0.5;
+  }
+}
+/* the global rule only shortens animations, and an endless one made short flickers */
+@media (prefers-reduced-motion: reduce) {
+  .globe-waiting::before,
+  .globe-host > .globe-curtain::before {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Playback: a hairline along the top of the timeline (the rail on a phone) fills until the next
+   step, so it never comes as a surprise. Its length comes from the element's inline duration.
+   In the components layer so the rail's copy can sit a pixel higher with a utility.
+   --------------------------------------------------------------------------- */
+@layer components {
+  .next-step {
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    background: var(--color-accent);
+    opacity: 0.5;
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: next-step linear forwards;
+    pointer-events: none;
+  }
+}
+@keyframes next-step {
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .next-step {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The path's progress grows rather than resizes: one full-width bar, scaled.
+   --------------------------------------------------------------------------- */
+.tour-fill {
+  transform-origin: left;
+  transition: transform var(--dur-move) var(--ease-glide);
+}
+
+/* the bar arrives rather than blinks in: when a path starts, and when the sheet comes back down
+   from full height (at full the sheet's header walks the path and the bar stands aside). no path
+   runs on first paint, so this never plays there. on the glass itself, never a parent: an
+   ancestor fading becomes the glass's backdrop root, and the blur under the bar was lost. and
+   nothing is held once it ends (backwards, not both): the bar is left as it always was */
+@keyframes tour-bar-in {
+  from {
+    opacity: 0;
+  }
+}
+.tour-arrive {
+  animation: tour-bar-in var(--dur-quick) var(--ease-glide) backwards;
+}
+
+/* ---------------------------------------------------------------------------
+   The gold pill over the globe ('The page has drifted', AppShell.tsx) is glass and btn-accent.
+   btn-accent's hover wash (index.css, unlayered) outranked .glass and replaced the pill's dark
+   glass with a thin gold one, and its gold text fell below 4.5:1 over bright land. the glass
+   stays, a little deeper, under the gold
+   --------------------------------------------------------------------------- */
+@media (hover: hover) {
+  .glass.btn-accent:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-accent) 16%, color-mix(in srgb, var(--color-panel) 80%, transparent));
+  }
+}

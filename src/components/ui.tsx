@@ -1,15 +1,22 @@
-// shared chrome for the overlay surfaces and the top-bar button bank. one motif
+// shared chrome for the sheets that open over the app and the controls around them. one motif
 // (surveyor's sheet: registration ticks, hairline rules, tabular figures) across all of them.
 
-import { useRef, type ReactNode, type Ref } from 'react';
+import { type ReactNode, type Ref } from 'react';
 import { useModalFocus } from '../lib/useModalFocus';
-import { makeTimelineScale } from '../lib/timelineScale';
+import type { Exit } from '../lib/useExit';
+import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS } from '../lib/timelineScale';
+import { EVENTS } from '../data/events';
 import { ERAS, type Tag } from '../types';
 import { TAG_FILTERS } from '../lib/useAppState';
 
-const scale = makeTimelineScale();
+/**
+ * the timeline's own scale, rebalanced from the corpus the way the timeline, the rail and a
+ * region's strip build theirs. the starting weights put the eras up to 6% of the width away from
+ * the timeline drawn beneath. the light corpus, already in first paint
+ */
+export const timelineScale = makeTimelineScale(rebalanceSegments(TIMELINE_SEGMENTS, EVENTS.map((e) => e.year)));
 
-// glyphs are drawn by hand so they sit with the map's marks
+// glyphs are drawn by hand so they sit with the map's marks: 14px, 1.1 strokes, round ends
 
 export function RouteGlyph() {
   return (
@@ -65,6 +72,53 @@ export function PlatesGlyph() {
   );
 }
 
+/** every event in order: entries down a list, each with the timeline's tick */
+export function ListGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path d="M2 2.6v1.8M2 6.1v1.8M2 9.6v1.8" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+      <path d="M4.9 3.5h7.6M4.9 7h7.6M4.9 10.5h5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" opacity=".8" />
+    </svg>
+  );
+}
+
+/** the whole world. a copy of the globe controls' own, at the menu's 14px */
+export function GlobeGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.25" />
+      <ellipse cx="8" cy="8" rx="2.6" ry="6" stroke="currentColor" strokeWidth="1.1" opacity=".7" />
+      <path d="M2.3 6h11.4M2.3 10h11.4" stroke="currentColor" strokeWidth="1.1" opacity=".7" />
+    </svg>
+  );
+}
+
+/** how to read the globe: a map's key, a filled swatch and an outlined one */
+export function KeyGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <rect x="1.3" y="2.2" width="3.6" height="3.6" rx=".7" fill="currentColor" opacity=".85" />
+      <rect x="1.85" y="8.75" width="2.5" height="2.5" rx=".5" stroke="currentColor" strokeWidth="1.1" />
+      <path d="M7 4h5.5M7 10h4" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" opacity=".8" />
+    </svg>
+  );
+}
+
+/** fix the view: a frame put back square around its centre */
+export function RecentreGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path
+        d="M1.6 4.6V2.4c0-.5.3-.8.8-.8h2.2M9.4 1.6h2.2c.5 0 .8.3.8.8v2.2M12.4 9.4v2.2c0 .5-.3.8-.8.8H9.4M4.6 12.4H2.4c-.5 0-.8-.3-.8-.8V9.4"
+        stroke="currentColor"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+      />
+      <circle cx="7" cy="7" r="1.5" fill="currentColor" />
+    </svg>
+  );
+}
+
 // one arrow for every button that moves you (the side reader's chevron is the model): a ← or →
 // typed as a button's label sits at a different size and weight in every font. text that reads
 // as a sentence ('Keep reading →') keeps its character
@@ -91,14 +145,17 @@ export function CloseGlyph({ size = 12 }: { size?: number }) {
   );
 }
 
+// grey, not gold, on hover: only what is already gold turns gold. .tap gives a finger 44px. the
+// hover is stated as utilities: the shared .btn-* hover sits under a component's own colours
 export function CloseButton({ onClose, ref }: { onClose: () => void; ref?: Ref<HTMLButtonElement> }) {
   return (
     <button
       ref={ref}
-      onClick={onClose}
+      type="button"
+      onClick={() => onClose()}
       aria-label="Close"
       title="Close (Esc)"
-      className="btn-ghost group -mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line text-ink-dim hover:border-accent/60"
+      className="btn-ghost tap group -mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line text-ink-dim hover:border-line-bright hover:text-ink"
     >
       <CloseGlyph />
     </button>
@@ -126,8 +183,12 @@ export function SheetHeader({
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="text-[10px] uppercase tracking-[0.22em] text-accent/85">{eyebrow}</div>
+          {/* where a sheet that opens on its 'heading' puts focus (useModalFocus): reachable by
+              script only, never a tab stop */}
           <h1
-            className="mt-1.5 text-[26px] leading-[1.12] text-ink sm:text-[30px]"
+            tabIndex={-1}
+            data-autofocus
+            className="sheet-title mt-1.5 text-[26px] leading-[1.12] text-ink sm:text-[30px]"
             style={{ fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '-0.012em' }}
           >
             {title}
@@ -144,18 +205,32 @@ export function SheetHeader({
   );
 }
 
-// same piecewise scale as the timeline so the two always agree
-export function SpanBar({ from, to, tone = 'accent' }: { from: number; to: number; tone?: 'accent' | 'patina' }) {
-  const t0 = scale.toT(from);
-  const t1 = scale.toT(to);
+// same piecewise scale as the timeline so the two always agree. a gradient rather than a
+// background colour, so forced colours (which repaint backgrounds) leave the span in place
+export function SpanBar({
+  from,
+  to,
+  upTo,
+  tone = 'accent',
+}: {
+  from: number;
+  to: number;
+  /** a path walked part way: the stretch up to this year fills, the rest waits, dimmer */
+  upTo?: number;
+  tone?: 'accent' | 'patina';
+}) {
+  const t0 = timelineScale.toT(from);
+  const t1 = timelineScale.toT(to);
   const color = tone === 'patina' ? 'var(--color-patina)' : 'var(--color-accent)';
+  const fill = `linear-gradient(90deg, ${color}, ${color})`;
+  const tu = upTo == null ? null : timelineScale.toT(Math.min(to, Math.max(from, upTo)));
   return (
     <div className="relative h-[7px] w-full overflow-hidden rounded-sm bg-panel-3" aria-hidden="true">
       {ERAS.slice(1).map((e) => (
         <span
           key={e.id}
           className="absolute top-0 h-full w-px bg-line-bright/70"
-          style={{ left: `${scale.toT(e.start) * 100}%` }}
+          style={{ left: `${timelineScale.toT(e.start) * 100}%` }}
         />
       ))}
       <span
@@ -163,10 +238,16 @@ export function SpanBar({ from, to, tone = 'accent' }: { from: number; to: numbe
         style={{
           left: `${t0 * 100}%`,
           width: `${Math.max(1.2, (t1 - t0) * 100)}%`,
-          background: `linear-gradient(90deg, ${color}, ${color})`,
-          opacity: 0.9,
+          background: fill,
+          opacity: tu == null ? 0.9 : 0.3,
         }}
       />
+      {tu != null && (
+        <span
+          className="absolute top-0 h-full rounded-sm"
+          style={{ left: `${t0 * 100}%`, width: `${Math.max(1.2, (tu - t0) * 100)}%`, background: fill, opacity: 0.95 }}
+        />
+      )}
     </div>
   );
 }
@@ -190,30 +271,49 @@ export function roman(n: number): string {
   return ROMAN[n] ?? String(n + 1);
 }
 
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+/** a small count in words, the way a person says it ('seven'), from the data so it can't drift */
+export function countWord(n: number, capital = false): string {
+  const w = COUNT[n] ?? String(n);
+  return capital ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+}
+
+/**
+ * the backdrop every sheet opens on. its way out is the dialog's own (useExit): the backdrop,
+ * Escape and the sheet's close button all play the exit before the dialog really closes. while
+ * it leaves it is no longer modal, so the keys go on to the sheet or the page beneath
+ */
 export function Veil({
-  onClose,
+  exit,
   children,
   label,
   align = 'center',
+  initialFocus = 'first',
 }: {
-  onClose: () => void;
+  exit: Exit;
   children: ReactNode;
   label: string;
   align?: 'center' | 'top';
+  /** where focus goes on open: the first control, or the sheet's title (useModalFocus) */
+  initialFocus?: 'first' | 'heading';
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useModalFocus(ref);
+  useModalFocus(exit.ref, initialFocus);
   return (
     <div
-      ref={ref}
+      ref={exit.ref}
       tabIndex={-1}
       // on a phone the overlay is the screen, full bleed. the card treatment returns at sm
       className={`veil-in graticule fixed inset-0 z-50 flex justify-center overflow-y-auto bg-sea pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] backdrop-blur-[3px] sm:bg-sea/88 sm:p-5 ${
         align === 'center' ? 'items-stretch sm:items-center' : 'items-stretch sm:items-start'
       }`}
-      onClick={onClose}
+      {...exit.backdrop}
+      onAnimationStart={exit.onAnimationStart}
+      onAnimationEnd={exit.onAnimationEnd}
+      data-leaving={exit.leaving ? '' : undefined}
+      data-kept={exit.kept ? '' : undefined}
+      inert={exit.leaving}
       role="dialog"
-      aria-modal="true"
+      aria-modal={!exit.leaving}
       aria-label={label}
     >
       {children}
@@ -232,8 +332,14 @@ export function FilterChip({ tag, onClear, className = '' }: { tag: Tag | 'all';
   return (
     <span className={`glass flex items-center gap-1 whitespace-nowrap rounded-full py-0.5 pl-3 pr-0.5 text-[11px] text-accent ${className}`}>
       {onlyLabel(tag)}
-      <button onClick={onClear} className="tap flex h-7 w-7 items-center justify-center rounded-full text-ink-dim hover:text-ink" aria-label="Show every event again" title="Show every event again">
-        ×
+      <button
+        type="button"
+        onClick={onClear}
+        className="btn-ghost tap flex h-7 w-7 items-center justify-center rounded-full text-ink-dim hover:text-ink"
+        aria-label="Show every event again"
+        title="Show every event again"
+      >
+        <CloseGlyph size={10} />
       </button>
     </span>
   );

@@ -74,6 +74,7 @@ function Shells() {
         />
       )}
 
+      {/* a boundary each: one sheet's chunk still loading must not hide another that is leaving */}
       <Suspense fallback={null}>
         {app.showMisconceptions && (
           <MisconceptionIndex
@@ -84,10 +85,12 @@ function Shells() {
             onClose={() => app.setShowMisconceptions(false)}
           />
         )}
-        {app.showGlance && <GlanceView onJumpToYear={app.jumpToYear} onClose={() => app.setShowGlance(false)} />}
-        {app.showAbout && <AboutMap onClose={() => app.setShowAbout(false)} />}
-        {app.showPalette && <CommandPalette onClose={() => app.setShowPalette(false)} />}
       </Suspense>
+      <Suspense fallback={null}>
+        {app.showGlance && <GlanceView onJumpToYear={app.jumpToYear} onClose={() => app.setShowGlance(false)} />}
+      </Suspense>
+      <Suspense fallback={null}>{app.showAbout && <AboutMap onClose={() => app.setShowAbout(false)} />}</Suspense>
+      <Suspense fallback={null}>{app.showPalette && <CommandPalette onClose={() => app.setShowPalette(false)} />}</Suspense>
       {/* last of the z-50 dialogs, so ? from inside any of them shows help on top; a boundary of
           its own, so its chunk loading doesn't hide the dialog under it */}
       <Suspense fallback={null}>{app.showHelp && <ShortcutsHelp onClose={() => app.setShowHelp(false)} />}</Suspense>

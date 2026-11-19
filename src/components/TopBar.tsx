@@ -25,19 +25,21 @@ export default function TopBar({ compact, wide, onMenu }: Props) {
     <header className="topbar pad-top-safe pad-x-safe pointer-events-none absolute inset-x-0 top-0 z-30">
       <div className="flex h-14 items-center gap-3 px-3 sm:px-4">
         <button
+          type="button"
           onClick={() => app.setShowLanding(true)}
           className="pointer-events-auto flex items-baseline gap-2.5 rounded-md py-1 pr-1"
           title="Start somewhere: the guided paths"
         >
           <Wordmark size={compact ? 17 : 19} />
-          {!compact && <span className="tnum hidden text-[10.5px] tracking-wide text-ink-dim md:inline">1000 BCE to 476 CE</span>}
+          {!compact && <span className="over-globe tnum hidden text-[10.5px] tracking-wide text-ink-dim md:inline">1000 BCE to 476 CE</span>}
         </button>
 
         <div className="flex min-w-0 flex-1 justify-center">
           {!compact && (
             <button
+              type="button"
               onClick={() => app.setShowPalette(true)}
-              className="glass pointer-events-auto flex h-9 w-full max-w-[420px] items-center gap-2.5 rounded-full px-3.5 text-left text-[12.5px] text-ink-dim transition-colors hover:text-ink"
+              className="glass btn-glass pointer-events-auto flex h-9 w-full max-w-[420px] items-center gap-2.5 rounded-full px-3.5 text-left text-[12.5px] text-ink-dim"
               title={`Search everything (${mac ? '⌘' : 'Ctrl+'}K)`}
             >
               <SearchGlyph />
@@ -50,20 +52,24 @@ export default function TopBar({ compact, wide, onMenu }: Props) {
         <nav className="pointer-events-auto flex items-center gap-1.5" aria-label="Main">
           {wide && (
             <>
-              <TextButton onClick={() => app.setShowLanding(true)} glyph={<RouteGlyph />} label="Tours" />
+              <TextButton onClick={() => app.setShowLanding(true)} glyph={<RouteGlyph />} label="Paths" />
               <TextButton onClick={() => app.setShowMisconceptions(true)} glyph={<ErrataGlyph />} label="Common mistakes" />
               <TextButton onClick={() => app.setShowGlance(true)} glyph={<PlatesGlyph />} label="At a glance" />
             </>
           )}
           {compact && (
-            <button onClick={() => app.setShowPalette(true)} aria-label="Search" className="glass flex h-11 w-11 items-center justify-center rounded-full text-ink">
+            <button type="button" onClick={() => app.setShowPalette(true)} aria-label="Search" className="glass btn-glass flex h-11 w-11 items-center justify-center rounded-full text-ink">
               <SearchGlyph />
             </button>
           )}
+          {/* white like the other glass, not gold: only gold things turn gold. data-menu: where the
+              path bar leaves focus when nothing nearer can take it */}
           <button
+            type="button"
             onClick={onMenu}
+            data-menu=""
             aria-label="Menu"
-            className={`glass flex items-center justify-center rounded-full text-ink transition-colors hover:text-accent ${compact ? 'h-11 w-11' : 'h-9 w-9'}`}
+            className={`glass btn-glass flex items-center justify-center rounded-full text-ink ${compact ? 'h-11 w-11' : 'h-9 w-9'}`}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -77,7 +83,7 @@ export default function TopBar({ compact, wide, onMenu }: Props) {
 
 function TextButton({ onClick, glyph, label }: { onClick: () => void; glyph: React.ReactNode; label: string }) {
   return (
-    <button onClick={onClick} className="glass flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] text-ink-dim transition-colors hover:text-ink">
+    <button type="button" onClick={onClick} className="glass btn-glass flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] text-ink-dim">
       {glyph}
       <span className="whitespace-nowrap">{label}</span>
     </button>

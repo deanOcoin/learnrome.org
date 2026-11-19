@@ -1,48 +1,74 @@
-// first-visit overlay offering the guided paths, reachable afterwards via "Tours"
+// the welcome: the paths through the story, offered on a first visit and from "Paths" after. a
+// path left part way through is remembered in this browser and picks up where it stopped
 
 import { useMemo } from 'react';
 import { TOURS } from '../data/tours';
 import { EVENTS, eventIndexById } from '../data/events';
-import { formatYear } from '../types';
-import { Veil, SheetHeader, SpanBar, roman, AuthorLink } from './ui';
+import { formatYear, type Tour } from '../types';
+import { useApp } from '../lib/useAppState';
+import { useExit, useHeld } from '../lib/useExit';
+import { useTourMemory } from '../lib/tourMemory';
+import { Veil, SheetHeader, SpanBar, roman, countWord, AuthorLink } from './ui';
 
 interface Props {
   firstVisit: boolean;
-  onStartTour: (tourId: string) => void;
+  onStartTour: (tourId: string, fromStop?: number) => void;
   onSurprise: () => void;
   onGlance: () => void;
   onMisconceptions: () => void;
   onClose: () => void;
 }
 
-export default function Landing({
-  firstVisit,
-  onStartTour,
-  onSurprise,
-  onGlance,
-  onMisconceptions,
-  onClose,
-}: Props) {
+interface Card extends Tour {
+  /** its numeral, from the order of TOURS, so a path keeps it wherever it sorts */
+  n: number;
+  stops: number[];
+  from: number;
+  to: number;
+  /** the furthest stop reached (0-based), clamped to the stops it has now */
+  at: number;
+  partWay: boolean;
+  walked: boolean;
+}
+
+export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance, onMisconceptions, onClose }: Props) {
+  const app = useApp();
+  const exit = useExit(onClose);
+  const memory = useTourMemory();
+  // every way on from here closes the welcome in the same breath (starting a path does it
+  // itself), so it is put back up for the length of its exit: the globe is already moving as
+  // the sheet clears
+  const leaveFor = (act: () => void) => exit.leaveWith(act, () => app.setShowLanding(true));
+
   const paths = useMemo(
     () =>
-      TOURS.map((t) => {
-        const years = t.eventIds
-          .map(eventIndexById)
-          .filter((i) => i >= 0)
-          .map((i) => EVENTS[i])
-          .flatMap((e) => [e.year, e.yearEnd ?? e.year]);
-        return {
-          ...t,
-          stops: t.eventIds.filter((id) => eventIndexById(id) >= 0).length,
-          from: Math.min(...years),
-          to: Math.max(...years),
-        };
+      TOURS.map((t, n) => {
+        const stops = t.eventIds.map(eventIndexById).filter((i) => i >= 0);
+        const years = stops.map((i) => EVENTS[i]).flatMap((e) => [e.year, e.yearEnd ?? e.year]);
+        return { ...t, n, stops, from: Math.min(...years), to: Math.max(...years) };
       }),
     []
   );
 
+  // part way means past the first stop and short of the last; a path once walked to its end
+  // says so, unless it has been started again and left part way since. held while the welcome
+  // leaves: Start over clears the path's place, and the cards regrouped under the fade
+  const cards: Card[] = useHeld(
+    paths.map((p) => {
+      const mark = memory[p.id];
+      const last = p.stops.length - 1;
+      const at = mark ? Math.min(mark.at, last) : 0;
+      const partWay = !!mark && at > 0 && at < last;
+      return { ...p, at, partWay, walked: !!mark?.walked && !partWay };
+    }),
+    exit.leaving
+  );
+  const carryOn = cards.filter((c) => c.partWay);
+  const others = cards.filter((c) => !c.partWay);
+  const start = (c: Card, fromStop: number) => leaveFor(() => onStartTour(c.id, fromStop));
+
   return (
-    <Veil onClose={onClose} label="Guided tours">
+    <Veil exit={exit} label={firstVisit ? 'Welcome' : 'Paths'} initialFocus="heading">
       {/* on a short screen (a small phone, a landscape laptop, 200% zoom) the introduction and
           the buttons left the paths a strip of about 64px. there the introduction and the paths
           scroll together, and the buttons below stay put, so the way out is always in view. the
@@ -54,7 +80,7 @@ export default function Landing({
         <div className="welcome-scroll scroll-slim flex min-h-0 flex-1 flex-col [@media(max-height:720px)]:overflow-y-auto">
         <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-6">
           <SheetHeader
-            eyebrow={firstVisit ? 'Welcome' : 'Guided paths'}
+            eyebrow={firstVisit ? 'Welcome' : 'Paths'}
             title="Where would you like to start?"
             subtitle={
               firstVisit ? (
@@ -68,45 +94,32 @@ export default function Landing({
                   </span>
                 </>
               ) : (
-                'Seven paths through the story. Each one runs in the ordinary view, so you can wander off and come back.'
+                `${countWord(TOURS.length, true)} paths through the story. Each one runs in the ordinary view, so you can wander off and come back.`
               )
             }
             // a landscape phone shows the title and the paths, and scrolls for nothing else
             subtitleClassName="[@media(max-height:480px)]:hidden"
-            onClose={onClose}
+            onClose={exit.close}
           />
         </div>
 
         <div className="welcome-paths scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-5 pb-1 pt-4 sm:px-7 [@media(max-height:720px)]:flex-none [@media(max-height:720px)]:overflow-visible [@media(max-height:720px)]:pb-7 [@media(max-height:480px)]:pb-3">
+          {carryOn.length > 0 && (
+            <>
+              <h2 className="path-group mb-2.5">Carry on</h2>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {carryOn.map((c) => (
+                  // alone it takes the whole row: it's the likeliest thing to want, and its bar has
+                  // the room to show how far it got
+                  <PathCard key={c.id} card={c} wide={carryOn.length === 1} onStart={(from) => start(c, from)} />
+                ))}
+              </div>
+              {others.length > 0 && <h2 className="path-group mb-2.5 mt-5">Other paths</h2>}
+            </>
+          )}
           <div className="grid gap-2.5 sm:grid-cols-2">
-          {paths.map((t, i) => (
-            <button
-              key={t.id}
-              onClick={() => onStartTour(t.id)}
-              className="plate plate-hover group rounded-xl border border-line bg-panel-2/60 px-4 py-3.5 text-left transition-colors hover:border-accent/45 hover:bg-panel-2"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="tnum text-[10.5px] tracking-[0.18em] text-accent/70">{roman(i)}</span>
-                <span className="tnum text-[10.5px] text-ink-dim">
-                  {t.stops} stops, about {t.minutes} minutes
-                </span>
-              </div>
-              <div
-                className="mt-1.5 text-[15.5px] leading-snug text-ink transition-colors group-hover:text-accent"
-                style={{ fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '-0.008em' }}
-              >
-                {t.title}
-              </div>
-              <p className="prose-body mt-1 text-[12.5px] leading-snug text-ink-dim">{t.pitch}</p>
-              <div className="mt-3">
-                {/* on the timeline's own scale, so the slice is visible before choosing */}
-                <SpanBar from={t.from} to={t.to} />
-                <div className="tnum mt-1 flex justify-between text-[10px] text-ink-dim/80">
-                  <span>{formatYear(t.from)}</span>
-                  <span>{formatYear(t.to)}</span>
-                </div>
-              </div>
-            </button>
+            {others.map((c) => (
+              <PathCard key={c.id} card={c} wide={false} onStart={(from) => start(c, from)} />
             ))}
           </div>
         </div>
@@ -114,30 +127,38 @@ export default function Landing({
 
         <div className="shrink-0 px-5 pb-5 sm:px-7 sm:pb-6">
           <div className="rule-ticks" />
-          <div className="mt-3.5 flex flex-wrap items-center gap-2 text-[12.5px]">
+          {/* the shared button classes give the press; the hover is said on each, since a button's
+              own colour utilities outrank the shared hover. on a phone the row wraps: 14px between
+              the rows keeps each button's 44px reach (.tap, about 6px past its edges) clear of the
+              other row's. at 8px a press just under one button landed on the one below it */}
+          <div className="mt-3.5 flex flex-wrap items-center gap-x-2 gap-y-3.5 text-[12.5px]">
             <button
-              onClick={onClose}
-              className="rounded-md border border-accent/45 bg-accent/12 px-3.5 py-1.5 font-medium text-accent transition-colors hover:border-accent/80 hover:bg-accent/20"
+              type="button"
+              onClick={exit.close}
+              className="btn-accent tap rounded-md border border-accent/45 bg-accent/12 px-3.5 py-1.5 font-medium text-accent hover:border-accent/80 hover:bg-accent/20"
             >
               Just let me explore
             </button>
             <button
-              onClick={onGlance}
-              className="rounded-md border border-line bg-panel-2 px-3 py-1.5 text-ink-dim transition-colors hover:border-line-bright hover:text-ink"
+              type="button"
+              onClick={() => leaveFor(onGlance)}
+              className="btn-glass tap rounded-md border border-line bg-panel-2 px-3 py-1.5 text-ink-dim hover:border-line-bright hover:text-ink"
             >
               Rome at a glance
             </button>
             <button
-              onClick={onMisconceptions}
-              className="hidden rounded-md border border-line bg-panel-2 px-3 py-1.5 text-ink-dim transition-colors hover:border-line-bright hover:text-ink sm:block"
+              type="button"
+              onClick={() => leaveFor(onMisconceptions)}
+              className="btn-glass tap hidden rounded-md border border-line bg-panel-2 px-3 py-1.5 text-ink-dim hover:border-line-bright hover:text-ink sm:block"
             >
-              What you probably had wrong
+              Common mistakes
             </button>
             <button
-              onClick={onSurprise}
-              className="ml-auto rounded-md border border-line px-3 py-1.5 text-ink-dim transition-colors hover:border-line-bright hover:text-ink"
+              type="button"
+              onClick={() => leaveFor(onSurprise)}
+              className="btn-glass tap ml-auto rounded-md border border-line px-3 py-1.5 text-ink-dim hover:border-line-bright hover:text-ink"
             >
-              Surprise me →
+              Surprise me <span aria-hidden="true">→</span>
             </button>
           </div>
 
@@ -148,5 +169,74 @@ export default function Landing({
         </div>
       </div>
     </Veil>
+  );
+}
+
+function PathCard({ card, wide, onStart }: { card: Card; wide: boolean; onStart: (fromStop: number) => void }) {
+  const { title, pitch, stops, minutes, from, to, at, partWay, walked } = card;
+  return (
+    <div className={`flex flex-col ${wide ? 'sm:col-span-2' : ''}`}>
+      {/* a path part way resumes where it stopped; one walked to its end starts again. a column,
+          not a button's centred content: across a row the titles start level and the bars end level */}
+      <button
+        type="button"
+        onClick={() => onStart(partWay ? at : 0)}
+        className="plate plate-hover group flex flex-1 flex-col rounded-xl border border-line bg-panel-2/60 px-4 py-3.5 text-left transition-colors hover:border-accent/45 hover:bg-panel-2"
+      >
+        <div className="flex w-full items-center justify-between gap-2">
+          <span className="numeral-label">
+            <span aria-hidden="true">Path {roman(card.n)}</span>
+            <span className="sr-only">Path {card.n + 1}.</span>
+          </span>
+          {partWay ? (
+            <span className="tnum text-[10.5px] text-accent">
+              Stopped at {at + 1} of {stops.length}
+            </span>
+          ) : (
+            <span className="tnum text-[10.5px] text-ink-dim">
+              {walked && (
+                <>
+                  <span className="text-patina">Walked</span>
+                  <span aria-hidden="true"> · </span>
+                  <span className="sr-only">, </span>
+                </>
+              )}
+              {stops.length} stops, about {minutes} minutes
+            </span>
+          )}
+        </div>
+        <div
+          className="mt-1.5 text-[15.5px] leading-snug text-ink transition-colors group-hover:text-accent"
+          style={{ fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '-0.008em' }}
+        >
+          {title}
+        </div>
+        <p className="prose-body mt-1 text-[12.5px] leading-snug text-ink-dim">{pitch}</p>
+        <div className="mt-auto w-full pt-3">
+          {/* on the timeline's own scale, so the slice is visible before choosing; filled as far
+              as the stop it was left at */}
+          <SpanBar from={from} to={to} upTo={partWay ? EVENTS[stops[at]].year : undefined} />
+          <div className="tnum mt-1 flex justify-between text-[10px] text-ink-dim/80">
+            <span>{formatYear(from)}</span>
+            <span>{formatYear(to)}</span>
+          </div>
+        </div>
+      </button>
+      {/* close under its card, its reach growing only downward (reach-down, dialogs.css): a reach
+          centred on it took the card's bottom edge. the margin under it keeps that reach off the
+          next card */}
+      {partWay && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => onStart(0)}
+            aria-label={`Start over from the first stop of ${title}`}
+            className="btn-ghost tap reach-down mb-2.5 mt-1 rounded-md px-2 py-1 text-[12px] text-ink-dim hover:text-ink"
+          >
+            Start over
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

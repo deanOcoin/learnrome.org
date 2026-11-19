@@ -1,10 +1,12 @@
 // the reading surface beside the globe. a sheet of glass you can fold away to the margin when
 // you want the planet to yourself; folded, it keeps the date and the title in view
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useApp } from '../lib/useAppState';
+import { DUR, EASE_GLIDE, EASE_LEAVE, motionOK, play, useStepCadence } from '../lib/motion';
 import { formatYear, type RomeEvent } from '../types';
-import { useNewReadingAtTop } from './BottomSheet';
+import { readingKey, usePauseOnRead, useNewReadingAtTop } from './BottomSheet';
+import { ArrowGlyph } from './ui';
 
 /** the folded reader's widest; the tour bar keeps clear of it */
 export const FOLDED_W = 320;
@@ -16,90 +18,218 @@ interface Props {
   style?: React.CSSProperties;
 }
 
+type Leaving = 'aside' | 'card' | null;
+
 export default function SideReader({ open, onToggle, children, style }: Props) {
   const app = useApp();
   const foldRef = useRef<HTMLButtonElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
-  // folding swaps one button for another; keep keyboard focus on whichever is there now
-  const mounted = useRef(false);
+  const asideRef = useRef<HTMLElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  // folding: whatever was on screen stays one beat longer while it goes, so the panel can gather
+  // into its card and grow back out of it. decided while rendering, so the panel never unmounts
+  // for a frame between the two (a remount would lose its place and its focus)
+  const [shown, setShown] = useState<{ open: boolean; leaving: Leaving }>({ open, leaving: null });
+  if (shown.open !== open) setShown({ open, leaving: motionOK() ? (open ? 'card' : 'aside') : null });
+  const leaving = shown.open === open ? shown.leaving : null;
   useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true;
-      return;
+    if (!shown.leaving) return;
+    const t = window.setTimeout(() => setShown((s) => ({ ...s, leaving: null })), shown.leaving === 'aside' ? DUR.turn : 120);
+    return () => window.clearTimeout(t);
+  }, [shown]);
+  // a leaving panel or card keeps the place it had; the shell has already moved on to the other
+  const kept = useRef({ open: style, folded: style });
+  if (open) kept.current.open = style;
+  else kept.current.folded = style;
+
+  // the state last shown, not a has-run flag: react's dev mode runs this twice on mount, and the
+  // first paint mustn't play the opening
+  const shownOpen = useRef(shown.open);
+  useLayoutEffect(() => {
+    if (shownOpen.current === shown.open) return;
+    shownOpen.current = shown.open;
+    if (shown.open) {
+      play(cardRef.current, [{ opacity: 1 }, { opacity: 0 }], 120, EASE_LEAVE);
+      play(asideRef.current, [{ opacity: 0.4, transform: 'translateX(16px) scale(0.985)' }, { opacity: 1, transform: 'none' }], DUR.turn, EASE_GLIDE);
+    } else {
+      play(asideRef.current, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(24px) scale(0.98)' }], DUR.turn, EASE_LEAVE);
+      play(cardRef.current, [{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'none' }], DUR.quick, EASE_GLIDE, 60);
     }
-    if (!document.activeElement || document.activeElement === document.body) (open ? foldRef : openRef).current?.focus();
+  }, [shown.open]);
+
+  // folding swaps one button for another; keep keyboard focus on whichever is there now. the one
+  // going away is inert while it leaves, so focus still inside it counts as lost
+  const focusedFor = useRef(open);
+  useEffect(() => {
+    if (focusedFor.current === open) return;
+    focusedFor.current = open;
+    const a = document.activeElement;
+    const gone = open ? cardRef.current : asideRef.current;
+    if (!a || a === document.body || gone?.contains(a)) (open ? foldRef : openRef).current?.focus();
   }, [open]);
+
   const { onPath, prev, next, go } = useNeighbours();
-  const scrollRef = useRef<HTMLDivElement>(null);
+  // the scroller remounts with the panel, so it is kept as state: what watches it follows
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const scrollerRef = useCallback((el: HTMLDivElement | null) => {
+    scrollRef.current = el;
+    setScroller(el);
+  }, []);
   useNewReadingAtTop(scrollRef);
+  usePauseOnRead(scroller);
 
-  if (!open) {
-    return (
-      <div className="pointer-events-auto absolute z-20" style={style}>
-        <button
-          ref={openRef}
-          onClick={onToggle}
-          className="glass group flex items-center gap-3 rounded-2xl py-2.5 pl-4 pr-3 text-left"
-          style={{ maxWidth: FOLDED_W }}
-          aria-label={`Open the reading panel: ${formatYear(app.event.year)}, ${app.event.title}`}
-        >
-          <span className="min-w-0">
-            <span className="tnum block text-[11px] text-accent">{formatYear(app.event.year)}</span>
-            <span className="block truncate text-[14px] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
-              {app.event.title}
-            </span>
-          </span>
-          <span className="ml-1 flex h-8 shrink-0 items-center gap-1 rounded-full border border-line px-2.5 text-[11.5px] text-ink-dim transition-colors group-hover:border-accent/50 group-hover:text-accent">
-            Read
-            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-              <path d="M6.5 1.5 3 5l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-        </button>
-      </div>
-    );
-  }
+  // the strip at the top of the reading: the year and title on the panel's own surface, both at
+  // once, when half the heading has gone up under it. not before: the rows above the heading are
+  // still being read until then, and the fold button has a surface of its own for them to pass under
+  const stripRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLSpanElement>(null);
+  const titleRef = useRef<HTMLButtonElement>(null);
+  useReadingProgress(scroller, barRef, stripRef);
+  const heading = useHeadingPlace(scroller, stripRef);
+  const titled = heading.place === 'gone';
+  const onEvent = !app.selectedRegion && !app.selectedPolity;
+  const title = onEvent ? app.event.title : heading.text;
+  const toTop = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    // the strip is about to hide the button: the reading keeps the focus, as a click in it would
+    el.focus({ preventScroll: true });
+    el.scrollTo({ top: 0, behavior: motionOK() ? 'smooth' : 'auto' });
+  };
+  // the same when the heading comes back some other way (Home, Page Up): the title goes inert, and
+  // focus left on it would fall to the page, where Space starts playback
+  useLayoutEffect(() => {
+    if (!titled && titleRef.current && titleRef.current === document.activeElement) scrollRef.current?.focus({ preventScroll: true });
+  }, [titled]);
 
-  return (
-    <aside className="glass-strong pointer-events-auto absolute z-20 flex flex-col overflow-hidden rounded-2xl" style={style} aria-label="Reading">
+  // the end of a path is the recap under its last stop. pressed from the keyboard (a click with no
+  // pointer, detail 0), focus goes with the eyes to its first stop, so the next Tab walks the recap
+  // rather than starting over at the top of the entry. a click leaves it in the reading, as a click
+  // in the text would: Space there reads on, where on a clicked stop it starts playback
+  const toRecap = (e: React.MouseEvent) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const recap = el.querySelector<HTMLElement>('[data-tour-recap]');
+    const behavior = motionOK() ? 'smooth' : 'auto';
+    if (recap) recap.scrollIntoView({ behavior, block: 'start' });
+    else el.scrollTo({ top: el.scrollHeight, behavior });
+    const first = e.detail === 0 ? recap?.querySelector<HTMLElement>('button, [href]') : null;
+    (first ?? el).focus({ preventScroll: true });
+  };
+
+  const card = (!open || leaving === 'card') && (
+    <div
+      ref={cardRef}
+      className={`reader-card pointer-events-auto absolute z-20 ${open ? 'reader-leaving' : ''}`}
+      style={open ? kept.current.folded : style}
+      inert={open}
+      aria-hidden={open || undefined}
+    >
+      <button
+        ref={openRef}
+        type="button"
+        onClick={onToggle}
+        className="glass group flex items-center gap-3 rounded-2xl py-2.5 pl-4 pr-3 text-left"
+        style={{ maxWidth: FOLDED_W }}
+        aria-label={`${formatYear(app.event.year)}, ${app.event.title}. Read: open the reading panel`}
+      >
+        <span className="min-w-0">
+          <span className="tnum block text-[11px] text-accent">{formatYear(app.event.year)}</span>
+          <span className="block truncate text-[14px] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
+            {app.event.title}
+          </span>
+        </span>
+        <span className="ml-1 flex h-8 shrink-0 items-center gap-1 rounded-full border border-line px-2.5 text-[11.5px] text-ink-dim transition-colors group-hover:border-accent/50 group-hover:text-accent">
+          Read
+          <ArrowGlyph dir="left" size={10} />
+        </span>
+      </button>
+    </div>
+  );
+
+  const aside = (open || leaving === 'aside') && (
+    <aside
+      ref={asideRef}
+      className={`reader-aside glass-strong pointer-events-auto absolute z-20 flex flex-col overflow-hidden rounded-2xl ${open ? '' : 'reader-leaving'}`}
+      style={open ? style : kept.current.open}
+      aria-label="Reading"
+      inert={!open}
+      aria-hidden={!open || undefined}
+    >
+      {/* first in the tab order, drawn over the strip's right end, on a small surface of its own */}
       <button
         ref={foldRef}
+        type="button"
         onClick={onToggle}
-        className="hit absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full text-ink-dim transition-colors hover:bg-panel-3 hover:text-ink"
+        className="reader-fold btn-ghost hit absolute right-3 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full text-ink-dim [@media(max-height:440px)]:top-1"
         aria-label="Fold the reading panel away"
         title="Fold away, keep the globe"
       >
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M4.5 2 8.5 6l-4 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <ArrowGlyph dir="right" />
       </button>
       {/* focusable so Space, Page Down and End scroll the reading, and a click in the prose
           leaves focus here rather than on the page, where those keys step the story */}
       <div
-        ref={scrollRef}
+        ref={scrollerRef}
         tabIndex={0}
         role="region"
         aria-label="Reading"
         data-reader-scroll=""
-        className="scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-5 focus-visible:outline-offset-[-2px] [@media(max-height:440px)]:pt-3"
+        className="reader-scroll scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-6 pb-6"
       >
-        {children}
+        {/* no height of its own: the reading scrolls under it and nothing moves when it shows */}
+        <div className="sticky top-0 z-10 -mx-6 h-0">
+          <div
+            ref={stripRef}
+            className="reader-strip"
+            data-titled={titled || undefined}
+            // a reading without a heading falls back on anything being scrolled under the strip
+            data-headless={heading.place === 'none' || undefined}
+            // a new reading starts as it stands, not fading out of the last one's place
+            data-instant={heading.instant || undefined}
+          >
+            <div className="reader-strip-back" aria-hidden="true">
+              <span ref={barRef} className="reader-progress" />
+            </div>
+            {/* out of the tab order: it comes and goes with the scroll, it sat first in the reading
+                ahead of everything else, and Home does the same from anywhere in it. a focus that
+                does reach it (a screen reader's) leaves the reading where it is (its scroll-margin) */}
+            <button ref={titleRef} type="button" tabIndex={-1} onClick={toTop} inert={!titled} className="reader-strip-title" aria-label={`Back to the top of ${title}`}>
+              {onEvent && (
+                <>
+                  <span className="tnum shrink-0 text-[12px] text-accent">{formatYear(app.event.year)}</span>
+                  <span className="shrink-0 text-ink-dim" aria-hidden="true">
+                    ·
+                  </span>
+                </>
+              )}
+              <span className="min-w-0 truncate text-[15px] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
+                {title}
+              </span>
+            </button>
+          </div>
+        </div>
+        <div className="pt-4 [@media(max-height:440px)]:pt-3">{children}</div>
       </div>
-      {/* a landscape phone has no height to spare, and the timeline dock's arrows do the same job */}
+      {/* a landscape phone has no height to spare, and the timeline dock's arrows do the same job.
+          the same height on every event: titles get two lines and the box doesn't follow them */}
       <nav className="flex shrink-0 items-stretch border-t border-line/70 text-[12px] [@media(max-height:440px)]:hidden" aria-label={onPath ? 'Neighboring stops' : 'Neighboring events'}>
-        {onPath && !prev ? (
-          <div className="flex min-h-[52px] min-w-0 flex-1 items-center px-4 text-ink-dim">Start of the path</div>
-        ) : (
-          <StepButton dir={-1} onPath={onPath} event={prev} onClick={() => go(-1)} />
-        )}
+        <StepButton dir={-1} onPath={onPath} event={prev} onClick={() => go(-1)} />
         <span className="w-px bg-line/70" aria-hidden="true" />
-        {onPath && !next ? (
-          <div className="flex min-h-[52px] min-w-0 flex-1 items-center justify-end px-4 text-right text-ink-dim">End of the path</div>
-        ) : (
-          <StepButton dir={1} onPath={onPath} event={next} onClick={() => go(1)} />
-        )}
+        {/* the recap lives under the last stop's reading, in Full */}
+        <StepButton dir={1} onPath={onPath} event={next} onClick={() => go(1)} onEnd={app.depth === 'full' ? toRecap : undefined} />
       </nav>
     </aside>
+  );
+
+  // the card under the panel: a panel leaving gathers over the card it becomes
+  return (
+    <>
+      {card}
+      {aside}
+    </>
   );
 }
 
@@ -122,27 +252,174 @@ export function useNeighbours(): { onPath: boolean; prev: RomeEvent | null; next
   return { onPath: false, prev: near(-1), next: near(1), go: (dir) => app.step(dir) };
 }
 
-function StepButton({ dir, onPath, event, onClick }: { dir: 1 | -1; onPath: boolean; event: RomeEvent | null; onClick: () => void }) {
+/**
+ * one end of the footer: the event or stop that way, or what is there instead. always the same
+ * button, whatever it says: a cell swapped for another element takes the focus with it, so a key
+ * that turned 'Next stop' into the end of the path, or Full into Short, left the reader on the
+ * page, where Space starts playback. an end with nowhere to go is aria-disabled rather than
+ * disabled for the same reason: a disabled button drops its focus too
+ */
+function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPath: boolean; event: RomeEvent | null; onClick: () => void; onEnd?: (e: React.MouseEvent) => void }) {
+  if (onPath && !event) {
+    const end = dir > 0 ? onEnd : undefined;
+    return end ? (
+      <button
+        type="button"
+        onClick={end}
+        className="group flex min-h-[64px] min-w-0 flex-1 items-center justify-end gap-2 px-4 text-right text-ink-dim transition-colors hover:bg-panel-3/60 hover:text-ink"
+      >
+        <span>
+          End of the path
+          <span className="sr-only">, go to the recap</span>
+        </span>
+        <span className="text-accent/70 transition-colors group-hover:text-accent">
+          <ArrowGlyph dir="down" />
+        </span>
+      </button>
+    ) : (
+      <button type="button" aria-disabled="true" className={`flex min-h-[64px] min-w-0 flex-1 items-center px-4 text-ink-dim ${dir > 0 ? 'justify-end text-right' : 'text-left'}`}>
+        {dir > 0 ? 'End of the path' : 'Start of the path'}
+      </button>
+    );
+  }
   const kicker = onPath ? (dir < 0 ? 'Stop before' : 'Next stop') : dir < 0 ? 'Before' : 'Next';
   const label = event ? event.title : dir < 0 ? 'The beginning' : 'The end';
   return (
     <button
-      onClick={onClick}
-      disabled={!event}
+      type="button"
+      onClick={event ? onClick : undefined}
+      aria-disabled={!event || undefined}
       title={`${dir < 0 ? (onPath ? 'Previous stop' : 'Previous event') : onPath ? 'Next stop' : 'Next event'} (${dir < 0 ? '←' : '→'})`}
-      className={`group flex min-h-[52px] min-w-0 flex-1 items-center gap-2 px-4 transition-colors hover:bg-panel-3/60 disabled:opacity-35 disabled:hover:bg-transparent ${dir > 0 ? 'flex-row-reverse text-right' : 'text-left'}`}
+      className={`group flex min-h-[64px] min-w-0 flex-1 items-center gap-2 px-4 transition-colors ${event ? 'hover:bg-panel-3/60' : ''} ${dir > 0 ? 'flex-row-reverse text-right' : 'text-left'}`}
     >
-      <span className="text-accent/70 transition-colors group-hover:text-accent" aria-hidden="true">
-        {dir < 0 ? '←' : '→'}
+      {/* a cell with nowhere to go dims what it says, not itself: a focus ring on it stays strong */}
+      <span className={`shrink-0 text-accent/70 transition-colors ${event ? 'group-hover:text-accent' : 'opacity-35'}`}>
+        <ArrowGlyph dir={dir < 0 ? 'left' : 'right'} />
       </span>
-      <span className="min-w-0">
+      <span className={`min-w-0 ${event ? '' : 'opacity-35'}`}>
         {/* the word gives way before the year does */}
         <span className={`tnum flex min-w-0 gap-1 text-[10px] uppercase tracking-[0.12em] text-ink-dim ${dir > 0 ? 'justify-end' : ''}`}>
           <span className="truncate">{kicker}</span>
           {event && <span className="shrink-0">· {formatYear(event.year)}</span>}
         </span>
-        <span className="block truncate text-ink">{label}</span>
+        {/* two lines, so the next title can be read whole before it's chosen */}
+        <span className="mt-0.5 line-clamp-2 leading-tight text-ink">{label}</span>
       </span>
     </button>
   );
+}
+
+type HeadingPlace = 'shown' | 'gone' | 'below' | 'none';
+
+/**
+ * where the reading's main heading ([data-reader-title]) stands in its scroller, against the
+ * strip's foot (or the scroller's top): 'shown', 'gone' once more than half of it has gone up
+ * under it, 'below' while more than half of it is still under the visible part (a sheet at a peek
+ * or dragged part way down, or a reading with a lot above its heading), or 'none' when it has
+ * no heading. half, so the title is never nowhere: it hands over while the heading can still be
+ * read. follows the heading as the reading changes under it, and gives its text. `instant` while a
+ * new reading settles and while the steps come fast: what follows the place should change at once
+ * then, not fade out of the last reading
+ */
+export function useHeadingPlace(scroller: HTMLElement | null, strip?: RefObject<HTMLElement | null>): { place: HeadingPlace; text: string; instant: boolean } {
+  const app = useApp();
+  const reading = readingKey(app);
+  const fast = useStepCadence(app.index) === 'fast';
+  const [state, setState] = useState<{ place: HeadingPlace; text: string; fresh: boolean }>({ place: 'shown', text: '', fresh: false });
+  // the observer and the heading it watches, so a new reading can ask it again
+  const watching = useRef<{ io: IntersectionObserver | null; h: Element | null }>({ io: null, h: null });
+  useEffect(() => {
+    if (!scroller) return;
+    const w: { io: IntersectionObserver | null; h: Element | null } = { io: null, h: null };
+    watching.current = w;
+    const attach = () => {
+      const h = scroller.querySelector('[data-reader-title]');
+      const text = h?.textContent?.trim() ?? '';
+      setState((s) => (s.text === text ? s : { ...s, text }));
+      if (h === w.h) return;
+      w.io?.disconnect();
+      w.io = null;
+      w.h = h;
+      if (!h) {
+        setState((s) => ({ ...s, place: 'none', text: '' }));
+        return;
+      }
+      const inset = strip?.current?.offsetHeight ?? 0;
+      w.io = new IntersectionObserver(
+        (entries) => {
+          // the latest: a new reading asks again while an older answer may still be queued
+          const e = entries[entries.length - 1];
+          const top = e.rootBounds?.top ?? 0;
+          const up = e.boundingClientRect.top < top - 0.5;
+          const place: HeadingPlace = e.intersectionRatio >= 0.5 ? 'shown' : up ? 'gone' : 'below';
+          setState((s) => (s.place === place ? s : { ...s, place }));
+        },
+        { root: scroller, rootMargin: `-${inset}px 0px 0px 0px`, threshold: [0, 0.5] }
+      );
+      w.io.observe(h);
+    };
+    attach();
+    // a new reading brings a new heading (a history's, an event's), and a region's name can change
+    const mo = new MutationObserver(attach);
+    mo.observe(scroller, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-reader-title'] });
+    return () => {
+      mo.disconnect();
+      w.io?.disconnect();
+      if (watching.current === w) watching.current = { io: null, h: null };
+    };
+  }, [scroller, strip]);
+
+  // a new reading (or the reader opened again, on a new scroller) starts with its heading in view,
+  // set before it is painted: the observer would only say so a frame or two later, and the last
+  // reading's title would sit over the new heading meanwhile. a reading put back where it was
+  // read (Back, the way back from a history) is gone again as soon as the observer, asked afresh,
+  // answers
+  const was = useRef({ reading, scroller });
+  useLayoutEffect(() => {
+    const prev = was.current;
+    was.current = { reading, scroller };
+    if (prev.reading === reading && prev.scroller === scroller) return;
+    setState((s) => ({ ...s, place: s.place === 'none' ? 'none' : 'shown', fresh: true }));
+    const { io, h } = watching.current;
+    if (io && h?.isConnected) {
+      io.unobserve(h);
+      io.observe(h);
+    }
+    const raf = requestAnimationFrame(() => setState((s) => (s.fresh ? { ...s, fresh: false } : s)));
+    return () => cancelAnimationFrame(raf);
+  }, [reading, scroller]);
+  return { place: state.place, text: state.text, instant: state.fresh || fast };
+}
+
+/**
+ * how far through the reading the reader is, drawn as a hairline's scaleX. written straight to
+ * the element from a scroll listener, one frame at a time, never through React state. `flag`
+ * gets data-scrolled while anything is scrolled under the top
+ */
+export function useReadingProgress(scroller: HTMLElement | null, bar: RefObject<HTMLElement | null>, flag?: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (!scroller) return;
+    let raf = 0;
+    const draw = () => {
+      raf = 0;
+      const range = scroller.scrollHeight - scroller.clientHeight;
+      const p = range > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / range)) : 0;
+      if (bar.current) bar.current.style.transform = `scaleX(${p})`;
+      flag?.current?.toggleAttribute('data-scrolled', scroller.scrollTop > 0);
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
+    scroller.addEventListener('scroll', schedule, { passive: true });
+    // the text arriving changes how far there is to go
+    const ro = new ResizeObserver(schedule);
+    ro.observe(scroller);
+    for (const c of Array.from(scroller.children)) ro.observe(c);
+    draw();
+    return () => {
+      scroller.removeEventListener('scroll', schedule);
+      ro.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [scroller, bar, flag]);
 }

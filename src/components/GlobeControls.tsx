@@ -13,39 +13,40 @@ interface Props {
 
 export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, onNorth, minimal }: Props) {
   const size = minimal ? 'h-11 w-11' : 'h-9 w-9';
-  const btn = `${size} hit relative flex items-center justify-center text-ink-dim transition-colors hover:text-ink active:text-accent`;
+  // the dim colour is set once, on the column; gold is kept for gold things
+  const btn = `btn-ghost ${size} hit relative flex items-center justify-center rounded-full`;
   if (minimal) {
     return (
-      <div className="glass hit-col flex flex-col rounded-full" role="group" aria-label="Globe">
-        <button className={btn} onClick={onFrame} aria-label="Back to this event">
+      <div className="glass hit-col flex flex-col rounded-full text-ink-dim" role="group" aria-label="Globe">
+        <button type="button" className={btn} onClick={onFrame} aria-label="Back to this event">
           <FrameGlyph />
         </button>
-        <button className={btn} onClick={onWorld} aria-label="The whole world">
+        <button type="button" className={btn} onClick={onWorld} aria-label="The whole world">
           <WorldGlyph />
         </button>
       </div>
     );
   }
   return (
-    <div className="glass hit-col flex flex-col rounded-full" role="group" aria-label="Globe">
-      <button className={btn} onClick={onZoomIn} aria-label="Zoom in" title="Zoom in (+)">
+    <div className="glass hit-col flex flex-col rounded-full text-ink-dim" role="group" aria-label="Globe">
+      <button type="button" className={btn} onClick={onZoomIn} aria-label="Zoom in" title="Zoom in (+)">
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
           <path d="M7 2.5v9M2.5 7h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       </button>
-      <button className={btn} onClick={onZoomOut} aria-label="Zoom out" title="Zoom out (−)">
+      <button type="button" className={btn} onClick={onZoomOut} aria-label="Zoom out" title="Zoom out (−)">
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
           <path d="M2.5 7h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       </button>
       <span className="mx-2 h-px bg-line" aria-hidden="true" />
-      <button className={btn} onClick={onFrame} aria-label="Back to this event" title="Back to this event (F)">
+      <button type="button" className={btn} onClick={onFrame} aria-label="Back to this event" title="Back to this event (F)">
         <FrameGlyph />
       </button>
-      <button className={btn} onClick={onWorld} aria-label="The whole world" title="The whole world (W)">
+      <button type="button" className={btn} onClick={onWorld} aria-label="The whole world" title="The whole world (W)">
         <WorldGlyph />
       </button>
-      <button className={btn} onClick={onNorth} aria-label="North up, looking straight down" title="North up (N)">
+      <button type="button" className={btn} onClick={onNorth} aria-label="North up, looking straight down" title="North up (N)">
         <svg width="14" height="16" viewBox="0 0 14 16" fill="none" aria-hidden="true">
           <path d="M7 1.5 10.5 9H3.5Z" fill="currentColor" />
           <path d="M3.5 9 7 14.5 10.5 9" stroke="currentColor" strokeWidth="1.1" opacity=".5" />

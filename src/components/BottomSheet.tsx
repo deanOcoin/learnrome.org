@@ -2,7 +2,7 @@
 // snap, so the heavy content inside costs nothing per frame.
 
 import { createContext, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
-import { useApp } from '../lib/useAppState';
+import { useApp, type AppState } from '../lib/useAppState';
 
 export type SnapId = 'peek' | 'half' | 'full';
 
@@ -29,14 +29,26 @@ const SheetContext = createContext<BottomSheetHandle | null>(null);
 /** the sheet this content sits in, or null in the side reader */
 export const useSheet = () => useContext(SheetContext);
 
+// the header sits outside the scroller but follows it (the title, the progress line)
+const ScrollerContext = createContext<HTMLElement | null>(null);
+/** the sheet's reading scroller, for its header */
+export const useSheetScroller = () => useContext(ScrollerContext);
+
+/** what the reader has open, as a key: `event:<id>`, `region:<id>` or `polity:<id>` */
+export function readingKey(app: Pick<AppState, 'selectedRegion' | 'selectedPolity' | 'event'>): string {
+  return app.selectedRegion ? `region:${app.selectedRegion}` : app.selectedPolity ? `polity:${app.selectedPolity}` : `event:${app.event.id}`;
+}
+
 /**
  * a new event, region or polity opens at the top; Short and Full keep your place. while a
  * region's history is open, jumping along it changes the event but keeps your place in the list.
- * coming back from a history to the event you left puts you where you were reading it
+ * coming back from a history to the event you left puts you where you were reading it, and so do
+ * Back and Forward
  */
 export function useNewReadingAtTop(ref: RefObject<HTMLElement | null>) {
   const app = useApp();
-  const reading = app.selectedRegion ? `region:${app.selectedRegion}` : app.selectedPolity ? `polity:${app.selectedPolity}` : `event:${app.event.id}`;
+  const reading = readingKey(app);
+  const restore = app.restore;
   // the place has to be noted as you read: by the layout effect the shorter history has
   // already clamped it. listened for on the document because the side reader's scroller
   // remounts when it is folded and opened again
@@ -52,22 +64,95 @@ export function useNewReadingAtTop(ref: RefObject<HTMLElement | null>) {
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => document.removeEventListener('scroll', onScroll, { capture: true });
   }, [reading, ref]);
+  const holding = useRef<(() => void) | null>(null);
+  useEffect(() => () => holding.current?.(), []);
   const prevKey = useRef(reading);
   useLayoutEffect(() => {
     const was = prevKey.current;
     prevKey.current = reading;
     const el = ref.current;
     if (was === reading) return;
+    holding.current?.();
+    holding.current = null;
     let top = 0;
     if (was.startsWith('event:') && !reading.startsWith('event:')) {
       left.current = { id: was.slice(6), top: last.current.el === el ? last.current.top : 0 };
     } else if (reading.startsWith('event:')) {
       if (left.current && reading === `event:${left.current.id}`) top = left.current.top;
       left.current = null;
+      if (restore && reading === `event:${restore.id}`) top = restore.top;
     }
     if (el) el.scrollTop = top;
     last.current = { el, top };
+    // the text of an entry can still be on its way when Back returns to it: hold the place
+    if (el && el.scrollTop < top - 1) holding.current = holdPlace(el, top);
+    // the restore is read as it stands when the reading changes, not a reason to scroll again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reading, ref]);
+}
+
+/**
+ * keeps putting a scroller back at `top` while its content grows into reach, for up to 2 s.
+ * whatever the reader does with it first wins. returns the way to stop early
+ */
+function holdPlace(el: HTMLElement, top: number): () => void {
+  const kinds = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+  const ro = new ResizeObserver(() => {
+    el.scrollTop = top;
+    if (el.scrollTop >= top - 1) stop();
+  });
+  for (const c of Array.from(el.children)) ro.observe(c);
+  const timer = window.setTimeout(stop, 2000);
+  kinds.forEach((k) => el.addEventListener(k, stop, { passive: true }));
+  function stop() {
+    ro.disconnect();
+    window.clearTimeout(timer);
+    kinds.forEach((k) => el.removeEventListener(k, stop));
+  }
+  return stop;
+}
+
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+
+/**
+ * someone who starts reading during playback wants to read, so their own scrolling pauses it.
+ * only what a person does counts (the wheel, a drag, a key): the scroller moving on its own, as
+ * it does for every new event, must not
+ */
+export function usePauseOnRead(el: HTMLElement | null) {
+  const { playing, setPlaying } = useApp();
+  useEffect(() => {
+    if (!el || !playing) return;
+    const pause = () => setPlaying(false);
+    // a sideways swipe on a trackpad doesn't scroll the reading
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) pause();
+    };
+    let y0 = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      y0 = e.touches[0]?.clientY ?? 0;
+    };
+    // a tap is not a scroll, and a finger never lands perfectly still
+    const onTouchMove = (e: TouchEvent) => {
+      if (Math.abs((e.touches[0]?.clientY ?? y0) - y0) > 6) pause();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.metaKey || e.ctrlKey || !SCROLL_KEYS.has(e.key)) return;
+      // Space on a button in the reading presses it
+      if (e.key === ' ' && (e.target as Element | null)?.closest?.('button, summary, [role="button"]')) return;
+      pause();
+    };
+    el.addEventListener('wheel', onWheel, { passive: true });
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: true });
+    el.addEventListener('keydown', onKey);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('keydown', onKey);
+    };
+  }, [el, playing, setPlaying]);
 }
 
 interface Props {
@@ -102,7 +187,13 @@ export default function BottomSheet({
   onSwipeRight,
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  // the scroller as state too, so the header's observers attach once it exists
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const scrollerRef = useCallback((el: HTMLDivElement | null) => {
+    scrollRef.current = el;
+    setScroller(el);
+  }, []);
   const grabRef = useRef<HTMLDivElement>(null);
   const footRef = useRef<HTMLDivElement>(null);
   const [snap, setSnap] = useState<SnapId>(initial);
@@ -123,13 +214,17 @@ export default function BottomSheet({
   });
 
   const availH = () => window.innerHeight;
-  // a peek must still show the whole header and the timeline under it, whatever the screen, and
-  // neither peek nor half may climb over the top bar
+  // a peek is exactly the header and the timeline under it, whatever the screen: any more showed
+  // a sliver of half-cut text, and the room is the globe's. neither peek nor half may climb over
+  // the top bar
   const heightFor = useCallback((id: SnapId) => {
     const H = availH();
     const h = Math.round(H * SNAP_FRACTION[id]);
-    const chrome = (grabRef.current?.offsetHeight ?? 0) + (footRef.current?.offsetHeight ?? 0);
+    const root = rootRef.current;
+    const border = root ? root.offsetHeight - root.clientHeight : 0;
+    const chrome = (grabRef.current?.offsetHeight ?? 0) + (footRef.current?.offsetHeight ?? 0) + border;
     if (id === 'full') return h;
+    if (id === 'peek') return Math.min(H - 56, chrome);
     return Math.min(H - 56, Math.max(h, chrome));
   }, []);
 
@@ -175,12 +270,14 @@ export default function BottomSheet({
   const handle = useMemo<BottomSheetHandle>(() => ({ snapTo: settle }), [settle]);
 
   useNewReadingAtTop(scrollRef);
+  usePauseOnRead(scroller);
 
   const endDrag = useCallback(() => {
     const d = drag.current;
     if (!d.active) return;
     d.active = false;
     setDragging(false);
+    rootRef.current?.removeAttribute('data-lift');
 
     if (d.axis === 'x') {
       if (d.dx <= -SWIPE_MIN) onSwipeLeft?.();
@@ -228,6 +325,9 @@ export default function BottomSheet({
       } catch {
         /* capture is an enhancement */
       }
+      // a sheet lifted from a peek shows its reading as it comes up, not only once it lands.
+      // an attribute React doesn't own, so the drag still costs no render
+      if (d.axis === 'y') rootRef.current?.setAttribute('data-lift', '');
     }
     if (d.axis === 'x') return;
 
@@ -287,6 +387,8 @@ export default function BottomSheet({
       ref={rootRef}
       role="dialog"
       aria-label={label}
+      // what the reading does at a peek (it fades away) lives in reader-shell.css
+      data-snap={snap}
       // h-[55dvh] is only a fallback until the imperative style.height lands
       className="glass-strong pad-x-safe absolute inset-x-0 bottom-0 z-20 flex h-[55dvh] flex-col rounded-t-3xl border-b-0"
       // height is deliberately not in this style object: settle() and the drag write it
@@ -297,29 +399,34 @@ export default function BottomSheet({
         willChange: 'height',
       }}
     >
-      {/* touch-none so the browser doesn't claim the gesture */}
-      <div
-        ref={grabRef}
-        className="touch-none shrink-0 cursor-grab active:cursor-grabbing"
-        onPointerDown={onPointerDown}
-      >
-        <div className="flex h-6 items-center justify-center" aria-hidden="true">
-          <span className="h-1 w-10 rounded-full bg-line-bright" />
+      <ScrollerContext.Provider value={scroller}>
+        {/* touch-none so the browser doesn't claim the gesture */}
+        <div
+          ref={grabRef}
+          className="touch-none shrink-0 cursor-grab active:cursor-grabbing"
+          onPointerDown={onPointerDown}
+        >
+          <div className="flex h-6 items-center justify-center" aria-hidden="true">
+            <span className="h-1 w-10 rounded-full bg-line-bright" />
+          </div>
+          {header}
         </div>
-        {header}
-      </div>
 
-      {/* focusable so a keyboard can scroll the reading, and the app's keys leave it to do so */}
-      <div
-        ref={scrollRef}
-        tabIndex={0}
-        role="region"
-        aria-label="Reading"
-        data-reader-scroll=""
-        className="scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline-offset-[-2px]"
-      >
-        <SheetContext.Provider value={handle}>{children}</SheetContext.Provider>
-      </div>
+        {/* focusable so a keyboard can scroll the reading, and the app's keys leave it to do so. at a
+            peek it can't be seen, so it can't be reached either: Tab and a screen reader go past it
+            (the header's middle button brings it up) */}
+        <div
+          ref={scrollerRef}
+          tabIndex={0}
+          role="region"
+          aria-label="Reading"
+          data-reader-scroll=""
+          inert={snap === 'peek'}
+          className="sheet-scroll scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
+          <SheetContext.Provider value={handle}>{children}</SheetContext.Provider>
+        </div>
+      </ScrollerContext.Provider>
 
       {footer && (
         <div ref={footRef} className="pad-bottom-safe shrink-0 border-t border-line/70">

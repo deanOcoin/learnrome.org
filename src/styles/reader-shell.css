@@ -1,3 +1,265 @@
 /* the reader's frame: the side reader, the phone sheet and its header, the page turn.
    tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. a rule that a utility on
    the same element should be able to override goes in @layer components */
+
+/* ---------------------------------------------------------------------------
+   The side reader
+   --------------------------------------------------------------------------- */
+
+/* folding gathers the panel into its card in the corner they share, and opening grows it back */
+.reader-aside,
+.reader-card {
+  transform-origin: top right;
+}
+/* where a panel or card ends up on its way out. the animation plays toward this, so with no
+   animation at all (reduced motion never keeps one leaving anyway) nothing is left half-there */
+.reader-aside.reader-leaving {
+  opacity: 0;
+  transform: translateX(24px) scale(0.98);
+  pointer-events: none;
+}
+.reader-card.reader-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* focus, Space and Page Down stop short of the strip rather than under it */
+.reader-scroll {
+  scroll-padding-top: 56px;
+}
+
+/* the reading region's focus ring, drawn inside its edge: outside it, the panel's clip and the
+   fade mask took all of it on the side, and a phone's screen edges took its sides. unlayered, so
+   it beats the global ring's offset */
+.reader-scroll:focus-visible,
+.sheet-scroll:focus-visible {
+  outline-offset: -2px;
+}
+
+/* the fold button carries a small surface of its own: the rows above the heading pass under it
+   before the strip comes, and the chevron never sits on text. its hover stays opaque for the same
+   reason (a ghost button's own hover is see-through) */
+.reader-fold {
+  background-color: var(--color-panel);
+}
+@media (hover: hover) {
+  .reader-fold.btn-ghost:hover:not(:disabled):not([aria-disabled='true']) {
+    background-color: color-mix(in srgb, var(--color-panel-3) 60%, var(--color-panel));
+  }
+}
+
+/* the strip across the top of the reading. it takes no room: the reading scrolls under it */
+.reader-strip {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 48px;
+  pointer-events: none;
+}
+/* the panel's own surface behind the year and title, coming with them once half the heading has
+   gone up under the strip: any sooner and it covered the date and Short/Full while they were still
+   being read. a reading without a heading has it as soon as anything scrolls. solid rather than
+   blurred: a backdrop-filter inside the scroller's fade mask let the prose show through sharp in
+   chrome, and over a panel that is 88% panel already the two can't be told apart. it never takes
+   the pointer (the title does): a row still showing through it as it fades in, or under its soft
+   edge, can be pressed */
+.reader-strip-back {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: var(--color-panel);
+  transition: opacity var(--dur-quick) ease;
+}
+/* a soft edge, so the text doesn't stop at a hard line */
+.reader-strip-back::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto 0;
+  height: 14px;
+  background: linear-gradient(to bottom, var(--color-panel), transparent);
+}
+.reader-strip[data-titled] .reader-strip-back,
+.reader-strip[data-headless][data-scrolled] .reader-strip-back {
+  opacity: 1;
+}
+/* the strip is drawn over the top of the reading's focus ring, so it carries that part of the ring
+   itself, and its soft edge stops short of the ring's sides. the title, over the backing, carries
+   it too: its hover tint would dull it */
+.reader-scroll:focus-visible .reader-strip-back,
+.reader-scroll:focus-visible .reader-strip-title {
+  box-shadow:
+    inset 0 2px 0 var(--color-accent),
+    inset 2px 0 0 var(--color-accent),
+    inset -2px 0 0 var(--color-accent);
+}
+.reader-scroll:focus-visible .reader-strip-back::after {
+  inset-inline: 2px;
+}
+/* the year and title, once the heading has gone up under the strip. the button is the whole strip:
+   the backing hides the rows under it, and a click beside the fold button, or above or below its
+   disc, would reach one of them unseen. the fold button is drawn over the strip and keeps its own
+   disc; the text keeps clear of it */
+.reader-strip-title {
+  position: absolute;
+  inset: 0;
+  padding: 0 52px 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity var(--dur-quick) ease,
+    transform var(--dur-quick) var(--ease-glide),
+    background-color var(--dur-quick) ease;
+  /* a focused element is scrolled clear of the scroller's padding, and this one is stuck inside it,
+     so focusing it (a screen reader, a script) threw the reading half a screen back. told its place
+     is the padding's line, it is already in view */
+  scroll-margin: -56px 0 16px 0;
+}
+.reader-strip[data-titled] .reader-strip-title {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+/* it fills the strip from the scroller's top, where a ring drawn outside it lost its top edge */
+.reader-strip-title:focus-visible {
+  outline-offset: -2px;
+}
+/* it lifts as a ghost button does, the ink on a panel-3 tint: gold on hover is only for what is
+   gold already. the fold button's disc, the strip's own colour while the strip is up, lifts with it
+   rather than showing as a darker hole in it */
+@media (hover: hover) {
+  .reader-strip-title:hover {
+    background-color: color-mix(in srgb, var(--color-panel-3) 60%, transparent);
+  }
+  .reader-aside:has(.reader-strip-title:hover) .reader-fold {
+    background-color: color-mix(in srgb, var(--color-panel-3) 60%, var(--color-panel));
+  }
+}
+/* a new reading starts as it stands: the last one's title doesn't fade out over the new heading */
+.reader-strip[data-instant] .reader-strip-back,
+.reader-strip[data-instant] .reader-strip-title {
+  transition: none;
+}
+/* how far through the reading: a position, not an animation, so it tracks under reduced motion too.
+   over the title, whose hover tint would dull it */
+.reader-progress {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 1;
+  height: 2px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* a landscape phone has about 220px of reader: a slimmer strip */
+@media (max-height: 440px) {
+  .reader-strip {
+    height: 40px;
+  }
+  .reader-scroll {
+    scroll-padding-top: 46px;
+  }
+  .reader-strip-title {
+    scroll-margin-top: -46px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The phone and tablet sheet
+   --------------------------------------------------------------------------- */
+
+/* a peek is the header and the timeline and nothing else: a rounding pixel mustn't show half a
+   line of text. lifting the sheet by hand shows the reading as it comes up */
+.sheet-scroll {
+  transition: opacity var(--dur-quick) ease;
+}
+[data-snap='peek']:not([data-lift]) > .sheet-scroll {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sheet-head {
+  position: relative;
+}
+/* the year and title in the middle, shown once the article's own heading isn't */
+.sheet-compact {
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--dur-quick) ease,
+    transform var(--dur-quick) var(--ease-glide);
+}
+.sheet-head[data-compact] .sheet-compact {
+  opacity: 1;
+  transform: none;
+}
+/* a new reading starts as it stands: the last one's compact title doesn't fade out over the new
+   heading. the labels follow suit */
+.sheet-head[data-instant] .sheet-compact,
+.sheet-head[data-instant] .sheet-nb {
+  transition: none;
+}
+/* where each arrow goes, beside it, while the middle is quiet. part of the arrow's button, so a
+   tap on '215 BCE' steps there */
+.sheet-nb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--color-ink-dim);
+  transition: opacity var(--dur-quick) ease;
+}
+.sheet-nb-prev {
+  left: calc(100% - 8px);
+  padding-right: 12px;
+}
+.sheet-nb-next {
+  right: calc(100% - 8px);
+  padding-left: 12px;
+}
+.sheet-head[data-compact] .sheet-nb {
+  opacity: 0;
+  pointer-events: none;
+}
+/* how far through the reading, along the header's foot */
+.sheet-progress {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+/* how much time a step covered: in, a moment, out */
+.sheet-chip {
+  animation: sheet-chip 1760ms var(--ease-glide) both;
+}
+@keyframes sheet-chip {
+  0% {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  9% {
+    opacity: 1;
+    transform: none;
+  }
+  91% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* the global rule would cut the animation to its end, where the chip has already gone */
+@media (prefers-reduced-motion: reduce) {
+  .sheet-chip {
+    animation: none;
+  }
+}

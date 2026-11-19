@@ -1,3 +1,100 @@
 /* the welcome, search, the menu and the other sheets that open over the app.
    tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. a rule that a utility on
    the same element should be able to override goes in @layer components */
+
+/* ---------------------------------------------------------------------------
+   Leaving the way they came (src/lib/useExit.ts). The card came in rising 6px out of nothing
+   (plate-in, index.css); it goes sinking 4px into nothing, and the veil fades with it, at the
+   quick duration with the leaving ease. useExit sets data-leaving and then closes on the
+   animation's end. Under reduced motion it closes at once and none of this runs. The keyframes
+   carry a dlg- prefix: every part's sheet ends up in one stylesheet, where a name used twice
+   would quietly take the other's.
+   --------------------------------------------------------------------------- */
+@keyframes dlg-out {
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.994);
+  }
+}
+@keyframes dlg-veil-out {
+  to {
+    opacity: 0;
+  }
+}
+/* the phone's menu is a sheet from the bottom edge, so it goes back down */
+@keyframes dlg-sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+/* called back while it left (? or Cmd-K again): losing data-leaving put the entrance back on, and
+   the sheet dropped to nothing before coming in again. it stays, and useExit glides it back from
+   where the exit had got to. ahead of the leaving rules, so a sheet leaving again plays its exit */
+[data-kept] > .plate-in,
+.plate-in[data-kept],
+.veil-in[data-kept] {
+  animation: none;
+}
+/* attribute and class together, so these beat .plate-in and .veil-in, which come later */
+[data-leaving] > .plate-in,
+.plate-in[data-leaving] {
+  animation: dlg-out var(--dur-quick) var(--ease-leave) both;
+}
+[data-leaving] > .menu-sheet {
+  animation: dlg-sheet-out var(--dur-quick) var(--ease-leave) both;
+}
+.veil-in[data-leaving] {
+  animation: dlg-veil-out var(--dur-quick) var(--ease-leave) both;
+}
+
+/* the key's chip, back after the key folds: it arrives rather than blinks in. never on first paint */
+@keyframes dlg-key-return {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+.key-return {
+  animation: dlg-key-return var(--dur-quick) var(--ease-glide) both;
+}
+
+/* 'Start over' sits just under its path's card, and the glance's 'Go to this moment' just under its
+   caption. a finger's reach (.tap, 44px) grows down and to the sides from the top edge, never up
+   over what's above: centred, it took the card's bottom edge (a press there started the path over
+   instead of resuming it) and the caption's last line. two classes, so this beats .tap's own
+   placement, which index.css sets after this file is imported */
+.tap.reach-down::after {
+  top: 0;
+  transform: translateX(-50%);
+}
+
+/* a sheet's title takes focus on open (useModalFocus 'heading') so a screen reader starts there,
+   but it is no control: no ring. it is never a tab stop, so a keyboard user never lands on it */
+.sheet-title:focus,
+.sheet-title:focus-visible {
+  outline: none;
+}
+
+@layer components {
+  /* numerals that read as labels: 'Path II' in the display face's small capitals, where a lone
+     thin 'I' in tracked Inter read as a stray mark or a text cursor */
+  .numeral-label {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 560;
+    line-height: 1;
+    font-variant-caps: small-caps;
+    letter-spacing: 0.05em;
+    color: var(--color-accent);
+  }
+
+  /* the welcome's groups ('Carry on', 'Other paths'), the same quiet label as the era rail's */
+  .path-group {
+    font-size: 10px;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: color-mix(in srgb, var(--color-ink-dim) 85%, transparent);
+  }
+}

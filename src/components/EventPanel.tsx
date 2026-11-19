@@ -1,13 +1,24 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { REGION_META } from '../data/regionMeta';
 import { regionName } from '../data/regionNames';
-import { useApp } from '../lib/useAppState';
-import type { ControlChange } from '../lib/resolveControl';
+import { READ_MINUTES } from '../data/events';
+import { TAG_FILTERS, useApp, type Arrival } from '../lib/useAppState';
+import type { ControlChange, ControlTimeline } from '../lib/resolveControl';
 import { useProse } from '../lib/prose';
-import { STATUS_PHRASE, formatEventDate, formatYear, type ControlStatus, type RegionId, type RomeEvent } from '../types';
-import { ERAS } from '../types';
+import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
+import { useLanding } from '../lib/landing';
+import { useReadLog } from '../lib/readLog';
+import { gapPhrase } from '../lib/timeWords';
+import { useViewport } from '../lib/useViewport';
+import { diffBetween, eraFacts, lastChangeBefore, turningPointsAhead, type EraFacts, type Journey } from '../lib/journey';
+import { placesFor, type PlaceLinks } from '../lib/places';
+import { ERAS, STATUS_PHRASE, formatEventDate, formatEventRange, formatYear, type ControlStatus, type RegionId, type RomeEvent, type Tag } from '../types';
 import Inline, { plain } from './Inline';
 import { STATUS_SWATCH } from '../lib/statusStyle';
+import { ArrowGlyph } from './ui';
+import { useNeighbours } from './Reader';
+import TourRecap from './TourRecap';
+import { eraPhrase } from './YearCaption';
 
 export type ReadingDepth = 'brief' | 'full';
 
@@ -15,7 +26,8 @@ interface Props {
   event: RomeEvent;
   diff: ControlChange[];
   events: RomeEvent[];
-  onJumpToEvent: (id: string) => void;
+  /** the reading's own links pass trail, so the entry they open offers the way back */
+  onJumpToEvent: (id: string, opts?: { trail?: boolean }) => void;
   depth: ReadingDepth;
   onDepthChange: (d: ReadingDepth) => void;
   /** the phone sheet keeps the depth control in the menu */
@@ -30,6 +42,90 @@ const RELIABILITY: Record<RomeEvent['reliability'], { label: string; hint: strin
   contested: { label: 'Sources disagree', hint: 'Our sources are hostile, late, or partly invented here.' },
   'well-attested': { label: 'Well attested', hint: 'Several good sources agree on this.' },
 };
+
+// what a tag's button offers, the way a person would say it. each keeps the menu's label inside,
+// so the button's name contains the word it shows
+const TAG_EVENTS: Record<Tag, string> = {
+  military: 'military events',
+  constitutional: 'constitutional events',
+  succession: 'events about succession',
+  economic: 'events about the economy',
+  legal: 'events about law',
+  religious: 'events about religion',
+  social: 'events about society',
+  slavery: 'events about slavery',
+  'daily-life': 'events about daily life',
+  culture: 'events about culture',
+  spectacle: 'events about spectacle',
+  infrastructure: 'events about infrastructure',
+};
+const tagLabel = (t: Tag) => TAG_FILTERS.find((f) => f.value === t)?.label ?? t;
+
+// an era named at the start of a line, the way the live region names it as you cross into it:
+// 'The Principate', 'The Regal period'
+const eraSaid = (era: (typeof ERAS)[number]) => {
+  const s = eraPhrase(era.name);
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+const spanSaid = (a: number, b: number) => (b < 0 ? `${-a} to ${-b} BCE` : a < 0 ? `${-a} BCE to ${b} CE` : `${a} to ${b} CE`);
+
+// a link in the reading is about to go with the event it sits in, or a button with what it
+// changes. Chrome and Firefox would drop focus to the page, where Space plays the story; hand it
+// to the reading first
+const keepFocus = (from: HTMLElement) => (from.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
+
+// where a region stands, said so it can follow 'from' or 'to'. Parthia's hands are Persian ones
+// once the Sasanians take over in 224
+function said(s: ControlStatus, year: number): string {
+  switch (s) {
+    case 'transient':
+      return 'a brief Roman hold';
+    case 'lost':
+      return 'former Roman land';
+    case 'rival-carthage':
+      return 'Carthaginian hands';
+    case 'rival-hellenistic':
+      return 'Hellenistic hands';
+    case 'rival-parthia':
+      return year < 224 ? 'Parthian hands' : 'Persian hands';
+    case 'rival-celtic':
+      return 'Celtic hands';
+    case 'rival-germanic':
+      return 'Germanic hands';
+    case 'rival-steppe':
+      return 'the peoples of the steppe';
+    default:
+      return STATUS_PHRASE[s];
+  }
+}
+
+/** the end of a sentence that names one region or several: 'go from the Roman core to contested ground' */
+function changeTail(from: ControlStatus, to: ControlStatus, many: boolean, year: number): string {
+  if (to === 'lost') return many ? 'are lost to Rome' : 'is lost to Rome';
+  if (to === 'unshown') return many ? 'pass out of the story' : 'passes out of the story';
+  return `${many ? 'go' : 'goes'} from ${said(from, year)} to ${said(to, year)}`;
+}
+
+// the same in the past tense, for the last change before a quiet event: [one, several]
+function went(to: ControlStatus, many: boolean, year: number): string {
+  const v: Record<ControlStatus, [string, string]> = {
+    core: ['joined the Roman core', 'joined the Roman core'],
+    provincial: ['became a Roman province', 'became Roman provinces'],
+    client: ['became a client state', 'became client states'],
+    contested: ['became contested ground', 'became contested ground'],
+    transient: ['came briefly under Rome', 'came briefly under Rome'],
+    breakaway: ['broke away from Rome', 'broke away from Rome'],
+    lost: ['was lost to Rome', 'were lost to Rome'],
+    unshown: ['passed out of the story', 'passed out of the story'],
+    'rival-carthage': ['went to Carthage', 'went to Carthage'],
+    'rival-hellenistic': ['went to a Hellenistic kingdom', 'went to Hellenistic kingdoms'],
+    'rival-parthia': year < 224 ? ['went to Parthia', 'went to Parthia'] : ['went to Persia', 'went to Persia'],
+    'rival-celtic': ['went to the Celts', 'went to the Celts'],
+    'rival-germanic': ['went to the Germanic peoples', 'went to the Germanic peoples'],
+    'rival-steppe': ['fell to the peoples of the steppe', 'fell to the peoples of the steppe'],
+  };
+  return v[to][many ? 1 : 0];
+}
 
 // the later events that name each event in their connects, built once per corpus
 const ledTo = new WeakMap<RomeEvent[], Map<string, RomeEvent[]>>();
@@ -49,46 +145,352 @@ function laterEvents(events: RomeEvent[]): Map<string, RomeEvent[]> {
   return m;
 }
 
-function StatusDot({ s }: { s: ControlStatus }) {
+const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+
+// a raised initial wants a letter to raise: a quote mark, a figure or an italic word is left alone
+const startsWithLetter = (p: string) => /^\p{L}/u.test(p);
+
+// the first late text after the page opens isn't faded: it may be the largest paint, and a fade
+// from nothing would hide it from the browser's measure of when the page was ready
+let firstTextShown = false;
+
+const PULSE: Keyframe[] = [
+  { transform: 'scale(1)', opacity: 0.6 },
+  { transform: 'scale(2.2)', opacity: 0 },
+];
+
+// the dots light once an arrival, not once a mount: folding the side reader and opening it again,
+// or closing a region's history, mounts a fresh reading on the same arrival, and nothing has
+// landed then. every step, jump and Back is a new arrival, so a return still lights them
+const litFor = new WeakSet<Arrival>();
+// when a reading first saw each arrival, which is when its event opened in front of the reader.
+// one that came while no reading was there (folded away, a region's history open) opened unseen,
+// so only a landing still to come can light it
+const seenAt = new WeakMap<Arrival, number>();
+
+function StatusDot({ s, pulse = false }: { s: ControlStatus; pulse?: boolean }) {
   const fill = STATUS_SWATCH[s];
   return (
     <span
-      // forced colours would paint every dot the same, or not at all, and the colour is the point
-      className="forced-color-adjust-none inline-block h-2.5 w-2.5 shrink-0 rounded-full align-[0.05em]"
-      style={fill ? { background: fill } : { border: '1px dashed var(--color-status-lost-outline)' }}
+      className="status-dot align-[0.05em]"
+      style={fill ? { background: fill, color: fill } : { border: '1px dashed var(--color-status-lost-outline)', color: 'var(--color-status-lost-outline)' }}
       aria-hidden="true"
-    />
+    >
+      {pulse && <span className={`status-ring ${fill ? '' : 'border-dashed'}`} data-pulse="" />}
+    </span>
+  );
+}
+
+/**
+ * on touch, rows of the meta line that put a button over a button are spaced a finger apart
+ * (data-stacked), so each reaches 44px without taking the other's taps. a wrapped row of plain
+ * words needs no room: spacing every wrap that wide left '3 min read' stranded on a line of its own
+ */
+function useStackedRows(ref: RefObject<HTMLElement | null>, key: unknown) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !window.matchMedia?.('(pointer: coarse)').matches) return;
+    const mark = () => {
+      const reach = [...el.querySelectorAll('button')].map((b) => {
+        const r = b.getBoundingClientRect();
+        const half = Math.max(r.width, 44) / 2;
+        const mid = r.left + r.width / 2;
+        return { top: r.top, bottom: r.bottom, left: mid - half, right: mid + half };
+      });
+      el.toggleAttribute('data-stacked', reach.some((a) => reach.some((b) => b.top >= a.bottom && b.left < a.right && b.right > a.left)));
+    };
+    mark();
+    const ro = new ResizeObserver(mark);
+    ro.observe(el);
+    // a late font can move a word to the other row without changing the line's height
+    let live = true;
+    document.fonts?.ready.then(() => live && mark());
+    return () => {
+      live = false;
+      ro.disconnect();
+    };
+  }, [ref, key]);
+}
+
+interface ChangeGroup {
+  key: string;
+  from: ControlStatus;
+  to: ControlStatus;
+  regions: RegionId[];
+}
+
+// changes that share a from and a to are one line, biggest first; a stable sort keeps the
+// corpus's order between equals
+function groupChanges(changes: ControlChange[], byEnd = false): ChangeGroup[] {
+  const m = new Map<string, ChangeGroup>();
+  for (const c of changes) {
+    const key = byEnd ? c.to : `${c.from}>${c.to}`;
+    const g = m.get(key);
+    if (g) g.regions.push(c.region);
+    else m.set(key, { key, from: c.from, to: c.to, regions: [c.region] });
+  }
+  return [...m.values()].sort((a, b) => b.regions.length - a.regions.length);
+}
+
+// an item that sets the punctuation after it itself: an event's title, which can wrap
+type Said = ReactNode | ((after: string) => ReactNode);
+
+/**
+ * a list joined the way it's said: 'a', 'a and b', 'a, b and c', then end. a button is an inline
+ * block, and Chrome will break the line right after one and start the next with its comma, so
+ * each comma (and the end) is held on one line with the item before it
+ */
+function spoken(items: Said[], end = ''): ReactNode {
+  const n = items.length;
+  return items.map((it, i) => {
+    const after = i === n - 1 ? end : i < n - 2 ? ',' : '';
+    const held = typeof it === 'function' ? it(after) : after ? <span className="whitespace-nowrap">{it}{after}</span> : it;
+    return (
+      <Fragment key={i}>
+        {held}
+        {i < n - 2 ? ' ' : i === n - 2 ? ' and ' : ''}
+      </Fragment>
+    );
+  });
+}
+
+function RegionName({ region, status, year, onOpen }: { region: RegionId; status: ControlStatus; year: number; onOpen: (r: RegionId, el: HTMLElement) => void }) {
+  const meta = REGION_META[region];
+  // the name the globe gives it in that year, as it stands then
+  const name = meta ? regionName(region, status, meta.name, year) : region;
+  return (
+    <button
+      type="button"
+      onClick={(e) => onOpen(region, e.currentTarget)}
+      // held with its comma, it would inherit the nowrap; a name that has to wrap reads left to right
+      className="inline-hit whitespace-normal rounded-sm text-left font-medium text-ink underline decoration-accent/45 decoration-dotted underline-offset-[3px] transition-colors hover:text-accent hover:decoration-solid"
+    >
+      {name}
+      <span className="sr-only">, open its history</span>
+    </button>
+  );
+}
+
+/**
+ * an event's title in a sentence, a jump link with the trail. the punctuation after it sits inside
+ * it: a title too long for the line wraps as a box as wide as the column, and punctuation held
+ * beside that box lands past its far edge, a gap away from the last word
+ */
+function TitleLink({ event, after = '', dated = false, onPick }: { event: RomeEvent; after?: string; dated?: boolean; onPick: (id: string, el: HTMLElement) => void }) {
+  return (
+    <button type="button" onClick={(e) => onPick(event.id, e.currentTarget)} className="inline-hit group/title rounded-sm text-left">
+      {/* dotted at rest, like the region names: on a phone there's no hover to find it by */}
+      <span className="text-accent underline decoration-accent/45 decoration-dotted underline-offset-[3px] group-hover/title:decoration-solid">{event.title}</span>
+      {/* the year, for a listener, where the sentence doesn't say it */}
+      {dated && <span className="sr-only">, {formatYear(event.year)}</span>}
+      {after && <span aria-hidden="true">{after}</span>}
+    </button>
+  );
+}
+
+/**
+ * changes said as sentences, one per kind of change: 'Campania, Apulia and Lucania & Bruttium go
+ * from the Roman core to contested ground.' more than six names show five and the rest on request
+ */
+function ChangeLines({
+  changes,
+  year,
+  nameAs,
+  pulse = false,
+  namesOnly = false,
+  onOpen,
+  onHover,
+}: {
+  changes: ControlChange[];
+  year: number;
+  /** which side of the change names the region: the status it has in the year being read */
+  nameAs: 'from' | 'to';
+  pulse?: boolean;
+  /** a round trip under its own heading: the names alone, grouped by where they ended up */
+  namesOnly?: boolean;
+  onOpen: (r: RegionId, el: HTMLElement) => void;
+  onHover?: (li: HTMLElement) => void;
+}) {
+  const groups = useMemo(() => groupChanges(changes, namesOnly), [changes, namesOnly]);
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const listRef = useRef<HTMLUListElement>(null);
+  const showAll = (g: ChangeGroup) => {
+    setOpen((s) => new Set(s).add(g.key));
+    // the button goes with the click: keep the keyboard on the first name it uncovered (counted
+    // across the line, since each name is held in a span with its comma)
+    requestAnimationFrame(() => listRef.current?.querySelectorAll<HTMLElement>(`[data-group="${g.key}"] button`)[5]?.focus());
+  };
+  return (
+    // on touch the sentences stand further apart than their lines do (see reader-content.css)
+    <ul ref={listRef} className="change-lines space-y-1 pointer-coarse:space-y-2.5">
+      {groups.map((g) => {
+        const all = g.regions.length <= 6 || open.has(g.key);
+        const shown = all ? g.regions : g.regions.slice(0, 5);
+        const names: ReactNode[] = shown.map((r) => <RegionName key={r} region={r} status={nameAs === 'to' ? g.to : g.from} year={year} onOpen={onOpen} />);
+        if (!all)
+          names.push(
+            <button key="more" type="button" onClick={() => showAll(g)} className="inline-hit whitespace-normal rounded-sm text-left text-accent underline-offset-2 hover:underline">
+              {g.regions.length - 5} more
+              <span className="sr-only">: show them</span>
+            </button>
+          );
+        return (
+          <li
+            key={g.key}
+            data-group={g.key}
+            className="flex items-baseline gap-2"
+            onPointerEnter={(e) => e.pointerType === 'mouse' && onHover?.(e.currentTarget)}
+            onFocus={(e) => {
+              // once as focus comes into the line, not again as it moves along the names
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onHover?.(e.currentTarget);
+            }}
+          >
+            <StatusDot s={g.to} pulse={pulse} />
+            <span className="min-w-0 text-ink-dim">
+              {/* the names alone end on a button, which holds the full stop */}
+              {spoken(names, namesOnly ? '.' : '')}
+              {namesOnly ? '' : ` ${changeTail(g.from, g.to, g.regions.length > 1, year)}.`}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 export default function EventPanel({ event, diff, events, onJumpToEvent, depth, onDepthChange, hideDepthToggle = false, bare = false }: Props) {
+  const app = useApp();
+  // the open event's place in the corpus (the shell always shows the current one)
+  const index = events[app.index]?.id === event.id ? app.index : events.findIndex((e) => e.id === event.id);
   const era = ERAS.find((e) => e.id === event.era);
   // everything above the body renders from the light index at once; the prose fills in
   const { prose, failed, retry } = useProse(event);
-  const allParagraphs = (prose?.body ?? '').split(/\n\s*\n/).filter(Boolean);
+  const allParagraphs = useMemo(() => (prose?.body ?? '').split(/\n\s*\n/).filter(Boolean), [prose]);
   const brief = depth === 'brief';
   const paragraphs = brief ? allParagraphs.slice(0, 1) : allParagraphs;
-  const connects = (event.connects ?? []).map((id) => events.find((e) => e.id === id)).filter((e): e is RomeEvent => !!e);
+  // what led here runs outward from the event, nearest first; ties keep the authored order
+  const connects = (event.connects ?? [])
+    .map((id) => events.find((e) => e.id === id))
+    .filter((e): e is RomeEvent => !!e)
+    .sort((a, b) => b.year - a.year);
   const led = useMemo(() => laterEvents(events), [events]);
   const cameOf = (led.get(event.id) ?? []).filter((e) => e.year >= event.year).slice(0, 4);
   const rel = RELIABILITY[event.reliability];
+  const minutes = READ_MINUTES[event.id];
   // the hint stays open only for the event it was opened on
   const [hintFor, setHintFor] = useState<string | null>(null);
   const hintOpen = hintFor === event.id;
+  const read = useReadLog();
+  const cadence = useStepCadence(app.index);
+  // a phone, or anything short: room for little more than the title before the fold
+  const { compact } = useViewport();
+  const metaRef = useRef<HTMLDivElement>(null);
+  useStackedRows(metaRef, event.id);
 
-  const app = useApp();
+  const follow = (id: string, from: HTMLElement) => {
+    keepFocus(from);
+    onJumpToEvent(id, { trail: true });
+  };
   const openRegion = (r: RegionId, from: HTMLElement) => {
     const m = REGION_META[r];
-    // the row is about to go with the event. Chrome and Firefox would drop focus to the page,
-    // where Space plays the story; hand it to the reading, and the history takes it from there
-    (from.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
+    keepFocus(from);
     app.setSelectedRegion(r);
     // the globe flies there; with a region to read, a folded phone sheet comes up to half
     if (m) app.requestGlobe({ at: m.labelAnchor, distance: 0.45 });
   };
 
+  // places the text names turn the globe to them. a fresh set each render: the first mention
+  // across the headline and the body is the one that links
+  const placeLinks: PlaceLinks = {
+    list: placesFor(event, diff),
+    seen: new Set(),
+    onPick: (place) => app.requestGlobe({ at: place.at, distance: 0.45 }),
+  };
+
+  // the dots in 'On the globe' light up as the camera lands on what they name
+  const cardRef = useRef<HTMLElement>(null);
+  const landing = useLanding();
+  const { arrival } = app;
+  // a reading that has only just mounted didn't see its arrival happen
+  const fresh = useRef(true);
+  useEffect(() => {
+    if (!seenAt.has(arrival)) seenAt.set(arrival, fresh.current ? -Infinity : performance.now());
+    fresh.current = false;
+    // the event the page opened on stays still: nothing animates on the first paint
+    if (arrival.from < 0 || litFor.has(arrival) || cadence === 'fast' || !motionOK() || diff.length === 0) return;
+    const now = performance.now();
+    const wait = landing - now;
+    // landed already, or nothing flies (the flat map, a globe still loading): light up now if the
+    // event has only just opened. the short grace lets the globe report a flight that's coming
+    if (wait <= 0 && now - (seenAt.get(arrival) ?? -Infinity) > 700) return;
+    const t = window.setTimeout(
+      () => {
+        litFor.add(arrival);
+        cardRef.current?.querySelectorAll('[data-pulse]').forEach((el, k) => play(el, PULSE, 600, EASE_GLIDE, k * 70));
+      },
+      wait > 0 ? Math.min(wait, 6000) : 80
+    );
+    return () => window.clearTimeout(t);
+  }, [arrival, landing, cadence, diff.length]);
+  const relight = (li: HTMLElement) => {
+    if (cadence !== 'fast') play(li.querySelector('[data-pulse]'), PULSE, 600);
+  };
+
+  // text that arrives after its placeholder fades in rather than popping; cached text (the usual
+  // case), the page's first text and text that lands mid-scrub don't move at all
+  const lateRef = useRef<HTMLDivElement>(null);
+  const sawPlaceholder = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!prose) {
+      if (!failed) sawPlaceholder.current = event.id;
+      return;
+    }
+    if (sawPlaceholder.current === event.id && firstTextShown && cadence !== 'fast') play(lateRef.current, [{ opacity: 0 }, { opacity: 1 }], DUR.quick);
+    // once the text is in, a later change of pace finds nothing to fade
+    sawPlaceholder.current = null;
+    firstTextShown = true;
+  }, [prose, failed, event.id, cadence]);
+
+  // the way back to the entry whose link brought the reader here
+  const back = app.cameFrom && app.cameFrom !== event.id ? events.find((e) => e.id === app.cameFrom) : undefined;
+  // the start of an era: its own first event, not a return to it (the epilogue interleaves)
+  const facts = era ? eraFacts(app.timeline, events, era.id) : null;
+  const eraStart = facts && facts.first === index ? facts : null;
+  // where there's room it heads the entry, like a part title. on a phone or a landscape screen it
+  // would fill the little the half sheet shows, so it follows the title and the headline there.
+  // at the top of the side reader its first line keeps clear of the fold button
+  const band = eraStart && <EraBand facts={eraStart} index={index} events={events} first={index === 0} top={!compact} clearFold={!compact && !hideDepthToggle} onPick={follow} />;
+
+  const keepReading = useMemo(() => {
+    if (!brief || allParagraphs.length < 2) return 0;
+    const rest = allParagraphs.slice(1).reduce((n, p) => n + words(p), 0);
+    // in step with the meta line's minutes, which count the body and why it matters at 230 a minute
+    return Math.max(1, Math.min(minutes ?? Infinity, Math.round(rest / 230)));
+  }, [brief, allParagraphs, minutes]);
+
+  const tags = event.tags;
+
   return (
     <article className={bare ? '' : 'scroll-slim h-full overflow-y-auto px-6 py-6'} aria-label="Event details">
+      {back && (
+        // a row as tall as the chip's reach: at the very top of the sheet the reach was cut off
+        <div className="-mt-1 mb-1 flex min-h-[44px] items-center pr-9">
+          <button
+            type="button"
+            onClick={(e) => {
+              keepFocus(e.currentTarget);
+              window.history.back();
+            }}
+            className="tap inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-accent/30 bg-accent/[0.07] py-1 pl-2 pr-3 text-[12px] text-accent transition-colors hover:border-accent/60 hover:bg-accent/[0.12]"
+          >
+            <ArrowGlyph dir="left" size={10} />
+            <span className="truncate">Back to {back.title}</span>
+          </button>
+        </div>
+      )}
+
+      {!compact && band}
+
       <div className="flex items-center justify-between gap-3 pr-9">
         <div className="tnum text-[13px] font-medium tracking-wide text-accent">{formatEventDate(event)}</div>
         {!hideDepthToggle && (
@@ -96,6 +498,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             {(['brief', 'full'] as const).map((d) => (
               <button
                 key={d}
+                type="button"
                 onClick={() => onDepthChange(d)}
                 aria-pressed={depth === d}
                 className={`px-2.5 py-1 transition-colors ${depth === d ? 'bg-panel-3 text-accent' : 'text-ink-dim hover:text-ink'}`}
@@ -108,31 +511,52 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       </div>
 
       {/* a landscape phone has about 170px for the whole reader: a smaller title leaves room to read */}
-      <h1 className="mt-1.5 text-[29px] leading-[1.08] text-ink [@media(max-height:440px)]:text-[24px]" style={{ fontFamily: 'var(--font-display)', fontWeight: 560, letterSpacing: '-0.012em' }}>
+      <h1
+        data-reader-title=""
+        className="mt-1.5 text-balance text-[29px] leading-[1.08] text-ink [@media(max-height:440px)]:text-[24px]"
+        style={{ fontFamily: 'var(--font-display)', fontWeight: 560, letterSpacing: '-0.012em' }}
+      >
         {event.title}
       </h1>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-ink-dim">
+      {/* one line in one voice: the era, the evidence, the themes (each a filter), the length. the
+          dots between them are drawn by the stylesheet, so a wrapped line never starts with one */}
+      <div ref={metaRef} className="meta-line mt-2.5 flex flex-wrap items-center text-[11.5px] leading-[1.5] text-ink-dim">
         {era && <span>{era.name}</span>}
-        <span aria-hidden="true">·</span>
-        <button
-          onClick={() => setHintFor(hintOpen ? null : event.id)}
-          aria-expanded={hintOpen}
-          aria-controls="evidence-hint"
-          className={`tap rounded-full border border-dashed px-1.5 leading-[1.5] transition-colors ${
-            event.reliability === 'well-attested' ? 'border-line text-ink-dim hover:text-ink' : 'border-accent/45 text-accent hover:border-accent'
-          }`}
-        >
-          {rel.label}
-          <span className="sr-only">: what this means</span>
-        </button>
-        {event.tags.length > 0 && <span aria-hidden="true">·</span>}
-        {event.tags.map((t, i) => (
-          <span key={t}>
-            {t.replace('-', ' ')}
-            {i < event.tags.length - 1 ? ',' : ''}
-          </span>
-        ))}
+        <span className="meta-sep">
+          <button
+            type="button"
+            onClick={() => setHintFor(hintOpen ? null : event.id)}
+            aria-expanded={hintOpen}
+            aria-controls="evidence-hint"
+            className={`meta-hit rounded-full border border-dashed px-1.5 leading-[1.5] transition-colors ${
+              event.reliability === 'well-attested' ? 'border-line text-ink-dim hover:text-ink' : 'border-accent/45 text-accent hover:border-accent'
+            }`}
+          >
+            {rel.label}
+            <span className="sr-only">: what this means</span>
+          </button>
+        </span>
+        {tags.map((t) => {
+          const on = app.tagFilter === t;
+          return (
+            <span key={t} className="meta-sep">
+              <button
+                type="button"
+                // pressed again, it lets the filter go
+                onClick={() => app.setTagFilter(on ? 'all' : t)}
+                aria-pressed={on}
+                aria-label={`Show only ${TAG_EVENTS[t]}`}
+                // a hint only when it adds to the name; the same words twice were read twice
+                title={on ? 'Showing only these. Press again for every event' : undefined}
+                className={`meta-hit rounded-sm transition-colors ${on ? 'text-accent' : 'text-ink-dim hover:text-ink'} underline-offset-2 hover:underline`}
+              >
+                {tagLabel(t)}
+              </button>
+            </span>
+          );
+        })}
+        {minutes != null && <span className="meta-sep tnum">{minutes} min read</span>}
       </div>
 
       {/* always there, so the button's aria-controls names something while it is closed */}
@@ -140,153 +564,377 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         {rel.hint}
       </p>
 
-      <p className="prose-body mt-4 text-[18px] leading-[1.45] text-ink [@media(max-height:440px)]:mt-3" style={{ fontWeight: 500 }}>
-        <Inline text={event.headline} />
+      <p className="prose-body mt-4 text-balance text-[18px] leading-[1.45] text-ink [@media(max-height:440px)]:mt-3" style={{ fontWeight: 500 }}>
+        <Inline text={event.headline} places={placeLinks} />
       </p>
 
+      {compact && band}
+
       {/* what changed, straight from the control delta */}
-      <section className="mt-5 rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3" aria-label="On the globe">
+      <section ref={cardRef} className="mt-5 rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3" aria-label="On the globe">
         <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">On the globe</div>
+        {app.jumpFrom != null && (
+          <JourneyNote
+            key={`${event.id}:${app.jumpFrom}`}
+            from={app.jumpFrom}
+            to={index}
+            events={events}
+            timeline={app.timeline}
+            year={event.year}
+            quiet={cadence === 'fast'}
+            onOpen={openRegion}
+          />
+        )}
         {diff.length > 0 ? (
-          <ul className="mt-1.5 text-[13px]">
-            {diff.map((c) => {
-              const meta = REGION_META[c.region];
-              // the name the globe gives it in this year, as it stands after the change
-              const name = meta ? regionName(c.region, c.to, meta.name, event.year) : c.region;
-              return (
-                <li key={c.region}>
-                  {/* each row opens that region's history and turns the globe to it */}
-                  <button onClick={(e) => openRegion(c.region, e.currentTarget)} className="group flex w-full items-baseline gap-2 rounded-md py-[3px] text-left text-ink">
-                    <StatusDot s={c.to} />
-                    <span>
-                      <span className="font-medium decoration-accent/50 underline-offset-2 group-hover:text-accent group-hover:underline">{name}</span>
-                      <span className="text-ink-dim">
-                        {' '}
-                        from {STATUS_PHRASE[c.from]} to {STATUS_PHRASE[c.to]}
-                      </span>
-                      <span className="sr-only">. Open its history</span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="mt-1.5 text-[13px] leading-[1.6]">
+            <ChangeLines key={event.id} changes={diff} year={event.year} nameAs="to" pulse onOpen={openRegion} onHover={relight} />
+          </div>
         ) : (
-          <p className="prose-body mt-1.5 text-[13.5px] text-ink-dim">{unchangedNote(event)}</p>
+          <p className="quiet-note prose-body mt-1.5 text-[13.5px] leading-[1.6] text-ink-dim">
+            {unchangedNote(event)}
+            <LastChange timeline={app.timeline} events={events} index={index} onOpen={openRegion} onPick={follow} />
+          </p>
         )}
       </section>
 
-      <div className="prose-body mt-6 text-[16.5px] leading-[1.68] text-ink">
-        {!prose && failed && (
-          <div role="alert" className="rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3 text-[14px] text-ink-dim">
-            The text for this part of the story didn't arrive. It will try again when the connection is back, or{' '}
-            <button onClick={retry} className="text-accent underline-offset-2 hover:underline">
-              try now
+      <div ref={lateRef}>
+        <div className="prose-body mt-6 text-[16.5px] leading-[1.68] text-ink">
+          {!prose && failed && (
+            <div role="alert" className="rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3 text-[14px] text-ink-dim">
+              The text for this part of the story didn't arrive. It will try again when the connection is back, or{' '}
+              <button
+                type="button"
+                onClick={(e) => {
+                  keepFocus(e.currentTarget);
+                  retry();
+                }}
+                className="text-accent underline-offset-2 hover:underline"
+              >
+                try now
+              </button>
+              .
+            </div>
+          )}
+          {!prose && !failed && (
+            <div aria-label="Loading the text" role="status" className="space-y-3">
+              {[92, 100, 96, 74].map((w, i) => (
+                <div key={i} className="skeleton-bar h-[0.9em] rounded bg-line" style={{ width: `${w}%` }} />
+              ))}
+            </div>
+          )}
+          {paragraphs.map((p, i) => (
+            <Fragment key={i}>
+              <p className={`${i > 0 ? 'mt-[0.9em]' : ''} ${i === 0 && startsWithLetter(p) ? 'lede' : ''}`}>
+                <Inline text={p} places={placeLinks} />
+              </p>
+              {/* where the short reading ends: someone who switches to Full can find their place */}
+              {i === 0 && !brief && paragraphs.length > 1 && (
+                <div className="story-mark mt-[1.15em]" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              )}
+            </Fragment>
+          ))}
+          {keepReading > 0 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                // the button goes as the rest of the text comes: the reading keeps the keyboard
+                keepFocus(e.currentTarget);
+                onDepthChange('full');
+              }}
+              className="mt-3 text-[13px] text-accent hover:underline"
+            >
+              Keep reading, about {keepReading === 1 ? 'a minute' : `${keepReading} minutes`} more →
             </button>
-            .
-          </div>
+          )}
+        </div>
+
+        {prose && (
+          <section className="mt-6 rounded-xl border-l-[3px] border-accent bg-panel-2/55 px-4 py-3.5" aria-label="Why it matters">
+            <div className="text-[10.5px] uppercase tracking-[0.14em] text-accent">Why it matters</div>
+            <div className="prose-body mt-1.5 text-[15px] leading-[1.6] text-ink">
+              {prose.whyItMatters.split(/\n\s*\n/).map((p, i) => (
+                <p key={i} className={i > 0 ? 'mt-[0.8em]' : ''}>
+                  <Inline text={p} />
+                </p>
+              ))}
+            </div>
+          </section>
         )}
-        {!prose && !failed && (
-          <div aria-label="Loading the text" role="status" className="space-y-3">
-            {[92, 100, 96, 74].map((w, i) => (
-              <div key={i} className="h-[0.9em] rounded bg-line/60" style={{ width: `${w}%` }} />
-            ))}
-          </div>
+
+        {prose?.misconception && (
+          <section className="plate plate-patina mt-4 rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3.5" aria-label="A common mistake">
+            <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">A common mistake</div>
+            <p className="prose-body mt-1.5 text-[14px] italic text-ink-dim">
+              “<Inline text={prose.misconception.claim} />”
+            </p>
+            <p className="prose-body mt-2 border-l-2 border-patina pl-3 text-[15px] leading-[1.55] text-ink">
+              <Inline text={prose.misconception.correction} />
+            </p>
+          </section>
         )}
-        {paragraphs.map((p, i) => (
-          <p key={i} className={i > 0 ? 'mt-[0.9em]' : ''}>
-            <Inline text={p} />
-          </p>
-        ))}
-        {brief && allParagraphs.length > 1 && (
-          <button onClick={() => onDepthChange('full')} className="mt-3 text-[13px] text-accent hover:underline">
-            Keep reading ({allParagraphs.length - 1} more paragraph{allParagraphs.length > 2 ? 's' : ''}) →
-          </button>
+
+        {/* both lists wait for the text: drawn under its placeholder, they were pushed down when it
+            arrived, which counts as the page shifting under the reader */}
+        {!brief && prose && connects.length > 0 && (
+          <section className="mt-6" aria-label="What led here">
+            <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">What led here</div>
+            <Thread items={connects} dir="left" year={event.year} read={read} onPick={follow} />
+          </section>
+        )}
+
+        {!brief && prose && cameOf.length > 0 && (
+          <section className="mt-6" aria-label="What came of it">
+            <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">What came of it</div>
+            <Thread items={cameOf} dir="right" year={event.year} read={read} onPick={follow} />
+          </section>
+        )}
+
+        {!brief && prose && (
+          <section className="mb-1 mt-6 border-t border-line/80 pt-3.5" aria-label="Where this comes from">
+            <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">Where this comes from</div>
+            <ul className="mt-2 space-y-2 text-[12.5px] leading-snug text-ink-dim">
+              {prose.sources.map((s, i) => (
+                <li key={i}>
+                  <span className="text-ink">{s.author}</span>, <em>{s.work}</em>
+                  {s.note && (
+                    <span>
+                      . <Inline text={s.note} />
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {!brief && prose && (
+          <>
+            <TourRecap />
+            <NextCard index={index} />
+          </>
         )}
       </div>
-
-      {prose && (
-        <section className="mt-6 rounded-xl border-l-[3px] border-accent bg-panel-2/55 px-4 py-3.5" aria-label="Why it matters">
-          <div className="text-[10.5px] uppercase tracking-[0.14em] text-accent">Why it matters</div>
-          <div className="prose-body mt-1.5 text-[15px] leading-[1.6] text-ink">
-            {prose.whyItMatters.split(/\n\s*\n/).map((p, i) => (
-              <p key={i} className={i > 0 ? 'mt-[0.8em]' : ''}>
-                <Inline text={p} />
-              </p>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {prose?.misconception && (
-        <section className="plate plate-patina mt-4 rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3.5" aria-label="A common mistake">
-          <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">A common mistake</div>
-          <p className="prose-body mt-1.5 text-[14px] italic text-ink-dim">
-            “<Inline text={prose.misconception.claim} />”
-          </p>
-          <p className="prose-body mt-2 border-l-2 border-patina pl-3 text-[15px] leading-[1.55] text-ink">
-            <Inline text={prose.misconception.correction} />
-          </p>
-        </section>
-      )}
-
-      {/* both lists wait for the text: drawn under its placeholder, they were pushed down when it
-          arrived, which counts as the page shifting under the reader */}
-      {!brief && prose && connects.length > 0 && (
-        <section className="mt-6" aria-label="What led here">
-          <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">What led here</div>
-          {/* real row height rather than .tap hit areas, which would overlap the next link and steal its taps */}
-          <div className="mt-1.5 flex flex-col">
-            {connects.map((c) => (
-              <button key={c.id} onClick={() => onJumpToEvent(c.id)} className="tnum group flex min-h-[44px] items-center gap-2 text-left text-[13.5px] text-ink-dim hover:text-ink">
-                <span className="text-accent/70 group-hover:text-accent" aria-hidden="true">
-                  ←
-                </span>
-                <span>
-                  {formatYear(c.year)} · {c.title}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {!brief && prose && cameOf.length > 0 && (
-        <section className="mt-6" aria-label="What came of it">
-          <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">What came of it</div>
-          <div className="mt-1.5 flex flex-col">
-            {cameOf.map((c) => (
-              <button key={c.id} onClick={() => onJumpToEvent(c.id)} className="tnum group flex min-h-[44px] items-center gap-2 text-left text-[13.5px] text-ink-dim hover:text-ink">
-                <span className="text-accent/70 group-hover:text-accent" aria-hidden="true">
-                  →
-                </span>
-                <span>
-                  {formatYear(c.year)} · {c.title}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {!brief && prose && (
-        <section className="mb-1 mt-6 border-t border-line/80 pt-3.5" aria-label="Where this comes from">
-          <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">Where this comes from</div>
-          <ul className="mt-2 space-y-2 text-[12.5px] leading-snug text-ink-dim">
-            {prose.sources.map((s, i) => (
-              <li key={i}>
-                <span className="text-ink">{s.author}</span>, <em>{s.work}</em>
-                {s.note && (
-                  <span>
-                    . <Inline text={s.note} />
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </article>
+  );
+}
+
+/**
+ * a thin band over the first event of an era: what it is, how long, what Rome holds as it opens
+ * and closes, and the turning points to come
+ */
+function EraBand({
+  facts,
+  index,
+  events,
+  first,
+  top,
+  clearFold,
+  onPick,
+}: {
+  facts: EraFacts;
+  index: number;
+  events: RomeEvent[];
+  first: boolean;
+  /** heading the entry, or following its headline */
+  top: boolean;
+  /** the first line sits under the side reader's fold button */
+  clearFold: boolean;
+  onPick: (id: string, el: HTMLElement) => void;
+}) {
+  const ahead = turningPointsAhead(facts, index);
+  const regions = (n: number) => `${n} region${n === 1 ? '' : 's'}`;
+  // the first count is the map the reader is looking at; the last is dated by the era's last
+  // event, which can stop well short of the era (the epilogue's runs to 565, not 1453)
+  const by = formatYear(facts.endYear);
+  const held =
+    facts.heldAtStart === 0
+      ? `Rome holds nothing on the map yet, and ${regions(facts.heldAtEnd)} by ${by}.`
+      : facts.heldAtStart === facts.heldAtEnd
+        ? `Rome holds ${regions(facts.heldAtStart)} now, and as many by ${by}.`
+        : `Rome holds ${regions(facts.heldAtStart)} now and ${facts.heldAtEnd} by ${by}.`;
+  const kicker = first ? 'The first era' : 'A new era';
+  return (
+    <section className={`era-start text-[12px] leading-[1.5] text-ink-dim ${top ? 'mb-4' : 'mt-5'}`} aria-label={`${kicker}: ${eraSaid(facts.era)}`}>
+      {/* wraps rather than cutting the dates off, which keep together */}
+      <p className={clearFold ? 'pr-9' : ''}>
+        <span className="text-[10.5px] uppercase tracking-[0.14em] text-accent">{kicker}</span>
+        <span aria-hidden="true"> · </span>
+        <span className="text-ink">
+          {eraSaid(facts.era)}, <span className="tnum whitespace-nowrap">{spanSaid(facts.era.start, facts.era.end)}</span>
+        </span>
+      </p>
+      <p className="tnum mt-0.5 text-pretty">
+        {facts.count} event{facts.count === 1 ? '' : 's'}. {held}
+        {/* in a phone's column the pills took a row each, and the band ran taller than a landscape
+            phone's whole reading area: there the turning points run on from the counts, in words */}
+        {!top && ahead.length > 0 && (
+          <>
+            {' '}
+            <AheadSaid key={facts.era.id} ahead={ahead} events={events} onPick={onPick} />
+          </>
+        )}
+      </p>
+      {top && ahead.length > 0 && (
+        // small pills rather than a dotted run, which left a stray dot at the start of a wrapped line
+        <div className="era-chips mt-1.5 flex flex-wrap items-center gap-x-1.5">
+          <span className="mr-0.5">Turning points ahead</span>
+          {ahead.map((i) => (
+            <button
+              key={events[i].id}
+              type="button"
+              onClick={(e) => onPick(events[i].id, e.currentTarget)}
+              className="chip-hit inline-flex min-w-0 max-w-full rounded-full border border-accent/30 px-2 py-px text-[11.5px] text-accent transition-colors hover:border-accent/60 hover:bg-accent/[0.08]"
+            >
+              {/* the title clips inside, so the pill's touch reach can still pass its edges */}
+              <span className="min-w-0 truncate">{events[i].title}</span>
+              <span className="sr-only">, {formatYear(events[i].year)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * the turning points ahead said as a sentence, each a jump link. of four, two are named and the
+ * rest come on request ('Turning points ahead: The First Settlement, Teutoburg Forest and 2
+ * more.'); a third is named rather than hidden behind '1 more', as in the change lines
+ */
+function AheadSaid({ ahead, events, onPick }: { ahead: number[]; events: RomeEvent[]; onPick: (id: string, el: HTMLElement) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  const all = open || ahead.length <= 3;
+  const items: Said[] = (all ? ahead : ahead.slice(0, 2)).map((i) => (after: string) => <TitleLink event={events[i]} after={after} dated onPick={onPick} />);
+  if (!all)
+    items.push(
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(true);
+          // the button goes with the click: keep the keyboard on the first title it uncovered
+          requestAnimationFrame(() => ref.current?.querySelectorAll('button')[2]?.focus());
+        }}
+        className="inline-hit whitespace-normal rounded-sm text-left text-accent underline-offset-2 hover:underline"
+      >
+        {ahead.length - 2} more
+        <span className="sr-only">: show them</span>
+      </button>
+    );
+  return (
+    <span ref={ref}>
+      {ahead.length === 1 ? 'The turning point ahead: ' : 'Turning points ahead: '}
+      {spoken(items, '.')}
+    </span>
+  );
+}
+
+// what a jump said nothing about until now: how the map changed between where the reader was and
+// where they are. told in time order either way, so it stays true going backwards
+function journeySentence(d: Journey, back: boolean): string {
+  const g = d.cameUnder.length;
+  const l = d.left.length;
+  const w = d.cameAndWent.length;
+  const r = d.wonBack.length;
+  const o = d.elsewhere.length + d.within.length;
+  const parts: string[] = [];
+  // the first clause says what is counted and the rest lean on it. a count never ends a line
+  // apart from what it counts
+  const count = (k: number) => (parts.length ? `${k}` : `${k}\u00a0${k === 1 ? 'region' : 'regions'}`);
+  const one = (k: number, a: string, b: string) => (k === 1 ? a : b);
+  if (!back) {
+    if (g) parts.push(`${count(g)} came under Rome`);
+    if (l) parts.push(`${count(l)} ${one(l, 'was', 'were')} lost${parts.length ? '' : ' to Rome'}`);
+    else if (g && !w && !r) parts.push('none were lost');
+    if (w) parts.push(`${count(w)} came and went`);
+    if (r) parts.push(`${count(r)} ${one(r, 'was', 'were')} lost and won back`);
+    if (o) parts.push(parts.length ? `${o}\u00a0${one(o, 'other', 'others')} changed on the map` : `no region came under Rome or left it, but ${o}\u00a0${one(o, 'other', 'others')} changed on the map`);
+    if (!parts.length) return 'the map is just as it was';
+  } else {
+    if (g) parts.push(`${count(g)} ${one(g, 'comes', 'come')} under Rome`);
+    if (l) parts.push(`${count(l)} ${one(l, 'is', 'are')} lost${parts.length ? '' : ' to Rome'}`);
+    else if (g && !w && !r) parts.push('none are lost');
+    if (w) parts.push(`${count(w)} ${one(w, 'comes and goes', 'come and go')}`);
+    if (r) parts.push(`${count(r)} ${one(r, 'is', 'are')} lost and won back`);
+    if (o) parts.push(parts.length ? `${o}\u00a0${one(o, 'other changes', 'others change')} on the map` : `no region comes under Rome or leaves it, but ${o}\u00a0${one(o, 'other changes', 'others change')} on the map`);
+    if (!parts.length) return 'nothing on the map changes';
+  }
+  return parts.length < 2 ? parts[0] : `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`;
+}
+
+function JourneyNote({
+  from,
+  to,
+  events,
+  timeline,
+  year,
+  quiet,
+  onOpen,
+}: {
+  from: number;
+  to: number;
+  events: RomeEvent[];
+  timeline: ControlTimeline;
+  year: number;
+  /** the steps are coming fast (a scrub, a held key): keep the note's place but don't show it */
+  quiet: boolean;
+  onOpen: (r: RegionId, el: HTMLElement) => void;
+}) {
+  const back = from > to;
+  // always compared in time order: going back, the reader is at the earlier end
+  const d = useMemo(() => (back ? diffBetween(timeline, to, from) : diffBetween(timeline, from, to)), [timeline, from, to, back]);
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const ref = useRef<HTMLDivElement>(null);
+  // it arrives with the jump, or as a scrub settles: fade in rather than pop. mounted only once
+  // things settled, it pushed the reading down under the reader's eyes; held in place while
+  // quiet, settling only fades it in
+  useLayoutEffect(() => {
+    if (!quiet) play(ref.current, [{ opacity: 0 }, { opacity: 1 }], DUR.quick);
+  }, [quiet]);
+  const when = formatYear(events[from].year);
+  const lead = back ? `Back from ${when}, where you were: between now and then, ` : `Since ${when}, where you were: `;
+  const groups: [string, ControlChange[], boolean][] = [
+    [back ? 'Come under Rome' : 'Came under Rome', d.cameUnder, false],
+    [back ? 'Leave Rome' : 'Left Rome', d.left, false],
+    [back ? 'Come and go' : 'Came and went', d.cameAndWent, true],
+    ['Lost and won back', d.wonBack, true],
+    ['Elsewhere on the map', d.elsewhere, false],
+    ['Within Rome', d.within, false],
+  ];
+  const any = groups.some(([, list]) => list.length > 0);
+  return (
+    // invisible, not unmounted: out of sight and out of the accessibility tree, but holding its box
+    <div ref={ref} className={`mt-1.5 border-b border-line/70 pb-2.5 text-[13px] leading-[1.55] ${quiet ? 'invisible' : ''}`}>
+      <p className="text-ink">
+        {lead}
+        {journeySentence(d, back)}.{' '}
+        {any && (
+          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={id} className="tap whitespace-nowrap text-accent underline-offset-2 hover:underline">
+            {open ? 'Hide them' : 'Show them'}
+          </button>
+        )}
+      </p>
+      <div id={id} hidden={!open} className="mt-2 space-y-2.5">
+        {open &&
+          groups
+            .filter(([, list]) => list.length > 0)
+            .map(([label, list, roundTrip]) => (
+              <div key={label}>
+                <div className="text-[10px] uppercase tracking-[0.12em] text-ink-dim">
+                  {label} <span className="tnum">· {list.length}</span>
+                </div>
+                <div className="mt-1">
+                  <ChangeLines changes={list} year={year} nameAs={back ? 'from' : 'to'} namesOnly={roundTrip} onOpen={onOpen} />
+                </div>
+              </div>
+            ))}
+      </div>
+    </div>
   );
 }
 
@@ -300,4 +948,145 @@ function unchangedNote(e: RomeEvent): string {
   if (places.length) return `No frontier moves this time. The globe marks where it happened: ${and(places)}.`;
   if (e.nonTerritorial) return 'The borders stay put this time. This one is about how Romans lived, not where their frontiers ran.';
   return 'No frontier moves this time. The globe shows the world as it stood that year.';
+}
+
+/** after a quiet event, the change that made the map the reader is looking at */
+function LastChange({ timeline, events, index, onOpen, onPick }: { timeline: ControlTimeline; events: RomeEvent[]; index: number; onOpen: (r: RegionId, el: HTMLElement) => void; onPick: (id: string, el: HTMLElement) => void }) {
+  const last = lastChangeBefore(timeline, events, index);
+  if (!last) return null;
+  const at = events[last.index];
+  const year = events[index].year;
+  const now = timeline.stateAt(index);
+  // one kind of change, or the two biggest, each with a couple of names and a count of the rest
+  const byTo = new Map<ControlStatus, RegionId[]>();
+  for (const c of last.changes) byTo.set(c.to, [...(byTo.get(c.to) ?? []), c.region]);
+  const kinds = [...byTo.entries()].sort((a, b) => b[1].length - a[1].length);
+  const clause = ([to, regions]: [ControlStatus, RegionId[]], cap: number) => {
+    const shown = regions.length > cap ? regions.slice(0, cap - 1) : regions;
+    const names: ReactNode[] = shown.map((r) => <RegionName key={r} region={r} status={now[r]} year={year} onOpen={onOpen} />);
+    if (regions.length > shown.length) names.push(`${regions.length - shown.length} more`);
+    return (
+      <>
+        {spoken(names)} {went(to, regions.length > 1, at.year)}
+      </>
+    );
+  };
+  const others = kinds.slice(2).reduce((n, [, r]) => n + r.length, 0);
+  // the whole span once it has closed: Pydna is 171 to 168 BCE, and Macedon went at its end. read
+  // from inside a span still open (468, in the Nine Emperors' 455 to 476), its start: the year the
+  // map took the change, not years still to come
+  const when = (at.yearEnd ?? at.year) <= year ? formatEventRange(at) : formatYear(at.year);
+  return (
+    <>
+      {' '}
+      The last change was in <span className="tnum">{when}</span>, <TitleLink event={at} after="," onPick={onPick} /> when {clause(kinds[0], 3)}
+      {kinds[1] && <>, and {clause(kinds[1], 2)}</>}
+      {others > 0 && <>, with {others} more changing besides</>}.
+    </>
+  );
+}
+
+/** a list of causes or consequences: how far away in time, the title, and what it was about */
+function Thread({ items, dir, year, read, onPick }: { items: RomeEvent[]; dir: 'left' | 'right'; year: number; read: ReadonlySet<string>; onPick: (id: string, el: HTMLElement) => void }) {
+  const base = useId();
+  return (
+    // real row height rather than .tap hit areas, which would overlap the next link and steal its taps
+    <div className="mt-1 flex flex-col">
+      {items.map((c) => {
+        const seen = read.has(c.id);
+        const when = gapPhrase(year, c.year);
+        const about = `${base}${c.id}`;
+        return (
+          <button
+            key={c.id}
+            type="button"
+            onClick={(e) => onPick(c.id, e.currentTarget)}
+            // named by when and what, with the headline as its description: named by all of it,
+            // each row read as a paragraph
+            aria-label={`${when}, ${formatYear(c.year)}: ${c.title}${seen ? ', read' : ''}`}
+            aria-describedby={about}
+            className="group flex min-h-[44px] items-start gap-2.5 py-2 text-left"
+          >
+            <span className="mt-[3px] shrink-0 text-accent/70 transition-colors group-hover:text-accent">
+              <ArrowGlyph dir={dir} size={11} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="tnum block text-[11.5px] leading-snug text-ink-dim">
+                <span className="text-accent/90">{when}</span> · {formatYear(c.year)}
+              </span>
+              {/* what's been read steps back, so the threads still to follow stand out */}
+              <span className={`mt-0.5 block text-[14px] leading-snug transition-colors group-hover:text-accent ${seen ? 'text-ink-dim' : 'text-ink'}`}>{c.title}</span>
+              <span id={about} className="mt-0.5 line-clamp-1 text-[12.5px] leading-snug text-ink-dim/85 [@media(max-width:640px)]:line-clamp-2">
+                <Inline text={c.headline} />
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * the end of an entry asks you on to the next: the next event (or stop) with its headline, the
+ * whole card one button. at the very end, a way to the paths; on a path's last stop, nothing,
+ * since the recap above says what comes next
+ */
+function NextCard({ index }: { index: number }) {
+  const app = useApp();
+  const { onPath, next, go } = useNeighbours();
+  if (onPath && !next) return null;
+  if (!next) {
+    // with a theme on, the end of the theme isn't the end of the story
+    const filtered = app.tagFilter !== 'all' && index < app.events.length - 1;
+    return (
+      <section className="plate mt-8 rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3.5" aria-label="The end">
+        <div className="text-[10.5px] uppercase tracking-[0.14em] text-accent">{filtered ? 'The last of this theme' : 'The end'}</div>
+        <p className="mt-1 text-[19px] leading-tight text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
+          {filtered ? `That's the last of the ${TAG_EVENTS[app.tagFilter as Tag]}` : "That's the end of the story"}
+        </p>
+        <p className="prose-body mt-1.5 text-[15px] leading-[1.5] text-ink-dim">
+          {filtered ? 'Everything else carries on without the filter.' : "If you'd like to go through it again from another side, a path is a good way in."}
+        </p>
+        <button
+          type="button"
+          onClick={(e) => {
+            if (filtered) {
+              // this card becomes the next one's: the reading keeps the keyboard
+              keepFocus(e.currentTarget);
+              app.setTagFilter('all');
+            } else app.setShowLanding(true);
+          }}
+          className="btn-accent mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-accent/50 px-4 text-[13px] text-accent"
+        >
+          {filtered ? 'Show every event' : 'Choose a path'}
+          <ArrowGlyph dir="right" size={10} />
+        </button>
+      </section>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        keepFocus(e.currentTarget);
+        go(1);
+      }}
+      aria-label={`Read next: ${next.title}`}
+      className="plate plate-hover group mt-8 block w-full rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3.5 text-left transition-colors hover:border-line-bright"
+    >
+      <span className="tnum flex items-center gap-1.5 text-[10.5px] uppercase tracking-[0.14em] text-accent">
+        {onPath ? 'Next stop' : 'Next'} · {formatYear(next.year)}
+        <span className="ml-auto opacity-70 transition-transform group-hover:translate-x-0.5">
+          <ArrowGlyph dir="right" size={11} />
+        </span>
+      </span>
+      <span className="mt-1 block text-balance text-[19px] leading-tight text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
+        {next.title}
+      </span>
+      <span className="prose-body mt-1.5 line-clamp-3 text-[15px] leading-[1.5] text-ink-dim">
+        <Inline text={next.headline} />
+      </span>
+    </button>
+  );
 }

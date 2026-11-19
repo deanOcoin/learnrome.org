@@ -6,7 +6,9 @@ import { EVENTS } from '../data/events';
 import { loadAllProse } from '../lib/prose';
 import type { Prose } from '../data/events/full';
 import { ERAS, formatYear } from '../types';
-import { Veil, SheetHeader } from './ui';
+import { useApp } from '../lib/useAppState';
+import { useExit } from '../lib/useExit';
+import { Veil, SheetHeader, ArrowGlyph } from './ui';
 import Inline from './Inline';
 
 interface Props {
@@ -15,6 +17,8 @@ interface Props {
 }
 
 export default function MisconceptionIndex({ onJump, onClose }: Props) {
+  const app = useApp();
+  const exit = useExit(onClose);
   const [query, setQuery] = useState('');
   const bodyRef = useRef<HTMLDivElement>(null);
   // the one screen that needs every era's prose. one era that fails used to leave the skeleton
@@ -91,14 +95,15 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
   }
 
   return (
-    <Veil onClose={onClose} label="What you probably had wrong">
+    // 'Common mistakes' wherever it's offered; the sheet keeps its friendlier title
+    <Veil exit={exit} label="Common mistakes" initialFocus="heading">
       <div
         className="glass-strong plate-in my-0 flex h-full max-h-none w-full max-w-5xl flex-col rounded-none sm:my-auto sm:h-auto sm:max-h-[94dvh] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-6">
           <SheetHeader
-            eyebrow="Corrections"
+            eyebrow="Common mistakes"
             title="What you probably had wrong"
             subtitle={
               <>
@@ -107,15 +112,12 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                 far better than learning a new fact from scratch.
               </>
             }
-            onClose={onClose}
+            onClose={exit.close}
             right={
+              // Escape in the field closes the sheet too: the sheet takes it before the field does (useExit)
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                // the app's Escape closes this too; answering it here keeps the field working if that ever changes
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') onClose();
-                }}
                 placeholder="Look for…"
                 aria-label="Filter corrections"
                 className="h-8 w-28 rounded-md border border-line bg-panel-2 px-2.5 text-[12px] text-ink placeholder:text-ink-dim/70 focus:border-accent/50 sm:w-40"
@@ -134,10 +136,12 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                 return (
                   <li key={era.id}>
                     <button
+                      type="button"
                       onClick={() => scrollToEra(era.id)}
                       disabled={!active}
                       className={`group flex w-full items-baseline gap-2 rounded px-1.5 py-1 text-left text-[12px] transition-colors ${
-                        active ? 'text-ink-dim hover:bg-panel-2 hover:text-ink' : 'text-ink-dim/35'
+                        // the one disabled look (.btn-*): the whole row at .35, its count included
+                        active ? 'text-ink-dim hover:bg-panel-2 hover:text-ink' : 'cursor-default text-ink-dim opacity-35'
                       }`}
                     >
                       <span className="tnum w-5 shrink-0 text-[11px] text-accent/70">{items.length}</span>
@@ -157,7 +161,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
             {!prose && failed && (
               <div role="alert" className="prose-body rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3 text-[14px] text-ink-dim">
                 Some of the corrections didn't arrive. They will try again when the connection is back, or{' '}
-                <button onClick={() => setAttempt((a) => a + 1)} className="text-accent underline-offset-2 hover:underline">
+                <button type="button" onClick={() => setAttempt((a) => a + 1)} className="text-accent underline-offset-2 hover:underline">
                   try now
                 </button>
                 .
@@ -193,9 +197,12 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
 
                 <div className="mb-5 mt-2 space-y-2">
                   {items.map(({ e, m, n }) => (
+                    // going to the event closes the sheet at once; it stays up while it leaves, so the
+                    // camera is already on its way
                     <button
                       key={e.id}
-                      onClick={() => onJump(e.id)}
+                      type="button"
+                      onClick={() => exit.leaveWith(() => onJump(e.id), () => app.setShowMisconceptions(true))}
                       className="plate plate-hover plate-patina group block w-full rounded-md border border-line bg-panel-2/55 px-4 py-3.5 text-left transition-colors hover:border-patina/40 hover:bg-panel-2"
                     >
                       <div className="flex gap-3.5">
@@ -225,7 +232,9 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                             <span>{formatYear(e.year)}</span>
                             <span className="opacity-40">·</span>
                             <span className="truncate">{e.title}</span>
-                            <span className="opacity-0 transition-opacity group-hover:opacity-100">→</span>
+                            <span className="flex opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                              <ArrowGlyph dir="right" size={10} />
+                            </span>
                           </div>
                         </div>
                       </div>

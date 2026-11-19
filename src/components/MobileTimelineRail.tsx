@@ -1,23 +1,34 @@
 // touch scrubber: the whole rail is the target, the readout sits above the
 // finger, and a tap opens the full timeline sheet for precision.
 
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { ERAS, formatYear, type RomeEvent } from '../types';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ERAS, formatYear, type EraId, type RomeEvent } from '../types';
 import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS } from '../lib/timelineScale';
 import { snapToEvent } from '../lib/dateParser';
 import { useElementSize } from '../lib/useElementSize';
 import { useApp } from '../lib/useAppState';
+import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { onlyLabel } from './ui';
+import { usePathView } from './Timeline';
 
 // readout above, track in the middle, era control below, so they never collide
 const H = 78;
 const PAD = 10;
 const TRACK_Y = 22;
 const TRACK_H = 16;
+const MID = TRACK_Y + TRACK_H / 2;
 const SCRUB_TOP = TRACK_Y - 16; // 6
 const SCRUB_H = 44; // ends at 50
 const ERA_TOP = SCRUB_TOP + SCRUB_H + 2; // 52, strictly below the scrub band
 const ERA_BTN_H = H - ERA_TOP; // 26, over the 24px minimum for a target
+// the chip sits wholly above the track, 3px clear of it; its notch reaches down to the knob
+const CHIP_H = 18;
+const CHIP_TOP = TRACK_Y - 3 - CHIP_H; // 1
+const NOTCH = 6; // the turned square's side: it points about 4px below the chip
+const EDGE = 4; // how close the chip may come to the rail's ends
+const TRAIL_MIN = 40;
+const TRAIL_MS = 500; // as long as its animation in timeline.css
+const GLIDE = `transform ${DUR.move}ms ${EASE_GLIDE}`;
 
 interface Props {
   events: RomeEvent[];
@@ -30,11 +41,17 @@ interface Props {
 export default function MobileTimelineRail({ events, index, onSelect, visible, onOpenFull }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const eraRef = useRef<HTMLButtonElement>(null);
+  const eraNameRef = useRef<HTMLSpanElement>(null);
+  const chipRef = useRef<HTMLDivElement>(null);
   const { w } = useElementSize(wrapRef);
   const [scrubbing, setScrubbing] = useState(false);
   const draggingRef = useRef(false);
   // whether this scrub has made its one history entry yet (see Timeline.tsx)
   const pushedRef = useRef(false);
+  const app = useApp();
+  const fast = useStepCadence(index) === 'fast';
+  const path = usePathView();
+  const pathOn = !!path && !path.leaving;
 
   const scale = useMemo(
     () => makeTimelineScale(rebalanceSegments(TIMELINE_SEGMENTS, events.map((e) => e.year))),
@@ -57,8 +74,66 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   const current = events[index];
   // a theme filter is otherwise shown only inside the menu. same words as the chip by the
   // play controls on wider screens
-  const app = useApp();
   const filterLabel = app.tagFilter === 'all' ? null : onlyLabel(app.tagFilter);
+
+  // the chip's width, measured, so it can come right up to either end of the rail and its notch
+  // still find the knob. a resize observer also catches the font arriving
+  const [chipW, setChipW] = useState(56);
+  const hasWidth = w > 0;
+  useLayoutEffect(() => {
+    const el = chipRef.current;
+    if (!el) return;
+    const measure = () => setChipW(el.offsetWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasWidth]);
+  // the chip glides from one event to the next, never into its first place: the measure above (and
+  // another when the font lands) corrects a guess the page has already styled, and with the glide on,
+  // that correction slid on first paint. so nothing glides until the reader first moves
+  const [openedOn, setOpenedOn] = useState<number | null>(index);
+  if (openedOn != null && index !== openedOn) setOpenedOn(null);
+
+  // what a move leaves behind, at a reading pace only (see Timeline.tsx): a trail along the track
+  // on a long jump, and the era's name coming in when it changes
+  const scrubbed = app.arrival.by === 'scrub';
+  const [trail, setTrail] = useState<{ from: number; to: number; key: number } | null>(null);
+  const seen = useRef<{ year: number; era: EraId; at: number } | null>(null);
+  useLayoutEffect(() => {
+    const e = events[index];
+    const was = seen.current;
+    const now = performance.now();
+    seen.current = { year: e.year, era: e.era, at: now };
+    if (!was) return;
+    const calm = now - was.at >= 350 && motionOK();
+    setTrail(calm && !scrubbed && w > 0 && Math.abs(x(e.year) - x(was.year)) > TRAIL_MIN ? { from: was.year, to: e.year, key: index } : null);
+    if (calm && e.era !== was.era)
+      play(eraNameRef.current, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], DUR.move, EASE_GLIDE);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index]);
+  // over by its time too, should the rail lose its width before the animation ends (see Timeline.tsx)
+  useEffect(() => {
+    if (!trail) return;
+    const t = window.setTimeout(() => setTrail((v) => (v?.key === trail.key ? null : v)), TRAIL_MS);
+    return () => window.clearTimeout(t);
+  }, [trail]);
+
+  // a path's marks come in left to right when it starts (see Timeline.tsx)
+  const marksRef = useRef<SVGGElement>(null);
+  const startedId = pathOn ? path.id : null;
+  const mountedPath = useRef(false);
+  useLayoutEffect(() => {
+    const first = !mountedPath.current;
+    mountedPath.current = true;
+    const g = marksRef.current;
+    if (first || !startedId || !g) return;
+    const marks = g.querySelectorAll('[data-mark]');
+    const gap = Math.min(16, (450 - DUR.quick) / Math.max(1, marks.length - 1));
+    marks.forEach((m, k) =>
+      play(m, [{ opacity: 0, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }], DUR.quick, EASE_GLIDE, k * gap)
+    );
+  }, [startedId]);
 
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const i = nearestTo(e.clientX, e.currentTarget.getBoundingClientRect());
@@ -90,21 +165,48 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   if (w === 0) return <div ref={wrapRef} className="w-full" style={{ height: H }} />;
 
   const cx = x(current.year);
-  const bubbleX = Math.min(Math.max(cx, 76), w - 76);
+  const chipLeft = Math.min(Math.max(cx - chipW / 2, EDGE), w - EDGE - chipW);
+  // the notch points at the knob, staying inside the chip's rounded corners
+  const notchX = Math.min(Math.max(cx, chipLeft + 8), chipLeft + chipW - 8);
+  const glide = scrubbing || fast || openedOn != null ? 'none' : GLIDE;
+  const eraName = ERAS.find((e) => e.id === current.era)?.name;
+
+  // the path's stops as beads on the track, any within 3px of the last skipped (the one the
+  // reader stands on always draws)
+  const stops = path ? new Set(path.stops) : null;
+  const marks: { i: number; k: number; x: number }[] = [];
+  if (path) {
+    let last = -Infinity;
+    path.stops.forEach((i, k) => {
+      const mx = x(events[i].year);
+      if (mx - last < 3 && k !== path.at) return;
+      marks.push({ i, k, x: mx });
+      last = mx;
+    });
+  }
 
   return (
     <div ref={wrapRef} className="relative w-full select-none">
-      {/* readout floats above the rail, a thumb covers anything printed under it */}
+      {/* readout floats above the rail, a thumb covers anything printed under it. solid, clear of
+          the track, with a notch that points down at the knob so the two read as one thing */}
       <div
-        className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-md border border-line bg-panel-2/95 px-2 py-[1px] shadow-lg backdrop-blur-sm"
-        style={{
-          left: bubbleX,
-          transition: scrubbing ? 'none' : 'left 200ms cubic-bezier(0.2,0.7,0.3,1)',
-          opacity: scrubbing ? 1 : 0.92,
-        }}
+        ref={chipRef}
+        className="tl-chip-box pointer-events-none absolute left-0 z-10 flex items-center whitespace-nowrap rounded-md px-2 shadow-lg"
+        style={{ top: CHIP_TOP, height: CHIP_H, transform: `translateX(${chipLeft}px)`, transition: glide }}
       >
-        <span className="tnum text-[11px] font-medium text-accent">{formatYear(current.year)}</span>
+        <span className="tnum text-[11px] font-medium leading-none text-accent">{formatYear(current.year)}</span>
       </div>
+      <div
+        aria-hidden="true"
+        className="tl-notch pointer-events-none absolute left-0 z-10"
+        style={{
+          top: CHIP_TOP + CHIP_H - NOTCH / 2 - 1,
+          width: NOTCH,
+          height: NOTCH,
+          transform: `translateX(${notchX - NOTCH / 2}px) rotate(45deg)`,
+          transition: glide,
+        }}
+      />
 
       <svg width={w} height={H} className="block touch-none" role="group" aria-label="Timeline scrubber">
         {/* era bands as the track background */}
@@ -121,33 +223,103 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
               width={x1 - x0}
               height={TRACK_H}
               rx={2}
-              fill={active ? 'rgba(217,164,65,0.28)' : i % 2 === 0 ? 'rgba(217,164,65,0.09)' : 'rgba(217,164,65,0.04)'}
+              className={active ? 'tl-rail-band tl-rail-band-on' : i % 2 === 0 ? 'tl-rail-band' : 'tl-rail-band tl-rail-band-alt'}
               stroke={active ? 'var(--color-accent)' : 'var(--color-line)'}
               strokeWidth={active ? 1 : 0.5}
             />
           );
         })}
 
-        {/* weight-3 events only, anything more is noise at this size */}
-        {events.map((e, i) =>
-          e.weight === 3 ? (
-            <rect
-              key={e.id}
-              x={x(e.year) - 0.75}
-              y={TRACK_Y + 3}
-              width={1.5}
-              height={TRACK_H - 6}
-              fill="var(--color-ink)"
-              opacity={visible && !visible.has(i) ? 0.1 : 0.5}
-            />
-          ) : null
+        {/* weight-3 events only, anything more is noise at this size. while a path runs the ones off
+            it dim, and the stops' own ticks give way to their marks (a tick through a ring reads as
+            a glyph, not a stop); they come back as the marks fade */}
+        <g style={{ opacity: pathOn ? 0.35 : 1, transition: 'opacity 200ms ease' }}>
+          {events.map((e, i) =>
+            e.weight === 3 && !(stops && stops.has(i)) ? (
+              <rect
+                key={e.id}
+                x={x(e.year) - 0.75}
+                y={TRACK_Y + 3}
+                width={1.5}
+                height={TRACK_H - 6}
+                fill="var(--color-ink)"
+                opacity={visible && !visible.has(i) ? 0.1 : 0.5}
+              />
+            ) : null
+          )}
+        </g>
+        {stops && !pathOn && (
+          <g>
+            {events.map((e, i) =>
+              e.weight === 3 && stops.has(i) ? (
+                <rect
+                  key={e.id}
+                  x={x(e.year) - 0.75}
+                  y={TRACK_Y + 3}
+                  width={1.5}
+                  height={TRACK_H - 6}
+                  fill="var(--color-ink)"
+                  opacity={visible && !visible.has(i) ? 0.1 : 0.5}
+                />
+              ) : null
+            )}
+          </g>
         )}
 
-        {/* playhead, a wide obvious thumb rather than a hairline */}
-        <g style={{ transform: `translateX(${cx}px)`, transition: scrubbing ? 'none' : 'transform 200ms cubic-bezier(0.2,0.7,0.3,1)' }}>
-          <rect x={-1} y={TRACK_Y - 4} width={2} height={TRACK_H + 8} fill="var(--color-accent)" />
-          <circle cx={0} cy={TRACK_Y + TRACK_H / 2} r={scrubbing ? 9 : 7} fill="var(--color-accent)" />
-          <circle cx={0} cy={TRACK_Y + TRACK_H / 2} r={scrubbing ? 4 : 3} fill="var(--color-panel)" />
+        {/* the path's stops: filled up to where the reader is, hollow ahead */}
+        {path && (
+          <g
+            ref={marksRef}
+            pointerEvents="none"
+            aria-hidden="true"
+            style={{ opacity: path.leaving ? 0 : path.on ? 1 : 0.4, transition: 'opacity 200ms ease' }}
+          >
+            {marks.map((m) => (
+              <g key={m.i} data-mark="">
+                <circle cx={m.x} cy={MID} r={2.5} fill="var(--color-panel-2)" stroke="var(--color-accent)" strokeWidth={1} />
+                <circle
+                  cx={m.x}
+                  cy={MID}
+                  r={3}
+                  fill="var(--color-accent)"
+                  style={{ opacity: m.k <= path.at ? 1 : 0, transition: fast ? 'none' : 'opacity 200ms ease' }}
+                />
+              </g>
+            ))}
+          </g>
+        )}
+
+        {/* a long jump leaves a trail that shrinks into the knob's new place */}
+        {trail &&
+          (() => {
+            const a = x(trail.from);
+            const b = x(trail.to);
+            const lo = Math.min(a, b);
+            const hi = Math.max(a, b);
+            if (hi - lo < 1) return null;
+            return (
+              <rect
+                key={`trail-${trail.key}`}
+                className={`tl-trail ${b > a ? 'tl-trail-right' : 'tl-trail-left'}`}
+                x={lo}
+                y={MID - 0.75}
+                width={hi - lo}
+                height={1.5}
+                rx={0.75}
+                fill="var(--color-accent)"
+                pointerEvents="none"
+                aria-hidden="true"
+                onAnimationEnd={() => setTrail((t) => (t?.key === trail.key ? null : t))}
+              />
+            );
+          })()}
+
+        {/* playhead, a wide obvious thumb rather than a hairline. its stem starts at the track,
+            where the chip's notch meets it */}
+        <g style={{ transform: `translateX(${cx}px)`, transition: glide }}>
+          <rect x={-1} y={TRACK_Y} width={2} height={TRACK_H + 4} fill="var(--color-accent)" />
+          <circle cx={0} cy={MID} r={scrubbing ? 9 : 7} fill="var(--color-accent)" />
+          <circle cx={0} cy={MID} r={scrubbing ? 4 : 3} fill="var(--color-panel)" />
         </g>
       </svg>
 
@@ -167,7 +339,7 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
         aria-valuemin={0}
         aria-valuemax={events.length - 1}
         aria-valuenow={index}
-        aria-valuetext={`${formatYear(current.year)} — ${current.title}`}
+        aria-valuetext={`${formatYear(current.year)}, ${current.title}`}
         // no key handler of its own: the window's arrows already step one event, past the
         // filter and along a tour. a second handler here moved two events per press
       />
@@ -176,15 +348,17 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
         {/* era name doubles as the affordance for the precise view */}
         <button
           ref={eraRef}
+          type="button"
           onClick={onOpenFull}
-          aria-label={`${ERAS.find((e) => e.id === current.era)?.name} — open the full timeline`}
+          aria-label={`${eraName}. Every event, in order`}
           className="flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-3 text-[10px] uppercase leading-none tracking-[0.14em] text-ink-dim active:text-ink"
         >
-          <span>{ERAS.find((e) => e.id === current.era)?.name}</span>
-          <span className="text-[8px] opacity-60">▾</span>
+          <span ref={eraNameRef}>{eraName}</span>
+          <span aria-hidden="true" className="text-[8px] opacity-60">▾</span>
         </button>
         {filterLabel && (
           <button
+            type="button"
             // the chip goes away once cleared, so hand focus to the control beside it rather than the page
             onClick={() => {
               eraRef.current?.focus();

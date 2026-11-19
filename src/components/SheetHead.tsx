@@ -1,42 +1,130 @@
 // the phone and tablet sheet's header: the arrows that step (or walk a tour's path) and the
 // year and title between them, which also grow and shrink the sheet. its own file so the reading
-// layer can change it without touching the shell
+// layer can change it without touching the shell.
+// the large-title pattern: while the article's own heading is in view the header doesn't repeat
+// it, and each arrow says where it goes instead; once the heading has scrolled up under the
+// header or sits below what the sheet shows, or the sheet is down at a peek, the year and title
+// come into the middle
 
+import { useEffect, useRef, useState } from 'react';
 import { formatYear } from '../types';
 import { useApp } from '../lib/useAppState';
-import { useNeighbours } from './Reader';
-import type { SnapId } from './BottomSheet';
+import { motionOK, useStepCadence } from '../lib/motion';
+import { timePassed } from '../lib/timeWords';
+import { useHeadingPlace, useNeighbours, useReadingProgress } from './Reader';
+import { useSheetScroller, type SnapId } from './BottomSheet';
+import { usePageTurn } from './PanelContent';
+import { ArrowGlyph } from './ui';
 
 export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onToggleSize: () => void }) {
   const app = useApp();
   const nb = useNeighbours();
+  const scroller = useSheetScroller();
+  const heading = useHeadingPlace(scroller);
+  // a history's heading is its region's name, not the event's: there the header keeps the event
+  const onEvent = !app.selectedRegion && !app.selectedPolity;
+  // half the heading out of sight is when the header takes over, whether it went up under the
+  // header or is still below what the sheet shows: the title is never nowhere
+  const compact = snap === 'peek' || !onEvent || heading.place !== 'shown';
+  const barRef = useRef<HTMLSpanElement>(null);
+  useReadingProgress(scroller, barRef);
+  const titleRef = useRef<HTMLSpanElement>(null);
+  usePageTurn(titleRef, 8, 'event');
+  // a step lands the new event at the top of its reading, where its own heading shows, so the
+  // chip only has the compact title to sit beside at a peek or in a history
+  const chip = useTimeChip(snap === 'peek' || !onEvent);
+
+  const prevLabel = nb.prev ? (nb.onPath ? `Stop ${app.tourPos}` : formatYear(nb.prev.year)) : '';
+  const nextLabel = nb.next ? (nb.onPath ? `Stop ${app.tourPos + 2}` : formatYear(nb.next.year)) : '';
+  // an arrow with nowhere to go is aria-disabled rather than disabled: the one that took a keyboard
+  // there keeps the focus (a disabled button drops it to the page, where Space starts playback)
   return (
-    <div className="px-3 pb-2">
-      <div className="flex items-center gap-2">
+    // a new reading starts as it stands (data-instant). the row keeps to the reading's column, so on
+    // a tablet the title sits over the text and the arrows beside what they step
+    <div className="sheet-head px-3 pb-2" data-compact={compact || undefined} data-instant={heading.instant || undefined}>
+      <div className="mx-auto flex w-full max-w-[36em] items-center gap-2">
         <button
-          onClick={() => nb.go(-1)}
-          disabled={!nb.prev}
-          aria-label={nb.onPath ? (nb.prev ? `Previous stop: ${nb.prev.title}` : 'Start of the path') : 'Previous event'}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim active:bg-panel-3 disabled:opacity-25"
+          type="button"
+          onClick={nb.prev ? () => nb.go(-1) : undefined}
+          aria-disabled={!nb.prev || undefined}
+          aria-label={nb.onPath ? (nb.prev ? `Previous stop, stop ${app.tourPos}: ${nb.prev.title}` : 'Start of the path') : nb.prev ? `Previous event, ${prevLabel}` : 'Previous event'}
+          className="btn-ghost relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim"
         >
-          ←
+          <ArrowGlyph dir="left" size={14} />
+          {prevLabel && (
+            <span className="sheet-nb sheet-nb-prev tnum" aria-hidden="true">
+              {prevLabel}
+            </span>
+          )}
         </button>
-        <button onClick={onToggleSize} className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center text-left">
-          <span className="tnum text-[11px] leading-tight text-accent">{formatYear(app.event.year)}</span>
-          <span className="truncate text-[15px] leading-tight text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
-            {app.event.title}
+        {/* data-sheet-toggle: at a peek the reading is inert and this is what brings it up, so
+            whatever has to hand focus on there (the path bar) finds it by this */}
+        <button type="button" data-sheet-toggle="" onClick={onToggleSize} className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center text-left">
+          {/* never display:none: hidden, it still names the button */}
+          <span className="sheet-compact min-w-0">
+            <span ref={titleRef} className="block min-w-0">
+              <span className="flex items-baseline gap-2">
+                <span className="tnum text-[11px] leading-tight text-accent">{formatYear(app.event.year)}</span>
+                {chip && (
+                  <span key={chip.key} className="sheet-chip tnum text-[11px] leading-tight text-ink-dim" aria-hidden="true">
+                    {chip.text}
+                  </span>
+                )}
+              </span>
+              <span className="block truncate text-[15px] leading-tight text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
+                {app.event.title}
+              </span>
+            </span>
           </span>
           <span className="sr-only">{snap === 'full' ? ', collapse the reading' : ', expand the reading'}</span>
         </button>
         <button
-          onClick={() => nb.go(1)}
-          disabled={!nb.next}
-          aria-label={nb.onPath ? (nb.next ? `Next stop: ${nb.next.title}` : 'End of the path') : 'Next event'}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim active:bg-panel-3 disabled:opacity-25"
+          type="button"
+          onClick={nb.next ? () => nb.go(1) : undefined}
+          aria-disabled={!nb.next || undefined}
+          aria-label={nb.onPath ? (nb.next ? `Next stop, stop ${app.tourPos + 2}: ${nb.next.title}` : 'End of the path') : nb.next ? `Next event, ${nextLabel}` : 'Next event'}
+          className="btn-ghost relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim"
         >
-          →
+          {nextLabel && (
+            <span className="sheet-nb sheet-nb-next tnum" aria-hidden="true">
+              {nextLabel}
+            </span>
+          )}
+          <ArrowGlyph dir="right" size={14} />
         </button>
       </div>
+      <span ref={barRef} className="sheet-progress" aria-hidden="true" />
     </div>
   );
+}
+
+/**
+ * how much time a deliberate step covered ('+1 year', '84 years earlier'), for a moment after
+ * it. one at a time: the next step replaces it. not for playback, which would flicker one every
+ * few seconds, nor while the steps come fast
+ */
+function useTimeChip(where: boolean): { key: number; text: string } | null {
+  const app = useApp();
+  const cadence = useStepCadence(app.index);
+  const [chip, setChip] = useState<{ key: number; text: string } | null>(null);
+  const whereRef = useRef(where);
+  whereRef.current = where;
+  const fastRef = useRef(cadence === 'fast');
+  fastRef.current = cadence === 'fast';
+  useEffect(() => {
+    const { arrival } = app;
+    const from = arrival.from >= 0 ? app.events[arrival.from] : undefined;
+    const text = from && arrival.by === 'step' && !app.playing && whereRef.current && !fastRef.current ? timePassed(from.year, app.event.year) : '';
+    if (!text) {
+      setChip(null);
+      return;
+    }
+    setChip({ key: app.index, text });
+    // the fade takes it away after 1.6 s; without motion it simply stays a little longer
+    const t = window.setTimeout(() => setChip(null), motionOK() ? 1800 : 2000);
+    return () => window.clearTimeout(t);
+    // a new event is the only thing that brings one
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.index]);
+  return chip;
 }

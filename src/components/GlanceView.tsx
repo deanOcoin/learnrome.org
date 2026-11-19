@@ -12,10 +12,10 @@ import regionsRaw from '../data/regions.json';
 import { EVENTS, eventIndexById } from '../data/events';
 import { buildControlTimeline } from '../lib/resolveControl';
 import { statusFill } from '../lib/statusStyle';
-import { makeTimelineScale } from '../lib/timelineScale';
 import { useApp } from '../lib/useAppState';
+import { useExit } from '../lib/useExit';
 import { formatYear, type ControlStatus, type RegionId } from '../types';
-import { Veil, SheetHeader, roman } from './ui';
+import { Veil, SheetHeader, roman, timelineScale } from './ui';
 
 const regions = regionsRaw as unknown as FeatureCollection<MultiPolygon> & {
   features: { id: RegionId }[];
@@ -159,8 +159,8 @@ interface Props {
 
 export default function GlanceView({ onJumpToYear, onClose }: Props) {
   const app = useApp();
+  const exit = useExit(onClose);
   const tl = useMemo(() => buildControlTimeline(EVENTS), []);
-  const scale = useMemo(() => makeTimelineScale(), []);
 
   const states = useMemo(
     () =>
@@ -182,7 +182,7 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
   );
 
   return (
-    <Veil onClose={onClose} label="Rome at a glance">
+    <Veil exit={exit} label="Rome at a glance" initialFocus="heading">
       <div
         className="glass-strong plate-in scroll-slim my-0 h-full max-h-none w-full max-w-5xl overflow-y-auto rounded-none p-5 sm:my-auto sm:h-auto sm:max-h-[94dvh] sm:rounded-2xl sm:p-7"
         onClick={(e) => e.stopPropagation()}
@@ -191,14 +191,15 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
           eyebrow="Three moments"
           title="Rome at a glance"
           subtitle="The same globe at three moments, colored the same way: brighter bronze means a firmer Roman hold. Six and a half centuries separate the first from the last."
-          onClose={onClose}
+          onClose={exit.close}
         />
 
         <div className="mt-5 grid gap-5 md:grid-cols-3">
           {states.map((m, i) => (
             <figure key={m.year} className="m-0">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="tnum text-[10.5px] tracking-[0.18em] text-accent/70">{roman(i)}</span>
+                {/* set like the welcome's 'Path II', so the two read as one system */}
+                <span className="numeral-label">{roman(i)}</span>
                 <span className="tnum text-[10.5px] text-ink-dim">
                   {m.held} of {regions.features.length} regions
                 </span>
@@ -216,24 +217,30 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
                 <CompositionBar counts={m.counts} held={m.held} />
               </div>
               <figcaption className="prose-body mt-2 text-[12.5px] leading-snug text-ink-dim">{m.note}</figcaption>
+              {/* the camera sets off as the sheet clears: going there closes the glance at once, so it
+                  is kept up for the length of its exit. its reach grows only downward (reach-down,
+                  dialogs.css): centred, it took the caption's last line, and a press there to select
+                  a word went to that year. in one column the margin keeps it off the next moment */}
               <button
-                onClick={() => onJumpToYear(m.year)}
-                className="mt-2 text-[12px] text-accent transition-opacity hover:opacity-75"
+                type="button"
+                onClick={() => exit.leaveWith(() => onJumpToYear(m.year), () => app.setShowGlance(true))}
+                className="tap reach-down mb-2 mt-2 text-[12px] text-accent transition-opacity hover:opacity-75 md:mb-0"
               >
-                Go to this moment →
+                Go to this moment <span aria-hidden="true">→</span>
               </button>
             </figure>
           ))}
         </div>
 
-        {/* where the three plates sit in the whole range */}
+        {/* where the three plates sit in the whole range, on the timeline's own scale. it stops at
+            476, the year named under its end, leaving off the epilogue's squeezed tail */}
         <div className="mt-7">
           <div className="relative h-[7px] w-full overflow-hidden rounded-sm bg-panel-3">
             {states.map((m) => (
               <span
                 key={m.year}
                 className="absolute top-0 h-full w-[2px] bg-accent"
-                style={{ left: `${scale.toT(m.year) * 100}%` }}
+                style={{ left: `${(timelineScale.toT(m.year) / timelineScale.toT(476)) * 100}%` }}
               />
             ))}
           </div>
@@ -248,10 +255,8 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
           simplification. There's more on that in{' '}
           <button
             type="button"
-            onClick={() => {
-              onClose();
-              app.setShowAbout(true);
-            }}
+            // the globe's notes open over this sheet as it leaves
+            onClick={() => exit.leaveWith(() => app.setShowAbout(true))}
             className="text-accent underline decoration-accent/40 underline-offset-2 transition-opacity hover:opacity-75"
           >
             How to read the globe

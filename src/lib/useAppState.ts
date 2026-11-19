@@ -473,8 +473,9 @@ export function useAppState() {
       // with a modifier held these keys are the browser's (Alt+Left and Cmd+Left are Back)
       if (e.altKey || e.metaKey || e.ctrlKey) return;
       // search is opening but its field isn't there yet (its chunk can take a second on a first
-      // open): what's typed meant for it, so spaces mustn't start playback nor b's flip the depth
-      if (paletteOpen.current) return;
+      // open): what's typed meant for it, so spaces mustn't start playback nor b's flip the depth.
+      // once it is leaving (a result was picked), keys are the app's again
+      if (paletteOpen.current && !document.querySelector('[role="dialog"][aria-label="Search"][data-leaving]')) return;
       // an open dialog owns the keyboard; only ? still reaches through, to toggle help
       if (e.key !== '?' && document.querySelector('[aria-modal="true"]')) return;
       const target = e.target as HTMLElement;

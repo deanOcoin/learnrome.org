@@ -1,3 +1,146 @@
 /* a path's recap, a region's history, places named in the text.
    tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. a rule that a utility on
    the same element should be able to override goes in @layer components */
+
+@layer components {
+  /* a place named in the reading. it stays the word it is, in the paragraph's own face and
+     colour, with a quiet dotted underline that firms up on hover and focus */
+  .place-link {
+    position: relative;
+    cursor: pointer;
+    -webkit-user-select: text;
+    user-select: text;
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: auto;
+    transition: text-decoration-color var(--dur-quick) ease;
+  }
+  /* a little more to press than the word, sideways only: reaching up or down would take a tap
+     meant for the line above or below */
+  .place-link::after {
+    content: '';
+    position: absolute;
+    inset: 0 -4px;
+  }
+  .place-link:focus-visible,
+  .place-link:active {
+    text-decoration-color: var(--color-accent);
+  }
+  @media (hover: hover) {
+    .place-link:hover {
+      text-decoration-color: var(--color-accent);
+    }
+  }
+  @media (forced-colors: active) {
+    .place-link {
+      color: LinkText;
+    }
+  }
+}
+
+/* the end of a path: its stops as a numbered list, each row a way back to that stop */
+@layer components {
+  .recap-stops {
+    display: flex;
+    flex-direction: column;
+  }
+  /* the row's hover wash reaches a little past the text on both sides. a button sizes to its
+     content even as a grid, so its width is set rather than left to stretch */
+  .recap-stop {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    column-gap: 0.6rem;
+    align-items: start;
+    min-height: 44px;
+    margin-inline: -0.5rem;
+    padding: 0.45rem 0.5rem;
+    border-radius: 0.5rem;
+    transition: background-color var(--dur-quick) ease;
+  }
+  button.recap-stop {
+    width: calc(100% + 1rem);
+  }
+  button.recap-stop:active {
+    background-color: color-mix(in srgb, var(--color-panel-3) 70%, transparent);
+  }
+  @media (hover: hover) {
+    button.recap-stop:hover {
+      background-color: color-mix(in srgb, var(--color-panel-3) 55%, transparent);
+    }
+  }
+}
+
+/* a region's whole arc: one strip on the timeline's scale, a run per status, a mark for now */
+@layer components {
+  .region-arc {
+    /* the colours are the point; forced colours would flatten them */
+    forced-color-adjust: none;
+  }
+  .region-arc-run {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    /* a stretch of a few years still shows; the runs are drawn last to first, so the one after
+       it doesn't cover the extra */
+    min-width: 2px;
+    box-sizing: border-box;
+  }
+  .region-arc-hollow {
+    border: 1px dashed;
+  }
+  /* a layer as wide as the strip that ends where the strip begins, slid along by the year, so the
+     mark at its right end moves by transform alone. it reaches out to the left, where nothing
+     scrolls: reaching right instead, it widened the reading, which could be swiped sideways */
+  .region-arc-now {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    right: 100%;
+    width: 100%;
+    pointer-events: none;
+    transition: transform var(--dur-move) var(--ease-glide);
+  }
+  .region-arc-cut {
+    transition: none;
+  }
+  /* the open year: a tick above the strip and one below, pointing in, with nothing across it. from
+     476 CE on the year's own stretch is barely 2px wide, and a bar over it hid what it marked */
+  .region-arc-now > span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: -1px;
+    width: 2px;
+  }
+  .region-arc-now > span::before,
+  .region-arc-now > span::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: 2px;
+    height: 3px;
+    border-radius: 1px;
+    background: var(--color-accent);
+  }
+  .region-arc-now > span::before {
+    top: 0;
+  }
+  .region-arc-now > span::after {
+    bottom: 0;
+  }
+  /* what hasn't happened yet at the year on screen sits back until it's pointed at */
+  .region-later {
+    opacity: 0.7;
+  }
+  .region-later:focus-visible {
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    .region-later:hover {
+      opacity: 1;
+    }
+  }
+}

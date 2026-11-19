@@ -1,0 +1,221 @@
+// places named in the reading: what links, what never does, and the cap. the corpus run reads
+// every event the way the reader shows it in Full (the headline, then each paragraph, sharing one
+// `seen`). PLACES_REPORT=<file> writes every link made there, for a person to read for false
+// matches; add PLACES_CONTEXT=1 for the words around each one
+
+import { describe, expect, it, vi } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import Inline from '../components/Inline';
+import { FULL_EVENTS } from '../data/events/full';
+import { EVENTS, eventIndexById } from '../data/events';
+import { buildControlTimeline } from './resolveControl';
+import { MAX_PLACE_LINKS, placesFor, type Place, type PlaceLinks } from './places';
+import type { RomeEvent } from '../types';
+
+// the text as a browser with a globe reads it (node has no webgl); one test takes the globe away
+const gl = vi.hoisted(() => ({ webgl2: true }));
+vi.mock('../globe/support', () => ({ webgl2Available: () => gl.webgl2 }));
+
+const timeline = buildControlTimeline(EVENTS);
+const noop = () => {};
+// the app's types have no node in them; the report is the only thing here that needs it
+const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+
+const links = (list: Place[]): PlaceLinks => ({ list, seen: new Set(), onPick: noop });
+const at: [number, number] = [0, 0];
+const html = (text: string, l: PlaceLinks) => renderToStaticMarkup(createElement(Inline, { text, places: l }));
+const decode = (s: string) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const linked = (markup: string) => [...markup.matchAll(/<button type="button" class="place-link[^"]*"[^>]*>([^<]*)<\/button>/g)].map((m) => decode(m[1]));
+
+// each link with the 40 characters either side of it, for the report. the links are marked in the
+// plain text first, so one close behind another still gets its own line, and no markup shows
+function contexts(markup: string): string[] {
+  const flat = decode(markup.replace(/<button[^>]*>([^<]*)<\/button>/g, '\u0001$1\u0002').replace(/<[^>]+>/g, ''));
+  const words = (from: number, to: number) => flat.slice(Math.max(0, from), to).replace(/[\u0001\u0002]/g, '');
+  return [...flat.matchAll(/\u0001([^\u0002]*)\u0002/g)].map((m) => {
+    const end = m.index + m[0].length;
+    return `    ${m[1]}  …${words(m.index - 40, m.index)}[${m[1]}]${words(end, end + 40)}…`;
+  });
+}
+
+// the reader in Full: headline first, then the body, one shared set of links
+function readEvent(e: RomeEvent) {
+  const i = eventIndexById(e.id);
+  const l = links(placesFor(e, timeline.diffAt(i)));
+  const texts = [e.headline, ...e.body.split(/\n\s*\n/).filter(Boolean)];
+  return { l, texts, markup: texts.map((t) => html(t, l)) };
+}
+
+describe('places in the text', () => {
+  it('links the first mention of a place, whole words only', () => {
+    const l = links([{ name: 'Apulia', at }, { name: 'Rome', at }]);
+    const out = html('Romans marched from Rome to Apulia, and Apulia burned while Rome watched.', l);
+    expect(linked(out)).toEqual(['Rome', 'Apulia']);
+    expect(out.startsWith('Romans marched from <button')).toBe(true);
+  });
+
+  it('never links inside *emphasis*', () => {
+    const l = links([{ name: 'Germania', at }]);
+    const out = html('Tacitus wrote the *Germania* about Germania.', l);
+    expect(out).toContain('<em>Germania</em>');
+    expect(linked(out)).toEqual(['Germania']);
+    expect(out).not.toMatch(/<em>[^<]*<button/);
+  });
+
+  it('prefers the longest name, and leaves a longer name that means somewhere else alone', () => {
+    const l = links([{ name: 'Asia', at, region: 'asia' }]);
+    expect(linked(html('Rome organized western Asia Minor as the province of Asia.', l))).toEqual(['Asia']);
+    const g = links([
+      { name: 'Gaul', at, region: 'gallia-narbonensis' },
+      { name: 'Cisalpine Gaul', at, region: 'cisalpina' },
+    ]);
+    expect(linked(html('From Cisalpine Gaul he crossed into Gaul.', g))).toEqual(['Cisalpine Gaul', 'Gaul']);
+    const c = links([{ name: 'Carthage', at }]);
+    expect(linked(html('Hasdrubal built New Carthage; Carthage paid.', c))).toEqual(['Carthage']);
+  });
+
+  it('counts two names for one region as one place', () => {
+    const l = links([
+      { name: 'Sicilia', at, region: 'sicilia' },
+      { name: 'Sicily', at, region: 'sicilia' },
+    ]);
+    expect(linked(html('Sicily became the province of Sicilia.', l))).toEqual(['Sicily']);
+  });
+
+  it('matches either apostrophe', () => {
+    const l = links([{ name: "Hadrian's Wall", at }]);
+    expect(linked(html('north of Hadrian’s Wall', l))).toEqual(['Hadrian’s Wall']);
+  });
+
+  it(`stops at ${MAX_PLACE_LINKS} links across the headline and the body`, () => {
+    const names = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta'];
+    const l = links(names.map((name) => ({ name, at })));
+    const a = linked(html('Alpha, Beta and Gamma.', l));
+    const b = linked(html('Alpha again, then Delta, Epsilon, Zeta, Eta and Theta.', l));
+    expect(a).toEqual(['Alpha', 'Beta', 'Gamma']);
+    expect(b).toEqual(['Delta', 'Epsilon', 'Zeta']);
+    expect(l.seen.size).toBe(MAX_PLACE_LINKS);
+  });
+
+  it('links the same words when React renders the same text twice', () => {
+    const l = links([{ name: 'Capua', at }, { name: 'Nola', at }]);
+    const first = html('Capua opened its gates; Nola did not, and Capua paid for it.', l);
+    expect(html('Capua opened its gates; Nola did not, and Capua paid for it.', l)).toBe(first);
+    expect(linked(first)).toEqual(['Capua', 'Nola']);
+    expect(linked(html('Later, Capua.', l))).toEqual([]);
+  });
+
+  it('names a marker for its place, not the whole label', () => {
+    const e = {
+      ...EVENTS[0],
+      id: 'test-markers',
+      markers: [
+        { type: 'siege', label: 'Siege of Veii', at },
+        { type: 'battle', label: 'Battle of the Allia', at },
+        { type: 'political', label: 'Carthage falls', at },
+        { type: 'battle', label: 'Arausio, 105 BCE', at },
+        { type: 'battle', label: 'Samarra — Julian mortally wounded', at },
+        { type: 'founding', label: "Hadrian's Wall", at },
+      ],
+      spatialFocus: [],
+    } as RomeEvent;
+    expect(placesFor(e, []).map((p) => p.name)).toEqual(['Veii', 'Allia', 'Carthage', 'Arausio', 'Samarra', "Hadrian's Wall"]);
+  });
+
+  it('marks a link that opens the text, so a raised first letter can reach it', () => {
+    const l = links([{ name: 'Numidia', at }, { name: 'Cirta', at }]);
+    const out = html('Numidia, the Berber kingdom, had Cirta for its capital.', l);
+    expect(out).toMatch(/^<button type="button" class="place-link place-link-lead"[^>]*>Numidia</);
+    expect(out).toMatch(/class="place-link"[^>]*>Cirta</);
+    // after emphasis the text no longer opens on the place
+    expect(html('*Roma* Numidia', links([{ name: 'Numidia', at }]))).not.toContain('place-link-lead');
+  });
+
+  it('sends a shared name where the event means it', () => {
+    const target = (id: string, name: string) => {
+      const { l, markup } = readEvent(FULL_EVENTS[eventIndexById(id)]);
+      expect(markup.flatMap(linked), id).toContain(name);
+      return l.list.find((p) => p.name === name)?.region;
+    };
+    // across the strait from Spain, not the Algerian coast
+    expect(target('vandals-africa-429ce', 'Mauretania')).toBe('mauretania-tingitana');
+    // the whole diocese, not Baetica in the far south
+    expect(target('vandals-spain-409ce', 'Spain')).toBe('hispania-interior');
+  });
+
+  it('calls a region what the globe calls it that year, and what the prose calls it', () => {
+    const cannae = FULL_EVENTS[eventIndexById('cannae-216bce')];
+    const names = placesFor(cannae, timeline.diffAt(eventIndexById('cannae-216bce'))).map((p) => p.name);
+    expect(names).toContain('Cannae');
+    expect(names).toContain('Apulia');
+    // Cisalpine Gaul is Northern Italy from 42 BCE
+    const i = EVENTS.findIndex((e) => e.year >= -40 && (e.spatialFocus?.includes('cisalpina') || timeline.diffAt(EVENTS.indexOf(e)).some((c) => c.region === 'cisalpina')));
+    if (i >= 0) expect(placesFor(EVENTS[i], timeline.diffAt(i)).map((p) => p.name)).toContain('Northern Italy');
+  });
+
+  it('links nothing where there is no globe to turn', async () => {
+    // without WebGL2 the flat map stands in. the answer is kept for the page, so a fresh copy of
+    // the module asks again
+    gl.webgl2 = false;
+    try {
+      vi.resetModules();
+      const fresh = await import('./places');
+      const i = eventIndexById('cannae-216bce');
+      const list = fresh.placesFor(EVENTS[i], timeline.diffAt(i));
+      expect(list).toEqual([]);
+      const markup = html(`${FULL_EVENTS[i].headline}\n\n${FULL_EVENTS[i].body}`, links(list));
+      expect(linked(markup)).toEqual([]);
+      expect(markup).toContain('Apulia');
+    } finally {
+      gl.webgl2 = true;
+    }
+  });
+
+  it('keeps to the rules over the whole corpus', async () => {
+    const report: string[] = [];
+    let total = 0;
+    let linkedEvents = 0;
+    for (const e of FULL_EVENTS) {
+      const { l, texts, markup } = readEvent(e);
+      const found = markup.flatMap(linked);
+      total += found.length;
+      expect(found.length, e.id).toBeLessThanOrEqual(MAX_PLACE_LINKS);
+      expect(l.seen.size, e.id).toBe(found.length);
+      // every link is a place the event knows, and no place is linked twice
+      const byName = new Map(l.list.map((p) => [p.name.replace(/’/g, "'"), p]));
+      const keys = found.map((n) => {
+        const p = byName.get(n.replace(/’/g, "'"));
+        expect(p, `${e.id}: ${n}`).toBeDefined();
+        return p!.region ?? p!.name;
+      });
+      expect(new Set(keys).size, e.id).toBe(keys.length);
+      markup.forEach((m, k) => {
+        // nothing inside emphasis, and every link a whole word of its own text
+        expect(m, e.id).not.toMatch(/<em>[^<]*<button/);
+        for (const hit of m.matchAll(/(.)?<button type="button" class="place-link[^"]*"[^>]*>[^<]*<\/button>(.)?/g)) {
+          expect(hit[1] ?? ' ', `${e.id} #${k}`).not.toMatch(/[\p{L}\p{N}]/u);
+          expect(hit[2] ?? ' ', `${e.id} #${k}`).not.toMatch(/[\p{L}\p{N}]/u);
+        }
+        // and the text reads the same with or without its links
+        expect(decode(m.replace(/<[^>]+>/g, '')), e.id).toBe(texts[k].replace(/(?<![*\w])\*([^*\n]+)\*(?![*\w])/g, '$1'));
+      });
+      if (found.length) {
+        linkedEvents++;
+        report.push(`${e.id}: ${found.join(', ')}`);
+      }
+      if (env.PLACES_CONTEXT) {
+        // a line for every link, or the report would quietly skip some
+        const lines = markup.flatMap(contexts);
+        expect(lines.length, e.id).toBe(found.length);
+        report.push(...lines);
+      }
+    }
+    expect(total).toBeGreaterThan(150);
+    if (env.PLACES_REPORT) {
+      const fs = 'node:fs';
+      const { writeFileSync } = (await import(/* @vite-ignore */ fs)) as { writeFileSync: (path: string, text: string) => void };
+      writeFileSync(env.PLACES_REPORT, `${total} links in ${linkedEvents} events\n${report.join('\n')}\n`);
+    }
+  });
+});
