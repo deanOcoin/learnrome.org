@@ -61,32 +61,69 @@ being resized across the line.
    corpus draws first and writes 3 to the stencil wherever it has a status. The
    world layer draws only where the stencil is below 2 and writes 2, so the
    corpus always wins. Among world polities the first drawn wins an overlap, so
-   they're drawn in a fixed order: great powers before lesser ones, states
-   before peoples, held land before claimed reach. World borders draw anywhere
-   below 3.
-2. **Space.** A full-screen pass for the Milky Way, then the stars.
-3. **The planet.** The tile quadtree is walked each frame: a tile splits when
-   its texels would cover more than about a pixel, and tiles past the horizon
-   or outside the frustum are skipped. Every patch draws with the deepest
-   texture already loaded, scaled to a quarter or a sixteenth as needed, so the
-   globe never shows a hole while tiles stream in. The fragment shader reads
-   the territory target at its own pixel and lays the colour into the land
-   (masked by the water channel of the terrain tile), applies the knowledge
-   veil, lights the result with exaggerated relief, adds the sun's glint on
-   open water, and finally the haze between camera and ground.
+   they're drawn in a fixed order (`drawOrder` in `world.ts`): great powers
+   before lesser ones, states before peoples, held land before claimed reach.
+   Picking walks the same order, so a hover names the fill you see. World
+   borders draw anywhere below 3.
+2. **The planet.** The tile quadtree is walked each frame: a tile splits when
+   its texels would cover more than about a pixel (a whole css pixel on a
+   phone, which saves about a quarter of the GPU memory), and tiles past the
+   horizon or outside the frustum are skipped. Every patch draws with the
+   deepest texture already loaded, scaled to a quarter or a sixteenth as
+   needed, so the globe never shows a hole while tiles stream in. The fragment
+   shader reads the territory target at its own pixel and lays the colour into
+   the land (masked by the water channel of the terrain tile), applies the
+   knowledge veil, lights the result with exaggerated relief, adds the sun's
+   glint on open water, and finally the haze between camera and ground.
+3. **Space, after the planet.** The Milky Way (a full-screen pass) and the
+   stars sit at the far plane and are depth-tested, so the pixels the planet
+   already covers are rejected before the Milky Way's noise runs: the costliest
+   pass in the frame only pays for the sky you can see. The image is the same as
+   drawing space first (`browser-tests/compare-frames.mjs` checks it pixel for
+   pixel). City lights draw next, added on top.
 4. **The sky and the lines.** A full-screen pass ray-marches the limb for
-   pixels that miss the planet. Borders, outlines and journeys are drawn on
-   top with widths in screen pixels, encoded for display as the passes before
-   them are (the world borders, which go into the territory target, stay
-   linear).
+   pixels that miss the planet; its transmittance table is filled in slices
+   before the first frame, so building it never blocks the page. Borders,
+   outlines and journeys are drawn on top with widths in screen pixels, encoded
+   for display as the passes before them are (the world borders, which go into
+   the territory target, stay linear). A polity's border lines are kept per
+   polity and phase and joined into one buffer, so a step that changes one
+   phase rebuilds one piece.
 5. **Names** are DOM text, positioned each frame, faded at the limb, packed
-   greedily by priority and kept clear of the chrome. The corpus regions are
-   named for Roman provinces, which is wrong before there was a province, so a
-   region a rival holds takes its holder's name from the world layer, or a
-   plain one from `src/data/regionNames.ts`.
+   greedily by priority and kept clear of the chrome (the reader, the timeline,
+   the phone sheet). Two territory names on one line need a real gap or the
+   second is dropped, so neighbours never read as one name; a pinned event
+   marker that would cover another puts its name on the other side of its
+   point, or a line above or below it, with its mark still on the place. The corpus regions are named for Roman provinces, which is wrong
+   before there was a province, so a region a rival holds takes its holder's
+   name from the world layer, or a plain one from `src/data/regionNames.ts`.
 
-It only renders when something changed: the camera moved, a tile landed, a
-fade is running.
+It only renders when something changed: the camera moved, a tile is ready to
+go up, a fade is running. Otherwise the loop parks, with no
+`requestAnimationFrame` pending, and anything that changes the picture wakes it.
+While the loop body runs it holds its frame handle, so nothing it touches (a
+fling's coast reporting a change) can ask for a second frame of its own; one
+callback per frame is the rule. A hover is answered against the frame already on
+screen.
+
+**Tiles** come from a queue ordered by distance to the view. A job the view has
+not asked for in the last 350 ms is dropped before it is fetched, so a flight
+doesn't leave a trail of downloads for places already passed; the destination
+of a flight is asked for first and held until the camera lands, and given up if
+the flight is cut short. At most three new textures go up per frame (the two
+coarsest levels always go straight up). The cache keeps what the view uses plus
+a little history.
+
+**Fills** for a new year are built a few milliseconds per frame, and the
+geometry of fills that faded out is kept for a while, so stepping back and
+forth rebuilds nothing.
+
+**Resolution adapts** while something moves: if frames come too slowly (under
+about 37 fps against a 60 fps bar, or a phone held at 30 measured against its
+own pace) the canvas drops half a step of pixel ratio, and five seconds of
+smooth motion gives it back. Frames that are slow for their own reasons
+(textures going up, names being laid out, fills being built, the first three
+seconds) don't count. `browser-tests/adapt-check.mjs` checks both directions.
 
 ## The corpus split
 
@@ -104,10 +141,10 @@ checkpoint years against the manifests in `docs/content/`.
 
 ## The world layer
 
-Authored by region in `src/data/world/regions/` (twelve modules: 353
-polities, 567 places, 210 checkpoint assertions), rules in
+Authored by region in `src/data/world/regions/` (twelve modules: 412
+polities, 591 places, 325 checkpoint assertions), rules in
 `docs/content/WORLD.md`. Each polity is a set of time phases with seed
-outlines; places carry name histories and the years they stood; the 69 zones
+outlines; places carry name histories and the years they stood; the 95 zones
 in `horizon.ts` say when each part of the world became known. `npm run
 build:world` clips the outlines to land, finds the stretches of each outline
 that are real frontiers rather than coast (stored as their corners only; the
@@ -132,25 +169,49 @@ polities and places outside the known world are held back until you zoom in.
   over.
 - **A chunk that never arrives** (a flaky connection, a deploy mid-visit)
   falls back to a stand-in: the flat map for the globe, a short note for the
-  map, nothing for the menu. Nothing takes the app down.
+  map, and for the menu, the event list and the other panels a "didn't load"
+  note with Reload, whose close resets the button. Closing it lets the next
+  open try the chunk again. If the server's front page names a different entry
+  script, a new build is out, and the page reloads once (at most once a minute)
+  to pick it up. Nothing takes the app down.
+- **An era's reading text that doesn't arrive** says so in place of the
+  placeholder, with a button to try again; it also tries by itself after one
+  and three seconds and when the connection comes back, and reloads once onto
+  a new build like any chunk.
+- **The world layer failing** leaves the globe drawing the Roman layer alone;
+  it is fetched again when the connection returns. The region shapes failing
+  hands over to the flat map, since the globe has nothing to say without them.
+- **A frame that throws** stops the loop and hands over to the flat map, once.
+  An imagery manifest that doesn't validate, or a tile image of the wrong size,
+  is refused rather than drawn.
 
 ## Loading
 
 First paint is the shell, the light corpus and React: no three.js, no imagery.
-The globe chunk (engine and three.js) loads straight after, then the two
-hemispheres of imagery, then whatever the view needs. Prose arrives per era.
-The world layer and region geometry ride with the globe chunk.
+The opening event's prose chunk is asked for before React renders, since the
+first paragraph is what a phone measures as the page's largest paint. The globe
+chunk (engine and three.js) loads straight after, framing the opening event
+before anything has arrived; then the Roman regions (about 80 KB) draw as soon
+as they land, and the world layer (2.2 MB, mostly geometry) follows. The two
+whole-planet hemispheres of imagery and their children are asked for first,
+then whatever the view needs. Prose arrives per era, neighbours prefetched at
+idle. The italic faces are fetched only when italic text is drawn. Search's
+chunk is warmed a few seconds after load, so the first Cmd-K finds its field
+ready.
 
 ## Checking it
 
 `npm test` runs the corpus validators (control state pinned at twelve
 checkpoint years against the manifests), the generated-file drift tests, the
-world layer's checkpoints and drift test, and the globe's maths (projection,
-flights, picking geometry). `npx tsc -b` must be clean. Rendering, layout and
-input can only be checked in a real browser: headless Chrome through
-puppeteer-core renders the globe, `?debug=globe` makes it drawable on demand,
-and touch has to be tested with real touch events, since a finger is captured
-by the element it lands on and a mouse is not.
+world layer's checkpoints and drift test, the globe's maths (projection,
+flights, picking geometry), search and the licence notices. `npx tsc -b` must
+be clean. Rendering, layout and input can only be checked in a real browser:
+headless Chrome through puppeteer-core renders the globe, `?debug=globe` makes
+it drawable on demand (in the dev server, and in builds made with
+`VITE_GLOBE_DEBUG=1`; a public build has no test hook), and touch has to be
+tested with real touch events, since a finger is captured by the element it
+lands on and a mouse is not. A change to the rendering is checked by comparing
+two builds' frames pixel for pixel at fixed views.
 
 ## Invariants
 

@@ -61,9 +61,10 @@ of an outline.
 **Everyone else** is a cool or neutral hue by family. The six rival hues of the
 corpus (Carthage, Hellenistic, Parthian and Persian, Celtic, Germanic, steppe)
 double as the families they name, so Ptolemaic Egypt in the corpus and the
-Ptolemies in the world layer are the same colour. The other twelve families
-(`--color-world-*`) cover the rest of the planet. Peoples rather than states get
-a dotted, softer edge.
+Ptolemies in the world layer are the same colour. The other thirteen families
+(`--color-world-*`) cover the rest of the planet; the Iberians and their
+neighbours have one of their own, so they don't read as Celts. Peoples rather
+than states get a dotted, softer edge.
 
 **The veil.** What the Mediterranean world hadn't heard of yet is desaturated
 and dimmed, with a blurred edge, because the edge of the known world was a
