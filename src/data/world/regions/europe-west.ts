@@ -11,7 +11,8 @@ import type { WorldCheck, WorldPlace, WorldPolity } from '../types';
 // the plain of Aléria on Corsica's east coast, where Alalia stood. after the battle off Alalia
 // the Etruscans held the island's coast towns and took tribute in resin, wax and honey
 // (Diodorus 5.13); in 453 a Syracusan fleet raided Corsica as Etruscan ground (Diodorus 11.88).
-// corsi leaves the same notch for these years
+// corsi leaves this notch from Alalia's founding in about 565 to 259: Greek at first, then the
+// etruscans' outer ring, then from 280 carthage's outer ring in africa.ts (its ALERIA, Polybius 1.10.5)
 const ALALIA_COAST: [number, number][] = [[9.35, 41.9], [9.73, 41.9], [9.73, 42.3], [9.35, 42.3]];
 
 export const polities: WorldPolity[] = [
@@ -1185,12 +1186,28 @@ export const polities: WorldPolity[] = [
     phases: [
       {
         from: -1000,
-        to: -541,
+        to: -566,
         // kept north of Bonifacio, clear of nuragic-sardinia's ring
         rings: [
           [
             [8.3, 41.34], [9.7, 41.34], [9.75, 42], [9.7, 43.1], [9.3, 43.12], [8.95, 42.7], [8.3, 42.4],
             [8.2, 41.8]
+          ],
+        ],
+      },
+      {
+        from: -565,
+        to: -541,
+        note: 'Phocaean Greeks found Alalia on the east coast',
+        // the notch is Greek Alalia, as Emporion is cut out of the iberians. no polity draws it
+        // until the etruscans' outer ring takes it over in 540. it is the same box as that ring, the
+        // whole plain of Aléria, and generous for a new colony's land: Herodotus (1.166) has the
+        // settlers raiding all their neighbours, and the main body of Phocaean refugees came only
+        // in 545 to 540
+        rings: [
+          [
+            [8.3, 41.34], [9.7, 41.34], [9.73, 41.9], [9.35, 41.9], [9.35, 42.3], [9.73, 42.3],
+            [9.7, 43.1], [9.3, 43.12], [8.95, 42.7], [8.3, 42.4], [8.2, 41.8]
           ],
         ],
       },
@@ -1208,8 +1225,20 @@ export const polities: WorldPolity[] = [
       },
       {
         from: -280,
+        to: -260,
+        note: 'Etruria is falling to Rome, and Carthage seems to take over the coast at Aleria. By 264, Polybius says, it held all the islands of the Tyrrhenian sea',
+        // the notch is carthage's outer ring (africa's ALERIA) until Lucius Scipio takes Aleria in 259
+        rings: [
+          [
+            [8.3, 41.34], [9.7, 41.34], [9.73, 41.9], [9.35, 41.9], [9.35, 42.3], [9.73, 42.3],
+            [9.7, 43.1], [9.3, 43.12], [8.95, 42.7], [8.3, 42.4], [8.2, 41.8]
+          ],
+        ],
+      },
+      {
+        from: -259,
         to: -238,
-        note: 'Etruria is falling to Rome, and the Etruscan hold on the coast lapses',
+        note: 'Lucius Scipio takes Aleria from Carthage in 259, but Rome keeps no hold on the island that we know of',
         rings: [
           [
             [8.3, 41.34], [9.7, 41.34], [9.75, 42], [9.7, 43.1], [9.3, 43.12], [8.95, 42.7], [8.3, 42.4],
@@ -1351,7 +1380,9 @@ export const polities: WorldPolity[] = [
         to: -501,
         note: 'Phocaean Greeks found Emporion on the coast of Catalonia',
         // the notch, kept to 206, is Greek Emporion (Strabo 3.4.8, Livy 34.9), not an Iberian town.
-        // no polity in this module draws it
+        // no polity in this module draws it. Rhode (Roses), the smaller Greek town up the same bay,
+        // founded from Emporion or Massalia in the late 5th or 4th century (Strabo 3.4.8 tells of a
+        // Rhodian founding), is left inside: at this scale only Emporion is big enough to see
         rings: [
           [
             [-5.3, 38.75], [-5.25, 38.55], [-4.5, 38.35], [-4.55, 37.7], [-4.4, 37.05], [-4.25, 36.81],
@@ -1435,7 +1466,9 @@ export const polities: WorldPolity[] = [
       {
         from: -211,
         to: -206,
-        note: 'Rome has Saguntum back, and the frontier returns to the Júcar',
+        note: "Rome retook Saguntum about 212, and Carthage's line is back on the Júcar until Scipio takes New Carthage in 209 and the rest of Spain by 206",
+        // drawn on the Júcar to 206, though it holds only for 211 and 210. splitting at 209 needs
+        // africa's carthage phase split with it
         // the southern edge is the Barcid frontier in africa.ts
         rings: [
           [
@@ -4173,6 +4206,8 @@ export const checks: WorldCheck[] = [
   { year: -509, at: [17.75, 52.8], expect: 'lusatian-culture', why: 'Biskupin, the timber-walled stronghold on its lake' },
   { year: -300, at: [-6.29, 36.53], expect: 'phoenician-spain', why: 'Gades, the Phoenician city on its island, before the Barcids' },
   { year: -264, at: [9.2, 42.2], expect: 'corsi', why: "Corsica's interior, five years before Rome's first landing" },
+  { year: -250, at: [9.51, 42.11], expect: 'corsi', why: 'Aleria after Scipio took it from Carthage in 259, with no Roman hold on the island that we know of' },
+  { year: -259, at: [9.51, 42.11], expect: 'corsi', why: 'Aleria in the year Scipio took it: africa.ts pins the year before to carthage' },
   { year: 378, at: [8.27, 50.0], expect: null, why: 'Mogontiacum on the left bank of the Rhine, still Roman' },
   { year: 451, at: [-0.36, 51.75], expect: 'post-roman-britons', why: 'Verulamium, still a Romano-British town' },
   { year: 476, at: [14.37, 46.66], expect: 'odoacer', why: 'Virunum in Noricum Mediterraneum, under the government in Italy' },

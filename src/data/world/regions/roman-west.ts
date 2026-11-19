@@ -1689,7 +1689,7 @@ export const places: WorldPlace[] = [
     id: 'hadrumetum',
     at: [10.64, 35.83],
     names: [{ name: 'Hadrumetum' }],
-    spans: [[-800, null]],
+    spans: [[-630, null]],
     rank: 3,
     kind: 'port',
     modern: 'Sousse, Tunisia',

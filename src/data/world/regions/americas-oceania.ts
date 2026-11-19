@@ -1,8 +1,8 @@
 // americas-oceania. rules in docs/content/WORLD.md, voice in docs/content/VOICE.md
 //
 // none of this was known to the Mediterranean world, so nothing here has a knownFrom.
-// the islands of south-east Asia reached Ptolemy only as a name or two (Iabadiou), and
-// the horizon's own zones say that much. the outlines are lighter than anywhere else on
+// island south-east Asia (the Austronesian-speaking peoples and Tarumanagara) is drawn in
+// east-asia.ts. the outlines are lighter than anywhere else on
 // the globe, because most of these peoples are known only from archaeology and their
 // edges are our guesses
 

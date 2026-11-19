@@ -55,7 +55,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'city',
     modern: 'near Kufa, Iraq',
-    note: "Arab tradition makes it the seat of the Lakhmid kings, Persia's Arab clients on the desert edge of the Euphrates. Syriac writers called it Hirta, and by the fifth century it had a bishop of the Church of the East.",
+    note: "The seat of the Lakhmid kings, Persia's Arab clients on the desert edge of the Euphrates; Arab tradition puts them here from about 300, and Syriac writers called it Hirta. By 410 it had a bishop of the Church of the East.",
   },
   {
     id: 'nineveh',
@@ -775,6 +775,8 @@ export const places: WorldPlace[] = [
     at: [39.83, 21.42],
     names: [{ name: 'Mecca' }],
     // Ptolemy's Macoraba may be Mecca, but the identification is disputed, so no knownFrom and no name entry
+    // the start is a round date for Qusayy's settling of the Quraysh as Arabic tradition dates it. the Qur'an names the
+    // valley of Makka (48:24); no non-Muslim source securely names the town until the 8th century
     spans: [[450, null]],
     rank: 3,
     kind: 'sanctuary',
@@ -976,6 +978,7 @@ export const places: WorldPlace[] = [
     names: [{ name: 'Pergamon' }],
     // a hill settlement from about the 8th century BCE; Xenophon is the first writer to name it
     spans: [[-700, null]],
+    // rank 1 is for the Attalid capital and the Roman city; it can't change by year, so the small hill town before 282 BCE wears it too, knowingly
     rank: 1,
     kind: 'city',
     modern: 'Bergama, Turkey',

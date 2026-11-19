@@ -227,8 +227,8 @@ const ASTACUS_CUT: Pt[] = [[29.45, 40.765], ...R_ASTACUS, [29.45, 40.74], [29.0,
 // Lampsacus, Parium and Cyzicus on the Asian shore
 const R_PROPONTIS_ASIA = ring(PROP_ASIA_IN, [[28.15, 40.48], [27.9, 40.6]], rev(STRAITS.slice(2, 6)));
 // Sigeum, Dardanus and Abydos on the Asian side of the Hellespont, up to Lampsacus's land (near-east's edge
-// for the Delian years runs round it point for point)
-const R_HELLESPONT_ASIA = ring([[26.19, 40.02], [26.3, 39.95], [26.45, 40.05], [26.55, 40.18], [26.64, 40.26]], rev(STRAITS.slice(1, 3)));
+// for the Delian years runs round it point for point). the inland edge drops south of Sigeum and the Kum Kale cape
+const R_HELLESPONT_ASIA = ring([[26.19, 40.02], [26.17, 39.96], [26.3, 39.92], [26.45, 40.05], [26.55, 40.18], [26.64, 40.26]], rev(STRAITS.slice(1, 3)));
 // Samos, as near-east draws it, and a lane in from the open Aegean round the island and out again, so a ring
 // drawn over the islands along MED_N can leave it out
 const R_SAMOS = ring(ASIA_W.slice(9, 13), [[27.0, 37.9], [26.5, 37.85], [26.5, 37.55]]);
@@ -242,7 +242,7 @@ const R_CAUNUS = ring([[28.85, 36.62], [28.78, 36.8], [28.72, 36.95], [28.55, 37
 // near-east gives the district to the Phoenician cities, and the Greek kingdoms of Cyprus go round it
 const KITION_IN: Pt[] = [[33.42, 34.6], [33.42, 34.88], [33.45, 35.05], [33.65, 35.08], [33.82, 35.0], [33.9, 34.6]];
 const R_CYPRUS_GR = ring([[32.0, 34.4], [33.42, 34.4]], KITION_IN, [[33.9, 34.4], [34.4, 34.4], [35.0, 35.6], [34.7, 35.9], [32.6, 35.4], [32.0, 35.0]]);
-// Issa on the island of Vis, Dionysius of Syracuse's colony in the Adriatic
+// Issa on the island of Vis, Syracuse's colony in the Adriatic, most likely planted by Dionysius I
 const R_ISSA = ring([[15.98, 42.93], [16.33, 42.95], [16.32, 43.13], [15.96, 43.13]]);
 // Tyre and Sidon, which Demetrius held after Ipsus, with the coast between them and Sarepta on it: the
 // landward edge is near-east's TYRE_SIDON_IN, which its Coele-Syria of 301 to 295 runs round
@@ -296,6 +296,8 @@ function greece(cut: { chalcis?: boolean; piraeus?: boolean; corinth?: boolean; 
 }
 // Corinth held by Demetrius after Ipsus; then the Antigonid garrisons year by year, with Ptolemaic Thera
 const R_GREECE_DEM = greece({ corinth: true });
+// from 294 Demetrius, and after him Gonatas, also hold the Piraeus and Chalcis
+const R_GREECE_294 = greece({ chalcis: true, piraeus: true, corinth: true });
 const R_GREECE_277 = greece({ chalcis: true, piraeus: true, corinth: true, thera: true });
 const R_GREECE_243 = greece({ chalcis: true, piraeus: true, thera: true });
 const R_GREECE_229 = greece({ chalcis: true, thera: true });
@@ -418,11 +420,19 @@ const ARIARATHES_S: Pt[] = [[33.6, 39.6], [34.3, 38.98], [35.0, 39.05], [35.9, 3
 
 // western Asia Minor, taken in 334, Bithynia left out
 // (Samos left out: it was an Athenian cleruchy from 365 to 322, under Alexander as before)
-const R_ALEX_334 = ring(STRAITS.slice(0, 6), [[28.0, 40.65]], BITH_IN.slice(0, 5), rev(WEST_ASIA_334.slice(0, 5)), MED_N.slice(6, 13), SAMOS_CUT, MED_N.slice(13));
-// Asia Minor to the Euphrates, but not Bithynia, Paphlagonia or Ariarathes's north; Alexander's without Samos,
-// Antigonus's with it
-const R_ALEX_ANATOLIA = ring(STRAITS.slice(0, 6), [[28.0, 40.65]], BITH_IN.slice(0, 6), PHRYG_N.slice(3), ARIARATHES_S, rev(UPPER_EUPH.slice(0, 3)), SH_N.slice(1), MED_N);
-const R_ALEX_ANATOLIA_S = ring(STRAITS.slice(0, 6), [[28.0, 40.65]], BITH_IN.slice(0, 6), PHRYG_N.slice(3), ARIARATHES_S, rev(UPPER_EUPH.slice(0, 3)), SH_N.slice(1), MED_N.slice(0, 13), SAMOS_CUT, MED_N.slice(13));
+// (the Ascanian lake and the site of Nicaea go with the satrapy, so the edge with Bithynia is BITH_IN_E)
+const R_ALEX_334 = ring(STRAITS.slice(0, 6), [[28.0, 40.65]], BITH_IN_E.slice(0, 7), rev(WEST_ASIA_334.slice(0, 5)), MED_N.slice(6, 13), SAMOS_CUT, MED_N.slice(13));
+// MED_N with Rhodes and Lesbos left out, walking round each island's own ring: Rhodes held out against
+// Antigonus (the siege of 305 to 304), and Lesbos is drawn as a free city of the Greeks in these years
+const MED_N_ANTIG: Pt[] = [
+  ...MED_N.slice(0, 10), [28.6, 36.5], [28.15, 36.52], [27.6, 36.3], [27.55, 35.85],
+  ...MED_N.slice(10, 16), [25.75, 38.95], [26.5, 38.9], [26.7, 39.0], [26.62, 39.35], [26.25, 39.44], [25.75, 39.45],
+  ...MED_N.slice(17),
+];
+// Asia Minor to the Euphrates, but not Bithynia, Paphlagonia or Ariarathes's north: Antigonus's, with Samos,
+// Chios and Kos but not Rhodes or Lesbos; and Alexander's, without Samos
+const R_ALEX_ANATOLIA = ring(STRAITS.slice(0, 6), [[28.0, 40.65]], BITH_IN_E.slice(0, 8), PHRYG_N.slice(3), ARIARATHES_S, rev(UPPER_EUPH.slice(0, 3)), SH_N.slice(1), MED_N_ANTIG);
+const R_ALEX_ANATOLIA_S = ring(STRAITS.slice(0, 6), [[28.0, 40.65]], BITH_IN_E.slice(0, 8), PHRYG_N.slice(3), ARIARATHES_S, rev(UPPER_EUPH.slice(0, 3)), SH_N.slice(1), MED_N.slice(0, 13), SAMOS_CUT, MED_N.slice(13));
 // Syria west of the Euphrates, Phoenicia, Palestine and Egypt
 const R_ALEX_LEVANT = ring(EUPHRATES, DESERT_EGYPT.slice(1), LEVANT_SEA.slice(1), rev(SH_N));
 const R_ALEX_MESOPOTAMIA = ring(MESOPOTAMIA_NE, BABYLONIA_SW.slice(1), rev(EUPHRATES).slice(1));
@@ -523,6 +533,8 @@ const R_BITH_THR_AC = bith(BITH_IN, { astacus: true, chalcedon: true });
 // without the Mysian country Rome gave back to Eumenes. Chalcedon stays out of all of them: it was free in
 // 220 and part of Bithynia when Rome inherited the kingdom in 74, and when it passed to the kings in between
 // is unknown, so the globe keeps it free until then rather than guess
+// in 334 and 333, while Persia still held the land east of Alexander's line, the prince's country runs out to it
+const R_BITH_334 = bith([...BITH_IN_E.slice(0, 7), ...WEST_ASIA_334.slice(4)], { chalcedon: true });
 const R_BITH_0 = bith(BITH_IN_E, { chalcedon: true });
 const R_BITH_1 = bith(BITH_IN, { chalcedon: true });
 const R_BITH_2 = bith([...PRUSIAS_S, [30.4, 40.0], ...BITH_E_PRUSIAS], { chalcedon: true });
@@ -964,6 +976,10 @@ export const polities: WorldPolity[] = [
       'Hansen and Nielsen (eds.), An Inventory of Archaic and Classical Poleis',
       'Tsetskhladze (ed.), Greek Colonisation: An Account of Greek Colonies and Other Settlements Overseas',
       'Meiggs, The Athenian Empire',
+      'Demosthenes 15, On the Freedom of the Rhodians',
+      'Diodorus 16.7.3',
+      'Arrian, Anabasis 3.24.4',
+      'Livy 33.20',
     ],
     phases: [
       {
@@ -1043,7 +1059,7 @@ export const polities: WorldPolity[] = [
           R_WEST_PONTIC, R_OLBIA, R_TYRAS, R_CYRENAICA, R_EPIDAMNUS, R_APOLLONIA,
         ],
         outer: [R_HERACLEA, R_SINOPE],
-        note: 'After the Persian Wars Athens leads the Delian League, and the alliance hardens into an Athenian empire that takes in the islands and the Greek cities of the Asian coast from Caria to the Bosporus.',
+        note: 'After the Persian Wars Athens leads the Delian League, and the alliance hardens into an Athenian empire that takes in the islands, Ionia, the Greek peninsulas of Caria and the cities of the straits. The little towns of the Troad coast, Assos, Hamaxitus and Lamponeia among them, paid Athens tribute too, but the globe leaves that thin strip with the Persian satrapy behind it.',
       },
       {
         from: -421,
@@ -1072,7 +1088,7 @@ export const polities: WorldPolity[] = [
           R_GREECE, R_AMBRACIA, R_THESSALY, R_CHALCIDICE, R_CORCYRA, R_THRACE_COAST, R_CHERSONESE, R_PROPONTIS, R_BYZANTIUM, R_NE_ISLES,
           R_WEST_PONTIC, R_OLBIA, R_TYRAS, R_CHERSONESUS, R_HERACLEA, R_SINOPE, R_TRAPEZUS, R_CYRENAICA, R_EPIDAMNUS, R_APOLLONIA, R_ISSA,
         ],
-        note: "Dionysius I of Syracuse plants a colony at Issa on the island of Vis, and in 386 BCE the King's Peace confirms Persia's hold on the cities of Asia while leaving the other Greeks free.",
+        note: "Around 390 BCE Syracusans settle Issa on the island of Vis, most likely sent by Dionysius I, and in 386 BCE the King's Peace confirms Persia's hold on the cities of Asia while leaving the other Greeks free.",
       },
       {
         from: -359,
@@ -1081,7 +1097,7 @@ export const polities: WorldPolity[] = [
           R_GREECE, R_AMBRACIA, R_THESSALY, R_CHALCIDICE, R_CORCYRA, R_THRACE_COAST_E, R_THASOS, R_CHERSONESE, R_PROPONTIS, R_BYZANTIUM, R_NE_ISLES,
           R_WEST_PONTIC, R_OLBIA, R_TYRAS, R_CHERSONESUS, R_HERACLEA, R_SINOPE, R_TRAPEZUS, R_CYRENAICA, R_EPIDAMNUS, R_APOLLONIA, R_ISSA,
         ],
-        note: 'Philip II of Macedon takes Amphipolis in 357 BCE and the Greek towns of the coast between the Strymon and the Nestos.',
+        note: "Philip II of Macedon takes Amphipolis in 357 BCE and the Greek towns of the coast between the Strymon and the Nestos. From about 355 BCE, after their war with Athens, Rhodes, Kos and Chios fall under Mausolus and then Artemisia, the King's satraps in Caria, who garrison Rhodes and Kos and back the oligarchs of Chios; the globe still leaves the islands outside the Persian empire.",
       },
       {
         from: -352,
@@ -1125,21 +1141,21 @@ export const polities: WorldPolity[] = [
         from: -334,
         to: -333,
         rings: [
-          R_GREECE, R_AMBRACIA, R_CORCYRA, R_THASOS, R_SAMOTHRACE, R_BYZANTIUM, R_SAMOS,
+          R_GREECE, R_AMBRACIA, R_CORCYRA, R_THASOS, R_SAMOTHRACE, R_BYZANTIUM, R_CHALCEDON, R_SAMOS,
           R_WEST_PONTIC, R_OLBIA, R_TYRAS, R_CHERSONESUS, R_KERKINITIS, R_HERACLEA, R_CYRENAICA, R_EPIDAMNUS, R_APOLLONIA, R_ISSA,
         ],
         outer: [R_SINOPE, R_NE_ISLES],
-        note: "Alexander crosses into Asia, and his fleet and Persia's fight over the islands off its coast, but Samos, where Athenian settlers have farmed since Timotheus drove out its Persian garrison in 365 BCE, stays Athenian.",
+        note: "Alexander crosses into Asia, and his fleet and Persia's fight over the islands off its coast, but Samos, where Athenian settlers have farmed since Timotheus drove out its Persian garrison in 365 BCE, stays Athenian. Chalcedon on the Bosporus, which no source puts on either side in these two years, is left to itself.",
       },
       {
         from: -332,
         to: -323,
         rings: [
           R_GREECE, R_AMBRACIA, R_CORCYRA, R_THASOS, R_SAMOTHRACE, R_BYZANTIUM, R_CHALCEDON, R_SAMOS,
-          R_WEST_PONTIC, R_OLBIA, R_TYRAS, R_CHERSONESUS, R_KERKINITIS, R_HERACLEA, R_CYRENAICA, R_EPIDAMNUS, R_APOLLONIA, R_ISSA,
+          R_WEST_PONTIC, R_OLBIA, R_TYRAS, R_CHERSONESUS, R_KERKINITIS, R_SINOPE, R_HERACLEA, R_CYRENAICA, R_EPIDAMNUS, R_APOLLONIA, R_ISSA,
         ],
-        outer: [R_SINOPE, R_NE_ISLES],
-        note: 'With Persian rule in Asia Minor gone, Chalcedon on the Bosporus goes its own way.',
+        outer: [R_NE_ISLES],
+        note: "With Persian rule in Asia Minor gone, Sinope is left to itself, though its envoys were still with Darius in 330 BCE and Alexander treated the city as the King's subject rather than a member of his Greek league.",
       },
       {
         from: -322,
@@ -1175,17 +1191,17 @@ export const polities: WorldPolity[] = [
         from: -294,
         to: -281,
         rings: [
-          R_GREECE, R_CORCYRA, R_THASOS, R_SAMOTHRACE, R_BYZANTIUM, R_CHALCEDON, R_LESBOS, R_RHODES,
+          R_GREECE_294, R_CORCYRA, R_THASOS, R_SAMOTHRACE, R_BYZANTIUM, R_CHALCEDON, R_LESBOS, R_RHODES,
           R_WEST_PONTIC, R_OLBIA, R_TYRAS, R_CHERSONESUS, R_KERKINITIS, R_SINOPE, R_HERACLEA, R_AMISUS, R_TRAPEZUS, R_EPIDAMNUS, R_APOLLONIA, R_ISSA,
         ],
         outer: [R_NE_ISLES],
-        note: 'Demetrius seizes Macedon in 294 BCE and from there lords it over the cities of Greece.',
+        note: 'Demetrius seizes Macedon in 294 BCE and from there lords it over the cities of Greece, with garrisons in the Piraeus and Chalcis as well as on the Acrocorinth. He loses Macedon in 288, but the garrisons stay, held for him and then for his son Antigonus Gonatas.',
       },
       {
         from: -280,
         to: -278,
         rings: [
-          R_GREECE, R_CORCYRA, R_THASOS, R_SAMOTHRACE, R_BYZANTIUM, R_CHALCEDON, R_LESBOS, R_RHODES,
+          R_GREECE_294, R_CORCYRA, R_THASOS, R_SAMOTHRACE, R_BYZANTIUM, R_CHALCEDON, R_LESBOS, R_RHODES,
           R_WEST_PONTIC, R_OLBIA, R_TYRAS, R_CHERSONESUS, R_KERKINITIS, R_SINOPE, R_HERACLEA, R_TRAPEZUS, R_EPIDAMNUS, R_APOLLONIA, R_ISSA,
         ],
         outer: [R_NE_ISLES],
@@ -1199,7 +1215,7 @@ export const polities: WorldPolity[] = [
           R_WEST_PONTIC, R_OLBIA, R_TYRAS, R_CHERSONESUS, R_KERKINITIS, R_SINOPE, R_HERACLEA, R_TRAPEZUS, R_EPIDAMNUS, R_APOLLONIA, R_ISSA,
         ],
         outer: [R_NE_ISLES],
-        note: 'Antigonus Gonatas holds Chalcis, the Piraeus and the Acrocorinth with Macedonian garrisons, and Thera takes a Ptolemaic one.',
+        note: 'Antigonus Gonatas, king of Macedon again, keeps his garrisons in Chalcis, the Piraeus and the Acrocorinth, and Thera takes a Ptolemaic one.',
       },
       {
         from: -243,
@@ -1223,13 +1239,24 @@ export const polities: WorldPolity[] = [
       },
       {
         from: -224,
-        to: -197,
+        to: -201,
         rings: [
           R_GREECE_224, R_AMBRACIA, R_THASOS, R_SAMOTHRACE, R_BYZANTIUM, R_CHALCEDON, R_LESBOS, R_RHODES,
           R_WEST_PONTIC, R_OLBIA, R_TYRAS, R_CHERSONESUS, R_KERKINITIS, R_SINOPE, R_HERACLEA, R_TRAPEZUS,
         ],
         outer: [R_NE_ISLES],
         note: 'Antigonus Doson gets the Acrocorinth back as his price for helping the Achaeans against Sparta.',
+      },
+      {
+        // near-east's Seleucid and Ptolemaic phases cut these three places out of Asia from 200, so they start here too
+        from: -200,
+        to: -197,
+        rings: [
+          R_GREECE_224, R_AMBRACIA, R_THASOS, R_SAMOTHRACE, R_BYZANTIUM, R_CHALCEDON, R_LESBOS, R_RHODES, R_SMYRNA, R_HALICARNASSUS, R_CAUNUS,
+          R_WEST_PONTIC, R_OLBIA, R_TYRAS, R_CHERSONESUS, R_KERKINITIS, R_SINOPE, R_HERACLEA, R_TRAPEZUS,
+        ],
+        outer: [R_NE_ISLES],
+        note: 'Smyrna keeps its freedom while Antiochus III takes back the Ionian coast, and in 197 BCE Rhodes protects Caunus, Myndus and Halicarnassus against him (Livy 33.20). Until then those three were still Ptolemaic, but the globe draws Egypt losing the whole coast in 200, so it shows them free from that year.',
       },
       {
         from: -196,
@@ -1513,7 +1540,7 @@ export const polities: WorldPolity[] = [
         to: -295,
         rings: [R_CYPRUS, R_TYRE_SIDON, R_CORINTH, R_EPH_MIL],
         name: 'the kingdom of Demetrius the Besieger',
-        note: 'Antigonus dies at Ipsus, but his son Demetrius keeps the fleet, Cyprus, Tyre and Sidon, the Acrocorinth, and Ephesus and Miletus, until Ptolemy takes Cyprus in 295 or 294 BCE.',
+        note: 'Antigonus dies at Ipsus, but his son Demetrius keeps the fleet, Cyprus, Tyre and Sidon, the Acrocorinth, and Ephesus and Miletus, until Ptolemy takes Cyprus in 295 or 294 BCE. Tyre and Sidon go to Ptolemy about then too, though some historians date their capture as late as about 287.',
       },
     ],
   },
@@ -1580,9 +1607,16 @@ export const polities: WorldPolity[] = [
       {
         from: -294,
         to: -289,
-        rings: R_MAC_DIADOCHI,
-        outer: [R_PAEONIA, R_GREECE],
-        note: "Demetrius the Besieger has Cassander's son killed and takes the throne.",
+        rings: [...R_MAC_DIADOCHI, R_CHALCIS, R_PIRAEUS, R_CORINTH],
+        outer: [R_PAEONIA, R_GREECE_294],
+        note: "Demetrius the Besieger has Cassander's son killed and takes the throne. He already holds the Acrocorinth, and once Athens surrenders to him in 294 he garrisons the Piraeus and Munychia, and Chalcis too.",
+      },
+      {
+        from: -288,
+        to: -278,
+        rings: [R_CHALCIS, R_PIRAEUS, R_CORINTH],
+        name: 'the Antigonid fortresses in Greece',
+        note: 'Pyrrhus and Lysimachus drive Demetrius out of Macedon in 288 BCE, and he dies a prisoner of Seleucus in 283, but his son Antigonus Gonatas holds on to the Acrocorinth, Chalcis and the Piraeus through all of it.',
       },
       {
         from: -277,
@@ -1687,10 +1721,16 @@ export const polities: WorldPolity[] = [
     sources: ['Herodotus 7.75', 'Memnon of Heraclea, History of Heraclea', 'Polybius 4.44, 15.21–23', 'Strabo 12.4', 'Livy 38.39', 'Appian, Mithridatic Wars', 'Vitucci, Il regno di Bitinia'],
     phases: [
       {
+        from: -334,
+        to: -333,
+        rings: [R_BITH_334],
+        note: "Alexander's win at the Granicus leaves the Bithynian prince Bas to himself. Memnon of Heraclea says Bas beat off Calas, the general Alexander sent against him, though not in which year.",
+      },
+      {
         from: -332,
         to: -282,
         rings: [R_BITH_0],
-        note: 'The Bithynian prince Bas beats off the general Alexander sends against him. Chalcedon on the Bosporus is a free Greek city, and Nicaea belongs to Antigonus and then Lysimachus.',
+        note: 'Bas keeps his country free of Alexander. Chalcedon on the Bosporus is a free Greek city, and the Ascanian lake goes with the Macedonian governors, so Nicaea, when it is founded there, belongs to Antigonus and then Lysimachus.',
       },
       { from: -281, to: -203, rings: [R_BITH_1], note: 'After Lysimachus falls, Nicaea and the Ascanian lake pass to the Bithynian kings, though we cannot say exactly when.' },
       {
@@ -2372,9 +2412,15 @@ export const polities: WorldPolity[] = [
       },
       {
         from: -400,
+        to: -391,
+        rings: [R_ILL_SOUTH_E, R_ARDIAEI, R_ILL_NORTH, R_SCORDISCI],
+        note: 'Celts settle beyond the Drava, and Bardylis leads the Illyrians against Macedon.',
+      },
+      {
+        from: -390,
         to: -360,
         rings: [R_ILL_SOUTH_E, R_ARDIAEI, R_ILL_NORTH_I, R_SCORDISCI],
-        note: 'Celts settle beyond the Drava, Bardylis leads the Illyrians against Macedon, and Greeks from Syracuse settle the island of Vis.',
+        note: 'Around 390 BCE Greeks from Syracuse settle Issa on the island of Vis. Parians found Pharos on Hvar in 385 BCE with the help of Dionysius of Syracuse (Diodorus 15.13–14), but they shared that island with Illyrians who fought them for it, so the globe leaves Hvar inside the Illyrian land.',
       },
       {
         from: -359,
@@ -2557,16 +2603,27 @@ export const polities: WorldPolity[] = [
   {
     id: 'hasding-vandals',
     name: 'the Hasding Vandals and Victohali',
-    aka: 'Astingi, Hasdingi, Victohali',
+    aka: 'Astingi, Asdingi, Victohali',
     family: 'germanic',
     kind: 'peoples',
     rank: 3,
     knownFrom: 171,
     summary:
-      "The Hasdings were one of the two great branches of the Vandals, the one their later kings came from. Cassius Dio says a band of them, the Astingi, came to the frontier of Roman Dacia in 171 asking for land, and after Rome gave up Dacia in 271 they and their neighbours the Victohali held the plain of the upper Tisza, which is where the archaeology puts them. Jordanes, writing two centuries later, places them a little further south, by the Mureș and the Criș. Around 401 the Hasdings moved west, and at the end of 406 they crossed the Rhine on the road that took them to Spain and Africa.",
+      "The Hasdings were one of the two great branches of the Vandals, the one their later kings came from. Cassius Dio says a band of them, the Astingi, came to the northern frontier of Roman Dacia in 171 asking for land, and the archaeology puts them on the plain of the upper Tisza from late in that century. Their neighbours the Victohali are harder to place: Eutropius, writing around 370, puts them with the Taifali and the Tervingi in the old province of Dacia itself. Jordanes, writing two centuries later, places the Vandals a little further south, by the Mureș and the Criș, and says Constantine settled them in Pannonia after the Goths beat them, which most historians doubt. Around 401 the Hasdings moved west, and at the end of 406 they crossed the Rhine on the road that took them to Spain and Africa.",
     sources: ['Cassius Dio 72.12', 'Eutropius 8.2', 'Jordanes, Getica 22', 'Merrills and Miles, The Vandals'],
     phases: [
-      { from: 271, to: 400, rings: [R_HASDINGS], note: 'With Rome gone from Dacia, the Hasding Vandals and the Victohali hold the plain east of the upper Tisza.' },
+      {
+        from: 171,
+        to: 270,
+        rings: [R_HASDINGS],
+        note: 'Cassius Dio has a band of Astingi on the northern edge of Roman Dacia in 171, and finds of the Przeworsk kind, the Vandal culture of the north, appear on the upper Tisza late in the second century.',
+      },
+      {
+        from: 271,
+        to: 400,
+        rings: [R_HASDINGS],
+        note: 'With Rome gone from Dacia, the Hasding Vandals hold the plain east of the upper Tisza, and the Victohali live somewhere near them, Eutropius says in the old province itself.',
+      },
     ],
   },
   {
@@ -2907,6 +2964,6 @@ export const checks: WorldCheck[] = [
   { year: -330, at: [26.94, 37.69], expect: 'greek-poleis', why: 'Samos is an Athenian cleruchy from 365 to 322 BCE, under Alexander as before.' },
   { year: -300, at: [16.18, 43.06], expect: 'greek-poleis', why: "Issa on Vis is a Greek city, Syracuse's colony, and never Illyrian land." },
   { year: -216, at: [23.6, 38.46], expect: 'antigonid-macedon', why: 'Chalcis is one of the fetters of Greece, garrisoned by Philip V until Flamininus frees it in 196 BCE.' },
-  { year: -216, at: [29.03, 40.98], expect: 'greek-poleis', why: 'Chalcedon is a free city allied with Byzantium, not part of Bithynia.' },
+  { year: -216, at: [29.03, 40.98], expect: 'greek-poleis', why: 'Chalcedon is a free city, not part of Bithynia.' },
   { year: 378, at: [22.0, 47.7], expect: 'hasding-vandals', why: 'The Hasding Vandals hold the plain east of the upper Tisza until they move west around 401.' },
 ];

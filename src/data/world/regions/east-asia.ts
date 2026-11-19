@@ -1052,8 +1052,16 @@ const JIAO = [-1000, null, -700, 'van-lang', -257, 'au-lac', -179, 'nanyue', -11
 
 const HELD: Record<string, [number, Holder][]> = {
   // ---- the Hexi corridor and Qinghai
-  DH: h(-1000, null, -111, 'han', 9, 'xin', 24, 'eastern-han', ...HEXI, 397, 'northern-liang', 400, 'western-liang', 420, 'northern-liang', 439, 'northern-wei', ...WEST_AFTER_WEI),
-  JQ: h(-1000, null, -121, 'han', 9, 'xin', 24, 'eastern-han', ...HEXI, 397, 'northern-liang', 400, 'western-liang', 420, 'northern-liang', 439, 'northern-wei', ...WEST_AFTER_WEI),
+  // Duan Ye was proclaimed at Jiankang in 397. Meng Min of Dunhuang and Wang De of Jinchang (by modern Guazhou)
+  // went over in 398, after Juqu Mengxun took Xijun for Duan Ye and captured its governor Lü Chun (Zizhi tongjian
+  // 110; Jinshu 129). nothing dates Jiuquan itself: Duan Ye made Wang De its governor that year, so it was his by
+  // 398, and 397 would do as well, since its governor Lei Cheng died fighting the rebels then (Zizhi tongjian 109).
+  // in 400 Wang De rose against Duan Ye at Jiuquan, and burnt the town and fled to Li Gao's side when Mengxun came
+  // for him; the town went over to Li Gao in 401 (Zizhi tongjian 111-112), and he moved his court there in 405.
+  // when Guzang fell in 439 Juqu Wuhui held on at Dunhuang, and for a while retook Jiuquan, which isn't drawn;
+  // in 442 he left for Shanshan and Li Bao gave Dunhuang to the Wei (Weishu 39 and 99)
+  DH: h(-1000, null, -111, 'han', 9, 'xin', 24, 'eastern-han', ...HEXI, 398, 'northern-liang', 400, 'western-liang', 420, 'northern-liang', 442, 'northern-wei', ...WEST_AFTER_WEI),
+  JQ: h(-1000, null, -121, 'han', 9, 'xin', 24, 'eastern-han', ...HEXI, 398, 'northern-liang', 401, 'western-liang', 420, 'northern-liang', 439, 'northern-wei', ...WEST_AFTER_WEI),
   ZY: h(-1000, null, -121, 'han', 9, 'xin', 24, 'eastern-han', ...HEXI, 397, 'northern-liang', 439, 'northern-wei', ...WEST_AFTER_WEI),
   WW: h(-1000, null, -121, 'han', 9, 'xin', 24, 'eastern-han', ...HEXI, 403, 'later-qin', 406, 'southern-liang', 412, 'northern-liang', 439, 'northern-wei', ...WEST_AFTER_WEI),
   XP: h(-1000, 'qiang', -60, 'han', 9, 'xin', 24, 'qiang', 37, 'eastern-han', 190, 'late-han-warlords', 215, 'eastern-han', 220, 'cao-wei', 266, 'western-jin', 317, 'former-liang', 376, 'former-qin', 386, 'later-liang', 397, 'southern-liang', 414, 'western-qin', 431, null, 439, 'northern-wei', ...WEST_AFTER_WEI),
@@ -1260,9 +1268,16 @@ const LOOSE: Record<string, Loose[]> = {
   // River, at Dailai in the Ordos, until the Fei river (Jinshu 130; Zizhi tongjian 104)
   'former-qin': [{ from: 376, to: 383, cells: ['ORD', 'YZW'] }],
   // Wan Duogui took Shanshan in 445, and in 448 the Wei sent Han Ba to rule it and taxed it like a commandery
-  // (Weishu 102). we don't know when the hold lapsed: when Song Yun came through in 518 a Tuyuhun prince ruled
+  // (Weishu 102). we don't know when the hold lapsed: when Song Yun came through in 519 a Tuyuhun prince ruled
   // there, and 470 is a guess, from the years the Rouran were pressing on Dunhuang
   'northern-wei': [{ from: 445, to: 470, rings: [SHANSHAN, CHARCHAN] }],
+  // Song Yun, who set out in the winter of 518-19, found a Tuyuhun prince ruling Shanshan in 519 with three
+  // thousand men to hold off the western peoples (Luoyang qielan ji 5). he doesn't say who ruled Charchan, his
+  // next stop; that rests on Suishu 83 (and Beishi 96), which count Shanshan and Qiemo among the Tuyuhun's lands,
+  // where the Sui set up commanderies after beating them in 609. 500 is a guess: they held Shanshan by 519, they
+  // were on the road to it from the 440s, and Nan Qi shu 59 has its people broken and scattered by the Dingling
+  // late in the fifth century
+  tuyuhun: [{ from: 500, to: 600, rings: [SHANSHAN, CHARCHAN] }],
   // chiefs who built keyhole-shaped tombs on the Yamato pattern and, by the fifth century, served its king
   yamato: [
     { from: 300, to: 399, cells: ['CHU', 'SHI', 'KYN', 'TOK'] },
@@ -1280,10 +1295,12 @@ const LOOSE: Record<string, Loose[]> = {
 const ANNEX: { from: number; to: number; cell: string; rings: Pt[][] }[] = [
   // Zhang Jun of the Former Liang made Gaochang a commandery in 327, and it was ruled from the Gansu corridor
   // (Former Liang, Former Qin, Later Liang, Western and Northern Liang) until the Wei took the corridor in 439.
-  // Dunhuang was the road to it, so it goes with whoever held Dunhuang. that puts 397-399 with Duan Ye's
-  // Northern Liang and 420 with the Northern Liang, which the sources don't date for Gaochang itself
-  // (Jinshu 86-87; Weishu 101). it stops at 438: the Wei never held Gaochang, and when the Northern Liang
-  // fell its governor Kan Shuang kept the town for himself
+  // Dunhuang was the road to it, so it goes with whoever held Dunhuang. no source dates Gaochang's changes of
+  // hands, so 398-399 with Duan Ye's Northern Liang and 420 with Juqu Mengxun are guesses from Dunhuang. the case
+  // against 398 is Jinshu 122: Lü Guang had posted his son Lü Fu at Gaochang as Protector General of the Western
+  // Regions, and that garrison could have held the town for the Later Liang after Dunhuang went over. it stops at
+  // 438: the Wei never held Gaochang, and when the Northern Liang fell its governor Kan Shuang kept the town for
+  // himself, while Juqu Wuhui held on at Dunhuang
   { from: 327, to: 438, cell: 'DH', rings: [TURFAN_E] },
 ];
 
@@ -2108,8 +2125,14 @@ const SOUTH_AND_EAST: Entry[] = [
     kind: 'peoples',
     rank: 3,
     summary:
-      "By 1000 BCE farmers and seafarers speaking Austronesian languages, whose ancestors had sailed south from Taiwan, had settled the Philippines and much of eastern Indonesia; in Borneo, Java and Sumatra they mixed with older peoples, and how early they arrived there is less clear. Negrito hunter-gatherers lived among them in the Philippines, and in Halmahera and Timor so did peoples who spoke Papuan languages. Their boats carried jade from Taiwan across the South China Sea, and later glass beads from India and bronze drums from the Red River delta; Ptolemy's Iabadiou is probably Java, but no Greek or Roman writer knew the people themselves.",
-    sources: ['P. Bellwood, Prehistory of the Indo-Malaysian Archipelago (2007)', 'H.-C. Hung et al., "Ancient jades map 3,000 years of prehistoric exchange in Southeast Asia", PNAS 104 (2007)', 'Ptolemy, Geography 7.2'],
+      "By 1000 BCE farmers and seafarers speaking Austronesian languages, whose ancestors had sailed south from Taiwan, had settled the Philippines and much of eastern Indonesia, among Negrito hunter-gatherers in the Philippines and peoples who spoke Papuan languages in Halmahera and Timor; in Borneo, Java and Sumatra they mixed with older peoples, and how early they arrived there is less clear. Their boats carried jade from Taiwan across the South China Sea, and later bronze drums from the Red River delta, and by about the turn of the era Indian pottery and glass beads were reaching harbours at Buni in western Java and Sembiran on Bali. Ptolemy's Iabadiou is probably Java, though no Greek or Roman writer knew the people themselves. The oldest inscriptions in Indonesia, from around 400, are Sanskrit verses cut on stone sacrificial posts for a king called Mulavarman at Kutai, in eastern Borneo.",
+    sources: [
+      'P. Bellwood, Prehistory of the Indo-Malaysian Archipelago (2007)',
+      'H.-C. Hung et al., "Ancient jades map 3,000 years of prehistoric exchange in Southeast Asia", PNAS 104 (2007)',
+      'I W. Ardika and P. Bellwood, "Sembiran: the beginnings of Indian contact with Bali", Antiquity 65 (1991)',
+      'J. G. de Casparis, Indonesian Palaeography (1975)',
+      'Ptolemy, Geography 7.2',
+    ],
     notes: { [-1000]: 'farmers and seafarers from Taiwan to Timor', [450]: 'Tarumanagara takes shape in western Java' },
   },
   {
@@ -2721,9 +2744,12 @@ const NORTH_AND_SOUTH: Entry[] = [
     sources: ['Jinshu 129', 'Weishu 99'],
     notes: {
       [397]: 'Duan Ye is proclaimed Duke of Jiankang, in the Zhangye valley',
-      [400]: 'Li Gao takes Dunhuang and Jiuquan',
+      [398]: 'Dunhuang and Jinchang, by modern Guazhou, go over to Duan Ye',
+      [400]: 'Li Gao breaks away at Dunhuang',
+      [401]: 'Juqu Mengxun kills Duan Ye, and Jiuquan goes over to Li Gao',
       [412]: 'Juqu Mengxun takes Guzang',
       [420]: 'the Western Liang is conquered',
+      [439]: 'the Wei take Guzang, and Juqu Wuhui holds on at Dunhuang until 442',
     },
   },
   {
@@ -2746,7 +2772,7 @@ const NORTH_AND_SOUTH: Entry[] = [
     summary:
       'Li Gao, a Chinese official of Dunhuang, declared his own state in 400 at the far end of the Gansu corridor and later moved his capital to Jiuquan. His small kingdom was a centre of Chinese learning on the edge of the desert, and it fell to the Northern Liang in 420 and 421.',
     sources: ['Jinshu 87', 'Weishu 99'],
-    notes: { [400]: 'Li Gao rules at Dunhuang, and from 405 at Jiuquan' },
+    notes: { [400]: 'Li Gao rules at Dunhuang, and from 405 at Jiuquan', [401]: 'Jiuquan comes over from the Northern Liang' },
   },
   {
     id: 'xia',
@@ -2795,11 +2821,12 @@ const NORTH_AND_SOUTH: Entry[] = [
     rank: 3,
     summary:
       "The Tuyuhun took their name from a Xianbei prince who fell out with his brother, the story goes, when their horses fought, and led his people from Liaodong all the way west to the high pastures round Lake Kokonor. Ruling over the local Qiang, his descendants held the roads between China, Tibet and the Tarim for three hundred years and were famous for their horses.",
-    sources: ['Jinshu 97', 'Songshu 96', 'Weishu 101'],
+    sources: ['Jinshu 97', 'Songshu 96', 'Weishu 101', 'Suishu 83'],
     notes: {
       [329]: "Yeyan names his people after his grandfather, Tuyuhun",
       [400]: 'the shores of Kokonor',
       [450]: 'the Qaidam, and the road to Shanshan',
+      [500]: 'Shanshan, where Song Yun found a Tuyuhun prince in 519, and Charchan beyond it; when they took them is a guess',
     },
   },
   {
@@ -3095,4 +3122,7 @@ export const checks: WorldCheck[] = [
   { year: 450, at: [129.21, 35.83], expect: 'silla', why: 'Saro, the Silla capital' },
   { year: 480, at: [135.84, 34.55], expect: 'yamato', why: 'the Nara basin, heart of Yamato' },
   { year: 476, at: [106.8, -6.6], expect: 'tarumanagara', why: "Ciaruteun, near Bogor, where Purnavarman's footprints are carved" },
+  { year: 449, at: [106.8, -6.6], expect: 'austronesians', why: 'western Java, the year before the globe draws Tarumanagara' },
+  { year: -500, at: [121.0, 23.8], expect: 'austronesians', why: 'Taiwan, where the Austronesian languages began' },
+  { year: 300, at: [121.0, 16.0], expect: 'austronesians', why: 'northern Luzon' },
 ];

@@ -156,7 +156,7 @@ const FOSSA_REGIA: Pt[] = [[8.95, 37.3], [8.95, 36.95], [9.35, 36.7], [9.5, 36.3
 // out to the Altars of the Philaeni at the bottom of the Gulf of Sirte
 const PHILAENI: Pt = [18.95, 30.12];
 // LEPTIS_W and LEPTIS_E sit on the old straight edges, so they change nothing; they are where
-// Leptis's own territory meets the inland edge after the town leaves Numidia in 108
+// Leptis's own territory meets the inland edge after the town goes over to Rome in 111
 const LEPTIS_W: Pt = [13.9, 32.333];
 const LEPTIS_E: Pt = [14.6, 32.193];
 const EMPORIA_INLAND: Pt[] = [GABES, [10.25, 33.45], [10.7, 33.05], [11.6, 32.55], [12.45, 32.45], [13.2, 32.45], LEPTIS_W, [14.1, 32.3], LEPTIS_E, [14.8, 32.15], [15.3, 31.8], [16.0, 31.2], [16.6, 30.85], [17.5, 30.55], [18.4, 30.25], PHILAENI];
@@ -165,8 +165,12 @@ const SYRTIS_SEA: Pt[] = [[19.1, 30.6], [17.0, 31.5], [15.6, 32.6], [14.3, 33.0]
 const TUNISIA_SEA: Pt[] = [[11.6, 34.6], [11.5, 35.4], [11.4, 36.6], [11.3, 37.3], [9.8, 37.6]];
 // along the Mediterranean from the Moulouya to the Ampsaga, offshore
 const ALGERIA_SEA: Pt[] = [[-1.0, 35.9], [0.1, 36.4], [1.5, 36.75], [3.0, 37.0], [4.5, 37.1], [5.5, 37.1], [6.3, 37.3]];
-// the Atlantic and Alboran coasts of Morocco, offshore, from the Draa mouth to the Moulouya
-const MOROCCO_SEA: Pt[] = [[-11.4, 28.5], [-10.8, 29.6], [-10.3, 30.65], [-9.9, 32.0], [-8.4, 33.8], [-6.9, 34.6], [-6.2, 35.9], [-5.6, 35.93], [-4.8, 35.6], [-3.0, 35.6], [-2.3, 35.4]];
+// the Atlantic and Alboran coasts of Morocco, offshore, from the Draa mouth to the Moulouya.
+// through the Strait it keeps north of Ceuta and Jebel Musa (about 35.9°N) but south of
+// europe-west's phoenician-spain at 35.97°N, so nothing falls between them
+const MOROCCO_SEA: Pt[] = [[-11.4, 28.5], [-10.8, 29.6], [-10.3, 30.65], [-9.9, 32.0], [-8.4, 33.8], [-6.9, 34.6], [-6.2, 35.9], [-5.6, 35.95], [-5.3, 35.93], [-5.0, 35.75], [-4.8, 35.6], [-3.0, 35.6], [-2.3, 35.4]];
+// the last two points, east of the Rif, where the Mauri's ring rejoins the sea after Tingitana
+const ALBORAN_EAST: Pt[] = MOROCCO_SEA.slice(-2);
 // the south edge of the Gaetuli's pre-desert, from the Grand Erg to the Draa
 const GAETULI_SOUTH: Pt[] = [[9.4, 30.7], [8.0, 31.2], [6.2, 31.4], [4.5, 31.4], [3.0, 31.1], [1.0, 30.7], [-1.0, 30.4], [-3.0, 30.0], [-5.0, 29.6], [-7.0, 29.1], [-8.8, 28.7], [-10.0, 28.55], [-11.4, 28.5]];
 // between the Gaetuli and the peoples of the Libyan desert, south from the Gulf of Gabès
@@ -224,9 +228,11 @@ const EBRO_COAST: Pt[] = [[-0.3, 40.05], [-0.55, 40.5], [0.05, 40.85], [0.52, 40
 // checks count outer rings as holders, and how far Carthage ruled them before 237 is argued over
 const LIXUS: Pt[] = [[-6.45, 35.05], [-6.0, 35.08], [-6.0, 35.32], [-6.45, 35.35]];
 // Hadrumetum (Sousse) and the Monastir headland. Sallust (Jugurtha 19) says Phoenicians founded it but
-// not when; it is drawn from 800, with the place in roman-west, and the date is a guess
+// not when, and the earliest Punic finds at Sousse, from the tophet, are of the 7th or 6th century.
+// it is drawn from 630, which matches the libyans' Cyrene boundary and is still a guess; the place
+// in roman-west should start then too
 const HADRUMETUM: Pt[] = [[10.52, 35.92], [11.1, 35.92], [11.1, 35.74], [10.52, 35.74]];
-// the Libyans' east coast before 540, out at sea down the Gulf of Hammamet and round Hadrumetum
+// the Libyans' east coast from 630 to 540, out at sea down the Gulf of Hammamet and round Hadrumetum
 const TUNISIA_SEA_HADRUMETUM: Pt[] = [[11.3, 37.3], [11.4, 36.6], HADRUMETUM[1], HADRUMETUM[0], HADRUMETUM[3], HADRUMETUM[2], [11.5, 35.4], [11.6, 34.6]];
 // the Libyans' Atlantic coast steps round Lixus while it is a Phoenician town
 const MOROCCO_SEA_LIXUS: Pt[] = [...MOROCCO_SEA.slice(1, 6), ...LIXUS, ...MOROCCO_SEA.slice(6)];
@@ -238,6 +244,12 @@ const PANORMUS: Pt[] = [[13.15, 38.3], [13.18, 38.18], [13.25, 38.02], [13.5, 37
 const SULCIS: Pt[] = [[8.2, 39.2], [8.2, 38.92], [8.48, 38.92], [8.58, 39.08], [8.5, 39.2]];
 const NORA: Pt[] = [[8.92, 39.05], [8.92, 38.92], [9.1, 38.92], [9.1, 39.05]];
 const THARROS: Pt[] = [[8.3, 40.02], [8.3, 39.82], [8.52, 39.82], [8.5, 40.02]];
+// the plain of Aléria on Corsica's east coast, the same box as europe-west's ALALIA_COAST. Polybius
+// (1.10.5) says that by 264 Carthage held all the islands of the Sardinian and Tyrrhenian seas (the
+// same sentence gives it much of Iberia, so it is a sweeping claim), and in
+// 259 Scipio took Aleria (his epitaph; Zonaras 8.11), most likely from a Punic garrison. a treaty in
+// Servius (on Aeneid 4.628) left Corsica neutral, so the hold is drawn loose, as an outer ring
+const ALERIA: Pt[] = [[9.35, 41.9], [9.73, 41.9], [9.73, 42.3], [9.35, 42.3]];
 
 const SAHEL_COAST: Ring = ring([[10.75, 36.1]], SAHEL_INLAND, [[11.5, 35.4]]);
 const AFRICA_CARTHAGE: Ring = ring(CARTHAGE_WEST, CARTHAGE_SOUTH, EMPORIA_INLAND, SYRTIS_SEA, TUNISIA_SEA);
@@ -472,8 +484,21 @@ export const polities: WorldPolity[] = [
       },
       {
         from: -409,
-        to: -242,
+        to: -281,
         note: 'After the campaigns of 409 to 405 Carthage rules western Sicily outright and its African territory has grown. The Phoenician towns of southern Spain look to it, but how far it ruled them is argued over, so they are drawn on their own',
+        rings: [AFRICA_CARTHAGE, WEST_SICILY, SARDINIA, EBUSUS, MALTA],
+      },
+      {
+        from: -280,
+        to: -260,
+        note: 'As the Etruscan hold on Corsica lapses, Carthage seems to put a garrison at Aleria. Polybius says that by 264 it held all the islands of the Tyrrhenian sea, a sweeping claim, and a treaty Servius preserves left Corsica neutral; Scipio’s capture of Aleria in 259 is the firmer sign of a Punic post there',
+        rings: [AFRICA_CARTHAGE, WEST_SICILY, SARDINIA, EBUSUS, MALTA],
+        outer: [ALERIA],
+      },
+      {
+        from: -259,
+        to: -242,
+        note: 'Lucius Scipio takes Aleria in 259, and the war goes on in Sicily, where Carthage still holds the west',
         rings: [AFRICA_CARTHAGE, WEST_SICILY, SARDINIA, EBUSUS, MALTA],
       },
       {
@@ -530,7 +555,7 @@ export const polities: WorldPolity[] = [
     rank: 3,
     knownFrom: -814,
     summary:
-      "Before Carthage led them, the Phoenician towns of the west were independent daughters of Tyre: Utica, Hadrumetum and Carthage in Africa, Lixus on the Atlantic coast of Morocco, Motya, Panormus and Solus in Sicily, Sulcis and Nora in Sardinia, and from 654 Ebusus on Ibiza. Each held little more than its harbour and a strip of farmland. Carthage took the lead among them from about 540; Lixus, far out beyond the Straits, seems to have gone its own way, and a Greek sailing guide of the 4th century still calls it simply a Phoenician city.",
+      "Before Carthage led them, the Phoenician towns of the west were independent daughters of Tyre, each holding little more than its harbour and a strip of farmland: Utica, Hadrumetum and Carthage in Africa, Lixus on the Atlantic coast of Morocco, Motya, Panormus and Solus in Sicily, Sulcis and Nora in Sardinia, and from 654 Ebusus on Ibiza. Carthage took the lead among them from about 540; Lixus, far out beyond the Straits, seems to have gone its own way, and a Greek sailing guide of the 4th century still calls it simply a Phoenician city.",
     sources: ['Thucydides 6.2.6', 'Velleius Paterculus 1.2.4', 'Diodorus Siculus 5.16', 'Sallust, The Jugurthine War 19', 'Pseudo-Scylax, Periplus', 'María Eugenia Aubet, The Phoenicians and the West (2nd ed., 2001)'],
     phases: [
       {
@@ -542,19 +567,25 @@ export const polities: WorldPolity[] = [
       {
         from: -800,
         to: -735,
-        note: 'Phoenicians settle at Lixus on the Atlantic coast of Morocco, and at Hadrumetum, though Sallust, who says they founded it, gives no date and this one is a guess',
-        rings: [CARTHAGE_CITY, UTICA, LIXUS, HADRUMETUM],
+        note: 'Phoenicians settle at Lixus on the Atlantic coast of Morocco',
+        rings: [CARTHAGE_CITY, UTICA, LIXUS],
       },
       {
         from: -734,
         to: -655,
         note: 'As the Greeks reach Sicily the Phoenicians draw back to Motya, Panormus and Solus; Sulcis and Nora are Phoenician towns too',
-        rings: [CARTHAGE_CITY, UTICA, LIXUS, HADRUMETUM, MOTYA, PANORMUS, SULCIS, NORA],
+        rings: [CARTHAGE_CITY, UTICA, LIXUS, MOTYA, PANORMUS, SULCIS, NORA],
       },
       {
         from: -654,
-        to: -541,
+        to: -631,
         note: 'Ibiza is settled in 654, by Diodorus’s count, and Tharros grows on the Sinis peninsula',
+        rings: [CARTHAGE_CITY, UTICA, LIXUS, MOTYA, PANORMUS, SULCIS, NORA, THARROS, EBUSUS],
+      },
+      {
+        from: -630,
+        to: -541,
+        note: 'Phoenicians at Hadrumetum: Sallust says they founded it but gives no date, and the earliest finds at Sousse are of the 7th or 6th century, so this date is a guess',
         rings: [CARTHAGE_CITY, UTICA, LIXUS, HADRUMETUM, MOTYA, PANORMUS, SULCIS, NORA, THARROS, EBUSUS],
       },
       {
@@ -625,15 +656,15 @@ export const polities: WorldPolity[] = [
       },
       {
         from: -161,
-        to: -109,
+        to: -112,
         note: 'Masinissa takes the Emporia and the Great Plains from Carthage; after 146 Numidia borders Rome',
         rings: [ring(MOULOUYA.slice(0, 1), ALGERIA_SEA, FOSSA_REGIA, [[10.4, 34.05]], rev(SYRTIS_SEA), rev(EMPORIA_INLAND), rev(CARTHAGE_SOUTH), rev(SAHARAN_ATLAS), rev(MOULOUYA))],
       },
-      // from 108 Leptis is out of the kingdom, so the Emporia come in two pieces either side of it
+      // from 111 Leptis is out of the kingdom, so the Emporia come in two pieces either side of it
       {
-        from: -108,
+        from: -111,
         to: -106,
-        note: 'Leptis asks Metellus for a Roman garrison in 108 and leaves the kingdom (Sallust, Jugurtha 77)',
+        note: 'Leptis asks Rome for friendship and alliance at the start of the war, in 111, and in 108 takes a Roman garrison (Sallust, Jugurtha 77)',
         rings: [
           ring(MOULOUYA.slice(0, 1), ALGERIA_SEA, FOSSA_REGIA, [[10.4, 34.05], [11.3, 33.8], [12.5, 33.2], [13.9, 33.0]], rev(EMPORIA_W), rev(CARTHAGE_SOUTH), rev(SAHARAN_ATLAS), rev(MOULOUYA)),
           EMPORIA_EAST_OF_LEPTIS,
@@ -656,19 +687,20 @@ export const polities: WorldPolity[] = [
     // a small free city between Numidia's pieces of the Emporia, from the Jugurthine War to Caesar's province
     id: 'leptis',
     name: 'Leptis Magna',
-    aka: 'Leptis',
+    aka: 'Lepcis, Neapolis',
     family: 'carthage',
     kind: 'city-states',
     rank: 3,
-    knownFrom: -193,
+    // the Greek sailing guide that goes under Scylax's name, of about 338, calls it Neapolis
+    knownFrom: -338,
     summary:
-      "Leptis was an old Phoenician town on the Tripolitanian coast, one of the Emporia; Livy says it paid Carthage a talent a day in dues. Masinissa took it with the rest of the Emporia, but during the Jugurthine War it asked Rome for friendship, and in 108 BCE Metellus sent a garrison of Ligurian cohorts at the town's own request. Sallust, who tells the story, adds that marriage with Numidians had changed its language while its laws and customs stayed mostly Sidonian. It stayed a free city allied to Rome until Caesar's war in Africa, when it sided with Juba I and was fined three million pounds of olive oil a year.",
-    sources: ['Sallust, The Jugurthine War 19, 77-79', 'Livy 34.62', 'Caesar (attrib.), The African War 97', 'David J. Mattingly, Tripolitania (1995)'],
+      "Leptis was an old Phoenician town on the Tripolitanian coast, one of the Emporia; Livy says it paid Carthage a talent a day in dues, and Masinissa took it with the rest of them. At the start of the Jugurthine War, in 111 BCE, it asked Rome for friendship and alliance, and in 108 Metellus sent a garrison of Ligurian cohorts at the town's own request (Sallust, who tells the story, adds that marriage with Numidians had changed its language while its laws and customs stayed mostly Sidonian). It stayed a free city allied to Rome until Caesar's war in Africa, when it sided with Juba I and was fined three million pounds of olive oil a year.",
+    sources: ['Sallust, The Jugurthine War 19, 77-79', 'Livy 34.62', 'Pseudo-Scylax, Periplus', 'Strabo 17.3', 'Caesar (attrib.), The African War 97', 'David J. Mattingly, Tripolitania (1995)'],
     phases: [
       {
-        from: -108,
+        from: -111,
         to: -46,
-        note: 'A free city allied to Rome, with a Roman garrison from 108',
+        note: 'Leptis asks Rome for friendship and alliance at the start of the Jugurthine War (111) and in 108 takes a Roman garrison (Sallust, Jugurtha 77); it stays a free city allied to Rome',
         rings: [LEPTIS],
       },
     ],
@@ -761,13 +793,13 @@ export const polities: WorldPolity[] = [
       {
         from: -800,
         to: -631,
-        note: 'Phoenicians settle at Lixus, on the Atlantic coast of Morocco, and at Hadrumetum',
-        rings: [ring(MOROCCO_SEA_LIXUS, ALGERIA_SEA, [[8.6, 37.3], [9.8, 37.6]], UTICA_DETOUR, TUNISIA_SEA_HADRUMETUM, rev(SYRTIS_SEA), CYRENAICA_SEA, LIBYA_EAST_SOUTH, FEZZAN_SOUTH, rev(LIBYA_WEST), GAETULI_SOUTH)],
+        note: 'Phoenicians settle at Lixus, on the Atlantic coast of Morocco',
+        rings: [ring(MOROCCO_SEA_LIXUS, ALGERIA_SEA, [[8.6, 37.3], [9.8, 37.6]], UTICA_DETOUR, rev(TUNISIA_SEA).slice(1), rev(SYRTIS_SEA), CYRENAICA_SEA, LIBYA_EAST_SOUTH, FEZZAN_SOUTH, rev(LIBYA_WEST), GAETULI_SOUTH)],
       },
       {
         from: -630,
         to: -541,
-        note: 'Greeks from Thera found Cyrene in about 631, and from now on Greeks and Libyans share the Cyrenaican plateau',
+        note: 'Greeks from Thera found Cyrene in about 631, and from now on Greeks and Libyans share the Cyrenaican plateau. Phoenicians are at Hadrumetum by about now',
         rings: [ring(MOROCCO_SEA_LIXUS, ALGERIA_SEA, [[8.6, 37.3], [9.8, 37.6]], UTICA_DETOUR, TUNISIA_SEA_HADRUMETUM, rev(SYRTIS_SEA), CYRENAICA_SEA.slice(0, 1), CYRENE_SOUTH, LIBYA_EAST_SOUTH, FEZZAN_SOUTH, rev(LIBYA_WEST), GAETULI_SOUTH)],
       },
       {
@@ -837,13 +869,13 @@ export const polities: WorldPolity[] = [
         from: 41,
         to: 284,
         note: 'Outside the new province: the Rif, the Middle and High Atlas, and the Atlantic plains to the south',
-        rings: [ring(MOROCCO_SEA.slice(2, 5), TINGITANA, MOROCCO_SEA.slice(9), MOULOUYA, HIGH_ATLAS)],
+        rings: [ring(MOROCCO_SEA.slice(2, 5), TINGITANA, ALBORAN_EAST, MOULOUYA, HIGH_ATLAS)],
       },
       {
         from: 285,
         to: 600,
         note: 'Rome draws back to the Tangier peninsula, and Volubilis goes its own way',
-        rings: [ring(MOROCCO_SEA.slice(2, 6), TINGITANA_LATE, MOROCCO_SEA.slice(9), MOULOUYA, HIGH_ATLAS)],
+        rings: [ring(MOROCCO_SEA.slice(2, 6), TINGITANA_LATE, ALBORAN_EAST, MOULOUYA, HIGH_ATLAS)],
       },
     ],
   },
@@ -1116,9 +1148,14 @@ export const checks: WorldCheck[] = [
   { year: 500, at: [32.87, 23.55], expect: 'nobatia', why: 'Talmis after Silko drove the Blemmyes out' },
   { year: 573, at: [30.74, 18.22], expect: 'makuria', why: 'Dongola, the year the Makurian embassy reached Constantinople' },
   { year: -616, at: [10.06, 37.06], expect: 'phoenician-colonies', why: 'Utica, an independent Phoenician town before Carthage led the west' },
+  { year: -631, at: [10.64, 35.83], expect: 'libyans', why: 'Sousse the year before the Phoenician town is drawn, a start date that is a guess' },
+  { year: -630, at: [10.64, 35.83], expect: 'phoenician-colonies', why: 'Sousse in the first year the Phoenician town is drawn' },
   { year: -616, at: [10.64, 35.83], expect: 'phoenician-colonies', why: 'Hadrumetum, a Phoenician town before Carthage led the west' },
+  { year: -260, at: [9.51, 42.11], expect: 'carthage', why: 'Aleria, Punic until Scipio took it in 259: europe-west.ts pins the year after to corsi' },
+  { year: -700, at: [-5.41, 35.89], expect: 'libyans', why: 'Jebel Musa on the African side of the Strait, in Libyan country' },
   { year: -780, at: [-6.12, 35.2], expect: 'phoenician-colonies', why: 'Lixus, a Phoenician trading town on the Atlantic coast in the 8th century' },
-  { year: -110, at: [14.29, 32.64], expect: 'numidia', why: 'Leptis in Numidia, before it asked Rome for a garrison' },
+  { year: -112, at: [14.29, 32.64], expect: 'numidia', why: 'Leptis in Numidia, the year before the Jugurthine War brought Rome in' },
+  { year: -110, at: [14.29, 32.64], expect: 'leptis', why: 'Leptis allied to Rome since the start of the war in 111, two years before its garrison came' },
   { year: -104, at: [14.29, 32.64], expect: 'leptis', why: 'Leptis as a free city allied to Rome, after Metellus sent it a garrison in 108' },
   { year: -104, at: [15.05, 32.3], expect: 'numidia', why: 'the coast east of Leptis, still Numidian under Gauda' },
   { year: -451, at: [10.06, 37.06], expect: 'carthage', why: 'Utica as Carthage’s partner, as in the treaty Polybius gives (3.24)' },

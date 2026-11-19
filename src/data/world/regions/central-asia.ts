@@ -177,6 +177,13 @@ const TARIM_ALL: Line = ring(
   TIANSHAN.slice(2, 11),
   [[93.5, 40.3], [91.0, 39.0], [88.0, 38.5], [85.0, 37.5], [82.0, 36.5], [79.0, 36.3], [76.5, 37.3]],
 );
+// the same for the Türks, less Shanshan and Charchan, which were the Tuyuhun's until 609: the south
+// edge turns north just west of Charchan and comes back round Lop Nur to the Tianshan
+const TARIM_TURK: Line = ring(
+  [[75.2, 38.5], [75.3, 40.0]],
+  TIANSHAN.slice(2, 11),
+  [[93.5, 40.3], [91.0, 41.2], [89.3, 41.0], [87.5, 39.6], [86.3, 38.9], [84.9, 38.5], [84.9, 37.5], [82.0, 36.5], [79.0, 36.3], [76.5, 37.3]],
+);
 // the Ordos loop, where the Southern Xiongnu settled inside the Han frontier
 const ORDOS: Line = [[106.5, 38.0], [108.0, 37.6], [110.5, 38.5], [111.2, 39.5], [113.0, 40.3], [113.5, 41.2], [110.0, 41.6], [107.0, 41.0], [106.3, 39.5]];
 // the Ordos and the Hetao alone, once the Han gave up their commanderies there
@@ -821,14 +828,14 @@ export const polities: WorldPolity[] = [
       {
         from: 445,
         to: 449,
-        rings: [KASHGAR, YARKAND, KHOTAN, KARASHAHR, KUCHA, AKSU, TURFAN_W],
-        note: 'the Northern Wei conquer Shanshan, with Charchan and the old Niya oasis that it ruled',
+        rings: [KASHGAR, YARKAND, KHOTAN, NIYA, KARASHAHR, KUCHA, AKSU, TURFAN_W],
+        note: 'the Northern Wei conquer Shanshan, with Charchan',
       },
       {
         from: 450,
         to: 600,
-        rings: [KASHGAR, YARKAND, KHOTAN, KARASHAHR, KUCHA, AKSU],
-        note: 'the Juqu princes at Gaochang take Jushi, and the whole Turfan oasis is one kingdom',
+        rings: [KASHGAR, YARKAND, KHOTAN, NIYA, KARASHAHR, KUCHA, AKSU],
+        note: 'the Juqu princes at Gaochang take Jushi, and the whole Turfan oasis is theirs',
       },
     ],
   },
@@ -839,20 +846,40 @@ export const polities: WorldPolity[] = [
     kind: 'kingdom',
     rank: 3,
     summary:
-      "Gaochang, in the Turfan oasis, was a Chinese town among Tocharian and Iranian neighbours: a Han military colony that became a commandery in 327 and, after the Northern Liang fell to the Wei, a kingdom of its own. The last Northern Liang princes took it in 442 and Jushi in 450; the Rouran killed them in 460 and made Kan Bozhou king, and after him came the Zhang, the Ma and, from about 500, the Qu family, who ruled until the Tang conquest in 640. Its kings paid tribute to whichever steppe power was strongest, and the dry ground has kept thousands of their documents.",
-    sources: ['Weishu 101', 'Beishi 97', 'Songshu 98', 'Suishu 83', 'V. Hansen, The Silk Road: A New History (2012)'],
+      "Gaochang, in the Turfan oasis, was a Chinese town among Tocharian and Iranian neighbours: a Han military colony that became a commandery in 327 and, after the Northern Liang fell to the Wei, a state of its own, and from 460 a kingdom. The last Northern Liang princes took it in 442 and Jushi in 450; Wuhui died in 444, and in 460 the Rouran killed his brother Anzhou and made Kan Bozhou king, and after him came the Zhang, the Ma and, from about 500, the Qu family, who ruled until the Tang conquest in 640. Its kings paid tribute to whichever steppe power was strongest, and the dry ground has kept thousands of their documents.",
+    sources: ['Weishu 101', 'Beishi 97', 'Songshu 98', 'Suishu 83', 'Zizhi tongjian', 'V. Hansen, The Silk Road: A New History (2012)'],
     phases: [
       {
-        from: 440,
-        to: 449,
+        // from 439: when Guzang fell that autumn, Kan Shuang, a Liangzhou man, seized Gaochang and called
+        // himself its governor (taishou), as the Zizhi tongjian has it under 442; Songshu 98 just calls him
+        // the city's master. some modern work takes him to have held the post under the Northern Liang
+        // already, but the sources don't say so. either way the town stops answering to Guzang in 439
+        // (east-asia's annex ends in 438 to meet this). nobody is king of Gaochang until 460, hence the names
+        from: 439,
+        to: 441,
+        name: 'Gaochang',
         rings: [TURFAN_E],
-        note: 'after the Wei destroy the Northern Liang, Gaochang goes its own way, and in 442 the last Juqu princes take it',
+        note: 'when the Wei take Guzang, Kan Shuang seizes Gaochang and calls himself its governor',
+      },
+      {
+        from: 442,
+        to: 449,
+        name: 'the Northern Liang at Gaochang',
+        rings: [TURFAN_E],
+        note: 'in 442 the last Juqu princes take it and rule it as the Northern Liang in exile',
       },
       {
         from: 450,
+        to: 459,
+        name: 'the Northern Liang at Gaochang',
+        rings: [TURFAN],
+        note: 'Juqu Anzhou takes Jushi, and the whole oasis is his',
+      },
+      {
+        from: 460,
         to: 600,
         rings: [TURFAN],
-        note: 'Juqu Anzhou takes Jushi, and the whole oasis is one kingdom under a line of Chinese houses',
+        note: 'the Rouran kill Anzhou and make Kan Bozhou king; a line of Chinese houses rules the kingdom from now on',
       },
     ],
   },
@@ -1105,7 +1132,7 @@ export const polities: WorldPolity[] = [
         from: 561,
         to: 582,
         rings: [STEPPE_EMPIRE, DZUNGARIA_W, SEMIRECHYE, KANGJU, SAKA_N, SOGDIA, BACTRIA_N],
-        outer: [TARIM_ALL, FERGHANA, CHORASMIA],
+        outer: [TARIM_TURK, FERGHANA, CHORASMIA],
         note: 'with Khosrow I they destroy the Hephthalites, and the Oxus becomes the frontier with Persia',
       },
       {
@@ -1132,7 +1159,7 @@ export const polities: WorldPolity[] = [
         from: 583,
         to: 600,
         rings: [DZUNGARIA_W, SEMIRECHYE, KANGJU, SAKA_N, SOGDIA, BACTRIA_N],
-        outer: [TARIM_ALL, FERGHANA, CHORASMIA],
+        outer: [TARIM_TURK, FERGHANA, CHORASMIA],
         note: 'Tardu and the western yabghus break with the eastern khagan',
       },
     ],
@@ -1209,7 +1236,8 @@ export const places: WorldPlace[] = [
   },
   {
     // Strabo 11.10.1 and Isidore of Charax 15 list Artacoana and Alexandria as two cities of Aria,
-    // so no Artacoana alias here. the town was older; the marker starts with the name we have
+    // so no Artacoana alias here. the town was older (Franke's citadel digs found pre-Hellenistic
+    // levels) but we have no name for it, so the marker starts with Alexander and the note says so
     id: 'alexandria-aria',
     at: [62.2, 34.35],
     names: [{ name: 'Alexandria in Aria' }],
@@ -1218,11 +1246,12 @@ export const places: WorldPlace[] = [
     kind: 'city',
     modern: 'Herat, Afghanistan',
     knownFrom: -330,
-    note: "Alexander's city on the Hari Rud; Pliny says the king founded it himself, most likely as he came through in 330 BCE. Strabo and Isidore of Charax both list it apart from Artacoana, the old Persian seat of Aria.",
+    note: "Alexander refounded an older town on the Hari Rud as his city, and digging in the citadel has found the earlier levels beneath. Pliny says the king founded it himself, most likely as he came through in 330 BCE. Strabo and Isidore of Charax both list it apart from Artacoana, the old Persian seat of Aria.",
   },
   {
-    // the name is Isidore's (Parthian Stations 19); older levels at Old Kandahar go back to the Persians,
-    // but the marker starts with the Greek city
+    // the name is Isidore's (Parthian Stations 19). Old Kandahar has Achaemenid fortifications (McNicoll
+    // and Ball) and may be the Persian seat of Harauvatish, but no older city name is attested, so the
+    // marker starts with the Greek city and the note says it stood on a town of the Persian period
     id: 'alexandria-arachosia',
     at: [65.64, 31.62],
     names: [{ name: 'Alexandropolis' }],
@@ -1231,7 +1260,7 @@ export const places: WorldPlace[] = [
     kind: 'city',
     modern: 'Old Kandahar (Shahr-i Kuhna), Afghanistan',
     knownFrom: -330,
-    note: "Alexandria in Arachosia, which Alexander probably founded as he passed through in the winter of 330/329 BCE. Ashoka had his edicts carved here in Greek and Aramaic around 260 BCE, and Isidore of Charax, near the turn of the era, still calls it Alexandropolis and says it is Greek.",
+    note: "Alexandria in Arachosia, which Alexander probably founded as he passed through in the winter of 330/329 BCE, on the site of a walled town of the Persian period that may have been the seat of the satrapy. Ashoka had his edicts carved here in Greek and Aramaic around 260 BCE, and Isidore of Charax, near the turn of the era, still calls it Alexandropolis and says it is Greek.",
   },
   {
     id: 'termez',

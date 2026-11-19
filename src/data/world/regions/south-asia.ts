@@ -282,7 +282,8 @@ const R_NW_INDUS = ring(NW_SWAT, ...NW_EAST, rev(SINDH_SEA), rev(INDUS_W));
 const R_NW_CYRUS = ring([[73.4, 34.6]], ...NW_EAST, [[67.5, 23.2], [66.6, 24.3]], rev(ACH_E1));
 const R_NW_DARIUS = ring([[73.4, 34.6]], ...NW_EAST, [[67.5, 23.2]], rev(ACH_E4));
 // Darius's own line as near-east draws it (its INDUS_DARIUS), down to where it crosses the Thar edge. it takes
-// the Taxila valley across the river, and in Sindh it runs to the desert, so Hindush leaves this zone nothing there
+// the Taxila valley across the river. south of the crossing both modules share THAR_E to the sea, so Hindush
+// reaches the desert edge with no strip between
 const ACH_E5: Pt[] = [[72.9, 34.9], [72.95, 34.1], [73.15, 33.85], [73.15, 33.68], [72.7, 33.62], [72.3, 33.6], [71.93, 33.45], [71.6, 33.0], [71.25, 32.4], [70.95, 31.8], [70.85, 30.5], [70.4, 29.0], [70.15, 28.3]];
 const R_NW_DARIUS_GANDHARA = ring([[73.4, 34.6]], NW_PUNJAB_N, NW_KURU, NW_THAR.slice(0, -1), rev(THAR_E.slice(7, -4)), [[70.04, 27.86]], rev(ACH_E5));
 
@@ -982,7 +983,8 @@ export const polities: WorldPolity[] = [
       'Arrian, Anabasis 5-6',
       'Curtius 8.12-9.8',
       'Anguttara Nikaya',
-      'Herodotus 3.91',
+      'Herodotus 3.91, 3.94, 4.44',
+      'Darius I, Bisitun inscription',
       'Panini, Ashtadhyayi 5.3',
       'Raychaudhuri, Political History of Ancient India (1923)',
     ],
@@ -998,7 +1000,7 @@ export const polities: WorldPolity[] = [
         from: -512,
         to: -405,
         rings: [R_NW_DARIUS_GANDHARA],
-        note: 'Darius takes Hindush, the lower Indus out to the desert, and Gandhara across the river as far as Taxila.',
+        note: 'Darius takes Hindush, the lower Indus out to the desert, and Persian rule perhaps reaches across the river to Taxila.',
       },
       {
         from: -404,
@@ -1829,6 +1831,7 @@ export const checks: WorldCheck[] = [
   { year: -509, at: AT.mathura, expect: 'surasena', why: 'Mathura is the chief city of Surasena, one of the sixteen great kingdoms.' },
   { year: -451, at: AT.adichanallur, expect: 'deccan-peoples', why: 'The urn burials at Adichanallur belong to the megalith builders of the far south.' },
   { year: -900, at: AT.hallur, expect: 'deccan-peoples', why: 'Iron is in use at Hallur by about 1000 BCE.' },
+  { year: -450, at: AT.lahore, expect: 'punjab-kingdoms', why: "East of Darius's line the Punjab between the rivers keeps its own kings and republics." },
   { year: -343, at: AT.taxila, expect: 'punjab-kingdoms', why: 'Taxila has its own king when Alexander arrives, east of the Achaemenid line.' },
   { year: -343, at: AT.lahore, expect: 'punjab-kingdoms', why: 'The Punjab between the rivers is a patchwork of kingdoms and republics.' },
   { year: -343, at: AT.patala, expect: 'punjab-kingdoms', why: "Patala in the Indus delta has its own princes in Arrian's account." },
