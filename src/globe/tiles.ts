@@ -42,6 +42,27 @@ export interface EarthManifest {
 const D2R = Math.PI / 180;
 const GRID = 32;
 
+/**
+ * a manifest the tile code can trust. one that parses but is malformed (a bad deploy, a
+ * damaged cache) used to leave the globe behind its curtain for good; now it's refused, and the
+ * page falls back to the flat map
+ */
+export function validManifest(m: unknown): m is EarthManifest {
+  const int = (n: unknown, lo: number, hi: number) => Number.isInteger(n) && (n as number) >= lo && (n as number) <= hi;
+  const spec = (s: unknown) => {
+    const o = s as EarthManifest['color'] | null;
+    return (
+      !!o &&
+      int(o.global, 0, 8) &&
+      Array.isArray(o.boxes) &&
+      o.boxes.length <= 64 &&
+      o.boxes.every((b) => !!b && int(b.level, 0, 10) && int(b.x0, 0, 2 ** (b.level + 1) - 1) && int(b.x1, b.x0, 2 ** (b.level + 1) - 1) && int(b.y0, 0, 2 ** b.level - 1) && int(b.y1, b.y0, 2 ** b.level - 1))
+    );
+  };
+  const o = m as EarthManifest | null;
+  return !!o && [256, 512, 1024].includes(o.tile) && Number.isFinite(o.slopeK) && spec(o.color) && spec(o.terrain);
+}
+
 export function tileBounds(L: number, x: number, y: number) {
   const d = 180 / 2 ** L;
   return { lon0: -180 + x * d, lat0: 90 - y * d, deg: d };
@@ -51,10 +72,26 @@ function key(L: number, x: number, y: number) {
   return `${L}/${x}/${y}`;
 }
 
+interface TileGeo {
+  b: { lon0: number; lat0: number; deg: number };
+  pts: Vector3[];
+  center: Vector3;
+  radius: number;
+  sphere: Sphere;
+}
+
 interface Entry {
   state: 'loading' | 'ready' | 'failed';
   tex?: Texture;
   used: number;
+  /** when the view last wanted it (performance.now) */
+  seen: number;
+  /** lower goes first; refreshed every frame the tile is wanted */
+  pri: number;
+  /** handed to the renderer at least once, so its upload is paid for */
+  shown?: boolean;
+  /** the whole-planet tiles: never dropped from the queue, whatever the view */
+  keep?: boolean;
   tries?: number;
   retryAt?: number;
 }
@@ -62,21 +99,51 @@ interface Entry {
 // a tile that fails (a dropped connection, a server hiccup) is tried again after 1.5, 3, 6 and
 // 12 seconds, then left to its parent's texture
 const MAX_TRIES = 5;
+const MAX_INFLIGHT = 6;
+// a flight passes over hundreds of tiles it never stops to look at. a queued tile the view
+// hasn't wanted for this long is dropped before it costs a download and an upload (ten event
+// steps used to upload 847 tiles, most of them for views already gone)
+const STALE_MS = 350;
+// a texture's first use uploads it, and a burst of arrivals in one frame shows as a hitch; past
+// this many a frame, the parent's texture stands in for a frame longer
+const MAX_FRESH = 3;
 
 class TileSource {
   private cache = new Map<string, Entry>();
-  private queue: { L: number; x: number; y: number; pri: number }[] = [];
+  private queue: { L: number; x: number; y: number; k: string; e: Entry }[] = [];
   private inflight = 0;
+  private fresh = 0;
+  /** distinct tiles the view used this frame */
+  private wantedNow = 0;
+  /** when the view last asked for tiles: staleness is measured from here, not the clock, so a
+   *  still view (the loop parked) keeps its queue */
+  private viewAt = 0;
+  /** some entry is held for a flight (seen lies in the future) */
+  private holding = false;
+  /** a loaded texture waited for its upload this frame, so another frame is needed */
+  deferred = false;
+  /** textures sent to the GPU for the first time this frame */
+  get uploaded() {
+    return this.fresh;
+  }
   frame = 0;
   onLoad: () => void = () => {};
+
+  private deepest: number;
 
   constructor(
     private base: string,
     private spec: { global: number; boxes: TileBox[] },
     private kind: 'color' | 'terrain',
     private anisotropy: number,
-    private budget: number
-  ) {}
+    private budget: number,
+    /** tiles kept beyond what's on screen, so stepping back to a nearby view needn't fetch again */
+    private history: number,
+    /** the size every image of this source must have: anything else is a damaged file */
+    private size: [number, number]
+  ) {
+    this.deepest = spec.boxes.reduce((m, b) => Math.max(m, b.level), spec.global);
+  }
 
   has(L: number, x: number, y: number) {
     if (L <= this.spec.global) return true;
@@ -84,7 +151,39 @@ class TileSource {
   }
 
   maxLevel() {
-    return Math.max(this.spec.global, ...this.spec.boxes.map((b) => b.level));
+    return this.deepest;
+  }
+
+  /**
+   * the flight these tiles were held for was cut short (a drag, a jump, another flight): they
+   * go back to waiting their turn, and drop out if no view wants them. without this an abandoned
+   * destination kept downloading ahead of the view the reader had moved to
+   */
+  release() {
+    if (!this.holding) return;
+    const now = performance.now();
+    for (const e of this.cache.values()) {
+      if (e.seen > now && !e.keep) {
+        e.seen = now;
+        e.pri = Infinity;
+      }
+    }
+    this.holding = false;
+  }
+
+  /** a new frame: the upload allowance starts again */
+  begin(frame: number) {
+    this.frame = frame;
+    this.wantedNow = 0;
+    this.viewAt = performance.now();
+    this.fresh = 0;
+    this.deferred = false;
+  }
+
+  /** landed, or failed for good */
+  settled(L: number, x: number, y: number) {
+    const e = this.cache.get(key(L, x, y));
+    return !!e && (e.state === 'ready' || (e.state === 'failed' && (e.tries ?? 0) >= MAX_TRIES));
   }
 
   /** the deepest loaded texture covering this tile, and where this tile sits inside it */
@@ -92,6 +191,15 @@ class TileSource {
     for (let l = L, tx = x, ty = y; l >= 0; l--, tx >>= 1, ty >>= 1) {
       const e = this.cache.get(key(l, tx, ty));
       if (e?.state === 'ready' && e.tex) {
+        if (!e.shown) {
+          // the two coarsest levels always go straight up, so the planet is never left bare
+          if (this.fresh >= MAX_FRESH && l > 1) {
+            this.deferred = true;
+            continue;
+          }
+          e.shown = true;
+          this.fresh++;
+        }
         e.used = this.frame;
         const n = 2 ** (L - l);
         const s = 1 / n;
@@ -105,7 +213,15 @@ class TileSource {
     return this.cache.get(key(L, x, y))?.state === 'ready';
   }
 
-  want(L: number, x: number, y: number, pri: number) {
+  /**
+   * queues what's missing; pump() sends it, once a frame, after every patch has had its say.
+   * hold keeps a tile in the queue until that time even if no view wants it (a flight's
+   * destination); keep holds it for good (the whole-planet tiles)
+   */
+  want(L: number, x: number, y: number, pri: number, hold?: number, keep = false) {
+    const now = performance.now();
+    const seen = Math.max(now, hold ?? 0);
+    if (seen > now) this.holding = true;
     // fetch the chain from the coarsest missing ancestor down, so something always lands first
     for (let l = 0; l <= L; l++) {
       const s = L - l;
@@ -113,25 +229,44 @@ class TileSource {
       const ty = y >> s;
       if (!this.has(l, tx, ty)) break;
       const k = key(l, tx, ty);
+      const p = pri + l * 1000;
       const e = this.cache.get(k);
       if (e) {
+        // the priority is the view's, so it's refreshed every frame: the closest patch that
+        // wants a tile this frame sets it
+        if (e.used !== this.frame) this.wantedNow++;
+        e.pri = e.used === this.frame ? Math.min(e.pri, p) : p;
         e.used = this.frame;
-        if (e.state === 'failed' && (e.tries ?? 0) < MAX_TRIES && performance.now() >= (e.retryAt ?? 0)) {
+        e.seen = Math.max(e.seen, seen);
+        if (keep) e.keep = true;
+        if (e.state === 'failed' && (e.tries ?? 0) < MAX_TRIES && now >= (e.retryAt ?? 0)) {
           e.state = 'loading';
-          this.queue.push({ L: l, x: tx, y: ty, pri: pri + l * 1000 });
+          this.queue.push({ L: l, x: tx, y: ty, k, e });
         }
         continue;
       }
-      this.cache.set(k, { state: 'loading', used: this.frame });
-      this.queue.push({ L: l, x: tx, y: ty, pri: pri + l * 1000 });
+      const n: Entry = { state: 'loading', used: this.frame, seen, pri: p, keep };
+      this.wantedNow++;
+      this.cache.set(k, n);
+      this.queue.push({ L: l, x: tx, y: ty, k, e: n });
     }
-    this.pump();
   }
 
-  private pump() {
-    if (this.inflight >= 6 || !this.queue.length) return;
-    this.queue.sort((a, b) => a.pri - b.pri);
-    while (this.inflight < 6 && this.queue.length) {
+  pump() {
+    if (this.inflight >= MAX_INFLIGHT || !this.queue.length) return;
+    const cutoff = this.viewAt - STALE_MS;
+    this.queue = this.queue.filter((j) => {
+      if (this.cache.get(j.k) !== j.e || j.e.state !== 'loading') return false;
+      if (j.e.keep || j.e.seen >= cutoff) return true;
+      // never asked for, so forgotten; a tile that already failed keeps its count of tries
+      if (j.e.tries) {
+        j.e.state = 'failed';
+        j.e.retryAt = 0;
+      } else this.cache.delete(j.k);
+      return false;
+    });
+    this.queue.sort((a, b) => a.e.pri - b.e.pri);
+    while (this.inflight < MAX_INFLIGHT && this.queue.length) {
       const job = this.queue.shift()!;
       this.inflight++;
       this.load(job.L, job.x, job.y).finally(() => {
@@ -147,6 +282,10 @@ class TileSource {
     if (!entry) return;
     try {
       const bmp = await decode(`${this.base}/${L}/${x}/${y}.webp`);
+      if (bmp.width !== this.size[0] || bmp.height !== this.size[1]) {
+        if ('close' in bmp) bmp.close();
+        throw new Error(`tile ${L}/${x}/${y} is ${bmp.width}x${bmp.height}`);
+      }
       const tex = new Texture(bmp as unknown as HTMLImageElement);
       tex.flipY = false;
       tex.wrapS = tex.wrapT = ClampToEdgeWrapping;
@@ -164,6 +303,10 @@ class TileSource {
       }
       tex.magFilter = LinearFilter;
       tex.needsUpdate = true;
+      // once the pixels are on the GPU the decoded copy is dead weight (a megabyte a tile, a
+      // few hundred megabytes at the cache's limit). a lost context mounts a fresh globe, so
+      // nothing ever uploads it twice
+      if ('close' in bmp) tex.onUpdate = () => bmp.close();
       if (this.cache.get(k) !== entry) {
         if ('close' in bmp) bmp.close();
         return;
@@ -199,13 +342,21 @@ class TileSource {
     return e?.state === 'failed' && (e.tries ?? 0) >= MAX_TRIES;
   }
 
-  /** forget what hasn't been drawn for a while, coarsest levels are never dropped */
+  /**
+   * forget what hasn't been drawn for a while (coarsest levels never), down to what the view
+   * uses plus a little history. a fixed budget below the working set used to evict everything
+   * off screen every frame, so moving between two nearby events fetched, decoded and uploaded
+   * half of what it showed all over again
+   */
   trim() {
-    if (this.cache.size <= this.budget) return;
+    const keep = Math.max(this.budget, this.wantedNow + this.history);
+    if (this.cache.size <= keep) return;
+    const now = performance.now();
+    // what a flight on its way has asked for is kept until it's due to land
     const old = [...this.cache.entries()]
-      .filter(([k, e]) => e.state !== 'loading' && Number(k.split('/')[0]) > 2 && e.used < this.frame - 2)
+      .filter(([k, e]) => e.state !== 'loading' && Number(k.split('/')[0]) > 2 && e.used < this.frame - 2 && e.seen <= now)
       .sort((a, b) => a[1].used - b[1].used);
-    for (const [k, e] of old.slice(0, this.cache.size - this.budget)) {
+    for (const [k, e] of old.slice(0, this.cache.size - keep)) {
       e.tex?.dispose();
       const img = e.tex?.image as ImageBitmap | HTMLImageElement | undefined;
       if (img && 'close' in img) img.close();
@@ -226,10 +377,12 @@ class TileSource {
 let bitmapOptions = true;
 async function decode(url: string): Promise<ImageBitmap | HTMLImageElement> {
   if (typeof createImageBitmap === 'function') {
+    // a failed request is the tile's failure (it is retried later); only an engine that can't
+    // decode the blob falls back to an image element, so a 404 isn't asked for twice
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(String(res.status));
+    const blob = await res.blob();
     try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(String(res.status));
-      const blob = await res.blob();
       if (bitmapOptions) {
         try {
           return await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -310,7 +463,11 @@ export class TileLayer {
   private pool: Mesh[] = [];
   readonly meshes: Mesh[] = [];
   private frustum = new Frustum();
+  private viewProj = new Matrix4();
+  private camDir = new Vector3();
   private tmp = new Vector3();
+  private geo = new Map<number, TileGeo>();
+  private preloaded = false;
   frame = 0;
   /** css px per texel above which a tile splits; lower is sharper and hungrier */
   sharpness = 0.85;
@@ -323,25 +480,62 @@ export class TileLayer {
     onLoad: () => void,
     small: boolean
   ) {
-    // a phone's view needs fewer tiles and its GPU has less to spare: ~70 MB of textures there
-    this.color = new TileSource(`${base}/c`, manifest.color, 'color', anisotropy, small ? 48 : 120);
-    this.terrain = new TileSource(`${base}/t`, manifest.terrain, 'terrain', 1, small ? 48 : 120);
+    // a colour tile with its mipmaps is about 1.4 MB of GPU memory, a terrain tile 0.4 MB. a
+    // phone's view used about 100 of each (some 180 MB), so a phone asks for slightly coarser
+    // tiles (a texel may cover a whole css pixel rather than 0.85 of one), which cuts that by
+    // about a quarter, and keeps less history
+    if (small) this.sharpness = 1;
+    const t = manifest.tile;
+    this.color = new TileSource(`${base}/c`, manifest.color, 'color', anisotropy, small ? 48 : 120, small ? 32 : 64, [t, t]);
+    // three planes packed in one image: slopes in two half-width squares, then the water mask
+    this.terrain = new TileSource(`${base}/t`, manifest.terrain, 'terrain', 1, small ? 48 : 120, small ? 32 : 64, [t, t * 1.5]);
     this.color.onLoad = onLoad;
     this.terrain.onLoad = onLoad;
   }
 
   /** the two hemispheres and their children, enough to draw a whole planet at once */
   preload() {
+    // kept in the queue whatever the view: on a slow first load the far side's tiles would
+    // otherwise go stale before the loop has started asking for them
     for (let x = 0; x < 2; x++) {
-      this.color.want(0, x, 0, 0);
-      this.terrain.want(0, x, 0, 0);
+      this.color.want(0, x, 0, 0, undefined, true);
+      this.terrain.want(0, x, 0, 0, undefined, true);
     }
     for (let y = 0; y < 2; y++) {
       for (let x = 0; x < 4; x++) {
-        this.color.want(1, x, y, 1);
-        this.terrain.want(1, x, y, 1);
+        this.color.want(1, x, y, 1, undefined, true);
+        this.terrain.want(1, x, y, 1, undefined, true);
       }
     }
+    this.color.pump();
+    this.terrain.pump();
+  }
+
+  /** where a tile sits on the sphere never changes, so it's worked out once per tile */
+  private geoOf(L: number, x: number, y: number): TileGeo {
+    const k = L * 1048576 + y * 1024 + x;
+    let g = this.geo.get(k);
+    if (g) return g;
+    const b = tileBounds(L, x, y);
+    // nine points of the tile: corners, edge middles, centre
+    const pts: Vector3[] = [];
+    for (let j = 0; j <= 2; j++) {
+      for (let i = 0; i <= 2; i++) {
+        const lon = (b.lon0 + (b.deg * i) / 2) * D2R;
+        const lat = (b.lat0 - (b.deg * j) / 2) * D2R;
+        const c = Math.cos(lat);
+        pts.push(new Vector3(c * Math.sin(lon), Math.sin(lat), c * Math.cos(lon)));
+      }
+    }
+    const center = pts[4];
+    let radius = 0;
+    for (const p of pts) radius = Math.max(radius, Math.acos(Math.min(1, Math.max(-1, p.dot(center)))));
+    const sphere = new Sphere(center.clone().multiplyScalar(Math.cos(Math.min(radius, Math.PI / 2))), Math.sin(Math.min(radius + 0.05, Math.PI / 2)) + 0.02);
+    g = { b, pts, center, radius, sphere };
+    // a long session can visit thousands of tiles; starting over now and then costs nothing
+    if (this.geo.size > 6000) this.geo.clear();
+    this.geo.set(k, g);
+    return g;
   }
 
   /** a throwaway patch, so the planet's (large) shader can compile before the first frame */
@@ -376,53 +570,31 @@ export class TileLayer {
     });
   }
 
-  /** choose and dress this frame's patches. returns true if anything is still loading */
-  update(cam: GlobeCamera): boolean {
-    this.frame++;
-    this.color.frame = this.frame;
-    this.terrain.frame = this.frame;
-    // the two whole-planet tiles are wanted every frame until they land, whatever the view, so a
-    // failed one keeps being retried (and is given up on in the end) even when it's out of sight
-    if (!this.baseReady()) {
-      this.color.want(0, 0, 0, 0);
-      this.color.want(0, 1, 0, 0);
-    }
-    this.frustum.setFromProjectionMatrix(new Matrix4().multiplyMatrices(cam.cam.projectionMatrix, cam.cam.matrixWorldInverse));
+  /** the patches a camera needs: fine where it's close, coarse at the limb */
+  private select(cam: GlobeCamera): [number, number, number][] {
+    this.frustum.setFromProjectionMatrix(this.viewProj.multiplyMatrices(cam.cam.projectionMatrix, cam.cam.matrixWorldInverse));
     const camPos = cam.position;
     const camLen = camPos.length();
-    const camDir = camPos.clone().normalize();
+    const camDir = this.camDir.copy(camPos).normalize();
     const horizonAngle = Math.acos(Math.min(1, 1 / camLen));
     const focal = cam.focalPx();
     const patches: [number, number, number][] = [];
     const maxL = this.color.maxLevel();
-    const corner = new Vector3();
+    const corner = this.tmp;
+    // the point under the camera, for the tile it's over
+    const lonC = Math.atan2(camDir.x, camDir.z) / D2R;
+    const latC = Math.asin(camDir.y) / D2R;
 
     const visit = (L: number, x: number, y: number) => {
-      const b = tileBounds(L, x, y);
-      // nine points of the tile: corners, edge middles, centre
-      const pts: Vector3[] = [];
-      for (let j = 0; j <= 2; j++) {
-        for (let i = 0; i <= 2; i++) {
-          const lon = (b.lon0 + (b.deg * i) / 2) * D2R;
-          const lat = (b.lat0 - (b.deg * j) / 2) * D2R;
-          const c = Math.cos(lat);
-          pts.push(new Vector3(c * Math.sin(lon), Math.sin(lat), c * Math.cos(lon)));
-        }
-      }
-      const center = pts[4];
-      let radius = 0;
-      for (const p of pts) radius = Math.max(radius, Math.acos(Math.min(1, Math.max(-1, p.dot(center)))));
+      const { b, pts, center, radius, sphere } = this.geoOf(L, x, y);
       // big tiles bulge past their sample points, pad generously
       const capPad = L <= 1 ? 0.6 : 0.05;
       if (Math.acos(Math.min(1, Math.max(-1, center.dot(camDir)))) > horizonAngle + radius + capPad) return;
-      const sphere = new Sphere(center.clone().multiplyScalar(Math.cos(Math.min(radius, Math.PI / 2))), Math.sin(Math.min(radius + 0.05, Math.PI / 2)) + 0.02);
       if (L >= 2 && !this.frustum.intersectsSphere(sphere)) return;
 
       // the nearest the camera gets to any of this tile, roughly
       let dist = Infinity;
       for (const p of pts) dist = Math.min(dist, corner.copy(p).sub(camPos).length());
-      const lonC = Math.atan2(camDir.x, camDir.z) / D2R;
-      const latC = Math.asin(camDir.y) / D2R;
       if (lonC >= b.lon0 && lonC <= b.lon0 + b.deg && latC <= b.lat0 && latC >= b.lat0 - b.deg) dist = Math.min(dist, camLen - 1);
       const texel = ((b.deg * D2R) / this.manifest.tile) * (focal / Math.max(1e-4, dist));
       const childL = L + 1;
@@ -442,30 +614,87 @@ export class TileLayer {
     };
     visit(0, 0, 0);
     visit(0, 1, 0);
+    return patches;
+  }
+
+  /** a patch's distance from the middle of the view, in the units the queue sorts by */
+  private priority(L: number, x: number, y: number, centre: Vector3) {
+    const b = tileBounds(L, x, y);
+    const cLon = (b.lon0 + b.deg / 2) * D2R;
+    const cLat = (b.lat0 - b.deg / 2) * D2R;
+    const c = Math.cos(cLat);
+    this.tmp.set(c * Math.sin(cLon), Math.sin(cLat), c * Math.cos(cLon));
+    return Math.acos(Math.min(1, this.tmp.dot(centre))) * 100;
+  }
+
+  /** ask for a tile and the terrain under it; drop is how many levels coarser to settle for */
+  private wantPatch(L: number, x: number, y: number, pri: number, drop = 0, hold?: number) {
+    const cL = Math.max(0, L - drop);
+    const cs = L - cL;
+    if (this.color.has(cL, x >> cs, y >> cs)) this.color.want(cL, x >> cs, y >> cs, pri, hold);
+    const tL = Math.min(cL, this.terrain.maxLevel());
+    const s = L - tL;
+    if (this.terrain.has(tL, x >> s, y >> s)) this.terrain.want(tL, x >> s, y >> s, pri, hold);
+  }
+
+  /**
+   * a flight is leaving for this view: its tiles are asked for now, ahead of everything the
+   * flight passes on the way, and held until the time it's due to land (release() lets them go
+   * early if the flight is cut short)
+   */
+  prefetch(cam: GlobeCamera, until: number) {
+    for (const [L, x, y] of this.select(cam)) this.wantPatch(L, x, y, this.priority(L, x, y, cam.view.target) - 1e6, 0, until);
+    this.color.pump();
+    this.terrain.pump();
+  }
+
+  /** a flight was cut short: what was held for its destination goes back in line */
+  release() {
+    this.color.release();
+    this.terrain.release();
+  }
+
+  /**
+   * choose and dress this frame's patches. returns true while a loaded texture still waits for
+   * its upload (another frame is needed for it). in flight
+   * the view only passes through, so it settles for tiles a level coarser than it would ask for
+   * at rest (whatever finer is already loaded still draws)
+   */
+  update(cam: GlobeCamera, flying = false): boolean {
+    this.frame++;
+    this.color.begin(this.frame);
+    this.terrain.begin(this.frame);
+    // the two whole-planet tiles are wanted every frame until they land, whatever the view, so a
+    // failed one keeps being retried (and is given up on in the end) even when it's out of sight
+    if (!this.baseReady()) {
+      this.color.want(0, 0, 0, 0);
+      this.color.want(0, 1, 0, 0);
+    }
+    // so are the eight a level down that preload() asked for: one that failed on a flaky first
+    // load would otherwise wait for a view to want it, and that quarter stayed blurred
+    if (!this.preloaded) {
+      let done = true;
+      for (let y = 0; y < 2; y++) {
+        for (let x = 0; x < 4; x++) {
+          for (const src of [this.color, this.terrain]) {
+            if (src.settled(1, x, y)) continue;
+            done = false;
+            src.want(1, x, y, 1, undefined, true);
+          }
+        }
+      }
+      this.preloaded = done;
+    }
+    const patches = this.select(cam);
 
     // dress the meshes
-    let loading = false;
     this.meshes.length = 0;
     const screenCenter = cam.view.target;
     patches.forEach(([L, x, y], i) => {
       const b = tileBounds(L, x, y);
-      const cLon = (b.lon0 + b.deg / 2) * D2R;
-      const cLat = (b.lat0 - b.deg / 2) * D2R;
-      const c = Math.cos(cLat);
-      this.tmp.set(c * Math.sin(cLon), Math.sin(cLat), c * Math.cos(cLon));
-      const pri = Math.acos(Math.min(1, this.tmp.dot(screenCenter))) * 100;
-      if (this.color.has(L, x, y)) this.color.want(L, x, y, pri);
-      const tL = Math.min(L, this.terrain.maxLevel());
-      const s = L - tL;
-      if (this.terrain.has(tL, x >> s, y >> s)) this.terrain.want(tL, x >> s, y >> s, pri);
+      this.wantPatch(L, x, y, this.priority(L, x, y, screenCenter), flying && L > 2 ? 1 : 0);
       const col = this.color.best(L, x, y);
-      // keep drawing only while something is actually in flight; a failed tile waits for its
-      // retry timer instead of spinning the loop
-      if (!col) {
-        if (this.color.pending(L, x, y)) loading = true;
-        return;
-      }
-      if (!this.color.ready(L, x, y) && this.color.has(L, x, y) && this.color.pending(L, x, y)) loading = true;
+      if (!col) return;
       const ter = this.terrain.best(L, x, y);
       let mesh = this.pool[i];
       if (!mesh) {
@@ -482,9 +711,19 @@ export class TileLayer {
       u.uHasTerrain.value = ter ? 1 : 0;
       this.meshes.push(mesh);
     });
+    this.color.pump();
+    this.terrain.pump();
     this.color.trim();
     this.terrain.trim();
-    return loading;
+    // a tile in flight doesn't need frames: its landing (or its retry timer) asks for one. what
+    // does is a texture that has arrived and waits its turn to upload. drawing every frame while
+    // anything was in flight cost a slow first visit about seven full frames per tile
+    return this.color.deferred || this.terrain.deferred;
+  }
+
+  /** this frame sent new textures up, so its timing says nothing about the device */
+  get uploading() {
+    return this.color.uploaded + this.terrain.uploaded > 0;
   }
 
   dispose() {

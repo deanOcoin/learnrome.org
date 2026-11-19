@@ -234,7 +234,9 @@ varying vec3 vTint;
 void main() {
   vec3 d = uSky * position;
   vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * d, 1.0);
-  clip.z = clip.w * 0.99999;
+  // exactly on the far plane: the planet is drawn first, so the depth test drops every star it
+  // covers. not 0.99999: close in, the limb's own depth can be greater than that
+  clip.z = clip.w;
   gl_Position = clip;
   gl_PointSize = size * uDpr;
   vTint = tint;

@@ -37,14 +37,14 @@ import {
 } from 'three';
 import { GlobeCamera, planFlight, stepFlight, cloneView, viewAt, type Flight, type Insets, type ViewState } from './camera';
 import { Controls } from './controls';
-import { TileLayer, type EarthManifest } from './tiles';
+import { TileLayer, validManifest } from './tiles';
 import { makeTransmittanceTexture } from './atmosphere';
 import { FULLSCREEN_VERT, LAMP_FRAG, LAMP_VERT, MILKY_FRAG, SKY_FRAG } from './shaders';
 import { OverlayLayer, familyColourVar } from './overlay';
 import { LineSet, type LineStyle } from './lines';
-import { LabelLayer, type LabelSpec } from './labels';
+import { LabelLayer, isGlyph, type LabelSpec } from './labels';
 import { loadStars, skyMatrix } from './stars';
-import { World } from './world';
+import { World, drawOrder, type ActivePhase } from './world';
 import { boxOf, capOf, densify, inBox, inPolygon, toLonLat, toVec, type Box, type LonLat } from './geo';
 import type { ControlStatus, Marker, Movement, RegionId, RegionMeta, RivalId } from '../types';
 import { RIVAL_FAMILY, regionName } from '../data/regionNames';
@@ -102,24 +102,21 @@ const STYLES: Record<string, LineStyle> = {
   worldSoft: { colour: '--color-sea', width: 1.0, opacity: 0.45, lit: false, dash: [2, 4] },
 };
 
-const GLYPHS: Record<string, string> = {
-  battle: '<svg class="gl-glyph" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M -4 -4 L 4 4 M -4 4 L 4 -4"/></svg>',
-  siege: '<svg class="gl-glyph" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M -4 -4 H 4 V 4 H -4 Z"/></svg>',
-  political: '<svg class="gl-glyph" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M 0 -5 L 5 0 L 0 5 L -5 0 Z"/></svg>',
-  founding: '<svg class="gl-glyph" viewBox="-6 -6 12 12" aria-hidden="true"><circle r="4.2"/><circle r="1.2" class="gl-fill"/></svg>',
-  disaster: '<svg class="gl-glyph" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M 0 -5 V 5 M -4.3 -2.5 L 4.3 2.5 M -4.3 2.5 L 4.3 -2.5"/></svg>',
-  arrow: '<svg class="gl-glyph" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M -4 -4 L 4 0 L -4 4 Z" class="gl-fill"/></svg>',
-};
 
 export class GlobeEngine {
   private renderer: WebGLRenderer;
   readonly cam = new GlobeCamera();
+  /** where a flight is going, for asking for its tiles early */
+  private destCam = new GlobeCamera();
   private controls: Controls;
   private tiles: TileLayer | null = null;
   private overlay: OverlayLayer | null = null;
   private overlayRT: WebGLRenderTarget;
   private spaceScene = new Scene();
   private globeScene = new Scene();
+  // the city lights draw after space: their glow overhangs the limb, and the Milky Way, opaque,
+  // would otherwise paint over it
+  private lampScene = new Scene();
   private skyScene = new Scene();
   private lineScene = new Scene();
   private labels: LabelLayer;
@@ -137,14 +134,44 @@ export class GlobeEngine {
   private eventLines: LineSet[] = [];
   private lamps: Points | null = null;
   private flight: Flight | null = null;
-  private dirty = true;
+  // the loop draws only when something changed, and parks (no requestAnimationFrame at all)
+  // when nothing did; setting dirty wakes it. it used to wake sixty times a second to find
+  // nothing to draw
+  private _dirty = true;
+  private get dirty() {
+    return this._dirty;
+  }
+  private set dirty(v: boolean) {
+    this._dirty = v;
+    if (v) this.wake();
+  }
+  /** init has started the loop; before that nothing may schedule a frame */
+  private running = false;
+  /** the controls moved the camera since the last frame (a drag counts as motion for adapt) */
+  private userMoved = false;
+  private lastHover = '';
+  private lastRender = 0;
+  /** adapt() ignores the frames before this: shaders still compiling, the first tiles landing */
+  private settledAt = Infinity;
+  private intervals: number[] = [];
+  private fastFrames = 0;
+  // names are rebuilt at most once a frame, however many setters ran before it (a step of
+  // one event sets the year, the map and the event, and used to rebuild them three times)
+  private labelsDirty = false;
+  // what the world layer last drew, so a step that changes nothing there costs nothing
+  private worldKey = '';
+  private lampKey = '';
+  private selectionKey = '';
   private raf = 0;
   private last = performance.now();
   private disposed = false;
   private gaveUp = false;
+  /** a frame threw: it would throw again every frame, so the globe stops and the page falls back */
+  private broken = false;
   private contextLost = false;
   private ro: ResizeObserver;
   private knownCanvas = [document.createElement('canvas'), document.createElement('canvas')];
+  private atmosphere = makeTransmittanceTexture();
   private knownTex: CanvasTexture[];
   private knownFront = 0;
   private knownKey = '';
@@ -165,8 +192,9 @@ export class GlobeEngine {
     canvas.className = 'globe-canvas';
     host.prepend(canvas);
     // ?debug=globe keeps the last frame readable (so screenshots of an idle globe aren't blank)
-    // and hands the engine to the console
-    const debug = import.meta.env.DEV || new URLSearchParams(location.search).get('debug') === 'globe';
+    // and hands the engine to the console. it works in development and in test builds made
+    // with VITE_GLOBE_DEBUG=1; a public build carries neither the hook nor its cost
+    const debug = import.meta.env.DEV || (import.meta.env.VITE_GLOBE_DEBUG === '1' && new URLSearchParams(location.search).get('debug') === 'globe');
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: debug });
     if (debug) (window as unknown as { __globe: GlobeEngine }).__globe = this;
     this.renderer.outputColorSpace = LinearSRGBColorSpace;
@@ -207,7 +235,7 @@ export class GlobeEngine {
       uKnownB: { value: this.knownTex[1] },
       uKnownMix: { value: 1 },
       uVeil: { value: 1 },
-      uTransmittance: { value: makeTransmittanceTexture() },
+      uTransmittance: { value: this.atmosphere.tex },
       uExag: { value: 8 },
       uSlopeK: { value: 20 },
       uExposure: { value: 0.3 },
@@ -224,7 +252,10 @@ export class GlobeEngine {
         vertexShader: FULLSCREEN_VERT,
         fragmentShader: MILKY_FRAG,
         uniforms: { uInvViewProj: this.shared.uInvViewProj, uCamPos: this.shared.uCamPos, uSky: this.shared.uSky },
-        depthTest: false,
+        // the costliest pass in the frame (three fbm lookups a pixel). drawn after the planet,
+        // at the far plane, so the depth test skips every pixel the planet already covers: the
+        // same image for 25-45% less work a frame
+        depthTest: true,
         depthWrite: false,
       })
     );
@@ -256,21 +287,28 @@ export class GlobeEngine {
     this.skyScene.add(sky);
 
     this.labels = new LabelLayer(labelRoot);
+    this.labels.onChange = () => (this.dirty = true);
     this.controls = new Controls(host, this.cam, {
       change: () => {
         this.flight = null;
+        this.tiles?.release();
+        this.userMoved = true;
         this.dirty = true;
       },
       interact: () => {
         this.flight = null;
+        this.tiles?.release();
         this.cb.interact();
       },
+      // a pointer moving over a still globe needs a pick, not a frame: the names it can land on
+      // are the ones already drawn
       hover: (x, y) => {
         this.hoverAt = { x, y };
-        this.dirty = true;
+        this.wake();
       },
       leave: () => {
         this.hoverAt = null;
+        this.lastHover = '';
         this.cb.hover(null);
       },
       tap: (x, y) => {
@@ -296,7 +334,9 @@ export class GlobeEngine {
   async init(base = '') {
     try {
       const res = await fetch(`${base}/earth/manifest.json`);
-      const manifest = (await res.json()) as EarthManifest;
+      if (!res.ok) throw new Error(`manifest ${res.status}`);
+      const manifest: unknown = await res.json();
+      if (!validManifest(manifest)) throw new Error('manifest malformed');
       if (this.disposed) return;
       this.shared.uSlopeK.value = manifest.slopeK;
       const small = Math.min(window.innerWidth, window.innerHeight) < 600;
@@ -309,24 +349,36 @@ export class GlobeEngine {
       warm.add(patch);
       this.cam.update();
       await Promise.all([
+        this.atmosphere.fill(),
         this.renderer.compileAsync(warm, this.cam.cam),
         this.renderer.compileAsync(this.spaceScene, this.cam.cam),
         this.renderer.compileAsync(this.skyScene, this.cam.cam),
       ]).catch(() => undefined);
       // the warm-up material stays alive: disposing it would release the very program it built
       if (this.disposed) return;
-      loadStars(`${base}/sky/stars.bin`, this.shared).then((p) => {
-        if (!p || this.disposed) return;
-        this.spaceScene.add(p);
-        this.dirty = true;
-      });
+      loadStars(`${base}/sky/stars.bin`, this.shared)
+        .then((p) => {
+          if (!p || this.disposed) return;
+          this.spaceScene.add(p);
+          this.dirty = true;
+        })
+        .catch(() => undefined);
     } catch (e) {
       // an engine already thrown away (a remount, a dev reload) has nobody left to tell
       if (!this.disposed) this.cb.failed(String(e));
       return;
     }
     if (this.disposed) return;
+    this.running = true;
+    this.settledAt = performance.now() + 3000;
     this.loop();
+  }
+
+  /** a frame is wanted: schedule one unless one is coming (or the globe is gone or broken) */
+  private wake() {
+    if (this.raf || !this.running || this.disposed || this.broken || this.contextLost) return;
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this.loop);
   }
 
   // ------------------------------------------------------------ data in
@@ -354,13 +406,21 @@ export class GlobeEngine {
       l.mat.stencilWriteMask = 0;
     }
     this.worldLines = { firm, soft };
+    // the world layer may have landed first: now there's somewhere to draw it
+    if (this.world) {
+      this.worldKey = '';
+      this.applyYear(true);
+    }
     this.dirty = true;
   }
 
   setWorld(world: World) {
     this.world = world;
+    this.worldKey = '';
+    this.lampKey = '';
+    this.selectionKey = '';
     this.applyYear(true);
-    this.rebuildLabels();
+    this.relabel();
   }
 
   setYear(year: number) {
@@ -368,14 +428,16 @@ export class GlobeEngine {
     this.year = year;
     this.shared.uSky.value = skyMatrix(year, 0.8);
     this.applyYear(false);
-    this.rebuildLabels();
+    this.relabel();
   }
 
   setRoman(control: Record<RegionId, ControlStatus>, changed: RegionId[], instant: boolean) {
     this.control = control;
-    this.overlay?.setRoman(control, new Set(changed), instant || this.reduceMotion);
+    // the flash waits for the flight that is taking the camera there (Globe.tsx frames first)
+    const lands = this.flight ? this.flight.start + this.flight.duration : 0;
+    this.overlay?.setRoman(control, new Set(changed), instant || this.reduceMotion, lands);
     this.rebuildRomanLines();
-    this.rebuildLabels();
+    this.relabel();
     this.dirty = true;
   }
 
@@ -393,12 +455,17 @@ export class GlobeEngine {
     }
     const focus = this.romanLines.get('focus');
     focus?.set(g.focus.flatMap((id) => this.outlineOf(id)));
-    this.rebuildLabels();
+    this.relabel();
     this.dirty = true;
   }
 
   setSelection(sel: { kind: 'region' | 'polity'; id: string } | null) {
     this.selection = sel;
+    // a selected polity is re-outlined on every change of year, but only a new phase changes it
+    const phase = sel?.kind === 'polity' && this.world ? this.world.active(this.year).find((p) => p.polity.id === sel.id)?.index : undefined;
+    const key = sel ? `${sel.kind}:${sel.id}#${phase ?? ''}` : '';
+    if (key === this.selectionKey) return;
+    this.selectionKey = key;
     const line = this.romanLines.get('selection');
     const glow = this.romanLines.get('selectionGlow');
     const outline = (lines: LonLat[][]) => {
@@ -435,7 +502,7 @@ export class GlobeEngine {
 
   setVeil(on: boolean) {
     this.shared.uVeil.value = on ? 1 : 0;
-    this.rebuildLabels();
+    this.relabel();
     this.dirty = true;
   }
 
@@ -453,13 +520,31 @@ export class GlobeEngine {
     if (opts.instant) {
       this.cam.view = to;
       this.flight = null;
+      this.tiles?.release();
       this.dirty = true;
     } else this.flyTo(to);
   }
 
   flyTo(to: ViewState) {
     this.controls.stopSpin();
-    this.flight = planFlight(this.cam.view, to, performance.now(), this.reduceMotion);
+    // a card stays by the place it describes: once the camera moves off, it would point at nothing
+    if (this.lastHover) {
+      this.lastHover = '';
+      this.cb.hover(null);
+    }
+    // a flight replacing another: the first one's destination is no longer where we're going
+    this.tiles?.release();
+    const now = performance.now();
+    this.flight = planFlight(this.cam.view, to, now, this.reduceMotion);
+    // the tiles of where it's going, asked for before those of everywhere it passes
+    if (this.tiles) {
+      const c = this.destCam;
+      c.setSize(this.cam.width, this.cam.height);
+      c.insets = { ...this.insetTarget };
+      c.view = cloneView(to);
+      c.update();
+      this.tiles.prefetch(c, now + this.flight.duration + 1500);
+    }
     this.dirty = true;
   }
 
@@ -468,6 +553,8 @@ export class GlobeEngine {
     const to = viewAt(22, 30, this.cam.globeDistance());
     if (instant) {
       this.cam.view = to;
+      this.flight = null;
+      this.tiles?.release();
       this.dirty = true;
     } else this.flyTo(to);
   }
@@ -488,16 +575,20 @@ export class GlobeEngine {
   /** dev: draw frames without requestAnimationFrame, which a hidden tab never fires */
   debugFrames(n = 1) {
     for (let i = 0; i < n; i++) {
-      this.dirty = true;
+      this._dirty = true;
       this.last = performance.now() - 50;
       cancelAnimationFrame(this.raf);
+      this.raf = 0;
       this.loop();
+      // frames a test draws back to back say nothing about the device: adapt() never sees them
+      this.lastRender = 0;
     }
   }
 
   /** dev and tests: jump straight to a view */
   debugView(lon: number, lat: number, distance: number, heading = 0, tilt = 0) {
     this.flight = null;
+    this.tiles?.release();
     this.cam.view = { ...viewAt(lon, lat, distance), heading, tilt };
     this.dirty = true;
   }
@@ -540,35 +631,46 @@ export class GlobeEngine {
   private applyYear(instant: boolean) {
     if (!this.world || !this.overlay) return;
     const active = this.world.active(this.year);
-    const wanted = new Map<string, { build: () => LonLat[][][]; colour: string; strength: number; order: number }>();
-    const firm: LonLat[][] = [];
-    const soft: LonLat[][] = [];
-    for (const a of active) {
-      const soft_ = a.polity.kind === 'peoples' || a.polity.kind === 'confederation';
-      const base = soft_ ? 0.36 : 0.5;
-      const strength = a.known ? base : base * 0.45;
-      const colour = familyColourVar(a.polity.family);
-      // where two fills overlap the first drawn wins (the stencil), so draw in a fixed order:
-      // great powers before lesser ones, states before peoples, the larger before the smaller,
-      // held land before outer reach
-      const area = 0.08 * (1 - Math.min(1, Math.log10(1 + a.phase.areaKm2) / 7.5));
-      const order = 1 + (a.polity.rank - 1) * 0.2 + (soft_ ? 0.1 : 0) + area + tieBreak(a.polity.id);
-      wanted.set(`${a.polity.id}#${a.index}`, { build: () => a.rings.map((r) => [r]), colour, strength, order });
-      if (a.outer.length) wanted.set(`${a.polity.id}#${a.index}#outer`, { build: () => a.outer.map((r) => [r]), colour, strength: strength * 0.5, order: order + 1 });
-      for (const b of a.phase.border) (soft_ ? soft : firm).push(pairsOf(b));
+    // most steps from one event to the next leave every polity in the same phase, and then the
+    // fills and borders already drawn are right; rebuilding them was most of a step's cost
+    const key = active.map((a) => `${a.polity.id}#${a.index}${a.known ? '' : '?'}`).join(',');
+    if (key !== this.worldKey) {
+      this.worldKey = key;
+      this.applyWorld(active, instant);
     }
-    this.overlay.setWorld(wanted, instant || this.reduceMotion);
     this.updateLamps();
-    this.worldLines?.firm.set(firm);
-    this.worldLines?.soft.set(soft);
     this.updateKnown(instant);
     if (this.selection?.kind === 'polity') this.setSelection(this.selection);
     this.dirty = true;
   }
 
+  private applyWorld(active: ActivePhase[], instant: boolean) {
+    if (!this.overlay) return;
+    const wanted = new Map<string, { build: () => LonLat[][][]; colour: string; strength: number; order: number }>();
+    const firm: { key: string; lines: () => LonLat[][] }[] = [];
+    const soft: { key: string; lines: () => LonLat[][] }[] = [];
+    for (const a of active) {
+      const soft_ = a.polity.kind === 'peoples' || a.polity.kind === 'confederation';
+      const base = soft_ ? 0.36 : 0.5;
+      const strength = a.known ? base : base * 0.45;
+      const colour = familyColourVar(a.polity.family);
+      // where two fills overlap the first drawn wins (the stencil); world.ts's drawOrder fixes
+      // that order, and picking follows it
+      wanted.set(`${a.polity.id}#${a.index}`, { build: () => a.rings.map((r) => [r]), colour, strength, order: drawOrder(a) });
+      if (a.outer.length) wanted.set(`${a.polity.id}#${a.index}#outer`, { build: () => a.outer.map((r) => [r]), colour, strength: strength * 0.5, order: drawOrder(a, true) });
+      (soft_ ? soft : firm).push({ key: `${a.polity.id}#${a.index}`, lines: () => a.phase.border.map(pairsOf) });
+    }
+    this.overlay.setWorld(wanted, instant || this.reduceMotion);
+    this.worldLines?.firm.setParts(firm);
+    this.worldLines?.soft.setParts(soft);
+  }
+
   private updateLamps() {
     if (!this.world) return;
     const lit = this.world.places(this.year).filter((p) => p.place.rank <= 2);
+    const key = lit.map((p) => p.place.id).join(',');
+    if (key === this.lampKey && this.lamps) return;
+    this.lampKey = key;
     const pos = new Float32Array(lit.length * 3);
     const size = new Float32Array(lit.length);
     lit.forEach(({ place }, i) => {
@@ -595,6 +697,7 @@ export class GlobeEngine {
       );
       this.lamps.frustumCulled = false;
       this.lamps.renderOrder = 1;
+      this.lampScene.add(this.lamps);
     } else {
       this.lamps.geometry.dispose();
       this.lamps.geometry = g;
@@ -636,6 +739,11 @@ export class GlobeEngine {
     this.shared.uKnownA.value = this.knownTex[1 - back];
     this.shared.uKnownB.value = this.knownTex[back];
     this.shared.uKnownMix.value = instant || this.reduceMotion ? 1 : 0;
+  }
+
+  private relabel() {
+    this.labelsDirty = true;
+    this.dirty = true;
   }
 
   private rebuildLabels() {
@@ -704,27 +812,29 @@ export class GlobeEngine {
           at: place.at,
           text: name,
           kind: 'place',
-          priority: 100 + (3 - place.rank) * 50 - (veiled ? 60 : 0),
+          // Rome is the one city the whole story is about: it outranks the region names around it,
+          // which otherwise took its place in the Mediterranean view
+          priority: place.id === 'rome' ? 600 : 100 + (3 - place.rank) * 50 - (veiled ? 60 : 0),
           minZoom: (place.rank === 1 ? 16 : place.rank === 2 ? 30 : 55) + (veiled ? 30 : 0),
           muted: unknown,
           variant: `gl-rank-${place.rank}`,
-          glyph: '<span class="gl-dot"></span>',
+          glyph: 'dot',
         });
       }
     }
     if (this.event) {
       this.event.markers.forEach((m, i) => {
-        specs.push({ id: `m:${this.event!.id}:${i}`, at: m.at, text: m.label, kind: 'marker', priority: 2000, pinned: true, glyph: GLYPHS[m.type], variant: `gl-${m.type}` });
+        specs.push({ id: `m:${this.event!.id}:${i}`, at: m.at, text: m.label, kind: 'marker', priority: 2000, pinned: true, glyph: isGlyph(m.type) ? m.type : undefined, variant: `gl-${m.type}` });
       });
       this.event.movements.forEach((m, i) => {
         if (m.path.length < 2) return;
         const mid = m.path[Math.floor(m.path.length / 2)];
         specs.push({ id: `v:${this.event!.id}:${i}`, at: mid, text: m.label, kind: 'movement', priority: 1500, pinned: true });
-        specs.push({ id: `a:${this.event!.id}:${i}`, at: m.path[m.path.length - 1], text: '', kind: 'arrow', priority: 1600, pinned: true, glyph: GLYPHS.arrow, angleFrom: m.path[m.path.length - 2] });
+        specs.push({ id: `a:${this.event!.id}:${i}`, at: m.path[m.path.length - 1], text: '', kind: 'arrow', priority: 1600, pinned: true, glyph: 'arrow', angleFrom: m.path[m.path.length - 2] });
       });
     }
+    // called from inside the frame, which places the new names straight away
     this.labels.set(specs);
-    this.dirty = true;
   }
 
   // ------------------------------------------------------------ picking
@@ -772,8 +882,15 @@ export class GlobeEngine {
   };
 
   private loop = () => {
-    if (this.disposed) return;
-    this.raf = requestAnimationFrame(this.loop);
+    // -1 while this runs, so nothing touched below (a fling's coast reporting a change, a fade)
+    // can wake() a frame of its own: the loop asks for the next one itself. with 0 here, every
+    // coasting frame asked twice, two callbacks landed in the next frame, and it compounded
+    // to dozens of renders a frame after a fling
+    this.raf = -1;
+    if (this.disposed || this.broken || this.contextLost) {
+      this.raf = 0;
+      return;
+    }
     const now = performance.now();
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
@@ -810,27 +927,92 @@ export class GlobeEngine {
       km.value = Math.min(1, km.value + dt / 1.2);
       animating = true;
     }
-    if (!this.dirty && !animating) return;
-    this.dirty = false;
-    const t0 = performance.now();
-    this.render();
-    if (this.hoverAt) {
-      const { x, y } = this.hoverAt;
-      const p = this.pick(x, y);
-      this.cb.hover(p ? { x, y, pick: p } : null);
-      this.hoverAt = null;
+    if (!this._dirty && !animating) {
+      // nothing to draw: answer a hover against the frame on screen, and park
+      if (this.hoverAt) this.reportHover();
+      this.lastRender = 0;
+      this.raf = 0;
+      return;
     }
-    this.adapt(performance.now() - t0, animating);
+    this._dirty = false;
+    // the next frame is asked for now, so anything render() marks dirty doesn't ask twice
+    this.raf = requestAnimationFrame(this.loop);
+    const rebuilt = this.labelsDirty;
+    const building = this.overlay?.building ?? false;
+    const t0 = performance.now();
+    try {
+      this.render();
+    } catch (e) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+      this.broken = true;
+      if (!this.gaveUp) {
+        this.gaveUp = true;
+        this.cb.failed(`render: ${String(e)}`);
+      }
+      return;
+    }
+    if (this.hoverAt) this.reportHover();
+    this.adapt(t0, performance.now() - t0, animating || this.userMoved, rebuilt || building || !!this.tiles?.uploading);
+    this.userMoved = false;
   };
 
-  // drop resolution on devices that can't keep up, but only while something is moving
-  private adapt(ms: number, moving: boolean) {
-    if (!moving) return;
-    if (ms > 22) this.slowFrames++;
-    else this.slowFrames = Math.max(0, this.slowFrames - 1);
+  private reportHover() {
+    const { x, y } = this.hoverAt!;
+    this.hoverAt = null;
+    const p = this.pick(x, y);
+    // the same thing under the pointer only needs its card moved, and only every few pixels
+    const key = p ? `${p.kind}:${'id' in p ? p.id : ''}:${Math.round(x / 4)}:${Math.round(y / 4)}` : '';
+    if (key === this.lastHover) return;
+    this.lastHover = key;
+    this.cb.hover(p ? { x, y, pick: p } : null);
+  }
+
+  /**
+   * drop resolution on devices that can't keep up while something moves (a flight, a fling, a
+   * drag), and give it back after a run of smooth frames. the signal is the time from one drawn
+   * frame to the next, so a device bound by its GPU counts too (render() alone only times the
+   * javascript). frames that are slow for a reason of their own don't count: textures going up,
+   * names being laid out, fills being built, the first seconds while shaders compile, and the
+   * frame after any of those. 60 fps is the bar even on a 120 Hz screen; a phone held at 30 by
+   * low-power mode is measured against its own pace, and anything under about 25 fps is slow
+   * whatever its pace. without those rules a first visit's tile uploads read as a slow device
+   * and left the globe at half resolution for the rest of the session
+   */
+  private adapt(start: number, cpuMs: number, moving: boolean, busy: boolean) {
+    const prev = this.lastRender;
+    // only the time between two clean frames counts: measured from a busy one, the next gap
+    // would carry the upload or the layout that made it busy
+    const clean = moving && !busy && start >= this.settledAt;
+    this.lastRender = clean ? start : 0;
+    if (!clean || !prev) return;
+    const gap = start - prev;
+    if (gap > 250) return;
+    this.intervals.push(gap);
+    if (this.intervals.length > 90) this.intervals.shift();
+    if (this.intervals.length < 10) return;
+    const base = Math.max(1000 / 60, Math.min(...this.intervals));
+    // slower than the device's own best pace, or under about 25 fps whatever its pace: a device
+    // that is slow all the time never sets a fast baseline to fall behind
+    const slow = gap > base * 1.6 || gap > 38 || cpuMs > 22;
+    if (slow) {
+      this.slowFrames++;
+      this.fastFrames = 0;
+    } else {
+      this.slowFrames = Math.max(0, this.slowFrames - 1);
+      this.fastFrames++;
+    }
     if (this.slowFrames > 20 && this.dpr > 1) {
       this.dprLimit = Math.max(1, this.dpr - 0.5);
       this.slowFrames = 0;
+      this.fastFrames = 0;
+      this.intervals.length = 0;
+      this.resize();
+    } else if (this.fastFrames > 300 && this.dprLimit < 2 && (window.devicePixelRatio || 1) > this.dpr) {
+      // five seconds of smooth motion: one bad patch (a tab switch, a busy page) wasn't the device
+      this.dprLimit = Math.min(2, this.dprLimit + 0.5);
+      this.fastFrames = 0;
+      this.intervals.length = 0;
       this.resize();
     }
   }
@@ -852,10 +1034,10 @@ export class GlobeEngine {
     sh.uTintFade.value = 0.5 + 0.5 * Math.min(1, Math.max(0, (d - 0.05) / 0.5));
     sh.uInvViewProj.value.multiplyMatrices(cam.cam.projectionMatrix, cam.cam.matrixWorldInverse).invert();
 
-    const loading = this.tiles ? this.tiles.update(cam) : true;
+    // true while a texture waits for its upload, or before the tiles exist at all
+    const loading = this.tiles ? this.tiles.update(cam, !!this.flight) : true;
     this.globeScene.clear();
     if (this.tiles) for (const m of this.tiles.meshes) this.globeScene.add(m);
-    if (this.lamps) this.globeScene.add(this.lamps);
     if (loading) this.dirty = true;
 
     const r = this.renderer;
@@ -868,10 +1050,16 @@ export class GlobeEngine {
     r.setRenderTarget(null);
     r.setClearColor(0x000000, 1);
     r.clear(true, true, true);
-    r.render(this.spaceScene, cam.cam);
+    // the planet first, writing depth; then space only where the planet isn't; then the lights
     r.render(this.globeScene, cam.cam);
+    r.render(this.spaceScene, cam.cam);
+    r.render(this.lampScene, cam.cam);
     r.render(this.skyScene, cam.cam);
     r.render(this.lineScene, cam.cam);
+    if (this.labelsDirty) {
+      this.labelsDirty = false;
+      this.rebuildLabels();
+    }
     this.labels.update(cam);
 
     if (!this.ready && this.tiles?.baseReady()) {
@@ -888,6 +1076,7 @@ export class GlobeEngine {
   private lost = (e: Event) => {
     e.preventDefault();
     cancelAnimationFrame(this.raf);
+    this.raf = 0;
     this.contextLost = true;
     if (this.disposed) return;
     if (this.cb.lost) this.cb.lost();
@@ -922,13 +1111,6 @@ export class GlobeEngine {
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
-}
-
-/** a small, stable offset from an id, so equal-ranked fills always stack the same way */
-function tieBreak(id: string) {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return (h % 997) / 1e5;
 }
 
 function pairsOf(flat: number[]): LonLat[] {

@@ -62,9 +62,36 @@ export interface ActivePhase {
   known: boolean;
 }
 
+/** a small, stable offset from an id, so equal-ranked fills always stack the same way */
+function tieBreak(id: string) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return (h % 997) / 1e5;
+}
+
+/**
+ * the order a polity's fill is drawn in. where two fills overlap the first drawn wins (the
+ * stencil), so this decides who shows: great powers before lesser ones, states before peoples,
+ * the larger before the smaller, held land (at most 1.59) before any outer reach (2 and up).
+ * picking uses the same order, so what you point at is what you see
+ */
+export function drawOrder(a: ActivePhase, outer = false): number {
+  const soft = a.polity.kind === 'peoples' || a.polity.kind === 'confederation';
+  const area = 0.08 * (1 - Math.min(1, Math.log10(1 + a.phase.areaKm2) / 7.5));
+  return 1 + (a.polity.rank - 1) * 0.2 + (soft ? 0.1 : 0) + area + tieBreak(a.polity.id) + (outer ? 1 : 0);
+}
+
 export class World {
   private phaseCache = new Map<string, { rings: LonLat[][]; outer: LonLat[][]; box: Box }>();
   private zones: { z: CompiledZone; rings: LonLat[][]; box: Box }[];
+  // one year at a time: a step asks for the same year from the fills, the names, the selection
+  // and every hover, and the answer never changes
+  private memoYear = NaN;
+  private memoActive: ActivePhase[] = [];
+  private memoPicking: ActivePhase[] = [];
+  // the first year each point was known; a point's arrays come from the compiled file and keep
+  // their identity, so they can key the memo directly
+  private knownSince = new WeakMap<LonLat, number | null>();
 
   constructor(readonly data: CompiledWorld) {
     this.zones = data.zones.map((z) => {
@@ -78,6 +105,7 @@ export class World {
   }
 
   active(year: number): ActivePhase[] {
+    if (year === this.memoYear) return this.memoActive;
     const out: ActivePhase[] = [];
     for (const p of this.data.polities) {
       const index = p.phases.findIndex((ph) => year >= ph.from && year <= ph.to);
@@ -93,8 +121,14 @@ export class World {
       }
       out.push({ polity: p, phase, index, ...g, known: p.knownFrom != null && p.knownFrom <= year });
     }
-    // big and early-known first, so they win the stencil where seeds overlap at the edges
-    return out.sort((a, b) => a.polity.rank - b.polity.rank || b.phase.areaKm2 - a.phase.areaKm2);
+    // great powers first, then by size: the order names and fills are handed out in (the stencil
+    // order itself is drawOrder's)
+    out.sort((a, b) => a.polity.rank - b.polity.rank || b.phase.areaKm2 - a.phase.areaKm2);
+    this.memoYear = year;
+    // shared by every caller until the year changes: read it, never sort or splice it
+    this.memoActive = out;
+    this.memoPicking = [...out].sort((a, b) => drawOrder(a) - drawOrder(b));
+    return this.memoActive;
   }
 
   /** zones the Mediterranean world knew of by this year */
@@ -109,7 +143,16 @@ export class World {
 
   isKnown(pt: LonLat, year: number): boolean {
     if (!this.zones.length) return true;
-    return this.zones.some((z) => z.z.knownFrom != null && z.z.knownFrom <= year && inBox(pt, z.box) && z.rings.some((r) => inRing(pt, r)));
+    let since = this.knownSince.get(pt);
+    if (since === undefined) {
+      since = null;
+      for (const z of this.zones) {
+        const k = z.z.knownFrom;
+        if (k != null && (since == null || k < since) && inBox(pt, z.box) && z.rings.some((r) => inRing(pt, r))) since = k;
+      }
+      this.knownSince.set(pt, since);
+    }
+    return since != null && since <= year;
   }
 
   /** places standing in this year, with the name they had then */
@@ -124,11 +167,12 @@ export class World {
     return out;
   }
 
-  polityAt(pt: LonLat, year: number, active = this.active(year)): ActivePhase | null {
-    for (const a of active) {
-      if (!inBox(pt, a.box)) continue;
-      if (a.rings.some((r) => inRing(pt, r)) || a.outer.some((r) => inRing(pt, r))) return a;
-    }
+  /** the polity drawn at a point: held land in draw order first, then outer reach, as the fills stack */
+  polityAt(pt: LonLat, year: number): ActivePhase | null {
+    this.active(year);
+    const order = this.memoPicking;
+    for (const a of order) if (inBox(pt, a.box) && a.rings.some((r) => inRing(pt, r))) return a;
+    for (const a of order) if (inBox(pt, a.box) && a.outer.some((r) => inRing(pt, r))) return a;
     return null;
   }
 }

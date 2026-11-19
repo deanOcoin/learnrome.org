@@ -39,6 +39,8 @@ interface Fill {
   colourTo: [number, number, number];
   mixT: number;
   pulse: number;
+  /** the flash holds until then (performance.now), so it is still bright when the camera lands */
+  pulseAt: number;
 }
 
 const ROMAN_STYLE: Record<string, { colour: string; strength: number; pattern: number }> = {
@@ -76,10 +78,26 @@ export function familyColourVar(family: string): string {
   }
 }
 
+interface WorldFill {
+  build: () => LonLat[][][];
+  colour: string;
+  strength: number;
+  order: number;
+}
+
+// a polity's fill is triangulated the first time its phase is shown. a change of year can bring
+// in dozens at once, so they're built a few milliseconds a frame (they fade in over a third of
+// a second anyway), and a faded one keeps its geometry for a while in case the reader steps back
+const BUILD_MS = 4;
+const BUILD_MS_INSTANT = 12;
+const KEEP_GEOMETRY = 160;
+
 export class OverlayLayer {
   readonly scene = new Scene();
   private roman = new Map<string, Fill>();
   private world = new Map<string, Fill>();
+  private pending = new Map<string, { w: WorldFill; instant: boolean }>();
+  private kept = new Map<string, BufferGeometry>();
   private selection: Mesh | null = null;
   private selectionMat: ShaderMaterial;
   private romanGeoms = new Map<string, BufferGeometry>();
@@ -134,11 +152,16 @@ export class OverlayLayer {
     const mesh = new Mesh(g, mat);
     mesh.frustumCulled = false;
     mesh.renderOrder = order;
-    return { mesh, mat, strength: 0, target: 0, colour: [0, 0, 0], colourTo: [0, 0, 0], mixT: 1, pulse: 0 };
+    return { mesh, mat, strength: 0, target: 0, colour: [0, 0, 0], colourTo: [0, 0, 0], mixT: 1, pulse: 0, pulseAt: 0 };
   }
 
-  /** the corpus's state at this event; changed regions get a flash of light that fades */
-  setRoman(control: Record<RegionId, ControlStatus>, changed: Set<string>, instant: boolean) {
+  /**
+   * the corpus's state at this event; changed regions get a flash of light that fades. the
+   * colours change at once (so the two layers never disagree), but the flash, the "look here",
+   * waits for pulseAt, when the camera arrives: it used to have faded before the flight landed
+   */
+  setRoman(control: Record<RegionId, ControlStatus>, changed: Set<string>, instant: boolean, pulseAt = 0) {
+    const now = performance.now();
     for (const [id, f] of this.roman) {
       const status = control[id as RegionId] ?? 'unshown';
       const style = ROMAN_STYLE[status];
@@ -154,7 +177,14 @@ export class OverlayLayer {
         if (instant) f.strength = target;
       }
       f.mat.uniforms.uPattern.value = pattern;
-      if (changed.has(id) && !instant) f.pulse = 1;
+      if (changed.has(id) && !instant) {
+        f.pulse = 1;
+        f.pulseAt = pulseAt;
+      } else if (f.pulseAt > now) {
+        // stepped on before it landed: a skipped event never flashes late
+        f.pulse = 0;
+        f.pulseAt = 0;
+      }
       // claim pixels only where the corpus actually says something
       f.mat.stencilWrite = target > 0;
     }
@@ -166,31 +196,64 @@ export class OverlayLayer {
   }
 
   /** world fills wanted this year: key -> geometry builder, colour var, strength */
-  setWorld(wanted: Map<string, { build: () => LonLat[][][]; colour: string; strength: number; order: number }>, instant: boolean) {
+  setWorld(wanted: Map<string, WorldFill>, instant: boolean) {
     for (const [k, w] of wanted) {
-      let f = this.world.get(k);
+      const f = this.world.get(k);
       if (!f) {
-        const g = fillGeometry(w.build());
-        if (!g) continue;
-        f = this.makeFill(g, 1);
-        f.mat.stencilWrite = true;
-        f.mat.stencilRef = 2;
-        f.mat.stencilFunc = GreaterStencilFunc;
-        f.mat.stencilZPass = ReplaceStencilOp;
-        f.colour = cssLinear(w.colour);
-        f.colourTo = f.colour;
-        this.world.set(k, f);
-        this.scene.add(f.mesh);
+        // built in animate(), in the order wanted (great powers first)
+        this.pending.set(k, { w, instant });
+        continue;
       }
       f.mesh.renderOrder = w.order;
       f.target = w.strength;
       if (instant) f.strength = w.strength;
     }
+    for (const k of this.pending.keys()) if (!wanted.has(k)) this.pending.delete(k);
     for (const [k, f] of this.world) {
       if (!wanted.has(k)) {
         f.target = 0;
         if (instant) f.strength = 0;
       }
+    }
+  }
+
+  /** fills still waiting to be built */
+  get building() {
+    return this.pending.size > 0;
+  }
+
+  private buildPending() {
+    if (!this.pending.size) return;
+    const t0 = performance.now();
+    for (const [k, { w, instant }] of this.pending) {
+      if (performance.now() - t0 > (instant ? BUILD_MS_INSTANT : BUILD_MS)) break;
+      this.pending.delete(k);
+      let g: BufferGeometry | null | undefined = this.kept.get(k);
+      if (g) this.kept.delete(k);
+      else g = fillGeometry(w.build());
+      if (!g) continue;
+      const f = this.makeFill(g, 1);
+      f.mat.stencilWrite = true;
+      f.mat.stencilRef = 2;
+      f.mat.stencilFunc = GreaterStencilFunc;
+      f.mat.stencilZPass = ReplaceStencilOp;
+      f.colour = cssLinear(w.colour);
+      f.colourTo = f.colour;
+      f.mesh.renderOrder = w.order;
+      f.target = w.strength;
+      if (instant) f.strength = w.strength;
+      this.world.set(k, f);
+      this.scene.add(f.mesh);
+    }
+  }
+
+  private keep(k: string, g: BufferGeometry) {
+    this.kept.delete(k);
+    this.kept.set(k, g);
+    while (this.kept.size > KEEP_GEOMETRY) {
+      const [oldest, og] = this.kept.entries().next().value as [string, BufferGeometry];
+      og.dispose();
+      this.kept.delete(oldest);
     }
   }
 
@@ -214,7 +277,9 @@ export class OverlayLayer {
 
   /** advance fades; true while anything is still moving */
   animate(dt: number): boolean {
-    let active = false;
+    this.buildPending();
+    let active = this.pending.size > 0;
+    const now = performance.now();
     const step = (f: Fill, rate: number) => {
       if (f.mixT < 1) {
         f.mixT = Math.min(1, f.mixT + dt / 0.7);
@@ -226,7 +291,7 @@ export class OverlayLayer {
         active = true;
       } else f.strength = f.target;
       if (f.pulse > 0) {
-        f.pulse = Math.max(0, f.pulse - dt / 0.95);
+        if (now >= f.pulseAt) f.pulse = Math.max(0, f.pulse - dt / 1.5);
         active = true;
       }
       const c = this.currentColour(f);
@@ -241,7 +306,7 @@ export class OverlayLayer {
       // drop world fills that have fully faded and aren't coming back soon
       if (f.target === 0 && f.strength <= 0.002) {
         this.scene.remove(f.mesh);
-        f.mesh.geometry.dispose();
+        this.keep(k, f.mesh.geometry);
         f.mat.dispose();
         this.world.delete(k);
       }
@@ -254,6 +319,9 @@ export class OverlayLayer {
       f.mesh.geometry.dispose();
       f.mat.dispose();
     }
+    for (const g of this.kept.values()) g.dispose();
+    this.kept.clear();
+    this.pending.clear();
     this.selection?.geometry.dispose();
     this.selectionMat.dispose();
   }

@@ -21,11 +21,34 @@ function ozone(h: number) {
   return Math.max(0, 1 - Math.abs(h / KM - 25) / 15);
 }
 
-export function makeTransmittanceTexture(): DataTexture {
-  const H = Math.sqrt(RT * RT - RG * RG);
+/**
+ * the transmittance table, and a fill that computes it a few rows at a time. it is a hundred
+ * milliseconds of arithmetic on a slow phone, and done in one go it was the largest part of the
+ * globe's start-up stall; the engine awaits the fill alongside its shader compiles, so no frame
+ * ever samples a half-made table. the texture is flagged for upload only once it is complete
+ * (a version-0 texture is never uploaded, so nothing can upload it empty)
+ */
+export function makeTransmittanceTexture(): { tex: DataTexture; fill: () => Promise<void> } {
   const data = new Uint16Array(TW * TH * 4);
+  const tex = new DataTexture(data, TW, TH, RGBAFormat, HalfFloatType);
+  tex.magFilter = LinearFilter;
+  tex.minFilter = LinearFilter;
+  tex.wrapS = ClampToEdgeWrapping;
+  tex.wrapT = ClampToEdgeWrapping;
+  const fill = async () => {
+    for (let j0 = 0; j0 < TH; j0 += 8) {
+      fillRows(data, j0, Math.min(TH, j0 + 8));
+      if (j0 + 8 < TH) await new Promise<void>((r) => setTimeout(r, 0));
+    }
+    tex.needsUpdate = true;
+  };
+  return { tex, fill };
+}
+
+function fillRows(data: Uint16Array, j0: number, j1: number) {
+  const H = Math.sqrt(RT * RT - RG * RG);
   const steps = 48;
-  for (let j = 0; j < TH; j++) {
+  for (let j = j0; j < j1; j++) {
     const xr = j / (TH - 1);
     const rho = H * xr;
     const r = Math.sqrt(rho * rho + RG * RG);
@@ -35,30 +58,29 @@ export function makeTransmittanceTexture(): DataTexture {
       const dmax = rho + H;
       const d = dmin + xmu * (dmax - dmin);
       const mu = d === 0 ? 1 : Math.max(-1, Math.min(1, (H * H - rho * rho - d * d) / (2 * r * d)));
-      const tau = [0, 0, 0];
+      let t0 = 0;
+      let t1 = 0;
+      let t2 = 0;
       const dt = d / steps;
       for (let s = 0; s <= steps; s++) {
         const t = s * dt;
         const rr = Math.sqrt(r * r + t * t + 2 * r * mu * t);
         const h = Math.max(0, rr - RG);
-        const w = s === 0 || s === steps ? 0.5 : 1;
+        const w = (s === 0 || s === steps ? 0.5 : 1) * dt;
         const dR = Math.exp(-h / HR);
-        const dM = Math.exp(-h / HM);
+        const mie = BETA_M_EXT * Math.exp(-h / HM);
         const dO = ozone(h);
-        for (let c = 0; c < 3; c++) tau[c] += (BETA_R[c] * dR + BETA_M_EXT * dM + BETA_O[c] * dO) * dt * w;
+        t0 += (BETA_R[0] * dR + mie + BETA_O[0] * dO) * w;
+        t1 += (BETA_R[1] * dR + mie + BETA_O[1] * dO) * w;
+        t2 += (BETA_R[2] * dR + mie + BETA_O[2] * dO) * w;
       }
       const o = (j * TW + i) * 4;
-      for (let c = 0; c < 3; c++) data[o + c] = DataUtils.toHalfFloat(Math.exp(-tau[c]));
+      data[o] = DataUtils.toHalfFloat(Math.exp(-t0));
+      data[o + 1] = DataUtils.toHalfFloat(Math.exp(-t1));
+      data[o + 2] = DataUtils.toHalfFloat(Math.exp(-t2));
       data[o + 3] = DataUtils.toHalfFloat(1);
     }
   }
-  const tex = new DataTexture(data, TW, TH, RGBAFormat, HalfFloatType);
-  tex.magFilter = LinearFilter;
-  tex.minFilter = LinearFilter;
-  tex.wrapS = ClampToEdgeWrapping;
-  tex.wrapT = ClampToEdgeWrapping;
-  tex.needsUpdate = true;
-  return tex;
 }
 
 /** shared GLSL: constants, the transmittance lookup, single scattering, tone mapping */

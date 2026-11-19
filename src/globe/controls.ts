@@ -274,6 +274,9 @@ export class Controls {
     const axis = new Vector3(total.x, total.y, total.z).normalize();
     if (total.w < 0) axis.negate();
     this.spin = { axis, rate: angle / dt };
+    // the loop may have parked between the last move and the finger lifting: wake it, or the
+    // fling would wait for whatever next woke it, and then jump
+    this.on.change();
   }
 
   /** advance inertia; true while still spinning */

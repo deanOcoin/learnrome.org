@@ -3,7 +3,7 @@
 
 import { DoubleSide, Mesh, NormalBlending, Scene, ShaderMaterial, type IUniform } from 'three';
 import { LINE_FRAG, LINE_VERT } from './shaders';
-import { lineGeometry } from './mesh';
+import { joinLines, lineBuffers, lineGeometry, type LineBuffers } from './mesh';
 import { cssLinear } from './palette';
 import type { LonLat } from './geo';
 
@@ -63,12 +63,33 @@ export class LineSet {
   }
 
   set(lines: LonLat[][], opacity = this.style.opacity) {
+    this.replace(lineGeometry(lines), opacity);
+  }
+
+  // a set drawn from many stable parts (the world's borders, one part per polity phase) keeps
+  // each part's buffers, so a change of year joins what it has instead of densifying every
+  // border on Earth again. a phase's borders never change, so a part can't go stale
+  private parts = new Map<string, LineBuffers | null>();
+
+  setParts(parts: { key: string; lines: () => LonLat[][] }[], opacity = this.style.opacity) {
+    const bufs: LineBuffers[] = [];
+    for (const p of parts) {
+      let b = this.parts.get(p.key);
+      if (b === undefined) b = lineBuffers(p.lines());
+      else this.parts.delete(p.key);
+      this.parts.set(p.key, b);
+      if (b) bufs.push(b);
+    }
+    while (this.parts.size > 500) this.parts.delete(this.parts.keys().next().value as string);
+    this.replace(joinLines(bufs), opacity);
+  }
+
+  private replace(built: ReturnType<typeof joinLines>, opacity: number) {
     if (this.mesh) {
       this.scene.remove(this.mesh);
       this.mesh.geometry.dispose();
       this.mesh = null;
     }
-    const built = lineGeometry(lines);
     this.target = built ? opacity : 0;
     if (!built) return;
     this.length = built.length;

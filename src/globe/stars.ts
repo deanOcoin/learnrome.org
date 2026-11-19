@@ -15,7 +15,8 @@ export async function loadStars(url: string, shared: Record<string, IUniform>): 
     return null;
   }
   const dv = new DataView(buf);
-  const n = Math.floor(buf.byteLength / 8);
+  // the catalogue holds about nine thousand; a damaged or substituted file can't make it more
+  const n = Math.min(20000, Math.floor(buf.byteLength / 8));
   const pos = new Float32Array(n * 3);
   const size = new Float32Array(n);
   const tint = new Float32Array(n * 3);
@@ -44,7 +45,8 @@ export async function loadStars(url: string, shared: Record<string, IUniform>): 
     fragmentShader: STAR_FRAG,
     uniforms: { uSky: shared.uSky, uDpr: shared.uDpr },
     blending: AdditiveBlending,
-    depthTest: false,
+    // drawn after the planet, so stars it covers are never shaded (see engine.ts render)
+    depthTest: true,
     depthWrite: false,
     transparent: true,
   });

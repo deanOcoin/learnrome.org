@@ -8,6 +8,47 @@ import type { GlobeCamera } from './camera';
 
 export type LabelKind = 'region' | 'polity' | 'place' | 'marker' | 'movement' | 'arrow';
 
+/** the small marks drawn before a name: a city's dot, an event marker's symbol, an arrowhead */
+export type GlyphName = 'dot' | 'battle' | 'siege' | 'political' | 'founding' | 'disaster' | 'arrow';
+
+// the marks are built with DOM calls from this table rather than parsed from markup, so no
+// string ever becomes HTML here (and a Trusted Types policy would have nothing to object to)
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const SHAPES: Record<Exclude<GlyphName, 'dot'>, { tag: 'path' | 'circle'; attrs: Record<string, string>; fill?: boolean }[]> = {
+  battle: [{ tag: 'path', attrs: { d: 'M -4 -4 L 4 4 M -4 4 L 4 -4' } }],
+  siege: [{ tag: 'path', attrs: { d: 'M -4 -4 H 4 V 4 H -4 Z' } }],
+  political: [{ tag: 'path', attrs: { d: 'M 0 -5 L 5 0 L 0 5 L -5 0 Z' } }],
+  founding: [
+    { tag: 'circle', attrs: { r: '4.2' } },
+    { tag: 'circle', attrs: { r: '1.2' }, fill: true },
+  ],
+  disaster: [{ tag: 'path', attrs: { d: 'M 0 -5 V 5 M -4.3 -2.5 L 4.3 2.5 M -4.3 2.5 L 4.3 -2.5' } }],
+  arrow: [{ tag: 'path', attrs: { d: 'M -4 -4 L 4 0 L -4 4 Z' }, fill: true }],
+};
+
+export function isGlyph(name: string): name is GlyphName {
+  return name === 'dot' || name in SHAPES;
+}
+
+function glyphElement(name: GlyphName): Element {
+  if (name === 'dot') {
+    const dot = document.createElement('span');
+    dot.className = 'gl-dot';
+    return dot;
+  }
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'gl-glyph');
+  svg.setAttribute('viewBox', '-6 -6 12 12');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const shape of SHAPES[name]) {
+    const el = document.createElementNS(SVG_NS, shape.tag);
+    for (const [k, v] of Object.entries(shape.attrs)) el.setAttribute(k, v);
+    if (shape.fill) el.setAttribute('class', 'gl-fill');
+    svg.appendChild(el);
+  }
+  return svg;
+}
+
 export interface LabelSpec {
   id: string;
   at: LonLat;
@@ -21,8 +62,8 @@ export interface LabelSpec {
   muted?: boolean;
   /** extra class: rank-1, glyph-battle, ... */
   variant?: string;
-  /** svg markup drawn before the text */
-  glyph?: string;
+  /** the mark drawn before the text */
+  glyph?: GlyphName;
   /** degrees, for arrowheads */
   angleFrom?: LonLat;
   /** always shown, still takes space */
@@ -36,6 +77,14 @@ interface Live {
   w: number;
   h: number;
   shown: boolean;
+  /** what was last written to the element, so a frame that moves nothing writes nothing */
+  op: string;
+  tf: string;
+  /** the name sits left of its point (a marker that would have run into another) */
+  flip: boolean;
+  /** the name's own span, and how far it is moved up or down off its point's line */
+  t?: HTMLSpanElement;
+  dy: number;
 }
 
 export class LabelLayer {
@@ -48,7 +97,20 @@ export class LabelLayer {
   private scratch = { x: 0, y: 0, front: false, facing: 0 };
   private tmp = new Vector3();
 
-  constructor(private root: HTMLElement) {}
+  constructor(private root: HTMLElement) {
+    // a name measured before its web font arrived has the fallback font's width, which puts its
+    // collision box and its centring off for good. measure everything again once fonts land
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    if (fonts?.addEventListener) fonts.addEventListener('loadingdone', this.remeasure);
+  }
+
+  private remeasure = () => {
+    for (const l of this.live.values()) if (!this.measure.includes(l)) this.measure.push(l);
+    this.onChange?.();
+  };
+
+  /** the layer needs a frame (fonts arrived and the names were measured again) */
+  onChange?: () => void;
 
   set(specs: LabelSpec[]) {
     const keep = new Set(specs.map((s) => s.id));
@@ -69,16 +131,17 @@ export class LabelLayer {
       const el = document.createElement('div');
       el.className = `gl-label gl-${s.kind}${s.variant ? ` ${s.variant}` : ''}${s.muted ? ' gl-muted' : ''}`;
       el.setAttribute('aria-hidden', 'true');
-      if (s.glyph) el.insertAdjacentHTML('beforeend', s.glyph);
+      if (s.glyph) el.appendChild(glyphElement(s.glyph));
+      let t: HTMLSpanElement | undefined;
       if (s.text) {
-        const t = document.createElement('span');
+        t = document.createElement('span');
         t.className = 'gl-t';
         t.textContent = s.text;
         el.appendChild(t);
       }
       el.style.opacity = '0';
       this.root.appendChild(el);
-      const l: Live = { spec: s, el, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false };
+      const l: Live = { spec: s, el, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false, op: '0', tf: '', flip: false, t, dy: 0 };
       this.live.set(s.id, l);
       this.measure.push(l);
     }
@@ -120,7 +183,7 @@ export class LabelLayer {
       cands.push({ l, x: p.x, y: p.y, fade });
     }
     cands.sort((a, b) => (b.l.spec.pinned ? 1e6 : 0) + b.l.spec.priority - ((a.l.spec.pinned ? 1e6 : 0) + a.l.spec.priority));
-    const placed: [number, number, number, number][] = [...this.avoid];
+    const placed: { r: [number, number, number, number]; k: string }[] = this.avoid.map((r) => ({ r, k: 'avoid' }));
     this.drawn = [];
     const pad = 3;
     for (const c of cands) {
@@ -129,36 +192,80 @@ export class LabelLayer {
       let x = c.x;
       let y = c.y;
       let rect: [number, number, number, number];
+      let flip = false;
+      let dy = 0;
+      // two territory names on one line need more than a word space between them, or they
+      // read as a single name ('Kingdom of Mauretania Masaesyli' across Algeria in 216 BCE).
+      // a city's dot already separates it, so cities keep the tight spacing (a wider gap there
+      // hid Rome beside the Cannae marker)
+      const wide = s.kind === 'polity' || s.kind === 'region';
+      const hits = (q: [number, number, number, number]) =>
+        placed.some(({ r, k }) => {
+          const gx = wide && (k === 'polity' || k === 'region') ? 12 : pad;
+          return q[0] - gx < r[2] && q[2] + gx > r[0] && q[1] - pad < r[3] && q[3] + pad > r[1];
+        });
       if (s.kind === 'place' || s.kind === 'marker') {
         // the point sits on the location, the name to its right
         rect = [x - 5, y - l.h / 2, x + l.w, y + l.h / 2];
+        // two events marked in one place (the sack of Rome and the Allia, 390 BCE) printed one
+        // name over the other: the second puts its name on the other side of its point, or a
+        // line above or below, while its mark stays on the place
+        if (s.pinned && hits(rect)) {
+          const line = l.h + 1;
+          const ways: [boolean, number][] = [[true, 0], [false, -line], [false, line], [true, -line], [true, line]];
+          for (const [f, d] of ways) {
+            const q: [number, number, number, number] = f ? [x - l.w, y - l.h / 2 + d, x + 5, y + l.h / 2 + d] : [x - 5, y - l.h / 2 + d, x + l.w, y + l.h / 2 + d];
+            if (!hits(q)) {
+              rect = q;
+              flip = f;
+              dy = d;
+              break;
+            }
+          }
+        }
       } else if (s.kind === 'arrow') {
         rect = [x - 6, y - 6, x + 6, y + 6];
       } else {
         rect = [x - l.w / 2, y - l.h / 2, x + l.w / 2, y + l.h / 2];
       }
-      const hit = placed.some((r) => rect[0] - pad < r[2] && rect[2] + pad > r[0] && rect[1] - pad < r[3] && rect[3] + pad > r[1]);
+      const hit = hits(rect);
       // a name the window edge would cut in half reads worse than no name at all
       const cut = rect[0] < pad || rect[1] < pad || rect[2] > cam.width - pad || rect[3] > cam.height - pad;
       if ((hit || cut) && !s.pinned) {
         this.hide(l);
         continue;
       }
-      placed.push(rect);
+      placed.push({ r: rect, k: s.kind });
       this.drawn.push({ id: s.id, kind: s.kind, rect });
+      let tf: string;
       if (s.kind === 'arrow' && s.angleFrom) {
         const from = cam.project(toVec(s.angleFrom[0], s.angleFrom[1], this.tmp), { x: 0, y: 0, front: false, facing: 0 });
         const ang = Math.atan2(y - from.y, x - from.x);
-        l.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${ang.toFixed(3)}rad)`;
+        tf = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${ang.toFixed(3)}rad)`;
       } else if (s.kind === 'place' || s.kind === 'marker') {
-        l.el.style.transform = `translate3d(${(x - 4).toFixed(1)}px, ${(y - l.h / 2).toFixed(1)}px, 0)`;
+        tf = `translate3d(${(flip ? x + 4 - l.w : x - 4).toFixed(1)}px, ${(y - l.h / 2).toFixed(1)}px, 0)`;
+        if (flip !== l.flip) {
+          l.el.classList.toggle('gl-flip', flip);
+          l.flip = flip;
+        }
+        if (dy !== l.dy && l.t) {
+          l.t.style.transform = dy ? `translateY(${dy}px)` : '';
+          l.dy = dy;
+        }
       } else {
         x -= l.w / 2;
         y -= l.h / 2;
-        l.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+        tf = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      }
+      if (tf !== l.tf) {
+        l.el.style.transform = tf;
+        l.tf = tf;
       }
       const op = c.fade.toFixed(2);
-      if (l.el.style.opacity !== op) l.el.style.opacity = op;
+      if (op !== l.op) {
+        l.el.style.opacity = op;
+        l.op = op;
+      }
       l.shown = true;
     }
   }
@@ -174,14 +281,19 @@ export class LabelLayer {
     return null;
   }
 
+  // the state is kept here rather than read back from the element: reading style for every
+  // hidden name, every frame, was a fifth of the label pass
   private hide(l: Live) {
-    if (l.shown || l.el.style.opacity !== '0') {
+    if (l.op !== '0') {
       l.el.style.opacity = '0';
-      l.shown = false;
+      l.op = '0';
     }
+    l.shown = false;
   }
 
   dispose() {
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    fonts?.removeEventListener?.('loadingdone', this.remeasure);
     for (const l of this.live.values()) l.el.remove();
     this.live.clear();
   }

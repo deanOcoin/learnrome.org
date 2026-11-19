@@ -89,28 +89,40 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     });
     engineRef.current = engine;
     engine.setInsets(propsRef.current.insets);
+    // the first view is the reader's event, framed before anything loads, so the first tiles
+    // asked for are the ones that will be on screen rather than the whole planet's
+    {
+      const P = propsRef.current;
+      const pts = focusPoints(P.event, P.changed, engine);
+      if (pts.length) engine.frame(pts, { instant: true, min: 0.3 });
+      else engine.home(true);
+    }
     engine.init();
 
-    Promise.all([import('../data/regions.json'), import('../data/regions-globe.json'), import('../data/world/generated/world.gen.json')]).then(
-      ([geo, globe, world]) => {
+    // the Roman layer needs only the region shapes (about 80 KB) and draws as soon as they land;
+    // the world layer, far bigger, follows when it arrives. without the regions the globe has
+    // nothing to say (the flat map can still say it); without the world it still tells the story
+    Promise.all([retryImport(() => import('../data/regions.json')), retryImport(() => import('../data/regions-globe.json'))])
+      .then(([geo, globe]) => {
         if (!alive) return;
         engine.setRegions(geo.default as unknown as RegionGeo, globe.default as unknown as RegionGlobe, REGION_META);
-        const w = new World(world.default as unknown as CompiledWorld);
-        worldRef.current = w;
-        setDataReady(true);
-        propsRef.current.onWorld?.(w);
-        // the first view: wherever the reader's event is, arrived at without a flight
         const P = propsRef.current;
         engine.setYear(P.event.year);
         engine.setRoman(P.control, [], true);
-        engine.setWorld(w);
         engine.setEvent(graphicsOf(P.event, []));
-        const pts = focusPoints(P.event, P.changed, engine);
-        if (pts.length) engine.frame(pts, { instant: true, min: 0.3 });
-        else engine.home(true);
-      }
-    // without the regions the globe has nothing to say; the flat map can still say it
-    ).catch(() => alive && propsRef.current.onFailed?.());
+        setDataReady(true);
+      })
+      .catch(() => alive && propsRef.current.onFailed?.());
+    retryImport(() => import('../data/world/generated/world.gen.json'), true)
+      .then((world) => {
+        if (!alive) return;
+        const w = new World(world.default as unknown as CompiledWorld);
+        worldRef.current = w;
+        engine.setYear(propsRef.current.event.year);
+        engine.setWorld(w);
+        propsRef.current.onWorld?.(w);
+      })
+      .catch(() => undefined);
     return () => {
       alive = false;
       engine.dispose();
@@ -119,6 +131,17 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   }, []);
 
   const { event, control, insets, selectedRegion, selectedPolity, veil = true, avoid } = props;
+
+  // a city's card belongs to the moment it was tapped: a new event moves the camera away from
+  // it, and Escape puts it away like everything else that floats over the globe
+  useEffect(() => setTip(null), [event.id]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTip(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     engineRef.current?.setInsets(insets);
@@ -143,12 +166,16 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const { changed } = propsRef.current;
     engine.setYear(event.year);
     const first = lastEvent.current == null;
-    engine.setRoman(control, changed, first);
-    engine.setEvent(graphicsOf(event, changed));
+    // the flight is planned first, so the change flash can be timed to land with the camera
     if (!first && lastEvent.current !== event.id) {
       const pts = focusPoints(event, changed, engine);
+      // an event with nothing to point at goes back to the whole Mediterranean, rather than
+      // leaving the last event's place on screen under this one's title
       if (pts.length) engine.frame(pts, { min: 0.3 });
+      else engine.home();
     }
+    engine.setRoman(control, changed, first);
+    engine.setEvent(graphicsOf(event, changed));
     lastEvent.current = event.id;
   }, [event, control, dataReady]);
 
@@ -281,7 +308,8 @@ function describe(p: Pick, props: GlobeProps, world: World | null) {
     const known = pol.knownFrom != null && pol.knownFrom <= props.event.year;
     return (
       <>
-        <div className="font-semibold text-ink">{pol.name}</div>
+        {/* the phase's own name where it has one, as the label and the panel show it */}
+        <div className="font-semibold text-ink">{ph?.name ?? pol.name}</div>
         {pol.aka && <div className="text-ink-dim">Known to Greeks and Romans as {pol.aka}</div>}
         <div className="tnum mt-1 text-ink-dim">
           {formatYear(pol.phases[0].from)} to {formatYear(pol.phases[pol.phases.length - 1].to)}
@@ -292,4 +320,24 @@ function describe(p: Pick, props: GlobeProps, world: World | null) {
     );
   }
   return null;
+}
+
+/**
+ * a data chunk that fails is asked for again after a moment, and (when it can wait) again once
+ * the connection comes back. this relies on the engine fetching a failed module afresh, as
+ * Chrome does; an engine that keeps the failure simply ends where it would have anyway
+ */
+function retryImport<T>(load: () => Promise<T>, untilOnline = false): Promise<T> {
+  return load()
+    .catch(() => new Promise<void>((r) => setTimeout(r, 800)).then(load))
+    .catch((e) => {
+      if (!untilOnline) throw e;
+      return new Promise<T>((resolve, reject) => {
+        const again = () => {
+          window.removeEventListener('online', again);
+          load().then(resolve, reject);
+        };
+        window.addEventListener('online', again);
+      });
+    });
 }

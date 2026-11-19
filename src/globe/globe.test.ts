@@ -6,8 +6,9 @@ import { Vector3 } from 'three';
 import { angleBetween, capOf, densify, inPolygon, toLonLat, toVec } from './geo';
 import { GlobeCamera, planFlight, stepFlight, viewAt, MIN_DISTANCE, MAX_DISTANCE } from './camera';
 import { skyMatrix } from './stars';
-import { fillGeometry, lineGeometry } from './mesh';
-import { World, type CompiledWorld } from './world';
+import { fillGeometry, joinLines, lineBuffers, lineGeometry } from './mesh';
+import { World, drawOrder, type CompiledWorld } from './world';
+import raw from '../data/world/generated/world.gen.json';
 
 const close = (a: number, b: number, eps = 1e-6) => Math.abs(a - b) < eps;
 
@@ -250,5 +251,48 @@ describe('world by year', () => {
     expect(w.isKnown([110, 35], -50)).toBe(true);
     expect(w.active(-60)[0].known).toBe(false);
     expect(w.active(-40)[0].known).toBe(true);
+  });
+});
+
+describe('world borders built from cached parts', () => {
+  // the world's borders are joined from per-phase buffers kept between years; the joined
+  // geometry has to be exactly what building every line at once would give
+  it('joining parts equals building all the lines together', () => {
+    const a: [number, number][][] = [
+      [[10, 40], [14, 42], [18, 41]],
+      [[20, 30], [21, 35]],
+    ];
+    const b: [number, number][][] = [[[100, 10], [104, 12], [108, 9], [110, 15]]];
+    const joined = joinLines([lineBuffers(a)!, lineBuffers(b)!])!;
+    const whole = lineGeometry([...a, ...b])!;
+    expect(joined.length).toBeCloseTo(whole.length, 12);
+    for (const name of ['position', 'prev', 'next', 'side', 'along']) {
+      expect(Array.from(joined.geom.getAttribute(name).array as Float32Array)).toEqual(Array.from(whole.geom.getAttribute(name).array as Float32Array));
+    }
+    expect(Array.from(joined.geom.getIndex()!.array)).toEqual(Array.from(whole.geom.getIndex()!.array));
+  });
+});
+
+describe('picking follows the draw order', () => {
+  // the fills stack in drawOrder (first drawn wins); a click has to name the fill on top, so a
+  // client kingdom drawn over its overlord's outer claim is the one that opens
+  it('polityAt names the first fill in draw order that covers the point', () => {
+    const w = new World(raw as unknown as CompiledWorld);
+    for (const year of [-500, -216, -100, 117, 300, 476]) {
+      const layers = w
+        .active(year)
+        .flatMap((a) => [
+          { a, order: drawOrder(a), rings: a.rings },
+          { a, order: drawOrder(a, true), rings: a.outer },
+        ])
+        .sort((x, y) => x.order - y.order);
+      for (let lon = -20; lon <= 140; lon += 2.5) {
+        for (let lat = -10; lat <= 60; lat += 2.5) {
+          const pt: [number, number] = [lon, lat];
+          const top = layers.find((l) => l.rings.some((r) => inPolygon(pt, [r])))?.a ?? null;
+          expect(w.polityAt(pt, year)?.polity.id ?? null, `${year} at ${lon},${lat}`).toBe(top?.polity.id ?? null);
+        }
+      }
+    }
   });
 });
