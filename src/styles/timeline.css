@@ -1,43 +1,85 @@
 /* the timeline, the phone rail and the event list.
    tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. a rule that a utility on
-   the same element should be able to override goes in @layer components */
+   the same element should be able to override goes in @layer components. the svgs paint with
+   gradients of their own (their <defs>): css can't fill an svg shape with one */
 
-/* era bands: two strengths of the accent, alternating, so neighbours read apart */
-.tl-band {
-  fill: color-mix(in srgb, var(--color-accent) 10%, transparent);
-  stroke: var(--color-line);
+/* landmark titles: pills that light as they're pointed at, the current one on a gold wash */
+.tl-label {
+  color: var(--color-ink-dim);
+  transition:
+    color var(--dur-quick) ease,
+    background-color var(--dur-quick) ease,
+    box-shadow var(--dur-quick) ease;
 }
-.tl-band-alt {
-  fill: color-mix(in srgb, var(--color-accent) 4.5%, transparent);
+.tl-label-hot {
+  color: var(--color-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 13%, transparent), color-mix(in srgb, var(--color-ink) 5%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-ink) 10%, transparent);
 }
-/* the rail's track is the bands themselves, the current era's lit */
-.tl-rail-band {
-  fill: color-mix(in srgb, var(--color-accent) 9%, transparent);
+@media (hover: hover) {
+  .group:hover > .tl-label-idle {
+    color: var(--color-ink);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 13%, transparent), color-mix(in srgb, var(--color-ink) 5%, transparent));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-ink) 10%, transparent);
+  }
 }
-.tl-rail-band-alt {
-  fill: color-mix(in srgb, var(--color-accent) 4%, transparent);
-}
-.tl-rail-band-on {
-  fill: color-mix(in srgb, var(--color-accent) 28%, transparent);
+.tl-label-on {
+  color: var(--color-accent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 17%, transparent), color-mix(in srgb, var(--color-accent) 6%, transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-accent) 30%, transparent),
+    0 0 12px -3px color-mix(in srgb, var(--color-accent) 45%, transparent);
 }
 
-/* the readout chip: solid, so no tick, span or leader shows through the year. the svg chip
-   takes fill and stroke, the rail's html chip and its notch the same colours as background
-   and border */
-.tl-chip {
-  fill: color-mix(in srgb, var(--color-accent) 14%, var(--color-panel-2));
-  stroke: color-mix(in srgb, var(--color-accent) 40%, transparent);
-  stroke-width: 1px;
+/* the hover card's date and title sit a little apart from the glass's own edge */
+.tl-tip {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-ink) 7%, transparent),
+    0 14px 32px -14px color-mix(in srgb, var(--color-space) 95%, transparent);
 }
+
+/* the rail's readout: a pill lit along its top, solid so the track never shows through the year,
+   with a soft glow under it. its notch (a square turned on its corner, two edges drawn) takes the
+   colour of the pill's bottom, where the two meet */
 .tl-chip-box {
-  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-panel-2));
-  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+  background:
+    linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--color-accent) 19%, var(--color-panel-2)),
+        color-mix(in srgb, var(--color-accent) 9%, var(--color-panel))
+      )
+      padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 80%, transparent), color-mix(in srgb, var(--color-accent) 24%, transparent))
+      border-box;
+  border: 1px solid transparent;
+  box-shadow:
+    0 4px 14px -5px color-mix(in srgb, var(--color-accent) 50%, transparent),
+    0 8px 18px -8px color-mix(in srgb, var(--color-space) 90%, transparent);
 }
-/* a square turned on its corner, two edges drawn: the point under the chip that meets the knob */
 .tl-notch {
-  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-panel-2));
-  border-right: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-panel));
+  border-right: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+/* the knob swells under a finger without a jump */
+.tl-knob circle {
+  transition: r var(--dur-tap) var(--ease-glide);
+}
+
+/* the rail's era name: the way into the full list, a pill that answers a press */
+.tl-era-btn {
+  transition:
+    color var(--dur-quick) ease,
+    background-color var(--dur-quick) ease;
+}
+.tl-era-btn:active {
+  color: var(--color-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 10%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent));
+}
+@media (hover: hover) {
+  .tl-era-btn:hover {
+    color: var(--color-ink);
+  }
 }
 
 /* a long jump's trail: collapses into the playhead's new place while it fades. invisible
@@ -58,11 +100,11 @@
   /* the tail shrinks with the playhead's own glide, and holds its light a little longer so the
      distance can be seen */
   0% {
-    opacity: 0.55;
+    opacity: 0.8;
     transform: scaleX(1);
   }
   45% {
-    opacity: 0.5;
+    opacity: 0.7;
   }
   100% {
     opacity: 0;
@@ -77,7 +119,7 @@
 }
 @keyframes tl-era-flash {
   from {
-    opacity: 0.35;
+    opacity: 0.4;
   }
   to {
     opacity: 0;
@@ -118,14 +160,138 @@
   }
 }
 
+/* a path's progress along the baseline grows from its first stop */
+.tl-path-line {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+/* ---------------------------------------------------------------------------
+   The event list (the phone's 'every event, in order')
+   --------------------------------------------------------------------------- */
+/* night, lit faintly from the top */
+.tl-list {
+  background:
+    radial-gradient(120% 38% at 50% 0%, color-mix(in srgb, var(--color-accent) 5%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--color-sea), var(--color-space) 55%);
+}
+/* the head: a fill that fades down, its bottom edge a hairline that fades at both ends, and a soft
+   shadow the list scrolls under */
+.tl-list-head {
+  background:
+    radial-gradient(130% 70% at 0% 0%, color-mix(in srgb, var(--color-accent) 6%, transparent), transparent 65%),
+    linear-gradient(180deg, var(--color-panel-2), var(--color-panel));
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--color-line-bright) 85%, transparent) 15%,
+      color-mix(in srgb, var(--color-line-bright) 85%, transparent) 85%,
+      transparent
+    )
+    1;
+  box-shadow: 0 12px 26px -18px color-mix(in srgb, var(--color-space) 95%, transparent);
+}
+/* the date field and its Go, as surfaces lit from above; the note under them on glass */
+.tl-list-find input,
+.tl-list-find form > button {
+  border-radius: 10px;
+  border-color: transparent;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 80%, transparent), color-mix(in srgb, var(--color-panel-2) 70%, transparent))
+      padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 16%, transparent), color-mix(in srgb, var(--color-ink) 4%, transparent)) border-box;
+  transition:
+    color var(--dur-quick) ease,
+    box-shadow var(--dur-quick) ease;
+}
+.tl-list-find input:focus {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 85%, transparent), color-mix(in srgb, var(--color-panel-2) 75%, transparent))
+      padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 70%, transparent), color-mix(in srgb, var(--color-accent) 25%, transparent))
+      border-box;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+.tl-list-find form > button:active {
+  color: var(--color-ink);
+}
+.tl-list-find form ~ div {
+  border-radius: 12px;
+  border-color: transparent;
+  background:
+    linear-gradient(180deg, var(--color-panel-2), var(--color-panel) 45%, color-mix(in srgb, var(--color-sea) 96%, var(--color-panel))) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 18%, transparent), color-mix(in srgb, var(--color-ink) 4%, transparent)) border-box;
+  box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--color-space) 95%, transparent);
+}
 /* the event list leaving after a jump from its date field: the field's note on that jump ('Nearest
    event: ...', whatever follows its form) would pop up over the sheet as it fades, so it stays hidden */
 [data-leaving] .tl-list-find form ~ * {
   visibility: hidden;
 }
 
-/* a path's progress along the baseline grows from its first stop */
-.tl-path-line {
-  transform-box: fill-box;
-  transform-origin: left center;
+/* an era's head in the list: a band that fades down, a hairline under it that starts in gold */
+.tl-list-era {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-panel-2) 92%, transparent),
+    color-mix(in srgb, var(--color-panel) 75%, transparent)
+  );
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-accent) 55%, transparent),
+      color-mix(in srgb, var(--color-line-bright) 70%, transparent) 30%,
+      transparent
+    )
+    1;
+}
+/* a row: its separator a hairline that fades at both ends; a press lights it */
+.tl-row {
+  position: relative;
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--color-line) 90%, transparent) 10%,
+      color-mix(in srgb, var(--color-line) 90%, transparent) 90%,
+      transparent
+    )
+    1;
+  transition: background-color var(--dur-quick) ease;
+}
+.tl-row:active {
+  background-color: color-mix(in srgb, var(--color-panel-3) 55%, transparent);
+}
+/* the event being read: a gold wash that fades across, and a lit mark at its edge */
+.tl-row-on {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-accent) 15%, transparent),
+    color-mix(in srgb, var(--color-accent) 5%, transparent) 50%,
+    transparent
+  );
+}
+.tl-row-on::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 2.5px;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 60%, var(--color-ink)), var(--color-accent));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-accent) 60%, transparent);
+}
+/* a turning point's mark: a small lit bead */
+.tl-dot {
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--color-accent) 55%, var(--color-ink)), var(--color-accent) 70%);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--color-accent) 50%, transparent);
+  opacity: 0.85;
+}
+@media (forced-colors: active) {
+  .tl-row-on {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }

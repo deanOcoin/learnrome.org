@@ -131,17 +131,16 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
         ref={openRef}
         type="button"
         onClick={onToggle}
-        className="glass group flex items-center gap-3 rounded-2xl py-2.5 pl-4 pr-3 text-left"
+        className="reader-card-btn glass group flex items-center gap-3 rounded-2xl py-2.5 pl-4 pr-3 text-left"
         style={{ maxWidth: FOLDED_W }}
         aria-label={`${formatYear(app.event.year)}, ${app.event.title}. Read: open the reading panel`}
       >
         <span className="min-w-0">
-          <span className="tnum block text-[11px] text-accent">{formatYear(app.event.year)}</span>
-          <span className="block truncate text-[14px] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
-            {app.event.title}
-          </span>
+          <span className="tnum block text-[11px] font-semibold text-accent">{formatYear(app.event.year)}</span>
+          <span className="reader-title block truncate text-[14px] text-ink">{app.event.title}</span>
         </span>
-        <span className="ml-1 flex h-8 shrink-0 items-center gap-1 rounded-full border border-line px-2.5 text-[11.5px] text-ink-dim transition-colors group-hover:border-accent/50 group-hover:text-accent">
+        {/* the border stays (transparent, lit by reader-shell.css): the pill keeps its size */}
+        <span className="reader-card-read ml-1 flex h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-medium">
           Read
           <ArrowGlyph dir="left" size={10} />
         </span>
@@ -199,15 +198,11 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
             <button ref={titleRef} type="button" tabIndex={-1} onClick={toTop} inert={!titled} className="reader-strip-title" aria-label={`Back to the top of ${title}`}>
               {onEvent && (
                 <>
-                  <span className="tnum shrink-0 text-[12px] text-accent">{formatYear(app.event.year)}</span>
-                  <span className="shrink-0 text-ink-dim" aria-hidden="true">
-                    ·
-                  </span>
+                  <span className="tnum shrink-0 text-[12px] font-semibold text-accent">{formatYear(app.event.year)}</span>
+                  <span className="reader-strip-dot shrink-0" aria-hidden="true" />
                 </>
               )}
-              <span className="min-w-0 truncate text-[15px] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
-                {title}
-              </span>
+              <span className="reader-title min-w-0 truncate text-[15px] text-ink">{title}</span>
             </button>
           </div>
         </div>
@@ -215,9 +210,9 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
       </div>
       {/* a landscape phone has no height to spare, and the timeline dock's arrows do the same job.
           the same height on every event: titles get two lines and the box doesn't follow them */}
-      <nav className="flex shrink-0 items-stretch border-t border-line/70 text-[12px] [@media(max-height:440px)]:hidden" aria-label={onPath ? 'Neighboring stops' : 'Neighboring events'}>
+      <nav className="reader-foot flex shrink-0 items-stretch border-t text-[12px] [@media(max-height:440px)]:hidden" aria-label={onPath ? 'Neighboring stops' : 'Neighboring events'}>
         <StepButton dir={-1} onPath={onPath} event={prev} onClick={() => go(-1)} />
-        <span className="w-px bg-line/70" aria-hidden="true" />
+        <span className="reader-foot-div w-px" aria-hidden="true" />
         {/* the recap lives under the last stop's reading, in Full */}
         <StepButton dir={1} onPath={onPath} event={next} onClick={() => go(1)} onEnd={app.depth === 'full' ? toRecap : undefined} />
       </nav>
@@ -266,18 +261,18 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
       <button
         type="button"
         onClick={end}
-        className="group flex min-h-[64px] min-w-0 flex-1 items-center justify-end gap-2 px-4 text-right text-ink-dim transition-colors hover:bg-panel-3/60 hover:text-ink"
+        className="reader-step reader-step-next group flex min-h-[64px] min-w-0 flex-1 items-center justify-end gap-2 px-4 text-right text-ink-dim transition-colors hover:text-ink"
       >
-        <span>
+        <span className="font-medium">
           End of the path
           <span className="sr-only">, go to the recap</span>
         </span>
-        <span className="text-accent/70 transition-colors group-hover:text-accent">
+        <span className="reader-step-arrow reader-step-down">
           <ArrowGlyph dir="down" />
         </span>
       </button>
     ) : (
-      <button type="button" aria-disabled="true" className={`flex min-h-[64px] min-w-0 flex-1 items-center px-4 text-ink-dim ${dir > 0 ? 'justify-end text-right' : 'text-left'}`}>
+      <button type="button" aria-disabled="true" className={`reader-step flex min-h-[64px] min-w-0 flex-1 items-center px-4 font-medium text-ink-dim ${dir > 0 ? 'justify-end text-right' : 'text-left'}`}>
         {dir > 0 ? 'End of the path' : 'Start of the path'}
       </button>
     );
@@ -290,20 +285,20 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
       onClick={event ? onClick : undefined}
       aria-disabled={!event || undefined}
       title={`${dir < 0 ? (onPath ? 'Previous stop' : 'Previous event') : onPath ? 'Next stop' : 'Next event'} (${dir < 0 ? '←' : '→'})`}
-      className={`group flex min-h-[64px] min-w-0 flex-1 items-center gap-2 px-4 transition-colors ${event ? 'hover:bg-panel-3/60' : ''} ${dir > 0 ? 'flex-row-reverse text-right' : 'text-left'}`}
+      className={`reader-step ${dir < 0 ? 'reader-step-prev' : 'reader-step-next'} group flex min-h-[64px] min-w-0 flex-1 items-center gap-2 px-4 ${dir > 0 ? 'flex-row-reverse text-right' : 'text-left'}`}
     >
       {/* a cell with nowhere to go dims what it says, not itself: a focus ring on it stays strong */}
-      <span className={`shrink-0 text-accent/70 transition-colors ${event ? 'group-hover:text-accent' : 'opacity-35'}`}>
+      <span className={`reader-step-arrow shrink-0 ${event ? '' : 'opacity-35'}`}>
         <ArrowGlyph dir={dir < 0 ? 'left' : 'right'} />
       </span>
       <span className={`min-w-0 ${event ? '' : 'opacity-35'}`}>
         {/* the word gives way before the year does */}
-        <span className={`tnum flex min-w-0 gap-1 text-[10px] uppercase tracking-[0.12em] text-ink-dim ${dir > 0 ? 'justify-end' : ''}`}>
+        <span className={`eyebrow tnum flex min-w-0 gap-1 ${dir > 0 ? 'justify-end' : ''}`}>
           <span className="truncate">{kicker}</span>
           {event && <span className="shrink-0">· {formatYear(event.year)}</span>}
         </span>
         {/* two lines, so the next title can be read whole before it's chosen */}
-        <span className="mt-0.5 line-clamp-2 leading-tight text-ink">{label}</span>
+        <span className="mt-0.5 line-clamp-2 text-[12.5px] font-medium leading-[1.3] text-ink">{label}</span>
       </span>
     </button>
   );

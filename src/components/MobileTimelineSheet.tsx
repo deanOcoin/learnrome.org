@@ -65,7 +65,7 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
     <div
       ref={exit.ref}
       tabIndex={-1}
-      className="veil-in fixed inset-0 z-50 flex flex-col bg-space"
+      className="tl-list veil-in fixed inset-0 z-50 flex flex-col"
       onAnimationEnd={exit.onAnimationEnd}
       data-leaving={exit.leaving ? '' : undefined}
       inert={exit.leaving}
@@ -74,11 +74,12 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
       aria-modal={!exit.leaving}
       aria-label="Every event, in order"
     >
-      <div className="pad-top-safe pad-x-safe shrink-0 border-b border-line bg-panel">
+      {/* above the list, so the list scrolls under its shadow */}
+      <div className="tl-list-head pad-top-safe pad-x-safe relative z-10 shrink-0 border-b">
         <div className="flex items-center justify-between gap-3 px-4 py-2.5">
           <div>
-            <div className="text-[10px] uppercase tracking-[0.2em] text-accent/85">Every event, in order</div>
-            <div className="tnum text-[13px] text-ink">{events.length} of them, from the first huts to 1453</div>
+            <div className="text-gold text-[10px] font-semibold uppercase tracking-[0.16em]">Every event, in order</div>
+            <div className="tnum text-[13px] font-medium tracking-[-0.01em] text-ink">{events.length} of them, from the first huts to 1453</div>
           </div>
           <CloseButton onClose={exit.close} />
         </div>
@@ -98,12 +99,12 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
           row.kind === 'header' ? (
             <div
               key={row.key}
-              className="flex items-center gap-2 border-b border-line bg-panel px-3"
+              className="tl-list-era flex items-center gap-2 border-b px-3"
               style={{ height: ROW_H }}
             >
-              <span className="text-[10px] uppercase tracking-[0.18em] text-accent">{row.era}</span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">{row.era}</span>
               {/* how much of the era has been read, once any of it has */}
-              <span className="tnum text-[10px] text-ink-dim">
+              <span className="tnum text-[10px] font-medium text-ink-dim">
                 {row.read > 0 ? `· ${row.read} of ${row.count} read` : row.count}
               </span>
             </div>
@@ -114,16 +115,14 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
               role="option"
               aria-selected={row.index === index}
               onClick={() => choose(row.index)}
-              className={`flex w-full items-center gap-3 border-b border-line/60 px-3 text-left active:bg-panel-2 ${
-                row.index === index ? 'bg-panel-2' : ''
-              }`}
+              className={`tl-row flex w-full items-center gap-3 border-b px-3 text-left ${row.index === index ? 'tl-row-on' : ''}`}
               style={{ height: ROW_H }}
             >
               {/* the year or span on one line, never wrapped; its qualifier ('August 2', 'c.') quieter beneath.
                   the qualifier's line is kept when there's none, so every year sits at the same height */}
               <span className="w-[86px] shrink-0">
                 <span
-                  className={`tnum block whitespace-nowrap text-[11px] leading-[14px] ${row.index === index ? 'text-accent' : 'text-ink-dim'}`}
+                  className={`tnum block whitespace-nowrap text-[11px] font-medium leading-[14px] ${row.index === index ? 'text-accent' : 'text-ink-dim'}`}
                 >
                   {formatEventRange(row.event)}
                 </span>
@@ -131,8 +130,8 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
               </span>
               <span className="min-w-0 flex-1">
                 <span
-                  className={`block truncate text-[13.5px] leading-tight ${
-                    row.index === index ? 'font-medium text-accent' : 'text-ink'
+                  className={`block truncate text-[13.5px] leading-tight tracking-[-0.01em] ${
+                    row.index === index ? 'font-semibold text-accent' : 'font-medium text-ink'
                   }`}
                 >
                   {row.event.title}
@@ -143,7 +142,7 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
               </span>
               {/* a fixed gutter with a slot for each mark, so neither moves the titles or the other */}
               <span className="flex w-[22px] shrink-0 items-center justify-between">
-                <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${row.event.weight === 3 ? 'bg-accent/70' : ''}`} />
+                <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${row.event.weight === 3 ? 'tl-dot' : ''}`} />
                 <span className="flex w-2.5 justify-center">
                   {read.has(row.event.id) && (
                     <>
@@ -166,7 +165,7 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
 function CheckGlyph() {
   return (
     <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0 text-ink-dim">
-      <path d="M1.8 5.3 4 7.5 8.3 2.6" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M1.8 5.3 4 7.5 8.3 2.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

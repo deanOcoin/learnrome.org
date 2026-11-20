@@ -62,14 +62,11 @@ function Cap({
       onFocus={() => setHovered(id)}
       onBlur={() => setHovered((h) => (h === id ? null : h))}
       aria-label={`${k.cap}: ${k.action}${k.shiftAction ? `. With Shift held: ${k.shiftAction}` : ''}`}
-      className={`keycap flex h-9 items-center justify-center px-2 text-[12px] transition-colors ${
+      // lit, it glows gold (.dlg-key[data-lit], dialogs.css)
+      data-lit={lit || shifted ? '' : undefined}
+      className={`keycap dlg-key flex h-9 items-center justify-center px-2 text-[12px] font-medium ${
         k.wide ? 'flex-1' : (k.width ?? 'w-11')
       } ${lit || shifted ? 'text-accent' : 'text-ink'}`}
-      style={
-        lit || shifted
-          ? { borderColor: 'var(--color-accent)', background: 'color-mix(in srgb, var(--color-accent) 12%, transparent)' }
-          : undefined
-      }
     >
       <span className="tnum">{k.cap}</span>
     </button>
@@ -121,7 +118,7 @@ export default function ShortcutsHelp({ onClose }: Props) {
         />
 
         {/* opaque on purpose, a translucent plate lets the planet run through the keys */}
-        <div className="mt-5 rounded-xl border border-line bg-sea p-4">
+        <div className="dlg-board mt-5 rounded-2xl p-4">
           <div className="flex gap-6">
             {/* typing side */}
             <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -162,20 +159,18 @@ export default function ShortcutsHelp({ onClose }: Props) {
           </div>
 
           {/* readout, same idiom as the timeline's hover card */}
-          <div className="mt-4 flex min-h-[20px] items-center gap-2 border-t border-line pt-3">
+          <div className="dlg-hair-t mt-4 flex min-h-[20px] items-center gap-2 border-t pt-3">
             {readout ? (
               <>
-                <span className="tnum shrink-0 text-[11px] text-accent">{active!.cap}</span>
+                <span className="tnum shrink-0 text-[11px] font-semibold text-accent">{active!.cap}</span>
                 <span className="text-[12.5px] text-ink">{readout}</span>
                 {shift && active!.shiftAction && (
-                  <span className="ml-auto shrink-0 text-[10px] uppercase tracking-[0.16em] text-accent/80">
-                    shift held
-                  </span>
+                  <span className="eyebrow text-gold ml-auto shrink-0 leading-[15px]">shift held</span>
                 )}
               </>
             ) : (
               <span className="text-[12.5px] text-ink-dim">
-                Point at a key to see what it does. Hold <kbd className="keycap px-1 text-[10.5px] text-ink">⇧</kbd> and
+                Point at a key to see what it does. Hold <kbd className="keycap dlg-key px-1 text-[10.5px] text-ink">⇧</kbd> and
                 the arrows change.
               </span>
             )}

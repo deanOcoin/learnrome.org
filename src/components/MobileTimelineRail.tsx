@@ -9,7 +9,7 @@ import { useElementSize } from '../lib/useElementSize';
 import { useApp } from '../lib/useAppState';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { onlyLabel } from './ui';
-import { usePathView } from './Timeline';
+import { fade, Stops, useGradientIds, usePathView } from './Timeline';
 
 // readout above, track in the middle, era control below, so they never collide
 const H = 78;
@@ -52,6 +52,7 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   const fast = useStepCadence(index) === 'fast';
   const path = usePathView();
   const pathOn = !!path && !path.leaving;
+  const g = useGradientIds('rail');
 
   const scale = useMemo(
     () => makeTimelineScale(rebalanceSegments(TIMELINE_SEGMENTS, events.map((e) => e.year))),
@@ -191,10 +192,10 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
           the track, with a notch that points down at the knob so the two read as one thing */}
       <div
         ref={chipRef}
-        className="tl-chip-box pointer-events-none absolute left-0 z-10 flex items-center whitespace-nowrap rounded-md px-2 shadow-lg"
+        className="tl-chip-box pointer-events-none absolute left-0 z-10 flex items-center whitespace-nowrap rounded-full px-2"
         style={{ top: CHIP_TOP, height: CHIP_H, transform: `translateX(${chipLeft}px)`, transition: glide }}
       >
-        <span className="tnum text-[11px] font-medium leading-none text-accent">{formatYear(current.year)}</span>
+        <span className="tnum text-[11px] font-semibold leading-none text-accent">{formatYear(current.year)}</span>
       </div>
       <div
         aria-hidden="true"
@@ -209,26 +210,74 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
       />
 
       <svg width={w} height={H} className="block touch-none" role="group" aria-label="Timeline scrubber">
-        {/* era bands as the track background */}
-        {ERAS.map((era, i) => {
-          const x0 = Math.max(PAD, x(Math.max(era.start, scale.domain[0])));
-          const x1 = Math.min(w - PAD, x(Math.min(era.end, scale.domain[1])));
-          if (x1 - x0 <= 0) return null;
-          const active = era.id === current.era;
-          return (
-            <rect
-              key={era.id}
-              x={x0}
-              y={TRACK_Y}
-              width={x1 - x0}
-              height={TRACK_H}
-              rx={2}
-              className={active ? 'tl-rail-band tl-rail-band-on' : i % 2 === 0 ? 'tl-rail-band' : 'tl-rail-band tl-rail-band-alt'}
-              stroke={active ? 'var(--color-accent)' : 'var(--color-line)'}
-              strokeWidth={active ? 1 : 0.5}
-            />
-          );
-        })}
+        {/* the light, as on the desktop timeline (Timeline.tsx): fills that fade down, an edge lit
+            from the middle, a glowing knob */}
+        <defs>
+          <clipPath id={g.id('track')}>
+            <rect x={PAD} y={TRACK_Y} width={Math.max(0, w - PAD * 2)} height={TRACK_H} rx={TRACK_H / 2} />
+          </clipPath>
+          <linearGradient id={g.id('well')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('space', 55)], [1, fade('panel-3', 35)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('band')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('accent', 15)], [1, fade('accent', 5)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('band-alt')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('accent', 8)], [1, fade('accent', 2)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('band-on')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('accent', 38)], [1, fade('accent', 12)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('edge')}>
+            <Stops s={[[0, fade('accent', 15)], [0.5, fade('accent', 100)], [1, fade('accent', 15)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('tick')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('ink', 100)], [1, fade('ink', 40)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('stem')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('accent', 100)], [0.6, fade('accent', 85)], [1, fade('accent', 0)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('knob')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, 'color-mix(in srgb, var(--color-accent) 72%, var(--color-ink))'], [1, fade('accent', 100)]]} />
+          </linearGradient>
+          <radialGradient id={g.id('halo')}>
+            <Stops s={[[0, fade('accent', 45)], [0.5, fade('accent', 14)], [1, fade('accent', 0)]]} />
+          </radialGradient>
+          <radialGradient id={g.id('bead')} cx="0.38" cy="0.32" r="0.75">
+            <Stops s={[[0, 'color-mix(in srgb, var(--color-accent) 55%, var(--color-ink))'], [1, fade('accent', 100)]]} />
+          </radialGradient>
+          <linearGradient id={g.id('trail-right')}>
+            <Stops s={[[0, fade('accent', 0)], [1, fade('accent', 100)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('trail-left')}>
+            <Stops s={[[0, fade('accent', 100)], [1, fade('accent', 0)]]} />
+          </linearGradient>
+        </defs>
+
+        {/* era bands as the track: tiles a pixel apart in a rounded well, the current era's brighter
+            with its top edge lit */}
+        <g clipPath={g.url('track')}>
+          <rect x={PAD} y={TRACK_Y} width={Math.max(0, w - PAD * 2)} height={TRACK_H} fill={g.url('well')} />
+          {ERAS.map((era, i) => {
+            const x0 = Math.max(PAD, x(Math.max(era.start, scale.domain[0])));
+            const x1 = Math.min(w - PAD, x(Math.min(era.end, scale.domain[1])));
+            if (x1 - x0 <= 0) return null;
+            const active = era.id === current.era;
+            return (
+              <g key={era.id}>
+                <rect
+                  x={x0 + 0.5}
+                  y={TRACK_Y}
+                  width={Math.max(0, x1 - x0 - 1)}
+                  height={TRACK_H}
+                  rx={Math.min(2.5, Math.max(0, (x1 - x0 - 1) / 2))}
+                  fill={g.url(active ? 'band-on' : i % 2 === 0 ? 'band' : 'band-alt')}
+                />
+                {active && <rect x={x0 + 0.5} y={TRACK_Y} width={Math.max(0, x1 - x0 - 1)} height={1.25} fill={g.url('edge')} />}
+              </g>
+            );
+          })}
+        </g>
 
         {/* weight-3 events only, anything more is noise at this size. while a path runs the ones off
             it dim, and the stops' own ticks give way to their marks (a tick through a ring reads as
@@ -242,8 +291,9 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
                 y={TRACK_Y + 3}
                 width={1.5}
                 height={TRACK_H - 6}
-                fill="var(--color-ink)"
-                opacity={visible && !visible.has(i) ? 0.1 : 0.5}
+                rx={0.75}
+                fill={g.url('tick')}
+                opacity={visible && !visible.has(i) ? 0.1 : 0.55}
               />
             ) : null
           )}
@@ -258,8 +308,9 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
                   y={TRACK_Y + 3}
                   width={1.5}
                   height={TRACK_H - 6}
-                  fill="var(--color-ink)"
-                  opacity={visible && !visible.has(i) ? 0.1 : 0.5}
+                  rx={0.75}
+                  fill={g.url('tick')}
+                  opacity={visible && !visible.has(i) ? 0.1 : 0.55}
                 />
               ) : null
             )}
@@ -276,12 +327,12 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
           >
             {marks.map((m) => (
               <g key={m.i} data-mark="">
-                <circle cx={m.x} cy={MID} r={2.5} fill="var(--color-panel-2)" stroke="var(--color-accent)" strokeWidth={1} />
+                <circle cx={m.x} cy={MID} r={2.5} fill="var(--color-panel)" stroke={fade('accent', 80)} strokeWidth={1} />
                 <circle
                   cx={m.x}
                   cy={MID}
                   r={3}
-                  fill="var(--color-accent)"
+                  fill={g.url('bead')}
                   style={{ opacity: m.k <= path.at ? 1 : 0, transition: fast ? 'none' : 'opacity 200ms ease' }}
                 />
               </g>
@@ -306,7 +357,8 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
                 width={hi - lo}
                 height={1.5}
                 rx={0.75}
-                fill="var(--color-accent)"
+                // brightest at the knob's end, fading back to where it was
+                fill={g.url(b > a ? 'trail-right' : 'trail-left')}
                 pointerEvents="none"
                 aria-hidden="true"
                 onAnimationEnd={() => setTrail((t) => (t?.key === trail.key ? null : t))}
@@ -316,9 +368,10 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
 
         {/* playhead, a wide obvious thumb rather than a hairline. its stem starts at the track,
             where the chip's notch meets it */}
-        <g style={{ transform: `translateX(${cx}px)`, transition: glide }}>
-          <rect x={-1} y={TRACK_Y} width={2} height={TRACK_H + 4} fill="var(--color-accent)" />
-          <circle cx={0} cy={MID} r={scrubbing ? 9 : 7} fill="var(--color-accent)" />
+        <g className="tl-knob" style={{ transform: `translateX(${cx}px)`, transition: glide }}>
+          <circle cx={0} cy={MID} r={scrubbing ? 17 : 14} fill={g.url('halo')} />
+          <rect x={-1} y={TRACK_Y} width={2} height={TRACK_H + 4} rx={1} fill={g.url('stem')} />
+          <circle cx={0} cy={MID} r={scrubbing ? 9 : 7} fill={g.url('knob')} />
           <circle cx={0} cy={MID} r={scrubbing ? 4 : 3} fill="var(--color-panel)" />
         </g>
       </svg>
@@ -351,10 +404,12 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
           type="button"
           onClick={onOpenFull}
           aria-label={`${eraName}. Every event, in order`}
-          className="flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-3 text-[10px] uppercase leading-none tracking-[0.14em] text-ink-dim active:text-ink"
+          className="tl-era-btn flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[10px] font-semibold uppercase leading-none tracking-[0.14em] text-ink-dim"
         >
           <span ref={eraNameRef}>{eraName}</span>
-          <span aria-hidden="true" className="text-[8px] opacity-60">▾</span>
+          <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" className="shrink-0 opacity-60">
+            <path d="M1.6 2.9 4 5.3l2.4-2.4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
         {filterLabel && (
           <button
@@ -365,7 +420,7 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
               app.setTagFilter('all');
             }}
             aria-label={`${filterLabel}. Show every event again`}
-            className="flex h-full min-w-0 items-center gap-1 rounded-full border border-accent/40 bg-panel-2 pl-2.5 pr-2 text-[10.5px] leading-none text-ink active:border-accent"
+            className="surface-accent flex h-full min-w-0 items-center gap-1 rounded-full border pl-2.5 pr-2 text-[10.5px] font-medium leading-none text-ink"
           >
             <span className="truncate">{filterLabel}</span>
             <span aria-hidden="true" className="text-[12px] text-ink-dim">×</span>

@@ -34,7 +34,7 @@ export default function AboutMap({ onClose }: Props) {
           subtitle="A few honest words before you trust any map of the ancient world, this one included."
           onClose={exit.close}
         />
-        <div className="prose-body mt-5 space-y-3.5 text-[15px] leading-[1.6] text-ink">
+        <div className="dlg-prose prose-body mt-5 space-y-3.5 text-[15px] leading-[1.6] text-ink">
           <p>
             <b>Ancient borders weren't lines.</b> A frontier was a zone: a river, a road, a string of forts, a
             fading gradient of tax collectors and garrisons that shaded off into peoples Rome influenced but never
@@ -70,7 +70,8 @@ export default function AboutMap({ onClose }: Props) {
 
         <div className="rule-ticks mt-6" />
         <div className="mt-3 space-y-2 text-[12px] leading-relaxed text-ink-dim">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-ink-dim">The globe itself</div>
+          {/* held to the 15px line the 10px label had */}
+          <div className="eyebrow leading-[15px]">The globe itself</div>
           <p>
             The surface is NASA's <span className="text-ink">Blue Marble Next Generation</span> imagery from July 2004,
             with relief and sea floor from NOAA's <span className="text-ink">ETOPO1</span>. Both are in the public domain.
@@ -85,9 +86,8 @@ export default function AboutMap({ onClose }: Props) {
           </p>
           <p>
             Coastlines, lakes and rivers come from <span className="text-ink">Natural Earth</span>, also public domain.
-            The territorial readings are the app's own. The type is <span className="text-ink">Fraunces</span>,{' '}
-            <span className="text-ink">Literata</span> and <span className="text-ink">Inter</span>, under the SIL Open
-            Font License. Every credit and licence the site owes is in its{' '}
+            The territorial readings are the app's own. The type is <span className="text-ink">Inter</span>, under the
+            SIL Open Font License. Every credit and licence the site owes is in its{' '}
             <a
               href="/licenses/NOTICE.txt"
               target="_blank"
@@ -102,7 +102,7 @@ export default function AboutMap({ onClose }: Props) {
 
         <div className="rule-ticks mt-6" />
         <div className="mt-3 text-[12px] leading-relaxed text-ink-dim">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-ink-dim">What this browser remembers</div>
+          <div className="eyebrow leading-[15px]">What this browser remembers</div>
           <p className="mt-2">
             The events you've read, the ones you opened lately and how far you got on each path are kept here, in this
             browser, and nowhere else. Nothing is sent anywhere.
@@ -116,9 +116,7 @@ export default function AboutMap({ onClose }: Props) {
               type="button"
               onClick={forget}
               aria-disabled={forgotten || undefined}
-              className={`tap grid justify-items-center rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[12.5px] text-ink-dim transition-colors ${
-                forgotten ? 'cursor-default' : 'btn-glass hover:border-line-bright hover:text-ink'
-              }`}
+              className={`dlg-btn tap grid justify-items-center rounded-full px-3 py-1.5 text-[12.5px] ${forgotten ? 'cursor-default' : ''}`}
             >
               <span className={`col-start-1 row-start-1 ${forgotten ? 'invisible' : ''}`}>Forget what I’ve read</span>
               <span className={`col-start-1 row-start-1 ${forgotten ? '' : 'invisible'}`}>Done</span>

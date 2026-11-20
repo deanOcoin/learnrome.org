@@ -50,19 +50,26 @@ export default function TourBar({ tour, step, stepCount, onStep, onExit }: Props
   return (
     // the count and the icon buttons share the bar's dim colour, set once here. it arrives rather
     // than blinks in (tour-arrive, shell.css)
-    <div className="glass tour-arrive z-20 flex w-full max-w-2xl items-center gap-2 rounded-full py-1.5 pl-4 pr-2 text-ink-dim @md:gap-3">
-      <span className="min-w-0 shrink truncate text-[12px] font-medium text-accent">{tour.title}</span>
+    <div className="glass path-bar tour-arrive z-20 flex w-full max-w-2xl items-center gap-2 rounded-full py-1.5 pl-4 pr-2 text-ink-dim @md:gap-3">
+      <span className="text-gold min-w-0 shrink truncate text-[12px] font-semibold">{tour.title}</span>
       {/* in a narrow bar the progress line goes first (off the path it reads zero anyway), and a
           spacer keeps the buttons at the right-hand end */}
-      <div className={`h-1 min-w-10 flex-1 overflow-hidden rounded-full bg-line ${offPath ? 'hidden @md:block' : 'hidden @sm:block'}`} aria-hidden="true">
+      <div className={`path-track h-1 min-w-10 flex-1 overflow-hidden rounded-full ${offPath ? 'hidden @md:block' : 'hidden @sm:block'}`} aria-hidden="true">
         <div
-          className="tour-fill h-full w-full bg-accent"
+          className="tour-fill h-full w-full"
           style={{ transform: `scaleX(${pct})`, transitionDuration: cadence === 'fast' ? '0ms' : undefined }}
         />
       </div>
       <span className={offPath ? 'flex-1 @md:hidden' : 'flex-1 @sm:hidden'} aria-hidden="true" />
       <span className={`tnum shrink-0 text-[11.5px] ${offPath ? 'hidden @md:inline' : 'hidden @3xs:inline'}`}>
-        {offPath ? 'you’ve wandered off' : `${step + 1} of ${stepCount}`}
+        {/* the stop you're at in full ink, the length of the path quieter */}
+        {offPath ? (
+          'you’ve wandered off'
+        ) : (
+          <>
+            <span className="font-semibold text-ink">{step + 1}</span> of {stepCount}
+          </>
+        )}
       </span>
       {/* dim at the first stop with aria-disabled, not disabled: pressed at stop 2 it went dim under
           the reader's focus, and that dropped focus to the page */}
@@ -70,7 +77,7 @@ export default function TourBar({ tour, step, stepCount, onStep, onExit }: Props
         type="button"
         onClick={() => step !== 0 && onStep(-1)}
         aria-disabled={step === 0 || undefined}
-        className="btn-ghost tap flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line"
+        className="btn-ghost path-step tap flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
         aria-label="Previous stop"
         title="Previous stop"
       >
@@ -87,7 +94,7 @@ export default function TourBar({ tour, step, stepCount, onStep, onExit }: Props
           app.setTour(null);
           app.setShowLanding(true);
         }}
-        className="btn-accent tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 py-1 pl-3 pr-2.5 text-[12px] text-accent"
+        className="btn-accent tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 py-1 pl-3 pr-2.5 text-[12px] font-medium text-accent"
       >
         {atEnd ? (
           <>
@@ -154,7 +161,7 @@ export function PathOffer({ title, at, of, arrive, onCarryOn, onClose }: OfferPr
       </span>
       {/* the name over where it stopped in a narrow bar, so the stop is never the part cut off */}
       <span className="min-w-0 flex-1 leading-tight @md:flex @md:items-baseline @md:gap-2">
-        <span className="block truncate text-[12px] font-medium text-ink @md:min-w-0">{title}</span>
+        <span className="block truncate text-[12px] font-semibold text-ink @md:min-w-0">{title}</span>
         <span className="tnum block shrink-0 text-[11px]">{stopped}</span>
       </span>
       <button
@@ -164,7 +171,7 @@ export function PathOffer({ title, at, of, arrive, onCarryOn, onClose }: OfferPr
           onCarryOn();
         }}
         aria-label={`Carry on: ${title}, stop ${at + 1} of ${of}`}
-        className="btn-accent tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 py-1 pl-3 pr-2.5 text-[12px] text-accent"
+        className="btn-accent tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 py-1 pl-3 pr-2.5 text-[12px] font-medium text-accent"
       >
         Carry on
         <ArrowGlyph dir="right" size={10} />

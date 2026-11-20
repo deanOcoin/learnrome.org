@@ -48,9 +48,10 @@ function Row({
       type="button"
       onClick={onClick}
       aria-disabled={done || undefined}
-      className={`${ROW} ${done ? 'cursor-default' : 'transition-colors hover:bg-panel-3/70 active:bg-panel-3'}`}
+      // the hover is a wash that fades to the right, and the keyboard's row glows (.dlg-row)
+      className={`${ROW} dlg-row ${done ? 'cursor-default' : ''}`}
     >
-      <span className="flex w-5 justify-center text-ink-dim">{icon}</span>
+      <span className="dlg-row-icon flex w-5 justify-center text-ink-dim">{icon}</span>
       <RowText label={label} hint={hint} />
     </button>
   );
@@ -114,7 +115,7 @@ function ForgetRow() {
             <button
               type="button"
               onClick={forget}
-              className="btn-glass tap h-8 rounded-lg border border-line bg-panel-2 px-2.5 text-[12.5px] text-ink hover:border-line-bright"
+              className="dlg-btn tap h-8 rounded-lg px-2.5 text-[12.5px] text-ink!"
             >
               Forget
             </button>
@@ -165,13 +166,13 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
       <ForgetRow />
 
       {/* the captions set solid (a 10px line stood in a 15px box) and the gaps a little closer */}
-      <div className="mt-1 space-y-2.5 border-t border-line/70 px-3 pb-0.5 pt-2.5">
+      <div className="dlg-hair-t mt-1 space-y-2.5 border-t px-3 pb-0.5 pt-2.5">
         <label className="block">
-          <span className="block text-[10px] uppercase leading-none tracking-[0.16em] text-ink-dim">Only show events about</span>
+          <span className="eyebrow block leading-[10px]">Only show events about</span>
           <select
             value={app.tagFilter}
             onChange={(e) => app.setTagFilter(e.target.value as Tag | 'all')}
-            className="mt-1 h-9 w-full rounded-lg border border-line bg-panel-2 px-3 text-[13.5px] text-ink"
+            className="dlg-field mt-1 h-9 w-full rounded-lg px-3 text-[13.5px] text-ink"
           >
             {TAG_FILTERS.map((t) => (
               <option key={t.value} value={t.value}>
@@ -183,20 +184,20 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
 
         {/* the same two words as the reader's own toggle */}
         <div>
-          <span id={depthLabel} className="block text-[10px] uppercase leading-none tracking-[0.16em] text-ink-dim">
+          <span id={depthLabel} className="eyebrow block leading-[10px]">
             How much to read
           </span>
           <span id={depthHint} className="mt-0.5 block text-[11.5px] leading-tight text-ink-dim">
             The first paragraph, or everything
           </span>
-          <div className="mt-1 flex overflow-hidden rounded-lg border border-line" role="group" aria-labelledby={depthLabel} aria-describedby={depthHint}>
+          <div className="dlg-field mt-1 flex overflow-hidden rounded-lg" role="group" aria-labelledby={depthLabel} aria-describedby={depthHint}>
             {(['brief', 'full'] as const).map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => app.setDepth(d)}
                 aria-pressed={app.depth === d}
-                className={`h-9 flex-1 text-[13px] transition-colors ${app.depth === d ? 'bg-panel-3 text-accent' : 'text-ink-dim hover:text-ink'}`}
+                className={`h-9 flex-1 text-[13px] transition-colors ${app.depth === d ? 'dlg-seg-on font-medium' : 'text-ink-dim hover:text-ink'}`}
               >
                 {d === 'brief' ? 'Short' : 'Full'}
               </button>
@@ -219,7 +220,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
               value={app.playMs}
               onChange={(e) => app.setPlayMs(Number(e.target.value))}
               aria-label="Play speed"
-              className="h-9 rounded-lg border border-line bg-panel-2 px-2 text-[12.5px] text-ink-dim"
+              className="dlg-field h-9 rounded-lg px-2 text-[12.5px] text-ink-dim"
             >
               <option value={2500}>Brisk</option>
               <option value={4000}>Steady</option>
@@ -229,7 +230,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
             <button
               type="button"
               onClick={go(() => app.setPlaying((p) => !p))}
-              className="btn-accent tap h-9 rounded-lg border border-accent/45 bg-accent/12 px-3 text-[12.5px] text-accent hover:bg-accent/20"
+              className="btn-accent tap h-9 rounded-lg border px-3 text-[12.5px] font-medium text-accent"
             >
               {app.playing ? 'Pause' : 'Play'}
             </button>
@@ -255,15 +256,15 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
 
   if (asSheet) {
     return (
-      <div {...root} className="veil-in fixed inset-0 z-50 flex flex-col justify-end bg-space/60 backdrop-blur-[2px]">
+      <div {...root} className="veil-in dlg dlg-veil-sheet fixed inset-0 z-50 flex flex-col justify-end">
         {/* a sheet from the bottom edge, so it goes back down when it leaves (dialogs.css) */}
         <div className="menu-sheet glass-strong plate-in max-h-[90dvh] overflow-y-auto rounded-t-3xl px-2 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]" onClick={(e) => e.stopPropagation()}>
           <div className="flex h-7 items-center justify-center" aria-hidden="true">
-            <span className="h-1 w-10 rounded-full bg-line-bright" />
+            <span className="dlg-grip h-1 w-10 rounded-full" />
           </div>
           {body}
           <div className="px-3 pt-3">
-            <button type="button" onClick={exit.close} className="btn-glass h-11 w-full rounded-xl border border-line text-[13px] text-ink-dim hover:border-line-bright hover:text-ink active:bg-panel-3">
+            <button type="button" onClick={exit.close} className="dlg-btn h-11 w-full rounded-xl text-[13px]">
               Close
             </button>
           </div>
@@ -276,7 +277,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
   }
 
   return (
-    <div {...root} className="fixed inset-0 z-50">
+    <div {...root} className="dlg fixed inset-0 z-50">
       <div className="glass-strong plate-in absolute right-3 top-[60px] max-h-[calc(100dvh-76px)] w-[340px] overflow-y-auto rounded-2xl p-2" onClick={(e) => e.stopPropagation()}>
         {body}
         <p className="px-3 pb-0.5 pt-2 text-[11px] text-ink-dim">

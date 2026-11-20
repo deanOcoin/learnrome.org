@@ -422,7 +422,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       {!side && displaced && (
         // gold, so it answers as the gold ones do: btn-glass would turn its text white on hover.
         // shell.css keeps its glass under the gold wash, so the text holds its contrast
-        <button type="button" onClick={fixView} className="glass btn-accent absolute left-1/2 z-40 -translate-x-1/2 rounded-full px-4 py-2 text-[12.5px] text-accent" style={{ top: topH + 4 }}>
+        <button type="button" onClick={fixView} className="glass btn-accent drift-pill absolute left-1/2 z-40 -translate-x-1/2 rounded-full px-4 py-2 text-[12.5px] text-accent" style={{ top: topH + 4 }}>
           The page has drifted. Tap to put it back
         </button>
       )}
@@ -436,7 +436,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
           >
             <PanelContent bare />
           </SideReader>
-          <div ref={dockRef} className="glass pad-bottom-safe absolute z-20 flex items-stretch overflow-hidden rounded-2xl" style={{ left: GAP, right: GAP, bottom: GAP }}>
+          <div ref={dockRef} className="glass dock-frame pad-bottom-safe absolute z-20 flex items-stretch overflow-hidden rounded-2xl" style={{ left: GAP, right: GAP, bottom: GAP }}>
             <NextStepLine />
             <PlayControls />
             <div className="min-w-0 flex-1">
@@ -594,14 +594,16 @@ function PlayControls() {
   const app = useApp();
   const nb = useNeighbours();
   return (
-    <div className="play-col flex shrink-0 flex-col items-center justify-center gap-1 border-r border-line/70 px-2.5">
+    // play-edge: the column's 1px edge stays (it holds the timeline where it was) but fades at both
+    // ends, with a warm light behind play that grows while it plays (shell.css)
+    <div className={`play-col play-edge flex shrink-0 flex-col items-center justify-center gap-1 border-r px-2.5 ${app.playing ? 'is-playing' : ''}`}>
       {/* above the steps: their touch reach runs up across the gap, and the play button's own
           edge should still play */}
       <button
         type="button"
         onClick={() => app.setPlaying((p) => !p)}
         data-play
-        className="btn-accent relative z-[1] flex h-10 w-10 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent"
+        className="btn-accent play-btn relative z-[1] flex h-10 w-10 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent"
         aria-label={app.playing ? 'Pause' : 'Play through history'}
         title="Play or pause (Space)"
       >

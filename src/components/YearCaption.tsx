@@ -13,9 +13,10 @@ import { ERAS } from '../types';
 const toLine = (y: number) => (y < 0 ? y + 1 : y);
 const fromLine = (l: number) => (l <= 0 ? l - 1 : l);
 
-// the year's face, and the mark's, shared with the hidden copy that measures them
-const FACE: CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 44, letterSpacing: '-0.02em' };
-const MARK = 'ml-1.5 align-[0.35em] text-[0.36em] font-medium tracking-[0.12em] text-ink-dim';
+// the year's face, and the mark's, shared with the hidden copy that measures them. a display size
+// set tight and strong; the mark a small semibold label rather than spaced-out small caps
+const FACE: CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 620, fontSize: 44, letterSpacing: '-0.035em' };
+const MARK = 'ml-1.5 align-[0.35em] text-[0.36em] font-semibold tracking-[0.04em] text-ink-dim';
 const DIGITS = [...'0123456789'];
 
 // the widest of the numbers lo to hi, given each digit's width. the face has no tabular figures and
@@ -224,7 +225,8 @@ export default function YearCaption({ top, left }: { top: number; left: number }
       <div className="stage-caption pad-x-safe pointer-events-none absolute z-10 select-none" style={{ top, left }} aria-hidden="true">
         <div className="relative w-fit">
           <div className="tnum whitespace-nowrap leading-none text-ink" style={FACE}>
-            <span ref={numRef} className="inline-block">
+            {/* year-face: the digits lit from above, fading down (shell.css) */}
+            <span ref={numRef} className="year-face inline-block">
               {Math.abs(year)}
             </span>
             {/* a box of its own, so it can keep room for BCE and glide */}
@@ -234,7 +236,7 @@ export default function YearCaption({ top, left }: { top: number; left: number }
           </div>
           {chip && <Passed key={chip.key} text={chip.text} spot={spotRef} onDone={() => setChip((c) => (c?.key === chip.key ? null : c))} />}
         </div>
-        <div ref={eraRef} className="relative mt-1.5 w-fit text-[10.5px] uppercase tracking-[0.2em] text-ink/80">
+        <div ref={eraRef} className="era-line relative mt-1.5 w-fit text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink/80">
           {era?.name}
           <span ref={ruleRef} className="era-rule" />
         </div>
@@ -278,7 +280,7 @@ function Passed({ text, spot, onDone }: { text: string; spot: RefObject<HTMLSpan
   }, []);
   return (
     <span ref={spot} className="year-passed-at absolute left-full ml-2.5">
-      <span ref={ref} className="year-passed tnum block whitespace-nowrap text-[11px] leading-none text-ink-dim">
+      <span ref={ref} className="year-passed tnum block whitespace-nowrap text-[11px] font-medium leading-none">
         {text}
       </span>
     </span>

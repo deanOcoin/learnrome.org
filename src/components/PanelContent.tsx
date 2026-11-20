@@ -1,12 +1,77 @@
 // shared by both shells: region history when a region is selected, otherwise the event
 
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { createElement, Suspense, useEffect, useLayoutEffect, useRef, type ComponentType, type RefObject } from 'react';
 import { useApp } from '../lib/useAppState';
+import { lazyOr } from '../lib/lazyOr';
 import { DUR, EASE_GLIDE, play, useStepCadence } from '../lib/motion';
 import { readingKey } from './BottomSheet';
 import EventPanel from './EventPanel';
-import RegionHistoryPanel from './RegionHistoryPanel';
-import PolityPanel from './PolityPanel';
+
+/**
+ * a panel whose code comes when it's first wanted, and is fetched ahead once the page is quiet
+ * (below), so a region or a power still opens at once. once the code is in, the panel renders
+ * straight away: a lazy component suspends for a frame even when its module arrived long ago, and
+ * the page turn then played on the empty fallback. a chunk that fails gets lazyOr's retry and its
+ * reload for a new build, then the stand-in
+ */
+function onDemand<P extends object>(load: () => Promise<{ default: ComponentType<P> }>, standIn: ComponentType<P>) {
+  let ready: ComponentType<P> | null = null;
+  const fetchIt = () =>
+    load().then((m) => {
+      ready = m.default;
+      return m;
+    });
+  const Lazy = lazyOr(fetchIt, standIn);
+  function Panel(props: P) {
+    return createElement(ready ?? Lazy, props);
+  }
+  Panel.preload = () => fetchIt().catch(() => undefined);
+  return Panel;
+}
+
+/** in place of a history whose code didn't arrive: the way back stays, and so does a reload */
+function NotLoadedHere({ onClose }: { onClose: () => void }) {
+  return (
+    <div role="alert" className="surface mt-2 rounded-2xl p-4 text-[13.5px] leading-relaxed text-ink">
+      <p>This part didn't load. Reloading the page usually brings it back.</p>
+      <div className="mt-3 flex gap-2">
+        <button type="button" onClick={onClose} className="btn-glass rounded-full border border-line px-3 py-1.5 text-[12.5px] text-ink-dim">
+          Back to the event
+        </button>
+        <button type="button" onClick={() => window.location.reload()} className="btn-accent rounded-full border px-3 py-1.5 text-[12.5px] text-accent">
+          Reload
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const RegionHistoryPanel = onDemand(() => import('./RegionHistoryPanel'), NotLoadedHere);
+const PolityPanel = onDemand(() => import('./PolityPanel'), NotLoadedHere);
+
+let warmed = false;
+/** both histories' code, fetched once the first paint and the globe's start have had the network */
+function useWarmHistories() {
+  useEffect(() => {
+    if (warmed) return;
+    const w = window as Window & { requestIdleCallback?: Window['requestIdleCallback'] };
+    let idle = 0;
+    const go = () => {
+      warmed = true;
+      void RegionHistoryPanel.preload();
+      void PolityPanel.preload();
+    };
+    const t = window.setTimeout(() => {
+      // Safari only gained requestIdleCallback recently
+      if (typeof w.requestIdleCallback === 'function') idle = w.requestIdleCallback(go, { timeout: 3000 });
+      else go();
+    }, 2500);
+    return () => {
+      window.clearTimeout(t);
+      if (idle) w.cancelIdleCallback?.(idle);
+    };
+  }, []);
+}
 
 export default function PanelContent({
   hideDepthToggle = false,
@@ -19,6 +84,7 @@ export default function PanelContent({
   const app = useApp();
   const ref = useRef<HTMLDivElement>(null);
   usePageTurn(ref, 12);
+  useWarmHistories();
 
   let panel;
   if (app.selectedPolity) {
@@ -50,8 +116,13 @@ export default function PanelContent({
     );
   }
   // the page turns by animation, not by a new key: nothing remounts, so focus in the reading
-  // survives the turn
-  return <div ref={ref}>{panel}</div>;
+  // survives the turn. a history still on its way keeps the space quiet: no spinner, nothing to
+  // read, the reading's focus left where it was for the history to take on
+  return (
+    <div ref={ref}>
+      <Suspense fallback={<div className="min-h-48" />}>{panel}</Suspense>
+    </div>
+  );
 }
 
 /**

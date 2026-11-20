@@ -38,16 +38,16 @@ const POWERS: { key: string; rival?: string; families: string[]; label: string; 
 function Swatch({ fill, pattern }: { fill?: string; pattern?: 'hatch' | 'dots' | 'lost' | 'veil' }) {
   if (pattern === 'hatch') {
     return (
-      <svg width="14" height="14" className="swatch shrink-0 rounded-[3px]" aria-hidden="true">
-        <rect width="14" height="14" fill="var(--color-status-provincial)" />
+      <svg width="14" height="14" className="swatch shrink-0 overflow-hidden rounded-[4px]" aria-hidden="true">
+        <rect width="14" height="14" rx="4" fill="var(--color-status-provincial)" />
         <path d="M -2 4 L 4 -2 M 0 14 L 14 0 M 10 16 L 16 10" stroke="var(--color-sea)" strokeWidth="2.4" />
       </svg>
     );
   }
   if (pattern === 'dots') {
     return (
-      <svg width="14" height="14" className="swatch shrink-0 rounded-[3px]" aria-hidden="true">
-        <rect width="14" height="14" fill="var(--color-status-provincial)" />
+      <svg width="14" height="14" className="swatch shrink-0 rounded-[4px]" aria-hidden="true">
+        <rect width="14" height="14" rx="4" fill="var(--color-status-provincial)" />
         {[4, 10].flatMap((x) => [4, 10].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.3" fill="var(--color-sea)" />))}
       </svg>
     );
@@ -60,9 +60,10 @@ function Swatch({ fill, pattern }: { fill?: string; pattern?: 'hatch' | 'dots' |
     );
   }
   if (pattern === 'veil') {
-    return <span className="swatch legend-veil h-3.5 w-3.5 shrink-0 rounded-[3px]" aria-hidden="true" />;
+    return <span className="swatch dlg-swatch legend-veil h-3.5 w-3.5 shrink-0 rounded-[4px]" aria-hidden="true" />;
   }
-  return <span className="swatch h-3.5 w-3.5 shrink-0 rounded-[3px]" style={{ background: fill }} aria-hidden="true" />;
+  // lit along its top (.dlg-swatch), so it reads as a chip of the globe
+  return <span className="swatch dlg-swatch h-3.5 w-3.5 shrink-0 rounded-[4px]" style={{ background: fill }} aria-hidden="true" />;
 }
 
 interface Props {
@@ -126,13 +127,14 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
           aria-label="Key to the globe"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase tracking-[0.16em] text-ink-dim">Key</span>
-            <button ref={hideRef} type="button" onClick={exit.close} className="btn-ghost tap rounded px-1.5 py-0.5 text-[11px] text-ink-dim hover:text-ink" aria-label="Hide the key">
+            {/* held to the 15px line the 10px label had */}
+            <span className="eyebrow leading-[15px]">Key</span>
+            <button ref={hideRef} type="button" onClick={exit.close} className="btn-ghost tap rounded-full px-1.5 py-0.5 text-[11px] text-ink-dim hover:text-ink" aria-label="Hide the key">
               Hide
             </button>
           </div>
           {chip && <div className="mt-2 flex">{chip}</div>}
-          <div className="mt-2 text-[10.5px] text-ink-dim">Rome, brighter where its hold is firmer</div>
+          <div className="mt-2 text-[10.5px] font-medium text-ink-dim">Rome, brighter where its hold is firmer</div>
           <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
             {(roman.length ? roman : RAMP).map((s) => (
               <div key={s.label} className="flex items-center gap-1.5 text-ink">
@@ -161,7 +163,7 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
           </div>
           {powers.length > 0 && (
             <>
-              <div className="mt-3 text-[10.5px] text-ink-dim">Everyone else</div>
+              <div className="mt-3 text-[10.5px] font-medium text-ink-dim">Everyone else</div>
               <div className="scroll-slim mt-1.5 max-h-[30dvh] space-y-1.5 overflow-y-auto pr-1">
                 {powers.map((p) => (
                   <div key={p.key} className="flex items-center gap-1.5 text-ink">
@@ -178,7 +180,7 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
               Not yet known to the Mediterranean world
             </div>
           )}
-          <button type="button" onClick={onAbout} className="mt-3 text-left text-[11px] text-ink-dim underline-offset-2 hover:text-ink hover:underline">
+          <button type="button" onClick={onAbout} className="mt-3 text-left text-[11px] text-ink-dim underline decoration-line-bright/0 underline-offset-2 transition-colors hover:text-ink hover:decoration-line-bright">
             How to read this globe, and what it can't tell you
           </button>
         </div>
@@ -191,11 +193,12 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
           className={`btn-glass glass tap group flex select-none items-center gap-2 rounded-full py-1.5 pl-2 pr-3 ${folded ? 'key-return' : ''}`}
           aria-label="Open the key to the globe"
         >
-          <span className="flex overflow-hidden rounded-full" aria-hidden="true">
-            {RAMP.map((s) => (
-              <span key={s.label} className="swatch h-2.5 w-3.5" style={{ background: s.fill }} />
-            ))}
-          </span>
+          {/* the ramp as one bar, firm fading to loose, the four steps' width */}
+          <span
+            className="swatch dlg-swatch h-2.5 w-14 rounded-full"
+            style={{ background: `linear-gradient(90deg, ${RAMP.map((s) => s.fill).join(', ')})` }}
+            aria-hidden="true"
+          />
           <span className="whitespace-nowrap text-[11px] text-ink-dim transition-colors group-hover:text-ink">Key</span>
         </button>
         {chip}

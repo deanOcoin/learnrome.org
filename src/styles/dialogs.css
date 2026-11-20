@@ -88,24 +88,354 @@
 }
 
 @layer components {
-  /* numerals that read as labels: 'Path II' in the display face's small capitals, where a lone
-     thin 'I' in tracked Inter read as a stray mark or a text cursor */
+  /* a number that labels a thing ('Path 01', the glance's '02'): tracked caps and tabular figures
+     in gold, the eyebrow's cut. a lone Roman 'I' read as a stray mark */
   .numeral-label {
-    font-family: var(--font-display);
-    font-size: 12px;
-    font-weight: 560;
+    font-family: var(--font-ui);
+    font-size: 10.5px;
+    font-weight: 650;
     line-height: 1;
-    font-variant-caps: small-caps;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum', 'ss01', 'cv05';
     color: var(--color-accent);
   }
 
-  /* the welcome's groups ('Carry on', 'Other paths'), the same quiet label as the era rail's */
+  /* the welcome's groups ('Carry on', 'Other paths'): an .eyebrow, held to the line it had */
   .path-group {
-    font-size: 10px;
-    line-height: 1;
-    text-transform: uppercase;
-    letter-spacing: 0.18em;
-    color: color-mix(in srgb, var(--color-ink-dim) 85%, transparent);
+    line-height: 10px;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   The restyle (2026-11-20): fills that fade, edges lit from above, one soft glow on the current
+   thing. Paint only: nothing here sets a size, a margin or a position the layout depends on, so
+   every sheet keeps its format. Unlayered, so these beat a component's own bg-/border- utilities;
+   where index.css (which comes after this file) has a rule for the same element, two classes win.
+   --------------------------------------------------------------------------- */
+
+/* the veil every sheet opens on. on a phone the sheet is the screen and the veil is solid night,
+   lighter where the title sits; wider, the globe shows through, blurred, darker toward the edges */
+.dlg-veil {
+  background: radial-gradient(140% 70% at 50% 0%, var(--color-panel), var(--color-sea) 55%, color-mix(in srgb, var(--color-sea) 70%, var(--color-space)));
+}
+@media (min-width: 40rem) {
+  .dlg-veil {
+    background: radial-gradient(120% 100% at 50% 35%, color-mix(in srgb, var(--color-sea) 72%, transparent), color-mix(in srgb, var(--color-space) 92%, transparent));
+    -webkit-backdrop-filter: blur(5px) saturate(1.15);
+    backdrop-filter: blur(5px) saturate(1.15);
+  }
+}
+/* search hangs high, so its veil is lightest where the field is */
+.dlg-veil-search {
+  background: radial-gradient(90% 70% at 50% 18%, color-mix(in srgb, var(--color-sea) 55%, transparent), color-mix(in srgb, var(--color-space) 86%, transparent));
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+/* the phone's menu rises from the foot: the veil deepens toward it */
+.dlg-veil-sheet {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-space) 30%, transparent), color-mix(in srgb, var(--color-space) 78%, transparent));
+}
+
+/* focus in a sheet: the ring, and a soft gold glow around it */
+.dlg :is(button, a, select, input:not(.no-ring)):focus-visible {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+/* the close button: a round lens of glass, lit along its top. it presses like the ghost buttons */
+.dlg-close {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--color-ink-dim);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 9%, transparent), color-mix(in srgb, var(--color-ink) 2%, transparent)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 24%, transparent), color-mix(in srgb, var(--color-ink) 4%, transparent)) border-box;
+  transition:
+    color var(--dur-quick) ease,
+    box-shadow var(--dur-quick) ease,
+    transform var(--dur-tap) var(--ease-glide);
+}
+.dlg-close:active {
+  transform: scale(0.94);
+}
+
+/* a quiet pill: the second choices beside a gold one, and the small buttons in the sheets */
+.dlg-btn {
+  border: 1px solid transparent;
+  color: var(--color-ink-dim);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 8%, transparent), color-mix(in srgb, var(--color-ink) 2%, transparent)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 20%, transparent), color-mix(in srgb, var(--color-ink) 5%, transparent)) border-box;
+  box-shadow: 0 6px 16px -12px color-mix(in srgb, var(--color-space) 90%, transparent);
+  transition:
+    color var(--dur-quick) ease,
+    box-shadow var(--dur-quick) ease,
+    transform var(--dur-tap) var(--ease-glide);
+}
+.dlg-btn:active:not([aria-disabled='true']) {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .dlg-close:hover,
+  .dlg-btn:hover:not([aria-disabled='true']) {
+    color: var(--color-ink);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 13%, transparent), color-mix(in srgb, var(--color-ink) 4%, transparent)) padding-box,
+      linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 34%, transparent), color-mix(in srgb, var(--color-ink) 8%, transparent)) border-box;
+    box-shadow: 0 8px 22px -12px color-mix(in srgb, var(--color-space) 95%, transparent);
+  }
+}
+
+/* a card to choose (a path, a correction): a fill that fades down inside an edge lit from above.
+   the hover's warmth fades in from the lit corner rather than snapping on */
+.dlg-card {
+  isolation: isolate;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 60%, transparent), color-mix(in srgb, var(--color-panel-2) 25%, transparent)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 12%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent)) border-box;
+  box-shadow: 0 12px 28px -20px color-mix(in srgb, var(--color-space) 95%, transparent);
+  transition: box-shadow var(--dur-turn) ease;
+}
+.dlg-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(110% 120% at 0% 0%, color-mix(in srgb, var(--color-accent) 13%, transparent), transparent 62%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-turn) ease;
+}
+.dlg-card:focus-visible::after {
+  opacity: 1;
+}
+.dlg-card-patina::after {
+  background: radial-gradient(110% 120% at 0% 0%, color-mix(in srgb, var(--color-patina) 12%, transparent), transparent 62%);
+}
+/* the path left part way: gold, it's what you most likely want */
+.dlg-card-accent {
+  background:
+    linear-gradient(115deg, color-mix(in srgb, var(--color-accent) 13%, transparent), color-mix(in srgb, var(--color-accent) 3%, transparent) 55%, color-mix(in srgb, var(--color-panel-2) 30%, transparent)) padding-box,
+    linear-gradient(115deg, color-mix(in srgb, var(--color-accent) 50%, transparent), color-mix(in srgb, var(--color-accent) 10%, transparent) 50%, color-mix(in srgb, var(--color-ink) 4%, transparent)) border-box;
+  box-shadow: 0 14px 34px -22px color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+@media (hover: hover) {
+  .dlg-card:hover::after {
+    opacity: 1;
+  }
+  .dlg-card:hover {
+    box-shadow: 0 16px 36px -20px color-mix(in srgb, var(--color-accent) 30%, transparent);
+  }
+  .dlg-card-patina:hover {
+    box-shadow: 0 16px 36px -20px color-mix(in srgb, var(--color-patina) 30%, transparent);
+  }
+}
+
+/* a row in a list (the menu, the era rail): its hover is a wash that fades to the right */
+.dlg-row {
+  transition: background-color var(--dur-quick) ease;
+}
+.dlg-row-icon {
+  transition: color var(--dur-quick) ease;
+}
+@media (hover: hover) {
+  .dlg-row:hover:not([aria-disabled='true']):not(:disabled) {
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 9%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent) 65%, transparent);
+  }
+  .dlg-row:hover:not([aria-disabled='true']) .dlg-row-icon {
+    color: var(--color-ink);
+  }
+}
+.dlg-row:active:not([aria-disabled='true']):not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-ink) 7%, transparent);
+}
+/* the row the keyboard is on: a gold edge with its glow, inside the row's own corners */
+.dlg-row:focus-visible {
+  outline: 1.5px solid color-mix(in srgb, var(--color-accent) 85%, transparent);
+  outline-offset: -1.5px;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 70%);
+}
+.dlg .dlg-row:focus-visible {
+  box-shadow: 0 0 22px -6px color-mix(in srgb, var(--color-accent) 50%, transparent);
+}
+
+/* search's chosen row: gold that fades across it, and a lit bar at its edge */
+.dlg-option {
+  position: relative;
+}
+.dlg-option[data-active='true'] {
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 15%, transparent), color-mix(in srgb, var(--color-accent) 5%, transparent) 55%, transparent);
+}
+.dlg-option[data-active='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
+  background: var(--color-accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+
+/* a field (a select, the corrections' filter, the depth switch): a well, darker at the top, its
+   edge catching light along the foot. focused, it glows gold */
+.dlg-field {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-space) 50%, transparent), color-mix(in srgb, var(--color-panel-2) 75%, transparent)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 7%, transparent), color-mix(in srgb, var(--color-ink) 17%, transparent)) border-box;
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--color-space) 55%, transparent);
+  transition: box-shadow var(--dur-quick) ease;
+}
+.dlg-field:focus {
+  box-shadow:
+    inset 0 1px 2px color-mix(in srgb, var(--color-space) 55%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+.dlg-field:is(input):focus {
+  outline: 1px solid color-mix(in srgb, var(--color-accent) 60%, transparent);
+  outline-offset: -1px;
+}
+/* the depth switch's chosen half: raised, gold, lit */
+.dlg-seg-on {
+  color: var(--color-accent);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 20%, transparent), color-mix(in srgb, var(--color-accent) 6%, transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-accent) 35%, transparent),
+    inset 0 0 14px -4px color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+
+/* a track (a path's span, the glance's bars): a groove, rounded, with a fill that brightens toward
+   its end and glows */
+.dlg-track {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-space) 70%, transparent), color-mix(in srgb, var(--color-panel-3) 85%, transparent));
+  box-shadow:
+    inset 0 1px 1px color-mix(in srgb, var(--color-space) 70%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 5%, transparent);
+}
+.dlg-track-tick {
+  background: color-mix(in srgb, var(--color-ink) 13%, transparent);
+}
+.dlg-mark {
+  background: var(--color-accent);
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--color-accent) 65%, transparent);
+}
+
+/* hairlines that fade at both ends, kept on the element's own 1px border so nothing moves */
+.dlg-hair-t,
+.dlg-hair-b {
+  border-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-line-bright) 85%, transparent) 18%, color-mix(in srgb, var(--color-line-bright) 85%, transparent) 82%, transparent) 1;
+}
+/* under search's field: the same line, warm where the cursor is */
+.dlg-hair-gold {
+  border-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-accent) 45%, var(--color-line-bright)) 30%, color-mix(in srgb, var(--color-line-bright) 70%, transparent) 70%, transparent) 1;
+}
+/* a line that runs out from a label and fades */
+.dlg-fade-line {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-line-bright) 90%, transparent), transparent);
+}
+
+/* keys: a cap with a lit top and a soft foot. lit, it glows gold. two classes, to beat .keycap */
+.keycap.dlg-key {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, var(--color-panel-3), var(--color-panel-2)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 22%, transparent), color-mix(in srgb, var(--color-ink) 6%, transparent)) border-box;
+  box-shadow:
+    0 1.5px 0 color-mix(in srgb, var(--color-space) 85%, transparent),
+    0 5px 12px -7px color-mix(in srgb, var(--color-space) 95%, transparent);
+  transition:
+    color var(--dur-quick) ease,
+    box-shadow var(--dur-quick) ease,
+    transform var(--dur-tap) ease;
+}
+.keycap.dlg-key[data-lit] {
+  color: var(--color-accent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 22%, var(--color-panel-3)), color-mix(in srgb, var(--color-accent) 7%, var(--color-panel-2))) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 85%, transparent), color-mix(in srgb, var(--color-accent) 25%, transparent)) border-box;
+  box-shadow:
+    0 1.5px 0 color-mix(in srgb, var(--color-space) 85%, transparent),
+    0 0 18px -3px color-mix(in srgb, var(--color-accent) 50%, transparent);
+}
+/* the shortcuts' keyboard: opaque (a translucent board let the planet run through the keys), a
+   little deeper toward the foot, edged in light */
+.dlg-board {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, var(--color-sea), color-mix(in srgb, var(--color-sea) 65%, var(--color-space))) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 16%, transparent), color-mix(in srgb, var(--color-ink) 4%, transparent)) border-box;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-ink) 5%, transparent);
+}
+
+/* a colour in the key: lit along its top, so it reads as a chip of the globe */
+.dlg-swatch {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-ink) 28%, transparent),
+    inset 0 0 0 0.5px color-mix(in srgb, var(--color-space) 45%, transparent);
+}
+
+/* the theme filter's chip: glass with a gold edge, two classes to beat .glass */
+.glass.dlg-chip {
+  background:
+    linear-gradient(165deg, color-mix(in srgb, var(--color-accent) 12%, var(--color-panel)), color-mix(in srgb, var(--color-panel) 80%, transparent)) padding-box,
+    linear-gradient(165deg, color-mix(in srgb, var(--color-accent) 60%, transparent), color-mix(in srgb, var(--color-accent) 12%, transparent)) border-box;
+  box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+
+/* the phone sheet's grip */
+.dlg-grip {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 16%, transparent), color-mix(in srgb, var(--color-ink) 36%, transparent), color-mix(in srgb, var(--color-ink) 16%, transparent));
+}
+
+/* the corrections' era headings stay put as the list runs under them; it fades out beneath them
+   rather than meeting an edge (no backdrop blur: one per era) */
+.dlg-sticky {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-panel) 97%, transparent), color-mix(in srgb, var(--color-panel) 93%, transparent));
+}
+.dlg-sticky::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-panel) 93%, transparent), transparent);
+  pointer-events: none;
+}
+/* the correction's bar: patina that fades down the claim it answers */
+.dlg-patina-bar {
+  background: linear-gradient(180deg, var(--color-patina), color-mix(in srgb, var(--color-patina) 25%, transparent));
+}
+.dlg-skeleton-bar {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-line-bright) 55%, transparent), color-mix(in srgb, var(--color-line) 25%, transparent));
+}
+
+/* reading in a sheet: lead-ins at a modern semibold, not the browser's 700 */
+.dlg-prose b {
+  font-weight: 620;
+  color: var(--color-ink);
+}
+
+@media (forced-colors: active) {
+  .dlg-option[data-active='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .keycap.dlg-key[data-lit],
+  .dlg-seg-on {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* a plate's frame (the glance's maps): an edge that barely shows, and depth beneath */
+.dlg-frame {
+  border-color: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  box-shadow: 0 16px 36px -22px color-mix(in srgb, var(--color-space) 95%, transparent);
 }

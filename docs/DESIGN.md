@@ -16,6 +16,13 @@ window; the reading, the timeline and the handful of controls sit on panels you
 can see the Earth through, and the globe re-centres itself in whatever space
 they leave.
 
+The chrome was once dressed as a surveyor's sheet too: serif type, corner
+ticks, flat tinted boxes. It read as formal, and in November 2026 it gave way
+to something quieter and more modern. One sans-serif family, glass that catches
+light along its edge, boxes whose fill fades rather than sits flat, gold that
+glows on the current thing. The layout didn't move: the planet, the reader,
+the timeline and every control are where they were.
+
 ## The globe
 
 - **Surface.** NASA's Blue Marble from July 2004: the Mediterranean is dry and
@@ -74,12 +81,16 @@ There is still no red/green pair anywhere.
 
 ## Type
 
-- **Fraunces** for display: the year over the globe, titles, the raised first
-  letter where an entry's story begins.
-- **Literata** for reading. People read around a hundred thousand words here:
-  an 18px opening line, a 16.5px body at 1.68, no one-word last lines, and on a
-  phone's narrow column long words may hyphenate (Latin in italics never does).
-- **Inter** for interface and figures, with true tabular numerals.
+One family, **Inter**, with its optical sizes: large type (the year over the
+globe, titles) draws in Inter Display's tighter cut, small type in the text cut,
+so one font file per script carries everything. Display sizes are set tight and
+strong; reading text is set for a long read (people read around a hundred
+thousand words here): a large opening line, a comfortable body with generous
+leading, no one-word last lines, and on a phone's narrow column long words may
+hyphenate (Latin in italics never does). Figures use Inter's open digits and,
+where they line up, tabular numerals. Names on the globe are upright: uppercase
+and tracked for regions, plain for powers and places. No small caps, no italic
+labels, no Roman numerals as labels.
 
 `.prose-body` sets the reading face in the components layer, so a size
 utility on the same element wins. Unlayered, it once flattened every size in
@@ -109,7 +120,16 @@ header and the timeline, with no sliver of text.
 
 Buttons come in three kinds with one behaviour each (`index.css`): `.btn-ghost`
 for bare icons, `.btn-glass` for the pills over the globe, `.btn-accent` for the
-gold ones that move you on. Gold on hover only for what is already gold.
+gold ones that move you on, lit with a gradient, a bright top edge and a soft
+glow. Gold on hover only for what is already gold.
+
+Surfaces have depth rather than flat tints. Glass panels fade from a lighter top
+to a darker foot, with an edge lit from above; the boxes inside the reader and
+the sheets (`.surface`, `.surface-accent` for what matters, `.surface-patina`
+for a correction) do the same at a smaller scale; a card that can be chosen
+(`.plate`) has a lit edge, brightest at its top-left corner, that brightens on
+hover. Glows mark the current thing (the playhead, the active era, focus), one
+glow per thing. All of it is `color-mix()` on the palette's tokens.
 
 ## Motion
 

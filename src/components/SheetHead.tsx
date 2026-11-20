@@ -27,7 +27,9 @@ export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onTogg
   // header or is still below what the sheet shows: the title is never nowhere
   const compact = snap === 'peek' || !onEvent || heading.place !== 'shown';
   const barRef = useRef<HTMLSpanElement>(null);
-  useReadingProgress(scroller, barRef);
+  // the header marks itself while the reading is scrolled, so the text can fade in under its foot
+  const headRef = useRef<HTMLDivElement>(null);
+  useReadingProgress(scroller, barRef, headRef);
   const titleRef = useRef<HTMLSpanElement>(null);
   usePageTurn(titleRef, 8, 'event');
   // a step lands the new event at the top of its reading, where its own heading shows, so the
@@ -41,14 +43,14 @@ export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onTogg
   return (
     // a new reading starts as it stands (data-instant). the row keeps to the reading's column, so on
     // a tablet the title sits over the text and the arrows beside what they step
-    <div className="sheet-head px-3 pb-2" data-compact={compact || undefined} data-instant={heading.instant || undefined}>
+    <div ref={headRef} className="sheet-head px-3 pb-2" data-compact={compact || undefined} data-instant={heading.instant || undefined}>
       <div className="mx-auto flex w-full max-w-[36em] items-center gap-2">
         <button
           type="button"
           onClick={nb.prev ? () => nb.go(-1) : undefined}
           aria-disabled={!nb.prev || undefined}
           aria-label={nb.onPath ? (nb.prev ? `Previous stop, stop ${app.tourPos}: ${nb.prev.title}` : 'Start of the path') : nb.prev ? `Previous event, ${prevLabel}` : 'Previous event'}
-          className="btn-ghost relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim"
+          className="sheet-arrow btn-ghost relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim"
         >
           <ArrowGlyph dir="left" size={14} />
           {prevLabel && (
@@ -64,16 +66,14 @@ export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onTogg
           <span className="sheet-compact min-w-0">
             <span ref={titleRef} className="block min-w-0">
               <span className="flex items-baseline gap-2">
-                <span className="tnum text-[11px] leading-tight text-accent">{formatYear(app.event.year)}</span>
+                <span className="tnum text-[11px] font-semibold leading-tight text-accent">{formatYear(app.event.year)}</span>
                 {chip && (
-                  <span key={chip.key} className="sheet-chip tnum text-[11px] leading-tight text-ink-dim" aria-hidden="true">
+                  <span key={chip.key} className="sheet-chip tnum text-[10.5px] font-semibold leading-tight" aria-hidden="true">
                     {chip.text}
                   </span>
                 )}
               </span>
-              <span className="block truncate text-[15px] leading-tight text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
-                {app.event.title}
-              </span>
+              <span className="reader-title block truncate text-[15px] leading-tight text-ink">{app.event.title}</span>
             </span>
           </span>
           <span className="sr-only">{snap === 'full' ? ', collapse the reading' : ', expand the reading'}</span>
@@ -83,7 +83,7 @@ export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onTogg
           onClick={nb.next ? () => nb.go(1) : undefined}
           aria-disabled={!nb.next || undefined}
           aria-label={nb.onPath ? (nb.next ? `Next stop, stop ${app.tourPos + 2}: ${nb.next.title}` : 'End of the path') : nb.next ? `Next event, ${nextLabel}` : 'Next event'}
-          className="btn-ghost relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim"
+          className="sheet-arrow btn-ghost relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim"
         >
           {nextLabel && (
             <span className="sheet-nb sheet-nb-next tnum" aria-hidden="true">

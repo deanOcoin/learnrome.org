@@ -312,7 +312,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   return (
     <div
       ref={exit.ref}
-      className="veil-in fixed inset-0 z-[60] flex items-stretch justify-center bg-space/75 pt-[env(safe-area-inset-top,0px)] backdrop-blur-[3px] sm:items-start sm:p-4 sm:pt-[12vh]"
+      className="veil-in dlg dlg-veil-search fixed inset-0 z-[60] flex items-stretch justify-center pt-[env(safe-area-inset-top,0px)] sm:items-start sm:p-4 sm:pt-[12vh]"
       {...exit.backdrop}
       onAnimationStart={exit.onAnimationStart}
       onAnimationEnd={exit.onAnimationEnd}
@@ -329,8 +329,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         className="glass-strong plate-in flex w-full flex-col overflow-hidden sm:h-auto sm:max-w-xl sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center gap-2 border-b border-line/70 px-4">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0 text-ink-dim">
+        {/* the line under the field fades at both ends, warm where the typing is */}
+        <div className="dlg-hair-gold flex shrink-0 items-center gap-2 border-b px-4">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={`shrink-0 transition-colors ${q ? 'text-accent' : 'text-ink-dim'}`}>
             <circle cx="7" cy="7" r="4.6" stroke="currentColor" strokeWidth="1.4" />
             <path d="M10.6 10.6 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
           </svg>
@@ -366,7 +367,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
             className="tnum h-14 w-full bg-transparent text-[15px] text-ink placeholder:text-ink-dim/70 focus:outline-none no-ring"
           />
           {/* on a phone search fills the screen and this is its only way out: .tap gives it a finger's 44px */}
-          <button type="button" onClick={exit.close} aria-label="Close search (Esc)" className="keycap btn-ghost tap shrink-0 px-2 py-1 text-[11px] text-ink-dim">
+          <button type="button" onClick={exit.close} aria-label="Close search (Esc)" className="keycap dlg-key btn-ghost tap shrink-0 px-2 py-1 text-[11px] text-ink-dim">
             esc
           </button>
         </div>
@@ -384,14 +385,14 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                 <button
                   type="button"
                   onClick={() => pickYear(`${-ambiguous.bce} BCE`)}
-                  className="btn-glass tnum flex-1 rounded border border-line bg-panel-2 py-2 text-[13px] text-ink hover:border-line-bright"
+                  className="dlg-btn tnum flex-1 rounded-lg py-2 text-[13px] text-ink!"
                 >
                   {-ambiguous.bce} <span className="era-mark">BCE</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => pickYear(`${ambiguous.ce} CE`)}
-                  className="btn-glass tnum flex-1 rounded border border-line bg-panel-2 py-2 text-[13px] text-ink hover:border-line-bright"
+                  className="dlg-btn tnum flex-1 rounded-lg py-2 text-[13px] text-ink!"
                 >
                   {ambiguous.ce} <span className="era-mark">CE</span>
                 </button>
@@ -412,7 +413,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                 <div
                   id={`${listId}-g${run.start}`}
                   aria-hidden="true"
-                  className="px-4 pb-1 pt-2.5 text-[9.5px] uppercase tracking-[0.18em] text-ink-dim/70"
+                  className="eyebrow px-4 pb-1 pt-2.5 leading-[14.25px] text-ink-dim/80!"
                 >
                   {run.group}
                 </div>
@@ -440,9 +441,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                         if (e.movementX || e.movementY) setCursor(i);
                       }}
                       onClick={() => activate(i)}
-                      className={`flex min-h-[44px] w-full items-center gap-3 px-4 py-2 text-left ${
-                        active ? 'bg-accent/12' : ''
-                      }`}
+                      className="dlg-option flex min-h-[44px] w-full items-center gap-3 px-4 py-2 text-left"
                     >
                       {row.kind === 'place' ? (
                         <span className="min-w-0 flex-1">
@@ -455,7 +454,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                               so every row keeps the same rhythm. 88px: the widest range, '27 BCE –
                               14 CE', sets at 82 */}
                           <span className="tnum w-[88px] shrink-0">
-                            <span className={`block whitespace-nowrap text-[11px] ${active ? 'text-accent' : 'text-ink-dim'}`}>
+                            <span className={`block whitespace-nowrap text-[11px] font-medium transition-colors ${active ? 'text-accent' : 'text-ink-dim'}`}>
                               {formatEventRange(row.hit.event)}
                             </span>
                             {formatEventNote(row.hit.event) && (
@@ -482,7 +481,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                             )}
                           </span>
                           {active && (
-                            <span className="shrink-0 text-[10px] text-ink-dim" aria-hidden="true">
+                            <span className="shrink-0 text-[10px] text-accent/80" aria-hidden="true">
                               ↵
                             </span>
                           )}

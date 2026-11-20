@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { ERAS, formatEventDate, formatYear, type EraId, type RomeEvent } from '../types';
 import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS } from '../lib/timelineScale';
@@ -37,8 +37,28 @@ const ERA_SHORT: Partial<Record<EraId, string>> = {
   'late-republic': 'Late Rep.',
   collapse: 'Collapse',
 };
-// and when even that won't: the triumvirs' own abbreviation, as it stands on their coins
-const ERA_TINY: Partial<Record<EraId, string>> = { triumviral: 'III vir' };
+// and when even that won't, set smaller. plain letters rather than the triumvirs' own 'III vir':
+// a numeral read as a label, not as a name
+const ERA_TINY: Partial<Record<EraId, string>> = { triumviral: 'Triumv.' };
+
+// a token faded towards transparent, for a gradient's stops: the colours stay in index.css
+export const fade = (token: string, pct: number) => `color-mix(in srgb, var(--color-${token}) ${pct}%, transparent)`;
+// one gradient's stops, as [offset, colour] pairs. the colour goes in style, where var() and
+// color-mix() are sure to resolve
+export function Stops({ s }: { s: [number, string][] }) {
+  return (
+    <>
+      {s.map(([o, c]) => (
+        <stop key={o} offset={o} style={{ stopColor: c }} />
+      ))}
+    </>
+  );
+}
+/** ids for one svg's gradients, unique on the page, and the url() that paints with one */
+export function useGradientIds(prefix: string) {
+  const uid = prefix + useId().replace(/[^a-zA-Z0-9]/g, '');
+  return useMemo(() => ({ id: (n: string) => `${uid}-${n}`, url: (n: string) => `url(#${uid}-${n})` }), [uid]);
+}
 const ERA_MARK_GAP = 4; // clear space between the divider and each era mark
 const LABEL_GAP = 9;
 const MAX_SHIFT = 14;
@@ -184,6 +204,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   const read = useReadLog();
   const path = usePathView();
   const pathOn = !!path && !path.leaving;
+  const g = useGradientIds('tl');
 
   useEffect(() => {
     let live = true;
@@ -504,8 +525,8 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     pressRef.current = null;
     // the click a browser may send at the end of a scrub; only a fresh one, so a later Enter still works
     if (p?.upAt != null && e.timeStamp - p.upAt < 500) return;
-    // on a path, the event already open isn't a jump: choosing it again would end the path without
-    // going anywhere. the strip around it does nothing there either
+    // on a path, the event already open isn't a jump: choosing it again goes nowhere, as the strip
+    // around it doesn't
     if (i === index && pathOn) return;
     onSelect(i);
   };
@@ -526,6 +547,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
       const isCurrent = i === index;
       const dimmed = visible ? !visible.has(i) : false;
       const tw = isCurrent ? 2.5 : e.weight === 3 ? 2 : 1.2;
+      // each tick is lit at its tip and fades into the baseline
       const tick = (
         <rect
           key={e.id}
@@ -534,8 +556,8 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           width={tw}
           height={h + (isCurrent ? 3 : 0)}
           rx={tw / 2}
-          fill={isCurrent ? 'var(--color-accent)' : e.weight === 3 ? 'var(--color-ink)' : 'var(--color-ink-dim)'}
-          opacity={dimmed ? 0.12 : isCurrent ? 1 : e.weight === 1 ? 0.55 : 0.8}
+          fill={g.url(isCurrent ? 'tick-on' : e.weight === 3 ? 'tick-hi' : 'tick-lo')}
+          opacity={dimmed ? 0.12 : isCurrent ? 1 : e.weight === 1 ? 0.6 : 0.85}
         />
       );
       (stops && (isCurrent || stops.has(i)) ? onPath : rest).push(tick);
@@ -547,7 +569,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
       </g>
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, index, visible, x, w, TICK_BASE, stops, pathOn]);
+  }, [events, index, visible, x, w, TICK_BASE, stops, pathOn, g]);
 
   // a quiet dot under each tick already read. while a path runs, the dots under the ticks off it
   // dim with those ticks, or a stretch already read would stand out as much as the path
@@ -593,14 +615,17 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
       Math.abs(l.x - l.tickX) < 1.5
         ? `M${l.tickX},${top}V${bottom}`
         : `M${l.x},${top}V${mid}H${l.tickX}V${bottom}`;
+    // a leader fades up towards its label, so it reads as rising from the tick (its gradient is in
+    // the strip's own coordinates: a straight leader has no width for one of its own)
     return (
       <path
         key={`leader-${l.i}`}
         d={d}
         fill="none"
-        stroke={strong ? 'var(--color-accent)' : 'var(--color-ink-dim)'}
+        stroke={g.url(strong ? 'lead-on' : 'lead')}
         strokeWidth={strong ? 1.2 : 1}
-        opacity={strong ? 0.75 : 0.28}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     );
   }
@@ -654,6 +679,96 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
       {/* touch-none on the svg itself: chrome ignores touch-action on an svg child, so with it only
           on the strip a finger's drag turned into a pan and the scrub was cancelled after a few px */}
       <svg ref={svgRef} width={w} height={H} className="block touch-none" role="group" aria-label="Timeline">
+        {/* the light: hairlines that fade at their ends, ticks lit at the tip, fills that fade down
+            and a soft glow on the current thing. a gradient sized to its shape (the default) needs a
+            shape with width and height, so lines that would have neither are drawn as thin rects */}
+        <defs>
+          <linearGradient id={g.id('axis')}>
+            <Stops s={[[0, fade('line-bright', 0)], [0.05, fade('line-bright', 80)], [0.95, fade('line-bright', 80)], [1, fade('line-bright', 0)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('divider')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('line-bright', 0)], [0.2, fade('line-bright', 90)], [0.8, fade('line-bright', 90)], [1, fade('line-bright', 0)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('tick-hi')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('ink', 100)], [1, fade('ink', 45)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('tick-lo')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('ink-dim', 100)], [1, fade('ink-dim', 45)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('tick-on')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, 'color-mix(in srgb, var(--color-accent) 70%, var(--color-ink))'], [0.35, fade('accent', 100)], [1, fade('accent', 80)]]} />
+          </linearGradient>
+          {LABEL_ROWS.length > 0 && (
+            <>
+              <linearGradient id={g.id('lead')} gradientUnits="userSpaceOnUse" x1="0" y1={LABEL_ROWS[0] + LABEL_INK_BOTTOM} x2="0" y2={TICK_BASE - 8}>
+                <Stops s={[[0, fade('ink-dim', 8)], [1, fade('ink-dim', 42)]]} />
+              </linearGradient>
+              <linearGradient id={g.id('lead-on')} gradientUnits="userSpaceOnUse" x1="0" y1={LABEL_ROWS[0] + LABEL_INK_BOTTOM} x2="0" y2={TICK_BASE - 8}>
+                <Stops s={[[0, fade('accent', 35)], [1, fade('accent', 95)]]} />
+              </linearGradient>
+            </>
+          )}
+          <linearGradient id={g.id('span')}>
+            <Stops s={[[0, fade('line-bright', 100)], [1, fade('line-bright', 30)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('span-on')}>
+            <Stops s={[[0, fade('accent', 100)], [1, fade('accent', 40)]]} />
+          </linearGradient>
+          {/* the bands: the current era's brighter, its top edge lit from the middle */}
+          <linearGradient id={g.id('band')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('accent', 13)], [1, fade('accent', 4)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('band-alt')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('accent', 7)], [1, fade('accent', 1.5)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('band-on')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('accent', 30)], [1, fade('accent', 9)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('band-edge')}>
+            <Stops s={[[0, fade('accent', 10)], [0.5, fade('accent', 95)], [1, fade('accent', 10)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('band-glow')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('accent', 0)], [1, fade('accent', 20)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('flash')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('accent', 100)], [1, fade('accent', 35)]]} />
+          </linearGradient>
+          {/* the readout: solid, so nothing shows through the year, lit along its top */}
+          <linearGradient id={g.id('chip')} x1="0" y1="0" x2="0" y2="1">
+            <Stops
+              s={[
+                [0, 'color-mix(in srgb, var(--color-accent) 19%, var(--color-panel-2))'],
+                [1, 'color-mix(in srgb, var(--color-accent) 8%, var(--color-panel))'],
+              ]}
+            />
+          </linearGradient>
+          <linearGradient id={g.id('chip-edge')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('accent', 80)], [1, fade('accent', 22)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('stem')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('accent', 75)], [1, fade('accent', 25)]]} />
+          </linearGradient>
+          <radialGradient id={g.id('glow')}>
+            <Stops s={[[0, fade('accent', 42)], [0.45, fade('accent', 14)], [1, fade('accent', 0)]]} />
+          </radialGradient>
+          {/* a path: its line brightens towards the reader, its stops are lit beads */}
+          <linearGradient id={g.id('path')}>
+            <Stops s={[[0, fade('accent', 40)], [1, fade('accent', 100)]]} />
+          </linearGradient>
+          <radialGradient id={g.id('bead')} cx="0.38" cy="0.32" r="0.75">
+            <Stops s={[[0, 'color-mix(in srgb, var(--color-accent) 55%, var(--color-ink))'], [1, fade('accent', 100)]]} />
+          </radialGradient>
+          <linearGradient id={g.id('trail-right')}>
+            <Stops s={[[0, fade('accent', 0)], [1, fade('accent', 100)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('trail-left')}>
+            <Stops s={[[0, fade('accent', 100)], [1, fade('accent', 0)]]} />
+          </linearGradient>
+          <linearGradient id={g.id('ghost')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('ink', 0)], [1, fade('ink', 16)]]} />
+          </linearGradient>
+        </defs>
+
         {/* one full-width magnetic hit surface: anywhere on the strip hits the nearest event, dragging scrubs */}
         <rect
           x={0}
@@ -677,13 +792,13 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
         <g pointerEvents="none">
           {ruler.ticks.map((y) => (
             <g key={y}>
-              <line
-                x1={x(y)}
-                x2={x(y)}
-                y1={RULER_Y}
-                y2={RULER_Y + (ruler.labeled.has(y) ? 7 : 4)}
-                stroke="var(--color-line)"
-                strokeWidth={1}
+              <rect
+                x={x(y) - 0.5}
+                y={RULER_Y}
+                width={1}
+                height={ruler.labeled.has(y) ? 6 : 3.5}
+                rx={0.5}
+                fill={ruler.labeled.has(y) ? fade('line-bright', 75) : fade('line-bright', 45)}
               />
               {ruler.labeled.has(y) && (
                 <text
@@ -691,7 +806,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                   y={RULER_Y - 4}
                   textAnchor="middle"
                   className="tnum"
-                  style={{ font: '500 9px var(--font-ui)', fill: 'var(--color-ink-dim)' }}
+                  style={{ font: RULER_FONT, fill: fade('ink-dim', 85) }}
                 >
                   {Math.abs(y)}
                 </text>
@@ -700,20 +815,13 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           ))}
           {ruler.dividerVisible && (
             <>
-              <line
-                x1={ruler.dividerX}
-                x2={ruler.dividerX}
-                y1={RULER_Y - 4}
-                y2={ERA_Y + ERA_H}
-                stroke="var(--color-line)"
-                strokeWidth={1}
-                strokeDasharray="2 3"
-              />
+              {/* the year 1: a hairline that fades out at both ends, the two eras' marks either side */}
+              <rect x={ruler.dividerX - 0.5} y={RULER_Y - 4} width={1} height={ERA_Y + ERA_H - (RULER_Y - 4)} fill={g.url('divider')} />
               <text
                 x={ruler.dividerX - ERA_MARK_GAP}
                 y={RULER_Y - 4}
                 textAnchor="end"
-                style={{ font: '600 8px var(--font-ui)', fill: 'var(--color-ink-dim)' }}
+                style={{ font: ERA_MARK_FONT, fill: 'var(--color-ink-dim)', letterSpacing: '0.04em' }}
               >
                 BCE
               </text>
@@ -721,7 +829,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 x={ruler.dividerX + ERA_MARK_GAP}
                 y={RULER_Y - 4}
                 textAnchor="start"
-                style={{ font: '600 8px var(--font-ui)', fill: 'var(--color-ink-dim)' }}
+                style={{ font: ERA_MARK_FONT, fill: 'var(--color-ink-dim)', letterSpacing: '0.04em' }}
               >
                 CE
               </text>
@@ -734,10 +842,10 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           {leaders.map((l) => leaderFor(l, l.i === index || l.i === hover))}
         </g>
 
-        {/* axis baseline */}
-        <line x1={PAD} x2={w - PAD} y1={TICK_BASE} y2={TICK_BASE} stroke="var(--color-line)" strokeWidth={1} pointerEvents="none" />
+        {/* axis baseline, fading out at both ends */}
+        <rect x={PAD} y={TICK_BASE - 0.5} width={Math.max(0, w - PAD * 2)} height={1} fill={g.url('axis')} pointerEvents="none" />
 
-        {/* span bars */}
+        {/* span bars, brightest where the span begins */}
         <g pointerEvents="none">
           {events.map((e, i) => {
             if (e.yearEnd == null || e.yearEnd === e.year) return null;
@@ -751,9 +859,9 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 y={TICK_BASE - 30 - (i % 2) * 4}
                 width={Math.max(2, x1 - x0)}
                 height={2.5}
-                rx={1}
-                fill={i === index ? 'var(--color-accent)' : 'var(--color-line)'}
-                opacity={i === index ? 0.9 : 0.8}
+                rx={1.25}
+                fill={g.url(i === index ? 'span-on' : 'span')}
+                opacity={i === index ? 1 : 0.7}
               />
             );
           })}
@@ -776,21 +884,22 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 data-p={line.p}
                 className="tl-path-line"
                 x={line.x0}
-                y={TICK_BASE - 0.5}
+                y={TICK_BASE - 0.75}
                 width={line.x1 - line.x0}
-                height={1}
-                fill="var(--color-accent)"
+                height={1.5}
+                rx={0.75}
+                fill={g.url('path')}
                 style={{ transform: `scaleX(${line.p})`, transition: animating || fast ? 'none' : `transform ${DUR.move}ms ${EASE_GLIDE}` }}
               />
             )}
             {marks.map((m) => (
               <g key={m.i} data-mark="">
-                <circle cx={m.x} cy={TICK_BASE} r={R} fill="var(--color-panel-2)" stroke="var(--color-accent)" strokeWidth={1.2} />
+                <circle cx={m.x} cy={TICK_BASE} r={R} fill="var(--color-panel)" stroke={fade('accent', 75)} strokeWidth={1.2} />
                 <circle
                   cx={m.x}
                   cy={TICK_BASE}
                   r={R + 0.6}
-                  fill="var(--color-accent)"
+                  fill={g.url('bead')}
                   style={{ opacity: m.k <= path.at ? 1 : 0, transition: fast ? 'none' : PATH_FADE }}
                 />
               </g>
@@ -816,7 +925,8 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 width={hi - lo}
                 height={2}
                 rx={1}
-                fill="var(--color-accent)"
+                // brightest at the playhead's end, fading back to where it was
+                fill={g.url(b > a ? 'trail-right' : 'trail-left')}
                 pointerEvents="none"
                 aria-hidden="true"
                 onAnimationEnd={() => setTrail((t) => (t?.key === trail.key ? null : t))}
@@ -830,14 +940,14 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
             pointerEvents="none"
             style={{ transform: `translateX(${x(hovered.year)}px)`, transition: magnet }}
           >
+            {/* a column of light rising from the baseline, the tick itself bright in it */}
             <rect
-              x={-4.5}
-              y={TICK_BASE - tickHeight(hovered.weight) - 7}
-              width={9}
-              height={tickHeight(hovered.weight) + 7}
-              rx={2}
-              fill="var(--color-ink)"
-              opacity={0.1}
+              x={-5}
+              y={TICK_BASE - tickHeight(hovered.weight) - 8}
+              width={10}
+              height={tickHeight(hovered.weight) + 8}
+              rx={5}
+              fill={g.url('ghost')}
             />
             <rect
               x={-1.5}
@@ -845,23 +955,17 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
               width={3}
               height={tickHeight(hovered.weight) + 5}
               rx={1.5}
-              fill="var(--color-ink)"
-              opacity={0.95}
+              fill={g.url('tick-hi')}
             />
           </g>
         )}
 
-        {/* playhead: its line stops just under the readout chip, so nothing crosses the year */}
+        {/* playhead: its line stops just under the readout chip, so nothing crosses the year. a
+            glowing bead on the baseline where the diamond was */}
         <g pointerEvents="none" style={{ transform: `translateX(${x(current.year)}px)`, transition: glide }}>
-          <line x1={0} x2={0} y1={chipTop + chipH + 2} y2={TICK_BASE} stroke="var(--color-accent)" strokeWidth={1} opacity={0.45} />
-          <rect
-            x={-3}
-            y={TICK_BASE - 3}
-            width={6}
-            height={6}
-            fill="var(--color-accent)"
-            transform={`rotate(45 0 ${TICK_BASE})`}
-          />
+          <rect x={-0.5} y={chipTop + chipH + 2} width={1} height={Math.max(0, TICK_BASE - (chipTop + chipH + 2))} fill={g.url('stem')} />
+          <circle cx={0} cy={TICK_BASE} r={10} fill={g.url('glow')} />
+          <circle cx={0} cy={TICK_BASE} r={3.6} fill={g.url('bead')} stroke="var(--color-panel)" strokeWidth={1.25} />
         </g>
 
         {/* era bands, click to zoom to that era, click again to reset */}
@@ -914,24 +1018,36 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 {/* the band's own name, so hovering names the era (the bands too narrow to print it most
                     of all) */}
                 <title>{zoomedHere ? 'Back to the whole timeline' : name}</title>
+                {/* the bands are soft-cornered tiles a pixel apart, each a fill that fades down: the
+                    gap parts neighbours where a hairline used to. the current era's tile is brighter,
+                    its top edge lit, with a glow rising off it */}
+                {active && <rect x={x0} y={ERA_Y - 5} width={x1 - x0} height={5} fill={g.url('band-glow')} pointerEvents="none" />}
                 <rect
-                  x={x0}
+                  x={x0 + 0.5}
                   y={ERA_Y}
-                  width={x1 - x0}
+                  width={Math.max(0, x1 - x0 - 1)}
                   height={ERA_H}
-                  className={i % 2 === 0 ? 'tl-band' : 'tl-band tl-band-alt'}
-                  strokeWidth={0.5}
+                  rx={Math.min(4, Math.max(0, (x1 - x0 - 1) / 2))}
+                  fill={g.url(active ? 'band-on' : i % 2 === 0 ? 'band' : 'band-alt')}
                 />
                 {active && (
-                  <rect x={x0} y={ERA_Y - 1} width={x1 - x0} height={1.5} fill="var(--color-accent)" opacity={0.8} />
+                  <rect
+                    x={x0 + 2}
+                    y={ERA_Y}
+                    width={Math.max(0, x1 - x0 - 4)}
+                    height={1.25}
+                    rx={0.6}
+                    fill={g.url('band-edge')}
+                    pointerEvents="none"
+                  />
                 )}
                 {/* focus ring, drawn inside the band so the dock's edge can't clip it */}
                 <rect
-                  x={x0 + 1}
-                  y={ERA_Y + 1}
-                  width={Math.max(0, x1 - x0 - 2)}
-                  height={ERA_H - 2}
-                  rx={2}
+                  x={x0 + 1.25}
+                  y={ERA_Y + 0.75}
+                  width={Math.max(0, x1 - x0 - 2.5)}
+                  height={ERA_H - 1.5}
+                  rx={Math.min(3.5, Math.max(0, (x1 - x0 - 2.5) / 2))}
                   fill="none"
                   stroke="var(--color-accent)"
                   strokeWidth={1.5}
@@ -944,7 +1060,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                     y={ERA_Y + (fit.tiny ? 11 : 11.5)}
                     textAnchor="middle"
                     style={{
-                      font: fit.tiny ? '600 7.5px var(--font-ui)' : '600 8.5px var(--font-ui)',
+                      font: fit.tiny ? ERA_TINY_FONT : ERA_FONT,
                       fill: active ? 'var(--color-ink)' : 'var(--color-ink-dim)',
                       letterSpacing: '0.07em',
                       textTransform: 'uppercase',
@@ -970,11 +1086,12 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
             <rect
               ref={onClock(flash.at)}
               className="tl-era-flash"
-              x={flashBand.x0}
+              x={flashBand.x0 + 0.5}
               y={ERA_Y}
-              width={flashBand.x1 - flashBand.x0}
+              width={Math.max(0, flashBand.x1 - flashBand.x0 - 1)}
               height={ERA_H}
-              fill="var(--color-accent)"
+              rx={Math.min(4, Math.max(0, (flashBand.x1 - flashBand.x0 - 1) / 2))}
+              fill={g.url('flash')}
               onAnimationEnd={() => {
                 if (flashBand.fit && !flashBand.fit.tiny) setFlash((f) => (f?.key === flash.key ? null : f));
               }}
@@ -986,12 +1103,21 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 const cx = clamp((flashBand.x0 + flashBand.x1) / 2, PAD + tw / 2, w - PAD - tw / 2);
                 return (
                   <g ref={onClock(flash.at)} className="tl-era-name" onAnimationEnd={() => setFlash((f) => (f?.key === flash.key ? null : f))}>
-                    <rect className="tl-chip" x={cx - tw / 2} y={ERA_Y + 0.5} width={tw} height={ERA_H - 1} rx={3} />
+                    <rect
+                      x={cx - tw / 2}
+                      y={ERA_Y + 0.5}
+                      width={tw}
+                      height={ERA_H - 1}
+                      rx={(ERA_H - 1) / 2}
+                      fill={g.url('chip')}
+                      stroke={g.url('chip-edge')}
+                      strokeWidth={1}
+                    />
                     <text
                       x={cx}
                       y={ERA_Y + 11.5}
                       textAnchor="middle"
-                      style={{ font: '600 8.5px var(--font-ui)', fill: 'var(--color-ink)', letterSpacing: '0.07em', textTransform: 'uppercase' }}
+                      style={{ font: ERA_FONT, fill: 'var(--color-ink)', letterSpacing: '0.07em', textTransform: 'uppercase' }}
                     >
                       {text}
                     </text>
@@ -1001,10 +1127,21 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           </g>
         )}
 
-        {/* the current year under the playhead, on a solid chip so no tick or leader shows through */}
+        {/* the current year under the playhead, on a solid chip so no tick or leader shows through.
+            the chip is lit along its top and glows softly into the strip around it */}
         <g pointerEvents="none" style={{ transform: `translateX(${chipX}px)`, transition: glide }}>
+          <ellipse cx={0} cy={chipTop + chipH / 2} rx={chipW / 2 + 10} ry={chipH / 2 + 7} fill={g.url('glow')} opacity={0.75} />
           {/* half a pixel in, so the hairline lands on whole pixels */}
-          <rect className="tl-chip" x={-chipW / 2} y={chipTop + 0.5} width={chipW} height={chipH - 1} rx={6.5} />
+          <rect
+            x={-chipW / 2}
+            y={chipTop + 0.5}
+            width={chipW}
+            height={chipH - 1}
+            rx={6.5}
+            fill={g.url('chip')}
+            stroke={g.url('chip-edge')}
+            strokeWidth={1}
+          />
           <text x={0} y={chipTop + 10} textAnchor="middle" className="tnum" style={{ font: READOUT_FONT, fill: 'var(--color-accent)' }}>
             {yearText}
           </text>
@@ -1035,9 +1172,9 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           const isCurrent = l.i === index;
           const isHover = l.i === hover;
           const stop = stopNo(l.i);
-          // on a path: which stop it is, and that choosing it ends the path, as the hover card says
-          const onPath =
-            pathOn && path ? `${stop >= 0 ? `, stop ${stop + 1} of ${path.stops.length}` : ''}${isCurrent ? '' : ', leaves the path'}` : '';
+          // on a path: which stop it is, or that it lies off the path (choosing it keeps the path, with
+          // the way back to it in the path's bar), as the hover card says
+          const onPath = pathOn && path ? (stop >= 0 ? `, stop ${stop + 1} of ${path.stops.length}` : ', off the path') : '';
           return (
             <button
               key={l.i}
@@ -1058,15 +1195,10 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
               } ${dimmed ? 'cursor-default' : 'cursor-pointer'}`}
               style={{ left: l.x, top: LABEL_ROWS[l.row], height: LABEL_BTN_H }}
             >
+              {/* a pill that lights as it's pointed at; the current one sits on a gold wash */}
               <span
-                className={`whitespace-nowrap rounded-[3px] px-[3px] py-[2px] leading-[13px] transition-colors ${
-                  dimmed
-                    ? 'opacity-20'
-                    : isCurrent
-                      ? 'text-accent'
-                      : isHover
-                        ? 'bg-panel-2 text-ink'
-                        : 'text-ink-dim group-hover:bg-panel-2 group-hover:text-ink'
+                className={`tl-label whitespace-nowrap rounded-full px-[5px] py-[2px] leading-[13px] ${
+                  dimmed ? 'opacity-20' : isCurrent ? 'tl-label-on' : isHover ? 'tl-label-hot' : 'tl-label-idle'
                 }`}
                 style={{ font: LABEL_FONT }}
               >
@@ -1084,19 +1216,19 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
         wrapRef.current &&
         createPortal(
           <div
-            className="glass-strong pointer-events-none fixed left-0 top-0 z-40 -translate-x-1/2 -translate-y-full rounded-lg px-2.5 py-1.5"
+            className="glass-strong tl-tip pointer-events-none fixed left-0 top-0 z-40 -translate-x-1/2 -translate-y-full rounded-[10px] px-2.5 py-1.5"
             style={{
               transform: `translate(${wrapRef.current.getBoundingClientRect().left + tipX}px, ${wrapRef.current.getBoundingClientRect().top - 6}px)`,
               transition: magnet,
             }}
           >
-            <div className="tnum text-[10px] leading-tight text-ink-dim">{formatEventDate(hovered)}</div>
-            <div className="max-w-[240px] truncate text-[12px] font-medium leading-tight text-ink">{hovered.title}</div>
-            {/* choosing any tick here ends the path, a stop's as much as any other (the timeline jumps
-                freely; only the path's own arrows walk it), so say so before the click */}
+            <div className="tnum text-[10px] font-medium leading-tight text-ink-dim">{formatEventDate(hovered)}</div>
+            <div className="max-w-[240px] truncate text-[12px] font-semibold leading-tight tracking-[-0.005em] text-ink">{hovered.title}</div>
+            {/* a click here never ends the path: a stop moves along it, anything else steps off it, and
+                the path's bar offers the way back. say which before the click */}
             {pathOn && path && (
-              <div className="mt-0.5 text-[10px] leading-tight text-accent/85">
-                {hoverStop >= 0 ? `Stop ${hoverStop + 1} of ${path.stops.length} · leaves the path` : 'Leaves the path'}
+              <div className="mt-0.5 text-[10px] font-medium leading-tight text-accent/85">
+                {hoverStop >= 0 ? `Stop ${hoverStop + 1} of ${path.stops.length}` : 'Off the path, which stays open'}
               </div>
             )}
           </div>,
@@ -1111,10 +1243,14 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
             setZoomedEra(null);
             animateView(FULL);
           }}
-          className="btn-glass absolute right-2 top-1 z-20 rounded-full border border-line bg-panel-2/90 px-2.5 py-0.5 text-[10.5px] text-ink-dim hover:border-line-bright hover:text-ink"
+          className="glass btn-glass absolute right-2 top-1 z-20 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-medium text-ink-dim"
           title="Show the whole timeline"
         >
-          <span aria-hidden="true">⟲ </span>All of it
+          {/* arrows opening outward: the window widening back to the whole span */}
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
+            <path d="M1.5 5h7M3.4 3.1 1.5 5l1.9 1.9M6.6 3.1 8.5 5 6.6 6.9" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          All of it
         </button>
       )}
     </div>

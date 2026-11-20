@@ -8,7 +8,7 @@ import { formatYear, type Tour } from '../types';
 import { useApp } from '../lib/useAppState';
 import { useExit, useHeld } from '../lib/useExit';
 import { useTourMemory } from '../lib/tourMemory';
-import { Veil, SheetHeader, SpanBar, roman, countWord, AuthorLink } from './ui';
+import { Veil, SheetHeader, SpanBar, figure, countWord, AuthorLink } from './ui';
 
 interface Props {
   firstVisit: boolean;
@@ -106,7 +106,7 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
         <div className="welcome-paths scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-5 pb-1 pt-4 sm:px-7 [@media(max-height:720px)]:flex-none [@media(max-height:720px)]:overflow-visible [@media(max-height:720px)]:pb-7 [@media(max-height:480px)]:pb-3">
           {carryOn.length > 0 && (
             <>
-              <h2 className="path-group mb-2.5">Carry on</h2>
+              <h2 className="eyebrow path-group mb-2.5">Carry on</h2>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {carryOn.map((c) => (
                   // alone it takes the whole row: it's the likeliest thing to want, and its bar has
@@ -114,7 +114,7 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
                   <PathCard key={c.id} card={c} wide={carryOn.length === 1} onStart={(from) => start(c, from)} />
                 ))}
               </div>
-              {others.length > 0 && <h2 className="path-group mb-2.5 mt-5">Other paths</h2>}
+              {others.length > 0 && <h2 className="eyebrow path-group mb-2.5 mt-5">Other paths</h2>}
             </>
           )}
           <div className="grid gap-2.5 sm:grid-cols-2">
@@ -127,36 +127,36 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
 
         <div className="shrink-0 px-5 pb-5 sm:px-7 sm:pb-6">
           <div className="rule-ticks" />
-          {/* the shared button classes give the press; the hover is said on each, since a button's
-              own colour utilities outrank the shared hover. on a phone the row wraps: 14px between
+          {/* pills: the gold one lit (.btn-accent), the others quiet glass (.dlg-btn, dialogs.css),
+              each with its own hover and press. on a phone the row wraps: 14px between
               the rows keeps each button's 44px reach (.tap, about 6px past its edges) clear of the
               other row's. at 8px a press just under one button landed on the one below it */}
           <div className="mt-3.5 flex flex-wrap items-center gap-x-2 gap-y-3.5 text-[12.5px]">
             <button
               type="button"
               onClick={exit.close}
-              className="btn-accent tap rounded-md border border-accent/45 bg-accent/12 px-3.5 py-1.5 font-medium text-accent hover:border-accent/80 hover:bg-accent/20"
+              className="btn-accent tap rounded-full border px-3.5 py-1.5 font-medium text-accent"
             >
               Just let me explore
             </button>
             <button
               type="button"
               onClick={() => leaveFor(onGlance)}
-              className="btn-glass tap rounded-md border border-line bg-panel-2 px-3 py-1.5 text-ink-dim hover:border-line-bright hover:text-ink"
+              className="dlg-btn tap rounded-full px-3 py-1.5"
             >
               Rome at a glance
             </button>
             <button
               type="button"
               onClick={() => leaveFor(onMisconceptions)}
-              className="btn-glass tap hidden rounded-md border border-line bg-panel-2 px-3 py-1.5 text-ink-dim hover:border-line-bright hover:text-ink sm:block"
+              className="dlg-btn tap hidden rounded-full px-3 py-1.5 sm:block"
             >
               Common mistakes
             </button>
             <button
               type="button"
               onClick={() => leaveFor(onSurprise)}
-              className="btn-glass tap ml-auto rounded-md border border-line px-3 py-1.5 text-ink-dim hover:border-line-bright hover:text-ink"
+              className="dlg-btn tap ml-auto rounded-full px-3 py-1.5"
             >
               Surprise me <span aria-hidden="true">→</span>
             </button>
@@ -181,22 +181,22 @@ function PathCard({ card, wide, onStart }: { card: Card; wide: boolean; onStart:
       <button
         type="button"
         onClick={() => onStart(partWay ? at : 0)}
-        className="plate plate-hover group flex flex-1 flex-col rounded-xl border border-line bg-panel-2/60 px-4 py-3.5 text-left transition-colors hover:border-accent/45 hover:bg-panel-2"
+        className={`plate plate-hover dlg-card group flex flex-1 flex-col rounded-[14px] px-4 py-3.5 text-left ${partWay ? 'dlg-card-accent' : ''}`}
       >
         <div className="flex w-full items-center justify-between gap-2">
           <span className="numeral-label">
-            <span aria-hidden="true">Path {roman(card.n)}</span>
+            <span aria-hidden="true">Path {figure(card.n)}</span>
             <span className="sr-only">Path {card.n + 1}.</span>
           </span>
           {partWay ? (
-            <span className="tnum text-[10.5px] text-accent">
+            <span className="tnum text-[10.5px] font-medium text-accent">
               Stopped at {at + 1} of {stops.length}
             </span>
           ) : (
             <span className="tnum text-[10.5px] text-ink-dim">
               {walked && (
                 <>
-                  <span className="text-patina">Walked</span>
+                  <span className="font-medium text-patina">Walked</span>
                   <span aria-hidden="true"> · </span>
                   <span className="sr-only">, </span>
                 </>
@@ -206,8 +206,8 @@ function PathCard({ card, wide, onStart }: { card: Card; wide: boolean; onStart:
           )}
         </div>
         <div
-          className="mt-1.5 text-[15.5px] leading-snug text-ink transition-colors group-hover:text-accent"
-          style={{ fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '-0.008em' }}
+          className="mt-1.5 text-[15.5px] leading-snug text-ink transition-colors duration-200 group-hover:text-accent"
+          style={{ fontFamily: 'var(--font-display)', fontWeight: 620, letterSpacing: '-0.014em' }}
         >
           {title}
         </div>
@@ -231,7 +231,7 @@ function PathCard({ card, wide, onStart }: { card: Card; wide: boolean; onStart:
             type="button"
             onClick={() => onStart(0)}
             aria-label={`Start over from the first stop of ${title}`}
-            className="btn-ghost tap reach-down mb-2.5 mt-1 rounded-md px-2 py-1 text-[12px] text-ink-dim hover:text-ink"
+            className="btn-ghost tap reach-down mb-2.5 mt-1 rounded-full px-2 py-1 text-[12px] text-ink-dim hover:text-ink"
           >
             Start over
           </button>

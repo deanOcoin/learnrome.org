@@ -14,10 +14,10 @@ interface Props {
 export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, onNorth, minimal }: Props) {
   const size = minimal ? 'h-11 w-11' : 'h-9 w-9';
   // the dim colour is set once, on the column; gold is kept for gold things
-  const btn = `btn-ghost ${size} hit relative flex items-center justify-center rounded-full`;
+  const btn = `btn-ghost ctl-btn ${size} hit relative flex items-center justify-center rounded-full`;
   if (minimal) {
     return (
-      <div className="glass hit-col flex flex-col rounded-full text-ink-dim" role="group" aria-label="Globe">
+      <div className="glass ctl-col hit-col flex flex-col rounded-full text-ink-dim" role="group" aria-label="Globe">
         <button type="button" className={btn} onClick={onFrame} aria-label="Back to this event">
           <FrameGlyph />
         </button>
@@ -28,7 +28,7 @@ export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, o
     );
   }
   return (
-    <div className="glass hit-col flex flex-col rounded-full text-ink-dim" role="group" aria-label="Globe">
+    <div className="glass ctl-col hit-col flex flex-col rounded-full text-ink-dim" role="group" aria-label="Globe">
       <button type="button" className={btn} onClick={onZoomIn} aria-label="Zoom in" title="Zoom in (+)">
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
           <path d="M7 2.5v9M2.5 7h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -39,7 +39,7 @@ export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, o
           <path d="M2.5 7h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       </button>
-      <span className="mx-2 h-px bg-line" aria-hidden="true" />
+      <span className="ctl-sep mx-2 h-px" aria-hidden="true" />
       <button type="button" className={btn} onClick={onFrame} aria-label="Back to this event" title="Back to this event (F)">
         <FrameGlyph />
       </button>

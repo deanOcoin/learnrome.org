@@ -87,8 +87,9 @@ export function useNewReadingAtTop(ref: RefObject<HTMLElement | null>) {
     if (el) el.scrollTop = top;
     last.current = { el, top };
     // the text of an entry can still be on its way when Back returns to it (after a reload, say):
-    // hold the place until it has come
-    if (el && el.scrollTop < top - 1) holding.current = holdPlace(el, top, () => !!peekProse(event));
+    // hold the place until it has come. a place reached at once is held too, for a moment: webkit's
+    // scroll anchoring moved it 25px as the reading settled under it
+    if (el && top > 0) holding.current = holdPlace(el, top, () => !!peekProse(event));
     // the restore and the event are read as they stand when the reading changes, not a reason to
     // scroll again
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -98,24 +99,36 @@ export function useNewReadingAtTop(ref: RefObject<HTMLElement | null>) {
 /**
  * keeps putting a scroller back at `top` while its content grows into reach. the text is what
  * grows it, and on a slow line it took 9 s to come: the hold lasts until `arrived` says it is in,
- * then 2 s more for what comes with it, and never more than 15 s. whatever the reader does with
- * the scroller first wins, and so does anything else that scrolls it (a scrollbar, a search in the
- * page, a screen reader). returns the way to stop early
+ * then 2 s more for what comes with it, and never more than 15 s. once the place is reached it
+ * holds a moment longer and lets go. whatever the reader does with the scroller first wins, and so
+ * does anything else that scrolls it (a scrollbar, a search in the page, a screen reader).
+ * returns the way to stop early.
+ *
+ * the browser's scroll anchoring is off while it holds (data-holding, reader-shell.css). webkit
+ * anchored the reading as it settled under a place just restored and moved it up 25px, with no
+ * script involved: a scroll that left both the bottom and the place, so the hold took it for the
+ * reader's and gave up at the skeleton's foot, and the text came in with the reader 3000px short
  */
 function holdPlace(el: HTMLElement, top: number, arrived: () => boolean): () => void {
   const kinds = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+  el.setAttribute('data-holding', '');
   // where the hold last put it. until the text is in, that is the bottom, and the bottom moves
   // when the content or the sheet does; a scroll that leaves both is somebody else's
   let put = el.scrollTop;
   let grace = 0;
+  let settle = 0;
   // once the text is in, the last 2 s start
   const lastStretch = () => {
     if (!grace && arrived()) grace = window.setTimeout(stop, 2000);
   };
+  // the place is reached: what settles under it in the next moment can't move it
+  const reached = () => {
+    if (!settle) settle = window.setTimeout(stop, 400);
+  };
   const ro = new ResizeObserver(() => {
     el.scrollTop = top;
     put = el.scrollTop;
-    if (put >= top - 1) stop();
+    if (put >= top - 1) reached();
     else lastStretch();
   });
   // the scroller itself too: a sheet dragged taller or shorter changes how far down it can go
@@ -130,7 +143,9 @@ function holdPlace(el: HTMLElement, top: number, arrived: () => boolean): () => 
   el.addEventListener('scroll', onScroll, { passive: true });
   function stop() {
     ro.disconnect();
+    el.removeAttribute('data-holding');
     window.clearTimeout(grace);
+    window.clearTimeout(settle);
     window.clearTimeout(cap);
     kinds.forEach((k) => el.removeEventListener(k, stop));
     el.removeEventListener('scroll', onScroll);
@@ -437,11 +452,11 @@ export default function BottomSheet({
         {/* touch-none so the browser doesn't claim the gesture */}
         <div
           ref={grabRef}
-          className="touch-none shrink-0 cursor-grab active:cursor-grabbing"
+          className="sheet-grip touch-none shrink-0 cursor-grab active:cursor-grabbing"
           onPointerDown={onPointerDown}
         >
           <div className="flex h-6 items-center justify-center" aria-hidden="true">
-            <span className="h-1 w-10 rounded-full bg-line-bright" />
+            <span className="sheet-grab h-1 w-10 rounded-full" />
           </div>
           {header}
         </div>
@@ -463,7 +478,9 @@ export default function BottomSheet({
       </ScrollerContext.Provider>
 
       {footer && (
-        <div ref={footRef} className="pad-bottom-safe shrink-0 border-t border-line/70">
+        // the border keeps its pixel (the peek is measured with it); reader-shell.css draws it as a
+        // hairline that fades at both ends
+        <div ref={footRef} className="sheet-foot pad-bottom-safe shrink-0 border-t">
           {footer}
         </div>
       )}

@@ -15,7 +15,7 @@ import { statusFill } from '../lib/statusStyle';
 import { useApp } from '../lib/useAppState';
 import { useExit } from '../lib/useExit';
 import { formatYear, type ControlStatus, type RegionId } from '../types';
-import { Veil, SheetHeader, roman, timelineScale } from './ui';
+import { Veil, SheetHeader, figure, timelineScale } from './ui';
 
 const regions = regionsRaw as unknown as FeatureCollection<MultiPolygon> & {
   features: { id: RegionId }[];
@@ -127,7 +127,7 @@ function MiniMap({ control, id }: { control: Record<RegionId, ControlStatus>; id
 function CompositionBar({ counts, held }: { counts: Record<string, number>; held: number }) {
   return (
     <div>
-      <div className="flex h-[6px] w-full overflow-hidden rounded-sm bg-panel-3">
+      <div className="dlg-track flex h-[6px] w-full overflow-hidden rounded-full">
         {RAMP.map(({ status }) =>
           counts[status] ? (
             <span
@@ -198,19 +198,19 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
           {states.map((m, i) => (
             <figure key={m.year} className="m-0">
               <div className="flex items-baseline justify-between gap-2">
-                {/* set like the welcome's 'Path II', so the two read as one system */}
-                <span className="numeral-label">{roman(i)}</span>
+                {/* set like the welcome's 'Path 02', so the two read as one system */}
+                <span className="numeral-label">{figure(i)}</span>
                 <span className="tnum text-[10.5px] text-ink-dim">
                   {m.held} of {regions.features.length} regions
                 </span>
               </div>
               <div
                 className="tnum mt-0.5 text-[21px] leading-none text-ink"
-                style={{ fontFamily: 'var(--font-display)', fontWeight: 600 }}
+                style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.022em' }}
               >
                 {m.caption}
               </div>
-              <div className="plate mt-2.5 overflow-hidden rounded-xl border border-line">
+              <div className="plate dlg-frame mt-2.5 overflow-hidden rounded-[14px] border">
                 <MiniMap control={m.control} id={String(i)} />
               </div>
               <div className="mt-2.5">
@@ -224,7 +224,7 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
               <button
                 type="button"
                 onClick={() => exit.leaveWith(() => onJumpToYear(m.year), () => app.setShowGlance(true))}
-                className="tap reach-down mb-2 mt-2 text-[12px] text-accent transition-opacity hover:opacity-75 md:mb-0"
+                className="tap reach-down mb-2 mt-2 text-[12px] font-medium text-accent transition-opacity hover:opacity-75 md:mb-0"
               >
                 Go to this moment <span aria-hidden="true">→</span>
               </button>
@@ -235,11 +235,11 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
         {/* where the three plates sit in the whole range, on the timeline's own scale. it stops at
             476, the year named under its end, leaving off the epilogue's squeezed tail */}
         <div className="mt-7">
-          <div className="relative h-[7px] w-full overflow-hidden rounded-sm bg-panel-3">
+          <div className="dlg-track relative h-[7px] w-full overflow-hidden rounded-full">
             {states.map((m) => (
               <span
                 key={m.year}
-                className="absolute top-0 h-full w-[2px] bg-accent"
+                className="dlg-mark absolute top-0 h-full w-[2px] rounded-full"
                 style={{ left: `${(timelineScale.toT(m.year) / timelineScale.toT(476)) * 100}%` }}
               />
             ))}
@@ -250,7 +250,7 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
           </div>
         </div>
 
-        <p className="prose-body mt-4 border-t border-line pt-3 text-[11.5px] text-ink-dim">
+        <p className="dlg-hair-t prose-body mt-4 border-t pt-3 text-[11.5px] text-ink-dim">
           Ancient borders weren't lines. Frontiers were zones and control faded gradually, so any map of antiquity is a
           simplification. There's more on that in{' '}
           <button

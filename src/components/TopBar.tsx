@@ -10,10 +10,12 @@ interface Props {
   onMenu: () => void;
 }
 
+// heavier and tighter than before at the same width, so nothing beside it moves; Rome in a gold
+// that fades along the word
 export function Wordmark({ size = 19 }: { size?: number }) {
   return (
-    <span className="leading-none text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '-0.015em', fontSize: size }}>
-      Learn<span className="text-accent">Rome</span>
+    <span className="wordmark leading-none text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 660, letterSpacing: '-0.03em', fontSize: size }}>
+      Learn<span className="text-gold">Rome</span>
     </span>
   );
 }
@@ -31,7 +33,7 @@ export default function TopBar({ compact, wide, onMenu }: Props) {
           title="Start somewhere: the guided paths"
         >
           <Wordmark size={compact ? 17 : 19} />
-          {!compact && <span className="over-globe tnum hidden text-[10.5px] tracking-wide text-ink-dim md:inline">1000 BCE to 476 CE</span>}
+          {!compact && <span className="over-globe top-range tnum hidden text-[10.5px] font-medium tracking-[0.01em] text-ink-dim md:inline">1000 BCE to 476 CE</span>}
         </button>
 
         <div className="flex min-w-0 flex-1 justify-center">
@@ -39,12 +41,12 @@ export default function TopBar({ compact, wide, onMenu }: Props) {
             <button
               type="button"
               onClick={() => app.setShowPalette(true)}
-              className="glass btn-glass pointer-events-auto flex h-9 w-full max-w-[420px] items-center gap-2.5 rounded-full px-3.5 text-left text-[12.5px] text-ink-dim"
+              className="glass btn-glass top-pill top-search pointer-events-auto flex h-9 w-full max-w-[420px] items-center gap-2.5 rounded-full px-3.5 text-left text-[12.5px] text-ink-dim"
               title={`Search everything (${mac ? '⌘' : 'Ctrl+'}K)`}
             >
               <SearchGlyph />
               <span className="min-w-0 flex-1 truncate">Search for an event, a person, a place or a year</span>
-              <kbd className="rounded border border-line px-1.5 text-[10px] leading-[1.5]">{mac ? '⌘K' : 'Ctrl K'}</kbd>
+              <kbd className="kbd-soft rounded-[5px] px-1.5 text-[10px] leading-[1.5]">{mac ? '⌘K' : 'Ctrl K'}</kbd>
             </button>
           )}
         </div>
@@ -58,7 +60,7 @@ export default function TopBar({ compact, wide, onMenu }: Props) {
             </>
           )}
           {compact && (
-            <button type="button" onClick={() => app.setShowPalette(true)} aria-label="Search" className="glass btn-glass flex h-11 w-11 items-center justify-center rounded-full text-ink">
+            <button type="button" onClick={() => app.setShowPalette(true)} aria-label="Search" className="glass btn-glass top-pill flex h-11 w-11 items-center justify-center rounded-full text-ink">
               <SearchGlyph />
             </button>
           )}
@@ -69,7 +71,7 @@ export default function TopBar({ compact, wide, onMenu }: Props) {
             onClick={onMenu}
             data-menu=""
             aria-label="Menu"
-            className={`glass btn-glass flex items-center justify-center rounded-full text-ink ${compact ? 'h-11 w-11' : 'h-9 w-9'}`}
+            className={`glass btn-glass top-pill flex items-center justify-center rounded-full text-ink ${compact ? 'h-11 w-11' : 'h-9 w-9'}`}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -83,9 +85,10 @@ export default function TopBar({ compact, wide, onMenu }: Props) {
 
 function TextButton({ onClick, glyph, label }: { onClick: () => void; glyph: React.ReactNode; label: string }) {
   return (
-    <button type="button" onClick={onClick} className="glass btn-glass flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] text-ink-dim">
+    // the label a step brighter than its glyph, both to full ink on hover (top-pill, shell.css)
+    <button type="button" onClick={onClick} className="glass btn-glass top-pill flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] text-ink-dim">
       {glyph}
-      <span className="whitespace-nowrap">{label}</span>
+      <span className="top-pill-label whitespace-nowrap">{label}</span>
     </button>
   );
 }

@@ -120,7 +120,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Look for…"
                 aria-label="Filter corrections"
-                className="h-8 w-28 rounded-md border border-line bg-panel-2 px-2.5 text-[12px] text-ink placeholder:text-ink-dim/70 focus:border-accent/50 sm:w-40"
+                className="dlg-field h-8 w-28 rounded-lg px-2.5 text-[12px] text-ink placeholder:text-ink-dim/70 sm:w-40"
               />
             }
           />
@@ -129,7 +129,8 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
         <div ref={bodyRef} className="scroll-slim flex min-h-0 flex-1 gap-6 overflow-y-auto px-5 pb-6 pt-4 sm:px-7">
           {/* sticky era rail with count bars */}
           <nav className="sticky top-0 hidden w-40 shrink-0 self-start lg:block" aria-label="Jump to era">
-            <div className="text-[10px] uppercase tracking-[0.18em] text-ink-dim/70">By era</div>
+            {/* held to the 15px line the 10px label had */}
+            <div className="eyebrow leading-[15px]">By era</div>
             <ul className="mt-2.5 space-y-1">
               {all.map(({ era, items }) => {
                 const active = groups.some((g) => g.era.id === era.id);
@@ -139,12 +140,12 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                       type="button"
                       onClick={() => scrollToEra(era.id)}
                       disabled={!active}
-                      className={`group flex w-full items-baseline gap-2 rounded px-1.5 py-1 text-left text-[12px] transition-colors ${
+                      className={`dlg-row group flex w-full items-baseline gap-2 rounded-md px-1.5 py-1 text-left text-[12px] transition-colors ${
                         // the one disabled look (.btn-*): the whole row at .35, its count included
-                        active ? 'text-ink-dim hover:bg-panel-2 hover:text-ink' : 'cursor-default text-ink-dim opacity-35'
+                        active ? 'text-ink-dim hover:text-ink' : 'cursor-default text-ink-dim opacity-35'
                       }`}
                     >
-                      <span className="tnum w-5 shrink-0 text-[11px] text-accent/70">{items.length}</span>
+                      <span className="tnum w-5 shrink-0 text-[11px] font-medium text-accent/80">{items.length}</span>
                       <span className="min-w-0 flex-1 truncate">{era.name}</span>
                     </button>
                   </li>
@@ -159,7 +160,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
 
           <div className="min-w-0 flex-1">
             {!prose && failed && (
-              <div role="alert" className="prose-body rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3 text-[14px] text-ink-dim">
+              <div role="alert" className="surface prose-body rounded-[14px] px-4 py-3 text-[14px] text-ink-dim">
                 Some of the corrections didn't arrive. They will try again when the connection is back, or{' '}
                 <button type="button" onClick={() => setAttempt((a) => a + 1)} className="text-accent underline-offset-2 hover:underline">
                   try now
@@ -170,10 +171,10 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
             {!prose && !failed && (
               <div role="status" aria-label="Loading the corrections" className="space-y-2 py-2">
                 {Array.from({ length: 6 }, (_, i) => (
-                  <div key={i} className="rounded-md border border-line bg-panel-2/40 px-4 py-3.5">
-                    <div className="h-[0.8em] w-1/2 rounded bg-line/60" />
-                    <div className="mt-3 h-[0.8em] w-full rounded bg-line/40" />
-                    <div className="mt-1.5 h-[0.8em] w-4/5 rounded bg-line/40" />
+                  <div key={i} className="surface rounded-xl px-4 py-3.5">
+                    <div className="dlg-skeleton-bar h-[0.8em] w-1/2 rounded-full" />
+                    <div className="dlg-skeleton-bar mt-3 h-[0.8em] w-full rounded-full opacity-70" />
+                    <div className="dlg-skeleton-bar mt-1.5 h-[0.8em] w-4/5 rounded-full opacity-70" />
                   </div>
                 ))}
               </div>
@@ -186,12 +187,14 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
 
             {groups.map(({ era, items }) => (
               <section key={era.id} id={`errata-${era.id}`} className="scroll-mt-2 pt-1 first:pt-0">
-                <div className="sticky top-0 z-10 -mx-1 flex items-baseline gap-3 bg-panel/95 px-1 py-2 backdrop-blur-sm">
-                  <h2 className="text-[11px] uppercase tracking-[0.2em] text-accent">{era.name}</h2>
+                {/* the list fades out under the heading rather than meeting an edge (.dlg-sticky) */}
+                <div className="dlg-sticky sticky top-0 z-10 -mx-1 flex items-baseline gap-3 px-1 py-2">
+                  {/* held to the 16.5px line the 11px heading had */}
+                  <h2 className="eyebrow text-gold leading-[16.5px]">{era.name}</h2>
                   <span className="tnum text-[10.5px] text-ink-dim/70">
                     {formatYear(era.start)} – {formatYear(era.end)}
                   </span>
-                  <span className="h-px flex-1 bg-line" />
+                  <span className="dlg-fade-line h-px flex-1" />
                   <span className="tnum text-[10.5px] text-ink-dim/70">{items.length}</span>
                 </div>
 
@@ -203,7 +206,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                       key={e.id}
                       type="button"
                       onClick={() => exit.leaveWith(() => onJump(e.id), () => app.setShowMisconceptions(true))}
-                      className="plate plate-hover plate-patina group block w-full rounded-md border border-line bg-panel-2/55 px-4 py-3.5 text-left transition-colors hover:border-patina/40 hover:bg-panel-2"
+                      className="plate plate-hover plate-patina dlg-card dlg-card-patina group block w-full rounded-xl px-4 py-3.5 text-left"
                     >
                       <div className="flex gap-3.5">
                         <span className="tnum shrink-0 pt-0.5 text-[11px] tabular-nums text-ink-dim/50">
@@ -213,16 +216,18 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                           <div className="flex gap-2.5">
                             <span className="claim-rule mt-1 w-[3px] shrink-0 rounded-full" aria-hidden="true" />
                             <div className="min-w-0">
-                              <div className="text-[9.5px] uppercase tracking-[0.16em] text-ink-dim/60">Claimed</div>
-                              <p className="prose-body mt-0.5 max-w-[68ch] text-[13.5px] italic text-ink-dim">
+                              <div className="eyebrow leading-[14.25px] text-ink-dim/70!">Claimed</div>
+                              {/* upright: Inter has no italic, and the hatched rule and the dimmer ink set
+                                  the claim apart already */}
+                              <p className="prose-body mt-0.5 max-w-[68ch] text-[13.5px] text-ink-dim">
                                 <Inline text={m.claim} />
                               </p>
                             </div>
                           </div>
                           <div className="mt-2.5 flex gap-2.5">
-                            <span className="mt-1 w-[3px] shrink-0 rounded-full bg-patina/70" aria-hidden="true" />
+                            <span className="dlg-patina-bar mt-1 w-[3px] shrink-0 rounded-full" aria-hidden="true" />
                             <div className="min-w-0">
-                              <div className="text-[9.5px] uppercase tracking-[0.16em] text-patina/85">Actually</div>
+                              <div className="eyebrow leading-[14.25px] text-patina!">Actually</div>
                               <p className="prose-body mt-0.5 max-w-[68ch] text-[13.5px] text-ink">
                                 <Inline text={m.correction} />
                               </p>

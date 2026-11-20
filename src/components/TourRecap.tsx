@@ -67,14 +67,14 @@ export default function TourRecap() {
   const last = steps.length - 1;
 
   return (
-    <section data-tour-recap="" aria-labelledby={`${ids}-k ${ids}-h`} className="plate mt-6 scroll-mt-6 rounded-xl border border-line/80 bg-panel-2/55 px-4 pb-4 pt-3.5">
-      <div id={`${ids}-k`} className="text-[10.5px] uppercase tracking-[0.14em] text-accent">End of the path</div>
+    <section data-tour-recap="" aria-labelledby={`${ids}-k ${ids}-h`} className="surface plate recap-card mt-6 scroll-mt-6 rounded-2xl border px-4 pb-4 pt-3.5">
+      <div id={`${ids}-k`} className="eyebrow text-gold">End of the path</div>
       {/* a fact about the path, not the reader: a path picked up part way, or reached by a link,
           wasn't walked stop by stop, and nothing records which stops were */}
-      <h2 id={`${ids}-h`} className="mt-1.5 text-[19px] leading-[1.25] text-ink text-balance" style={{ fontFamily: 'var(--font-display)', fontWeight: 560, letterSpacing: '-0.008em' }}>
+      <h2 id={`${ids}-h`} className="mt-1.5 text-[19px] leading-[1.25] text-ink text-balance" style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.02em' }}>
         {steps.length} stops, from {year(summary.from)} to {year(summary.to)}.
       </h2>
-      <p className="prose-body mt-1.5 text-pretty text-[14.5px] leading-[1.55] text-ink-dim">{holdingLine(summary)}</p>
+      <p className="prose-body mt-1.5 text-pretty text-[14.5px] leading-[1.6] text-ink-dim">{holdingLine(summary)}</p>
 
       <ol ref={listRef} id={`${ids}-stops`} className="recap-stops mt-3" aria-label={`The ${steps.length} stops`}>
         {stops.map((i, k) => {
@@ -82,12 +82,12 @@ export default function TourRecap() {
           const id = `${ids}-${k}`;
           const body = (
             <>
-              <span className={`tnum pt-[2px] text-right text-[11px] ${k === last ? 'text-accent' : 'text-accent/65'}`} aria-hidden="true">
-                {k + 1}
+              <span className={`recap-num tnum pt-[2px] text-right text-[11px] ${k === last ? 'text-accent' : 'text-accent/65'}`} aria-hidden="true">
+                {String(k + 1).padStart(2, '0')}
               </span>
               <span className="min-w-0">
                 <span className="flex items-baseline justify-between gap-3">
-                  <span id={`${id}-t`} className={`text-[13.5px] leading-snug ${k === last ? 'text-accent' : 'text-ink group-hover:text-accent'}`}>{e.title}</span>
+                  <span id={`${id}-t`} className={`text-[13.5px] font-medium leading-snug ${k === last ? 'text-accent' : 'text-ink'}`}>{e.title}</span>
                   <span id={`${id}-y`} className="tnum shrink-0 text-[11px] text-ink-dim">{formatYear(e.year)}</span>
                 </span>
                 <span id={`${id}-d`} className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-ink-dim">
@@ -108,7 +108,7 @@ export default function TourRecap() {
                 // named by its title and year; the headline is there to hear after a pause, or skip
                 <button
                   type="button"
-                  className="recap-stop group text-left"
+                  className="recap-stop text-left"
                   aria-labelledby={`${id}-t ${id}-y`}
                   aria-describedby={`${id}-d`}
                   onClick={(ev) => {
@@ -137,7 +137,7 @@ export default function TourRecap() {
             setAllFor(tour.id);
           }}
           // gold text that underlines on hover, as the reading's other text buttons do
-          className="-ml-2 mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-[12.5px] text-accent underline-offset-2 hover:underline"
+          className="-ml-2 mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium text-accent underline-offset-4 hover:underline"
         >
           Show all {steps.length}
           <ArrowGlyph dir="down" size={10} />
@@ -163,20 +163,20 @@ function NextPath({ tour, mark, onStart }: { tour: Tour; mark?: TourMark; onStar
   // a path left part way picks up where it stopped, as the welcome's cards do
   const at = partWay(mark, stops) ? mark!.at : 0;
   return (
-    <div className="mt-3 border-t border-line/70 pt-3.5">
-      <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">Another path</div>
-      <div className="mt-1 text-[16px] leading-snug text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '-0.008em' }}>
+    <div className="fade-rule mt-3 pt-3.5">
+      <div className="eyebrow">Another path</div>
+      <div className="mt-1 text-[16px] leading-snug text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.015em' }}>
         {tour.title}
       </div>
-      <p className="prose-body mt-1 text-[13.5px] leading-snug text-ink-dim">{tour.pitch}</p>
+      <p className="prose-body mt-1 text-[13.5px] leading-[1.5] text-ink-dim">{tour.pitch}</p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <span className="tnum text-[11px] text-ink-dim">
+        <span className="tnum text-[11px] font-medium text-ink-dim">
           {at > 0 ? `Stopped at ${at + 1} of ${stops}` : `${stops} stops, about ${tour.minutes} minutes`}
         </span>
         <button
           type="button"
           onClick={(e) => onStart(e.currentTarget, at)}
-          className="btn-accent tap inline-flex h-9 items-center gap-1.5 rounded-full border border-accent/45 bg-accent/12 px-4 text-[13px] font-medium text-accent hover:border-accent/80 hover:bg-accent/20"
+          className="btn-accent tap inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-[13px] font-semibold text-accent"
         >
           {at > 0 ? `Carry on from stop ${at + 1}` : 'Start this path'}
           <span className="sr-only">: {tour.title}</span>

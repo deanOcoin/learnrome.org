@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Fragment, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { REGION_META } from '../data/regionMeta';
 import { regionName } from '../data/regionNames';
 import { READ_MINUTES } from '../data/events';
@@ -17,8 +17,14 @@ import Inline, { plain } from './Inline';
 import { STATUS_SWATCH } from '../lib/statusStyle';
 import { ArrowGlyph } from './ui';
 import { useNeighbours } from './Reader';
-import TourRecap from './TourRecap';
+import { lazyOr } from '../lib/lazyOr';
 import { eraPhrase } from './YearCaption';
+
+// the recap only ever shows at a path's last stop, so it stays out of the first paint. it's
+// fetched once a path is running (EventPanel), well before the last stop. a chunk that won't
+// arrive leaves the end of the path without it rather than taking the reading down
+const loadRecap = () => import('./TourRecap');
+const TourRecap = lazyOr(loadRecap, () => null);
 
 export type ReadingDepth = 'brief' | 'full';
 
@@ -174,6 +180,7 @@ function StatusDot({ s, pulse = false }: { s: ControlStatus; pulse?: boolean }) 
     <span
       className="status-dot align-[0.05em]"
       style={fill ? { background: fill, color: fill } : { border: '1px dashed var(--color-status-lost-outline)', color: 'var(--color-status-lost-outline)' }}
+      data-hollow={fill ? undefined : ''}
       aria-hidden="true"
     >
       {pulse && <span className={`status-ring ${fill ? '' : 'border-dashed'}`} data-pulse="" />}
@@ -416,7 +423,7 @@ function ChangeLines({
         const names: ReactNode[] = shown.map((r) => <RegionName key={r} region={r} status={nameAs === 'to' ? g.to : g.from} year={year} onOpen={onOpen} />);
         if (!all)
           names.push(
-            <button key="more" type="button" onClick={() => showAll(g)} className="inline-hit whitespace-normal rounded-sm text-left text-accent underline-offset-2 hover:underline">
+            <button key="more" type="button" onClick={() => showAll(g)} className="inline-hit whitespace-normal rounded-sm text-left font-medium text-accent underline-offset-[3px] hover:underline">
               {g.regions.length - 5} more
               <span className="sr-only">: show them</span>
             </button>
@@ -481,6 +488,11 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   useStackedRows(metaRef, `${event.id}:${low}`);
   useLoneLength(metaRef, titleRef, `${event.id}:${low}`);
   const bringBack = useBringBack(event.id);
+  // a path is running: its recap comes ahead, so its last stop opens with it in place (the
+  // footer's 'End of the path' scrolls to it). a failure here is the render's to retry
+  useEffect(() => {
+    if (app.tour) loadRecap().catch(() => {});
+  }, [app.tour]);
 
   const follow = (id: string, from: HTMLElement) => {
     keepFocus(from);
@@ -578,17 +590,17 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       {/* one line in one voice: the era, the evidence, the themes (each a filter), the length. the
           dots between them are drawn by the stylesheet, so a wrapped line never starts with one.
           the length only shows where it shares a row (useLoneLength) */}
-      <div ref={metaRef} className={`meta-line ${low ? 'mt-3' : 'mt-2.5'} flex flex-wrap items-center text-[11.5px] leading-[1.5] text-ink-dim`}>
-        {era && <span>{era.name}</span>}
+      <div ref={metaRef} className={`meta-line ${low ? 'mt-3' : 'mt-2.5'} flex flex-wrap items-center text-[11.5px] font-[450] leading-[1.5] text-ink-dim`}>
+        {era && <span className="text-ink/80">{era.name}</span>}
         <span className="meta-sep">
+          {/* firm evidence is a quiet pill; anything less certain is a gold one */}
           <button
             type="button"
             onClick={() => setHintFor(hintOpen ? null : event.id)}
             aria-expanded={hintOpen}
             aria-controls="evidence-hint"
-            className={`meta-hit rounded-full border border-dashed px-1.5 leading-[1.5] transition-colors ${
-              event.reliability === 'well-attested' ? 'border-line text-ink-dim hover:text-ink' : 'border-accent/45 text-accent hover:border-accent'
-            }`}
+            data-evidence={event.reliability === 'well-attested' ? 'firm' : 'soft'}
+            className="meta-hit rc-evidence rounded-full px-1.5 leading-[1.5]"
           >
             {rel.label}
             <span className="sr-only">: what this means</span>
@@ -606,7 +618,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
                 aria-label={`Show only ${TAG_EVENTS[t]}`}
                 // a hint only when it adds to the name; the same words twice were read twice
                 title={on ? 'Showing only these. Press again for every event' : undefined}
-                className={`meta-hit rounded-sm transition-colors ${on ? 'text-accent' : 'text-ink-dim hover:text-ink'} underline-offset-2 hover:underline`}
+                className={`meta-hit rc-tag rounded-sm ${on ? 'text-accent' : 'text-ink-dim hover:text-ink'}`}
               >
                 {tagLabel(t)}
               </button>
@@ -642,7 +654,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
               keepFocus(e.currentTarget);
               window.history.back();
             }}
-            className="tap inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-accent/30 bg-accent/[0.07] py-1 pl-2 pr-3 text-[12px] text-accent transition-colors hover:border-accent/60 hover:bg-accent/[0.12]"
+            className="tap rc-chip inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full py-1 pl-2 pr-3 text-[12px] font-medium"
           >
             <ArrowGlyph dir="left" size={10} />
             <span className="truncate">Back to {back.title}</span>
@@ -653,16 +665,17 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       {!compact && band}
 
       <div className="flex items-center justify-between gap-3 pr-9">
-        <div className="tnum text-[13px] font-medium tracking-wide text-accent">{formatEventDate(event)}</div>
+        {/* the year being read is the current thing: gold that fades along it */}
+        <div className="tnum text-gold text-[13px] font-semibold tracking-[0.01em]">{formatEventDate(event)}</div>
         {!hideDepthToggle && (
-          <div className="flex shrink-0 overflow-hidden rounded-full border border-line text-[11px]" role="group" aria-label="How much to read">
+          <div className="rc-seg flex shrink-0 overflow-hidden rounded-full text-[11px] font-medium" role="group" aria-label="How much to read">
             {(['brief', 'full'] as const).map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => onDepthChange(d)}
                 aria-pressed={depth === d}
-                className={`px-2.5 py-1 transition-colors ${depth === d ? 'bg-panel-3 text-accent' : 'text-ink-dim hover:text-ink'}`}
+                className={`rounded-full px-2.5 py-1 ${depth === d ? 'text-accent' : 'text-ink-dim hover:text-ink'}`}
               >
                 {d === 'brief' ? 'Short' : 'Full'}
               </button>
@@ -675,8 +688,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       <h1
         ref={titleRef}
         data-reader-title=""
-        className="mt-1.5 text-balance text-[29px] leading-[1.08] text-ink [@media(max-height:440px)]:text-[24px]"
-        style={{ fontFamily: 'var(--font-display)', fontWeight: 560, letterSpacing: '-0.012em' }}
+        className="mt-1.5 text-balance font-display text-[29px] font-[650] leading-[1.08] tracking-[-0.026em] text-ink [@media(max-height:440px)]:text-[24px]"
       >
         {event.title}
       </h1>
@@ -685,10 +697,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 
       {/* on a landscape phone the 18px lead showed one line beside the globe, or none: there it's
           smaller, and the meta line waits under it */}
-      <p
-        className="prose-body mt-4 text-balance text-[18px] leading-[1.45] text-ink [@media(max-height:440px)]:mt-3 [@media(max-height:440px)]:text-[16px] [@media(max-height:440px)]:leading-[1.4]"
-        style={{ fontWeight: 500 }}
-      >
+      <p className="prose-body mt-4 text-balance text-[18px] font-medium leading-[1.45] tracking-[-0.011em] text-ink [@media(max-height:440px)]:mt-3 [@media(max-height:440px)]:text-[16px] [@media(max-height:440px)]:leading-[1.4]">
         <Inline text={event.headline} places={placeLinks} />
       </p>
 
@@ -697,8 +706,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       {compact && band}
 
       {/* what changed, straight from the control delta */}
-      <section ref={cardRef} className="mt-5 rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3" aria-label="On the globe">
-        <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">On the globe</div>
+      <section ref={cardRef} className="surface mt-5 rounded-[14px] px-4 py-3" aria-label="On the globe">
+        <div className="eyebrow">On the globe</div>
         {app.jumpFrom != null && (
           <JourneyNote
             key={journeyKey}
@@ -716,7 +725,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         {diff.length > 0 ? (
           <div className="mt-1.5 text-[13px] leading-[1.6]">
             {/* under the journey's open groups, the event's own change read as the last of them */}
-            {journeyOpen && <div className="mb-1 text-[10px] uppercase tracking-[0.12em] text-ink-dim">In {formatEventRange(event)}</div>}
+            {journeyOpen && <div className="eyebrow mb-1">In {formatEventRange(event)}</div>}
             <ChangeLines key={event.id} changes={diff} year={event.year} nameAs="to" pulse onOpen={openRegion} onHover={relight} />
           </div>
         ) : (
@@ -731,7 +740,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       <div ref={lateRef}>
         <div className="prose-body mt-6 text-[16.5px] leading-[1.68] text-ink">
           {!prose && failed && (
-            <div role="alert" className="rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3 text-[14px] text-ink-dim">
+            <div role="alert" className="surface rounded-[14px] px-4 py-3 text-[14px] text-ink-dim">
               The text for this part of the story didn't arrive. It will try again when the connection is back, or{' '}
               <button
                 type="button"
@@ -749,7 +758,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           {!prose && !failed && (
             <div aria-label="Loading the text" role="status" className="space-y-3">
               {[92, 100, 96, 74].map((w, i) => (
-                <div key={i} className="skeleton-bar h-[0.9em] rounded bg-line" style={{ width: `${w}%` }} />
+                <div key={i} className="skeleton-bar h-[0.9em] rounded-full" style={{ width: `${w}%` }} />
               ))}
             </div>
           )}
@@ -777,7 +786,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
                 onDepthChange('full');
               }}
               // a row as tall as a finger, which was a 21px line: the words sit where they did
-              className="mt-0.5 inline-flex min-h-[44px] items-center text-[13px] text-accent hover:underline"
+              className="mt-0.5 inline-flex min-h-[44px] items-center text-[13px] font-medium text-accent underline-offset-[3px] hover:underline"
             >
               Keep reading, about {keepReading === 1 ? 'a minute' : `${keepReading} minutes`} more →
             </button>
@@ -785,8 +794,10 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         </div>
 
         {prose && (
-          <section className="mt-6 rounded-xl border-l-[3px] border-accent bg-panel-2/55 px-4 py-3.5" aria-label="Why it matters">
-            <div className="text-[10.5px] uppercase tracking-[0.14em] text-accent">Why it matters</div>
+          // gold, lit from its left edge where the old rule stood. a 1px edge all round, so the
+          // padding gives back what the 3px rule took: the text sits where it did
+          <section className="surface-accent mt-6 rounded-[14px] py-[13px] pl-[18px] pr-[15px]" aria-label="Why it matters">
+            <div className="eyebrow text-gold">Why it matters</div>
             <div className="prose-body mt-1.5 text-[15px] leading-[1.6] text-ink">
               {prose.whyItMatters.split(/\n\s*\n/).map((p, i) => (
                 <p key={i} className={i > 0 ? 'mt-[0.8em]' : ''}>
@@ -798,12 +809,13 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         )}
 
         {prose?.misconception && (
-          <section className="plate plate-patina mt-4 rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3.5" aria-label="A common mistake">
-            <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">A common mistake</div>
-            <p className="prose-body mt-1.5 text-[14px] italic text-ink-dim">
+          <section className="surface-patina mt-4 rounded-[14px] px-4 py-3.5" aria-label="A common mistake">
+            <div className="eyebrow">A common mistake</div>
+            {/* the claim is said in its quotes, set back in grey; the correction beside its rule */}
+            <p className="prose-body mt-1.5 text-[14px] text-ink-dim">
               “<Inline text={prose.misconception.claim} />”
             </p>
-            <p className="prose-body mt-2 border-l-2 border-patina pl-3 text-[15px] leading-[1.55] text-ink">
+            <p className="rc-correction prose-body mt-2 border-l-2 border-patina pl-3 text-[15px] leading-[1.55] text-ink">
               <Inline text={prose.misconception.correction} />
             </p>
           </section>
@@ -813,25 +825,27 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             arrived, which counts as the page shifting under the reader */}
         {!brief && prose && connects.length > 0 && (
           <section className="mt-6" aria-label="What led here">
-            <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">What led here</div>
+            <div className="eyebrow">What led here</div>
             <Thread items={connects} dir="left" year={event.year} read={read} onPick={follow} />
           </section>
         )}
 
         {!brief && prose && cameOf.length > 0 && (
           <section className="mt-6" aria-label="What came of it">
-            <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">What came of it</div>
+            <div className="eyebrow">What came of it</div>
             <Thread items={cameOf} dir="right" year={event.year} read={read} onPick={follow} />
           </section>
         )}
 
         {!brief && prose && (
-          <section className="mb-1 mt-6 border-t border-line/80 pt-3.5" aria-label="Where this comes from">
-            <div className="text-[10.5px] uppercase tracking-[0.14em] text-ink-dim">Where this comes from</div>
+          // a hairline that fades in place of the rule: the 1px it drew is padding now
+          <section className="rc-fade-t mb-1 mt-6 pt-[15px]" aria-label="Where this comes from">
+            <div className="eyebrow">Where this comes from</div>
             <ul className="mt-2 space-y-2 text-[12.5px] leading-snug text-ink-dim">
               {prose.sources.map((s, i) => (
                 <li key={i}>
-                  <span className="text-ink">{s.author}</span>, <em>{s.work}</em>
+                  {/* the work is told apart by its colour, upright like the rest */}
+                  <span className="font-medium text-ink">{s.author}</span>, <cite className="not-italic text-ink/80">{s.work}</cite>
                   {s.note && (
                     <span>
                       . <Inline text={s.note} />
@@ -845,7 +859,13 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 
         {!brief && prose && (
           <>
-            <TourRecap />
+            {/* only on a path, where the recap decides for itself whether this is the last stop.
+                rendered from the first stop on, so the code is in by the last */}
+            {app.tour && (
+              <Suspense fallback={null}>
+                <TourRecap />
+              </Suspense>
+            )}
             <NextCard index={index} />
           </>
         )}
@@ -893,9 +913,9 @@ function EraBand({
     <section className={`era-start text-[12px] leading-[1.5] text-ink-dim ${top ? 'mb-4' : 'mt-5'}`} aria-label={`${kicker}: ${eraSaid(facts.era)}`}>
       {/* wraps rather than cutting the dates off, which keep together */}
       <p className={clearFold ? 'pr-9' : ''}>
-        <span className="text-[10.5px] uppercase tracking-[0.14em] text-accent">{kicker}</span>
-        <span aria-hidden="true"> · </span>
-        <span className="text-ink">
+        <span className="eyebrow rc-gold">{kicker}</span>
+        <span aria-hidden="true" className="text-ink-dim/70"> · </span>
+        <span className="font-medium text-ink">
           {eraSaid(facts.era)}, <span className="tnum whitespace-nowrap">{spanSaid(facts.era.start, facts.era.end)}</span>
         </span>
       </p>
@@ -920,7 +940,7 @@ function EraBand({
               key={events[i].id}
               type="button"
               onClick={(e) => onPick(events[i].id, e.currentTarget)}
-              className="chip-hit inline-flex min-w-0 max-w-full rounded-full border border-accent/30 px-2 py-px text-[11.5px] text-accent transition-colors hover:border-accent/60 hover:bg-accent/[0.08]"
+              className="chip-hit rc-chip inline-flex min-w-0 max-w-full rounded-full px-2 py-px text-[11.5px] font-medium"
             >
               {/* the title clips inside, so the pill's touch reach can still pass its edges */}
               <span className="min-w-0 truncate">{events[i].title}</span>
@@ -952,7 +972,7 @@ function AheadSaid({ ahead, events, onPick }: { ahead: number[]; events: RomeEve
           // the button goes with the click: keep the keyboard on the first title it uncovered
           requestAnimationFrame(() => ref.current?.querySelectorAll('button')[2]?.focus());
         }}
-        className="inline-hit whitespace-normal rounded-sm text-left text-accent underline-offset-2 hover:underline"
+        className="inline-hit whitespace-normal rounded-sm text-left font-medium text-accent underline-offset-[3px] hover:underline"
       >
         {ahead.length - 2} more
         <span className="sr-only">: show them</span>
@@ -1008,10 +1028,11 @@ function JourneyNote({
   if (!line) return null;
   return (
     // invisible, not unmounted: out of sight and out of the accessibility tree, but holding its box
-    <div ref={ref} className={`mt-1.5 border-b border-line/70 pb-2.5 text-[13px] leading-[1.55] ${quiet ? 'invisible' : ''}`}>
+    // its foot is a hairline that fades, the 1px the rule took given back as padding
+    <div ref={ref} className={`rc-fade-b mt-1.5 pb-[11px] text-[13px] leading-[1.55] ${quiet ? 'invisible' : ''}`}>
       <p className="text-ink">
         {line}{' '}
-        <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id} className="tap whitespace-nowrap text-accent underline-offset-2 hover:underline">
+        <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id} className="tap whitespace-nowrap font-medium text-accent underline-offset-[3px] hover:underline">
           {open ? 'Hide them' : 'Show them'}
         </button>
       </p>
@@ -1019,8 +1040,8 @@ function JourneyNote({
         {open &&
           JOURNEY_GROUPS.filter((g) => d[g.key].length > 0).map((g) => (
             <div key={g.key}>
-              <div className="text-[10px] uppercase tracking-[0.12em] text-ink-dim">
-                {g.label} <span className="tnum">· {d[g.key].length}</span>
+              <div className="eyebrow">
+                {g.label} <span className="tnum text-ink-dim/70">· {d[g.key].length}</span>
               </div>
               <div className="mt-1">
                 <ChangeLines changes={d[g.key]} year={year} nameAs={back ? 'from' : 'to'} namesOnly={g.roundTrip} onOpen={onOpen} />
@@ -1100,17 +1121,21 @@ function Thread({ items, dir, year, read, onPick }: { items: RomeEvent[]; dir: '
             // each row read as a paragraph
             aria-label={`${when}, ${formatYear(c.year)}: ${c.title}${seen ? ', read' : ''}`}
             aria-describedby={about}
-            className="group flex min-h-[44px] items-start gap-2.5 py-2 text-left"
+            // a soft fill comes up behind the row under the pointer (reader-content.css)
+            className="rc-row group flex min-h-[44px] items-start gap-2.5 py-2 text-left"
           >
-            <span className="mt-[3px] shrink-0 text-accent/70 transition-colors group-hover:text-accent">
+            {/* the arrow leans the way the thread runs */}
+            <span className={`rc-lean-${dir} mt-[3px] shrink-0 text-accent/70 group-hover:text-accent`}>
               <ArrowGlyph dir={dir} size={11} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="tnum block text-[11.5px] leading-snug text-ink-dim">
-                <span className="text-accent/90">{when}</span> · {formatYear(c.year)}
+                <span className="font-medium text-accent">{when}</span> · {formatYear(c.year)}
               </span>
               {/* what's been read steps back, so the threads still to follow stand out */}
-              <span className={`mt-0.5 block text-[14px] leading-snug transition-colors group-hover:text-accent ${seen ? 'text-ink-dim' : 'text-ink'}`}>{c.title}</span>
+              <span className={`mt-0.5 block text-[14px] font-medium leading-snug tracking-[-0.006em] transition-colors group-hover:text-accent ${seen ? 'text-ink-dim' : 'text-ink'}`}>
+                {c.title}
+              </span>
               <span id={about} className="mt-0.5 line-clamp-1 text-[12.5px] leading-snug text-ink-dim/85 [@media(max-width:640px)]:line-clamp-2">
                 <Inline text={c.headline} />
               </span>
@@ -1135,9 +1160,9 @@ function NextCard({ index }: { index: number }) {
     // with a theme on, the end of the theme isn't the end of the story
     const filtered = app.tagFilter !== 'all' && index < app.events.length - 1;
     return (
-      <section className="plate mt-8 rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3.5" aria-label="The end">
-        <div className="text-[10.5px] uppercase tracking-[0.14em] text-accent">{filtered ? 'The last of this theme' : 'The end'}</div>
-        <p className="mt-1 text-[19px] leading-tight text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
+      <section className="surface-accent mt-8 rounded-2xl px-4 py-3.5" aria-label="The end">
+        <div className="eyebrow rc-gold">{filtered ? 'The last of this theme' : 'The end'}</div>
+        <p className="mt-1 font-display text-[19px] font-semibold leading-tight tracking-[-0.02em] text-ink">
           {filtered ? `That's the last of the ${TAG_EVENTS[app.tagFilter as Tag]}` : "That's the end of the story"}
         </p>
         <p className="prose-body mt-1.5 text-[15px] leading-[1.5] text-ink-dim">
@@ -1152,7 +1177,7 @@ function NextCard({ index }: { index: number }) {
               app.setTagFilter('all');
             } else app.setShowLanding(true);
           }}
-          className="btn-accent mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-accent/50 px-4 text-[13px] text-accent"
+          className="btn-accent mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium text-accent"
         >
           {filtered ? 'Show every event' : 'Choose a path'}
           <ArrowGlyph dir="right" size={10} />
@@ -1168,17 +1193,16 @@ function NextCard({ index }: { index: number }) {
         go(1);
       }}
       aria-label={`Read next: ${next.title}`}
-      className="plate plate-hover group mt-8 block w-full rounded-xl border border-line/80 bg-panel-2/55 px-4 py-3.5 text-left transition-colors hover:border-line-bright"
+      // a card to choose: a fill that fades, and a lit edge that brightens and glows under the pointer
+      className="surface plate plate-hover rc-next group mt-8 block w-full rounded-2xl px-4 py-3.5 text-left"
     >
-      <span className="tnum flex items-center gap-1.5 text-[10.5px] uppercase tracking-[0.14em] text-accent">
+      <span className="eyebrow rc-gold tnum flex items-center gap-1.5">
         {onPath ? 'Next stop' : 'Next'} · {formatYear(next.year)}
-        <span className="ml-auto opacity-70 transition-transform group-hover:translate-x-0.5">
+        <span className="rc-lean-right ml-auto opacity-70 group-hover:opacity-100">
           <ArrowGlyph dir="right" size={11} />
         </span>
       </span>
-      <span className="mt-1 block text-balance text-[19px] leading-tight text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560 }}>
-        {next.title}
-      </span>
+      <span className="mt-1 block text-balance font-display text-[19px] font-semibold leading-tight tracking-[-0.02em] text-ink">{next.title}</span>
       <span className="prose-body mt-1.5 line-clamp-3 text-[15px] leading-[1.5] text-ink-dim">
         <Inline text={next.headline} />
       </span>

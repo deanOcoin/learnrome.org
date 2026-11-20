@@ -57,8 +57,8 @@ export default function RegionHistoryPanel({
   const now = (
     // the list's own 'Later' says this to a screen reader; the line is for the eye
     <li key="now" aria-hidden="true" className="flex items-center gap-2.5 py-0.5">
-      <span className="tnum shrink-0 text-[10.5px] uppercase tracking-[0.14em] text-accent">Now · {formatYear(year)}</span>
-      <span className="h-px flex-1 bg-accent/35" />
+      <span className="eyebrow text-gold tnum shrink-0">Now · {formatYear(year)}</span>
+      <span className="history-now-rule flex-1" />
     </li>
   );
 
@@ -68,21 +68,23 @@ export default function RegionHistoryPanel({
       aria-label="Region history"
     >
       <BackButton onClose={onClose} />
-      <h1 ref={titleRef} tabIndex={-1} data-reader-title="" className="no-ring text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 560, letterSpacing: '-0.01em' }}>
+      <h1 ref={titleRef} tabIndex={-1} data-reader-title="" className="no-ring text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.025em' }}>
         {name}
       </h1>
       {meta && name !== meta.name && <div className="mt-1 text-[13px] text-ink-dim">As a Roman province, {meta.name}</div>}
       <div className="mt-1 text-[13px] text-ink-dim">{meta?.modernHint}</div>
-      <div className="mt-2 text-[13px] text-ink">
-        At this point in the story: <span className="font-medium">{STATUS_LABEL[nowStatus]}</span>
+      <div className="mt-2 text-[13px] text-ink-dim">
+        At this point in the story:{' '}
+        <span className="whitespace-nowrap font-semibold text-ink">
+          <Swatch s={nowStatus} />
+          {STATUS_LABEL[nowStatus]}
+        </span>
       </div>
       {history.length > 0 && <RegionArc history={history} events={events} year={year} status={nowStatus} fast={fast} />}
 
-      <div className="mt-5 text-[10px] uppercase tracking-wider text-ink-dim">
-        Everything that ever happened to it
-      </div>
+      <div className="eyebrow mt-5">Everything that ever happened to it</div>
       {history.length === 0 ? (
-        <p className="prose-body mt-2 text-[13.5px] italic text-ink-dim">
+        <p className="prose-body mt-2 text-[13.5px] text-ink-dim">
           Nothing changes here in the whole story. It stays on the edge of things, watching.
         </p>
       ) : (
@@ -97,15 +99,13 @@ export default function RegionHistoryPanel({
                   type="button"
                   onClick={() => onJump(h.index)}
                   aria-current={isNow ? 'true' : undefined}
-                  className={`group w-full rounded-xl border px-3 py-2 text-left transition-[border-color,background-color,opacity] [transition-duration:var(--dur-quick)] ${
-                    isNow ? 'border-accent/60 bg-panel-2' : 'border-line bg-panel-2/50 hover:border-accent/40'
-                  } ${isLater ? 'region-later' : ''}`}
+                  className={`history-row w-full rounded-[14px] border px-3 py-2 text-left ${isNow ? 'surface-accent' : 'surface'} ${isLater ? 'region-later' : ''}`}
                 >
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="tnum text-[11px] text-accent">{formatYear(e.year)}</span>
-                    {isLater && <span className="text-[9.5px] uppercase tracking-[0.16em] text-ink-dim">Later</span>}
+                    <span className="tnum text-[11px] font-medium tracking-[0.02em] text-accent">{formatYear(e.year)}</span>
+                    {isLater && <span className="history-later">Later</span>}
                   </div>
-                  <div className="text-[13.5px] font-medium text-ink group-hover:text-accent">{e.title}</div>
+                  <div className="text-[13.5px] font-semibold tracking-[-0.005em] text-ink">{e.title}</div>
                   <div className="mt-0.5 text-[12px] text-ink-dim">
                     {STATUS_LABEL[h.from]} →{' '}
                     <span className="whitespace-nowrap text-ink">
@@ -135,7 +135,7 @@ export function BackButton({ onClose }: { onClose: () => void }) {
         (e.currentTarget.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
         onClose();
       }}
-      className="tap history-back inline-flex items-center gap-1.5 text-[12px] text-accent/85 transition-colors hover:text-accent"
+      className="tap history-back inline-flex items-center gap-1.5 text-[12px] font-medium text-accent/85 transition-colors [transition-duration:var(--dur-quick)] hover:text-accent"
     >
       <ArrowGlyph dir="left" size={11} />
       Back to the event
@@ -243,7 +243,7 @@ function RegionArc({ history, events, year, status, fast }: { history: Change[];
   return (
     <div className="region-arc mt-3" aria-hidden="true">
       <div ref={stripRef} className="relative h-[6px]">
-        <div className="absolute inset-0 overflow-hidden rounded-[3px]">
+        <div className="region-arc-strip absolute inset-0 overflow-hidden">
           {runs.map((r, k) => {
             const fill = r.status && STATUS_SWATCH[r.status];
             return (
@@ -260,7 +260,7 @@ function RegionArc({ history, events, year, status, fast }: { history: Change[];
           <span />
         </span>
       </div>
-      <div className="tnum mt-1.5 flex justify-between text-[10px] text-ink-dim/80">
+      <div className="tnum mt-1.5 flex justify-between text-[10px] font-medium text-ink-dim/80">
         <span>{formatYear(lo)}</span>
         <span>{formatYear(hi)}</span>
       </div>
