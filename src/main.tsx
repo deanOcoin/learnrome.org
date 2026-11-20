@@ -1,12 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/fraunces';
-import '@fontsource-variable/literata';
-import '@fontsource-variable/inter';
-// no italic faces: the browser slants the upright ones. the real italics were tried, but one
-// fetched late (polity names arriving with the world layer on a slow line) relaid out every
-// Fraunces and Literata line, and Chrome took that repaint as the page's largest paint: 11 s
-// instead of under 2 on Lighthouse's phone
+// one family for everything: Inter, with its optical sizes, so the large type (the year, the
+// titles) draws in Inter Display's tighter cut and the small in the text cut. one font file per
+// script instead of three families' worth. no italic faces: the browser slants the upright one.
+// a real italic fetched late once relaid out every line, and Chrome took that repaint as the
+// page's largest paint: 11 s instead of under 2 on Lighthouse's phone
+import '@fontsource-variable/inter/opsz.css';
 import './index.css';
 import App from './App';
 import { EVENTS } from './data/events';

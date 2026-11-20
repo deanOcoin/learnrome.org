@@ -388,11 +388,13 @@ export function useAppState() {
     [setIndex]
   );
 
-  // free navigation exits an active tour. replace is for moves inside one scrub of the
+  // a move along the timeline. a running path stays: landing off its stops leaves the reader
+  // off the path, where 'Back to the path' rejoins it, the same as search or a link in the
+  // reading (a timeline click used to end the path outright, and a reader who only wanted a
+  // look at another year lost their place in it). replace is for moves inside one scrub of the
   // timeline: the scrub as a whole is one entry in the browser's history
   const jumpFree = useCallback(
     (i: number, replace = false) => {
-      setTour(null);
       setSelectedRegion(null);
       if (replace) moveKind.current = 'scrub';
       setIndex(i, !replace);
