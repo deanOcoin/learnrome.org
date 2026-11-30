@@ -70,9 +70,13 @@
   pointer-events: none;
 }
 .way-back-btn {
-  /* its ring is drawn inside: the panel clips whatever passes its edge */
-  outline-offset: -3px;
   border-radius: 10px;
+}
+/* its ring is drawn inside: the panel clips whatever passes its edge. with the pseudo-class, or
+   the global ring's own offset (which comes later in the cascade) wins */
+.way-back-btn:focus-visible,
+.way-back-stay:focus-visible {
+  outline-offset: -3px;
 }
 .way-back-arrow {
   display: flex;
@@ -82,7 +86,7 @@
   .way-back-btn:hover .way-back-arrow {
     transform: translateX(-2px);
   }
-  .way-back-btn:hover > .truncate {
+  .way-back-btn:hover .way-back-title {
     text-decoration: underline;
     text-underline-offset: 3px;
     text-decoration-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
@@ -97,6 +101,14 @@
     opacity: 1;
     transform: none;
   }
+}
+/* under the folded reader's card it is a pill of glass like the card, with no foot */
+.reader-card .way-back {
+  max-width: 320px;
+  animation: none;
+}
+.reader-card .way-back::after {
+  display: none;
 }
 /* in the phone sheet's header it is a rounded bar of its own, with no foot */
 .sheet-head .way-back {

@@ -1,7 +1,7 @@
-// the shortcuts drawn as a keyboard, keys where they physically sit, and holding
-// a real Shift changes the arrow caps in place.
+// the keyboard's shortcuts, as a list: every key and what it does, all on show at once. (it was a
+// drawn keyboard, each key saying its use only under the pointer: fourteen things to hover over
+// one at a time to learn what was there)
 
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { useExit } from '../lib/useExit';
 import { Veil, SheetHeader } from './ui';
 
@@ -9,69 +9,48 @@ interface Props {
   onClose: () => void;
 }
 
-interface Key {
-  cap: string;
+interface Row {
+  /** the keys to press, in order: more than one is held together */
+  keys: string[];
+  /** said aloud in place of a cap that is only a mark */
+  say?: string;
   action: string;
-  shiftAction?: string;
-  /** fills its row, the space bar */
-  wide?: boolean;
-  width?: string;
 }
 
-const KEYS: Record<string, Key> = {
-  // one at a time: help over the welcome closes to the welcome
-  esc: { cap: 'Esc', action: 'Close what’s on top' },
-  slash: { cap: '/', action: 'Search for an event, a place or a year' },
-  b: { cap: 'B', action: 'Switch between Short and Full' },
-  question: { cap: '?', action: 'This sheet' },
-  space: { cap: 'Space', action: 'Play through history, or pause', wide: true },
-  // two units wide and hard left, where Shift is. full width would read as another space bar
-  shift: { cap: '⇧', action: 'Hold it to move a whole era at a time', width: 'w-[104px]' },
-  home: { cap: 'Home', action: 'Back to 1000 BCE' },
-  end: { cap: 'End', action: 'Forward to 1453' },
-  left: { cap: '←', action: 'The event before', shiftAction: 'The era before' },
-  right: { cap: '→', action: 'The next event', shiftAction: 'The next era' },
-  f: { cap: 'F', action: 'Bring the globe back to this event' },
-  w: { cap: 'W', action: 'Pull back to see the whole world' },
-  n: { cap: 'N', action: 'Turn north up and look straight down' },
-  plus: { cap: '+', action: 'Closer' },
-  minus: { cap: '−', action: 'Further away' },
-};
-
-// a real component at module level: declared inside the sheet it was a new type on every
-// render, so the focus that lights a key remounted every key and dropped focus to the page
-function Cap({
-  id,
-  hovered,
-  shift,
-  setHovered,
-}: {
-  id: string;
-  hovered: string | null;
-  shift: boolean;
-  setHovered: Dispatch<SetStateAction<string | null>>;
-}) {
-  const k = KEYS[id];
-  const lit = hovered === id;
-  const shifted = shift && !!k.shiftAction;
-  return (
-    <button
-      type="button"
-      onMouseEnter={() => setHovered(id)}
-      onMouseLeave={() => setHovered((h) => (h === id ? null : h))}
-      onFocus={() => setHovered(id)}
-      onBlur={() => setHovered((h) => (h === id ? null : h))}
-      aria-label={`${k.cap}: ${k.action}${k.shiftAction ? `. With Shift held: ${k.shiftAction}` : ''}`}
-      // lit, it glows gold (.dlg-key[data-lit], dialogs.css)
-      data-lit={lit || shifted ? '' : undefined}
-      className={`keycap dlg-key flex h-9 items-center justify-center px-2 text-[12px] font-medium ${
-        k.wide ? 'flex-1' : (k.width ?? 'w-11')
-      } ${lit || shifted ? 'text-accent' : 'text-ink'}`}
-    >
-      <span className="tnum">{k.cap}</span>
-    </button>
-  );
-}
+const GROUPS: { name: string; rows: Row[] }[] = [
+  {
+    name: 'Through the story',
+    rows: [
+      { keys: ['→'], say: 'Right arrow', action: 'The next event' },
+      { keys: ['←'], say: 'Left arrow', action: 'The event before' },
+      { keys: ['⇧', '→'], say: 'Shift and right arrow', action: 'The next era' },
+      { keys: ['⇧', '←'], say: 'Shift and left arrow', action: 'The era before' },
+      { keys: ['Space'], action: 'Play through history, or pause' },
+      { keys: ['Home'], action: 'Back to 1000 BCE' },
+      { keys: ['End'], action: 'Forward to 1453' },
+    ],
+  },
+  {
+    name: 'Reading',
+    rows: [
+      { keys: ['/'], say: 'Slash', action: 'Search for an event, a place or a year' },
+      { keys: ['B'], action: 'Switch between Short and Full' },
+      // one at a time: help over the welcome closes to the welcome
+      { keys: ['Esc'], say: 'Escape', action: 'Close what’s on top, or go back to where you were reading' },
+      { keys: ['?'], say: 'Question mark', action: 'This list' },
+    ],
+  },
+  {
+    name: 'The globe',
+    rows: [
+      { keys: ['F'], action: 'Centre the globe on this event' },
+      { keys: ['W'], action: 'Pull back to see the whole world' },
+      { keys: ['N'], action: 'Turn north up and look straight down' },
+      { keys: ['+'], say: 'Plus', action: 'Closer' },
+      { keys: ['−'], say: 'Minus', action: 'Further away' },
+    ],
+  },
+];
 
 // ? opens this sheet and ? closes it, the same way Escape does (and, pressed while it leaves,
 // keeps it). not from a text field, where the app never takes it for help either: it's a '?'
@@ -79,108 +58,43 @@ const isHelpKey = (e: KeyboardEvent) => e.key === '?' && !(e.target as Element |
 
 export default function ShortcutsHelp({ onClose }: Props) {
   const exit = useExit(onClose, isHelpKey);
-  const [hovered, setHovered] = useState<string | null>(null);
-  const [shift, setShift] = useState(false);
-
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => e.key === 'Shift' && setShift(true);
-    const up = (e: KeyboardEvent) => e.key === 'Shift' && setShift(false);
-    const blur = () => setShift(false);
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    window.addEventListener('blur', blur);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-      window.removeEventListener('blur', blur);
-    };
-  }, []);
-
-  const active = hovered ? KEYS[hovered] : null;
-  const cap = { hovered, shift, setHovered };
-  const readout = active
-    ? shift && active.shiftAction
-      ? active.shiftAction
-      : active.action
-    : null;
-
   return (
     <Veil exit={exit} label="Keyboard shortcuts">
       <div
-        className="glass-strong plate-in my-0 h-full w-full rounded-none p-5 sm:my-auto sm:h-auto sm:max-w-lg sm:rounded-2xl sm:p-6"
+        className="glass-strong plate-in scroll-slim my-0 h-full w-full overflow-y-auto rounded-none p-5 sm:my-auto sm:h-auto sm:max-h-[88dvh] sm:max-w-2xl sm:rounded-2xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <SheetHeader
-          eyebrow="For the keyboard"
-          title="Keyboard shortcuts"
-          subtitle="Everything you can do without the mouse, drawn where the keys actually sit under your hands."
-          onClose={exit.close}
-        />
+        <SheetHeader title="Keyboard shortcuts" subtitle="Everything you can do without the mouse." onClose={exit.close} />
 
-        {/* opaque on purpose, a translucent plate lets the planet run through the keys */}
-        <div className="dlg-board mt-5 rounded-2xl p-4">
-          <div className="flex gap-6">
-            {/* typing side */}
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <div className="flex gap-2">
-                <Cap id="esc" {...cap} />
-                <span className="w-3" />
-                <Cap id="slash" {...cap} />
-                <Cap id="b" {...cap} />
-                <Cap id="question" {...cap} />
-              </div>
-              <div className="flex gap-2">
-                <Cap id="f" {...cap} />
-                <Cap id="w" {...cap} />
-                <Cap id="n" {...cap} />
-                <span className="w-3" />
-                <Cap id="minus" {...cap} />
-                <Cap id="plus" {...cap} />
-              </div>
-              <div className="flex gap-2">
-                <Cap id="shift" {...cap} />
-              </div>
-              <div className="flex gap-2">
-                <Cap id="space" {...cap} />
-              </div>
-            </div>
-
-            {/* navigation cluster, offset like the real one */}
-            <div className="flex shrink-0 flex-col gap-2">
-              <div className="flex gap-2">
-                <Cap id="home" {...cap} />
-                <Cap id="end" {...cap} />
-              </div>
-              <div className="flex justify-center gap-2 pt-[42px]">
-                <Cap id="left" {...cap} />
-                <Cap id="right" {...cap} />
-              </div>
-            </div>
-          </div>
-
-          {/* readout, same idiom as the timeline's hover card */}
-          <div className="dlg-hair-t mt-4 flex min-h-[20px] items-center gap-2 border-t pt-3">
-            {readout ? (
-              <>
-                <span className="tnum shrink-0 text-[11px] font-semibold text-accent">{active!.cap}</span>
-                <span className="text-[12.5px] text-ink">{readout}</span>
-                {shift && active!.shiftAction && (
-                  <span className="eyebrow text-gold ml-auto shrink-0 leading-[15px]">shift held</span>
-                )}
-              </>
-            ) : (
-              <span className="text-[12.5px] text-ink-dim">
-                Point at a key to see what it does. Hold <kbd className="keycap dlg-key px-1 text-[10.5px] text-ink">⇧</kbd> and
-                the arrows change.
-              </span>
-            )}
-          </div>
+        {/* two columns where there is room: the story's keys beside the reading's and the globe's */}
+        <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+          {GROUPS.map((g, k) => (
+            <section key={g.name} className={k === 0 ? 'sm:row-span-2' : ''} aria-label={g.name}>
+              <h2 className="eyebrow">{g.name}</h2>
+              <dl className="mt-1.5">
+                {g.rows.map((r) => (
+                  <div key={r.keys.join('+')} className="flex min-h-[34px] items-center gap-3 py-1">
+                    <dt className="flex w-[66px] shrink-0 items-center gap-1">
+                      {r.say && <span className="sr-only">{r.say}</span>}
+                      {r.keys.map((c) => (
+                        // a cap as it is drawn everywhere else a key is named; not a button, and
+                        // unread where the words above say it better
+                        <kbd key={c} aria-hidden={r.say ? true : undefined} className="keycap dlg-key tnum pointer-events-none flex h-7 min-w-7 items-center justify-center px-1.5 text-[11.5px] font-medium text-ink">
+                          {c}
+                        </kbd>
+                      ))}
+                    </dt>
+                    <dd className="text-[13px] leading-snug text-ink">{r.action}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
         </div>
 
-        <p className="mt-3 text-[11.5px] leading-relaxed text-ink-dim">
-          None of these are needed: everything has a button on screen too. They're for anyone who'd rather keep
-          their hands still and let a few centuries go by. You can drag the globe to spin it, scroll to come closer,
-          and right-drag to tilt toward the horizon.
+        <p className="mt-5 text-[12px] leading-relaxed text-ink-dim">
+          None of these are needed: everything has a button on screen too. With a mouse, drag the globe to spin it, scroll to
+          come closer, and right-drag to tilt toward the horizon.
         </p>
       </div>
     </Veil>

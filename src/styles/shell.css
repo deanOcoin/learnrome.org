@@ -155,6 +155,73 @@
     background-image: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-accent) 42%, transparent), color-mix(in srgb, var(--color-accent) 12%, transparent) 60%, transparent 80%);
   }
 }
+/* what the lit button shows, said beside it: 'Show Cannae'. it comes when the globe is first
+   turned away, stays long enough to read and goes, so it never sits over the map being
+   explored; a pointer or the keyboard on the button brings it back. solid, so the planet under
+   it never shows through the words */
+.ctl-back-label {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  max-width: min(240px, 52vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 12%, var(--color-panel-2)), var(--color-panel));
+  box-shadow: 0 8px 22px -12px color-mix(in srgb, var(--color-space) 90%, transparent);
+  font: 500 12px/1.2 var(--font-ui);
+  color: var(--color-accent);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-50%);
+  animation: ctl-back-label 4600ms var(--ease-glide) both;
+}
+.ctl-back:focus-visible > .ctl-back-label {
+  animation: none;
+  opacity: 1;
+}
+@media (hover: hover) {
+  .ctl-back:hover > .ctl-back-label {
+    animation: none;
+    opacity: 1;
+  }
+}
+@keyframes ctl-back-label {
+  0% {
+    opacity: 0;
+    transform: translate(6px, -50%);
+  }
+  7% {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+  88% {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50%);
+  }
+}
+/* the global rule would cut the animation to its end, where the words have already gone: without
+   motion they simply stand for the same few seconds, by the animation's own timing held still */
+@media (prefers-reduced-motion: reduce) {
+  .ctl-back-label {
+    animation: ctl-back-label-still 4600ms steps(1, end) both !important;
+  }
+  @keyframes ctl-back-label-still {
+    0% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}
 
 /* ---------------------------------------------------------------------------
    The dock (AppShell.tsx): the timeline's glass frame and the play column at its left

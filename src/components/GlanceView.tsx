@@ -15,7 +15,7 @@ import { statusFill } from '../lib/statusStyle';
 import { useApp } from '../lib/useAppState';
 import { useExit } from '../lib/useExit';
 import { formatYear, type ControlStatus, type RegionId } from '../types';
-import { ArrowGlyph, Veil, SheetHeader, figure, timelineScale } from './ui';
+import { ArrowGlyph, Veil, SheetHeader, timelineScale } from './ui';
 
 const regions = regionsRaw as unknown as FeatureCollection<MultiPolygon> & {
   features: { id: RegionId }[];
@@ -188,7 +188,6 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <SheetHeader
-          eyebrow="Three moments"
           title="Rome at a glance"
           subtitle="The same globe at three moments, colored the same way: brighter bronze means a firmer Roman hold. Six and a half centuries separate the first from the last."
           onClose={exit.close}
@@ -197,18 +196,18 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
         <div className="mt-5 grid gap-5 md:grid-cols-3">
           {states.map((m, i) => (
             <figure key={m.year} className="m-0">
+              {/* the year, and how much of the map Rome holds in it. a lone '1', '2', '3' used to
+                  sit over each year and said nothing the order didn't */}
               <div className="flex items-baseline justify-between gap-2">
-                {/* set like the welcome's 'Path 2', so the two read as one system */}
-                <span className="numeral-label">{figure(i)}</span>
-                <span className="tnum text-[10.5px] text-ink-dim">
+                <div
+                  className="tnum text-[21px] leading-none text-ink"
+                  style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.022em' }}
+                >
+                  {m.caption}
+                </div>
+                <span className="tnum text-[11px] text-ink-dim">
                   {m.held} of {regions.features.length} regions
                 </span>
-              </div>
-              <div
-                className="tnum mt-0.5 text-[21px] leading-none text-ink"
-                style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.022em' }}
-              >
-                {m.caption}
               </div>
               <div className="plate dlg-frame mt-2.5 overflow-hidden rounded-[14px] border">
                 <MiniMap control={m.control} id={String(i)} />
@@ -245,7 +244,7 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
               />
             ))}
           </div>
-          <div className="tnum mt-1 flex justify-between text-[10px] text-ink-dim/80">
+          <div className="tnum mt-1 flex justify-between text-[10px] text-ink-dim">
             <span>{formatYear(-1000)}</span>
             <span>{formatYear(476)}</span>
           </div>

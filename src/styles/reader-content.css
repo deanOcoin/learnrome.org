@@ -58,7 +58,8 @@
       box-shadow var(--dur-quick) ease;
   }
   .rc-evidence[data-evidence='firm'] {
-    color: var(--color-ink-dim);
+    /* lighter than the dim ink around it: on the pill's own fill that measured 3.6 to 1 */
+    color: color-mix(in srgb, var(--color-ink) 50%, var(--color-ink-dim));
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 9%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent)) padding-box,
       linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 24%, transparent), color-mix(in srgb, var(--color-ink) 7%, transparent)) border-box;

@@ -23,7 +23,7 @@ export const TOURS: Tour[] = [
   {
     id: 'taking-mediterranean',
     title: 'How Rome took the Mediterranean',
-    pitch: 'From 264 to 146 BCE, watched on the globe. This is the stretch where the map does most of the talking.',
+    pitch: 'From 264 to 146 BCE, the years when the map changes most.',
     minutes: 12,
     eventIds: [
       'first-punic-264bce', 'sicilia-province-241bce', 'sardinia-seizure-238bce',
@@ -36,7 +36,7 @@ export const TOURS: Tour[] = [
   {
     id: 'republic-death',
     title: 'How the Republic died',
-    pitch: 'From 200 to 27 BCE. Less a story of villains than of a system that slowly stopped working.',
+    pitch: 'From 200 to 27 BCE: how a system that had worked for centuries slowly stopped working.',
     minutes: 20,
     eventIds: [
       'latifundia-crisis-180bce', 'pergamon-133bce', 'gracchus-tiberius-133bce',
@@ -52,8 +52,8 @@ export const TOURS: Tour[] = [
   },
   {
     id: 'governed',
-    title: 'How Rome was actually governed',
-    pitch: 'Assemblies, magistrates, provinces and taxes. The machinery that ran the place, rather than the battles.',
+    title: 'How Rome was governed',
+    pitch: 'Assemblies, magistrates, provinces and taxes: the machinery that ran the place.',
     minutes: 14,
     eventIds: [
       'servius-tullius-578bce', 'expulsion-509bce', 'consuls-509bce',
@@ -67,7 +67,7 @@ export const TOURS: Tour[] = [
   {
     id: 'life',
     title: 'Life in the empire',
-    pitch: 'Slavery, the grain dole, baths, roads, law, religion and cities. How people actually lived, and not a battle in sight.',
+    pitch: 'Slavery, the grain dole, baths, roads, law, religion and cities: how people lived.',
     minutes: 18,
     eventIds: [
       'client-patron-460bce', 'patria-potestas-440bce', 'farming-soldier-350bce',

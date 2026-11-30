@@ -2,6 +2,7 @@
 // world, and north up. everything else is a gesture
 
 import { useWandered } from '../lib/landing';
+import { useApp } from '../lib/useAppState';
 
 interface Props {
   onZoomIn: () => void;
@@ -14,8 +15,18 @@ interface Props {
 }
 
 export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, onNorth, minimal }: Props) {
-  // the globe has been turned away from the event: the way back to it is lit
+  // the globe has been turned away from the event: the way back to it is lit, and says what it
+  // shows for a few seconds (and again under a pointer or the keyboard), so the lit mark isn't a
+  // riddle. 'Show', the word the places named in the reading use, not 'Back to': that is the
+  // reader's own row, for their place in the story, and the two can differ during a look
   const wandered = useWandered();
+  const app = useApp();
+  const show = `Show ${app.event.title}`;
+  const hint = wandered ? (
+    <span key={app.event.id} className="ctl-back-label" aria-hidden="true">
+      {show}
+    </span>
+  ) : null;
   const size = minimal ? 'h-11 w-11' : 'h-9 w-9';
   // the dim colour is set once, on the column; gold is kept for gold things
   const btn = `btn-ghost ctl-btn ${size} hit relative flex items-center justify-center rounded-full`;
@@ -24,8 +35,9 @@ export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, o
   if (minimal) {
     return (
       <div className="glass ctl-col hit-col flex flex-col rounded-full text-ink-dim" role="group" aria-label="Globe">
-        <button type="button" className={frame} onClick={onFrame} aria-label="Back to this event">
+        <button type="button" className={frame} onClick={onFrame} aria-label={wandered ? `${show} on the globe again` : 'Centre the globe on this event'}>
           <FrameGlyph />
+          {hint}
         </button>
         <button type="button" className={btn} onClick={onWorld} aria-label="The whole world">
           <WorldGlyph />
@@ -46,8 +58,9 @@ export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, o
         </svg>
       </button>
       <span className="ctl-sep mx-2 h-px" aria-hidden="true" />
-      <button type="button" className={frame} onClick={onFrame} aria-label="Back to this event" title="Back to this event (F)">
+      <button type="button" className={frame} onClick={onFrame} aria-label={wandered ? `${show} on the globe again` : 'Centre the globe on this event'} title="Centre the globe on this event (F)">
         <FrameGlyph />
+        {hint}
       </button>
       <button type="button" className={btn} onClick={onWorld} aria-label="The whole world" title="The whole world (W)">
         <WorldGlyph />

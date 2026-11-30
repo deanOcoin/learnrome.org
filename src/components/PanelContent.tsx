@@ -97,6 +97,7 @@ export default function PanelContent({
         // a row is a look at that moment in the region's story: the reader's place is kept
         onJump={(i) => app.setIndex(i, true, { anchor: true })}
         onClose={() => app.setSelectedRegion(null)}
+        away={!!app.away}
         bare={bare}
       />
     );

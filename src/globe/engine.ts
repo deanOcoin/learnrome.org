@@ -61,6 +61,8 @@ export interface GlobeCallbacks {
   hover: (p: { x: number; y: number; pick: Pick } | null) => void;
   select: (p: Pick | null) => void;
   interact: () => void;
+  /** a hand moved the view (a drag, a pinch, the wheel, a double tap): not a press that moved nothing */
+  moved?: () => void;
   ready: () => void;
   failed: (why: string) => void;
   /** the browser took the webgl context away; it may hand it back */
@@ -295,6 +297,7 @@ export class GlobeEngine {
         this.tiles?.release();
         this.userMoved = true;
         this.dirty = true;
+        this.cb.moved?.();
       },
       interact: () => {
         this.flight = null;
@@ -325,6 +328,7 @@ export class GlobeEngine {
         to.target.copy(g);
         to.distance = Math.max(0.05, this.cam.view.distance / 2.6);
         this.flyTo(to);
+        this.cb.moved?.();
       },
     });
     this.resize();

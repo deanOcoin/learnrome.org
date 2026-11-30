@@ -35,7 +35,7 @@ export interface GlobeProps {
   avoid?: { x: number; y: number; w: number; h: number }[];
   onSelectRegion: (id: RegionId | null) => void;
   onSelectPolity: (id: string | null) => void;
-  /** the reader moved the camera by hand */
+  /** the reader moved the view by hand (called for every such move: keep it cheap) */
   onExplore?: () => void;
   /** the globe could not start; the shell shows its fallback */
   onFailed?: () => void;
@@ -90,8 +90,10 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       interact: () => {
         setTip(null);
         wantWorldNotes(worldRef.current);
-        propsRef.current.onExplore?.();
       },
+      // only once the view has really moved: a press that moved nothing lit the way back to an
+      // event the globe was still showing
+      moved: () => propsRef.current.onExplore?.(),
       ready: () => alive && setReady(true),
       failed: () => propsRef.current.onFailed?.(),
       lost: () => propsRef.current.onLost?.(),

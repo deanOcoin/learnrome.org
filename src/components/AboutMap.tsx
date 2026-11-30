@@ -29,9 +29,8 @@ export default function AboutMap({ onClose }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <SheetHeader
-          eyebrow="How to read the globe"
-          title="What this globe can and can't tell you"
-          subtitle="A few honest words before you trust any map of the ancient world, this one included."
+          title="How to read the globe"
+          subtitle="What this globe can tell you about the ancient world, and what no map of it can."
           onClose={exit.close}
         />
         <div className="dlg-prose prose-body mt-5 space-y-3.5 text-[15px] leading-[1.6] text-ink">
@@ -121,7 +120,7 @@ export default function AboutMap({ onClose }: Props) {
               <span className={`col-start-1 row-start-1 ${forgotten ? 'invisible' : ''}`}>Forget what I’ve read</span>
               <span className={`col-start-1 row-start-1 ${forgotten ? '' : 'invisible'}`}>Done</span>
             </button>
-            <span className="text-[11.5px] text-ink-dim/80">Clears the read marks, recent events and path progress</span>
+            <span className="text-[11.5px] text-ink-dim">Clears the read marks, recent events and path progress</span>
           </div>
           <span role="status" className="sr-only">
             {forgotten ? 'Done. This browser has forgotten what you read, the recent events and how far you got on each path.' : ''}

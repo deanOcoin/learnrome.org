@@ -13,7 +13,7 @@ import { gapPhrase } from '../lib/timeWords';
 import { useViewport } from '../lib/useViewport';
 import { JOURNEY_GROUPS, eraFacts, journeyBetween, journeyLine, lastChangeBefore, turningPointsAhead, type EraFacts } from '../lib/journey';
 import { placesFor, type PlaceLinks } from '../lib/places';
-import { ERAS, STATUS_PHRASE, formatEventDate, formatEventRange, formatYear, type ControlStatus, type RegionId, type RomeEvent, type Tag } from '../types';
+import { ERAS, STATUS_PHRASE, formatEventDate, formatEventRange, formatSpan, formatYear, type ControlStatus, type RegionId, type RomeEvent, type Tag } from '../types';
 import Inline, { plain } from './Inline';
 import { STATUS_SWATCH } from '../lib/statusStyle';
 import { ArrowGlyph } from './ui';
@@ -74,7 +74,6 @@ const eraSaid = (era: (typeof ERAS)[number]) => {
   const s = eraPhrase(era.name);
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
-const spanSaid = (a: number, b: number) => (b < 0 ? `${-a} to ${-b} BCE` : a < 0 ? `${-a} BCE to ${b} CE` : `${a} to ${b} CE`);
 
 // a link in the reading is about to go with the event it sits in, or a button with what it
 // changes. Chrome and Firefox would drop focus to the page, where Space plays the story; hand it
@@ -654,7 +653,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
                 type="button"
                 onClick={() => onDepthChange(d)}
                 aria-pressed={depth === d}
-                className={`rounded-full px-2.5 py-1 ${depth === d ? 'text-accent' : 'text-ink-dim hover:text-ink'}`}
+                className={`rounded-full px-2.5 py-1 ${depth === d ? 'text-accent' : 'text-ink/75 hover:text-ink'}`}
               >
                 {d === 'brief' ? 'Short' : 'Full'}
               </button>
@@ -866,9 +865,9 @@ function EraBand({
       {/* wraps rather than cutting the dates off, which keep together */}
       <p className={clearFold ? 'pr-9' : ''}>
         <span className="eyebrow rc-gold">{kicker}</span>
-        <span aria-hidden="true" className="text-ink-dim/70"> · </span>
+        <span aria-hidden="true" className="text-ink-dim"> · </span>
         <span className="font-medium text-ink">
-          {eraSaid(facts.era)}, <span className="tnum whitespace-nowrap">{spanSaid(facts.era.start, facts.era.end)}</span>
+          {eraSaid(facts.era)}, <span className="tnum whitespace-nowrap">{formatSpan(facts.era.start, facts.era.end)}</span>
         </span>
       </p>
       {/* said in words, each title a link, whose reach is its line: 24px tall for a mouse */}
@@ -993,7 +992,7 @@ function JourneyNote({
           JOURNEY_GROUPS.filter((g) => d[g.key].length > 0).map((g) => (
             <div key={g.key}>
               <div className="eyebrow">
-                {g.label} <span className="tnum text-ink-dim/70">· {d[g.key].length}</span>
+                {g.label} <span className="tnum text-ink-dim">· {d[g.key].length}</span>
               </div>
               <div className="mt-1">
                 <ChangeLines changes={d[g.key]} year={year} nameAs={back ? 'from' : 'to'} namesOnly={g.roundTrip} onOpen={onOpen} />
@@ -1011,10 +1010,10 @@ function unchangedNote(e: RomeEvent): string {
   const and = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
   const routes = (e.movements ?? []).map((m) => plain(m.label)).filter(Boolean);
   const places = (e.markers ?? []).map((m) => plain(m.label)).filter(Boolean);
-  if (routes.length) return `No frontier moves this time. The globe draws the route${routes.length > 1 ? 's' : ''}: ${and(routes)}.`;
-  if (places.length) return `No frontier moves this time. The globe marks where it happened: ${and(places)}.`;
-  if (e.nonTerritorial) return 'The borders stay put this time. This one is about how Romans lived, not where their frontiers ran.';
-  return 'No frontier moves this time. The globe shows the world as it stood that year.';
+  if (routes.length) return `No frontier moves. The globe draws the route${routes.length > 1 ? 's' : ''}: ${and(routes)}.`;
+  if (places.length) return `No frontier moves. The globe marks where it happened: ${and(places)}.`;
+  if (e.nonTerritorial) return 'No frontier moves. This one is about how Romans lived.';
+  return 'No frontier moves. The globe shows the world as it stood that year.';
 }
 
 /** after a quiet event, the change that made the map the reader is looking at */
@@ -1157,7 +1156,9 @@ function Sources({ sources }: { sources: Prose['sources'] }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const authors = [...new Set(sources.map((s) => s.author))];
-  const said = authors.length < 2 ? authors.join('') : `${authors.slice(0, -1).join(', ')} and ${authors[authors.length - 1]}`;
+  const names = authors.length < 2 ? authors.join('') : `${authors.slice(0, -1).join(', ')} and ${authors[authors.length - 1]}`;
+  // the fold says what it holds: the notes on a source (Livy's spin on Varro) are part of the lesson
+  const said = sources.some((s) => s.note) ? `${names}, with notes` : names;
   return (
     // a hairline that fades in place of the rule: the 1px it drew is padding now
     <section className="rc-fade-t mb-1 mt-5 pt-[7px]" aria-label="Where this comes from">
@@ -1201,51 +1202,9 @@ function Sources({ sources }: { sources: Prose['sources'] }) {
 function NextCard({ index }: { index: number }) {
   const app = useApp();
   const { onPath, next, go } = useNeighbours();
-  // a look ends, first of all, with the way back to the reader's place: the same press as the row
-  // at the top of the reader, here where the reading of it finishes. reading on from here instead
-  // is still offered, more quietly
-  if (app.away) {
-    const to = app.events[app.place];
-    return (
-      <>
-        <button
-          type="button"
-          onClick={(e) => {
-            keepFocus(e.currentTarget);
-            app.wayBack();
-          }}
-          aria-label={`Back to where you were: ${to.title}, ${formatYear(to.year)}`}
-          className="surface-accent plate plate-hover rc-next group mt-8 block w-full rounded-2xl px-4 py-3.5 text-left"
-        >
-          <span className="eyebrow rc-gold tnum flex items-center gap-1.5">
-            <span className="rc-lean-left opacity-70 group-hover:opacity-100">
-              <ArrowGlyph dir="left" size={11} />
-            </span>
-            Back to where you were · {formatYear(to.year)}
-          </span>
-          <span className="mt-1 block text-balance font-display text-[19px] font-semibold leading-tight tracking-[-0.02em] text-ink">{to.title}</span>
-        </button>
-        {/* not when the next event is the place itself: the card above already goes there */}
-        {next && next.id !== to.id && (
-          <button
-            type="button"
-            onClick={(e) => {
-              keepFocus(e.currentTarget);
-              go(1);
-            }}
-            className="group mt-1 flex min-h-[44px] w-full items-center gap-1.5 text-left text-[13px] text-ink-dim transition-colors [transition-duration:var(--dur-quick)] hover:text-ink"
-          >
-            <span className="min-w-0 truncate">
-              Or read on from here: <span className="font-medium text-ink/85 group-hover:text-ink">{next.title}</span>
-            </span>
-            <span className="rc-lean-right shrink-0">
-              <ArrowGlyph dir="right" size={10} />
-            </span>
-          </button>
-        )}
-      </>
-    );
-  }
+  // a look ends as any reading does, with what comes next. the way back is the row over the
+  // reading and nothing else: a second 'Back to' here, beside a second 'Next', read as two more
+  // features and not as the same press
   if (onPath && !next) return null;
   if (!next) {
     // with a theme on, the end of the theme isn't the end of the story

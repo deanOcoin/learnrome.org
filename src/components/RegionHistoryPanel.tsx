@@ -7,7 +7,7 @@ import { regionName } from '../data/regionNames';
 import type { ControlTimeline } from '../lib/resolveControl';
 import { STATUS_SWATCH } from '../lib/statusStyle';
 import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS, type TimelineScale } from '../lib/timelineScale';
-import { useStepCadence } from '../lib/motion';
+import { motionOK, useStepCadence } from '../lib/motion';
 import { useElementSize } from '../lib/useElementSize';
 import { STATUS_LABEL, formatYear, type ControlStatus, type RegionId, type RomeEvent } from '../types';
 import { ArrowGlyph } from './ui';
@@ -19,6 +19,8 @@ interface Props {
   currentIndex: number;
   onJump: (index: number) => void;
   onClose: () => void;
+  /** the reader is looking away from their place: the row on screen offers its own entry */
+  away?: boolean;
   /** the mobile sheet supplies its own scroll container and padding */
   bare?: boolean;
 }
@@ -32,6 +34,7 @@ export default function RegionHistoryPanel({
   currentIndex,
   onJump,
   onClose,
+  away = false,
   bare = false,
 }: Props) {
   const meta = REGION_META[region];
@@ -53,6 +56,13 @@ export default function RegionHistoryPanel({
     const a = document.activeElement;
     if (a instanceof HTMLElement && a.hasAttribute('data-reader-scroll') && a.contains(titleRef.current)) titleRef.current?.focus({ preventScroll: true });
   }, [region]);
+
+  // the row just pressed may sit at the foot of a short sheet, with the way on to its own entry
+  // below what shows: it is brought into view with the row
+  const readRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (away) readRef.current?.scrollIntoView({ block: 'nearest', behavior: motionOK() ? 'smooth' : 'auto' });
+  }, [away, currentIndex]);
 
   const now = (
     // the list's own 'Later' says this to a screen reader; the line is for the eye
@@ -94,53 +104,51 @@ export default function RegionHistoryPanel({
             const e = events[h.index];
             const isNow = h.index === currentIndex;
             const isLater = k >= nowAt;
-            const body = (
-              <>
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="tnum text-[11px] font-medium tracking-[0.02em] text-accent">{formatYear(e.year)}</span>
-                  {isLater && <span className="history-later">Later</span>}
-                </div>
-                <div className="text-[13.5px] font-semibold tracking-[-0.005em] text-ink">{e.title}</div>
-                <div className="mt-0.5 text-[12px] text-ink-dim">
-                  {STATUS_LABEL[h.from]}
-                  {/* a drawn arrow, not a typed one, read out as the word it stands for */}
-                  <span className="mx-1 inline-block align-[-0.05em] text-ink-dim/80">
-                    <ArrowGlyph dir="right" size={9} />
-                  </span>
-                  <span className="sr-only">to </span>
-                  <span className="whitespace-nowrap text-ink">
-                    <Swatch s={h.to} />
-                    {STATUS_LABEL[h.to]}
-                  </span>
-                </div>
-              </>
-            );
             const row = (
               <li key={h.index}>
-                {isNow ? (
-                  // the moment on the globe now. a row pressed moves the globe to its moment and
-                  // keeps this history open; from here the entry itself is one press away
-                  <div aria-current="true" className="history-row surface-accent w-full rounded-[14px] border px-3 py-2 text-left">
-                    {body}
-                    <button
-                      type="button"
-                      onClick={(ev) => {
-                        (ev.currentTarget.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
-                        onClose();
-                      }}
-                      className="tap mt-1.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-accent underline-offset-[3px] hover:underline"
-                    >
-                      Read this event
-                      <ArrowGlyph dir="right" size={10} />
-                    </button>
+                {/* always the same button: a row that turned into something else as it became
+                    the one on screen took the focus of whoever had just pressed it to the page */}
+                <button
+                  type="button"
+                  onClick={() => onJump(h.index)}
+                  aria-current={isNow ? 'true' : undefined}
+                  className={`history-row w-full rounded-[14px] border px-3 py-2 text-left ${isNow ? 'surface-accent' : 'surface'} ${isLater ? 'region-later' : ''}`}
+                >
+                  <div className="flex items-baseline justify-between gap-3">
+                    {/* on the gold of the row on screen, ink: gold on gold was hard to read */}
+                    <span className={`tnum text-[11px] font-medium tracking-[0.02em] ${isNow ? 'text-ink' : 'text-accent'}`}>{formatYear(e.year)}</span>
+                    {isLater && <span className="history-later">Later</span>}
                   </div>
-                ) : (
+                  <div className="text-[13.5px] font-semibold tracking-[-0.005em] text-ink">{e.title}</div>
+                  <div className={`mt-0.5 text-[12px] ${isNow ? 'text-ink/80' : 'text-ink-dim'}`}>
+                    {STATUS_LABEL[h.from]}
+                    {/* a drawn arrow, not a typed one, read out as the word it stands for */}
+                    <span className="mx-1 inline-block align-[-0.05em] opacity-80">
+                      <ArrowGlyph dir="right" size={9} />
+                    </span>
+                    <span className="sr-only">to </span>
+                    <span className="whitespace-nowrap text-ink">
+                      <Swatch s={h.to} />
+                      {STATUS_LABEL[h.to]}
+                    </span>
+                  </div>
+                </button>
+                {/* a row pressed moves the globe to its moment and keeps this history open. while
+                    the reader is looking away like that, the moment's own entry is one press on
+                    from the row. at their own place the row above the reading does it */}
+                {isNow && away && (
                   <button
+                    ref={readRef}
                     type="button"
-                    onClick={() => onJump(h.index)}
-                    className={`history-row surface w-full rounded-[14px] border px-3 py-2 text-left ${isLater ? 'region-later' : ''}`}
+                    onClick={(ev) => {
+                      (ev.currentTarget.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
+                      onClose();
+                    }}
+                    // the margins: room for the fade at the foot of the reading, and the row above it
+                    className="ml-3 mt-1 inline-flex min-h-[32px] scroll-mb-14 scroll-mt-24 items-center gap-1.5 text-[12.5px] font-medium text-accent underline-offset-[3px] hover:underline pointer-coarse:min-h-[44px]"
                   >
-                    {body}
+                    Read this event
+                    <ArrowGlyph dir="right" size={10} />
                   </button>
                 )}
               </li>
@@ -271,7 +279,7 @@ function RegionArc({ history, events, year, status, fast }: { history: Change[];
           <span />
         </span>
       </div>
-      <div className="tnum mt-1.5 flex justify-between text-[10px] font-medium text-ink-dim/80">
+      <div className="tnum mt-1.5 flex justify-between text-[10px] font-medium text-ink-dim">
         <span>{formatYear(lo)}</span>
         <span>{formatYear(hi)}</span>
       </div>

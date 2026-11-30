@@ -40,11 +40,15 @@ export interface Arrival {
 
 /**
  * the reader's place while they look at something else: the event they were reading, and how far
- * down its text they were. reading on (a step, playback, a path) moves the place along with the
- * reader. anything else (a link in the reading, the timeline, search, a row of a region's history)
- * is a look: the place stays where it was, however many looks follow, and one press goes back to it
+ * down its text they were. a move that isn't reading on (a link in the reading, the timeline,
+ * search, a row of a region's history) is a look, and the place stays where it was through
+ * whatever follows, more looks and steps from them alike: following a link and then pressing Next
+ * a few times was exactly how a reader lost the thread. it ends when the reader goes back, says
+ * they would rather carry on from where they are, comes to the place itself, or takes a path
  */
 export interface Away {
+  /** when the look began: tells one look from another made from the same place */
+  mark?: number;
   id: string;
   top: number;
 }
@@ -55,6 +59,15 @@ interface EntryState {
   top?: number;
   /** this entry is a look: the place it was made from, so Back, Forward and a reload keep it */
   away?: Away;
+  /** the path that was running when this entry was made, on a stop of it or a look away from one */
+  tour?: string;
+}
+
+/** an entry's state with one thing taken out of it, or null when nothing is left */
+function entryWithout(key: keyof EntryState): EntryState | null {
+  const rest = { ...entryState() };
+  delete rest[key];
+  return Object.keys(rest).length ? rest : null;
 }
 
 function entryState(): EntryState {
@@ -67,7 +80,7 @@ function entryState(): EntryState {
 function entryAway(open: string): Away | null {
   const a = entryState().away;
   if (!a || typeof a.id !== 'string' || a.id === open || eventIndexById(a.id) < 0) return null;
-  return { id: a.id, top: typeof a.top === 'number' && a.top > 0 ? a.top : 0 };
+  return { id: a.id, top: typeof a.top === 'number' && a.top > 0 ? a.top : 0, mark: typeof a.mark === 'number' ? a.mark : undefined };
 }
 
 export interface GlobeRequest {
@@ -154,19 +167,14 @@ export function useAppState() {
   const [away, setAway] = useState<Away | null>(() => entryAway(EVENTS[initialIndex()].id));
   const awayRef = useRef(away);
   awayRef.current = away;
-  // the open event has been open long enough to have been read from: a jump away from it is a
-  // look, and its place is kept. one only glanced at on the way somewhere is no place to go back
-  // to. the reader's own place, come back to, is theirs from the moment they arrive
-  const settled = useRef(false);
-  const cameBack = useRef(false);
-  useEffect(() => {
-    settled.current = cameBack.current;
-    cameBack.current = false;
-    const t = window.setTimeout(() => {
-      settled.current = true;
-    }, 4000);
-    return () => window.clearTimeout(t);
-  }, [index]);
+  // wherever the reader is and not looking away, that is their place, with one exception: the
+  // event a first visit opens on. nobody chose it and nobody has read it, so a hop away in the
+  // first moments isn't a look from anywhere ('Back to Iron Age Villages' on a newcomer's first
+  // press would be noise). it counts once it has been in view a few seconds (below, where the
+  // welcome covering it is known), and so does every event after it
+  const settled = useRef(!!new URLSearchParams(window.location.search).get('e') || !!readStored(LS_VISITED));
+  const openedOn = useRef(index);
+  if (index !== openedOn.current) settled.current = true;
   // the stops of the path being walked, for setIndex, which is made before the path is known
   const stopsRef = useRef<ReadonlySet<number> | null>(null);
   const backRef = useRef<() => void>(() => {});
@@ -176,6 +184,15 @@ export function useAppState() {
   const [showHelp, setShowHelp] = useState(false);
   const [tagFilter, setTagFilter] = useState<Tag | 'all'>('all');
   const [tour, setTour] = useState<TourState | null>(null);
+  // the running path's id, for setIndex and the history entries it writes (set at once by
+  // startTour, which calls setIndex before the next render)
+  const tourIdRef = useRef<string | null>(null);
+  tourIdRef.current = tour?.tourId ?? null;
+  // the place a drag along the timeline is a look from, kept for all of its moves
+  const dragAnchor = useRef<Away | null>(null);
+  // looks the reader has said to forget ('Carry on here'): Back to an entry made during one
+  // doesn't bring its way back with it
+  const forgotten = useRef(new Set<number>());
   // a link that names no event we can find greets you like a first visit, rather than dropping
   // you silently on whatever you read last
   const [showLanding, setShowLanding] = useState(() => {
@@ -236,12 +253,42 @@ export function useAppState() {
   // a row of a region's history), so its place is kept however briefly it had been open
   const setIndex = useCallback((i: number, push = false, opts?: { anchor?: boolean }) => {
     const clamped = Math.max(0, Math.min(EVENTS.length - 1, i));
-    const by = playingRef.current ? 'play' : moveKind.current;
+    const kind = moveKind.current;
     moveKind.current = 'jump';
+    // the story's own steps, and the reader's steps while it plays, are playback. anything else
+    // the reader does while it plays (a link, the timeline, search, a path) is their own move:
+    // playback stops for it, and it is a look like any other (left running, the story carried
+    // on from wherever they had looked a few seconds later, with no way back)
+    let by: Arrival['by'] = kind;
+    if (playingRef.current) {
+      if (kind === 'step' && !opts?.anchor) by = 'play';
+      else {
+        playingRef.current = false;
+        setPlaying(false);
+      }
+    }
     const from = indexRef.current;
     const id = EVENTS[clamped].id;
     const was = awayRef.current;
-    const look = by === 'jump' || by === 'scrub';
+    const stops = stopsRef.current;
+    // a scrub had come to rest on the place it was away from: the reader is at their place
+    const atPlace = was?.id === EVENTS[from].id;
+    // what the reader's place is if this move is a look: the place they are away from already,
+    // or the event they are leaving, if it is one (they had been there a while, the move says so
+    // with anchor, or it is a stop of the path being walked). leaving the place where a scrub
+    // had rested on it marks it again: where the text stands now if the reader has moved it,
+    // else where it stood when they first left
+    const origin: Away | null =
+      was && !atPlace
+        ? was
+        : atPlace || opts?.anchor || settled.current || stops?.has(from)
+          ? { id: EVENTS[from].id, top: readingTop(EVENTS[from].id) || (atPlace && was ? was.top : 0), mark: Date.now() }
+          : null;
+    // a drag along the timeline is one look from one place, whatever it crosses on the way: its
+    // first move is a jump like any other press, and the moves after it (scrub) keep that move's
+    // origin. marking afresh at each event crossed walked the place along a path's stops, and
+    // on a first visit made a place of wherever the press had landed
+    if (by !== 'scrub') dragAnchor.current = by === 'start' ? null : origin;
     // a look that lands on the reader's own place is the way back to it. not a scrub passing
     // over it on its way along the timeline: that only passes, and the place stays marked
     if (by === 'jump' && was && was.id === id && clamped !== from) return backRef.current();
@@ -249,25 +296,30 @@ export function useAppState() {
       // a drag along the timeline is one move: it keeps the index it started from
       setArrival((a) => ({ from: by === 'scrub' && (a.by === 'scrub' || a.by === 'jump') ? a.from : from, by }));
     }
-    // where the reader's place stands after the move. a step, playback and a path's start take it
-    // with them. a look leaves it where it was, or marks it if there was a place to keep: the
-    // event had been open a while, the move says so (anchor), or it is a stop of the path being
-    // walked. landing on a stop of that path is a move along it, not a look
+    // where the reader's place stands after the move. a path starting (even on the event already
+    // open) or one of its stops reached is the place now. away already, the reader stays so
+    // through looks and steps alike until they come to the place itself. otherwise a look marks
+    // the place, and a step or playback takes it along
     let next: Away | null = null;
-    if (clamped === from) next = was;
-    else if (look && !stopsRef.current?.has(clamped)) {
-      // leaving the place itself (a scrub had come to rest on it): it is marked afresh, where
-      // the text stands now
-      const atPlace = was?.id === EVENTS[from].id;
-      if (was && !atPlace) next = was;
-      else if (atPlace || opts?.anchor || settled.current || stopsRef.current?.has(from)) next = { id: EVENTS[from].id, top: readingTop(EVENTS[from].id) };
-    }
+    if (by === 'scrub') next = dragAnchor.current;
+    else if (by === 'start' || stops?.has(clamped)) next = null;
+    else if (clamped === from) next = was;
+    else if (was && !atPlace) next = was.id === id ? null : was;
+    else if (by === 'jump') next = origin;
     setIndexRaw(clamped);
-    setRestore(null);
+    // arriving at the place by a scrub or a step shows its text where the reader left it, as the
+    // way back would. playback passing through starts each event at its top, as it always does
+    const home = by === 'scrub' ? dragAnchor.current : was;
+    setRestore(by !== 'play' && home && home.id === id && home.top > 0 ? { id, top: home.top } : null);
     setAway(next);
     const url = new URL(window.location.href);
     url.searchParams.set('e', id);
-    const state: EntryState | null = next ? { away: next } : null;
+    // the entry says what it is: a look (never one 'away' from the event it shows, which a scrub
+    // resting on its own place would otherwise write), and part of a path
+    const made: EntryState = {};
+    if (next && next.id !== id) made.away = next;
+    if (tourIdRef.current) made.tour = tourIdRef.current;
+    const state = made.away || made.tour ? made : null;
     // a step that goes nowhere (Next on the last event) shouldn't leave a duplicate entry behind
     if (push && url.href !== window.location.href) {
       // the entry being left remembers how far down its reading the reader was, so Back returns
@@ -346,8 +398,7 @@ export function useAppState() {
   useEffect(() => () => reportNextStep(0), []);
 
   // back/forward. an entry without ?e= (made before this page took charge of the address) falls
-  // back the way a fresh load would, so the address and the reader never disagree. landing on an
-  // event that isn't one of the running tour's stops leaves the tour
+  // back the way a fresh load would, so the address and the reader never disagree
   useEffect(() => {
     function onPop() {
       const fromUrl = resolveEventId(new URLSearchParams(window.location.search).get('e'));
@@ -355,12 +406,21 @@ export function useAppState() {
       const from = indexRef.current;
       if (i !== from) setArrival({ from, by: 'history' });
       const st = entryState();
-      setAway(entryAway(EVENTS[i].id));
+      const a = entryAway(EVENTS[i].id);
+      setAway(a && a.mark != null && forgotten.current.has(a.mark) ? null : a);
+      dragAnchor.current = null;
       setRestore(typeof st.top === 'number' && st.top > 0 ? { id: EVENTS[i].id, top: st.top } : null);
       setIndexRaw(i);
+      // the next visit opens where this one was last, however the reader got there
+      writeStored(LS_LAST, EVENTS[i].id);
       // otherwise play's next tick would replace the entry Back just landed on
       setPlaying(false);
+      // an entry made while a path ran (on a stop, or a look away from one) is that path still
+      // running: Back from a look used to end the path and leave a row pointing at a stop of
+      // nothing. an entry from before any path leaves it, unless it happens to be a stop
+      const tid = typeof st.tour === 'string' && TOURS.some((x) => x.id === st.tour) ? st.tour : null;
       setTour((t) => {
+        if (tid) return t?.tourId === tid ? t : { tourId: tid };
         const stops = t ? TOURS.find((x) => x.id === t.tourId)?.eventIds : undefined;
         return stops?.includes(EVENTS[i].id) ? t : null;
       });
@@ -378,13 +438,11 @@ export function useAppState() {
     const from = indexRef.current;
     // nowhere to go back to, or already there: only the mark goes
     if (!a || i < 0 || i === from) {
-      const { top } = entryState();
-      window.history.replaceState(typeof top === 'number' ? { top } : null, '');
+      window.history.replaceState(entryWithout('away'), '');
       return setAway(null);
     }
     moveKind.current = 'jump';
     setPlaying(false);
-    cameBack.current = true;
     setArrival({ from, by: 'return' });
     setIndexRaw(i);
     setRestore(a.top > 0 ? { id: a.id, top: a.top } : null);
@@ -392,16 +450,20 @@ export function useAppState() {
     const url = new URL(window.location.href);
     url.searchParams.set('e', a.id);
     window.history.replaceState({ ...entryState(), top: readingTop(EVENTS[from].id) }, '');
-    window.history.pushState(null, '', url);
+    window.history.pushState(tourIdRef.current ? { tour: tourIdRef.current } : null, '', url);
     writeStored(LS_LAST, a.id);
   }, []);
   backRef.current = backToPlace;
 
   // the reader would rather carry on from where they have got to: this is their place now
+  // (for the rest of the visit: the entries made earlier in the same look still carry it, and
+  // Back to one of them would bring the row straight back)
   const stayHere = useCallback(() => {
-    if (!awayRef.current) return;
-    const { top } = entryState();
-    window.history.replaceState(typeof top === 'number' ? { top } : null, '');
+    const a = awayRef.current;
+    if (!a) return;
+    if (a.mark != null) forgotten.current.add(a.mark);
+    dragAnchor.current = null;
+    window.history.replaceState(entryWithout('away'), '');
     setAway(null);
   }, []);
 
@@ -448,6 +510,7 @@ export function useAppState() {
       const at = fromStop != null && fromStop > 0 ? Math.min(fromStop, stops.length - 1) : 0;
       if (at === 0) restartTour(tourId, stops.length);
       setTour({ tourId });
+      tourIdRef.current = tourId;
       setShowLanding(false);
       setShowMisconceptions(false);
       setShowGlance(false);
@@ -459,6 +522,13 @@ export function useAppState() {
   );
 
   stopsRef.current = useMemo(() => (tour ? new Set(tourSteps) : null), [tour, tourSteps]);
+
+  // leaving a path takes its name off the entry being left too: Back to an entry made on the
+  // path picks the path up again, and the one it was left on shouldn't
+  const leaveOrSetTour = useCallback((t: TourState | null) => {
+    if (!t) window.history.replaceState(entryWithout('tour'), '');
+    setTour(t);
+  }, []);
 
   // -1 once the reader has wandered off the path
   const tourPos = tourSteps.indexOf(index);
@@ -522,6 +592,20 @@ export function useAppState() {
   // the welcome isn't time spent reading the event under it). it joins the recent list sooner,
   // after 4 s, but not from playback and not from under a sheet
   const covered = showLanding || showMisconceptions || showGlance || showAbout || showPalette || showHelp;
+  const coveredRef = useRef(covered);
+  coveredRef.current = covered;
+  // the story doesn't play on behind a sheet: it used to step through events under an open search
+  useEffect(() => {
+    if (covered) setPlaying(false);
+  }, [covered]);
+  // a first visit's opening event becomes the reader's place after the same 4 s in view
+  useEffect(() => {
+    if (settled.current || covered) return;
+    const t = window.setTimeout(() => {
+      settled.current = true;
+    }, 4000);
+    return () => window.clearTimeout(t);
+  }, [covered]);
   useEffect(() => {
     if (covered) return;
     const id = EVENTS[index].id;
@@ -577,6 +661,19 @@ export function useAppState() {
     return () => document.removeEventListener('focusin', onFocus);
   }, []);
 
+  // what floated over the page when Escape went down, read before any other listener hears the
+  // key. the globe puts its own card away on the same press, and by the time the handler below
+  // ran (it is attached again after every move, so it comes after the globe's) the card was gone:
+  // one press closed the card and took the reader back as well
+  const escSaw = useRef(false);
+  useEffect(() => {
+    const see = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') escSaw.current = !!document.querySelector('[aria-modal="true"], [role="dialog"]:not(.reader-sheet), .globe-tip');
+    };
+    window.addEventListener('keydown', see, true);
+    return () => window.removeEventListener('keydown', see, true);
+  }, []);
+
   // keyboard, declared after the tour callbacks it dispatches to
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -587,10 +684,15 @@ export function useAppState() {
         return;
       }
       // so does Escape: a dialog that opens with its focus in a filter field must still close.
-      // a region's or a power's history closing brings the globe back to the event with it
+      // a region's or a power's history closing brings the globe back to the event with it. and
+      // with nothing at all for it to close (no dialog, no history, no card on the globe,
+      // nothing playing), Escape in a look is the way back: out of wherever the reader is. the
+      // key to the globe is not something Escape closes, so it doesn't hold the way back up
       if (e.key === 'Escape') {
+        const busy = lookupRef.current || playingRef.current || coveredRef.current || escSaw.current;
         if (lookupRef.current) requestGlobe({ event: true });
         closeAllOverlays();
+        if (!busy && awayRef.current && awayRef.current.id !== EVENTS[indexRef.current].id) wayBack();
         return;
       }
       // with a modifier held these keys are the browser's (Alt+Left and Cmd+Left are Back)
@@ -610,16 +712,19 @@ export function useAppState() {
       // a held key replaces rather than pushing, so Back doesn't walk through every event it passed
       const push = !e.repeat;
       switch (e.key) {
+        // on a path's stop the arrows walk the path. off it they step through the story, as the
+        // reader's own Before and Next say they will: the way back to the path is the row and
+        // the bar (they used to jump to the stop nearest the look, which was neither)
         case 'ArrowLeft':
           e.preventDefault();
           if (e.shiftKey) jumpEra(-1, push);
-          else if (tour) tourStep(-1, push);
+          else if (tour && tourPos >= 0) tourStep(-1, push);
           else step(-1, push);
           break;
         case 'ArrowRight':
           e.preventDefault();
           if (e.shiftKey) jumpEra(1, push);
-          else if (tour) tourStep(1, push);
+          else if (tour && tourPos >= 0) tourStep(1, push);
           else step(1, push);
           break;
         case 'Home':
@@ -650,7 +755,7 @@ export function useAppState() {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [depth, jumpEra, setDepth, setIndex, step, tour, tourStep, closeAllOverlays, requestGlobe]);
+  }, [depth, jumpEra, setDepth, setIndex, step, tour, tourPos, tourStep, closeAllOverlays, requestGlobe, wayBack]);
 
   return {
     // data
@@ -696,7 +801,7 @@ export function useAppState() {
     setPlaying,
     setPlayMs,
     setTagFilter,
-    setTour,
+    setTour: leaveOrSetTour,
     setShowHelp,
     setShowLanding,
     setShowMisconceptions,

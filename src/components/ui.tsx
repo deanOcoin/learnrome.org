@@ -49,15 +49,8 @@ export function KeycapGlyph() {
       <rect x="0.75" y="0.75" width="13.5" height="10.5" rx="2.4" stroke="currentColor" strokeWidth="1.3" />
       {/* the cap's front edge, so it reads as a key and not a box */}
       <path d="M2.1 12.9h10.8" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" opacity="0.45" />
-      <text
-        x="7.5"
-        y="8.7"
-        textAnchor="middle"
-        fill="currentColor"
-        style={{ font: '600 8px "Inter Variable", system-ui, sans-serif' }}
-      >
-        →
-      </text>
+      {/* an arrow key, drawn like the app's other arrows rather than typed */}
+      <path d="M4.6 6h5.4M8 4.1 10 6 8 7.9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -148,6 +141,16 @@ export function ArrowGlyph({ dir, size = 12 }: { dir: keyof typeof ARROW_PATH; s
   );
 }
 
+/** an arrow that turns back on itself: the way back to where the reader was. not the plain
+ *  chevron, which is 'the one before' wherever else it is used */
+export function ReturnGlyph({ size = 12 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M4.25 2 1.5 4.75 4.25 7.5M1.75 4.75H7.5a3 3 0 0 1 0 6H5.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function CloseGlyph({ size = 12 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true">
@@ -173,15 +176,17 @@ export function CloseButton({ onClose, ref }: { onClose: () => void; ref?: Ref<H
   );
 }
 
+// a dialog's heading is its name, once, in plain words: the name on the button that opened it.
+// (each had a small gold label over its title as well, 'Common mistakes' over 'What you probably
+// had wrong': a second name for the same thing, and the kicker-over-headline device the labels
+// were being rid of)
 export function SheetHeader({
-  eyebrow,
   title,
   subtitle,
   onClose,
   right,
   subtitleClassName = '',
 }: {
-  eyebrow: string;
   title: string;
   subtitle: ReactNode;
   onClose: () => void;
@@ -193,14 +198,12 @@ export function SheetHeader({
     <header>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          {/* held to the 15px line the 10px label had, so the title below it doesn't move */}
-          <div className="eyebrow text-gold leading-[15px]">{eyebrow}</div>
           {/* where a sheet that opens on its 'heading' puts focus (useModalFocus): reachable by
               script only, never a tab stop */}
           <h1
             tabIndex={-1}
             data-autofocus
-            className="sheet-title mt-1.5 text-[26px] leading-[1.12] text-ink sm:text-[30px]"
+            className="sheet-title text-[26px] leading-[1.12] text-ink sm:text-[30px]"
             style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.024em' }}
           >
             {title}

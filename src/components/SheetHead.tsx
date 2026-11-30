@@ -22,11 +22,13 @@ export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onTogg
   const nb = useNeighbours();
   const scroller = useSheetScroller();
   const heading = useHeadingPlace(scroller);
-  // a history's heading is its region's name, not the event's: there the header keeps the event
+  // a history's heading is its region's or its power's name. the header used to keep the event's
+  // there, but the row under it now says 'Back to' that event, and the two said one name twice:
+  // the header names what is open, as it does for an event
   const onEvent = !app.selectedRegion && !app.selectedPolity;
   // half the heading out of sight is when the header takes over, whether it went up under the
   // header or is still below what the sheet shows: the title is never nowhere
-  const compact = snap === 'peek' || !onEvent || heading.place !== 'shown';
+  const compact = snap === 'peek' || heading.place !== 'shown';
   const barRef = useRef<HTMLSpanElement>(null);
   // the header marks itself while the reading is scrolled, so the text can fade in under its foot
   const headRef = useRef<HTMLDivElement>(null);
@@ -35,7 +37,7 @@ export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onTogg
   usePageTurn(titleRef, 8, 'event');
   // a step lands the new event at the top of its reading, where its own heading shows, so the
   // chip only has the compact title to sit beside at a peek or in a history
-  const chip = useTimeChip(snap === 'peek' || !onEvent);
+  const chip = useTimeChip(snap === 'peek' && onEvent);
 
   const prevLabel = nb.prev ? (nb.onPath ? `Stop ${app.tourPos}` : formatYear(nb.prev.year)) : '';
   const nextLabel = nb.next ? (nb.onPath ? `Stop ${app.tourPos + 2}` : formatYear(nb.next.year)) : '';
@@ -46,53 +48,67 @@ export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onTogg
     // a tablet the title sits over the text and the arrows beside what they step
     <div ref={headRef} className="sheet-head px-3 pb-2" data-compact={compact || undefined} data-instant={heading.instant || undefined}>
       <div className="mx-auto flex w-full max-w-[36em] items-center gap-2">
-        <button
-          type="button"
-          onClick={nb.prev ? () => nb.go(-1) : undefined}
-          aria-disabled={!nb.prev || undefined}
-          aria-label={nb.onPath ? (nb.prev ? `Previous stop, stop ${app.tourPos}: ${nb.prev.title}` : 'Start of the path') : nb.prev ? `Previous event, ${prevLabel}` : 'Previous event'}
-          className="sheet-arrow btn-ghost relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim"
-        >
-          <ArrowGlyph dir="left" size={14} />
-          {prevLabel && (
-            <span className="sheet-nb sheet-nb-prev tnum" aria-hidden="true">
-              {prevLabel}
-            </span>
-          )}
-        </button>
+        {/* the arrows step events. under a region's or a power's history they are left out: beside
+            a heading that named the region they read as the region before and the one after, and
+            they sat right over the way back, a second arrow pointing left that meant something else */}
+        {onEvent && (
+          <button
+            type="button"
+            onClick={nb.prev ? () => nb.go(-1) : undefined}
+            aria-disabled={!nb.prev || undefined}
+            aria-label={nb.onPath ? (nb.prev ? `Previous stop, stop ${app.tourPos}: ${nb.prev.title}` : 'Start of the path') : nb.prev ? `Previous event, ${prevLabel}` : 'Previous event'}
+            className="sheet-arrow btn-ghost relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim"
+          >
+            <ArrowGlyph dir="left" size={14} />
+            {prevLabel && (
+              <span className="sheet-nb sheet-nb-prev tnum" aria-hidden="true">
+                {prevLabel}
+              </span>
+            )}
+          </button>
+        )}
         {/* data-sheet-toggle: at a peek the reading is inert and this is what brings it up, so
             whatever has to hand focus on there (the path bar) finds it by this */}
-        <button type="button" data-sheet-toggle="" onClick={onToggleSize} className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center text-left">
+        {/* under a history whose own heading still shows, this row has nothing to say (no arrows,
+            no title): it closes up to a sliver, still there for a keyboard to resize the sheet by */}
+        <button
+          type="button"
+          data-sheet-toggle=""
+          onClick={onToggleSize}
+          className={`flex min-w-0 flex-1 flex-col justify-center text-left ${onEvent ? 'min-h-[44px]' : compact ? 'min-h-[44px] pl-3' : 'h-[6px] overflow-hidden'}`}
+        >
           {/* never display:none: hidden, it still names the button */}
           <span className="sheet-compact min-w-0">
             <span ref={titleRef} className="block min-w-0">
               <span className="flex items-baseline gap-2">
-                <span className="tnum text-[11px] font-semibold leading-tight text-accent">{formatYear(app.event.year)}</span>
+                <span className="tnum text-[11px] font-semibold leading-tight text-accent">{onEvent ? formatYear(app.event.year) : app.selectedRegion ? 'A region’s story' : 'Beyond Rome'}</span>
                 {chip && (
                   <span key={chip.key} className="sheet-chip tnum text-[10.5px] font-semibold leading-tight" aria-hidden="true">
                     {chip.text}
                   </span>
                 )}
               </span>
-              <span className="reader-title block truncate text-[15px] leading-tight text-ink">{app.event.title}</span>
+              <span className="reader-title block truncate text-[15px] leading-tight text-ink">{onEvent ? app.event.title : heading.text || app.event.title}</span>
             </span>
           </span>
           <span className="sr-only">{snap === 'full' ? ', collapse the reading' : ', expand the reading'}</span>
         </button>
-        <button
-          type="button"
-          onClick={nb.next ? () => nb.go(1) : undefined}
-          aria-disabled={!nb.next || undefined}
-          aria-label={nb.onPath ? (nb.next ? `Next stop, stop ${app.tourPos + 2}: ${nb.next.title}` : 'End of the path') : nb.next ? `Next event, ${nextLabel}` : 'Next event'}
-          className="sheet-arrow btn-ghost relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim"
-        >
-          {nextLabel && (
-            <span className="sheet-nb sheet-nb-next tnum" aria-hidden="true">
-              {nextLabel}
-            </span>
-          )}
-          <ArrowGlyph dir="right" size={14} />
-        </button>
+        {onEvent && (
+          <button
+            type="button"
+            onClick={nb.next ? () => nb.go(1) : undefined}
+            aria-disabled={!nb.next || undefined}
+            aria-label={nb.onPath ? (nb.next ? `Next stop, stop ${app.tourPos + 2}: ${nb.next.title}` : 'End of the path') : nb.next ? `Next event, ${nextLabel}` : 'Next event'}
+            className="sheet-arrow btn-ghost relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim"
+          >
+            {nextLabel && (
+              <span className="sheet-nb sheet-nb-next tnum" aria-hidden="true">
+                {nextLabel}
+              </span>
+            )}
+            <ArrowGlyph dir="right" size={14} />
+          </button>
+        )}
       </div>
       {/* under the arrows and part of the header, so it shows at a peek too: the way back to the
           reader's place while the sheet shows anything else */}

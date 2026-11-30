@@ -123,7 +123,7 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
   const card = (!open || leaving === 'card') && (
     <div
       ref={cardRef}
-      className={`reader-card pointer-events-auto absolute z-20 ${open ? 'reader-leaving' : ''}`}
+      className={`reader-card pointer-events-auto absolute z-20 flex flex-col items-end ${open ? 'reader-leaving' : ''}`}
       style={open ? kept.current.folded : style}
       inert={open}
       aria-hidden={open || undefined}
@@ -146,6 +146,8 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
           <ArrowGlyph dir="left" size={10} />
         </span>
       </button>
+      {/* folded away is when the reader is out on the globe, and still needs the way back */}
+      <WayBack compact className="reader-card-back glass mt-1.5 rounded-full pl-3.5 pr-1" />
     </div>
   );
 
@@ -213,13 +215,17 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
         <div className="pt-4 [@media(max-height:440px)]:pt-3">{children}</div>
       </div>
       {/* a landscape phone has no height to spare, and the timeline dock's arrows do the same job.
-          the same height on every event: titles get two lines and the box doesn't follow them */}
-      <nav className="reader-foot flex shrink-0 items-stretch border-t text-[12px] [@media(max-height:440px)]:hidden" aria-label={onPath ? 'Neighboring stops' : 'Neighboring events'}>
-        <StepButton dir={-1} onPath={onPath} event={prev} onClick={() => go(-1)} />
-        <span className="reader-foot-div w-px" aria-hidden="true" />
-        {/* the recap lives under the last stop's reading, in Full */}
-        <StepButton dir={1} onPath={onPath} event={next} onClick={() => go(1)} onEnd={app.depth === 'full' ? toRecap : undefined} />
-      </nav>
+          the same height on every event: titles get two lines and the box doesn't follow them.
+          not under a region's or a power's history: Before and Next there stepped an event the
+          panel wasn't showing, under a heading that named something else */}
+      {onEvent && (
+        <nav className="reader-foot flex shrink-0 items-stretch border-t text-[12px] [@media(max-height:440px)]:hidden" aria-label={onPath ? 'Neighboring stops' : 'Neighboring events'}>
+          <StepButton dir={-1} onPath={onPath} event={prev} onClick={() => go(-1)} />
+          <span className="reader-foot-div w-px" aria-hidden="true" />
+          {/* the recap lives under the last stop's reading, in Full */}
+          <StepButton dir={1} onPath={onPath} event={next} onClick={() => go(1)} onEnd={app.depth === 'full' ? toRecap : undefined} />
+        </nav>
+      )}
     </aside>
   );
 

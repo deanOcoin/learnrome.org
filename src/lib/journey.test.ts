@@ -92,28 +92,28 @@ describe('journeyLine', () => {
 
   it('says what a jump forward crossed', () => {
     expect(plain(line('cannae-216bce', 'teutoburg-9ce'))).toBe(
-      'Since 216 BCE, where you were, 41 regions came under Rome, 1 was won and lost again, and 9 others changed on the map.'
+      'Since 216 BCE, 41 regions came under Rome, 1 was won and lost again, and 9 others changed on the map.'
     );
-    expect(plain(line('diocletian-284ce', 'odoacer-476ce'))).toBe('Since 284 CE, where you were, 1 region came under Rome, 32 were lost, and 1 was won and lost again.');
+    expect(plain(line('diocletian-284ce', 'odoacer-476ce'))).toBe('Since 284 CE, 1 region came under Rome, 32 were lost, and 1 was won and lost again.');
   });
 
   it('tells a jump back as the same history, not as time running backwards', () => {
     // 'between now and then, 41 regions come under Rome, 1 comes and goes' was hard to follow
     expect(plain(line('teutoburg-9ce', 'cannae-216bce'))).toBe(
-      'Back from 9 CE, where you were. In the years between, 41 regions came under Rome, 1 was won and lost again, and 9 others changed on the map.'
+      'From here to 9 CE, 41 regions came under Rome, 1 was won and lost again, and 9 others changed on the map.'
     );
-    expect(plain(line('odoacer-476ce', 'diocletian-284ce'))).toBe('Back from 476 CE, where you were. In the years between, 1 region came under Rome, 32 were lost, and 1 was won and lost again.');
+    expect(plain(line('odoacer-476ce', 'diocletian-284ce'))).toBe('From here to 476 CE, 1 region came under Rome, 32 were lost, and 1 was won and lost again.');
   });
 
   it('names Rome once, in the first thing it counts', () => {
     // from Cannae to Justinian's last years: everything but plain losses
     expect(plain(line('cannae-216bce', 'why-west-fell-565ce'))).toBe(
-      'Since 216 BCE, where you were, 28 regions came under Rome, 23 were won and lost again, 11 were lost and won back, and 2 others changed on the map.'
+      'Since 216 BCE, 28 regions came under Rome, 23 were won and lost again, 11 were lost and won back, and 2 others changed on the map.'
     );
     // the Punic wars won Rome thirteen regions and cost it none
-    expect(plain(line('first-punic-264bce', 'carthage-corinth-146bce'))).toBe('Since 264 BCE, where you were, 13 regions came under Rome, none were lost, and 5 others changed on the map.');
+    expect(plain(line('first-punic-264bce', 'carthage-corinth-146bce'))).toBe('Since 264 BCE, 13 regions came under Rome, none were lost, and 5 others changed on the map.');
     // from Constantinople's founding to Stilicho only a loss: it says whose
-    expect(plain(line('constantinople-330ce', 'stilicho-395ce'))).toBe('Since 330 CE, where you were, 1 region was lost to Rome.');
+    expect(plain(line('constantinople-330ce', 'stilicho-395ce'))).toBe('Since 330 CE, 1 region was lost to Rome.');
   });
 
   it('says nothing when nothing changed, which the card already says', () => {
@@ -142,7 +142,7 @@ describe('journeyLine', () => {
         const any = JOURNEY_GROUPS.some((g) => d[g.key].length > 0);
         expect(s === '').toBe(!any);
         if (!s) continue;
-        expect(s).toMatch(a < b ? /^Since \d+ (BCE|CE), where you were, / : /^Back from \d+ (BCE|CE), where you were\. In (the years )?between, /);
+        expect(s).toMatch(a < b ? /^Since \d+ (BCE|CE), / : /^From here to \d+ (BCE|CE), /);
         expect(s.endsWith('.')).toBe(true);
         expect(s).not.toMatch(/now and then|comes|come and go|\bare lost\b|\bis lost\b|undefined|NaN/);
       }

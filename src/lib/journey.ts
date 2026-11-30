@@ -3,7 +3,6 @@
 // era holds. pure, so the reader can say it in words and the tests can hold it to the data
 
 import type { ControlChange, ControlTimeline } from './resolveControl';
-import { yearsBetween } from './timeWords';
 import { ALL_REGION_IDS, ERAS, formatYear, type ControlStatus, type EraId, type RomeEvent } from '../types';
 
 /** the statuses that count as Rome's: held firmly, as a province, through a client, for a
@@ -78,12 +77,13 @@ export const JOURNEY_GROUPS: readonly { key: keyof Journey; label: string; round
 ];
 
 /**
- * the line the 'On the globe' card opens with after a jump: 'Since 216 BCE, where you were, 41
- * regions came under Rome, 1 was won and lost again, and 9 others changed on the map.' told as
- * history, in time order and the past tense, whichever way the reader went: going back ('Back from
- * 9 CE, where you were. In the years between, …') the same words say why the map has just lost
- * what it had ('between now and then' left the reader to work out which was which). '' when
- * nothing changed, which the card already says in its own words
+ * the line the 'On the globe' card opens with after a jump: 'Since 216 BCE, 41 regions came under
+ * Rome, 1 was won and lost again, and 9 others changed on the map.' told as history, in time
+ * order and the past tense, whichever way the reader went: going back ('From here to 9 CE, …')
+ * the same words say why the map has just lost what it had ('between now and then' left the
+ * reader to work out which was which). it names the year the reader came from and no more: 'where
+ * you were' is the row over the reading's to say, and said in both places it read as two
+ * different ways back. '' when nothing changed, which the card already says in its own words
  */
 export function journeyLine(events: readonly RomeEvent[], from: number, to: number, d: Journey): string {
   const g = d.cameUnder.length;
@@ -108,9 +108,7 @@ export function journeyLine(events: readonly RomeEvent[], from: number, to: numb
   const said = parts.length < 2 ? parts[0] : `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`;
   // nor a year apart from its era
   const when = formatYear(events[from].year).replace(' ', '\u00a0');
-  if (from < to) return `Since ${when}, where you were, ${said}.`;
-  const between = Math.abs(yearsBetween(events[to].year, events[from].year)) > 1 ? 'In the years between' : 'In between';
-  return `Back from ${when}, where you were. ${between}, ${said}.`;
+  return from < to ? `Since ${when}, ${said}.` : `From here to ${when}, ${said}.`;
 }
 
 export interface LastChange {

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { EVENTS } from '../data/events';
 import { loadAllProse } from '../lib/prose';
 import type { Prose } from '../data/events/full';
-import { ERAS, formatYear } from '../types';
+import { ERAS, formatSpan, formatYear } from '../types';
 import { useApp } from '../lib/useAppState';
 import { useExit } from '../lib/useExit';
 import { Veil, SheetHeader, ArrowGlyph } from './ui';
@@ -103,13 +103,11 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
       >
         <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-6">
           <SheetHeader
-            eyebrow="Common mistakes"
-            title="What you probably had wrong"
+            title="Common mistakes"
             subtitle={
               <>
-                {prose ? `${total} things` : 'Things'} almost everyone gets wrong about Rome, from every era of the story. None of them are silly
-                mistakes, and most of us were taught them. It turns out that fixing something you already believe sticks
-                far better than learning a new fact from scratch.
+                {prose ? `${total} things` : 'Things'} almost everyone gets wrong about Rome, from every era of the story. None of them are silly:
+                most of us were taught them.
               </>
             }
             onClose={exit.close}
@@ -153,7 +151,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
               })}
             </ul>
             <div className="rule-ticks mt-3" />
-            <p className="tnum mt-2 px-1.5 text-[10.5px] text-ink-dim/70">
+            <p className="tnum mt-2 px-1.5 text-[10.5px] text-ink-dim">
               {!prose ? '' : query ? `${shown} of ${total} shown` : `${total} total`}
             </p>
           </nav>
@@ -191,11 +189,11 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                 <div className="dlg-sticky sticky top-0 z-10 -mx-1 flex items-baseline gap-3 px-1 py-2">
                   {/* held to the 16.5px line the 11px heading had */}
                   <h2 className="eyebrow text-gold leading-[16.5px]">{era.name}</h2>
-                  <span className="tnum text-[10.5px] text-ink-dim/70">
-                    {formatYear(era.start)} – {formatYear(era.end)}
+                  <span className="tnum text-[10.5px] text-ink-dim">
+                    {formatSpan(era.start, era.end)}
                   </span>
                   <span className="dlg-fade-line h-px flex-1" />
-                  <span className="tnum text-[10.5px] text-ink-dim/70">{items.length}</span>
+                  <span className="tnum text-[10.5px] text-ink-dim">{items.length}</span>
                 </div>
 
                 <div className="mb-5 mt-2 space-y-2">
@@ -209,14 +207,14 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                       className="plate plate-hover plate-patina dlg-card dlg-card-patina group block w-full rounded-xl px-4 py-3.5 text-left"
                     >
                       <div className="flex gap-3.5">
-                        <span className="tnum shrink-0 pt-0.5 text-[11px] tabular-nums text-ink-dim/50">
+                        <span className="tnum shrink-0 pt-0.5 text-[11px] tabular-nums text-ink-dim">
                           {n}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex gap-2.5">
                             <span className="claim-rule mt-1 w-[3px] shrink-0 rounded-full" aria-hidden="true" />
                             <div className="min-w-0">
-                              <div className="eyebrow leading-[14.25px] text-ink-dim/70!">Claimed</div>
+                              <div className="eyebrow leading-[14.25px] text-ink-dim!">Claimed</div>
                               {/* upright: Inter has no italic, and the hatched rule and the dimmer ink set
                                   the claim apart already */}
                               <p className="prose-body mt-0.5 max-w-[68ch] text-[13.5px] text-ink-dim">
@@ -233,7 +231,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                               </p>
                             </div>
                           </div>
-                          <div className="tnum mt-2.5 flex items-center gap-2 text-[11px] text-ink-dim/70 transition-colors group-hover:text-accent">
+                          <div className="tnum mt-2.5 flex items-center gap-2 text-[11px] text-ink-dim transition-colors group-hover:text-accent">
                             <span>{formatYear(e.year)}</span>
                             <span className="opacity-40">·</span>
                             <span className="truncate">{e.title}</span>

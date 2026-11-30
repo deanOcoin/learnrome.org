@@ -80,7 +80,6 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
         <div className="welcome-scroll scroll-slim flex min-h-0 flex-1 flex-col [@media(max-height:720px)]:overflow-y-auto">
         <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-6">
           <SheetHeader
-            eyebrow={firstVisit ? 'Welcome' : 'Paths'}
             title="Where would you like to start?"
             subtitle={
               firstVisit ? (
@@ -90,7 +89,7 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
                   {/* on a short screen the paths need the room more than the rest of the introduction */}
                   <span className="[@media(max-height:720px)]:hidden">
                     {' '}
-                    Pick a path and I’ll take you through it, or just start exploring. You can step off a path whenever you like.
+                    Pick a path and follow it stop by stop, or just start exploring. You can step off a path whenever you like.
                   </span>
                 </>
               ) : (
@@ -217,7 +216,7 @@ function PathCard({ card, wide, onStart }: { card: Card; wide: boolean; onStart:
           {/* on the timeline's own scale, so the slice is visible before choosing; filled as far
               as the stop it was left at */}
           <SpanBar from={from} to={to} upTo={partWay ? EVENTS[stops[at]].year : undefined} />
-          <div className="tnum mt-1 flex justify-between text-[10px] text-ink-dim/80">
+          <div className="tnum mt-1 flex justify-between text-[10px] text-ink-dim">
             <span>{formatYear(from)}</span>
             <span>{formatYear(to)}</span>
           </div>

@@ -413,7 +413,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                 <div
                   id={`${listId}-g${run.start}`}
                   aria-hidden="true"
-                  className="eyebrow px-4 pb-1 pt-2.5 leading-[14.25px] text-ink-dim/80!"
+                  className="eyebrow px-4 pb-1 pt-2.5 leading-[14.25px] text-ink-dim!"
                 >
                   {run.group}
                 </div>
@@ -458,7 +458,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                               {formatEventRange(row.hit.event)}
                             </span>
                             {formatEventNote(row.hit.event) && (
-                              <span className="block text-[10.5px] leading-tight text-ink-dim/70">{formatEventNote(row.hit.event)}</span>
+                              <span className="block text-[10.5px] leading-tight text-ink-dim">{formatEventNote(row.hit.event)}</span>
                             )}
                           </span>
                           <span className="min-w-0 flex-1">
@@ -481,8 +481,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                             )}
                           </span>
                           {active && (
-                            <span className="shrink-0 text-[10px] text-accent/80" aria-hidden="true">
-                              ↵
+                            <span className="shrink-0 text-[10.5px] font-medium text-accent/85" aria-hidden="true">
+                              Enter
                             </span>
                           )}
                         </>

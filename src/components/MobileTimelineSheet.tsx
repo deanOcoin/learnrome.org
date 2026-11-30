@@ -7,6 +7,7 @@ import { useExit } from '../lib/useExit';
 import { ERAS, formatEventNote, formatEventRange, type RomeEvent } from '../types';
 import { useVirtualRows } from '../lib/useVirtualRows';
 import { useReadLog } from '../lib/readLog';
+import { useApp } from '../lib/useAppState';
 import DateInput from './DateInput';
 import { plain } from './Inline';
 import { CloseButton } from './ui';
@@ -28,6 +29,9 @@ type Row =
 export default function MobileTimelineSheet({ events, index, visible, onSelect, onClose }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const read = useReadLog();
+  // while the reader looks elsewhere, the row of their own place says so: pressing it is the way back
+  const app = useApp();
+  const place = app.away ? app.place : -1;
 
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
@@ -126,7 +130,11 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
                 >
                   {formatEventRange(row.event)}
                 </span>
-                <span className="mt-px block h-3 text-[10.5px] leading-[12px] text-ink-dim/70">{formatEventNote(row.event)}</span>
+                {row.index === place ? (
+                  <span className="mt-px block h-3 text-[10.5px] font-medium leading-[12px] text-accent">Your place</span>
+                ) : (
+                  <span className="mt-px block h-3 text-[10.5px] leading-[12px] text-ink-dim">{formatEventNote(row.event)}</span>
+                )}
               </span>
               <span className="min-w-0 flex-1">
                 <span

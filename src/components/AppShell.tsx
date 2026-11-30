@@ -204,9 +204,13 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       if (document.querySelector('[aria-modal="true"]')) return;
       const g = globeRef.current;
       if (!g) return;
-      if (e.key === '+' || e.key === '=') g.zoomIn();
-      else if (e.key === '-' || e.key === '_') g.zoomOut();
-      else if (e.key === 'f' || e.key === 'F') frameEvent();
+      if (e.key === '+' || e.key === '=') {
+        g.zoomIn();
+        reportWandered(true);
+      } else if (e.key === '-' || e.key === '_') {
+        g.zoomOut();
+        reportWandered(true);
+      } else if (e.key === 'f' || e.key === 'F') frameEvent();
       else if (e.key === 'w' || e.key === 'W') {
         g.home();
         reportWandered(true);
@@ -224,6 +228,11 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const spokenId = useRef(app.event.id);
   const spokenEra = useRef(app.event.era);
   const { id: eventId, year: eventYear, title: eventTitle, era: eventEra } = app.event;
+  // a look is said once as it begins, with where the way back is: the row that offers it is
+  // only seen, and a listener who followed a link would not know it had appeared
+  const awayId = app.away?.id ?? null;
+  const placeTitle = app.away ? app.events[app.place]?.title ?? '' : '';
+  const saidAway = useRef(awayId);
   useEffect(() => {
     if (app.playing || spokenId.current === eventId) return;
     const t = setTimeout(() => {
@@ -231,10 +240,12 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       const name = ERAS.find((e) => e.id === eventEra)?.name;
       const fresh = name && eventEra !== spokenEra.current ? `A new period, ${eraPhrase(name)}. ` : '';
       spokenEra.current = eventEra;
-      setSpoken(`${fresh}${formatYear(eventYear)}: ${eventTitle}`);
+      const look = awayId && saidAway.current !== awayId ? `. You have stepped away from ${placeTitle}: the first button in the reading goes back to it` : '';
+      saidAway.current = awayId;
+      setSpoken(`${fresh}${formatYear(eventYear)}: ${eventTitle}${look}`);
     }, 400);
     return () => clearTimeout(t);
-  }, [eventId, eventYear, eventTitle, eventEra, app.playing]);
+  }, [eventId, eventYear, eventTitle, eventEra, app.playing, awayId, placeTitle]);
 
   const families = useMemo(() => {
     const s = new Set<string>();
@@ -254,7 +265,9 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   // on a short side dock the globe buttons' column (188 tall, from the timeline up) reaches the
   // folded reader card at the top right, and the card covered Zoom in and out (a tap on + opened
   // the reader): there the card steps left of the column instead
-  const foldedShift = side && !readerOpen && vp.h - controlsBottom - 188 < topH + 4 + 64 + GAP ? 48 + GAP : 0;
+  // (taller by its way back while the reader looks elsewhere)
+  const foldedH = 64 + (app.away || app.selectedRegion || app.selectedPolity ? 50 : 0);
+  const foldedShift = side && !readerOpen && vp.h - controlsBottom - 188 < topH + 4 + foldedH + GAP ? 48 + GAP : 0;
   // the open key (300) and the theme chip (about 120) side by side need about 430px left of the
   // globe buttons. on a narrow side dock they don't get it, and the chip slid under the reader;
   // stacked above the key it ran into the year caption on short screens, so there it rides in
@@ -306,7 +319,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     // ("Thes" for Thessalonica beside the reader), and half a name reads worse than none
     if (side) {
       if (readerOpen) r.push({ x: vp.w - panelW - GAP * 2, y: topH, w: panelW + GAP * 2, h: vp.h - topH });
-      else r.push({ x: vp.w - FOLDED_W - GAP * 2 - foldedShift, y: topH, w: FOLDED_W + GAP * 2 + foldedShift, h: 80 });
+      else r.push({ x: vp.w - FOLDED_W - GAP * 2 - foldedShift, y: topH, w: FOLDED_W + GAP * 2 + foldedShift, h: foldedH + 16 });
       r.push({ x: 0, y: vp.h - timelineH - GAP * 2, w: vp.w, h: timelineH + GAP * 2 });
     } else {
       r.push({ x: 0, y: vp.h - sheetH, w: vp.w, h: sheetH });
@@ -314,7 +327,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     // the path row, on either dock: a name under its glass could be neither read nor told apart
     if (rowShown) r.push({ x: barX, y: tourTop, w: barW, h: tourH });
     return r;
-  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, rowShown, barX, tourTop, barW]);
+  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW]);
 
   // where the globe will sit, for the planet drawn while it loads (here, and on the globe's own
   // curtain until its first frame)
@@ -401,8 +414,15 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
         >
           <GlobeControls
             minimal={!side}
-            onZoomIn={() => globeRef.current?.zoomIn()}
-            onZoomOut={() => globeRef.current?.zoomOut()}
+            // a zoom by the buttons leaves the event's own view as much as one by the wheel does
+            onZoomIn={() => {
+              globeRef.current?.zoomIn();
+              reportWandered(true);
+            }}
+            onZoomOut={() => {
+              globeRef.current?.zoomOut();
+              reportWandered(true);
+            }}
             onFrame={frameEvent}
             onWorld={() => {
               globeRef.current?.home();
@@ -442,8 +462,9 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
               step={app.tourPos}
               stepCount={app.tourSteps.length}
               onStep={app.tourStep}
-              // off the path, the way back is to the stop the reader left, as the reader's own row says
-              onRejoin={app.away ? app.wayBack : undefined}
+              // off the path, the way back is to the stop the reader left, as the reader's own row
+              // says. only when the place is a stop: one adopted off the path is no way onto it
+              onRejoin={app.away && app.tourSteps.includes(app.place) ? app.wayBack : undefined}
               onExit={() => app.setTour(null)}
             />
           </div>
