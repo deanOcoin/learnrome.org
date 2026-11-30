@@ -428,7 +428,7 @@ export default function MapView({ control, lastChanged, events, currentEvent, on
             {tooltipChangedEvent && tooltipStatus !== 'unshown' && (
               <span className="text-ink-dim">
                 {' '}
-                since {formatYear(tooltipChangedEvent.year)} — {tooltipChangedEvent.title}
+                since {formatYear(tooltipChangedEvent.year)}, {tooltipChangedEvent.title}
               </span>
             )}
           </div>

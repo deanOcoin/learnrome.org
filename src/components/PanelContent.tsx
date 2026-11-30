@@ -29,15 +29,13 @@ function onDemand<P extends object>(load: () => Promise<{ default: ComponentType
   return Panel;
 }
 
-/** in place of a history whose code didn't arrive: the way back stays, and so does a reload */
-function NotLoadedHere({ onClose }: { onClose: () => void }) {
+/** in place of a history whose code didn't arrive: a reload is here, and the way back is the
+ * reader's own row above it, as for a history that did arrive */
+function NotLoadedHere() {
   return (
     <div role="alert" className="surface mt-2 rounded-2xl p-4 text-[13.5px] leading-relaxed text-ink">
       <p>This part didn't load. Reloading the page usually brings it back.</p>
       <div className="mt-3 flex gap-2">
-        <button type="button" onClick={onClose} className="btn-glass rounded-full border border-line px-3 py-1.5 text-[12.5px] text-ink-dim">
-          Back to the event
-        </button>
         <button type="button" onClick={() => window.location.reload()} className="btn-accent rounded-full border px-3 py-1.5 text-[12.5px] text-accent">
           Reload
         </button>
@@ -88,7 +86,7 @@ export default function PanelContent({
 
   let panel;
   if (app.selectedPolity) {
-    panel = <PolityPanel id={app.selectedPolity} year={app.event.year} onClose={() => app.setSelectedPolity(null)} />;
+    panel = <PolityPanel id={app.selectedPolity} year={app.event.year} />;
   } else if (app.selectedRegion) {
     panel = (
       <RegionHistoryPanel
@@ -96,7 +94,8 @@ export default function PanelContent({
         events={app.events}
         timeline={app.timeline}
         currentIndex={app.index}
-        onJump={(i) => app.setIndex(i, true)}
+        // a row is a look at that moment in the region's story: the reader's place is kept
+        onJump={(i) => app.setIndex(i, true, { anchor: true })}
         onClose={() => app.setSelectedRegion(null)}
         bare={bare}
       />

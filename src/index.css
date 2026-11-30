@@ -189,10 +189,10 @@ body {
   font-feature-settings: 'tnum', 'ss01', 'cv05';
 }
 
-/* BCE/CE set as quiet small caps, never shouted. */
+/* BCE/CE beside a year: a little smaller and quieter than the number */
 .era-mark {
-  font-size: 0.72em;
-  letter-spacing: 0.08em;
+  font-size: 0.78em;
+  letter-spacing: 0.01em;
   color: var(--color-ink-dim);
 }
 
@@ -447,7 +447,7 @@ svg path[data-region]:focus-visible {
    .surface         a quiet box (On the globe, a list card)
    .surface-accent  gold: what matters, the current thing
    .surface-patina  the correction's colour
-   .eyebrow         the small uppercase label over a box
+   .eyebrow         the small label over a box or a list, in plain words
    --------------------------------------------------------------------------- */
 .surface {
   background:
@@ -501,12 +501,17 @@ svg path[data-region]:focus-visible {
       border-box;
   border: 1px solid transparent;
 }
-.eyebrow {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--color-ink-dim) 92%, transparent);
+/* sentence case in the page's own type, a step quieter than the text it heads: it used to be
+   small tracked capitals, which shouted and read as a template's label. in the components layer,
+   unlike the surfaces, so a size, a leading or a colour utility on the same element wins */
+@layer components {
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0;
+    color: color-mix(in srgb, var(--color-ink) 58%, var(--color-ink-dim));
+  }
 }
 /* gold that fades along the word, for the few labels that are about what matters */
 .text-gold {

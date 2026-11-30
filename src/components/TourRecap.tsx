@@ -83,7 +83,7 @@ export default function TourRecap() {
           const body = (
             <>
               <span className={`recap-num tnum pt-[2px] text-right text-[11px] ${k === last ? 'text-accent' : 'text-accent/65'}`} aria-hidden="true">
-                {String(k + 1).padStart(2, '0')}
+                {k + 1}
               </span>
               <span className="min-w-0">
                 <span className="flex items-baseline justify-between gap-3">

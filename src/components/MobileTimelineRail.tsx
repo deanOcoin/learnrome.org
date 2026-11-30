@@ -366,6 +366,21 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
             );
           })()}
 
+        {/* where the reader was reading, while they look elsewhere: a ring on the track, under the
+            knob. scrubbing back onto it is the way back (see Timeline.tsx) */}
+        {app.away && events[app.place] && (
+          <circle
+            cx={x(events[app.place].year)}
+            cy={MID}
+            r={5}
+            fill="var(--color-panel)"
+            stroke={fade('accent', 90)}
+            strokeWidth={1.5}
+            pointerEvents="none"
+            aria-hidden="true"
+          />
+        )}
+
         {/* playhead, a wide obvious thumb rather than a hairline. its stem starts at the track,
             where the chip's notch meets it */}
         <g className="tl-knob" style={{ transform: `translateX(${cx}px)`, transition: glide }}>
@@ -404,7 +419,7 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
           type="button"
           onClick={onOpenFull}
           aria-label={`${eraName}. Every event, in order`}
-          className="tl-era-btn flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[10px] font-semibold uppercase leading-none tracking-[0.14em] text-ink-dim"
+          className="tl-era-btn flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-medium leading-none text-ink-dim"
         >
           <span ref={eraNameRef}>{eraName}</span>
           <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" className="shrink-0 opacity-60">

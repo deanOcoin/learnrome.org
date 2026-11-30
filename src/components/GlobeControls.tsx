@@ -5,20 +5,24 @@ interface Props {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onFrame: () => void;
+  /** the globe has been turned away from the event: the way back to it is lit */
+  wandered?: boolean;
   onWorld: () => void;
   onNorth: () => void;
   /** touch screens pinch to zoom, so they only get the two buttons a gesture can't do */
   minimal?: boolean;
 }
 
-export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, onNorth, minimal }: Props) {
+export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, wandered = false, onWorld, onNorth, minimal }: Props) {
   const size = minimal ? 'h-11 w-11' : 'h-9 w-9';
   // the dim colour is set once, on the column; gold is kept for gold things
   const btn = `btn-ghost ctl-btn ${size} hit relative flex items-center justify-center rounded-full`;
+  // and the way back to the event is one of them, once the globe has been turned away from it
+  const frame = `${btn} ${wandered ? 'ctl-back' : ''}`;
   if (minimal) {
     return (
       <div className="glass ctl-col hit-col flex flex-col rounded-full text-ink-dim" role="group" aria-label="Globe">
-        <button type="button" className={btn} onClick={onFrame} aria-label="Back to this event">
+        <button type="button" className={frame} onClick={onFrame} aria-label="Back to this event">
           <FrameGlyph />
         </button>
         <button type="button" className={btn} onClick={onWorld} aria-label="The whole world">
@@ -40,7 +44,7 @@ export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, o
         </svg>
       </button>
       <span className="ctl-sep mx-2 h-px" aria-hidden="true" />
-      <button type="button" className={btn} onClick={onFrame} aria-label="Back to this event" title="Back to this event (F)">
+      <button type="button" className={frame} onClick={onFrame} aria-label="Back to this event" title="Back to this event (F)">
         <FrameGlyph />
       </button>
       <button type="button" className={btn} onClick={onWorld} aria-label="The whole world" title="The whole world (W)">

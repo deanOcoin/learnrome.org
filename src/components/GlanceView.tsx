@@ -15,7 +15,7 @@ import { statusFill } from '../lib/statusStyle';
 import { useApp } from '../lib/useAppState';
 import { useExit } from '../lib/useExit';
 import { formatYear, type ControlStatus, type RegionId } from '../types';
-import { Veil, SheetHeader, figure, timelineScale } from './ui';
+import { ArrowGlyph, Veil, SheetHeader, figure, timelineScale } from './ui';
 
 const regions = regionsRaw as unknown as FeatureCollection<MultiPolygon> & {
   features: { id: RegionId }[];
@@ -198,7 +198,7 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
           {states.map((m, i) => (
             <figure key={m.year} className="m-0">
               <div className="flex items-baseline justify-between gap-2">
-                {/* set like the welcome's 'Path 02', so the two read as one system */}
+                {/* set like the welcome's 'Path 2', so the two read as one system */}
                 <span className="numeral-label">{figure(i)}</span>
                 <span className="tnum text-[10.5px] text-ink-dim">
                   {m.held} of {regions.features.length} regions
@@ -224,9 +224,10 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
               <button
                 type="button"
                 onClick={() => exit.leaveWith(() => onJumpToYear(m.year), () => app.setShowGlance(true))}
-                className="tap reach-down mb-2 mt-2 text-[12px] font-medium text-accent transition-opacity hover:opacity-75 md:mb-0"
+                className="tap reach-down mb-2 mt-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-accent transition-opacity hover:opacity-75 md:mb-0"
               >
-                Go to this moment <span aria-hidden="true">→</span>
+                Go to this moment
+                <ArrowGlyph dir="right" size={10} />
               </button>
             </figure>
           ))}

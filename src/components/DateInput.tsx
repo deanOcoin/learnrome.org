@@ -57,11 +57,11 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
   }
 
   function deltaPhrase(delta: number, bracketed: boolean): string {
-    if (bracketed) return 'this span covers the year you asked for';
-    if (delta === 0) return 'exactly the year you asked for';
+    if (bracketed) return 'This span covers the year you asked for.';
+    if (delta === 0) return 'Exactly the year you asked for.';
     const n = Math.abs(delta);
     const dir = delta < 0 ? 'earlier' : 'later';
-    return `${n} year${n === 1 ? '' : 's'} ${dir} than you asked`;
+    return `${n} year${n === 1 ? '' : 's'} ${dir} than you asked.`;
   }
 
   const snapEvent = feedback?.kind === 'snap' ? events[feedback.index] : null;
@@ -106,10 +106,10 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
                 Nearest event: <span className="font-semibold">{snapEvent.title}</span>,{' '}
                 <span className="tnum">{formatYear(snapEvent.year)}</span>
               </div>
-              <div className="mt-0.5 text-ink-dim">— {deltaPhrase(feedback.delta, feedback.bracketed)}</div>
+              <div className="mt-0.5 text-ink-dim">{deltaPhrase(feedback.delta, feedback.bracketed)}</div>
               {feedback.alternatives.length > 0 && (
                 <div className="mt-2 border-t border-line pt-2">
-                  <div className="text-[10px] uppercase tracking-wider text-ink-dim">Or did you mean</div>
+                  <div className="text-[12px] font-medium text-ink-dim">Or did you mean</div>
                   <div className="mt-1 flex flex-col gap-1">
                     {feedback.alternatives.map((i) => (
                       <button

@@ -102,6 +102,14 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     return () => clearTimeout(t);
   }, []);
   const displaced = useViewDisplaced();
+  // the globe has been turned away from the event (by hand, or to a place the reader asked to
+  // see): its 'Back to this event' button lights up as the way back. a new event frames itself
+  const [wandered, setWandered] = useState(false);
+  useEffect(() => setWandered(false), [app.event.id]);
+  const frameEvent = useCallback(() => {
+    globeRef.current?.frameEvent();
+    setWandered(false);
+  }, []);
 
   const topH = 56;
   // a third of the window, so a laptop's lines run near fifty characters rather than forty, and
@@ -154,8 +162,16 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     const r = app.globeRequest;
     if (!r) return;
     const g = globeRef.current;
+    // back to the event: the way back from a history. the sheet stays as the reader has it
+    if (r.event) {
+      g?.frameEvent();
+      setWandered(false);
+      return;
+    }
     if (r.home || !r.at) g?.home();
     else g?.flyTo(r.at, r.distance);
+    // somewhere other than the event is on the globe now, as if the reader had turned it there
+    setWandered(true);
     if (!sideRef.current) {
       // with something to read (a region's history, from the reading or from search) or a place
       // named in the reading, the sheet stays up, but never so high the globe can't be seen
@@ -190,13 +206,13 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       if (!g) return;
       if (e.key === '+' || e.key === '=') g.zoomIn();
       else if (e.key === '-' || e.key === '_') g.zoomOut();
-      else if (e.key === 'f' || e.key === 'F') g.frameEvent();
+      else if (e.key === 'f' || e.key === 'F') frameEvent();
       else if (e.key === 'w' || e.key === 'W') g.home();
       else if (e.key === 'n' || e.key === 'N') g.northUp();
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [frameEvent]);
 
   // the caption over the globe is aria-hidden, so a screen reader hears the event here. it waits
   // for a scrub to settle, says nothing while playing, and catches up when play stops. a new era
@@ -320,6 +336,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
         avoid={avoid}
         onSelectRegion={app.setSelectedRegion}
         onSelectPolity={app.setSelectedPolity}
+        onExplore={() => setWandered(true)}
         onFailed={() => setGlFailed(true)}
         onLost={() => {
           clearTimeout(lostTimer.current);
@@ -383,8 +400,12 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
             minimal={!side}
             onZoomIn={() => globeRef.current?.zoomIn()}
             onZoomOut={() => globeRef.current?.zoomOut()}
-            onFrame={() => globeRef.current?.frameEvent()}
-            onWorld={() => globeRef.current?.home()}
+            onFrame={frameEvent}
+            wandered={wandered}
+            onWorld={() => {
+              globeRef.current?.home();
+              setWandered(true);
+            }}
             onNorth={() => globeRef.current?.northUp()}
           />
         </div>
@@ -414,7 +435,15 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
         <div className="pointer-events-none absolute z-30 flex justify-center pl-[max(12px,env(safe-area-inset-left,0px))] pr-3" style={tourPlace}>
           {/* a container, so the bar sizes its contents to the room it gets, not to the window */}
           <div className="@container pointer-events-auto flex w-full max-w-2xl justify-center">
-            <TourBar tour={app.activeTour} step={app.tourPos} stepCount={app.tourSteps.length} onStep={app.tourStep} onExit={() => app.setTour(null)} />
+            <TourBar
+              tour={app.activeTour}
+              step={app.tourPos}
+              stepCount={app.tourSteps.length}
+              onStep={app.tourStep}
+              // off the path, the way back is to the stop the reader left, as the reader's own row says
+              onRejoin={app.away ? app.wayBack : undefined}
+              onExit={() => app.setTour(null)}
+            />
           </div>
         </div>
       )}

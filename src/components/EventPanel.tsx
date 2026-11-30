@@ -566,8 +566,6 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
     firstTextShown = true;
   }, [prose, failed, event.id, cadence]);
 
-  // the way back to the entry whose link brought the reader here
-  const back = app.cameFrom && app.cameFrom !== event.id ? events.find((e) => e.id === app.cameFrom) : undefined;
   // the start of an era: its own first event, not a return to it (the epilogue interleaves)
   const facts = era ? eraFacts(app.timeline, events, era.id) : null;
   const eraStart = facts && facts.first === index ? facts : null;
@@ -645,23 +643,6 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 
   return (
     <article className={bare ? '' : 'scroll-slim h-full overflow-y-auto px-6 py-6'} aria-label="Event details">
-      {back && (
-        // a row as tall as the chip's reach: at the very top of the sheet the reach was cut off
-        <div className="-mt-1 mb-1 flex min-h-[44px] items-center pr-9">
-          <button
-            type="button"
-            onClick={(e) => {
-              keepFocus(e.currentTarget);
-              window.history.back();
-            }}
-            className="tap rc-chip inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full py-1 pl-2 pr-3 text-[12px] font-medium"
-          >
-            <ArrowGlyph dir="left" size={10} />
-            <span className="truncate">Back to {back.title}</span>
-          </button>
-        </div>
-      )}
-
       {!compact && band}
 
       <div className="flex items-center justify-between gap-3 pr-9">
@@ -786,9 +767,10 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
                 onDepthChange('full');
               }}
               // a row as tall as a finger, which was a 21px line: the words sit where they did
-              className="mt-0.5 inline-flex min-h-[44px] items-center text-[13px] font-medium text-accent underline-offset-[3px] hover:underline"
+              className="mt-0.5 inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium text-accent underline-offset-[3px] hover:underline"
             >
-              Keep reading, about {keepReading === 1 ? 'a minute' : `${keepReading} minutes`} more →
+              Keep reading, about {keepReading === 1 ? 'a minute' : `${keepReading} minutes`} more
+              <ArrowGlyph dir="down" size={10} />
             </button>
           )}
         </div>
@@ -1155,6 +1137,50 @@ function Thread({ items, dir, year, read, onPick }: { items: RomeEvent[]; dir: '
 function NextCard({ index }: { index: number }) {
   const app = useApp();
   const { onPath, next, go } = useNeighbours();
+  // a look ends, first of all, with the way back to the reader's place: the same press as the row
+  // at the top of the reader, here where the reading of it finishes. reading on from here instead
+  // is still offered, more quietly
+  if (app.away) {
+    const to = app.events[app.place];
+    return (
+      <>
+        <button
+          type="button"
+          onClick={(e) => {
+            keepFocus(e.currentTarget);
+            app.wayBack();
+          }}
+          aria-label={`Back to where you were: ${to.title}, ${formatYear(to.year)}`}
+          className="surface-accent plate plate-hover rc-next group mt-8 block w-full rounded-2xl px-4 py-3.5 text-left"
+        >
+          <span className="eyebrow rc-gold tnum flex items-center gap-1.5">
+            <span className="rc-lean-left opacity-70 group-hover:opacity-100">
+              <ArrowGlyph dir="left" size={11} />
+            </span>
+            Back to where you were · {formatYear(to.year)}
+          </span>
+          <span className="mt-1 block text-balance font-display text-[19px] font-semibold leading-tight tracking-[-0.02em] text-ink">{to.title}</span>
+        </button>
+        {next && (
+          <button
+            type="button"
+            onClick={(e) => {
+              keepFocus(e.currentTarget);
+              go(1);
+            }}
+            className="group mt-1 flex min-h-[44px] w-full items-center gap-1.5 text-left text-[13px] text-ink-dim transition-colors [transition-duration:var(--dur-quick)] hover:text-ink"
+          >
+            <span className="min-w-0 truncate">
+              Or read on from here: <span className="font-medium text-ink/85 group-hover:text-ink">{next.title}</span>
+            </span>
+            <span className="rc-lean-right shrink-0">
+              <ArrowGlyph dir="right" size={10} />
+            </span>
+          </button>
+        )}
+      </>
+    );
+  }
   if (onPath && !next) return null;
   if (!next) {
     // with a theme on, the end of the theme isn't the end of the story

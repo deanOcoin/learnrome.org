@@ -3,23 +3,20 @@
 
 import { useWorld } from '../lib/worldContext';
 import { formatYear } from '../types';
-// the same way back as a region's history gives
-import { BackButton } from './RegionHistoryPanel';
 import { SpanBar } from './ui';
 
 interface Props {
   id: string;
   year: number;
-  onClose: () => void;
 }
 
-export default function PolityPanel({ id, year, onClose }: Props) {
+// the way back is the reader's own row above this (WayBack): one place for it, whatever is open
+export default function PolityPanel({ id, year }: Props) {
   const world = useWorld();
   const p = world?.data.polities.find((x) => x.id === id);
   if (!p) {
     return (
       <div>
-        <BackButton onClose={onClose} />
         <p className="prose-body text-ink-dim">Loading…</p>
       </div>
     );
@@ -34,9 +31,8 @@ export default function PolityPanel({ id, year, onClose }: Props) {
 
   return (
     <div aria-label={title}>
-      <BackButton onClose={onClose} />
       <div className="tnum text-[12px] font-medium tracking-[0.01em] text-ink-dim">
-        {formatYear(from)} to {formatYear(to)}
+        Beyond Rome · {formatYear(from)} to {formatYear(to)}
       </div>
       <h1 data-reader-title="" className="mt-1 text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.025em' }}>
         {title}

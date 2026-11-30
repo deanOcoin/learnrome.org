@@ -16,7 +16,7 @@ const fromLine = (l: number) => (l <= 0 ? l - 1 : l);
 // the year's face, and the mark's, shared with the hidden copy that measures them. a display size
 // set tight and strong; the mark a small semibold label rather than spaced-out small caps
 const FACE: CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 620, fontSize: 44, letterSpacing: '-0.035em' };
-const MARK = 'ml-1.5 align-[0.35em] text-[0.36em] font-semibold tracking-[0.04em] text-ink-dim';
+const MARK = 'ml-1.5 align-[0.35em] text-[0.36em] font-semibold tracking-[0.01em] text-ink-dim';
 const DIGITS = [...'0123456789'];
 
 // the widest of the numbers lo to hi, given each digit's width. the face has no tabular figures and
@@ -236,7 +236,7 @@ export default function YearCaption({ top, left }: { top: number; left: number }
           </div>
           {chip && <Passed key={chip.key} text={chip.text} spot={spotRef} onDone={() => setChip((c) => (c?.key === chip.key ? null : c))} />}
         </div>
-        <div ref={eraRef} className="era-line relative mt-1.5 w-fit text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink/80">
+        <div ref={eraRef} className="era-line relative mt-1.5 w-fit text-[13px] font-medium leading-[1.2] tracking-[-0.005em] text-ink/85">
           {era?.name}
           <span ref={ruleRef} className="era-rule" />
         </div>

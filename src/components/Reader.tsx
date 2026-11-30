@@ -7,6 +7,7 @@ import { DUR, EASE_GLIDE, EASE_LEAVE, motionOK, play, useStepCadence } from '../
 import { formatYear, type RomeEvent } from '../types';
 import { readingKey, usePauseOnRead, useNewReadingAtTop } from './BottomSheet';
 import { ArrowGlyph } from './ui';
+import WayBack from './WayBack';
 
 /** the folded reader's widest; the tour bar keeps clear of it */
 export const FOLDED_W = 320;
@@ -168,6 +169,9 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
       >
         <ArrowGlyph dir="right" />
       </button>
+      {/* above the reading, never scrolled away with it: the way back to the reader's place while
+          the panel shows anything else. it ends short of the fold button, which sits over its end */}
+      <WayBack className="pl-5 pr-14" />
       {/* focusable so Space, Page Down and End scroll the reading, and a click in the prose
           leaves focus here rather than on the page, where those keys step the story */}
       <div
@@ -292,9 +296,10 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
         <ArrowGlyph dir={dir < 0 ? 'left' : 'right'} />
       </span>
       <span className={`min-w-0 ${event ? '' : 'opacity-35'}`}>
-        {/* the word gives way before the year does */}
-        <span className={`eyebrow tnum flex min-w-0 gap-1 ${dir > 0 ? 'justify-end' : ''}`}>
-          <span className="truncate">{kicker}</span>
+        {/* the word gives way before the year does. plain words in the footer's own small type:
+            'Before · 217 BCE', the word a step stronger than its year */}
+        <span className={`tnum flex min-w-0 gap-1 text-[11.5px] leading-[1.35] text-ink-dim ${dir > 0 ? 'justify-end' : ''}`}>
+          <span className="truncate font-medium text-ink/80">{kicker}</span>
           {event && <span className="shrink-0">· {formatYear(event.year)}</span>}
         </span>
         {/* two lines, so the next title can be read whole before it's chosen */}

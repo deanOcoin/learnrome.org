@@ -88,23 +88,21 @@
 }
 
 @layer components {
-  /* a number that labels a thing ('Path 01', the glance's '02'): tracked caps and tabular figures
-     in gold, the eyebrow's cut. a lone Roman 'I' read as a stray mark */
+  /* a number that labels a thing ('Path 1', the glance's '2'): plain words and figures in gold,
+     the eyebrow's cut. a lone Roman 'I' read as a stray mark, and '01' as a template's */
   .numeral-label {
     font-family: var(--font-ui);
-    font-size: 10.5px;
-    font-weight: 650;
+    font-size: 12px;
+    font-weight: 600;
     line-height: 1;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum', 'ss01', 'cv05';
     color: var(--color-accent);
   }
 
-  /* the welcome's groups ('Carry on', 'Other paths'): an .eyebrow, held to the line it had */
+  /* the welcome's groups ('Carry on', 'Other paths'): an .eyebrow on a line of its own height */
   .path-group {
-    line-height: 10px;
+    line-height: 14px;
   }
 }
 

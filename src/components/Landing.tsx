@@ -8,7 +8,7 @@ import { formatYear, type Tour } from '../types';
 import { useApp } from '../lib/useAppState';
 import { useExit, useHeld } from '../lib/useExit';
 import { useTourMemory } from '../lib/tourMemory';
-import { Veil, SheetHeader, SpanBar, figure, countWord, AuthorLink } from './ui';
+import { ArrowGlyph, Veil, SheetHeader, SpanBar, figure, countWord, AuthorLink } from './ui';
 
 interface Props {
   firstVisit: boolean;
@@ -156,9 +156,10 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
             <button
               type="button"
               onClick={() => leaveFor(onSurprise)}
-              className="dlg-btn tap ml-auto rounded-full px-3 py-1.5"
+              className="dlg-btn tap ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5"
             >
-              Surprise me <span aria-hidden="true">→</span>
+              Surprise me
+              <ArrowGlyph dir="right" size={10} />
             </button>
           </div>
 

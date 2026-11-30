@@ -78,7 +78,7 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
       <div className="tl-list-head pad-top-safe pad-x-safe relative z-10 shrink-0 border-b">
         <div className="flex items-center justify-between gap-3 px-4 py-2.5">
           <div>
-            <div className="text-gold text-[10px] font-semibold uppercase tracking-[0.16em]">Every event, in order</div>
+            <div className="text-gold text-[12px] font-semibold leading-[1.35]">Every event, in order</div>
             <div className="tnum text-[13px] font-medium tracking-[-0.01em] text-ink">{events.length} of them, from the first huts to 1453</div>
           </div>
           <CloseButton onClose={exit.close} />
@@ -102,9 +102,9 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
               className="tl-list-era flex items-center gap-2 border-b px-3"
               style={{ height: ROW_H }}
             >
-              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">{row.era}</span>
+              <span className="text-[12.5px] font-semibold tracking-[-0.005em] text-accent">{row.era}</span>
               {/* how much of the era has been read, once any of it has */}
-              <span className="tnum text-[10px] font-medium text-ink-dim">
+              <span className="tnum text-[11px] font-medium text-ink-dim">
                 {row.read > 0 ? `· ${row.read} of ${row.count} read` : row.count}
               </span>
             </div>

@@ -57,7 +57,7 @@ export default function RegionHistoryPanel({
   const now = (
     // the list's own 'Later' says this to a screen reader; the line is for the eye
     <li key="now" aria-hidden="true" className="flex items-center gap-2.5 py-0.5">
-      <span className="eyebrow text-gold tnum shrink-0">Now · {formatYear(year)}</span>
+      <span className="tnum shrink-0 text-[12px] font-semibold text-accent">Now · {formatYear(year)}</span>
       <span className="history-now-rule flex-1" />
     </li>
   );
@@ -67,8 +67,9 @@ export default function RegionHistoryPanel({
       className={bare ? '' : 'scroll-slim h-full overflow-y-auto bg-panel px-5 py-5'}
       aria-label="Region history"
     >
-      <BackButton onClose={onClose} />
-      <h1 ref={titleRef} tabIndex={-1} data-reader-title="" className="no-ring text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.025em' }}>
+      {/* the way back is the reader's own row above this (WayBack): one place for it, whatever is open */}
+      <div className="text-[12px] font-medium text-ink-dim">A region&rsquo;s story</div>
+      <h1 ref={titleRef} tabIndex={-1} data-reader-title="" className="no-ring mt-1 text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.025em' }}>
         {name}
       </h1>
       {meta && name !== meta.name && <div className="mt-1 text-[13px] text-ink-dim">As a Roman province, {meta.name}</div>}
@@ -93,27 +94,55 @@ export default function RegionHistoryPanel({
             const e = events[h.index];
             const isNow = h.index === currentIndex;
             const isLater = k >= nowAt;
+            const body = (
+              <>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="tnum text-[11px] font-medium tracking-[0.02em] text-accent">{formatYear(e.year)}</span>
+                  {isLater && <span className="history-later">Later</span>}
+                </div>
+                <div className="text-[13.5px] font-semibold tracking-[-0.005em] text-ink">{e.title}</div>
+                <div className="mt-0.5 text-[12px] text-ink-dim">
+                  {STATUS_LABEL[h.from]}
+                  {/* a drawn arrow, not a typed one, read out as the word it stands for */}
+                  <span className="mx-1 inline-block align-[-0.05em] text-ink-dim/80">
+                    <ArrowGlyph dir="right" size={9} />
+                  </span>
+                  <span className="sr-only">to </span>
+                  <span className="whitespace-nowrap text-ink">
+                    <Swatch s={h.to} />
+                    {STATUS_LABEL[h.to]}
+                  </span>
+                </div>
+              </>
+            );
             const row = (
               <li key={h.index}>
-                <button
-                  type="button"
-                  onClick={() => onJump(h.index)}
-                  aria-current={isNow ? 'true' : undefined}
-                  className={`history-row w-full rounded-[14px] border px-3 py-2 text-left ${isNow ? 'surface-accent' : 'surface'} ${isLater ? 'region-later' : ''}`}
-                >
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="tnum text-[11px] font-medium tracking-[0.02em] text-accent">{formatYear(e.year)}</span>
-                    {isLater && <span className="history-later">Later</span>}
+                {isNow ? (
+                  // the moment on the globe now. a row pressed moves the globe to its moment and
+                  // keeps this history open; from here the entry itself is one press away
+                  <div aria-current="true" className="history-row surface-accent w-full rounded-[14px] border px-3 py-2 text-left">
+                    {body}
+                    <button
+                      type="button"
+                      onClick={(ev) => {
+                        (ev.currentTarget.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
+                        onClose();
+                      }}
+                      className="tap mt-1.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-accent underline-offset-[3px] hover:underline"
+                    >
+                      Read this event
+                      <ArrowGlyph dir="right" size={10} />
+                    </button>
                   </div>
-                  <div className="text-[13.5px] font-semibold tracking-[-0.005em] text-ink">{e.title}</div>
-                  <div className="mt-0.5 text-[12px] text-ink-dim">
-                    {STATUS_LABEL[h.from]} →{' '}
-                    <span className="whitespace-nowrap text-ink">
-                      <Swatch s={h.to} />
-                      {STATUS_LABEL[h.to]}
-                    </span>
-                  </div>
-                </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onJump(h.index)}
+                    className={`history-row surface w-full rounded-[14px] border px-3 py-2 text-left ${isLater ? 'region-later' : ''}`}
+                  >
+                    {body}
+                  </button>
+                )}
               </li>
             );
             return k === nowAt ? [now, row] : [row];
@@ -122,24 +151,6 @@ export default function RegionHistoryPanel({
         </ol>
       )}
     </div>
-  );
-}
-
-/** the way back to the event, from a region's history or a power's */
-export function BackButton({ onClose }: { onClose: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        // the history is about to be replaced by the event: keep focus in the reading
-        (e.currentTarget.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
-        onClose();
-      }}
-      className="tap history-back inline-flex items-center gap-1.5 text-[12px] font-medium text-accent/85 transition-colors [transition-duration:var(--dur-quick)] hover:text-accent"
-    >
-      <ArrowGlyph dir="left" size={11} />
-      Back to the event
-    </button>
   );
 }
 

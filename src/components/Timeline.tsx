@@ -25,11 +25,13 @@ function dimsFor(compact: boolean) {
 
 const LABEL_FONT = '500 9px "Inter Variable", system-ui, sans-serif';
 const READOUT_FONT = '600 10px "Inter Variable", system-ui, sans-serif';
-const CHIP_ERA_FONT = '600 8px "Inter Variable", system-ui, sans-serif';
+const CHIP_ERA_FONT = '500 9px "Inter Variable", system-ui, sans-serif';
 const RULER_FONT = '500 9px "Inter Variable", system-ui, sans-serif';
 const ERA_MARK_FONT = '600 8px "Inter Variable", system-ui, sans-serif';
-const ERA_FONT = '600 8.5px "Inter Variable", system-ui, sans-serif';
-const ERA_TINY_FONT = '600 7.5px "Inter Variable", system-ui, sans-serif';
+// the eras are named in plain words, as they are everywhere else: tracked capitals at 8.5px
+// were the hardest thing on the page to read
+const ERA_FONT = '500 10.5px "Inter Variable", system-ui, sans-serif';
+const ERA_TINY_FONT = '500 9.5px "Inter Variable", system-ui, sans-serif';
 // what an era band says when its full name won't fit
 const ERA_SHORT: Partial<Record<EraId, string>> = {
   'early-republic': 'Early Rep.',
@@ -113,14 +115,13 @@ interface EraFit {
 
 /** the longest form of an era's name that fits its band, or nothing (the band then shows a dot) */
 function eraLabel(id: EraId, name: string, room: number): EraFit | null {
-  // uppercase, tracked 0.07em, and a little air either side
-  const fits = (t: string, font: string, px: number, air: number) =>
-    textWidth(font, t.toUpperCase()) + t.length * px * 0.07 + air <= room;
-  if (fits(name, ERA_FONT, 8.5, 9)) return { text: name, tiny: false };
+  // the words as set, and a little air either side
+  const fits = (t: string, font: string, air: number) => textWidth(font, t) + air <= room;
+  if (fits(name, ERA_FONT, 10)) return { text: name, tiny: false };
   const short = ERA_SHORT[id];
-  if (short && fits(short, ERA_FONT, 8.5, 9)) return { text: short, tiny: false };
+  if (short && fits(short, ERA_FONT, 10)) return { text: short, tiny: false };
   const tiny = ERA_TINY[id];
-  if (tiny && fits(tiny, ERA_TINY_FONT, 7.5, 6)) return { text: tiny, tiny: true };
+  if (tiny && fits(tiny, ERA_TINY_FONT, 6)) return { text: tiny, tiny: true };
   return null;
 }
 
@@ -394,7 +395,8 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   // a new era. both only for a move made at a reading pace (cadence is decided here, at the move,
   // the way useStepCadence decides it: a step within 350 ms of the last one is fast), and no trail
   // for the moves of a drag, which the playhead follows as they happen
-  const scrubbed = useApp().arrival.by === 'scrub';
+  const app = useApp();
+  const scrubbed = app.arrival.by === 'scrub';
   // at: when the move was made, the clock both run on (see onClock)
   const [trail, setTrail] = useState<{ from: number; to: number; key: number; at: number } | null>(null);
   const [flash, setFlash] = useState<{ era: EraId; key: number; at: number } | null>(null);
@@ -642,12 +644,26 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     Math.ceil(
       Math.max(
         textWidth(READOUT_FONT, yearText),
-        chipEra ? textWidth(CHIP_ERA_FONT, chipEra.toUpperCase()) + chipEra.length * 8 * 0.07 : 0
+        chipEra ? textWidth(CHIP_ERA_FONT, chipEra) : 0
       )
     ) + 12;
   const chipH = chipEra ? CHIP_H + CHIP_ERA_H : CHIP_H;
   const chipTop = TICK_BASE - CHIP_RISE;
   const chipX = clamp(x(current.year), PAD + chipW / 2, w - PAD - chipW / 2);
+
+  // the reader's place while they look elsewhere: a ring on the baseline with its year over it,
+  // the playhead's quieter twin. the year gives way where the playhead's own chip is in its way
+  const placeEvent = app.away ? events[app.place] : null;
+  let placeMark: { x: number; cx: number; w: number; text: string; chip: boolean } | null = null;
+  if (placeEvent) {
+    const px = x(placeEvent.year);
+    if (px >= PAD - 4 && px <= w - PAD + 4) {
+      const text = formatYear(placeEvent.year);
+      const pw = Math.ceil(textWidth(READOUT_FONT, text)) + 12;
+      const pcx = clamp(px, PAD + pw / 2, w - PAD - pw / 2);
+      placeMark = { x: px, cx: pcx, w: pw, text, chip: Math.abs(pcx - chipX) > (pw + chipW) / 2 + 4 };
+    }
+  }
 
   // the path: a bead on the baseline for each stop (filled up to where the reader is, hollow ahead),
   // threaded by an accent line from the first stop to the current one
@@ -821,7 +837,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 x={ruler.dividerX - ERA_MARK_GAP}
                 y={RULER_Y - 4}
                 textAnchor="end"
-                style={{ font: ERA_MARK_FONT, fill: 'var(--color-ink-dim)', letterSpacing: '0.04em' }}
+                style={{ font: ERA_MARK_FONT, fill: 'var(--color-ink-dim)' }}
               >
                 BCE
               </text>
@@ -829,7 +845,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 x={ruler.dividerX + ERA_MARK_GAP}
                 y={RULER_Y - 4}
                 textAnchor="start"
-                style={{ font: ERA_MARK_FONT, fill: 'var(--color-ink-dim)', letterSpacing: '0.04em' }}
+                style={{ font: ERA_MARK_FONT, fill: 'var(--color-ink-dim)' }}
               >
                 CE
               </text>
@@ -904,6 +920,39 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 />
               </g>
             ))}
+          </g>
+        )}
+
+        {/* where the reader was reading, while they look elsewhere. the hover card names it, and a
+            press on it is the way back (the app takes any look that lands there for one) */}
+        {placeMark && (
+          <g pointerEvents="none" aria-hidden="true">
+            {placeMark.chip && (
+              <>
+                <rect
+                  x={placeMark.x - 0.5}
+                  y={chipTop + CHIP_H + 2}
+                  width={1}
+                  height={Math.max(0, TICK_BASE - (chipTop + CHIP_H + 2))}
+                  fill={fade('accent', 35)}
+                />
+                <rect
+                  x={placeMark.cx - placeMark.w / 2}
+                  y={chipTop + 0.5}
+                  width={placeMark.w}
+                  height={CHIP_H - 1}
+                  rx={6.5}
+                  fill="var(--color-panel)"
+                  stroke={fade('accent', 50)}
+                  strokeWidth={1}
+                  strokeDasharray="3 2"
+                />
+                <text x={placeMark.cx} y={chipTop + 10} textAnchor="middle" className="tnum" style={{ font: READOUT_FONT, fill: fade('accent', 78) }}>
+                  {placeMark.text}
+                </text>
+              </>
+            )}
+            <circle cx={placeMark.x} cy={TICK_BASE} r={4.2} fill="var(--color-panel)" stroke={fade('accent', 90)} strokeWidth={1.4} />
           </g>
         )}
 
@@ -1057,13 +1106,11 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 {fit ? (
                   <text
                     x={(x0 + x1) / 2}
-                    y={ERA_Y + (fit.tiny ? 11 : 11.5)}
+                    y={ERA_Y + (fit.tiny ? 11.5 : 12)}
                     textAnchor="middle"
                     style={{
                       font: fit.tiny ? ERA_TINY_FONT : ERA_FONT,
                       fill: active ? 'var(--color-ink)' : 'var(--color-ink-dim)',
-                      letterSpacing: '0.07em',
-                      textTransform: 'uppercase',
                     }}
                   >
                     {fit.text}
@@ -1099,7 +1146,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
             {(!flashBand.fit || flashBand.fit.tiny) &&
               (() => {
                 const text = flashBand.era.name;
-                const tw = Math.ceil(textWidth(ERA_FONT, text.toUpperCase()) + text.length * 8.5 * 0.07) + 14;
+                const tw = Math.ceil(textWidth(ERA_FONT, text)) + 14;
                 const cx = clamp((flashBand.x0 + flashBand.x1) / 2, PAD + tw / 2, w - PAD - tw / 2);
                 return (
                   <g ref={onClock(flash.at)} className="tl-era-name" onAnimationEnd={() => setFlash((f) => (f?.key === flash.key ? null : f))}>
@@ -1115,9 +1162,9 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                     />
                     <text
                       x={cx}
-                      y={ERA_Y + 11.5}
+                      y={ERA_Y + 12}
                       textAnchor="middle"
-                      style={{ font: ERA_FONT, fill: 'var(--color-ink)', letterSpacing: '0.07em', textTransform: 'uppercase' }}
+                      style={{ font: ERA_FONT, fill: 'var(--color-ink)' }}
                     >
                       {text}
                     </text>
@@ -1154,7 +1201,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
               x={0}
               y={chipTop + 19}
               textAnchor="middle"
-              style={{ font: CHIP_ERA_FONT, fill: 'var(--color-ink-dim)', letterSpacing: '0.07em', textTransform: 'uppercase' }}
+              style={{ font: CHIP_ERA_FONT, fill: 'var(--color-ink-dim)' }}
             >
               {chipEra}
             </text>
@@ -1231,6 +1278,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 {hoverStop >= 0 ? `Stop ${hoverStop + 1} of ${path.stops.length}` : 'Off the path, which stays open'}
               </div>
             )}
+            {app.away && hover === app.place && <div className="mt-0.5 text-[10px] font-medium leading-tight text-accent/85">Where you were reading</div>}
           </div>,
           document.body
         )}

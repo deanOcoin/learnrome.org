@@ -284,9 +284,9 @@ export function AuthorLink() {
   );
 }
 
-/** a number that labels a thing, from 0: '01', '02' (set in .numeral-label) */
+/** a number that labels a thing, from 0: '1', '2' (set in .numeral-label) */
 export function figure(n: number): string {
-  return String(n + 1).padStart(2, '0');
+  return String(n + 1);
 }
 
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];

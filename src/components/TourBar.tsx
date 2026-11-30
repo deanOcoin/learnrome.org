@@ -13,6 +13,8 @@ interface Props {
   step: number;
   stepCount: number;
   onStep: (dir: 1 | -1) => void;
+  /** off the path: the way back to the stop the reader left, when there is one to go back to */
+  onRejoin?: () => void;
   onExit: () => void;
 }
 
@@ -32,7 +34,7 @@ function keepFocus() {
 // grace only, so a bar that mounts later for some other reason never takes it
 let handOnAt = -Infinity;
 
-export default function TourBar({ tour, step, stepCount, onStep, onExit }: Props) {
+export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExit }: Props) {
   const app = useApp();
   const nextRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -87,6 +89,7 @@ export default function TourBar({ tour, step, stepCount, onStep, onExit }: Props
         ref={nextRef}
         type="button"
         onClick={() => {
+          if (offPath && onRejoin) return onRejoin();
           if (!atEnd) return onStep(1);
           // the welcome gives focus back, when it closes, to where it found it: somewhere that
           // outlasts the bar

@@ -168,7 +168,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
       {/* the captions set solid (a 10px line stood in a 15px box) and the gaps a little closer */}
       <div className="dlg-hair-t mt-1 space-y-2.5 border-t px-3 pb-0.5 pt-2.5">
         <label className="block">
-          <span className="eyebrow block leading-[10px]">Only show events about</span>
+          <span className="eyebrow block leading-[14px]">Only show events about</span>
           <select
             value={app.tagFilter}
             onChange={(e) => app.setTagFilter(e.target.value as Tag | 'all')}
@@ -184,7 +184,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
 
         {/* the same two words as the reader's own toggle */}
         <div>
-          <span id={depthLabel} className="eyebrow block leading-[10px]">
+          <span id={depthLabel} className="eyebrow block leading-[14px]">
             How much to read
           </span>
           <span id={depthHint} className="mt-0.5 block text-[11.5px] leading-tight text-ink-dim">

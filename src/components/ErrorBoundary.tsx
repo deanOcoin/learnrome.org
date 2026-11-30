@@ -39,7 +39,7 @@ export default class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="flex h-full items-center justify-center bg-sea p-6">
         <div className="plate w-full max-w-md rounded-2xl border border-line bg-panel p-6 text-center shadow-2xl">
-          <div className="text-[10px] uppercase tracking-[0.22em] text-accent/85">Something went wrong</div>
+          <div className="text-[12.5px] font-semibold text-accent">Something went wrong</div>
           <h1
             className="mt-2 text-[24px] leading-tight text-ink"
             style={{ fontFamily: 'var(--font-display)', fontWeight: 600 }}
@@ -67,7 +67,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           </div>
 
           <details className="mt-5 text-left">
-            <summary className="cursor-pointer text-[11px] uppercase tracking-[0.16em] text-ink-dim/70">
+            <summary className="cursor-pointer text-[12px] font-medium text-ink-dim">
               Technical detail
             </summary>
             <pre className="scroll-slim mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded border border-line bg-panel-2 p-2 text-[11px] leading-relaxed text-ink-dim">

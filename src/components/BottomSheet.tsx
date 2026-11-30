@@ -4,6 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { useApp, type AppState } from '../lib/useAppState';
 import { peekProse } from '../lib/prose';
+import { noteReadingTop } from '../lib/readingPlace';
 
 export type SnapId = 'peek' | 'half' | 'full';
 
@@ -58,10 +59,19 @@ export function useNewReadingAtTop(ref: RefObject<HTMLElement | null>) {
   // scroll event, so a place noted on the old one no longer holds: keep which element it was
   const last = useRef<{ el: HTMLElement | null; top: number }>({ el: null, top: 0 });
   const left = useRef<{ id: string; top: number } | null>(null);
+  // what is open as of this render: a scroll event can arrive after the reading has changed but
+  // before the listener below has been swapped for the new reading's
+  const readingNow = useRef(reading);
+  readingNow.current = reading;
   useEffect(() => {
     if (!reading.startsWith('event:')) return;
+    const id = reading.slice(6);
     const onScroll = (e: Event) => {
-      if (e.target === ref.current && ref.current) last.current = { el: ref.current, top: ref.current.scrollTop };
+      if (e.target !== ref.current || !ref.current) return;
+      last.current = { el: ref.current, top: ref.current.scrollTop };
+      // for the history entry and the reader's place. not the scroll a history makes as it opens
+      // at its top: that one still reached this listener, and wrote the event's place as 0
+      if (readingNow.current === reading) noteReadingTop(id, ref.current.scrollTop);
     };
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => document.removeEventListener('scroll', onScroll, { capture: true });
@@ -316,6 +326,23 @@ export default function BottomSheet({
 
   useImperativeHandle(handleRef, () => ({ snapTo: settle }), [settle]);
   const handle = useMemo<BottomSheetHandle>(() => ({ snapTo: settle }), [settle]);
+
+  // the header can gain a row (the way back) and lose it again. a peek is exactly the header and
+  // the timeline, so the sheet settles again at the height it now has. not mid-drag: the finger
+  // has the height then, and the drag's own end settles it
+  useEffect(() => {
+    const el = grabRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let h = el.offsetHeight;
+    const ro = new ResizeObserver(() => {
+      const now = el.offsetHeight;
+      if (now === h) return;
+      h = now;
+      if (!drag.current.active) settle(snapRef.current);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [settle]);
 
   useNewReadingAtTop(scrollRef);
   usePauseOnRead(scroller);
