@@ -33,6 +33,8 @@ const out = await build({ stdin: { contents: entry, resolveDir: root, loader: 't
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 
 const world = new m.World(JSON.parse(readFileSync(join(root, 'src/data/world/generated/world.gen.json'), 'utf8')));
+// the words (phase notes, zone glosses) are compiled into a file of their own
+world.addNotes(JSON.parse(readFileSync(join(root, 'src/data/world/generated/world-notes.gen.json'), 'utf8')));
 const geo = JSON.parse(readFileSync(join(root, 'src/data/regions.json'), 'utf8'));
 const fmt = (y) => (y < 0 ? `${-y} BCE` : `${y} CE`);
 const r1 = (n) => Math.round(n * 10) / 10;

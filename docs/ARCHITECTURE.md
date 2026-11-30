@@ -188,6 +188,16 @@ checks every author's checkpoint assertions ("in 100 BCE, Han China held
 Panyu"). `world.test.ts` fails if the compiled file drifts from the source.
 `scripts/world-digest.mjs <year>` prints what the app shows in any year.
 
+The compile writes two files. `world.gen.json` is what the globe draws: shapes,
+names, dates, about 150 KB compressed. `world-notes.gen.json` is the layer's
+words (each power's summary and sources, the notes on phases, places and
+zones), about as much again, and nothing the globe needs: it is fetched the
+first time a pointer or a finger comes to the globe or a power's panel opens
+(`src/lib/worldNotes.ts`), and written into the same data, so everything that
+reads a note finds it where it always was. Until then those fields are absent,
+and whatever shows them has to stand without (the panel shows a placeholder,
+a card simply gains its line).
+
 The horizon becomes a veil: the zones known by the current year are painted
 white into a small equirectangular canvas, blurred, and sampled by the
 planet's shader, which dims and cools whatever lies outside them. Names of

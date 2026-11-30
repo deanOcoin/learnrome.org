@@ -4,6 +4,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { GlobeEngine, type Pick, type RegionGeo, type RegionGlobe } from './engine';
 import { World, type CompiledWorld } from './world';
+import { useWorldNotesState, wantWorldNotes } from '../lib/worldNotes';
 import { REGION_META } from '../data/regionMeta';
 import { regionName } from '../data/regionNames';
 import { STATUS_LABEL, formatYear, type ControlStatus, type RegionId, type RomeEvent } from '../types';
@@ -70,7 +71,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (!host || !labels) return;
     let alive = true;
     const engine = new GlobeEngine(host, labels, {
-      hover: (h) => setTip(h && h.pick.kind !== 'land' && h.pick.kind !== 'sea' ? h : null),
+      hover: (h) => {
+        // a pointer over the globe is someone about to ask what something is: the words the
+        // cards say come now, ahead of the first card (they are a file of their own, see
+        // worldNotes.ts). someone who never touches the globe never fetches them
+        if (h) wantWorldNotes(worldRef.current);
+        setTip(h && h.pick.kind !== 'land' && h.pick.kind !== 'sea' ? h : null);
+      },
       select: (p) => {
         const P = propsRef.current;
         if (p?.kind === 'place') return;
@@ -82,6 +89,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       },
       interact: () => {
         setTip(null);
+        wantWorldNotes(worldRef.current);
         propsRef.current.onExplore?.();
       },
       ready: () => alive && setReady(true),
@@ -210,7 +218,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     [frameEvent]
   );
 
-  const tipBody = useMemo(() => (tip ? describe(tip.pick, props, worldRef.current) : null), [tip, props]);
+  // a card over a power or a place says a line about it, from the notes file: a card already
+  // up when the notes arrive gains its line
+  const notes = useWorldNotesState();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const tipBody = useMemo(() => (tip ? describe(tip.pick, props, worldRef.current) : null), [tip, props, notes]);
 
   return (
     <div className="globe-host absolute inset-0 overflow-hidden" role="img" aria-label={`Globe showing ${formatYear(event.year)}: ${event.title}`}>

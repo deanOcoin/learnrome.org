@@ -2,6 +2,7 @@
 // around the Mediterranean had heard of them yet
 
 import { useWorld } from '../lib/worldContext';
+import { useWorldNotes } from '../lib/worldNotes';
 import { formatYear } from '../types';
 import { SpanBar } from './ui';
 
@@ -13,6 +14,9 @@ interface Props {
 // the way back is the reader's own row above this (WayBack): one place for it, whatever is open
 export default function PolityPanel({ id, year }: Props) {
   const world = useWorld();
+  // the words (the summary, the notes, the sources) are a file of their own, asked for here if
+  // nothing has yet; the name, the dates and the shape of its life are already in hand
+  const notes = useWorldNotes(world);
   const p = world?.data.polities.find((x) => x.id === id);
   if (!p) {
     return (
@@ -42,7 +46,20 @@ export default function PolityPanel({ id, year }: Props) {
       <div className="mt-4">
         <SpanBar from={Math.max(-1000, from)} to={Math.min(1453, to)} tone="patina" />
       </div>
-      <p className="prose-body mt-5 text-[16px] leading-[1.7] text-ink">{p.summary}</p>
+      {p.summary ? (
+        <p className="prose-body mt-5 text-[16px] leading-[1.7] text-ink">{p.summary}</p>
+      ) : notes === 'failed' ? (
+        <p role="alert" className="prose-body mt-5 text-[14px] text-ink-dim">
+          The description didn&rsquo;t arrive. It will try again the next time you open one.
+        </p>
+      ) : (
+        // on its way: bars that breathe, about the height the paragraph will take
+        <div aria-label="Loading the description" role="status" className="mt-5 space-y-3">
+          {[96, 100, 92, 98, 60].map((w, i) => (
+            <div key={i} className="skeleton-bar h-[0.9em] rounded-full" style={{ width: `${w}%` }} />
+          ))}
+        </div>
+      )}
       {now?.note && (
         <p className="prose-body mt-3 text-[14px] text-ink-dim">
           In {formatYear(year)}: {now.note}
@@ -79,14 +96,16 @@ export default function PolityPanel({ id, year }: Props) {
           </ol>
         </>
       )}
-      <div className="fade-rule mt-6 pt-3">
-        <div className="eyebrow">Where this comes from</div>
-        <ul className="mt-1.5 space-y-1 text-[12px] text-ink-dim">
-          {p.sources.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
-      </div>
+      {p.sources && p.sources.length > 0 && (
+        <div className="fade-rule mt-6 pt-3">
+          <div className="eyebrow">Where this comes from</div>
+          <ul className="mt-1.5 space-y-1 text-[12px] text-ink-dim">
+            {p.sources.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

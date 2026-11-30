@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { WORLD_MODULES } from './regions';
 import { zones } from './horizon';
 import raw from './generated/world.gen.json';
+import rawNotes from './generated/world-notes.gen.json';
 
 const generated = raw as unknown as {
   hash: string;
@@ -33,6 +34,34 @@ function fnv1a(s: string): string {
 describe('world layer', () => {
   it('generated file is current (run npm run build:world)', () => {
     expect(generated.hash).toBe(sourceHash());
+  });
+
+  // the words are compiled into a second file by the same run: it is current too, it has a
+  // summary and a source for every polity, and nothing wordy is left in the file the globe loads
+  it('the notes file is current and complete, and the globe\'s file carries none of it', () => {
+    const notes = rawNotes as unknown as { hash: string; polities: Record<string, { summary: string; sources: string[]; phases?: string[] }>; places: Record<string, string>; zones: Record<string, { gloss: string }> };
+    expect(notes.hash).toBe(sourceHash());
+    for (const p of generated.polities) {
+      const w = notes.polities[p.id];
+      expect(w?.summary.length, p.id).toBeGreaterThan(20);
+      expect(w.sources.length, p.id).toBeGreaterThan(0);
+      if (w.phases) expect(w.phases.length, p.id).toBe(p.phases.length);
+      expect(p, p.id).not.toHaveProperty('summary');
+      expect(p, p.id).not.toHaveProperty('sources');
+      for (const ph of p.phases) expect(ph, p.id).not.toHaveProperty('note');
+    }
+    for (const pl of generated.places) expect(pl, pl.id).not.toHaveProperty('note');
+    for (const z of zones) expect(notes.zones[z.id]?.gloss, z.id).toBe(z.gloss);
+    // every authored phase note and place note made it across
+    const authored = Object.values(WORLD_MODULES);
+    for (const p of authored.flatMap((m) => m.polities)) {
+      p.phases.forEach((ph, i) => {
+        if (ph.note) expect(notes.polities[p.id].phases?.[i], `${p.id} phase ${i}`).toBe(ph.note);
+      });
+    }
+    for (const pl of authored.flatMap((m) => m.places)) {
+      if (pl.note) expect(notes.places[pl.id], pl.id).toBe(pl.note);
+    }
   });
 
   it('every authored checkpoint held at build time', () => {

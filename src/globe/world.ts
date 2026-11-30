@@ -1,4 +1,7 @@
-// the compiled world layer (src/data/world/generated/world.gen.json), asked questions by year
+// the compiled world layer (src/data/world/generated/world.gen.json), asked questions by year.
+// what it says in words (a power's summary and sources, the notes on phases, places and zones)
+// is compiled into a second file, world-notes.gen.json, and arrives when something first wants
+// to show it (src/lib/worldNotes.ts): until then those fields are simply not there
 
 import { boxOf, inBox, inRing, pairs, type Box, type LonLat } from './geo';
 import type { PolityKind, WorldFamily, WorldPlace } from '../data/world/types';
@@ -11,6 +14,7 @@ export interface CompiledPhase {
   border: number[][];
   label: [number, number];
   areaKm2: number;
+  /** from the notes file */
   note?: string;
   /** the polity's name in this phase, where the usual one would be wrong for the year */
   name?: string;
@@ -24,8 +28,10 @@ export interface CompiledPolity {
   kind: PolityKind;
   rank: 1 | 2 | 3;
   knownFrom?: number;
-  summary: string;
-  sources: string[];
+  /** from the notes file */
+  summary?: string;
+  /** from the notes file */
+  sources?: string[];
   phases: CompiledPhase[];
 }
 
@@ -38,11 +44,21 @@ export function polityNameIn(p: CompiledPolity, year: number): string {
 export interface CompiledZone {
   id: string;
   name: string;
-  gloss: string;
+  /** from the notes file, as are how and source */
+  gloss?: string;
   knownFrom: number | null;
   how?: string;
   source?: string;
   rings: number[][];
+}
+
+/** the world layer's words, keyed by id (world-notes.gen.json). a polity's phase notes sit at
+ * the phases' own indices, empty where a phase has none */
+export interface WorldNotes {
+  hash: string;
+  polities: Record<string, { summary: string; sources: string[]; phases?: string[] }>;
+  places: Record<string, string>;
+  zones: Record<string, { gloss: string; how?: string; source?: string }>;
 }
 
 export interface CompiledWorld {
@@ -81,6 +97,10 @@ export function drawOrder(a: ActivePhase, outer = false): number {
   return 1 + (a.polity.rank - 1) * 0.2 + (soft ? 0.1 : 0) + area + tieBreak(a.polity.id) + (outer ? 1 : 0);
 }
 
+// the compiled data that already carries its notes. by the data, not the World: a fresh globe
+// (after a lost context) wraps the same parsed file in a new World
+const notesIn = new WeakSet<CompiledWorld>();
+
 export class World {
   private phaseCache = new Map<string, { rings: LonLat[][]; outer: LonLat[][]; box: Box }>();
   private zones: { z: CompiledZone; rings: LonLat[][]; box: Box }[];
@@ -102,6 +122,31 @@ export class World {
 
   get hasZones() {
     return this.zones.length > 0;
+  }
+
+  /** the notes have been written into the data (once is for good: the data outlives this object) */
+  get hasNotes() {
+    return notesIn.has(this.data);
+  }
+
+  /** writes the notes file's words into the polities, places and zones they belong to */
+  addNotes(n: WorldNotes) {
+    if (notesIn.has(this.data)) return;
+    for (const p of this.data.polities) {
+      const w = n.polities[p.id];
+      if (!w) continue;
+      p.summary = w.summary;
+      p.sources = w.sources;
+      w.phases?.forEach((note, i) => {
+        if (note && p.phases[i]) p.phases[i].note = note;
+      });
+    }
+    for (const pl of this.data.places) {
+      const note = n.places[pl.id];
+      if (note) pl.note = note;
+    }
+    for (const z of this.data.zones) Object.assign(z, n.zones[z.id]);
+    notesIn.add(this.data);
   }
 
   active(year: number): ActivePhase[] {

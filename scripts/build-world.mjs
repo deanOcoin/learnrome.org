@@ -15,6 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const worldDir = join(root, 'src/data/world');
 const outFile = join(worldDir, 'generated/world.gen.json');
+const notesFile = join(worldDir, 'generated/world-notes.gen.json');
 
 const MIN_YEAR = -1000;
 const MAX_YEAR = 600;
@@ -492,16 +493,34 @@ if (errors.length) {
 if (!only) {
   const hash = sourceHash(modules, zones);
   const places = Object.values(modules).flatMap((m) => m.places);
+  // two files. the globe draws shapes and names, and that is all the first one holds. what a
+  // power was, where that comes from, and the notes on phases, places and zones are read in a
+  // panel or a tooltip by the few who open one: half the bytes of the whole, and nothing the
+  // globe needs to draw. they go in a file of their own, fetched the first time one is wanted
+  // (src/lib/worldNotes.ts), keyed by id, with a phase's note at the phase's own index
+  const notes = { hash, polities: {}, places: {}, zones: {} };
   const out = {
     hash,
-    polities: compiledPolities,
-    places,
-    zones: zones.map((z) => ({ ...z, rings: z.rings.map((r) => flat(closeRing(r))) })),
+    polities: compiledPolities.map(({ summary, sources, phases, ...p }) => {
+      const phaseNotes = phases.map((ph) => ph.note ?? '');
+      notes.polities[p.id] = { summary, sources, ...(phaseNotes.some(Boolean) ? { phases: phaseNotes } : {}) };
+      return { ...p, phases: phases.map(({ note: _note, ...ph }) => ph) };
+    }),
+    places: places.map(({ note, ...pl }) => {
+      if (note) notes.places[pl.id] = note;
+      return pl;
+    }),
+    zones: zones.map(({ gloss, how, source, ...z }) => {
+      notes.zones[z.id] = { gloss, ...(how ? { how } : {}), ...(source ? { source } : {}) };
+      return { ...z, rings: z.rings.map((r) => flat(closeRing(r))) };
+    }),
     checks: passed,
   };
   mkdirSync(dirname(outFile), { recursive: true });
   writeFileSync(outFile, JSON.stringify(out));
-  console.log(`wrote ${outFile.replace(root + '/', '')} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);
+  writeFileSync(notesFile, JSON.stringify(notes));
+  const kb = (o) => (JSON.stringify(o).length / 1024).toFixed(0);
+  console.log(`wrote ${outFile.replace(root + '/', '')} (${kb(out)} KB) and ${notesFile.replace(root + '/', '')} (${kb(notes)} KB)`);
 }
 
 // keep in step with src/data/world/world.test.ts
