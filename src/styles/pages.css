@@ -1,0 +1,133 @@
+/* the reading pages (scripts/build-pages.mjs): one event each at /events/<id>/, plain HTML for a
+   reader without the globe and for anything that only reads markup. they link the app's own
+   sheet, since the page's policy allows no inline styles, so their look is these classes and
+   the theme's tokens, as the loading screen's is */
+.lr-page {
+  /* the app fills the window and scrolls inside itself; a page is as long as its text */
+  height: auto;
+  min-height: 100dvh;
+  overscroll-behavior: auto;
+}
+.lr-page-top,
+.lr-page-main,
+.lr-page-turn,
+.lr-page-foot {
+  box-sizing: border-box;
+  max-width: 43rem;
+  margin: 0 auto;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+}
+.lr-page-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+.lr-page-mark {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.lr-page-mark span {
+  color: var(--color-accent);
+}
+.lr-page-open {
+  border: 1px solid var(--color-line-bright);
+  border-radius: 999px;
+  padding: 8px 15px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.lr-page-open:hover {
+  border-color: var(--color-accent);
+}
+.lr-page-main {
+  padding-top: 22px;
+  padding-bottom: 36px;
+  font-size: 17px;
+  line-height: 1.7;
+}
+.lr-page-date {
+  font-size: 14px;
+  color: var(--color-ink-dim);
+}
+.lr-page-main h1 {
+  margin: 4px 0 12px;
+  font-size: clamp(28px, 6vw, 36px);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.lr-page-lead {
+  margin-bottom: 24px;
+  font-size: 19px;
+  line-height: 1.5;
+}
+.lr-page-main p + p {
+  margin-top: 1em;
+}
+.lr-page-main h2 {
+  margin: 32px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+.lr-page-main ul {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-ink-dim);
+}
+.lr-page-main li + li {
+  margin-top: 6px;
+}
+.lr-page-main a,
+.lr-page-foot a {
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-bright);
+  text-underline-offset: 3px;
+}
+.lr-page-main a:hover,
+.lr-page-foot a:hover {
+  text-decoration-color: var(--color-accent);
+}
+.lr-page-turn {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid var(--color-line);
+  padding-top: 18px;
+  padding-bottom: 18px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.lr-page-turn a {
+  display: block;
+  max-width: 46%;
+}
+.lr-page-turn a[rel='next'] {
+  margin-left: auto;
+  text-align: right;
+}
+.lr-page-turn small {
+  display: block;
+  font-size: 13px;
+  color: var(--color-ink-dim);
+}
+.lr-page-turn a:hover {
+  color: var(--color-accent);
+}
+.lr-page-foot {
+  padding-top: 6px;
+  padding-bottom: max(28px, env(safe-area-inset-bottom));
+  font-size: 13px;
+  color: var(--color-ink-dim);
+}
+.lr-page :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}

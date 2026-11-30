@@ -14,19 +14,14 @@ npm run preview    # serve dist/ locally to check before shipping
 
 ---
 
-## 1. Set `og:image` (the one required edit)
+## 1. The site's address (the one edit for another domain)
 
-`index.html` intentionally ships without `og:image`, because the tag needs an
-absolute URL on the final origin — a relative path renders as a broken preview
-card on every platform that unfurls links. Once the domain is known, add:
-
-```html
-<meta property="og:image" content="https://YOUR-DOMAIN/social.png" />
-<meta name="twitter:image" content="https://YOUR-DOMAIN/social.png" />
-```
-
-and switch `twitter:card` from `summary` to `summary_large_image`. Put the
-image in `public/` (1200×630 works everywhere).
+Social cards, canonical links and the sitemap need absolute addresses, and they
+are written for `https://learnrome.org`. On another domain, change the four
+lines in `index.html` that name it (`og:url`, `og:image`, `twitter:image`, the
+canonical link) and the `Sitemap:` line in `public/robots.txt`, and build with
+`SITE_URL=https://your-domain npm run build` so the reading pages and
+`sitemap.xml` follow. The card image is `public/og.png` (1200×630).
 
 ## 2. Response headers
 
@@ -73,6 +68,16 @@ Single page, no client-side router. Deep links are query strings
 request is for `/` or a real file. A catch-all rewrite to `index.html` is
 harmless but unnecessary.
 
+`npm run build` also writes a plain reading page for every event at
+`/events/<id>/` (`scripts/build-pages.mjs`): the same words as markup, for a
+reader without WebGL or scripts and for anything that only reads HTML, each
+linking to its place on the globe. They are real files (`events/<id>/index.html`),
+so the host only has to serve a directory's `index.html`, which every static
+host does. An address that has moved (`src/data/events/moved.ts`) gets a page
+that sends its reader to the entry that tells it now. `sitemap.xml` lists the
+globe and every reading page. Serve these `no-cache` like `index.html`: they
+link the hashed stylesheet of the build they came with.
+
 ---
 
 ## What is not in the production build
@@ -87,6 +92,7 @@ harmless but unnecessary.
 
 - `npm test`: every suite green
 - `npx tsc -b`: clean
+- `npm run build` ends by counting the reading pages it wrote: one per event
 - Open the build with `npm run preview` and check the globe draws. Without
   WebGL2 the app falls back to the old flat map, which is worth seeing once too
   (Chrome: `--disable-webgl`).

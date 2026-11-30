@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { EVENTS, eventIndexById } from '../data/events';
+import { MOVED } from '../data/events/moved';
 import { usePrefetchNeighbours } from './prose';
 import { buildControlTimeline } from './resolveControl';
 import { TOURS } from '../data/tours';
@@ -116,11 +117,12 @@ export const TAG_FILTERS: { value: Tag | 'all'; label: string }[] = [
   { value: 'infrastructure', label: 'Infrastructure' },
 ];
 
-// an id from the address, or -1. an unknown id that ends in a year (a renamed event, a typed
-// link) opens the event nearest that year rather than somewhere unrelated
+// an id from the address, or -1. an address that moved opens the entry that tells it now; any
+// other unknown id that ends in a year (a typed link) opens the event nearest that year rather
+// than somewhere unrelated
 export function resolveEventId(id: string | null): number {
   if (!id) return -1;
-  const i = eventIndexById(id);
+  const i = eventIndexById(Object.hasOwn(MOVED, id) ? MOVED[id] : id);
   if (i >= 0) return i;
   const m = /(\d+)(bce|ce)$/.exec(id.toLowerCase());
   if (!m) return -1;

@@ -184,6 +184,14 @@ being built, the first three seconds) and the frame after one don't.
 once) and ten per-era prose chunks (loaded on demand, neighbours prefetched at
 idle). `generated.test.ts` fails if the generated files drift from the source.
 
+`scripts/build-pages.mjs` runs at the end of `npm run build` and writes the same
+corpus as plain HTML, one page per event at `dist/events/<id>/index.html`, with a
+`sitemap.xml`. The pages link the app's built stylesheet (the policy allows no
+inline styles) and take their look from `src/styles/pages.css`. Nothing in the app
+imports them. `src/data/events/moved.ts` lists addresses that are no longer events
+of their own and the entry each belongs to now; the app's `?e=` and the reading
+pages both read it, so an old link still opens the right place.
+
 ## Control as deltas
 
 Each event stores only what changed. `resolveControl.ts` folds events 0..N to

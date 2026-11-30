@@ -7,6 +7,7 @@
 @import './styles/timeline.css';
 @import './styles/dialogs.css';
 @import './styles/paths.css';
+@import './styles/pages.css';
 
 /* Palette per DESIGN.md — the single source of truth for every color. */
 @theme {

@@ -60,7 +60,7 @@ network call to anywhere but the site itself.
 npm install
 npm run dev        # http://localhost:5173
 npm test           # the corpus validators, the world layer's checkpoints, the globe's maths
-npm run build      # production build in dist/
+npm run build      # production build in dist/, with a plain reading page for every event
 ```
 
 Node 22 or newer, and a browser with WebGL2 for the globe (without it you get
