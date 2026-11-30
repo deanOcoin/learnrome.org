@@ -81,10 +81,11 @@ is read, because the scroller holds a different text while a history is open.
 `WayBack.tsx` is the one row that shows all of this.
 
 The timeline bar draws the whole story on one piecewise scale
-(`timelineScale.ts`) with a stretch of it opened up: `View {v0, v1, f}` in
-`Timeline.tsx` gives the stretch `v0..v1` the share `f` of the bar and what
-lies either side the rest in proportion, and `x()` and `yearAt()` are that
-mapping and its inverse. The stretch is the open event's era, the path being
+(`timelineScale.ts`) with a stretch of it opened up: a `ScaleView {v0, v1, f}`
+gives the stretch `v0..v1` the share `f` of the bar and what lies either side
+the rest in proportion. `viewToBar()` and `barToView()` are that mapping and
+its inverse, in the same module and unit-tested there; `Timeline.tsx` only
+turns them into pixels (`x()`, `yearAt()`). The stretch is the open event's era, the path being
 walked, an era the reader is looking over, or all of it (`f` = 1, the even
 view). The view follows the reader between drags, never during one: a scale
 that moves under a held pointer puts the pointer over another event.

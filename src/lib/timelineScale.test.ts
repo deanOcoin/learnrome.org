@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeTimelineScale, rebalanceSegments, spanWindow, TIMELINE_SEGMENTS, yearsWindow } from './timelineScale';
+import { barToView, makeTimelineScale, rebalanceSegments, spanWindow, TIMELINE_SEGMENTS, viewEdges, viewToBar, WHOLE_VIEW, yearsWindow, type ScaleView } from './timelineScale';
 
 describe('makeTimelineScale', () => {
   const scale = makeTimelineScale();
@@ -123,5 +123,74 @@ describe('yearsWindow', () => {
 
   it('is the whole scale for a path that runs the whole story', () => {
     expect(yearsWindow(scale, [-1000, 1453])).toEqual({ v0: 0, v1: 1 });
+  });
+});
+
+describe('a view of the scale with a stretch opened up', () => {
+  // the Middle Republic, more or less, given 62% of the bar
+  const mid: ScaleView = { v0: 0.2, v1: 0.3, f: 0.62 };
+  const first: ScaleView = { v0: 0, v1: 0.1, f: 0.47 };
+  const last: ScaleView = { v0: 0.9, v1: 1, f: 0.42 };
+  const ts = Array.from({ length: 101 }, (_, k) => k / 100);
+
+  it('is the scale itself when the whole of it is in view', () => {
+    expect(viewEdges(WHOLE_VIEW)).toEqual({ a: 0, b: 1 });
+    for (const t of ts) {
+      expect(viewToBar(WHOLE_VIEW, t)).toBeCloseTo(t, 12);
+      expect(barToView(WHOLE_VIEW, t)).toBeCloseTo(t, 12);
+    }
+  });
+
+  it('gives the opened stretch its share, and the two sides the rest in proportion', () => {
+    const { a, b } = viewEdges(mid);
+    expect(b - a).toBeCloseTo(0.62, 12);
+    // what is left, 38%, goes 0.2 : 0.7 to the stretches before and after
+    expect(a / (1 - b)).toBeCloseTo(0.2 / 0.7, 12);
+    expect(viewToBar(mid, 0.2)).toBeCloseTo(a, 12);
+    expect(viewToBar(mid, 0.3)).toBeCloseTo(b, 12);
+  });
+
+  it('starts at the bar\'s edge when nothing lies before the stretch, and ends at it when nothing lies after', () => {
+    expect(viewEdges(first).a).toBe(0);
+    expect(viewEdges(first).b).toBeCloseTo(0.47, 12);
+    expect(viewEdges(last).b).toBeCloseTo(1, 12);
+    expect(viewEdges(last).a).toBeCloseTo(0.58, 12);
+  });
+
+  it('never puts a later moment to the left of an earlier one', () => {
+    for (const v of [mid, first, last]) {
+      let prev = -1;
+      for (const t of ts) {
+        const x = viewToBar(v, t);
+        expect(x).toBeGreaterThanOrEqual(prev);
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThanOrEqual(1);
+        prev = x;
+      }
+      expect(viewToBar(v, 0)).toBe(0);
+      expect(viewToBar(v, 1)).toBeCloseTo(1, 12);
+    }
+  });
+
+  it('goes from the bar back to the same moment', () => {
+    // what a pointer on the bar picks is what is drawn under it
+    for (const v of [mid, first, last]) for (const t of ts) expect(barToView(v, viewToBar(v, t))).toBeCloseTo(t, 9);
+  });
+
+  it('keeps to the bar when asked about a point off it', () => {
+    expect(barToView(mid, -0.5)).toBe(0);
+    expect(barToView(mid, 1.5)).toBeCloseTo(1, 12);
+    expect(viewToBar(mid, -1)).toBe(0);
+    expect(viewToBar(mid, 2)).toBeCloseTo(1, 12);
+  });
+
+  it('stays in step between two views, as the bar glides from one to the other', () => {
+    // halfway from the even view to an opened one is itself a view: the stretch still has its
+    // share, and the mapping is still one to one
+    const k = 0.5;
+    const half: ScaleView = { v0: mid.v0 * k, v1: 1 + (mid.v1 - 1) * k, f: 1 + (mid.f - 1) * k };
+    const { a, b } = viewEdges(half);
+    expect(b - a).toBeCloseTo(half.f, 12);
+    for (const t of ts) expect(barToView(half, viewToBar(half, t))).toBeCloseTo(t, 9);
   });
 });

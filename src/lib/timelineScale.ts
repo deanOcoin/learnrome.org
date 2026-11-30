@@ -115,3 +115,40 @@ export function yearsWindow(scale: TimelineScale, years: number[]): ScaleWindow 
   const air = (t1 - t0) * 0.05;
   return { v0: Math.max(0, t0 - air), v1: Math.min(1, t1 + air) };
 }
+
+/**
+ * the scale with a stretch of it opened up, as the timeline bar draws it: the stretch v0..v1 gets
+ * the share f of the bar's length, and what lies either side shares the rest, each side by how
+ * much of the scale it holds. one mapping for the whole bar, so everything drawn on it (events,
+ * eras, the playhead) agrees about where a year is. with the whole scale in view it is the scale
+ */
+export interface ScaleView extends ScaleWindow {
+  f: number;
+}
+
+export const WHOLE_VIEW: ScaleView = { v0: 0, v1: 1, f: 1 };
+
+/** where the opened stretch sits along the bar, as fractions of its length */
+export function viewEdges(v: ScaleView): { a: number; b: number } {
+  const side = v.v0 + (1 - v.v1);
+  const a = side > 1e-9 ? (Math.max(0, 1 - v.f) * v.v0) / side : 0;
+  return { a, b: Math.min(1, a + v.f) };
+}
+
+/** a place on the scale (t, 0 to 1) to a place along the bar (0 to 1) */
+export function viewToBar(v: ScaleView, t: number, edges = viewEdges(v)): number {
+  const { a, b } = edges;
+  if (t <= v.v0) return v.v0 > 1e-9 ? (Math.max(0, t) / v.v0) * a : 0;
+  if (t >= v.v1) return 1 - v.v1 > 1e-9 ? b + ((Math.min(1, t) - v.v1) / (1 - v.v1)) * (1 - b) : 1;
+  return a + ((t - v.v0) / (v.v1 - v.v0)) * (b - a);
+}
+
+/** and back: a place along the bar to a place on the scale. a side with no length on the bar
+ * stands for the edge of the opened stretch next to it */
+export function barToView(v: ScaleView, u: number, edges = viewEdges(v)): number {
+  const { a, b } = edges;
+  const c = Math.max(0, Math.min(1, u));
+  if (c <= a) return a > 1e-9 ? (c / a) * v.v0 : v.v0;
+  if (c >= b) return 1 - b > 1e-9 ? v.v1 + ((c - b) / (1 - b)) * (1 - v.v1) : v.v1;
+  return v.v0 + ((c - a) / (b - a)) * (v.v1 - v.v0);
+}

@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { ERAS, formatEventDate, formatSpan, formatYear, type EraId, type RomeEvent } from '../types';
-import { makeTimelineScale, rebalanceSegments, spanWindow, TIMELINE_SEGMENTS, yearsWindow, type TimelineScale } from '../lib/timelineScale';
+import {
+  barToView,
+  makeTimelineScale,
+  rebalanceSegments,
+  spanWindow,
+  TIMELINE_SEGMENTS,
+  viewEdges,
+  viewToBar,
+  WHOLE_VIEW,
+  yearsWindow,
+  type ScaleView,
+  type TimelineScale,
+} from '../lib/timelineScale';
 import { readStored, writeStored } from '../lib/storage';
 import { snapToEvent } from '../lib/dateParser';
 import { useElementSize } from '../lib/useElementSize';
@@ -190,19 +202,10 @@ interface Label {
   row: number;
 }
 
-/**
- * how the strip is laid out. the whole story is always on it, on one scale that is opened up
- * where the reader is: the stretch v0 to v1 (in t, where 0 to 1 is the whole range) gets `f` of
- * the strip's width, and what lies either side of it shares the rest in proportion. with the
- * whole range in focus (FULL) the scale is even
- */
-interface View {
-  v0: number;
-  v1: number;
-  f: number;
-}
-
-const FULL: View = { v0: 0, v1: 1, f: 1 };
+// how the bar is laid out: the whole story is always on it, on one scale that is opened up where
+// the reader is (ScaleView, timelineScale.ts, where the mapping lives and is tested)
+type View = ScaleView;
+const FULL = WHOLE_VIEW;
 // how much of the strip an era in focus gets: more for an era with more in it to pick from. the
 // epilogue's four events don't need the room the Principate's forty-eight do, and the rest of
 // the story keeps what they leave. never so much that the eras either side lose their names
@@ -315,40 +318,10 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   }, []);
 
   const span = view.v1 - view.v0;
-  // where the focus sits on the strip, 0 to 1: from a to b. what is left of the width goes to the
-  // two sides in proportion to how much of the story each holds
-  const lay = useMemo(() => {
-    const side = view.v0 + (1 - view.v1);
-    const a = side > 1e-9 ? (Math.max(0, 1 - view.f) * view.v0) / side : 0;
-    return { a, b: Math.min(1, a + view.f) };
-  }, [view]);
-  const x = useCallback(
-    (year: number) => {
-      const t = scale.toT(year);
-      const { a, b } = lay;
-      const u =
-        t <= view.v0
-          ? view.v0 > 1e-9
-            ? (t / view.v0) * a
-            : 0
-          : t >= view.v1
-            ? 1 - view.v1 > 1e-9
-              ? b + ((t - view.v1) / (1 - view.v1)) * (1 - b)
-              : 1
-            : a + ((t - view.v0) / span) * (b - a);
-      return PAD + u * (w - PAD * 2);
-    },
-    [scale, view, span, lay, w]
-  );
-  const yearAt = useCallback(
-    (px: number) => {
-      const u = Math.max(0, Math.min(1, (px - PAD) / (w - PAD * 2)));
-      const { a, b } = lay;
-      const t = u <= a ? (a > 1e-9 ? (u / a) * view.v0 : 0) : u >= b ? (1 - b > 1e-9 ? view.v1 + ((u - b) / (1 - b)) * (1 - view.v1) : 1) : view.v0 + ((u - a) / (b - a)) * span;
-      return Math.round(scale.toYear(Math.max(0, Math.min(1, t))));
-    },
-    [scale, view, span, lay, w]
-  );
+  // where the opened stretch sits on the bar, 0 to 1: from a to b
+  const lay = useMemo(() => viewEdges(view), [view]);
+  const x = useCallback((year: number) => PAD + viewToBar(view, scale.toT(year), lay) * (w - PAD * 2), [scale, view, lay, w]);
+  const yearAt = useCallback((px: number) => Math.round(scale.toYear(barToView(view, (px - PAD) / (w - PAD * 2), lay))), [scale, view, lay, w]);
   // the focus in pixels, and whether there is one (the even view has none)
   const fx0 = PAD + lay.a * (w - PAD * 2);
   const fx1 = PAD + lay.b * (w - PAD * 2);
