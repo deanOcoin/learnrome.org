@@ -1,8 +1,11 @@
 /// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vite';
 
-// the three variable fonts are found only when the CSS is parsed; preloading them from the
-// document starts them alongside the scripts, so the first paragraph paints in its own face sooner
+// the font is found only when the CSS is parsed; preloading it from the document starts it
+// alongside the scripts, so the first paragraph paints in its own face sooner. the Latin file
+// only: the other scripts' files load if a page needs them. the build fails if it finds none,
+// because a renamed file (the move to Inter's optical-size cut was one) otherwise drops the
+// preload without a word
 function preloadFonts(): Plugin {
   return {
     name: 'preload-fonts',
@@ -10,7 +13,8 @@ function preloadFonts(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
-        const fonts = Object.keys(ctx.bundle ?? {}).filter((f) => /(fraunces|literata|inter)-latin-wght-normal.*\.woff2$/.test(f));
+        const fonts = Object.keys(ctx.bundle ?? {}).filter((f) => /inter-latin-(?:opsz|wght)-normal.*\.woff2$/.test(f));
+        if (ctx.bundle && fonts.length === 0) throw new Error('preload-fonts: no Latin Inter file in the bundle to preload');
         return {
           html,
           tags: fonts.map((f) => ({

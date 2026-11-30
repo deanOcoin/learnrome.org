@@ -92,6 +92,13 @@ where they line up, tabular numerals. Names on the globe are upright: uppercase
 and tracked for regions, plain for powers and places. No small caps, no italic
 labels, no Roman numerals as labels.
 
+Labels are plain words: sentence case, in the page's own type, a step quieter
+than what they head (`.eyebrow`). 'Before · 217 BCE', 'On the globe', 'Middle
+Republic', 'Path 1'. Small tracked capitals, zero-padded numbers ('01') and
+typed arrows read as a template's furniture and are gone; an arrow is a drawn
+glyph. The only words in capitals are the globe's region names, where a map sets
+areas apart from places that way, and abbreviations (BCE, CE).
+
 `.prose-body` sets the reading face in the components layer, so a size
 utility on the same element wins. Unlayered, it once flattened every size in
 the reader to 15px.
@@ -117,6 +124,25 @@ sheet's header works like iOS's large titles: while the heading is on screen
 its arrows carry the neighbouring years, and the compact year and title appear
 only once the heading has scrolled under it. At peek the sheet is exactly its
 header and the timeline, with no sliver of text.
+
+**The way back.** The reader has one place in the story, and whatever else it
+shows is a look from there: a region's or a power's history, or an event
+reached by a link in the reading, the timeline or search. While it shows a
+look, one gold row heads it (above the reading in the side reader, in the
+sheet's header on a phone): 'Back to Cannae · 216 BCE'. One press puts the text
+back where it was left and the globe back on the event, however many looks
+deep the reader had got. Reading on from a look (a step, play) makes it the
+place instead, and so does 'Stay here'. The timeline marks the place with a
+ring, the end of a look offers the way back again, and the globe's own 'Back to
+this event' button lights gold once the view has been turned away.
+
+**The timeline** is two things on one bar. The row of eras along its foot is
+always the whole story, with a bead where the reader is. The strip above it
+shows what the reader is in: the era of the open event, or the path being
+walked, end to end, with its main events named and room to pick one out. A
+press on another era's band brings that era onto the strip without moving the
+reader ('Back to 216 BCE' returns); a press on the era already shown, or the
+chip at the strip's end, shows every event at once, and that choice is kept.
 
 Buttons come in three kinds with one behaviour each (`index.css`): `.btn-ghost`
 for bare icons, `.btn-glass` for the pills over the globe, `.btn-accent` for the
@@ -172,9 +198,14 @@ Small things that orient a reader, all derived from data the app already has:
 - When no frontier moves, it points back to the last change that did.
 - The first event of an era opens with a band: the era's span, how much Rome
   held as it began and ended, and its turning points ahead.
-- Causes run nearest first and say how long before; each carries its headline.
-- A link followed from the reading offers the way back, and Back returns to
-  the same place in the text.
+- Causes and consequences run nearest first and say how far away in time. A
+  row opens in place: what happened and why it matters, two short paragraphs,
+  so a reader who only wanted to know what a thing was never has to leave the
+  entry. 'Open this event' goes there, and keeps the reader's place.
+- Wherever a look leads, one row at the top of the reader is the way back, and
+  the text returns to where it was left.
+- The sources fold under their authors' names; the works and the notes on them
+  open on request.
 - Read events are marked quietly on the timeline and in the lists; search
   remembers what you read lately; a path remembers where you stopped and ends
   with a recap. All of it stays in the browser's localStorage, and 'Forget what

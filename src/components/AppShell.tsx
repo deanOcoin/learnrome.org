@@ -23,7 +23,7 @@ import GlobeControls from './GlobeControls';
 import Legend from './Legend';
 import SideReader, { FOLDED_W, useNeighbours } from './Reader';
 import SheetHead from './SheetHead';
-import { reportLanding, useNextStep } from '../lib/landing';
+import { reportLanding, reportWandered, useNextStep } from '../lib/landing';
 import { setFlatMap } from '../lib/places';
 import PanelContent from './PanelContent';
 import Timeline from './Timeline';
@@ -103,12 +103,12 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   }, []);
   const displaced = useViewDisplaced();
   // the globe has been turned away from the event (by hand, or to a place the reader asked to
-  // see): its 'Back to this event' button lights up as the way back. a new event frames itself
-  const [wandered, setWandered] = useState(false);
-  useEffect(() => setWandered(false), [app.event.id]);
+  // see): its 'Back to this event' button lights up as the way back (GlobeControls reads it from
+  // the store, so saying so re-renders nothing here). a new event frames itself
+  useEffect(() => reportWandered(false), [app.event.id]);
   const frameEvent = useCallback(() => {
     globeRef.current?.frameEvent();
-    setWandered(false);
+    reportWandered(false);
   }, []);
 
   const topH = 56;
@@ -165,13 +165,13 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     // back to the event: the way back from a history. the sheet stays as the reader has it
     if (r.event) {
       g?.frameEvent();
-      setWandered(false);
+      reportWandered(false);
       return;
     }
     if (r.home || !r.at) g?.home();
     else g?.flyTo(r.at, r.distance);
     // somewhere other than the event is on the globe now, as if the reader had turned it there
-    setWandered(true);
+    reportWandered(true);
     if (!sideRef.current) {
       // with something to read (a region's history, from the reading or from search) or a place
       // named in the reading, the sheet stays up, but never so high the globe can't be seen
@@ -207,7 +207,10 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       if (e.key === '+' || e.key === '=') g.zoomIn();
       else if (e.key === '-' || e.key === '_') g.zoomOut();
       else if (e.key === 'f' || e.key === 'F') frameEvent();
-      else if (e.key === 'w' || e.key === 'W') g.home();
+      else if (e.key === 'w' || e.key === 'W') {
+        g.home();
+        reportWandered(true);
+      }
       else if (e.key === 'n' || e.key === 'N') g.northUp();
     }
     window.addEventListener('keydown', onKey);
@@ -336,7 +339,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
         avoid={avoid}
         onSelectRegion={app.setSelectedRegion}
         onSelectPolity={app.setSelectedPolity}
-        onExplore={() => setWandered(true)}
+        onExplore={() => reportWandered(true)}
         onFailed={() => setGlFailed(true)}
         onLost={() => {
           clearTimeout(lostTimer.current);
@@ -401,10 +404,9 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
             onZoomIn={() => globeRef.current?.zoomIn()}
             onZoomOut={() => globeRef.current?.zoomOut()}
             onFrame={frameEvent}
-            wandered={wandered}
             onWorld={() => {
               globeRef.current?.home();
-              setWandered(true);
+              reportWandered(true);
             }}
             onNorth={() => globeRef.current?.northUp()}
           />
@@ -517,7 +519,10 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
             asSheet={!side}
             onClose={() => setMenu(false)}
             onBrowseAll={() => setList(true)}
-            onWholeWorld={() => globeRef.current?.home()}
+            onWholeWorld={() => {
+              globeRef.current?.home();
+              reportWandered(true);
+            }}
             veil={veil}
             onVeil={setVeil}
             onFixView={!side ? fixView : undefined}

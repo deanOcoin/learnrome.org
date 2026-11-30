@@ -56,11 +56,22 @@ being resized across the line.
 
 It also knows how the reader got where they are. `arrival` is the index they
 came from and the kind of move (a step, playback, a timeline drag, a jump, the
-browser's Back), and `jumpFrom` is that index when the move covered more than
-one event: the reader uses it to say what changed on the way. Each history
-entry carries the reader's scroll position when it was left (so Back returns
-to the same place, `restore`) and, for a link followed from inside the
-reading, the event it came from (`cameFrom`, the 'Back to …' chip).
+browser's Back, the way back), and `jumpFrom` is that index when the move
+covered more than one event: the reader uses it to say what changed on the way.
+
+And it keeps the reader's place. A step, playback and a path's start take the
+place with them; any other move (a link in the reading, the timeline, search, a
+row of a region's history) is a look, and `away` remembers the event the reader
+was reading and how far down its text, however many looks follow. `wayBack()`
+closes a region's or a power's history, returns to that event with the text
+where it was, and brings the globe back; `stayHere()` makes the look the place.
+`away` lives in the history entry's state, beside the scroll position each
+entry is left at (`restore`), so Back, Forward and a reload all keep it. A look
+is only kept a place for when there was one to keep: the event had been open
+four seconds, the move came from inside its reading, or it is a stop of the
+path being walked. `src/lib/readingPlace.ts` notes the event text's scroll
+position as it is read, because the scroller holds a different text while a
+history is open. `WayBack.tsx` is the one row that shows all of this.
 
 Playback is timed from the camera's landing, not from the step: the globe
 reports when each flight will land (`src/lib/landing.ts`, a tiny store outside

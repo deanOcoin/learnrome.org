@@ -155,10 +155,13 @@ export function useAppState() {
   const awayRef = useRef(away);
   awayRef.current = away;
   // the open event has been open long enough to have been read from: a jump away from it is a
-  // look, and its place is kept. one only glanced at on the way somewhere is no place to go back to
+  // look, and its place is kept. one only glanced at on the way somewhere is no place to go back
+  // to. the reader's own place, come back to, is theirs from the moment they arrive
   const settled = useRef(false);
+  const cameBack = useRef(false);
   useEffect(() => {
-    settled.current = false;
+    settled.current = cameBack.current;
+    cameBack.current = false;
     const t = window.setTimeout(() => {
       settled.current = true;
     }, 4000);
@@ -210,6 +213,9 @@ export function useAppState() {
 
   const timeline = useMemo(() => buildControlTimeline(EVENTS), []);
   const event = EVENTS[index];
+  // a scrub can come to rest on the place it is away from: the reader is at their place then,
+  // though the mark is kept for the rest of the drag
+  const awayNow = away && away.id !== event.id ? away : null;
 
   // warm the prose around the reader while idle
   usePrefetchNeighbours(EVENTS, index);
@@ -236,8 +242,9 @@ export function useAppState() {
     const id = EVENTS[clamped].id;
     const was = awayRef.current;
     const look = by === 'jump' || by === 'scrub';
-    // a look that lands on the reader's own place is the way back to it
-    if (look && was && was.id === id && clamped !== from) return backRef.current();
+    // a look that lands on the reader's own place is the way back to it. not a scrub passing
+    // over it on its way along the timeline: that only passes, and the place stays marked
+    if (by === 'jump' && was && was.id === id && clamped !== from) return backRef.current();
     if (clamped !== from) {
       // a drag along the timeline is one move: it keeps the index it started from
       setArrival((a) => ({ from: by === 'scrub' && (a.by === 'scrub' || a.by === 'jump') ? a.from : from, by }));
@@ -249,8 +256,11 @@ export function useAppState() {
     let next: Away | null = null;
     if (clamped === from) next = was;
     else if (look && !stopsRef.current?.has(clamped)) {
-      if (was) next = was;
-      else if (opts?.anchor || settled.current || stopsRef.current?.has(from)) next = { id: EVENTS[from].id, top: readingTop(EVENTS[from].id) };
+      // leaving the place itself (a scrub had come to rest on it): it is marked afresh, where
+      // the text stands now
+      const atPlace = was?.id === EVENTS[from].id;
+      if (was && !atPlace) next = was;
+      else if (atPlace || opts?.anchor || settled.current || stopsRef.current?.has(from)) next = { id: EVENTS[from].id, top: readingTop(EVENTS[from].id) };
     }
     setIndexRaw(clamped);
     setRestore(null);
@@ -365,11 +375,17 @@ export function useAppState() {
   const backToPlace = useCallback(() => {
     const a = awayRef.current;
     const i = a ? eventIndexById(a.id) : -1;
-    if (!a || i < 0) return setAway(null);
     const from = indexRef.current;
+    // nowhere to go back to, or already there: only the mark goes
+    if (!a || i < 0 || i === from) {
+      const { top } = entryState();
+      window.history.replaceState(typeof top === 'number' ? { top } : null, '');
+      return setAway(null);
+    }
     moveKind.current = 'jump';
     setPlaying(false);
-    if (i !== from) setArrival({ from, by: 'return' });
+    cameBack.current = true;
+    setArrival({ from, by: 'return' });
     setIndexRaw(i);
     setRestore(a.top > 0 ? { id: a.id, top: a.top } : null);
     setAway(null);
@@ -394,9 +410,10 @@ export function useAppState() {
   // event changes, by request when only a history closed)
   const wayBack = useCallback(() => {
     const had = awayRef.current;
+    const elsewhere = !!had && had.id !== EVENTS[indexRef.current].id;
     setSelectedRegion(null);
     if (had) backToPlace();
-    else requestGlobe({ event: true });
+    if (!elsewhere) requestGlobe({ event: true });
   }, [backToPlace, requestGlobe, setSelectedRegion]);
 
   // trail: the jump is a link followed from inside the reading (What led here, What came of it),
@@ -656,8 +673,8 @@ export function useAppState() {
     // (nor the way back: what changed on the way out was said then)
     jumpFrom: arrival.by !== 'play' && arrival.by !== 'start' && arrival.by !== 'return' && arrival.from >= 0 && Math.abs(arrival.from - index) > 1 ? arrival.from : null,
     // the reader's place while they look elsewhere (null when they are at it), and its index
-    away,
-    place: away ? eventIndexById(away.id) : index,
+    away: awayNow,
+    place: awayNow ? eventIndexById(awayNow.id) : index,
     restore,
     tagFilter,
     tour,

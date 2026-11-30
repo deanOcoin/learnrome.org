@@ -1,19 +1,21 @@
 // the few things worth a button on a globe: closer, further, back to the story, the whole
 // world, and north up. everything else is a gesture
 
+import { useWandered } from '../lib/landing';
+
 interface Props {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onFrame: () => void;
-  /** the globe has been turned away from the event: the way back to it is lit */
-  wandered?: boolean;
   onWorld: () => void;
   onNorth: () => void;
   /** touch screens pinch to zoom, so they only get the two buttons a gesture can't do */
   minimal?: boolean;
 }
 
-export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, wandered = false, onWorld, onNorth, minimal }: Props) {
+export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, onNorth, minimal }: Props) {
+  // the globe has been turned away from the event: the way back to it is lit
+  const wandered = useWandered();
   const size = minimal ? 'h-11 w-11' : 'h-9 w-9';
   // the dim colour is set once, on the column; gold is kept for gold things
   const btn = `btn-ghost ctl-btn ${size} hit relative flex items-center justify-center rounded-full`;
