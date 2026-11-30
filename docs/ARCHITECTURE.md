@@ -59,19 +59,35 @@ came from and the kind of move (a step, playback, a timeline drag, a jump, the
 browser's Back, the way back), and `jumpFrom` is that index when the move
 covered more than one event: the reader uses it to say what changed on the way.
 
-And it keeps the reader's place. A step, playback and a path's start take the
-place with them; any other move (a link in the reading, the timeline, search, a
-row of a region's history) is a look, and `away` remembers the event the reader
-was reading and how far down its text, however many looks follow. `wayBack()`
-closes a region's or a power's history, returns to that event with the text
-where it was, and brings the globe back; `stayHere()` makes the look the place.
-`away` lives in the history entry's state, beside the scroll position each
-entry is left at (`restore`), so Back, Forward and a reload all keep it. A look
-is only kept a place for when there was one to keep: the event had been open
-four seconds, the move came from inside its reading, or it is a stop of the
-path being walked. `src/lib/readingPlace.ts` notes the event text's scroll
-position as it is read, because the scroller holds a different text while a
-history is open. `WayBack.tsx` is the one row that shows all of this.
+And it keeps the reader's place. Any move that isn't reading on (a link in the
+reading, the timeline, search, a row of a region's history) is a look, and
+`away` remembers the event the reader was reading and how far down its text.
+It holds through whatever follows, more looks and steps and playback alike,
+and ends when the reader is at the place again (`wayBack()`, Escape with
+nothing else open, the browser's Back, or arriving there by any move), when
+they adopt where they are (`stayHere()`, 'Carry on here'), or when a path
+starts or one of its stops is reached. `wayBack()` also closes a region's or a
+power's history and brings the globe back. `away` lives in the history entry's
+state, beside the scroll position each entry is left at (`restore`) and the id
+of the path that was running (`tour`), so Back, Forward and a reload keep the
+place, and Back to a look made off a path finds the path still running.
+Wherever the reader is and not looking away is their place, with one
+exception: the event a first visit opens on, which nobody chose, until it has
+been in view four seconds or the reader has moved once. A drag along the
+timeline is one look from one place whatever it crosses: its first move
+decides the place (`dragAnchor`) and the rest keep it. While the story plays,
+steps are playback; any other move the reader makes stops it and is a look. `src/lib/readingPlace.ts` notes the event text's scroll position as it
+is read, because the scroller holds a different text while a history is open.
+`WayBack.tsx` is the one row that shows all of this.
+
+The timeline bar draws the whole story on one piecewise scale
+(`timelineScale.ts`) with a stretch of it opened up: `View {v0, v1, f}` in
+`Timeline.tsx` gives the stretch `v0..v1` the share `f` of the bar and what
+lies either side the rest in proportion, and `x()` and `yearAt()` are that
+mapping and its inverse. The stretch is the open event's era, the path being
+walked, an era the reader is looking over, or all of it (`f` = 1, the even
+view). The view follows the reader between drags, never during one: a scale
+that moves under a held pointer puts the pointer over another event.
 
 Playback is timed from the camera's landing, not from the step: the globe
 reports when each flight will land (`src/lib/landing.ts`, a tiny store outside

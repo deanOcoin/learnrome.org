@@ -35,8 +35,12 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   Pytheas to the Periplus and Ptolemy.
 - **82 corrections** to things almost everyone gets wrong about Rome, gently
   made, with an index of their own.
-- **A timeline** you can scrub, play, zoom by era or type a year into, and
-  **seven guided tours**, from fifteen minutes to an evening.
+- **A timeline** that opens up the era you are reading and keeps the rest of
+  the story folded either side of it. Scrub it, play it, or type a year in.
+  **Seven guided tours**, from fifteen minutes to an evening.
+- **One place in the story.** Follow a link, press the timeline or open a
+  region's history, and a single row at the top of the reading takes you back
+  to where you were, the text and the globe both.
 - **Search** across events, people, places and polities: type "Chang'an" and
   the globe flies there.
 - **One layout for every screen.** The reader docks beside the globe when

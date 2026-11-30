@@ -131,18 +131,42 @@ reached by a link in the reading, the timeline or search. While it shows a
 look, one gold row heads it (above the reading in the side reader, in the
 sheet's header on a phone): 'Back to Cannae · 216 BCE'. One press puts the text
 back where it was left and the globe back on the event, however many looks
-deep the reader had got. Reading on from a look (a step, play) makes it the
-place instead, and so does 'Stay here'. The timeline marks the place with a
-ring, the end of a look offers the way back again, and the globe's own 'Back to
-this event' button lights gold once the view has been turned away.
+deep the reader had got and however far they read on from one: following a
+link and then pressing Next a few times is exactly how a reader loses the
+thread, so Next from a look is still a look. The row goes when the reader takes
+it, when they come to the place by any road, when they press 'Carry on here'
+beside it (where they are becomes the place), or when they take a path.
+Escape, with nothing else open, is the way back too. It is the one control for
+this, in one place and one set of words: a second 'Back to' card at the end of
+a look, tried for a few hours, read as another feature. The row's arrow turns
+back on itself, so it is never taken for the plain arrow that means the event
+before. Around it, the timeline marks the place with a ring, the folded reader
+keeps the row under its card, and the globe's 'Centre on this event' button
+lights gold and says what it will show ('Show Cannae') once the view has been
+turned away: that one is about the view, not the place.
 
-**The timeline** is two things on one bar. The row of eras along its foot is
-always the whole story, with a bead where the reader is. The strip above it
-shows what the reader is in: the era of the open event, or the path being
-walked, end to end, with its main events named and room to pick one out. A
-press on another era's band brings that era onto the strip without moving the
-reader ('Back to 216 BCE' returns); a press on the era already shown, or the
-chip at the strip's end, shows every event at once, and that choice is kept.
+While a region's or a power's history is open, Before and Next step aside (the
+side reader's foot, the arrows in the phone's header): they stepped an event
+the panel wasn't showing, under a heading that named something else.
+
+A dialog is named once, by the name on the button that opens it ('Common
+mistakes', 'How to read the globe'). There is no small label over a title
+saying the same thing in other words.
+
+**The timeline** is the whole story on one scale, opened up where the reader
+is. The era of the open event (or the path being walked, end to end) gets most
+of the bar: its years ruled in round numbers, its main events named, room to
+pick one out. Every other era stays on the bar either side of it, folded to a
+smaller scale, lower and set back, over its own name. One scale throughout, so
+the playhead always stands over the era it is in (an earlier version kept the
+eras on a row with a scale of its own, and the playhead stood over the wrong
+name). An era with more in it gets more of the bar, and a folded stretch shows
+only its main events. A band too narrow for its name is a plain tile, named
+under the pointer. A press on another era's band opens that era without moving
+the reader; the switch at the bar's end ('One era', 'Whole story') goes between
+the opened view and every event at one even scale, one half always lit, and
+that choice is kept. The bar holds still under a drag and opens the era the
+drag ended in when it is let go.
 
 Buttons come in three kinds with one behaviour each (`index.css`): `.btn-ghost`
 for bare icons, `.btn-glass` for the pills over the globe, `.btn-accent` for the
@@ -194,7 +218,7 @@ and every final state is right without its animation.
 Small things that orient a reader, all derived from data the app already has:
 
 - After a jump, the 'On the globe' card says what changed on the way ('Since
-  216 BCE, where you were: …'), with the regions to open.
+  216 BCE, …'), with the regions to open.
 - When no frontier moves, it points back to the last change that did.
 - The first event of an era opens with a band: the era's span, how much Rome
   held as it began and ended, and its turning points ahead.
