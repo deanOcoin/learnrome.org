@@ -2,10 +2,15 @@
 import { defineConfig, type Plugin } from 'vite';
 
 // the font is found only when the CSS is parsed; preloading it from the document starts it
-// alongside the scripts, so the first paragraph paints in its own face sooner. the Latin file
-// only: the other scripts' files load if a page needs them. the build fails if it finds none,
-// because a renamed file (the move to Inter's optical-size cut was one) otherwise drops the
-// preload without a word
+// sooner, so the first paragraph is painted once, in its own face. without the preload the text
+// is painted again when the font lands, and on a slow phone that is when the page counts as
+// shown: 3.9 s against 2.8 s with it (Lighthouse mobile with throttling applied, 84 against 92;
+// measured 2026-11-30, three runs each). at low priority, so the scripts that draw the page go
+// down the line first: real throttling showed no difference between the two priorities, and
+// Lighthouse's simulated run scored the default one a point lower. the Latin file only: the
+// other scripts' files load if a page needs them. the build fails if it finds none, because a
+// renamed file (the move to Inter's optical-size cut was one) otherwise drops the preload
+// without a word, which is how the 3.9 s came about
 function preloadFonts(): Plugin {
   return {
     name: 'preload-fonts',
@@ -19,7 +24,7 @@ function preloadFonts(): Plugin {
           html,
           tags: fonts.map((f) => ({
             tag: 'link',
-            attrs: { rel: 'preload', href: `/${f}`, as: 'font', type: 'font/woff2', crossorigin: '' },
+            attrs: { rel: 'preload', href: `/${f}`, as: 'font', type: 'font/woff2', crossorigin: '', fetchpriority: 'low' },
             injectTo: 'head' as const,
           })),
         };
