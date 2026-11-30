@@ -80,3 +80,38 @@ export function rebalanceSegments(
     return { ...s, share };
   });
 }
+
+/** a stretch of the scale, in t: what the timeline's strip shows */
+export interface ScaleWindow {
+  v0: number;
+  v1: number;
+}
+
+/**
+ * a span of years on the scale with a little air either side, widened to hold `year` if that
+ * falls outside it. the timeline frames an era with it: an era's events don't all keep to its
+ * dates (the epilogue's interleave with the collapse's), and the open event must be on the strip
+ */
+export function spanWindow(scale: TimelineScale, start: number, end: number, year?: number): ScaleWindow {
+  let t0 = scale.toT(Math.max(start, scale.domain[0]));
+  let t1 = scale.toT(Math.min(end, scale.domain[1]));
+  if (year != null) {
+    const t = scale.toT(year);
+    t0 = Math.min(t0, t);
+    t1 = Math.max(t1, t);
+  }
+  const air = Math.max((t1 - t0) * 0.04, 0.004);
+  return { v0: Math.max(0, t0 - air), v1: Math.min(1, t1 + air) };
+}
+
+/** the stretch that holds all of these years (a path's stops), or null when they are too close
+ * together, or too few, to be worth a view of their own */
+export function yearsWindow(scale: TimelineScale, years: number[]): ScaleWindow | null {
+  if (years.length < 2) return null;
+  const ts = years.map((y) => scale.toT(y));
+  const t0 = Math.min(...ts);
+  const t1 = Math.max(...ts);
+  if (t1 - t0 < 0.02) return null;
+  const air = (t1 - t0) * 0.05;
+  return { v0: Math.max(0, t0 - air), v1: Math.min(1, t1 + air) };
+}

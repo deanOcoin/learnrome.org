@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { ERAS, formatEventDate, formatYear, type EraId, type RomeEvent } from '../types';
-import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS, type TimelineScale } from '../lib/timelineScale';
+import { makeTimelineScale, rebalanceSegments, spanWindow, TIMELINE_SEGMENTS, yearsWindow, type TimelineScale } from '../lib/timelineScale';
 import { readStored, writeStored } from '../lib/storage';
 import { snapToEvent } from '../lib/dateParser';
 import { useElementSize } from '../lib/useElementSize';
@@ -206,30 +206,10 @@ interface Frame {
   kind: 'era' | 'path' | 'browse' | 'all';
 }
 
-// an era's stretch of the scale with a little air either side, and wide enough to hold `year`: an
-// era's events don't all keep to its dates (the epilogue's interleave with the collapse's)
+// an era's stretch of the scale, wide enough to hold `year` too (see spanWindow)
 function eraWindow(scale: TimelineScale, id: EraId, year?: number): View {
   const era = ERAS.find((e) => e.id === id) ?? ERAS[0];
-  let t0 = scale.toT(Math.max(era.start, scale.domain[0]));
-  let t1 = scale.toT(Math.min(era.end, scale.domain[1]));
-  if (year != null) {
-    const t = scale.toT(year);
-    t0 = Math.min(t0, t);
-    t1 = Math.max(t1, t);
-  }
-  const air = Math.max((t1 - t0) * 0.04, 0.004);
-  return { v0: Math.max(0, t0 - air), v1: Math.min(1, t1 + air) };
-}
-
-// a path from its first stop to its last. none for a path with nowhere to go
-function pathWindow(scale: TimelineScale, years: number[]): View | null {
-  if (years.length < 2) return null;
-  const ts = years.map((y) => scale.toT(y));
-  const t0 = Math.min(...ts);
-  const t1 = Math.max(...ts);
-  if (t1 - t0 < 0.02) return null;
-  const air = (t1 - t0) * 0.05;
-  return { v0: Math.max(0, t0 - air), v1: Math.min(1, t1 + air) };
+  return spanWindow(scale, era.start, era.end, year);
 }
 
 export default function Timeline({ events, index, onSelect, visible, compact = false }: Props) {
@@ -274,7 +254,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     if (whole) return { view: FULL, era: null, kind: 'all' };
     if (browse) return { view: eraWindow(scale, browse), era: browse, kind: browse === here.era ? 'era' : 'browse' };
     if (pathOn && stops) {
-      const pw = pathWindow(scale, stops.map((i) => events[i].year));
+      const pw = yearsWindow(scale, stops.map((i) => events[i].year));
       const t = scale.toT(here.year);
       if (pw && t >= pw.v0 && t <= pw.v1) return { view: pw, era: null, kind: 'path' };
     }

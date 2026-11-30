@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS } from './timelineScale';
+import { makeTimelineScale, rebalanceSegments, spanWindow, TIMELINE_SEGMENTS, yearsWindow } from './timelineScale';
 
 describe('makeTimelineScale', () => {
   const scale = makeTimelineScale();
@@ -61,5 +61,67 @@ describe('rebalanceSegments', () => {
   it('returns input unchanged when there are no events', () => {
     const segs = [{ start: 0, end: 100, share: 10 }];
     expect(rebalanceSegments(segs, [])).toEqual(segs);
+  });
+});
+
+describe('spanWindow', () => {
+  const scale = makeTimelineScale();
+
+  it('holds the span with a little air either side', () => {
+    const w = spanWindow(scale, -264, -133);
+    expect(w.v0).toBeLessThan(scale.toT(-264));
+    expect(w.v1).toBeGreaterThan(scale.toT(-133));
+    // air, not a different view: under a tenth of the span each side
+    const span = scale.toT(-133) - scale.toT(-264);
+    expect(scale.toT(-264) - w.v0).toBeLessThan(span * 0.1);
+    expect(w.v1 - scale.toT(-133)).toBeLessThan(span * 0.1);
+  });
+
+  it('stays inside the scale at either end', () => {
+    expect(spanWindow(scale, -1000, -509).v0).toBe(0);
+    expect(spanWindow(scale, 476, 1453).v1).toBe(1);
+    // a span that runs past the domain is cut to it
+    expect(spanWindow(scale, -5000, 5000)).toEqual({ v0: 0, v1: 1 });
+  });
+
+  it('widens to hold a year outside the span', () => {
+    // an event filed under the collapse but dated after it
+    const w = spanWindow(scale, 395, 476, 565);
+    expect(w.v1).toBeGreaterThan(scale.toT(565));
+    expect(w.v0).toBeLessThan(scale.toT(395));
+    const before = spanWindow(scale, 395, 476, 380);
+    expect(before.v0).toBeLessThan(scale.toT(380));
+  });
+
+  it('gives even the shortest era a view with some width', () => {
+    const w = spanWindow(scale, -44, -27);
+    expect(w.v1 - w.v0).toBeGreaterThan(0.01);
+  });
+});
+
+describe('yearsWindow', () => {
+  const scale = makeTimelineScale();
+
+  it('holds every year given, first to last', () => {
+    const years = [-264, -241, -216, -202, -146];
+    const w = yearsWindow(scale, years)!;
+    for (const y of years) {
+      expect(scale.toT(y)).toBeGreaterThan(w.v0);
+      expect(scale.toT(y)).toBeLessThan(w.v1);
+    }
+  });
+
+  it('does not depend on the order', () => {
+    expect(yearsWindow(scale, [-146, -264, -216])).toEqual(yearsWindow(scale, [-264, -216, -146]));
+  });
+
+  it('is nothing for one year, or for years too close to need a view', () => {
+    expect(yearsWindow(scale, [-216])).toBeNull();
+    expect(yearsWindow(scale, [])).toBeNull();
+    expect(yearsWindow(scale, [-216, -216])).toBeNull();
+  });
+
+  it('is the whole scale for a path that runs the whole story', () => {
+    expect(yearsWindow(scale, [-1000, 1453])).toEqual({ v0: 0, v1: 1 });
   });
 });
