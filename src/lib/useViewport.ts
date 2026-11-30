@@ -75,5 +75,6 @@ export function clearDockOverride() {
   const url = new URL(window.location.href);
   url.searchParams.delete('dock');
   url.searchParams.delete('layout');
-  window.history.replaceState(null, '', url);
+  // the entry keeps what it carried (the reader's place, how far down they were)
+  window.history.replaceState(window.history.state, '', url);
 }

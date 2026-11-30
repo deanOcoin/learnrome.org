@@ -116,7 +116,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   // capped before they grow long: a measure the eye can track back across
   const panelW = Math.round(Math.min(500, Math.max(340, vp.w * 0.32)));
   // the bar's height is known before it's measured (Timeline.tsx dimsFor, plus its border)
-  const timelineH = dock.h || (vp.h < 700 ? 82 : 104);
+  const timelineH = dock.h || (vp.h < 700 ? 84 : 106);
   const sheetTall = !side && snap === 'full';
 
   // the path row: the path bar while a path runs, or the offer to carry one on. it is about 46px

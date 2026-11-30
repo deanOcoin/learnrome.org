@@ -291,15 +291,20 @@ export default function BottomSheet({
     [onHeightChange]
   );
 
+  // how tall the header was when the sheet last settled, for the watch on it below
+  const settledGrip = useRef(0);
   const settle = useCallback(
     (id: SnapId) => {
       setSnap(id);
       const px = heightFor(id);
+      settledGrip.current = grabRef.current?.offsetHeight ?? 0;
       applyHeight(px);
       onSnapChange?.(id, px);
     },
     [applyHeight, heightFor, onSnapChange]
   );
+  const settleRef = useRef(settle);
+  settleRef.current = settle;
 
   // before the first paint, so the page opens with the sheet where it belongs
   useLayoutEffect(() => {
@@ -328,21 +333,19 @@ export default function BottomSheet({
   const handle = useMemo<BottomSheetHandle>(() => ({ snapTo: settle }), [settle]);
 
   // the header can gain a row (the way back) and lose it again. a peek is exactly the header and
-  // the timeline, so the sheet settles again at the height it now has. not mid-drag: the finger
-  // has the height then, and the drag's own end settles it
+  // the timeline, so the sheet settles again whenever the header is not the height it last
+  // settled at. not mid-drag: the finger has the height then, and the drag's own end settles it.
+  // one observer for the sheet's life, measured against the last settle: set up afresh on each
+  // render, it began from the height the header already had, and never saw the row come or go
   useEffect(() => {
     const el = grabRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    let h = el.offsetHeight;
     const ro = new ResizeObserver(() => {
-      const now = el.offsetHeight;
-      if (now === h) return;
-      h = now;
-      if (!drag.current.active) settle(snapRef.current);
+      if (el.offsetHeight !== settledGrip.current && !drag.current.active) settleRef.current(snapRef.current);
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [settle]);
+  }, []);
 
   useNewReadingAtTop(scrollRef);
   usePauseOnRead(scroller);

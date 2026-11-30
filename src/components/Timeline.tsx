@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { ERAS, formatEventDate, formatYear, type EraId, type RomeEvent } from '../types';
-import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS } from '../lib/timelineScale';
+import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS, type TimelineScale } from '../lib/timelineScale';
+import { readStored, writeStored } from '../lib/storage';
 import { snapToEvent } from '../lib/dateParser';
 import { useElementSize } from '../lib/useElementSize';
 import { useApp } from '../lib/useAppState';
@@ -19,7 +20,8 @@ const ERA_H = 16;
 function dimsFor(compact: boolean) {
   const LABEL_ROWS = compact ? [] : [20];
   const TICK_BASE = compact ? 52 : 74;
-  const ERA_Y = TICK_BASE + 5;
+  // the gap between the strip and the eras under it holds the marks that ride the eras' top edge
+  const ERA_Y = TICK_BASE + 7;
   return { LABEL_ROWS, TICK_BASE, ERA_Y, H: ERA_Y + ERA_H + 7 };
 }
 
@@ -32,16 +34,15 @@ const ERA_MARK_FONT = '600 8px "Inter Variable", system-ui, sans-serif';
 // were the hardest thing on the page to read
 const ERA_FONT = '500 10.5px "Inter Variable", system-ui, sans-serif';
 const ERA_TINY_FONT = '500 9.5px "Inter Variable", system-ui, sans-serif';
-// what an era band says when its full name won't fit
+// what an era's band says when its full name won't fit, even a size down. plain letters for the
+// Triumviral rather than the triumvirs' own 'III vir': a numeral read as a label, not as a name
 const ERA_SHORT: Partial<Record<EraId, string>> = {
   'early-republic': 'Early Rep.',
   'middle-republic': 'Mid. Rep.',
   'late-republic': 'Late Rep.',
+  triumviral: 'Triumv.',
   collapse: 'Collapse',
 };
-// and when even that won't, set smaller. plain letters rather than the triumvirs' own 'III vir':
-// a numeral read as a label, not as a name
-const ERA_TINY: Partial<Record<EraId, string>> = { triumviral: 'Triumv.' };
 
 // a token faded towards transparent, for a gradient's stops: the colours stay in index.css
 export const fade = (token: string, pct: number) => `color-mix(in srgb, var(--color-${token}) ${pct}%, transparent)`;
@@ -61,6 +62,8 @@ export function useGradientIds(prefix: string) {
   const uid = prefix + useId().replace(/[^a-zA-Z0-9]/g, '');
   return useMemo(() => ({ id: (n: string) => `${uid}-${n}`, url: (n: string) => `url(#${uid}-${n})` }), [uid]);
 }
+// the room the chip at the right-hand end of the ruler takes ('Back to 1000 BCE' is its widest)
+const FRAME_CHIP_W = 118;
 const ERA_MARK_GAP = 4; // clear space between the divider and each era mark
 const LABEL_GAP = 9;
 const MAX_SHIFT = 14;
@@ -115,13 +118,14 @@ interface EraFit {
 
 /** the longest form of an era's name that fits its band, or nothing (the band then shows a dot) */
 function eraLabel(id: EraId, name: string, room: number): EraFit | null {
-  // the words as set, and a little air either side
+  // the words as set, and a little air either side. the whole name a size down comes before a
+  // shortened one: 'Epilogue' set a little smaller says more than a dot
   const fits = (t: string, font: string, air: number) => textWidth(font, t) + air <= room;
   if (fits(name, ERA_FONT, 10)) return { text: name, tiny: false };
+  if (fits(name, ERA_TINY_FONT, 7)) return { text: name, tiny: true };
   const short = ERA_SHORT[id];
   if (short && fits(short, ERA_FONT, 10)) return { text: short, tiny: false };
-  const tiny = ERA_TINY[id];
-  if (tiny && fits(tiny, ERA_TINY_FONT, 6)) return { text: tiny, tiny: true };
+  if (short && fits(short, ERA_TINY_FONT, 6)) return { text: short, tiny: true };
   return null;
 }
 
@@ -188,13 +192,51 @@ interface View {
 
 const FULL: View = { v0: 0, v1: 1 };
 
+// whether the strip shows the whole story or what the reader is in (the default), kept between visits
+const LS_FRAME = 'learnrome:timeline';
+
+/**
+ * what the strip is showing. 'era': the era of the open event. 'path': the path being walked, end
+ * to end. 'browse': an era the reader is looking over without having moved there. 'all': the whole
+ * story. era names which era's band the strip is a closer look at, if it is one
+ */
+interface Frame {
+  view: View;
+  era: EraId | null;
+  kind: 'era' | 'path' | 'browse' | 'all';
+}
+
+// an era's stretch of the scale with a little air either side, and wide enough to hold `year`: an
+// era's events don't all keep to its dates (the epilogue's interleave with the collapse's)
+function eraWindow(scale: TimelineScale, id: EraId, year?: number): View {
+  const era = ERAS.find((e) => e.id === id) ?? ERAS[0];
+  let t0 = scale.toT(Math.max(era.start, scale.domain[0]));
+  let t1 = scale.toT(Math.min(era.end, scale.domain[1]));
+  if (year != null) {
+    const t = scale.toT(year);
+    t0 = Math.min(t0, t);
+    t1 = Math.max(t1, t);
+  }
+  const air = Math.max((t1 - t0) * 0.04, 0.004);
+  return { v0: Math.max(0, t0 - air), v1: Math.min(1, t1 + air) };
+}
+
+// a path from its first stop to its last. none for a path with nowhere to go
+function pathWindow(scale: TimelineScale, years: number[]): View | null {
+  if (years.length < 2) return null;
+  const ts = years.map((y) => scale.toT(y));
+  const t0 = Math.min(...ts);
+  const t1 = Math.max(...ts);
+  if (t1 - t0 < 0.02) return null;
+  const air = (t1 - t0) * 0.05;
+  return { v0: Math.max(0, t0 - air), v1: Math.min(1, t1 + air) };
+}
+
 export default function Timeline({ events, index, onSelect, visible, compact = false }: Props) {
   const { LABEL_ROWS, TICK_BASE, ERA_Y, H } = dimsFor(compact);
   const wrapRef = useRef<HTMLDivElement>(null);
   const { w } = useElementSize(wrapRef);
   const [hover, setHover] = useState<number | null>(null);
-  const [view, setView] = useState<View>(FULL);
-  const [zoomedEra, setZoomedEra] = useState<EraId | null>(null);
   const [animating, setAnimating] = useState(false);
   const [dragging, setDragging] = useState(false);
   // bumped whenever a web font lands: widths measured in the fallback font are wrong
@@ -206,6 +248,40 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   const path = usePathView();
   const pathOn = !!path && !path.leaving;
   const g = useGradientIds('tl');
+
+  const scale = useMemo(
+    () => makeTimelineScale(rebalanceSegments(TIMELINE_SEGMENTS, events.map((e) => e.year))),
+    [events]
+  );
+
+  // the strip shows what the reader is in, with room to read it: the era of the open event, or
+  // the path they are walking. all 224 events on one line were packed too tight to pick one out,
+  // and nothing on it said which stretch mattered now. the whole story is still a press away
+  // (the chip, or the open era's own band), and that choice is remembered. the row of eras under
+  // the strip always runs the whole length, so the story's shape and the reader's place in it
+  // never leave the screen
+  const [whole, setWhole] = useState(() => readStored(LS_FRAME) === 'all');
+  const showWhole = (all: boolean) => {
+    setWhole(all);
+    writeStored(LS_FRAME, all ? 'all' : 'era');
+  };
+  // an era the reader is looking over on the strip without having moved: any move lets it go
+  const [browse, setBrowse] = useState<EraId | null>(null);
+  useEffect(() => setBrowse(null), [index]);
+  const here = events[index];
+  const stops = path?.stops;
+  const frame = useMemo<Frame>(() => {
+    if (whole) return { view: FULL, era: null, kind: 'all' };
+    if (browse) return { view: eraWindow(scale, browse), era: browse, kind: browse === here.era ? 'era' : 'browse' };
+    if (pathOn && stops) {
+      const pw = pathWindow(scale, stops.map((i) => events[i].year));
+      const t = scale.toT(here.year);
+      if (pw && t >= pw.v0 && t <= pw.v1) return { view: pw, era: null, kind: 'path' };
+    }
+    return { view: eraWindow(scale, here.era, here.year), era: here.era, kind: 'era' };
+  }, [whole, browse, pathOn, stops, scale, events, here.era, here.year]);
+  // the first view is simply there; after that the strip glides to whatever it frames next
+  const [view, setView] = useState<View>(() => frame.view);
 
   useEffect(() => {
     let live = true;
@@ -225,11 +301,6 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     };
   }, []);
 
-  const scale = useMemo(
-    () => makeTimelineScale(rebalanceSegments(TIMELINE_SEGMENTS, events.map((e) => e.year))),
-    [events]
-  );
-
   const span = view.v1 - view.v0;
   const x = useCallback(
     (year: number) => PAD + ((scale.toT(year) - view.v0) / span) * (w - PAD * 2),
@@ -242,8 +313,6 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     },
     [scale, view, span, w]
   );
-
-  const zoomed = view.v0 > 1e-4 || view.v1 < 1 - 1e-4;
 
   // jumps instead of animating under prefers-reduced-motion
   const animateView = useCallback((target: View) => {
@@ -270,18 +339,18 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     });
   }, []);
 
-  // keep the current event inside a zoomed window by panning, never by unzooming
+  // the strip follows what it frames: a new era, a path starting or ending, the whole story
+  const framed = useRef(frame.view);
   useEffect(() => {
-    if (!zoomed || animating) return;
-    const t = scale.toT(events[index].year);
-    const margin = span * 0.06;
-    if (t >= view.v0 + margin && t <= view.v1 - margin) return;
-    const half = span / 2;
-    const c = Math.max(half, Math.min(1 - half, t));
-    setZoomedEra(null);
-    animateView({ v0: c - half, v1: c + half });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index]);
+    const a = framed.current;
+    const b = frame.view;
+    if (Math.abs(a.v0 - b.v0) < 1e-6 && Math.abs(a.v1 - b.v1) < 1e-6) return;
+    framed.current = b;
+    animateView(b);
+  }, [frame, animateView]);
+
+  // the eras' own scale: the row under the strip always shows the whole story
+  const xAll = useCallback((year: number) => PAD + scale.toT(year) * (w - PAD * 2), [scale, w]);
 
   // ruler step is picked by pixel spacing, not a fixed year step: the scale is
   // piecewise, so a fixed step clumps in the epilogue and starves dense stretches
@@ -314,29 +383,43 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
 
     const labeled = new Set<number>();
     let lastX = -Infinity;
+    // the first number a closer view shows says which side of year 1 it is on, when the divider
+    // that would say so is out of the window
+    let first: number | null = null;
     for (const y of ticks) {
       const cx = x(y);
-      if (cx - lastX < 34) continue;
+      if (cx - lastX < (first == null && !dividerVisible ? 46 : 34)) continue;
       if (eraZone) {
         const half = textWidth(RULER_FONT, String(Math.abs(y))) / 2;
         if (cx + half >= eraZone.left && cx - half <= eraZone.right) continue;
       }
+      // room for its mark: a first number hard against the left edge waits for the next
+      if (first == null && !dividerVisible && cx < PAD + 14) continue;
+      // and none under the chip at the row's right-hand end
+      if (cx > w - FRAME_CHIP_W) continue;
       labeled.add(y);
+      if (first == null) first = y;
       lastX = cx;
     }
-    return { ticks, labeled, dividerVisible, dividerX };
+    return { ticks, labeled, dividerVisible, dividerX, marked: dividerVisible ? null : first };
   }, [w, scale, view, x, fontEpoch]);
 
   const current = events[index];
 
-  // landmark labels packed by measured width over two rows, nudged up to MAX_SHIFT before giving up
+  // a closer view (under half the story) has room for more than the landmarks
+  const close = span < 0.5;
+  // the landmarks' titles on one row, packed by measured width and nudged right up to MAX_SHIFT
+  // before giving up. a closer view then names the era's other main events wherever one fits
+  // between them, each over its own tick or not at all
   const labels = useMemo<Label[]>(() => {
     if (w === 0 || typeof document === 'undefined') return [];
     const out: Label[] = [];
     if (!LABEL_ROWS.length) return out;
-    const rowEnd = [-Infinity];
     const minX = PAD;
     const maxX = w - PAD;
+    const taken: { lo: number; hi: number }[] = [];
+    const clear = (lo: number, hi: number) => taken.every((t) => hi + LABEL_GAP <= t.lo || lo - LABEL_GAP >= t.hi);
+    let rowEnd = -Infinity;
     for (let i = 0; i < events.length; i++) {
       const e = events[i];
       if (e.weight !== 3) continue;
@@ -345,34 +428,41 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
       const halfW = textWidth(LABEL_FONT, e.title) / 2 + 3;
       const base =
         halfW * 2 >= maxX - minX ? (minX + maxX) / 2 : Math.min(Math.max(tickX, minX + halfW), maxX - halfW);
-      for (const row of [0]) {
-        const needed = rowEnd[row] + LABEL_GAP + halfW;
-        if (base >= needed) {
-          out.push({ i, title: e.title, tickX, x: base, row });
-          rowEnd[row] = base + halfW;
-          break;
-        }
-        if (needed - base <= MAX_SHIFT && needed + halfW <= maxX) {
-          out.push({ i, title: e.title, tickX, x: needed, row });
-          rowEnd[row] = needed + halfW;
-          break;
-        }
+      const needed = rowEnd + LABEL_GAP + halfW;
+      const at = base >= needed ? base : needed - base <= MAX_SHIFT && needed + halfW <= maxX ? needed : null;
+      if (at == null) continue;
+      out.push({ i, title: e.title, tickX, x: at, row: 0 });
+      taken.push({ lo: at - halfW, hi: at + halfW });
+      rowEnd = at + halfW;
+    }
+    if (close) {
+      for (let i = 0; i < events.length; i++) {
+        const e = events[i];
+        if (e.weight !== 2) continue;
+        const tickX = x(e.year);
+        if (tickX < minX || tickX > maxX) continue;
+        const halfW = textWidth(LABEL_FONT, e.title) / 2 + 3;
+        if (tickX - halfW < minX || tickX + halfW > maxX || !clear(tickX - halfW, tickX + halfW)) continue;
+        out.push({ i, title: e.title, tickX, x: tickX, row: 0 });
+        taken.push({ lo: tickX - halfW, hi: tickX + halfW });
       }
+      out.sort((a, b) => a.x - b.x);
     }
     return out;
-  }, [w, events, x, LABEL_ROWS.length, fontEpoch]);
+  }, [w, events, x, LABEL_ROWS.length, fontEpoch, close]);
 
-  // each era's band in the current window, and what it can say
+  // each era's band on the row under the strip, which always runs the whole story, and what it
+  // can say
   const bands = useMemo(
     () =>
       ERAS.map((era, i) => {
-        const x0 = Math.max(PAD - 1, x(Math.max(era.start, scale.domain[0])));
-        const x1 = Math.min(w - PAD + 1, x(Math.min(era.end, scale.domain[1])));
+        const x0 = Math.max(PAD - 1, xAll(Math.max(era.start, scale.domain[0])));
+        const x1 = Math.min(w - PAD + 1, xAll(Math.min(era.end, scale.domain[1])));
         return { era, i, x0, x1, fit: x1 - x0 > 0 ? eraLabel(era.id, era.name, x1 - x0) : null };
       }),
     // fontEpoch: the fit is measured text
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [x, scale, w, fontEpoch]
+    [xAll, scale, w, fontEpoch]
   );
 
   // nearest event to a pixel, honouring the tag filter and span snapping
@@ -535,7 +625,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
 
   const tickHeight = (weight: number) => (weight === 3 ? 20 : weight === 2 ? 13 : 8);
 
-  const stops = useMemo(() => (path ? new Set(path.stops) : null), [path?.stops]);
+  const stopSet = useMemo(() => (path ? new Set(path.stops) : null), [path?.stops]);
 
   // static tick field, all interaction lives on the strip. while a path runs, the ticks off it sit
   // in a group of their own that dims as one, so starting and leaving the path is a single fade
@@ -562,7 +652,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           opacity={dimmed ? 0.12 : isCurrent ? 1 : e.weight === 1 ? 0.6 : 0.85}
         />
       );
-      (stops && (isCurrent || stops.has(i)) ? onPath : rest).push(tick);
+      (stopSet && (isCurrent || stopSet.has(i)) ? onPath : rest).push(tick);
     });
     return (
       <g pointerEvents="none">
@@ -571,7 +661,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
       </g>
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, index, visible, x, w, TICK_BASE, stops, pathOn, g]);
+  }, [events, index, visible, x, w, TICK_BASE, stopSet, pathOn, g]);
 
   // a quiet dot under each tick already read. while a path runs, the dots under the ticks off it
   // dim with those ticks, or a stretch already read would stand out as much as the path
@@ -588,7 +678,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
       const dot = (
         <circle key={e.id} cx={cx} cy={cy} r={r} fill="var(--color-ink-dim)" opacity={visible && !visible.has(i) ? 0.2 : 0.7} />
       );
-      (stops && (i === index || stops.has(i)) ? onPath : rest).push(dot);
+      (stopSet && (i === index || stopSet.has(i)) ? onPath : rest).push(dot);
     });
     return (
       <g pointerEvents="none" aria-hidden="true">
@@ -596,7 +686,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
         <g>{onPath}</g>
       </g>
     );
-  }, [read, events, index, x, w, TICK_BASE, compact, visible, stops, pathOn]);
+  }, [read, events, index, x, w, TICK_BASE, compact, visible, stopSet, pathOn]);
 
   if (w === 0) {
     return <div ref={wrapRef} className="w-full" style={{ height: H }} />;
@@ -638,7 +728,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   // the readout: a solid chip sized to its text. when the current era's band is too narrow to say
   // the era's name, the chip says it under the year
   const band = bands.find((b) => b.era.id === currentEra);
-  const chipEra = band && (!band.fit || band.fit.tiny) ? band.era.name : null;
+  const chipEra = band && (!band.fit || band.fit.text !== band.era.name) ? band.era.name : null;
   const yearText = formatYear(current.year);
   const chipW =
     Math.ceil(
@@ -689,6 +779,10 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   const hoverStop = hovered ? stopNo(hover!) : -1;
 
   const flashBand = flash ? bands.find((b) => b.era.id === flash.era && b.x1 - b.x0 > 0) : undefined;
+
+  // the open event is on the strip (it isn't while the reader looks over another era)
+  const hereX = x(current.year);
+  const hereShown = hereX >= PAD - 6 && hereX <= w - PAD + 6;
 
   return (
     <div ref={wrapRef} className="relative w-full select-none" onMouseLeave={() => setHover(null)}>
@@ -783,6 +877,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           <linearGradient id={g.id('ghost')} x1="0" y1="0" x2="0" y2="1">
             <Stops s={[[0, fade('ink', 0)], [1, fade('ink', 16)]]} />
           </linearGradient>
+
         </defs>
 
         {/* one full-width magnetic hit surface: anywhere on the strip hits the nearest event, dragging scrubs */}
@@ -825,6 +920,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                   style={{ font: RULER_FONT, fill: fade('ink-dim', 85) }}
                 >
                   {Math.abs(y)}
+                  {ruler.marked === y ? (y < 0 ? ' BCE' : ' CE') : ''}
                 </text>
               )}
             </g>
@@ -832,7 +928,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           {ruler.dividerVisible && (
             <>
               {/* the year 1: a hairline that fades out at both ends, the two eras' marks either side */}
-              <rect x={ruler.dividerX - 0.5} y={RULER_Y - 4} width={1} height={ERA_Y + ERA_H - (RULER_Y - 4)} fill={g.url('divider')} />
+              <rect x={ruler.dividerX - 0.5} y={RULER_Y - 4} width={1} height={TICK_BASE + 4 - (RULER_Y - 4)} fill={g.url('divider')} />
               <text
                 x={ruler.dividerX - ERA_MARK_GAP}
                 y={RULER_Y - 4}
@@ -1017,26 +1113,24 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           <circle cx={0} cy={TICK_BASE} r={3.6} fill={g.url('bead')} stroke="var(--color-panel)" strokeWidth={1.25} />
         </g>
 
-        {/* era bands, click to zoom to that era, click again to reset */}
+        {/* the eras, always the whole story. a press brings an era onto the strip; a press on the
+            one already there shows the whole story on it instead */}
         <g>
           {bands.map(({ era, i, x0, x1, fit }) => {
             if (x1 - x0 <= 0) return null;
             const active = era.id === currentEra;
-            const zoomedHere = zoomedEra === era.id;
+            const zoomedHere = frame.era === era.id;
             const toggle = () => {
-              if (zoomedHere) {
-                setZoomedEra(null);
-                animateView(FULL);
-              } else {
-                setZoomedEra(era.id);
-                const t0 = scale.toT(Math.max(era.start, scale.domain[0]));
-                const t1 = scale.toT(Math.min(era.end, scale.domain[1]));
-                const p = (t1 - t0) * 0.04;
-                animateView({ v0: Math.max(0, t0 - p), v1: Math.min(1, t1 + p) });
-              }
+              if (whole) {
+                showWhole(false);
+                setBrowse(era.id);
+              } else if (zoomedHere) {
+                showWhole(true);
+                setBrowse(null);
+              } else setBrowse(era.id);
             };
             // the name holds what the band prints, so a reader who says what they see finds it: a short
-            // form ('Mid. Rep.', 'III vir') follows the era's own name
+            // form ('Mid. Rep.', 'Triumv.') follows the era's own name
             const short = fit && !era.name.toLowerCase().includes(fit.text.toLowerCase()) ? ` (${fit.text})` : '';
             const name = `Look closer at the ${era.name}${short}`;
             return (
@@ -1066,7 +1160,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
               >
                 {/* the band's own name, so hovering names the era (the bands too narrow to print it most
                     of all) */}
-                <title>{zoomedHere ? 'Back to the whole timeline' : name}</title>
+                <title>{zoomedHere ? 'Show the whole story' : name}</title>
                 {/* the bands are soft-cornered tiles a pixel apart, each a fill that fades down: the
                     gap parts neighbours where a hairline used to. the current era's tile is brighter,
                     its top edge lit, with a glow rising off it */}
@@ -1090,6 +1184,21 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                     pointerEvents="none"
                   />
                 )}
+                {/* the era the strip above is a closer look at: its tile is ringed. gold where the
+                    reader is in it, plain where they are only looking it over */}
+                {zoomedHere && (
+                  <rect
+                    x={x0 + 1}
+                    y={ERA_Y + 0.5}
+                    width={Math.max(0, x1 - x0 - 2)}
+                    height={ERA_H - 1}
+                    rx={Math.min(4, Math.max(0, (x1 - x0 - 2) / 2))}
+                    fill="none"
+                    stroke={active ? fade('accent', 55) : fade('ink', 45)}
+                    strokeWidth={1}
+                    pointerEvents="none"
+                  />
+                )}
                 {/* focus ring, drawn inside the band so the dock's edge can't clip it */}
                 <rect
                   x={x0 + 1.25}
@@ -1110,7 +1219,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                     textAnchor="middle"
                     style={{
                       font: fit.tiny ? ERA_TINY_FONT : ERA_FONT,
-                      fill: active ? 'var(--color-ink)' : 'var(--color-ink-dim)',
+                      fill: active || zoomedHere ? 'var(--color-ink)' : 'var(--color-ink-dim)',
                     }}
                   >
                     {fit.text}
@@ -1124,6 +1233,13 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
               </g>
             );
           })}
+        </g>
+
+        {/* where the reader is on the whole story, and where they were reading if they are looking
+            elsewhere: a bead and a ring on the eras' top edge, twins of the two on the strip */}
+        <g pointerEvents="none" aria-hidden="true">
+          {placeEvent && <circle cx={xAll(placeEvent.year)} cy={ERA_Y} r={3} fill="var(--color-panel)" stroke={fade('accent', 90)} strokeWidth={1.2} />}
+          <circle cx={xAll(current.year)} cy={ERA_Y} r={2.6} fill={g.url('bead')} stroke="var(--color-panel)" strokeWidth={1} />
         </g>
 
         {/* a new era: its band lights up and fades, and a band too narrow for the name prints it
@@ -1140,10 +1256,10 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
               rx={Math.min(4, Math.max(0, (flashBand.x1 - flashBand.x0 - 1) / 2))}
               fill={g.url('flash')}
               onAnimationEnd={() => {
-                if (flashBand.fit && !flashBand.fit.tiny) setFlash((f) => (f?.key === flash.key ? null : f));
+                if (flashBand.fit && flashBand.fit.text === flashBand.era.name) setFlash((f) => (f?.key === flash.key ? null : f));
               }}
             />
-            {(!flashBand.fit || flashBand.fit.tiny) &&
+            {(!flashBand.fit || flashBand.fit.text !== flashBand.era.name) &&
               (() => {
                 const text = flashBand.era.name;
                 const tw = Math.ceil(textWidth(ERA_FONT, text)) + 14;
@@ -1175,8 +1291,9 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
         )}
 
         {/* the current year under the playhead, on a solid chip so no tick or leader shows through.
-            the chip is lit along its top and glows softly into the strip around it */}
-        <g pointerEvents="none" style={{ transform: `translateX(${chipX}px)`, transition: glide }}>
+            the chip is lit along its top and glows softly into the strip around it. not while the
+            reader looks over another era: held at the strip's edge, it read as an event of that era */}
+        <g pointerEvents="none" style={{ transform: `translateX(${chipX}px)`, transition: glide, opacity: hereShown ? 1 : 0 }}>
           <ellipse cx={0} cy={chipTop + chipH / 2} rx={chipW / 2 + 10} ry={chipH / 2 + 7} fill={g.url('glow')} opacity={0.75} />
           {/* half a pixel in, so the hairline lands on whole pixels */}
           <rect
@@ -1283,24 +1400,39 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           document.body
         )}
 
-      {/* zoom state chip */}
-      {zoomed && (
-        <button
-          type="button"
-          onClick={() => {
-            setZoomedEra(null);
-            animateView(FULL);
-          }}
-          className="glass btn-glass absolute right-2 top-1 z-20 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-medium text-ink-dim"
-          title="Show the whole timeline"
-        >
-          {/* arrows opening outward: the window widening back to the whole span */}
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
-            <path d="M1.5 5h7M3.4 3.1 1.5 5l1.9 1.9M6.6 3.1 8.5 5 6.6 6.9" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          All of it
-        </button>
-      )}
+      {/* what the strip is showing, and the way to the other view: the whole story, back to what the
+          reader is in, or back to where they are after looking over another era */}
+      <button
+        type="button"
+        onClick={() => {
+          if (frame.kind === 'browse') setBrowse(null);
+          else {
+            showWhole(!whole);
+            setBrowse(null);
+          }
+        }}
+        // a click shouldn't take focus: Space after a click plays, as it does everywhere else
+        onMouseDown={(e) => e.preventDefault()}
+        // as tall as the ruler's row and no taller: the landmarks' titles start right under it
+        className="glass btn-glass tl-frame hit absolute right-2 top-0.5 z-20 inline-flex h-[18px] items-center gap-1 rounded-full border px-2.5 text-[10.5px] font-medium leading-none text-ink-dim"
+        title={frame.kind === 'browse' ? 'Back to where you are on the timeline' : whole ? 'Show only the stretch you are in' : 'Show every event at once'}
+      >
+        {frame.kind === 'browse' ? (
+          <>Back to {formatYear(current.year)}</>
+        ) : (
+          <>
+            {/* arrows opening outward for the whole span, closing in for the closer look */}
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
+              {whole ? (
+                <path d="M1 5h2.6M9 5H6.4M2.3 3.6 3.7 5 2.3 6.4M7.7 3.6 6.3 5l1.4 1.4" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+              ) : (
+                <path d="M1.5 5h7M3.4 3.1 1.5 5l1.9 1.9M6.6 3.1 8.5 5 6.6 6.9" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+              )}
+            </svg>
+            {whole ? (frame.kind === 'all' && pathOn ? 'This path' : 'This era') : 'Whole story'}
+          </>
+        )}
+      </button>
     </div>
   );
 }

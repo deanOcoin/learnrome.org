@@ -359,41 +359,21 @@
   background: linear-gradient(90deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 35%, transparent) 35%, transparent 85%);
 }
 
-/* where the story begins: the first letter raised (not dropped, so it holds in a 35-character
-   phone column). line-height 1 keeps the first line from growing around it. a lede that opens on
-   a place (jugurthine-112bce): the link's box keeps the paragraph's letter from reaching the word,
-   so the link raises its own */
-.lede::first-letter,
-.lede > .place-link-lead::first-letter {
-  font-family: var(--font-display);
-  font-size: 1.6em;
-  font-weight: 650;
-  line-height: 1;
-  color: var(--color-accent);
-  margin-right: 0.01em;
-  text-shadow: 0 0 22px color-mix(in srgb, var(--color-accent) 40%, transparent);
-}
-
-/* where the short reading ends and the full one carries on: a small lit point with a hairline
-   fading out to either side. as tall as the three dots it replaced */
-.story-mark {
+/* a row that opens in place (a cause, a consequence, the sources): its chevron turns over */
+.rc-chevron {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
+  transition:
+    transform var(--dur-quick) var(--ease-glide),
+    color var(--dur-quick) ease;
 }
-.story-mark > span {
-  width: 64px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-line-bright) 95%, transparent));
+[aria-expanded='true'] > .rc-chevron {
+  transform: rotate(180deg);
 }
-.story-mark > span:last-child {
-  background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--color-line-bright) 95%, transparent));
-}
-.story-mark > span:nth-child(2) {
-  width: 3px;
-  height: 3px;
-  border-radius: 9999px;
-  background: var(--color-accent);
-  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--color-accent) 55%, transparent);
+/* what a cause or a consequence opens: a quiet inset under its row, lit from above like the other
+   surfaces, a step darker than the panel so it reads as set into it */
+.rc-peek {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-sea) 55%, transparent), color-mix(in srgb, var(--color-sea) 28%, transparent)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 10%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent)) border-box;
+  border: 1px solid transparent;
 }

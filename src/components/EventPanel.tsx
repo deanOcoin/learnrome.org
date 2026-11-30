@@ -5,6 +5,7 @@ import { READ_MINUTES } from '../data/events';
 import { TAG_FILTERS, useApp, type Arrival } from '../lib/useAppState';
 import type { ControlChange, ControlTimeline } from '../lib/resolveControl';
 import { useProse } from '../lib/prose';
+import type { Prose } from '../data/events/full';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { useLanding } from '../lib/landing';
 import { useReadLog } from '../lib/readLog';
@@ -152,9 +153,6 @@ function laterEvents(events: RomeEvent[]): Map<string, RomeEvent[]> {
 }
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
-
-// a raised initial wants a letter to raise: a quote mark, a figure or an italic word is left alone
-const startsWithLetter = (p: string) => /^\p{L}/u.test(p);
 
 // the first late text after the page opens isn't faded: it may be the largest paint, and a fade
 // from nothing would hide it from the browser's measure of when the page was ready
@@ -744,19 +742,9 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             </div>
           )}
           {paragraphs.map((p, i) => (
-            <Fragment key={i}>
-              <p className={`${i > 0 ? 'mt-[0.9em]' : ''} ${i === 0 && startsWithLetter(p) ? 'lede' : ''}`}>
-                <Inline text={p} places={placeLinks} />
-              </p>
-              {/* where the short reading ends: someone who switches to Full can find their place */}
-              {i === 0 && !brief && paragraphs.length > 1 && (
-                <div className="story-mark mt-[1.15em]" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              )}
-            </Fragment>
+            <p key={i} className={i > 0 ? 'mt-[0.9em]' : ''}>
+              <Inline text={p} places={placeLinks} />
+            </p>
           ))}
           {keepReading > 0 && (
             <button
@@ -808,36 +796,18 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         {!brief && prose && connects.length > 0 && (
           <section className="mt-6" aria-label="What led here">
             <div className="eyebrow">What led here</div>
-            <Thread items={connects} dir="left" year={event.year} read={read} onPick={follow} />
+            <Thread key={event.id} items={connects} year={event.year} read={read} onPick={follow} />
           </section>
         )}
 
         {!brief && prose && cameOf.length > 0 && (
-          <section className="mt-6" aria-label="What came of it">
+          <section className="mt-5" aria-label="What came of it">
             <div className="eyebrow">What came of it</div>
-            <Thread items={cameOf} dir="right" year={event.year} read={read} onPick={follow} />
+            <Thread key={event.id} items={cameOf} year={event.year} read={read} onPick={follow} />
           </section>
         )}
 
-        {!brief && prose && (
-          // a hairline that fades in place of the rule: the 1px it drew is padding now
-          <section className="rc-fade-t mb-1 mt-6 pt-[15px]" aria-label="Where this comes from">
-            <div className="eyebrow">Where this comes from</div>
-            <ul className="mt-2 space-y-2 text-[12.5px] leading-snug text-ink-dim">
-              {prose.sources.map((s, i) => (
-                <li key={i}>
-                  {/* the work is told apart by its colour, upright like the rest */}
-                  <span className="font-medium text-ink">{s.author}</span>, <cite className="not-italic text-ink/80">{s.work}</cite>
-                  {s.note && (
-                    <span>
-                      . <Inline text={s.note} />
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {!brief && prose && <Sources key={event.id} sources={prose.sources} />}
 
         {!brief && prose && (
           <>
@@ -1084,48 +1054,142 @@ function LastChange({ timeline, events, index, onOpen, onPick }: { timeline: Con
   );
 }
 
-/** a list of causes or consequences: how far away in time, the title, and what it was about */
-function Thread({ items, dir, year, read, onPick }: { items: RomeEvent[]; dir: 'left' | 'right'; year: number; read: ReadonlySet<string>; onPick: (id: string, el: HTMLElement) => void }) {
+/**
+ * a list of causes or consequences. each row says what and how far away in time, and opens in
+ * place: what happened, and why it matters, under its own name. a reader who only wanted to know
+ * what the thing was has it without leaving the entry they were reading (following every link in
+ * turn was how a reader ended up five events from where they started). going there is a second,
+ * deliberate press, and the reader's place is kept when they do. one open at a time
+ */
+function Thread({ items, year, read, onPick }: { items: RomeEvent[]; year: number; read: ReadonlySet<string>; onPick: (id: string, el: HTMLElement) => void }) {
   const base = useId();
+  const [open, setOpen] = useState<string | null>(null);
   return (
-    // real row height rather than .tap hit areas, which would overlap the next link and steal its taps
-    <div className="mt-1 flex flex-col">
+    <ul className="mt-1">
       {items.map((c) => {
         const seen = read.has(c.id);
         const when = gapPhrase(year, c.year);
-        const about = `${base}${c.id}`;
+        const isOpen = open === c.id;
+        const panel = `${base}${c.id}`;
         return (
-          <button
-            key={c.id}
-            type="button"
-            onClick={(e) => onPick(c.id, e.currentTarget)}
-            // named by when and what, with the headline as its description: named by all of it,
-            // each row read as a paragraph
-            aria-label={`${when}, ${formatYear(c.year)}: ${c.title}${seen ? ', read' : ''}`}
-            aria-describedby={about}
-            // a soft fill comes up behind the row under the pointer (reader-content.css)
-            className="rc-row group flex min-h-[44px] items-start gap-2.5 py-2 text-left"
-          >
-            {/* the arrow leans the way the thread runs */}
-            <span className={`rc-lean-${dir} mt-[3px] shrink-0 text-accent/70 group-hover:text-accent`}>
-              <ArrowGlyph dir={dir} size={11} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="tnum block text-[11.5px] leading-snug text-ink-dim">
-                <span className="font-medium text-accent">{when}</span> · {formatYear(c.year)}
+          <li key={c.id}>
+            <button
+              type="button"
+              onClick={() => setOpen(isOpen ? null : c.id)}
+              aria-expanded={isOpen}
+              aria-controls={panel}
+              // named by what and when: its text read in order says the same, less plainly
+              aria-label={`${c.title}, ${when}, ${formatYear(c.year)}${seen ? ', read' : ''}`}
+              // real row height rather than .tap hit areas, which would overlap the next row and
+              // steal its taps. a soft fill comes up behind it under the pointer (reader-content.css)
+              className="rc-row group flex min-h-[44px] w-full items-center gap-3 py-1.5 text-left"
+            >
+              <span className="min-w-0 flex-1">
+                {/* what's been read steps back, so the threads still to follow stand out */}
+                <span className={`block text-[14px] font-medium leading-snug tracking-[-0.006em] ${seen ? 'text-ink-dim' : 'text-ink'}`}>{c.title}</span>
+                <span className="tnum mt-0.5 block text-[11.5px] leading-snug text-ink-dim">
+                  <span className="font-medium text-accent/90">{when}</span> · {formatYear(c.year)}
+                </span>
               </span>
-              {/* what's been read steps back, so the threads still to follow stand out */}
-              <span className={`mt-0.5 block text-[14px] font-medium leading-snug tracking-[-0.006em] transition-colors group-hover:text-accent ${seen ? 'text-ink-dim' : 'text-ink'}`}>
-                {c.title}
+              <span className="rc-chevron shrink-0 text-ink-dim group-hover:text-ink">
+                <ArrowGlyph dir="down" size={11} />
               </span>
-              <span id={about} className="mt-0.5 line-clamp-1 text-[12.5px] leading-snug text-ink-dim/85 [@media(max-width:640px)]:line-clamp-2">
-                <Inline text={c.headline} />
-              </span>
-            </span>
-          </button>
+            </button>
+            {/* always there, so the button's aria-controls names something while it is closed */}
+            <div id={panel} hidden={!isOpen}>
+              {isOpen && <Peek event={c} onOpen={(el) => onPick(c.id, el)} />}
+            </div>
+          </li>
         );
       })}
+    </ul>
+  );
+}
+
+/** what a row of a thread opens: the event in two short paragraphs, and the way to it */
+function Peek({ event, onOpen }: { event: RomeEvent; onOpen: (el: HTMLElement) => void }) {
+  const { prose, failed } = useProse(event);
+  const why = prose?.whyItMatters.split(/\n\s*\n/)[0];
+  const ref = useRef<HTMLDivElement>(null);
+  // it opens under the row rather than popping
+  useLayoutEffect(() => {
+    play(ref.current, [{ opacity: 0, transform: 'translateY(-3px)' }, { opacity: 1, transform: 'none' }], DUR.quick, EASE_GLIDE);
+  }, []);
+  return (
+    <div ref={ref} className="rc-peek mb-2 rounded-[12px] px-3.5 pb-1 pt-3">
+      <p className="prose-body text-[14px] leading-[1.55] text-ink">
+        <Inline text={event.headline} />
+      </p>
+      {why ? (
+        <p className="prose-body mt-2 text-[13.5px] leading-[1.55] text-ink-dim">
+          <Inline text={why} />
+        </p>
+      ) : (
+        // the rest is on its way (another era's text can still be loading); nothing if it won't come
+        !failed && (
+          <div aria-hidden="true" className="mt-2.5 space-y-2">
+            <div className="skeleton-bar h-[0.7em] rounded-full" style={{ width: '94%' }} />
+            <div className="skeleton-bar h-[0.7em] rounded-full" style={{ width: '70%' }} />
+          </div>
+        )
+      )}
+      <button
+        type="button"
+        onClick={(e) => onOpen(e.currentTarget)}
+        className="group/open mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium text-accent underline-offset-[3px] hover:underline"
+      >
+        Open this event
+        <span className="sr-only">: {event.title}</span>
+        <span className="rc-lean-right">
+          <ArrowGlyph dir="right" size={10} />
+        </span>
+      </button>
     </div>
+  );
+}
+
+/**
+ * where the entry comes from. the authors stay in view; their works, and what to make of each,
+ * open under them. a list of three or four notes at the foot of every entry was a lot to pass on
+ * the way to the next one, and the names alone say most of it
+ */
+function Sources({ sources }: { sources: Prose['sources'] }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const authors = [...new Set(sources.map((s) => s.author))];
+  const said = authors.length < 2 ? authors.join('') : `${authors.slice(0, -1).join(', ')} and ${authors[authors.length - 1]}`;
+  return (
+    // a hairline that fades in place of the rule: the 1px it drew is padding now
+    <section className="rc-fade-t mb-1 mt-5 pt-[7px]" aria-label="Where this comes from">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls={id}
+        className="rc-row group flex min-h-[44px] w-full items-center gap-3 py-1.5 text-left"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="eyebrow block">Where this comes from</span>
+          {!open && <span className="mt-0.5 block truncate text-[12.5px] leading-snug text-ink-dim">{said}</span>}
+        </span>
+        <span className="rc-chevron shrink-0 text-ink-dim group-hover:text-ink">
+          <ArrowGlyph dir="down" size={11} />
+        </span>
+      </button>
+      <ul id={id} hidden={!open} className="mt-1 space-y-2 pb-1 text-[12.5px] leading-snug text-ink-dim">
+        {sources.map((s, i) => (
+          <li key={i}>
+            {/* the work is told apart by its colour, upright like the rest */}
+            <span className="font-medium text-ink">{s.author}</span>, <cite className="not-italic text-ink/80">{s.work}</cite>
+            {s.note && (
+              <span>
+                . <Inline text={s.note} />
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -1161,7 +1225,8 @@ function NextCard({ index }: { index: number }) {
           </span>
           <span className="mt-1 block text-balance font-display text-[19px] font-semibold leading-tight tracking-[-0.02em] text-ink">{to.title}</span>
         </button>
-        {next && (
+        {/* not when the next event is the place itself: the card above already goes there */}
+        {next && next.id !== to.id && (
           <button
             type="button"
             onClick={(e) => {
