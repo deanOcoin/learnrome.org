@@ -77,6 +77,12 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const [sheetH, setSheetH] = useState(() => Math.round(window.innerHeight * SNAP_FRACTION.half));
   const [menu, setMenu] = useState(false);
   const [list, setList] = useState(false);
+  // the story doesn't play on behind the menu or the list of events, any more than behind the
+  // dialogs the app's own state knows about (the menu's Play closes the menu as it starts)
+  const { setPlaying } = app;
+  useEffect(() => {
+    if (menu || list) setPlaying(false);
+  }, [menu, list, setPlaying]);
   const [veil, setVeil] = useState(true);
   const [webgl] = useState(() => webgl2Available());
   const [glFailed, setGlFailed] = useState(false);

@@ -43,6 +43,11 @@ export function restartTour(id: string, of: number): void {
   store.set({ ...mem, [id]: { at: 0, of, walked: was.walked } });
 }
 
+/** the furthest stop the current walk of a path has reached (0-based), if it was ever started */
+export function tourFurthest(id: string): number | undefined {
+  return store.get()[id]?.at;
+}
+
 export function forgetTours(): void {
   if (Object.keys(store.get()).length) store.set({});
 }

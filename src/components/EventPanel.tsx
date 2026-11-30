@@ -1063,8 +1063,24 @@ function LastChange({ timeline, events, index, onOpen, onPick }: { timeline: Con
 function Thread({ items, year, read, onPick }: { items: RomeEvent[]; year: number; read: ReadonlySet<string>; onPick: (id: string, el: HTMLElement) => void }) {
   const base = useId();
   const [open, setOpen] = useState<string | null>(null);
+  // Escape puts an open summary away, as it does whatever else is on top (the app counts one as
+  // something open, so the same press doesn't also take the reader back to their place). a
+  // keyboard that was inside the summary goes back to the row that opened it
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const row = listRef.current?.querySelector<HTMLElement>('.rc-row[aria-expanded="true"]');
+      const inside = !!document.activeElement?.closest('.rc-peek');
+      setOpen(null);
+      if (inside) row?.focus({ preventScroll: true });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
   return (
-    <ul className="mt-1">
+    <ul ref={listRef} className="mt-1">
       {items.map((c) => {
         const seen = read.has(c.id);
         const when = gapPhrase(year, c.year);

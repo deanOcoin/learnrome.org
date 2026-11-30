@@ -69,13 +69,16 @@ export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onTogg
         )}
         {/* data-sheet-toggle: at a peek the reading is inert and this is what brings it up, so
             whatever has to hand focus on there (the path bar) finds it by this */}
-        {/* under a history whose own heading still shows, this row has nothing to say (no arrows,
-            no title): it closes up to a sliver, still there for a keyboard to resize the sheet by */}
+        {/* under a history this row has nothing to say (no arrows, and the history's own heading
+            is in the reading): it closes up to a sliver, still there for a keyboard to resize the
+            sheet by. at a peek, where the reading can't be seen, it names what is open. never by
+            how far the reading is scrolled: a header that grew as the heading left moved the list
+            under the finger */}
         <button
           type="button"
           data-sheet-toggle=""
           onClick={onToggleSize}
-          className={`flex min-w-0 flex-1 flex-col justify-center text-left ${onEvent ? 'min-h-[44px]' : compact ? 'min-h-[44px] pl-3' : 'h-[6px] overflow-hidden'}`}
+          className={`flex min-w-0 flex-1 flex-col justify-center text-left ${onEvent ? 'min-h-[44px]' : snap === 'peek' ? 'min-h-[44px] pl-3' : 'h-[6px] overflow-hidden'}`}
         >
           {/* never display:none: hidden, it still names the button */}
           <span className="sheet-compact min-w-0">

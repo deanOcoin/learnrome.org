@@ -11,7 +11,7 @@ import type { ReadingDepth } from '../components/EventPanel';
 import { readStored, writeStored } from './storage';
 import { markRead } from './readLog';
 import { pushRecent } from './recent';
-import { noteTourStop, restartTour } from './tourMemory';
+import { noteTourStop, restartTour, tourFurthest } from './tourMemory';
 import { landingTime, reportNextStep } from './landing';
 import { readingTop } from './readingPlace';
 
@@ -73,6 +73,12 @@ function entryWithout(key: keyof EntryState): EntryState | null {
 function entryState(): EntryState {
   const s = window.history.state as unknown;
   return s && typeof s === 'object' ? (s as EntryState) : {};
+}
+
+// the path this history entry was made on, if it names one that still exists
+function entryTour(): string | null {
+  const t = entryState().tour;
+  return typeof t === 'string' && TOURS.some((x) => x.id === t) ? t : null;
 }
 
 // the place this history entry is a look away from, if it is one. never the open event itself, and
@@ -183,7 +189,12 @@ export function useAppState() {
   const [playMs, setPlayMs] = useState(4000);
   const [showHelp, setShowHelp] = useState(false);
   const [tagFilter, setTagFilter] = useState<Tag | 'all'>('all');
-  const [tour, setTour] = useState<TourState | null>(null);
+  // a path survives a reload the way the reader's place does: the entry says which one was
+  // running (a reload used to drop it, and Back to the stop before would then bring it back)
+  const [tour, setTour] = useState<TourState | null>(() => {
+    const t = entryTour();
+    return t ? { tourId: t } : null;
+  });
   // the running path's id, for setIndex and the history entries it writes (set at once by
   // startTour, which calls setIndex before the next render)
   const tourIdRef = useRef<string | null>(null);
@@ -415,15 +426,12 @@ export function useAppState() {
       writeStored(LS_LAST, EVENTS[i].id);
       // otherwise play's next tick would replace the entry Back just landed on
       setPlaying(false);
-      // an entry made while a path ran (on a stop, or a look away from one) is that path still
-      // running: Back from a look used to end the path and leave a row pointing at a stop of
-      // nothing. an entry from before any path leaves it, unless it happens to be a stop
-      const tid = typeof st.tour === 'string' && TOURS.some((x) => x.id === st.tour) ? st.tour : null;
-      setTour((t) => {
-        if (tid) return t?.tourId === tid ? t : { tourId: tid };
-        const stops = t ? TOURS.find((x) => x.id === t.tourId)?.eventIds : undefined;
-        return stops?.includes(EVENTS[i].id) ? t : null;
-      });
+      // an entry is on a path if it says so: one made while a path ran (on a stop, or a look
+      // away from one) is that path still running, and any other is no path at all. Back from a
+      // look used to end the path and leave a row pointing at a stop of nothing; Back to before
+      // the path began used to keep it whenever that event happened to be one of its stops
+      const tid = entryTour();
+      setTour((t) => (tid ? (t?.tourId === tid ? t : { tourId: tid }) : null));
     }
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -537,16 +545,21 @@ export function useAppState() {
     if (tour && tourPos >= 0) noteTourStop(tour.tourId, tourPos, tourSteps.length);
   }, [tour, tourPos, tourSteps.length]);
 
+  // the stop the reader last stood on in this walk
+  const lastStop = useRef<number | null>(null);
+  if (tour && tourPos >= 0) lastStop.current = tourPos;
+  else if (!tour) lastStop.current = null;
+
   const tourStep = useCallback(
     (dir: 1 | -1, push = true) => {
       if (!tour || tourSteps.length === 0) return;
-      // off the path: "next" rejoins at the closest stop instead of doing nothing
+      // off the path with no place kept (the reader chose to carry on from a look), the way back
+      // onto it is the stop they last stood on, or after a reload the furthest this walk had got.
+      // it used to be the stop nearest the open event, which from a look two centuries away was
+      // the path's first: 'Back to the path' put the reader five stops behind where they were
       if (tourPos < 0) {
-        let best = 0;
-        for (let i = 1; i < tourSteps.length; i++) {
-          if (Math.abs(tourSteps[i] - index) < Math.abs(tourSteps[best] - index)) best = i;
-        }
-        setIndex(tourSteps[best], push);
+        const at = lastStop.current ?? tourFurthest(tour.tourId) ?? 0;
+        setIndex(tourSteps[Math.min(Math.max(at, 0), tourSteps.length - 1)], push);
         return;
       }
       const next = tourPos + dir;
@@ -668,7 +681,8 @@ export function useAppState() {
   const escSaw = useRef(false);
   useEffect(() => {
     const see = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') escSaw.current = !!document.querySelector('[aria-modal="true"], [role="dialog"]:not(.reader-sheet), .globe-tip');
+      // a summary opened in the reading (.rc-peek) counts: Escape closes it, and no more
+      if (e.key === 'Escape') escSaw.current = !!document.querySelector('[aria-modal="true"], [role="dialog"]:not(.reader-sheet), .globe-tip, .rc-peek');
     };
     window.addEventListener('keydown', see, true);
     return () => window.removeEventListener('keydown', see, true);
