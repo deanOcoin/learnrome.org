@@ -186,6 +186,11 @@ export function formatYear(year: number): string {
 }
 
 /** the year or span alone, '216 BCE' or '264–241 BCE': what a list sets in its date column */
+/** a span of years in words, the era mark said once where both ends share it: '264 to 133 BCE', '27 BCE to 180 CE' */
+export function formatSpan(a: number, b: number): string {
+  return b < 0 ? `${-a} to ${-b} BCE` : a < 0 ? `${-a} BCE to ${b} CE` : `${a} to ${b} CE`;
+}
+
 export function formatEventRange(e: Pick<RomeEvent, 'year' | 'yearEnd'>): string {
   return e.yearEnd != null && e.yearEnd !== e.year
     ? e.year < 0 && e.yearEnd < 0

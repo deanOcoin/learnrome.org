@@ -67,14 +67,13 @@ describe('rebalanceSegments', () => {
 describe('spanWindow', () => {
   const scale = makeTimelineScale();
 
-  it('holds the span with a little air either side', () => {
+  it('holds the span end to end, no wider', () => {
+    // the stretch the timeline opens up is the era's own, so it ends where the era's band does
     const w = spanWindow(scale, -264, -133);
-    expect(w.v0).toBeLessThan(scale.toT(-264));
-    expect(w.v1).toBeGreaterThan(scale.toT(-133));
-    // air, not a different view: under a tenth of the span each side
-    const span = scale.toT(-133) - scale.toT(-264);
-    expect(scale.toT(-264) - w.v0).toBeLessThan(span * 0.1);
-    expect(w.v1 - scale.toT(-133)).toBeLessThan(span * 0.1);
+    expect(w.v0).toBe(scale.toT(-264));
+    expect(w.v1).toBe(scale.toT(-133));
+    // a year inside the span changes nothing
+    expect(spanWindow(scale, -264, -133, -216)).toEqual(w);
   });
 
   it('stays inside the scale at either end', () => {
@@ -87,10 +86,11 @@ describe('spanWindow', () => {
   it('widens to hold a year outside the span', () => {
     // an event filed under the collapse but dated after it
     const w = spanWindow(scale, 395, 476, 565);
-    expect(w.v1).toBeGreaterThan(scale.toT(565));
-    expect(w.v0).toBeLessThan(scale.toT(395));
+    expect(w.v1).toBe(scale.toT(565));
+    expect(w.v0).toBe(scale.toT(395));
     const before = spanWindow(scale, 395, 476, 380);
-    expect(before.v0).toBeLessThan(scale.toT(380));
+    expect(before.v0).toBe(scale.toT(380));
+    expect(before.v1).toBe(scale.toT(476));
   });
 
   it('gives even the shortest era a view with some width', () => {

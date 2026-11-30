@@ -66,11 +66,19 @@
   transition: r var(--dur-tap) var(--ease-glide);
 }
 
-/* the rail's era name: the way into the full list, a pill that answers a press */
+/* the rail's era name: the way into the full list, a pill that answers a press. the only way
+   there, and 26px tall: a finger's reach goes on below it, to the foot of the sheet, and not
+   above, where the scrub band is */
 .tl-era-btn {
+  position: relative;
   transition:
     color var(--dur-quick) ease,
     background-color var(--dur-quick) ease;
+}
+.tl-era-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0 -8px -18px;
 }
 .tl-era-btn:active {
   color: var(--color-ink);
@@ -293,5 +301,16 @@
   .tl-row-on {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+}
+
+/* the bar's switch ('One era', 'Whole story') under a finger: each half reaches past the switch's
+   own edge, down into the row of names, where nothing is set under it (the dock clips what
+   reaches up past its rim, so the room is found below) */
+@media (pointer: coarse) {
+  .tl-switch > button::before {
+    content: '';
+    position: absolute;
+    inset: -2px 0 -14px;
   }
 }
