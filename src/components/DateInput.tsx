@@ -88,11 +88,11 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
           }}
           placeholder="216 BCE, 476 or Rubicon"
           aria-label="Jump to a date or event"
-          className="tnum w-64 rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[13px] text-ink placeholder:text-ink-dim/70 focus:border-accent/50"
+          className="tnum w-64 rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[13px] text-ink placeholder:text-ink-dim/70 focus:border-accent/50 pointer-coarse:min-h-11"
         />
         <button
           type="submit"
-          className="rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[13px] text-ink-dim hover:text-ink"
+          className="rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[13px] text-ink-dim hover:text-ink pointer-coarse:min-h-11"
         >
           Go
         </button>

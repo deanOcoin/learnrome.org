@@ -172,7 +172,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
           <select
             value={app.tagFilter}
             onChange={(e) => app.setTagFilter(e.target.value as Tag | 'all')}
-            className="dlg-field mt-1 h-9 w-full rounded-lg px-3 text-[13.5px] text-ink"
+            className="dlg-field mt-1 h-9 w-full rounded-lg px-3 text-[13.5px] text-ink pointer-coarse:h-11"
           >
             {TAG_FILTERS.map((t) => (
               <option key={t.value} value={t.value}>
@@ -197,7 +197,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
                 type="button"
                 onClick={() => app.setDepth(d)}
                 aria-pressed={app.depth === d}
-                className={`h-9 flex-1 text-[13px] transition-colors ${app.depth === d ? 'dlg-seg-on font-medium' : 'text-ink-dim hover:text-ink'}`}
+                className={`h-9 flex-1 text-[13px] transition-colors pointer-coarse:h-11 ${app.depth === d ? 'dlg-seg-on font-medium' : 'text-ink-dim hover:text-ink'}`}
               >
                 {d === 'brief' ? 'Short' : 'Full'}
               </button>
@@ -205,7 +205,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-center justify-between gap-3">
+        <label className="flex cursor-pointer items-center justify-between gap-3 pointer-coarse:min-h-11">
           <span>
             <span className="block text-[13.5px] leading-snug text-ink">Veil the unknown world</span>
             <span className="block text-[11.5px] leading-tight text-ink-dim">Dim what the Mediterranean hadn't heard of yet</span>

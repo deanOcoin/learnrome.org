@@ -118,7 +118,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Look for…"
                 aria-label="Filter corrections"
-                className="dlg-field h-8 w-28 rounded-lg px-2.5 text-[12px] text-ink placeholder:text-ink-dim/70 sm:w-40"
+                className="dlg-field h-8 w-28 rounded-lg px-2.5 text-[12px] text-ink placeholder:text-ink-dim/70 pointer-coarse:h-11 sm:w-40"
               />
             }
           />
