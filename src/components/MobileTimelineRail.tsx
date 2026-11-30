@@ -45,6 +45,11 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   const chipRef = useRef<HTMLDivElement>(null);
   const { w } = useElementSize(wrapRef);
   const [scrubbing, setScrubbing] = useState(false);
+  // while a finger is down the knob rides under it, wherever that is, and the event chosen is
+  // the nearest one. drawn on the chosen event instead, the knob stood still and then leapt to
+  // the next, tens of px at a time where events are sparse. letting go settles it onto the event
+  const [dragX, setDragX] = useState<number | null>(null);
+  const [settle, setSettle] = useState(false);
   const draggingRef = useRef(false);
   // whether this scrub has made its one history entry yet (see Timeline.tsx)
   const pushedRef = useRef(false);
@@ -136,11 +141,22 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
     );
   }, [startedId]);
 
+  // over once the knob has glided home
+  useEffect(() => {
+    if (!settle) return;
+    const t = window.setTimeout(() => setSettle(false), DUR.move + 60);
+    return () => window.clearTimeout(t);
+  }, [settle]);
+  const under = (clientX: number, rect: DOMRect) => Math.min(Math.max(clientX - rect.left, PAD), w - PAD);
+
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    const i = nearestTo(e.clientX, e.currentTarget.getBoundingClientRect());
+    const rect = e.currentTarget.getBoundingClientRect();
+    const i = nearestTo(e.clientX, rect);
     if (i == null) return;
     draggingRef.current = true;
     setScrubbing(true);
+    setSettle(false);
+    setDragX(under(e.clientX, rect));
     pushedRef.current = i !== index;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -151,7 +167,9 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   };
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingRef.current) return;
-    const i = nearestTo(e.clientX, e.currentTarget.getBoundingClientRect());
+    const rect = e.currentTarget.getBoundingClientRect();
+    setDragX(under(e.clientX, rect));
+    const i = nearestTo(e.clientX, rect);
     // one scrub is one step back in the browser's history, not one per event it passed
     if (i != null && i !== index) {
       onSelect(i, pushedRef.current);
@@ -159,17 +177,20 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
     }
   };
   const end = () => {
+    if (draggingRef.current) setSettle(true);
     draggingRef.current = false;
     setScrubbing(false);
+    setDragX(null);
   };
 
   if (w === 0) return <div ref={wrapRef} className="w-full" style={{ height: H }} />;
 
-  const cx = x(current.year);
+  const cx = dragX ?? x(current.year);
   const chipLeft = Math.min(Math.max(cx - chipW / 2, EDGE), w - EDGE - chipW);
   // the notch points at the knob, staying inside the chip's rounded corners
   const notchX = Math.min(Math.max(cx, chipLeft + 8), chipLeft + chipW - 8);
-  const glide = scrubbing || fast || openedOn != null ? 'none' : GLIDE;
+  // home from a scrub is always a glide, however fast the events went by under the finger
+  const glide = scrubbing ? 'none' : settle ? GLIDE : fast || openedOn != null ? 'none' : GLIDE;
   const eraName = ERAS.find((e) => e.id === current.era)?.name;
 
   // the path's stops as beads on the track, any within 3px of the last skipped (the one the
@@ -394,7 +415,9 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
       {/* hit surface is much taller than the track but must stop above the era
           control, or the button swallows taps meant for the scrubber */}
       <div
-        className="absolute inset-x-0 touch-none"
+        // its focus ring is drawn round the track (the span inside): round its own box it was two
+        // gold lines the width of the screen, the sheet clipping its ends
+        className="tl-rail-slider no-ring absolute inset-x-0 touch-none"
         style={{ top: SCRUB_TOP, height: SCRUB_H }}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -410,7 +433,9 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
         aria-valuetext={`${formatYear(current.year)}, ${current.title}`}
         // no key handler of its own: the window's arrows already step one event, past the
         // filter and along a tour. a second handler here moved two events per press
-      />
+      >
+        <span aria-hidden="true" className="tl-rail-ring" style={{ left: PAD, right: PAD, top: TRACK_Y - SCRUB_TOP, height: TRACK_H }} />
+      </div>
 
       <div className="absolute inset-x-2 flex justify-center gap-1.5" style={{ top: ERA_TOP, height: ERA_BTN_H }}>
         {/* era name doubles as the affordance for the precise view */}

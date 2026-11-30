@@ -314,3 +314,15 @@
     inset: -2px 0 -14px;
   }
 }
+
+/* the rail's focus ring: round the track, not round the tall strip a finger aims at, whose ends
+   the sheet clips */
+.tl-rail-ring {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.tl-rail-slider:focus-visible > .tl-rail-ring {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

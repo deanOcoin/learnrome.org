@@ -243,6 +243,16 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   const [hover, setHover] = useState<number | null>(null);
   const [animating, setAnimating] = useState(false);
   const [dragging, setDragging] = useState(false);
+  // while the strip is being dragged the playhead rides under the pointer, wherever that is, and
+  // the event chosen is the nearest one. drawn on the chosen event instead it stood still and
+  // then leapt to the next. letting go settles it onto the event
+  const [dragX, setDragX] = useState<number | null>(null);
+  const [settle, setSettle] = useState(false);
+  useEffect(() => {
+    if (!settle) return;
+    const t = window.setTimeout(() => setSettle(false), DUR.move + 60);
+    return () => window.clearTimeout(t);
+  }, [settle]);
   // bumped whenever a web font lands: widths measured in the fallback font are wrong
   // once Inter arrives, so the cache is dropped and the labels repacked
   const [fontEpoch, setFontEpoch] = useState(0);
@@ -602,9 +612,12 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   }, [startedId]);
 
   const endDrag = () => {
+    if (draggingRef.current) setSettle(true);
     draggingRef.current = false;
     setDragging(false);
+    setDragX(null);
   };
+  const under = (clientX: number, rect: DOMRect) => clamp(clientX - rect.left, PAD, w - PAD);
   // the strip's own rect, so a scrub that starts on a landmark label measures the same way
   const svgRef = useRef<SVGSVGElement>(null);
   const stripRect = () => svgRef.current?.getBoundingClientRect() ?? null;
@@ -622,6 +635,8 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     }
     draggingRef.current = true;
     setDragging(true);
+    setSettle(false);
+    setDragX(under(clientX, rect!));
     pushedRef.current = i !== index;
     if (i !== index) onSelect(i);
   };
@@ -629,6 +644,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     const rect = stripRect();
     const i = rect && nearestTo(clientX, rect);
     if (i == null) return;
+    if (draggingRef.current) setDragX(under(clientX, rect!));
     setHover((prev) => (prev === i ? prev : i));
     // one scrub is one step back in the browser's history, not one per event it passed
     if (draggingRef.current && i !== index) {
@@ -763,7 +779,8 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   }
 
   const hovered = hover != null && hover !== index ? events[hover] : null;
-  const glide = animating || dragging || fast ? 'none' : GLIDE;
+  // home from a drag is always a glide, however fast the events went by under the pointer
+  const glide = animating || dragging ? 'none' : settle ? GLIDE : fast ? 'none' : GLIDE;
   const magnet = animating || dragging ? 'none' : MAGNET;
 
   // tooltip follows the snapped tick, not the raw pointer
@@ -809,7 +826,8 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     ) + 12;
   const chipH = chipEra ? CHIP_H + CHIP_ERA_H : CHIP_H;
   const chipTop = TICK_BASE - CHIP_RISE;
-  const chipX = clamp(x(current.year), PAD + chipW / 2, w - PAD - chipW / 2);
+  const headX = dragX ?? x(current.year);
+  const chipX = clamp(headX, PAD + chipW / 2, w - PAD - chipW / 2);
 
   // the reader's place while they look elsewhere: a ring on the baseline with its year over it,
   // the playhead's quieter twin. the year gives way where the playhead's own chip is in its way
@@ -1178,7 +1196,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
 
         {/* playhead: its line stops just under the readout chip, so nothing crosses the year. a
             glowing bead on the baseline where the diamond was */}
-        <g pointerEvents="none" style={{ transform: `translateX(${x(current.year)}px)`, transition: glide }}>
+        <g data-playhead="" pointerEvents="none" style={{ transform: `translateX(${headX}px)`, transition: glide }}>
           <rect x={-0.5} y={chipTop + chipH + 2} width={1} height={Math.max(0, TICK_BASE - (chipTop + chipH + 2))} fill={g.url('stem')} />
           <circle cx={0} cy={TICK_BASE} r={10} fill={g.url('glow')} />
           <circle cx={0} cy={TICK_BASE} r={3.6} fill={g.url('bead')} stroke="var(--color-panel)" strokeWidth={1.25} />
