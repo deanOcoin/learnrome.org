@@ -237,7 +237,7 @@ export default function YearCaption({ top, left }: { top: number; left: number }
           {chip && <Passed key={chip.key} text={chip.text} spot={spotRef} onDone={() => setChip((c) => (c?.key === chip.key ? null : c))} />}
         </div>
         <div ref={eraRef} className="era-line relative mt-1.5 w-fit text-[13px] font-medium leading-[1.2] tracking-[-0.005em] text-ink/85">
-          {era?.name}
+          <span>{era?.name}</span>
           <span ref={ruleRef} className="era-rule" />
         </div>
       </div>

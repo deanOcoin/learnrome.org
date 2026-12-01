@@ -597,7 +597,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             data-evidence={event.reliability === 'well-attested' ? 'firm' : 'soft'}
             className="meta-hit rc-evidence rounded-full px-1.5 leading-[1.5]"
           >
-            {rel.label}
+            {/* in an element of its own, so a new label replaces whatever stands there (a page translator's copy) */}
+            <span>{rel.label}</span>
             <span className="sr-only">: what this means</span>
           </button>
         </span>
@@ -623,10 +624,10 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         {minutes != null && (
           <>
             <span data-length="" aria-hidden="true" className="meta-sep tnum">
-              {minutes} min read
+              {`${minutes} min read`}
             </span>
             {/* heard whether or not there's room to show it */}
-            <span className="sr-only">{minutes} min read</span>
+            <span className="sr-only">{`${minutes} min read`}</span>
           </>
         )}
       </div>
@@ -675,7 +676,10 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 
       {/* on a landscape phone the 18px lead showed one line beside the globe, or none: there it's
           smaller, and the meta line waits under it */}
-      <p className="prose-body mt-4 text-balance text-[18px] font-medium leading-[1.45] tracking-[-0.011em] text-ink [@media(max-height:440px)]:mt-3 [@media(max-height:440px)]:text-[16px] [@media(max-height:440px)]:leading-[1.4]">
+      <p
+        key={event.id}
+        className="prose-body mt-4 text-balance text-[18px] font-medium leading-[1.45] tracking-[-0.011em] text-ink [@media(max-height:440px)]:mt-3 [@media(max-height:440px)]:text-[16px] [@media(max-height:440px)]:leading-[1.4]"
+      >
         <Inline text={event.headline} places={placeLinks} />
       </p>
 
@@ -708,7 +712,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           </div>
         ) : (
           // for a mouse, the leading gives each name in the sentence a line 24px tall, its reach
-          <p className="quiet-note prose-body mt-1.5 text-[13.5px] leading-[1.6] text-ink-dim pointer-fine:leading-[1.8]">
+          <p key={event.id} className="quiet-note prose-body mt-1.5 text-[13.5px] leading-[1.6] text-ink-dim pointer-fine:leading-[1.8]">
             {unchangedNote(event)}
             <LastChange timeline={app.timeline} events={events} index={index} onOpen={openRegion} onPick={follow} />
           </p>
@@ -741,7 +745,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             </div>
           )}
           {paragraphs.map((p, i) => (
-            <p key={i} className={i > 0 ? 'mt-[0.9em]' : ''}>
+            <p key={`${event.id}.${i}`} className={i > 0 ? 'mt-[0.9em]' : ''}>
               <Inline text={p} places={placeLinks} />
             </p>
           ))}
@@ -769,7 +773,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             <div className="eyebrow text-gold">Why it matters</div>
             <div className="prose-body mt-1.5 text-[15px] leading-[1.6] text-ink">
               {prose.whyItMatters.split(/\n\s*\n/).map((p, i) => (
-                <p key={i} className={i > 0 ? 'mt-[0.8em]' : ''}>
+                <p key={`${event.id}.${i}`} className={i > 0 ? 'mt-[0.8em]' : ''}>
                   <Inline text={p} />
                 </p>
               ))}
@@ -781,10 +785,10 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           <section className="surface-patina mt-4 rounded-[14px] px-4 py-3.5" aria-label="A common mistake">
             <div className="eyebrow">A common mistake</div>
             {/* the claim is said in its quotes, set back in grey; the correction beside its rule */}
-            <p className="prose-body mt-1.5 text-[14px] text-ink-dim">
+            <p key={`${event.id}.claim`} className="prose-body mt-1.5 text-[14px] text-ink-dim">
               “<Inline text={prose.misconception.claim} />”
             </p>
-            <p className="rc-correction prose-body mt-2 border-l-2 border-patina pl-3 text-[15px] leading-[1.55] text-ink">
+            <p key={`${event.id}.correction`} className="rc-correction prose-body mt-2 border-l-2 border-patina pl-3 text-[15px] leading-[1.55] text-ink">
               <Inline text={prose.misconception.correction} />
             </p>
           </section>
@@ -1262,14 +1266,14 @@ function NextCard({ index }: { index: number }) {
       // a card to choose: a fill that fades, and a lit edge that brightens and glows under the pointer
       className="surface plate plate-hover rc-next group mt-8 block w-full rounded-2xl px-4 py-3.5 text-left"
     >
-      <span className="eyebrow rc-gold tnum flex items-center gap-1.5">
+      <span key={`${next.id}.when`} className="eyebrow rc-gold tnum flex items-center gap-1.5">
         {onPath ? 'Next stop' : 'Next'} · {formatYear(next.year)}
         <span className="rc-lean-right ml-auto opacity-70 group-hover:opacity-100">
           <ArrowGlyph dir="right" size={11} />
         </span>
       </span>
       <span className="mt-1 block text-balance font-display text-[19px] font-semibold leading-tight tracking-[-0.02em] text-ink">{next.title}</span>
-      <span className="prose-body mt-1.5 line-clamp-3 text-[15px] leading-[1.5] text-ink-dim">
+      <span key={`${next.id}.says`} className="prose-body mt-1.5 line-clamp-3 text-[15px] leading-[1.5] text-ink-dim">
         <Inline text={next.headline} />
       </span>
     </button>

@@ -306,7 +306,7 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
             'Before · 217 BCE', the word a step stronger than its year */}
         <span className={`tnum flex min-w-0 gap-1 text-[11.5px] leading-[1.35] text-ink-dim ${dir > 0 ? 'justify-end' : ''}`}>
           <span className="truncate font-medium text-ink/80">{kicker}</span>
-          {event && <span className="shrink-0">· {formatYear(event.year)}</span>}
+          {event && <span className="shrink-0">{`· ${formatYear(event.year)}`}</span>}
         </span>
         {/* two lines, so the next title can be read whole before it's chosen */}
         <span className="mt-0.5 line-clamp-2 text-[12.5px] font-medium leading-[1.3] text-ink">{label}</span>
