@@ -131,3 +131,71 @@
   outline-offset: 3px;
   border-radius: 4px;
 }
+
+/* the contents page (/events/): a date column and a title, an era's name over each run */
+.lr-page-main .lr-page-list {
+  font-size: 16px;
+  color: inherit;
+}
+.lr-page-list li {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 12px;
+}
+.lr-page-list span {
+  color: var(--color-ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+/* every row is a link, so the underline waits for the pointer */
+.lr-page-main .lr-page-list a {
+  text-decoration-line: none;
+}
+.lr-page-main .lr-page-list a:hover {
+  text-decoration-line: underline;
+}
+/* the two ways on from the page for an address that is not there */
+.lr-page-main .lr-page-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+/* on paper: the app's pale ink is made for a dark ground a printer leaves out, so the text is
+   set dark on white. the mark stays; what only works on a screen (the way to the globe, before
+   and next, the foot) is left out, and a link reads as the words it is */
+@media print {
+  :root:has(> .lr-page),
+  .lr-page {
+    background: white;
+  }
+  .lr-page {
+    min-height: 0;
+  }
+  .lr-page,
+  .lr-page-mark span,
+  .lr-page-date,
+  .lr-page-main h2,
+  .lr-page-main ul,
+  .lr-page-list span {
+    color: black;
+  }
+  .lr-page-open,
+  .lr-page-turn,
+  .lr-page-foot {
+    display: none;
+  }
+  .lr-page-top,
+  .lr-page-main {
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .lr-page-main a {
+    text-decoration: none;
+  }
+  /* a heading stays with the text it names */
+  .lr-page-main h1,
+  .lr-page-main h2 {
+    break-after: avoid;
+  }
+}

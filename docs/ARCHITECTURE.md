@@ -186,11 +186,26 @@ idle). `generated.test.ts` fails if the generated files drift from the source.
 
 `scripts/build-pages.mjs` runs at the end of `npm run build` and writes the same
 corpus as plain HTML, one page per event at `dist/events/<id>/index.html`, with a
-`sitemap.xml`. The pages link the app's built stylesheet (the policy allows no
-inline styles) and take their look from `src/styles/pages.css`. Nothing in the app
-imports them. `src/data/events/moved.ts` lists addresses that are no longer events
-of their own and the entry each belongs to now; the app's `?e=` and the reading
-pages both read it, so an old link still opens the right place.
+contents page over them (`dist/events/index.html`), a page for an address that is
+not there (`dist/404.html`) and a `sitemap.xml`. The pages link the app's built
+stylesheet (the policy allows no inline styles) and take their look from
+`src/styles/pages.css`, which also sets them dark on white for print. Nothing in
+the app imports them. `src/data/events/moved.ts` lists addresses that are no
+longer events of their own and the entry each belongs to now; the app's `?e=` and
+the reading pages both read it, so an old link still opens the right place.
+
+The script is in two parts. `scripts/lib/pages.mjs` is the words: functions that
+take the corpus, the moved map, the site's origin and the built stylesheet's name
+and return every file as a string, with no file work. It refuses an id that is
+not lower-case words joined by single hyphens, a site address that is not an
+https origin and an output folder outside the project, because each of those is
+written into markup or used as a path. `scripts/build-pages.mjs` bundles the
+corpus in memory, reads the built `index.html`, and writes what the first part
+returns; nothing is written until every page has been made.
+`src/data/events/pages.test.ts` imports the first part and renders it twice: from
+a small corpus whose every field tries to break out of the markup, and from the
+real one (one heading a page, every link names a page that exists, Before and
+Next follow the corpus order, the sitemap lists what it should).
 
 ## Control as deltas
 

@@ -15,6 +15,16 @@ describe('moved addresses', () => {
     for (const [from, to] of Object.entries(MOVED)) expect(ids.has(to), `${from} -> ${to}`).toBe(true);
   });
 
+  it('each old address and each target is written like an id', () => {
+    // an old address becomes a folder name in the build (events/<key>/), so a key with a dot,
+    // a slash or a quote in it would write outside its place. the same shape the build insists on
+    const id = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+    for (const [from, to] of Object.entries(MOVED)) {
+      expect(from).toMatch(id);
+      expect(to).toMatch(id);
+    }
+  });
+
   it('each lands within a lifetime of its own year', () => {
     // the year is the end of the id: a checkpoint filed under the wrong entry would be decades off
     for (const [from, to] of Object.entries(MOVED)) {
