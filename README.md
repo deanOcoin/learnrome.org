@@ -41,8 +41,18 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
 - **One place in the story.** Follow a link, press the timeline or open a
   region's history, and a single row at the top of the reading takes you back
   to where you were, the text and the globe both.
-- **Search** across events, people, places and polities: type "Chang'an" and
-  the globe flies there.
+- **Answers where the question comes up.** Press a "Legend" or "Sources
+  disagree" mark and the entry says who tells us and how far to trust them.
+  Press a dim part of the globe and it says what the ancients called the place,
+  when word of it reached the Mediterranean world, and who brought it. Press a
+  city named in the reading and the globe turns to it with a card saying what
+  it was and what it is called today.
+- **Search** across events, people, places and polities, and through the whole
+  text: type "tribune" and the first answer is the sentence where the story
+  explains the word; type "Chang'an" and the globe flies there.
+- **Rome's extent at a glance**: how much of the map Rome held at every one of
+  the 224 events, as one curve, with the third century's breakaway states drawn
+  as a split rather than a loss.
 - **One layout for every screen.** The reader docks beside the globe when
   there's room and becomes a sheet underneath it when there isn't; nothing
   else changes.

@@ -207,6 +207,40 @@ a small corpus whose every field tries to break out of the markup, and from the
 real one (one heading a page, every link names a page that exists, Before and
 Next follow the corpus order, the sitemap lists what it should).
 
+## Answers in place
+
+Five additions answer a question where the reader has it, from words already
+written, and send them back to Rome after.
+
+- **The evidence mark.** `EventPanel.tsx` opens, under a "Legend",
+  "Reconstructed" or "Sources disagree" mark, that entry's own source notes,
+  lazily (`src/components/ReaderExtras.tsx`); a validator in
+  `validate.test.ts` holds that every such entry has at least one note.
+- **The veil answers.** `World.zoneAt` gives the earliest-known zone at a point
+  and the globe's card (`src/globe/card.ts`) says its classical name, its modern
+  gloss, when word of it arrived and how. `npm run build:world` also writes
+  `src/data/world/generated/horizon-events.gen.ts`, the events at which a zone
+  first counts as known, small enough for first paint, so the "On the globe"
+  box can say "By now word of Britannia has reached the Mediterranean world."
+  before the world layer arrives (`src/lib/horizonSaid.ts`).
+- **Cities in the text.** `npm run build:corpus` finds, in each entry's body,
+  the world places standing that year under the name they bore then
+  (`src/lib/cityLinks.ts`, with the rules and the authored exceptions in
+  `src/data/cityLinkRules.ts`), and writes them into the prose chunks beside
+  the text, so a link arrives with its paragraph and nothing moves after it
+  paints. It also writes `src/data/events/generated/city-links.review.md`,
+  every match and every name left as a word, for a person to read. A pressed
+  city turns the globe and, when the camera arrives, raises the same card a
+  pointer would (`GlobeRequest.describe`, `src/lib/globeCard.ts`).
+- **Search reads the text.** `src/lib/readingSearch.ts` matches a query
+  against the sentences of every entry once the prose is loaded (after three
+  letters and a pause, never at idle), and `src/data/terms.ts` points thirty
+  Roman words at the sentence where the story itself explains them, each
+  phrase tested to occur exactly once. Choosing a row opens the entry as a look
+  and marks the paragraph (`src/lib/findTarget.ts`, in memory only).
+- **The extent curve.** `src/lib/extent.ts` folds the control deltas into the
+  share of Rome's peak held at every event, drawn under "At a glance".
+
 ## Control as deltas
 
 Each event stores only what changed. `resolveControl.ts` folds events 0..N to
