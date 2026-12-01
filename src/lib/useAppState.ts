@@ -2,7 +2,6 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { EVENTS, eventIndexById } from '../data/events';
-import { MOVED } from '../data/events/moved';
 import { usePrefetchNeighbours } from './prose';
 import { buildControlTimeline } from './resolveControl';
 import { TOURS } from '../data/tours';
@@ -15,6 +14,7 @@ import { pushRecent } from './recent';
 import { noteTourStop, restartTour, tourFurthest } from './tourMemory';
 import { landingTime, reportNextStep } from './landing';
 import { readingTop } from './readingPlace';
+import { entryAway, entryOf, entryTop, entryTour, resolveEventId, writeEntry, type Away, type EntryState } from './address';
 
 const LS_LAST = 'learnrome:last-event';
 const LS_DEPTH = 'learnrome:depth';
@@ -39,31 +39,6 @@ export interface Arrival {
   by: 'start' | 'step' | 'play' | 'scrub' | 'jump' | 'history' | 'return';
 }
 
-/**
- * the reader's place while they look at something else: the event they were reading, and how far
- * down its text they were. a move that isn't reading on (a link in the reading, the timeline,
- * search, a row of a region's history) is a look, and the place stays where it was through
- * whatever follows, more looks and steps from them alike: following a link and then pressing Next
- * a few times was exactly how a reader lost the thread. it ends when the reader goes back, says
- * they would rather carry on from where they are, comes to the place itself, or takes a path
- */
-export interface Away {
-  /** when the look began: tells one look from another made from the same place */
-  mark?: number;
-  id: string;
-  top: number;
-}
-
-/** what the browser's history entry for an event can carry */
-interface EntryState {
-  /** how far down its reading the reader was when they left this entry */
-  top?: number;
-  /** this entry is a look: the place it was made from, so Back, Forward and a reload keep it */
-  away?: Away;
-  /** the path that was running when this entry was made, on a stop of it or a look away from one */
-  tour?: string;
-}
-
 /** an entry's state with one thing taken out of it, or null when nothing is left */
 function entryWithout(key: keyof EntryState): EntryState | null {
   const rest = { ...entryState() };
@@ -71,23 +46,9 @@ function entryWithout(key: keyof EntryState): EntryState | null {
   return Object.keys(rest).length ? rest : null;
 }
 
+// the entry the browser is on, read through address.ts, which trusts nothing in it
 function entryState(): EntryState {
-  const s = window.history.state as unknown;
-  return s && typeof s === 'object' ? (s as EntryState) : {};
-}
-
-// the path this history entry was made on, if it names one that still exists
-function entryTour(): string | null {
-  const t = entryState().tour;
-  return typeof t === 'string' && TOURS.some((x) => x.id === t) ? t : null;
-}
-
-// the place this history entry is a look away from, if it is one. never the open event itself, and
-// never an event that isn't in the corpus (an entry left by an older build)
-function entryAway(open: string): Away | null {
-  const a = entryState().away;
-  if (!a || typeof a.id !== 'string' || a.id === open || eventIndexById(a.id) < 0) return null;
-  return { id: a.id, top: typeof a.top === 'number' && a.top > 0 ? a.top : 0, mark: typeof a.mark === 'number' ? a.mark : undefined };
+  return entryOf(window.history.state);
 }
 
 export interface GlobeRequest {
@@ -116,19 +77,6 @@ export const TAG_FILTERS: { value: Tag | 'all'; label: string }[] = [
   { value: 'spectacle', label: 'Spectacle' },
   { value: 'infrastructure', label: 'Infrastructure' },
 ];
-
-// an id from the address, or -1. an address that moved opens the entry that tells it now; any
-// other unknown id that ends in a year (a typed link) opens the event nearest that year rather
-// than somewhere unrelated
-export function resolveEventId(id: string | null): number {
-  if (!id) return -1;
-  const i = eventIndexById(Object.hasOwn(MOVED, id) ? MOVED[id] : id);
-  if (i >= 0) return i;
-  const m = /(\d+)(bce|ce)$/.exec(id.toLowerCase());
-  if (!m) return -1;
-  const n = Number(m[1]);
-  return snapToEvent(EVENTS, m[2] === 'bce' ? -n : n).index;
-}
 
 export function initialIndex(): number {
   const fromUrl = resolveEventId(new URLSearchParams(window.location.search).get('e'));
@@ -172,7 +120,7 @@ export function useAppState() {
   // the kind of the next move, set by the callers that know it just before they call setIndex
   const moveKind = useRef<Arrival['by']>('jump');
   // the reader's place while they look elsewhere (kept in the history entry, so a reload keeps it)
-  const [away, setAway] = useState<Away | null>(() => entryAway(EVENTS[initialIndex()].id));
+  const [away, setAway] = useState<Away | null>(() => entryAway(window.history.state, EVENTS[initialIndex()].id));
   const awayRef = useRef(away);
   awayRef.current = away;
   // wherever the reader is and not looking away, that is their place, with one exception: the
@@ -194,7 +142,7 @@ export function useAppState() {
   // a path survives a reload the way the reader's place does: the entry says which one was
   // running (a reload used to drop it, and Back to the stop before would then bring it back)
   const [tour, setTour] = useState<TourState | null>(() => {
-    const t = entryTour();
+    const t = entryTour(window.history.state);
     return t ? { tourId: t } : null;
   });
   // the running path's id, for setIndex and the history entries it writes (set at once by
@@ -234,10 +182,11 @@ export function useAppState() {
   useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.set('e', EVENTS[index].id);
-    window.history.replaceState(window.history.state, '', url);
     // the event a page opens on counts as read: someone who only followed a shared link comes
-    // back to it next time, not to the beginning
+    // back to it next time, not to the beginning. stored before the history write, here and
+    // below: the write can be refused, and the next visit should still open where this one was
     writeStored(LS_LAST, EVENTS[index].id);
+    writeEntry('replace', window.history.state, url);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -333,16 +282,16 @@ export function useAppState() {
     if (next && next.id !== id) made.away = next;
     if (tourIdRef.current) made.tour = tourIdRef.current;
     const state = made.away || made.tour ? made : null;
+    writeStored(LS_LAST, id);
     // a step that goes nowhere (Next on the last event) shouldn't leave a duplicate entry behind
     if (push && url.href !== window.location.href) {
       // the entry being left remembers how far down its reading the reader was, so Back returns
       // there rather than to the top
-      window.history.replaceState({ ...entryState(), top: readingTop(EVENTS[from].id) }, '');
-      window.history.pushState(state, '', url);
+      writeEntry('replace', { ...entryState(), top: readingTop(EVENTS[from].id) });
+      writeEntry('push', state, url);
     } else {
-      window.history.replaceState(state, '', url);
+      writeEntry('replace', state, url);
     }
-    writeStored(LS_LAST, id);
   }, []);
 
   const setDepth = useCallback((d: ReadingDepth) => {
@@ -418,11 +367,11 @@ export function useAppState() {
       const i = fromUrl >= 0 ? fromUrl : initialIndex();
       const from = indexRef.current;
       if (i !== from) setArrival({ from, by: 'history' });
-      const st = entryState();
-      const a = entryAway(EVENTS[i].id);
+      const a = entryAway(window.history.state, EVENTS[i].id);
       setAway(a && a.mark != null && forgotten.current.has(a.mark) ? null : a);
       dragAnchor.current = null;
-      setRestore(typeof st.top === 'number' && st.top > 0 ? { id: EVENTS[i].id, top: st.top } : null);
+      const top = entryTop(window.history.state);
+      setRestore(top > 0 ? { id: EVENTS[i].id, top } : null);
       setIndexRaw(i);
       // the next visit opens where this one was last, however the reader got there
       writeStored(LS_LAST, EVENTS[i].id);
@@ -432,7 +381,7 @@ export function useAppState() {
       // away from one) is that path still running, and any other is no path at all. Back from a
       // look used to end the path and leave a row pointing at a stop of nothing; Back to before
       // the path began used to keep it whenever that event happened to be one of its stops
-      const tid = entryTour();
+      const tid = entryTour(window.history.state);
       setTour((t) => (tid ? (t?.tourId === tid ? t : { tourId: tid }) : null));
     }
     window.addEventListener('popstate', onPop);
@@ -448,7 +397,7 @@ export function useAppState() {
     const from = indexRef.current;
     // nowhere to go back to, or already there: only the mark goes
     if (!a || i < 0 || i === from) {
-      window.history.replaceState(entryWithout('away'), '');
+      writeEntry('replace', entryWithout('away'));
       return setAway(null);
     }
     moveKind.current = 'jump';
@@ -459,9 +408,9 @@ export function useAppState() {
     setAway(null);
     const url = new URL(window.location.href);
     url.searchParams.set('e', a.id);
-    window.history.replaceState({ ...entryState(), top: readingTop(EVENTS[from].id) }, '');
-    window.history.pushState(tourIdRef.current ? { tour: tourIdRef.current } : null, '', url);
     writeStored(LS_LAST, a.id);
+    writeEntry('replace', { ...entryState(), top: readingTop(EVENTS[from].id) });
+    writeEntry('push', tourIdRef.current ? { tour: tourIdRef.current } : null, url);
   }, []);
   backRef.current = backToPlace;
 
@@ -473,7 +422,7 @@ export function useAppState() {
     if (!a) return;
     if (a.mark != null) forgotten.current.add(a.mark);
     dragAnchor.current = null;
-    window.history.replaceState(entryWithout('away'), '');
+    writeEntry('replace', entryWithout('away'));
     setAway(null);
   }, []);
 
@@ -536,7 +485,7 @@ export function useAppState() {
   // leaving a path takes its name off the entry being left too: Back to an entry made on the
   // path picks the path up again, and the one it was left on shouldn't
   const leaveOrSetTour = useCallback((t: TourState | null) => {
-    if (!t) window.history.replaceState(entryWithout('tour'), '');
+    if (!t) writeEntry('replace', entryWithout('tour'));
     setTour(t);
   }, []);
 

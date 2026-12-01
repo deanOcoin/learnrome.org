@@ -12,9 +12,11 @@ export interface TourMark {
 
 type Memory = Readonly<Record<string, TourMark>>;
 
-function parse(raw: unknown): Memory {
+// exported for its test. the record is built on an object with no prototype: what was stored can
+// be anything, and on a plain object a key named __proto__ would have become the record's prototype
+export function parseTourMemory(raw: unknown): Memory {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-  const out: Record<string, TourMark> = {};
+  const out: Record<string, TourMark> = Object.create(null);
   for (const [id, v] of Object.entries(raw as Record<string, unknown>)) {
     const m = v as Partial<TourMark> | null;
     if (!m || typeof m.at !== 'number' || typeof m.of !== 'number') continue;
@@ -23,7 +25,7 @@ function parse(raw: unknown): Memory {
   return out;
 }
 
-const store = localStore<Memory>('learnrome:paths', parse, (m) => Object.keys(m).length === 0);
+const store = localStore<Memory>('learnrome:paths', parseTourMemory, (m) => Object.keys(m).length === 0);
 
 /** the reader is at stop `pos` of a path `of` stops long */
 export function noteTourStop(id: string, pos: number, of: number): void {
