@@ -1,29 +1,30 @@
 // splits the authored corpus into generated/light.gen.ts (every event minus prose) and
 // one lazy prose-<era>.gen.ts per era. npm run build:corpus, and npm run build runs it first.
 
-import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { build } from 'esbuild';
+import { importBundle } from './lib/importBundle.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const outDir = join(root, 'src/data/events/generated');
 
 // bundle first: node can strip types but its ESM resolver wants file extensions,
-// and the era modules are written extensionless
-const tmp = join(root, 'node_modules/.tmp/corpus-source.mjs');
-mkdirSync(dirname(tmp), { recursive: true });
-await build({
+// and the era modules are written extensionless. the bundle stays in memory: written to a
+// fixed name under node_modules/.tmp, two runs at once deleted each other's file
+const bundle = await build({
   entryPoints: [join(root, 'src/data/events/full.ts')],
-  outfile: tmp,
   bundle: true,
+  write: false,
   format: 'esm',
   platform: 'node',
   logLevel: 'silent',
 });
-const { FULL_EVENTS, PROSE_KEYS, readMinutes } = await import(pathToFileURL(tmp).href);
-rmSync(tmp, { force: true });
+const { FULL_EVENTS, PROSE_KEYS, readMinutes } = await importBundle(
+  bundle.outputFiles[0].text
+);
 
 mkdirSync(outDir, { recursive: true });
 

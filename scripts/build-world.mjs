@@ -4,12 +4,13 @@
 //   npm run build:world                      validate everything and write the generated file
 //   npm run build:world -- --only east-asia  validate one module on its own, write nothing
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import pc from 'polygon-clipping';
 import * as topojson from 'topojson-client';
+import { importBundle } from './lib/importBundle.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -41,29 +42,26 @@ const warn = (m) => warnings.push(m);
 
 // ---------------------------------------------------------------- loading
 
-async function bundleImport(entry, name) {
-  // node strips types but wants extensions, the modules are written extensionless
-  const tmp = join(root, `node_modules/.tmp/world-${name}.mjs`);
-  mkdirSync(dirname(tmp), { recursive: true });
-  await build({ entryPoints: [entry], outfile: tmp, bundle: true, format: 'esm', platform: 'node', logLevel: 'silent' });
-  const mod = await import(pathToFileURL(tmp).href + `?t=${Date.now()}`);
-  rmSync(tmp, { force: true });
-  return mod;
+async function bundleImport(entry) {
+  // node strips types but wants extensions, the modules are written extensionless. the bundle
+  // stays in memory: written to a fixed name, two runs at once deleted each other's file
+  const out = await build({ entryPoints: [entry], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent' });
+  return importBundle(out.outputFiles[0].text);
 }
 
 let modules;
 let zones = [];
 if (only) {
   if (only === 'horizon') {
-    zones = (await bundleImport(join(worldDir, 'horizon.ts'), 'horizon')).zones;
+    zones = (await bundleImport(join(worldDir, 'horizon.ts'))).zones;
     modules = {};
   } else {
-    const mod = await bundleImport(join(worldDir, 'regions', `${only}.ts`), only);
+    const mod = await bundleImport(join(worldDir, 'regions', `${only}.ts`));
     modules = { [only]: { polities: mod.polities ?? [], places: mod.places ?? [], checks: mod.checks ?? [] } };
   }
 } else {
-  modules = (await bundleImport(join(worldDir, 'regions/index.ts'), 'index')).WORLD_MODULES;
-  zones = (await bundleImport(join(worldDir, 'horizon.ts'), 'horizon')).zones;
+  modules = (await bundleImport(join(worldDir, 'regions/index.ts'))).WORLD_MODULES;
+  zones = (await bundleImport(join(worldDir, 'horizon.ts'))).zones;
 }
 
 // ---------------------------------------------------------------- geometry helpers

@@ -6,10 +6,11 @@
 // exits 1 on a structural change or a validator floor, everything else is a warning
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { importBundle } from './lib/importBundle.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -26,26 +27,24 @@ const STRUCT = ['id', 'year', 'yearEnd', 'dateNote', 'era', 'weight', 'reliabili
 const BANNED = ['pivotal', 'crucial', 'seismic', 'watershed', 'profound', 'testament', 'tapestry', 'delve', 'underscore', 'realm', 'poised', 'forever changed', 'would go on to', 'the stage was set', 'little did', 'it is worth noting', "it's worth noting", 'notably', 'indeed', 'ultimately', 'in short'];
 const SPELLED = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000 };
 
+// the source goes to esbuild as text, resolved as if it sat beside the module, and the bundle
+// stays in memory. writing either to a fixed file name made two runs at once break each other
 async function load(source, tag) {
-  const dir = join(root, 'node_modules/.tmp/prose-audit');
-  mkdirSync(dir, { recursive: true });
-  const src = join(dirname(join(root, rel)), `.audit-${tag}-${basename(rel)}`);
-  writeFileSync(src, source);
-  const out = join(dir, `${tag}.mjs`);
-  try {
-    await build({ entryPoints: [src], outfile: out, bundle: true, format: 'esm', platform: 'node', logLevel: 'silent' });
-  } finally {
-    rmSync(src, { force: true });
-  }
-  const mod = await import(pathToFileURL(out).href + `?t=${Date.now()}`);
-  rmSync(out, { force: true });
+  const out = await build({
+    stdin: { contents: source, resolveDir: dirname(join(root, rel)), sourcefile: `${tag}-${rel}`, loader: 'ts' },
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'node',
+    logLevel: 'silent',
+  });
+  const mod = await importBundle(out.outputFiles[0].text);
   const arr = Object.values(mod).find((v) => Array.isArray(v) && v[0]?.id);
   if (!arr) throw new Error(`${tag}: no event array exported`);
   return arr;
 }
 
 const oldSrc = execFileSync('git', ['show', `${base}:${rel}`], { cwd: root, encoding: 'utf8' });
-const { readFileSync } = await import('node:fs');
 const newSrc = readFileSync(join(root, rel), 'utf8');
 const before = await load(oldSrc, 'old');
 const after = await load(newSrc, 'new');

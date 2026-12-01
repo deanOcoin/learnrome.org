@@ -1,4 +1,9 @@
-@import 'tailwindcss';
+/* tailwind looks for class names in the app's own sources and nowhere else: source(none) here,
+   and the two @source lines under the imports. left to itself it reads every file in the project
+   folder that git does not ignore (and node_modules too, in a copy with no .git), so a note or a
+   script beside the code could add rules to the public stylesheet. src/lib/hosting.test.ts
+   fails if the restriction goes */
+@import 'tailwindcss' source(none);
 /* styles that belong to one part of the app live beside this file, one sheet per part, so the
    parts can change without touching each other. they use the tokens below and nothing else */
 @import './styles/reader-shell.css';
@@ -8,6 +13,8 @@
 @import './styles/dialogs.css';
 @import './styles/paths.css';
 @import './styles/pages.css';
+@source './';
+@source '../index.html';
 
 /* Palette per DESIGN.md — the single source of truth for every color. */
 @theme {
