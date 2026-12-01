@@ -104,19 +104,77 @@ export function entryTop(state: unknown): number {
   return typeof top === 'number' && top > 0 ? top : 0;
 }
 
-/**
- * every write to the browser's history goes through here. safari's engine allows 100 of them in
- * 10 seconds and throws on the next (a held arrow key or a long drag along the timeline gets
- * there). nothing caught that, so whatever came after the call never ran. a refused write is
- * dropped: the reader has already moved, and the next write that lands names where they are.
- * true if it landed
- */
-export function writeEntry(how: 'push' | 'replace', state: unknown, url?: URL | string): boolean {
+type How = 'push' | 'replace';
+
+// the latest write the browser refused or ignored, tried again until it lands
+let kept: { how: How; state: unknown; url?: URL | string } | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let retries = 0;
+// safari's window and chrome's are both ten seconds, so fifteen goes a second apart outlast either
+const RETRY_MS = 1000;
+const MAX_RETRIES = 15;
+
+// true if the address is now the one asked for. chrome ignores a write past its limit without a
+// word, and the address not moving is the only way to tell
+function showing(url: URL | string): boolean {
+  try {
+    const here = window.location.href;
+    return here === new URL(String(url), here).href;
+  } catch {
+    return true;
+  }
+}
+
+function attempt(how: How, state: unknown, url?: URL | string): boolean {
   try {
     if (how === 'push') window.history.pushState(state, '', url);
     else window.history.replaceState(state, '', url);
-    return true;
   } catch {
     return false;
   }
+  return url == null || showing(url);
+}
+
+function drop() {
+  kept = null;
+  clearTimeout(retryTimer);
+  retryTimer = undefined;
+  window.removeEventListener?.('popstate', drop);
+}
+
+function retry() {
+  retryTimer = undefined;
+  if (!kept) return;
+  if (attempt(kept.how, kept.state, kept.url)) return drop();
+  if (++retries >= MAX_RETRIES) return drop();
+  retryTimer = setTimeout(retry, RETRY_MS);
+}
+
+function keep(how: How, state: unknown, url?: URL | string) {
+  // a lost push is a lost entry, so the retry makes one, whatever came after it
+  kept = { how: how === 'push' || kept?.how === 'push' ? 'push' : 'replace', state, url: url ?? kept?.url };
+  retries = 0;
+  // Back or Forward lands on an entry that already says where it is
+  window.addEventListener?.('popstate', drop);
+  if (retryTimer === undefined) retryTimer = setTimeout(retry, RETRY_MS);
+}
+
+/**
+ * every write to the browser's history goes through here. safari's engine allows 100 of them in
+ * 10 seconds and throws on the next; chrome ignores the ones past 200 without a word (a held
+ * arrow key or a long drag along the timeline gets to either). a write that doesn't land is kept,
+ * the latest one only, and tried again about once a second until it does, so the address, a
+ * reload and a copied link catch up with the screen once the browser lets them. a later write to
+ * a new address that lands, or Back or Forward, ends that. a write with no address only changes
+ * the entry's state, so while one is kept it becomes the kept state rather than ending it.
+ * true if it landed
+ */
+export function writeEntry(how: How, state: unknown, url?: URL | string): boolean {
+  const ok = attempt(how, state, url);
+  if (url == null ? ok && !kept : ok) {
+    if (kept) drop();
+    return ok;
+  }
+  keep(how, state, url);
+  return ok;
 }

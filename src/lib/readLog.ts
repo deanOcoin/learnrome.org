@@ -4,6 +4,9 @@
 // (useAppState decides when); forgetRead() clears it all.
 
 import { localStore, stringList } from './localStore';
+import { forgetRecent } from './recent';
+import { removeStored } from './storage';
+import { forgetTours } from './tourMemory';
 
 // a fresh Set on every change, so a component can compare snapshots and memo on them
 const store = localStore<ReadonlySet<string>>(
@@ -27,6 +30,18 @@ export function markRead(id: string): void {
 
 export function forgetRead(): void {
   if (store.get().size) store.set(new Set());
+}
+
+/**
+ * what both forget controls do: the read marks, the recent events, how far each path got, and
+ * the event a bare visit would open on, which named the last one read. all of it is gone from
+ * storage when this returns
+ */
+export function forgetReading(): void {
+  forgetRead();
+  forgetRecent();
+  forgetTours();
+  removeStored('learnrome:last-event');
 }
 
 /** the read ids, as a snapshot that changes identity whenever something is read or forgotten */

@@ -3,9 +3,7 @@
 
 import { useState } from 'react';
 import { useExit } from '../lib/useExit';
-import { forgetRead } from '../lib/readLog';
-import { forgetRecent } from '../lib/recent';
-import { forgetTours } from '../lib/tourMemory';
+import { forgetReading } from '../lib/readLog';
 import { Veil, SheetHeader } from './ui';
 
 interface Props {
@@ -17,9 +15,7 @@ export default function AboutMap({ onClose }: Props) {
   const [forgotten, setForgotten] = useState(false);
   const forget = () => {
     if (forgotten) return;
-    forgetRead();
-    forgetRecent();
-    forgetTours();
+    forgetReading();
     setForgotten(true);
   };
   return (
@@ -123,7 +119,7 @@ export default function AboutMap({ onClose }: Props) {
             <span className="text-[11.5px] text-ink-dim">Clears the read marks, recent events and path progress</span>
           </div>
           <span role="status" className="sr-only">
-            {forgotten ? 'Done. This browser has forgotten what you read, the recent events and how far you got on each path.' : ''}
+            {forgotten ? 'Done. The read marks, the recent events and how far you got on each path are cleared.' : ''}
           </span>
         </div>
       </div>

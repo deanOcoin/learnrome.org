@@ -5,9 +5,7 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } fr
 import { useApp, TAG_FILTERS } from '../lib/useAppState';
 import { useExit } from '../lib/useExit';
 import { useModalFocus } from '../lib/useModalFocus';
-import { forgetRead } from '../lib/readLog';
-import { forgetRecent } from '../lib/recent';
-import { forgetTours } from '../lib/tourMemory';
+import { forgetReading } from '../lib/readLog';
 import { TOURS } from '../data/tours';
 import { RouteGlyph, ErrataGlyph, PlatesGlyph, KeycapGlyph, ListGlyph, GlobeGlyph, KeyGlyph, RecentreGlyph, EraseGlyph, AuthorLink, countWord } from './ui';
 import type { Tag } from '../types';
@@ -89,9 +87,7 @@ function ForgetRow() {
     (step === 'ask' ? keepRef : rowRef).current?.focus();
   }, [step]);
   const forget = () => {
-    forgetRead();
-    forgetRecent();
-    forgetTours();
+    forgetReading();
     to('done');
   };
   return (
@@ -126,13 +122,13 @@ function ForgetRow() {
           ref={rowRef}
           icon={<EraseGlyph />}
           label={step === 'done' ? 'Done' : 'Forget what I’ve read'}
-          hint={step === 'done' ? 'This browser has forgotten what you read' : 'Read marks, recent events and path progress'}
+          hint={step === 'done' ? 'All of it is cleared' : 'Read marks, recent events and path progress'}
           onClick={() => step === 'offer' && to('ask')}
           done={step === 'done'}
         />
       )}
       <span role="status" className="sr-only">
-        {step === 'done' ? 'Done. This browser has forgotten what you read, the recent events and how far you got on each path.' : ''}
+        {step === 'done' ? 'Done. The read marks, the recent events and how far you got on each path are cleared.' : ''}
       </span>
     </>
   );

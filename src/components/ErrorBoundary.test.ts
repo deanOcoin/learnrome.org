@@ -51,3 +51,40 @@ describe('the crash screen', () => {
     expect(replace.mock.calls).toEqual([['/']]);
   });
 });
+
+// kept by Start fresh on purpose: what was read, and that this browser has been here before (the
+// welcome's wording). the last two are only ever removed, by useViewport, from older builds
+const KEPT = ['learnrome:read', 'learnrome:visited', 'learnrome:dock', 'learnrome:layout'];
+
+// every 'learnrome:...' key named in the app's own source, tests aside
+async function storedKeys(): Promise<string[]> {
+  // the names are held in variables because the app's types know nothing of node
+  const [fs, url, path] = ['node:fs', 'node:url', 'node:path'];
+  const { readFileSync, readdirSync } = (await import(/* @vite-ignore */ fs)) as {
+    readFileSync: (p: string, enc: 'utf8') => string;
+    readdirSync: (p: string, o: { recursive: true }) => string[];
+  };
+  const { fileURLToPath } = (await import(/* @vite-ignore */ url)) as { fileURLToPath: (u: URL) => string };
+  const { join } = (await import(/* @vite-ignore */ path)) as { join: (...p: string[]) => string };
+  const src = fileURLToPath(new URL('..', import.meta.url));
+  const keys = new Set<string>();
+  for (const f of readdirSync(src, { recursive: true })) {
+    if (!/\.tsx?$/.test(f) || /\.test\.tsx?$/.test(f)) continue;
+    for (const m of readFileSync(join(src, f), 'utf8').matchAll(/['"`](learnrome:[^'"`]*)['"`]/g)) keys.add(m[1]);
+  }
+  return [...keys].sort();
+}
+
+describe('what Start fresh clears', () => {
+  it('covers every key the app stores, or keeps it on purpose', async () => {
+    const keys = await storedKeys();
+    // the scan has to find something, or it is checking nothing
+    expect(keys).toContain('learnrome:last-event');
+    expect(keys).toContain('learnrome:read');
+    const { map } = browser(Object.fromEntries(keys.map((k) => [k, 'x'])));
+    startClean();
+    // a key added without a thought for Start fresh stays behind and lands here
+    expect([...map.keys()].filter((k) => !KEPT.includes(k))).toEqual([]);
+  });
+});
+

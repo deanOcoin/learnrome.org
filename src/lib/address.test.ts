@@ -2,7 +2,7 @@
 // these feed each reader of them the values an audit tried in a real browser (wrong types,
 // prototype names, NaN and Infinity, very long strings) and pin what a good value does
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EVENTS, eventIndexById } from '../data/events';
 import { MOVED } from '../data/events/moved';
 import { TOURS } from '../data/tours';
@@ -256,32 +256,176 @@ describe('the history entry', () => {
 });
 
 describe('writeEntry', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  type Refusal = 'throw' | 'ignore' | null;
+  const REFUSED = 'Attempt to use history.replaceState() more than 100 times per 10 seconds';
 
-  it('writes the entry the way it was asked to', () => {
-    const calls: unknown[][] = [];
-    vi.stubGlobal('window', {
-      history: {
-        pushState: (...a: unknown[]) => void calls.push(['push', ...a]),
-        replaceState: (...a: unknown[]) => void calls.push(['replace', ...a]),
+  // a window with a history of its own, a refusal that can be switched on (safari throws, chrome
+  // ignores), and optionally chrome's own limit: 200 writes, then none until ten seconds after the
+  // count began (it starts over on the first write after that)
+  function browser(opts: { chromeLimit?: boolean } = {}) {
+    const entries: { state: unknown; href: string }[] = [{ state: null, href: 'https://learnrome.org/?e=a' }];
+    let at = 0;
+    let count = 0;
+    let since = Date.now();
+    const pop = new Set<() => void>();
+    const b = {
+      refuse: null as Refusal,
+      calls: [] as string[],
+      entries,
+      get href() {
+        return entries[at].href;
       },
+      get state() {
+        return entries[at].state;
+      },
+      back() {
+        at--;
+        pop.forEach((f) => f());
+      },
+    };
+    const write = (how: 'push' | 'replace') => (state: unknown, _title: string, url?: URL | string) => {
+      b.calls.push(how);
+      if (b.refuse === 'throw') throw new DOMException(REFUSED, 'SecurityError');
+      if (b.refuse === 'ignore') return;
+      if (opts.chromeLimit && ++count > 200) {
+        if (Date.now() - since <= 10_000) return;
+        count = 1;
+        since = Date.now();
+      }
+      const href = url == null ? entries[at].href : new URL(String(url), entries[at].href).href;
+      if (how === 'push') {
+        entries.splice(at + 1);
+        entries.push({ state, href });
+        at++;
+      } else entries[at] = { state, href };
+    };
+    vi.stubGlobal('window', {
+      history: { pushState: write('push'), replaceState: write('replace') },
+      location: {
+        get href() {
+          return entries[at].href;
+        },
+      },
+      addEventListener: (type: string, f: () => void) => type === 'popstate' && pop.add(f),
+      removeEventListener: (type: string, f: () => void) => type === 'popstate' && pop.delete(f),
     });
-    const url = new URL('https://learnrome.org/?e=cannae-216bce');
-    expect(writeEntry('push', { tour: 'x' }, url)).toBe(true);
-    expect(writeEntry('replace', null)).toBe(true);
-    expect(calls).toEqual([
-      ['push', { tour: 'x' }, '', url],
-      ['replace', null, '', undefined],
-    ]);
+    return b;
+  }
+  const to = (id: string) => new URL(`https://learnrome.org/?e=${id}`);
+
+  let open: ReturnType<typeof browser> | null = null;
+  const start = (opts?: { chromeLimit?: boolean }) => (open = browser(opts));
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    // whatever is still kept lands, so no test leaves a timer to the next
+    if (open) open.refuse = null;
+    vi.advanceTimersByTime(20_000);
+    open = null;
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
-  it('drops a write the browser refuses and says so', () => {
+  it('writes the entry the way it was asked to', () => {
+    const b = start();
+    expect(writeEntry('push', { tour: 'x' }, to('b'))).toBe(true);
+    expect(writeEntry('replace', null)).toBe(true);
+    expect(b.entries).toEqual([
+      { state: null, href: to('a').href },
+      { state: null, href: to('b').href },
+    ]);
+    vi.advanceTimersByTime(20_000);
+    expect(b.calls).toEqual(['push', 'replace']);
+  });
+
+  it('keeps a write the browser refuses and makes it once the browser lets it', () => {
     // safari after 100 writes in 10 seconds
-    const refuse = () => {
-      throw new DOMException('Attempt to use history.replaceState() more than 100 times per 10 seconds', 'SecurityError');
-    };
-    vi.stubGlobal('window', { history: { pushState: refuse, replaceState: refuse } });
-    expect(writeEntry('replace', null, '/?e=cannae-216bce')).toBe(false);
-    expect(writeEntry('push', null, '/?e=cannae-216bce')).toBe(false);
+    const b = start();
+    b.refuse = 'throw';
+    expect(writeEntry('replace', { tour: 'x' }, to('b'))).toBe(false);
+    expect(writeEntry('push', null, to('c'))).toBe(false);
+    expect(writeEntry('replace', null, to('d'))).toBe(false);
+    expect(b.href).toBe(to('a').href);
+    vi.advanceTimersByTime(5_000);
+    b.refuse = null;
+    vi.advanceTimersByTime(1_000);
+    // the latest write, and a push because one of those it stands for was
+    expect(b.entries.map((e) => e.href)).toEqual([to('a').href, to('d').href]);
+    const n = b.calls.length;
+    vi.advanceTimersByTime(20_000);
+    expect(b.calls.length).toBe(n);
+  });
+
+  it('notices a write chrome ignored without a word', () => {
+    const b = start();
+    b.refuse = 'ignore';
+    expect(writeEntry('replace', null, to('b'))).toBe(false);
+    b.refuse = null;
+    vi.advanceTimersByTime(1_000);
+    expect(b.href).toBe(to('b').href);
+    expect(b.entries.length).toBe(1);
+  });
+
+  it('catches up with a held key that ran into chrome’s limit', () => {
+    const b = start({ chromeLimit: true });
+    // the page's own write as it opens, then a key held from about a second in, 30 a second
+    writeEntry('replace', null, to('e0'));
+    vi.advanceTimersByTime(1_000);
+    let last = '';
+    for (let i = 1; i <= 260; i++) {
+      last = `e${i}`;
+      writeEntry('replace', null, to(last));
+      vi.advanceTimersByTime(33);
+    }
+    // let go while chrome is refusing: the address is behind the screen
+    expect(b.href).not.toBe(to(last).href);
+    vi.advanceTimersByTime(15_000);
+    expect(b.href).toBe(to(last).href);
+    expect(b.entries.length).toBe(1);
+  });
+
+  it('stops trying once a later write lands', () => {
+    const b = start();
+    b.refuse = 'throw';
+    writeEntry('replace', null, to('b'));
+    b.refuse = null;
+    expect(writeEntry('replace', null, to('c'))).toBe(true);
+    const n = b.calls.length;
+    vi.advanceTimersByTime(20_000);
+    expect(b.calls.length).toBe(n);
+    expect(b.href).toBe(to('c').href);
+  });
+
+  it('stops trying when the reader goes Back', () => {
+    const b = start();
+    writeEntry('push', null, to('b'));
+    b.refuse = 'throw';
+    writeEntry('replace', null, to('c'));
+    b.refuse = null;
+    b.back();
+    const n = b.calls.length;
+    vi.advanceTimersByTime(20_000);
+    expect(b.calls.length).toBe(n);
+    expect(b.href).toBe(to('a').href);
+  });
+
+  it('gives up after fifteen goes', () => {
+    const b = start();
+    b.refuse = 'throw';
+    writeEntry('replace', null, to('b'));
+    vi.advanceTimersByTime(60_000);
+    expect(b.calls.length).toBe(1 + 15);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('takes a later write of state alone into the one it keeps', () => {
+    const b = start();
+    b.refuse = 'ignore';
+    writeEntry('replace', { away: { id: 'x', top: 0 } }, to('b'));
+    // 'carry on from here' while the address is behind: the entry loses its mark
+    writeEntry('replace', null);
+    b.refuse = null;
+    vi.advanceTimersByTime(1_000);
+    expect(b.href).toBe(to('b').href);
+    expect(b.state).toBeNull();
   });
 });
