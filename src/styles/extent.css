@@ -1,1 +1,43 @@
 /* the extent curve on the timeline strip: the extent part's. tokens only */
+
+/* a drag along the curve chooses; it must neither scroll the sheet sideways nor be taken for a
+   page scroll, while a drag up or down still scrolls the sheet */
+.extent-curve {
+  touch-action: pan-y;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* two lines kept at every width, so the readout never changes the sheet's height */
+.extent-readout {
+  min-height: 2.75em;
+}
+
+.extent-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+.extent-swatch-firm {
+  background: var(--color-status-provincial);
+}
+.extent-swatch-loose {
+  background: var(--color-status-client);
+}
+/* the curve's hatching: provincial bronze with sea-coloured stripes */
+.extent-swatch-apart {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-status-provincial) 0 2.5px,
+    var(--color-sea) 2.5px 4px
+  );
+}
+
+/* the bar's "held, briefly": the plates' dotted bronze, drawn with a gradient. an svg pattern
+   reference means nothing to an html background */
+.extent-bar-transient {
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--color-sea) 75%, transparent) 0 1px, transparent 1.5px) 0 0 / 5px 5px,
+    var(--color-status-provincial);
+}

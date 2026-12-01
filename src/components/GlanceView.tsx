@@ -1,21 +1,23 @@
 // the same globe at 264 BCE, 117 CE and 400 CE side by side, each with a stacked
 // bar of Roman control so the three moments compare numerically too. small orthographic
-// plates rather than WebGL: three live globes on one sheet would be all cost and no gain
+// plates rather than WebGL: three live globes on one sheet would be all cost and no gain.
+// under them, how much of the map Rome held at every event, as a share of the most it held
 
-import { useMemo } from 'react';
-import { geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects } from 'd3-geo';
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
+import { geoArea, geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects } from 'd3-geo';
 import type { FeatureCollection, MultiPolygon } from 'geojson';
 import { feature } from 'topojson-client';
 import type { Topology } from 'topojson-specification';
 import land110 from 'world-atlas/land-110m.json';
 import regionsRaw from '../data/regions.json';
 import { EVENTS, eventIndexById } from '../data/events';
+import { eventAt, extentSeries, yearToX, type ExtentPoint } from '../lib/extent';
 import { buildControlTimeline } from '../lib/resolveControl';
 import { statusFill } from '../lib/statusStyle';
 import { useApp } from '../lib/useAppState';
 import { useExit } from '../lib/useExit';
-import { formatYear, type ControlStatus, type RegionId } from '../types';
-import { ArrowGlyph, Veil, SheetHeader, timelineScale } from './ui';
+import { formatEventRange, formatSpan, formatYear, type ControlStatus, type RegionId } from '../types';
+import { ArrowGlyph, Veil, SheetHeader } from './ui';
 
 const regions = regionsRaw as unknown as FeatureCollection<MultiPolygon> & {
   features: { id: RegionId }[];
@@ -123,6 +125,16 @@ function MiniMap({ control, id }: { control: Record<RegionId, ControlStatus>; id
   );
 }
 
+// the bar's colours, plain. statusFill() is for svg: its patterns are url(#...) references, which
+// an html background reads as an image at the page's own address, fetches, and paints nothing with
+const BAR_FILL: Partial<Record<ControlStatus, string>> = {
+  core: 'var(--color-status-core)',
+  provincial: 'var(--color-status-provincial)',
+  client: 'var(--color-status-client)',
+  contested: 'var(--color-status-contested)',
+  breakaway: 'var(--color-status-provincial)',
+};
+
 // stacked bar of Roman control at one moment, in the map's own palette
 function CompositionBar({ counts, held }: { counts: Record<string, number>; held: number }) {
   return (
@@ -132,9 +144,12 @@ function CompositionBar({ counts, held }: { counts: Record<string, number>; held
           counts[status] ? (
             <span
               key={status}
+              data-status={status}
+              // the plates' dotted bronze, as a gradient (extent.css)
+              className={status === 'transient' ? 'extent-bar-transient' : undefined}
               style={{
                 width: `${(counts[status] / held) * 100}%`,
-                background: status === 'breakaway' ? 'var(--color-status-provincial)' : statusFill(status),
+                background: BAR_FILL[status],
                 opacity: status === 'breakaway' ? 0.55 : 1,
               }}
             />
@@ -148,6 +163,233 @@ function CompositionBar({ counts, held }: { counts: Record<string, number>; held
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+// the curve's line runs in real years from the first event to the last: the one place the app
+// shows time evenly, so the marks sit where their years are, not where the timeline puts them
+const YEARS = EVENTS.map((e) => e.year);
+const FIRST = YEARS[0];
+const LAST = YEARS[YEARS.length - 1];
+const LAST_INDEX = EVENTS.length - 1;
+const CURVE_H = 56;
+// headroom, so the peak clears the groove's inner shadow
+const CURVE_TOP = 4;
+const ABOUT_ID = 'extent-about';
+const CAPTION = 'How much of the map Rome held at each event, as a share of the most it ever held.';
+
+// shares, not areas: the regions are schematic and run large, so only the shape is honest. worked
+// out once, from the same geometry the plates draw
+function useExtent() {
+  return useMemo(() => {
+    const area: Record<string, number> = {};
+    for (const f of regions.features) area[f.id] = geoArea(f as GeoPermissibleObjects);
+    return extentSeries(EVENTS.length, buildControlTimeline(EVENTS), area);
+  }, []);
+}
+
+function dateOf(i: number, words: boolean): string {
+  const e = EVENTS[i];
+  if (!words) return formatEventRange(e);
+  return e.yearEnd != null && e.yearEnd !== e.year ? formatSpan(e.year, e.yearEnd) : formatYear(e.year);
+}
+
+function readout(i: number, points: ExtentPoint[], words: boolean): string {
+  return `${dateOf(i, words)}, ${EVENTS[i].title}, ${points[i].regions} of ${regions.features.length} regions`;
+}
+
+/** one band of the stack as a closed step area: its top edge left to right, then its floor back.
+ *  a value holds from its event to the next */
+function bandPath(xs: number[], w: number, lower: (i: number) => number, upper: (i: number) => number): string {
+  const y = (v: number) => (CURVE_H - v * (CURVE_H - CURVE_TOP)).toFixed(2);
+  const n = xs.length;
+  const top: string[] = [];
+  const floor: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const x0 = xs[i].toFixed(2);
+    const x1 = (i + 1 < n ? xs[i + 1] : w).toFixed(2);
+    top.push(`${x0},${y(upper(i))}`, `${x1},${y(upper(i))}`);
+    floor.push(`${x0},${y(lower(i))}`, `${x1},${y(lower(i))}`);
+  }
+  floor.reverse();
+  return `M${top.join('L')}L${floor.join('L')}Z`;
+}
+
+// the curve's width as laid out. useElementSize reads the box on screen, and the sheet opens with
+// a scale (plate-in): measured then, the drawing came out a few pixels short of its groove, and a
+// transform never tells a ResizeObserver it has ended. offsetWidth ignores transforms
+function useLayoutWidth(ref: RefObject<HTMLElement | null>): number {
+  const [w, setW] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setW(el.offsetWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return w;
+}
+
+const KEY_STEP: Record<string, number> ={ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 };
+
+function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) => void }) {
+  const app = useApp();
+  const { points, peak } = useExtent();
+  const curveRef = useRef<HTMLDivElement>(null);
+  const goRef = useRef<HTMLButtonElement>(null);
+  const w = useLayoutWidth(curveRef);
+  const [chosen, setChosen] = useState<number | null>(null);
+  // what last pressed the curve: only a mouse's click goes, a finger only chooses
+  const pressedBy = useRef('mouse');
+
+  const xs = useMemo(() => YEARS.map((y) => yearToX(y, FIRST, LAST) * w), [w]);
+  const bands = useMemo(() => {
+    if (w <= 0) return null;
+    const firm = (i: number) => points[i].firm;
+    const loose = (i: number) => points[i].firm + points[i].loose;
+    const apart = (i: number) => loose(i) + points[i].apart;
+    return {
+      firm: bandPath(xs, w, () => 0, firm),
+      loose: bandPath(xs, w, firm, loose),
+      apart: bandPath(xs, w, loose, apart),
+    };
+  }, [xs, w, points]);
+
+  const at = (clientX: number) => {
+    const r = curveRef.current?.getBoundingClientRect();
+    return r && r.width > 0 ? eventAt(YEARS, (clientX - r.left) / r.width) : 0;
+  };
+  const inside = (el: EventTarget | null) => el != null && (el === curveRef.current || el === goRef.current);
+
+  const onPointerDown = (e: PointerEvent) => {
+    pressedBy.current = e.pointerType;
+    setChosen(at(e.clientX));
+  };
+  const onPointerMove = (e: PointerEvent) => {
+    // a mouse chooses by hovering; a finger or pen only while it is down
+    if (e.pointerType === 'mouse' || e.buttons !== 0) setChosen(at(e.clientX));
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    const from = chosen ?? app.index;
+    let next: number | null = null;
+    if (e.key in KEY_STEP) next = Math.min(LAST_INDEX, Math.max(0, from + KEY_STEP[e.key]));
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = LAST_INDEX;
+    else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      onGo(from);
+      return;
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+    setChosen(next);
+  };
+
+  const now = chosen ?? app.index;
+  const peakEvent = EVENTS[peak];
+  const line = chosen != null && w > 0 ? Math.min(w - 0.5, Math.round(xs[chosen]) + 0.5) : null;
+
+  return (
+    // the whole block, not the curve alone, is what a mouse leaves: the readout's button sits
+    // under the labels, and a pointer on its way there must not take the choice with it
+    <div
+      className="mt-7"
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse' && !inside(document.activeElement)) setChosen(null);
+      }}
+    >
+      <div
+        ref={curveRef}
+        role="slider"
+        tabIndex={0}
+        aria-orientation="horizontal"
+        aria-label="Rome’s hold on the map, event by event"
+        aria-valuemin={0}
+        aria-valuemax={LAST_INDEX}
+        aria-valuenow={now}
+        aria-valuetext={readout(now, points, true)}
+        aria-describedby={ABOUT_ID}
+        className="extent-curve dlg-track relative w-full overflow-hidden rounded-[10px]"
+        style={{ height: CURVE_H }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onClick={(e) => {
+          if (pressedBy.current === 'mouse') onGo(at(e.clientX));
+        }}
+        onKeyDown={onKeyDown}
+        onFocus={() => setChosen((c) => c ?? app.index)}
+        onBlur={(e) => {
+          if (!inside(e.relatedTarget)) setChosen(null);
+        }}
+      >
+        <svg width={w} height={CURVE_H} viewBox={`0 0 ${w} ${CURVE_H}`} className="block" aria-hidden="true">
+          <defs>
+            <pattern id="extent-apart" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="5" height="5" fill="var(--color-status-provincial)" />
+              <line x1="0" y1="0" x2="0" y2="5" stroke="var(--color-sea)" strokeWidth="2" />
+            </pattern>
+          </defs>
+          {bands && (
+            <>
+              <path data-band="firm" d={bands.firm} fill="var(--color-status-provincial)" />
+              <path data-band="loose" d={bands.loose} fill="var(--color-status-client)" />
+              <path data-band="apart" d={bands.apart} fill="url(#extent-apart)" />
+            </>
+          )}
+          {line != null && <line x1={line} x2={line} y1={0} y2={CURVE_H} stroke="var(--color-ink)" strokeWidth={1} />}
+        </svg>
+        {marks.map((year) => (
+          <span
+            key={year}
+            className="dlg-mark pointer-events-none absolute top-0 h-full w-[2px] rounded-full"
+            style={{ left: `calc(${yearToX(year, FIRST, LAST) * 100}% - 1px)` }}
+          />
+        ))}
+      </div>
+      <div className="tnum mt-1 flex justify-between text-[10px] text-ink-dim">
+        <span>{formatYear(FIRST)}</span>
+        <span>{formatYear(LAST)}</span>
+      </div>
+      <div className="tnum mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-ink-dim">
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span className="extent-swatch extent-swatch-firm" aria-hidden="true" />
+          held outright
+        </span>
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span className="extent-swatch extent-swatch-loose" aria-hidden="true" />
+          held loosely
+        </span>
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span className="extent-swatch extent-swatch-apart" aria-hidden="true" />
+          broken away
+        </span>
+      </div>
+      {/* a caption at rest, the chosen event when there is one. two lines are kept for it at every
+          width and the button keeps its place unseen, so choosing never changes the sheet's height */}
+      <div className="mt-2.5 flex flex-col items-start gap-1 sm:flex-row sm:items-baseline sm:gap-3">
+        <p data-extent-readout="" className="prose-body extent-readout m-0 text-[12.5px] leading-snug text-ink-dim sm:flex-1">
+          {chosen != null ? readout(chosen, points, false) : CAPTION}
+        </p>
+        <button
+          ref={goRef}
+          type="button"
+          onClick={() => onGo(now)}
+          onBlur={(e) => {
+            if (!inside(e.relatedTarget)) setChosen(null);
+          }}
+          className={`tap inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-accent transition-opacity hover:opacity-75 ${chosen != null ? '' : 'invisible'}`}
+        >
+          Go to this moment
+          <ArrowGlyph dir="right" size={10} />
+        </button>
+      </div>
+      <span id={ABOUT_ID} className="sr-only">
+        {CAPTION} The most is at {peakEvent.title}, {dateOf(peak, true)}.
+      </span>
     </div>
   );
 }
@@ -232,23 +474,7 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
           ))}
         </div>
 
-        {/* where the three plates sit in the whole range, on the timeline's own scale. it stops at
-            476, the year named under its end, leaving off the epilogue's squeezed tail */}
-        <div className="mt-7">
-          <div className="dlg-track relative h-[7px] w-full overflow-hidden rounded-full">
-            {states.map((m) => (
-              <span
-                key={m.year}
-                className="dlg-mark absolute top-0 h-full w-[2px] rounded-full"
-                style={{ left: `${(timelineScale.toT(m.year) / timelineScale.toT(476)) * 100}%` }}
-              />
-            ))}
-          </div>
-          <div className="tnum mt-1 flex justify-between text-[10px] text-ink-dim">
-            <span>{formatYear(-1000)}</span>
-            <span>{formatYear(476)}</span>
-          </div>
-        </div>
+        <ExtentCurve marks={states.map((m) => m.year)} onGo={(i) => exit.leaveWith(() => app.jumpFree(i))} />
 
         <p className="dlg-hair-t prose-body mt-4 border-t pt-3 text-[11.5px] text-ink-dim">
           Ancient borders weren't lines. Frontiers were zones and control faded gradually, so any map of antiquity is a
