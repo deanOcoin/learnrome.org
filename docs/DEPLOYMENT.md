@@ -170,7 +170,7 @@ its own (18 mm), so a print made with no margins still keeps off the edge.
 ## Pre-flight
 
 - `npm test`: every suite green
-- `npx tsc -b`: clean
+- `npm run typecheck`: clean
 - `npm run build` ends by counting the reading pages it wrote, one per event,
   and naming the contents page, `404.html`, the sitemap and the site address
 - Ask the host for an address that does not exist: it should answer 404 with

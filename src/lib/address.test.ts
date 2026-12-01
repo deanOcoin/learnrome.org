@@ -148,13 +148,18 @@ describe('trailingYear', () => {
       return m[2] === 'bce' ? -n : n;
     };
     const alphabet = ['0', '1', '9', 'b', 'c', 'e', '-', 'a'];
-    // a small fixed generator, so a failure names the same string every run
+    // mulberry32, seeded, so a failure names the same string every run. it was a multiply in
+    // doubles, which lost its low bits past 2^53 and made 47 strings, none ending in a year
     let seed = 20261201;
     const next = (n: number) => {
-      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-      return seed % n;
+      seed = (seed + 0x6d2b79f5) | 0;
+      let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return Math.floor((((x ^ (x >>> 14)) >>> 0) / 4294967296) * n);
     };
-    for (let k = 0; k < 40_000; k++) {
+    // three bugs planted one at a time (a digit missed at the start, no digits read as 0, a minus
+    // read as a sign) were each caught within the first 460 strings: 4,000 is plenty, and quick
+    for (let k = 0; k < 4_000; k++) {
       let s = '';
       for (let len = next(15); len > 0; len--) s += alphabet[next(alphabet.length)];
       const want = old(s);

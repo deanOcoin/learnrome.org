@@ -91,7 +91,7 @@ describe('emphasis', () => {
     }
   });
 
-  it('agrees with the old pattern on 20,000 strings made of its own special characters', () => {
+  it('agrees with the old pattern on 2,000 strings made of its own special characters', () => {
     // mulberry32, seeded: the same strings every run
     let seed = 20261201;
     const rnd = () => {
@@ -101,7 +101,10 @@ describe('emphasis', () => {
       return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
     };
     const atoms = ['*', '*', '*', 'a', 'b', ' ', ' ', '\n', '_', ',', '1', 'é', '’', '(', ')'];
-    for (let i = 0; i < 20000; i++) {
+    // four bugs planted one at a time (an asterisk allowed before, a span across a line, an
+    // asterisk allowed after, the cut made before the character in front) were each caught within
+    // the first 50 strings. 20,000 outran the time limit on a busy machine
+    for (let i = 0; i < 2000; i++) {
       let t = '';
       for (let n = 1 + Math.floor(rnd() * 14); n > 0; n--) t += atoms[Math.floor(rnd() * atoms.length)];
       if (plain(t) !== t.replace(OLD, '$1') || markup(t) !== oldMarkup(t)) {

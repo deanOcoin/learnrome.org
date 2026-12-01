@@ -291,7 +291,7 @@ ready.
 `npm test` runs the corpus validators (control state pinned at twelve
 checkpoint years against the manifests), the generated-file drift tests, the
 world layer's checkpoints and drift test, the globe's maths (projection,
-flights, picking geometry), search and the licence notices. `npx tsc -b` must
+flights, picking geometry), search and the licence notices. `npm run typecheck` must
 be clean. Rendering, layout and input can only be checked in a real browser:
 headless Chrome through puppeteer-core renders the globe, `?debug=globe` makes
 it drawable on demand (in the dev server, and in builds made with

@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, normalizePath, type Plugin } from 'vite';
 
 // the font is found only when the CSS is parsed; preloading it from the document starts it
 // sooner, so the first paragraph is painted once, in its own face. without the preload the text
@@ -49,8 +49,26 @@ function devStyles(): Plugin {
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+// the dev server answers any file under the project by its path, and a checkout keeps notes
+// beside the code that were never meant to be served. vite matches these against the full path,
+// so they are anchored to this folder (glob characters in its name taken literally). vite sets
+// import.meta.dirname to this file's folder when it loads the config
+declare global {
+  interface ImportMeta {
+    readonly dirname: string;
+  }
+}
+// normalizePath gives forward slashes on windows, where escaping a backslash would match nothing
+const here = `${normalizePath(import.meta.dirname).replace(/[\\*?[\]{}()!+@]/g, '\\$&')}/`;
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), preloadFonts(), devStyles()],
+  server: {
+    fs: {
+      // vite's own list first: setting deny replaces it rather than adding to it
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', `${here}*.md`, `${here}{.cache,.claude,.wrangler,deploy,failover}/**`],
+    },
+  },
   build: {
     // the oldest browsers the page really runs on, which is what Tailwind 4's stylesheet asks
     // for (color-mix, @property): measured on the 2.0.1 build. Vite's default named browsers

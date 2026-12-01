@@ -321,7 +321,7 @@ describe('whole words without a lookbehind', () => {
     expect(found).toBeGreaterThan(300);
   }, HEAVY);
 
-  it('finds the same names in 20,000 awkward texts', () => {
+  it('finds the same names in 2,000 awkward texts', () => {
     // mulberry32, seeded: the same cases every run
     let seed = 20261201;
     const rnd = () => {
@@ -337,7 +337,11 @@ describe('whole words without a lookbehind', () => {
     const beyond = [...plane, '\u{1d400}', '\u{1f600}'];
     const halves = [...beyond, '\ud835', '\udc00'];
     const word = (atoms: string[], min: number, max: number) => Array.from({ length: min + Math.floor(rnd() * (max - min + 1)) }, () => pick(atoms)).join('');
-    for (let i = 0; i < 200; i++) {
+    // three bugs planted one at a time (one code unit looked at before a name, a step of one
+    // code unit past a character outside the plane, digits not counted as inside a word) were
+    // caught by the second list or sooner (the step one never finishes). 20,000 texts outran the
+    // time limit on a busy machine
+    for (let i = 0; i < 50; i++) {
       // one list in four keeps to the basic plane and may have a name of nothing at all. V8's
       // lookbehind tries a match in the middle of a character outside the plane, where the
       // standard says no match starts, so a name of nothing or of half a character is found
@@ -345,7 +349,7 @@ describe('whole words without a lookbehind', () => {
       const flat = i % 4 === 0;
       const names = Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => word(flat ? plane : beyond, flat ? 0 : 1, 3)).sort((a, b) => b.length - a.length);
       const read = both(names);
-      for (let k = 0; k < 100; k++) {
+      for (let k = 0; k < 40; k++) {
         let text = '';
         for (let n = Math.floor(rnd() * 8); n > 0; n--) text += rnd() < 0.6 ? pick(names) : word(flat ? plane : halves, 0, 2);
         const { now, old } = read(text);
