@@ -1539,7 +1539,8 @@ export const zones: HorizonZone[] = [
     name: "the Arctic",
     gloss: "the Arctic Ocean and the polar ice",
     knownFrom: null,
-    how: "Pytheas reported a frozen sea a day's sail beyond Thule, and no one from the Mediterranean followed him north to see it.",
+    how: "Pytheas reported a frozen sea a day's sail beyond Thule, but Polybius and Strabo dismissed his voyage as a traveller's tale, and no one from the Mediterranean followed him north to see it.",
+    source: "Strabo, Geography 1.4.2-3 and 2.4.1-2 (citing Polybius)",
     rings: [
       [
         [-180, 90], [0, 90], [180, 90], [180, 70], [140, 72], [100, 73], [70, 70], [45, 68.5],
