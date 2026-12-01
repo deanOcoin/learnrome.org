@@ -893,6 +893,7 @@ svg path[data-region]:focus-visible {
 /* the loading screen in index.html, until React takes over. its look lives here rather than in
    style attributes, so the content security policy needs no 'unsafe-inline' for styles */
 .lr-splash {
+  position: relative;
   height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -939,5 +940,37 @@ svg path[data-region]:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .lr-splash-bar > div {
     animation: none;
+  }
+}
+/* a browser too old to run the app, a script that never arrives, or scripts turned off would
+   leave this screen up for ever. the line is in the markup and css alone shows it, twelve
+   seconds in. hidden until then, not just clear, so the link can't be focused or read out early,
+   and out of the flow, so nothing above it moves. with reduced motion the rule for every
+   animation, further up, cuts the fade to nothing and leaves the wait as it is */
+.lr-splash-late {
+  position: absolute;
+  top: calc(50% + 62px);
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-ink-dim);
+  visibility: hidden;
+  opacity: 0;
+  animation: lr-late 0.6s ease-out 12s forwards;
+}
+.lr-splash-late a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  /* on a phone the line breaks in two, and not through the middle of the link */
+  white-space: nowrap;
+}
+@keyframes lr-late {
+  to {
+    visibility: visible;
+    opacity: 1;
   }
 }
