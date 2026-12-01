@@ -62,6 +62,8 @@ export type Pick =
   | { kind: 'land'; at: LonLat }
   | { kind: 'sea'; at: LonLat };
 
+type CardPick = Extract<Pick, { kind: 'place' | 'zone' }>;
+
 export interface GlobeCallbacks {
   hover: (p: { x: number; y: number; pick: Pick } | null) => void;
   select: (p: Pick | null) => void;
@@ -191,6 +193,12 @@ export class GlobeEngine {
   private slowFrames = 0;
   private reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private hoverAt: { x: number; y: number } | null = null;
+  // the card for a place or a zone: waiting for the camera to land, or up and followed so it
+  // stays by its point while the camera or the insets move
+  private pendingCard: CardPick | null = null;
+  private raisedCard: { pick: CardPick; x: number; y: number } | null = null;
+  private cardScratch = { x: 0, y: 0, front: false, facing: 0 };
+  private cardVec = new Vector3();
   private ready = false;
   private insetTarget: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -310,6 +318,8 @@ export class GlobeEngine {
       interact: () => {
         this.flight = null;
         this.tiles?.release();
+        // a hand on the globe: whatever card was coming, or up, is no longer what it asked for
+        this.cancelCard();
         this.cb.interact();
       },
       // a pointer moving over a still globe needs a pick, not a frame: the names it can land on
@@ -326,8 +336,16 @@ export class GlobeEngine {
       tap: (x, y) => {
         const p = this.pick(x, y);
         // a city has no panel of its own; a touch screen has no hover, so a tap shows its card
+        // empty ground the Mediterranean had not heard of: what it was, and when word came.
+        // with something selected the tap only clears it (select, below); the next one asks
+        const zone = p && (p.kind === 'land' || p.kind === 'sea') ? this.dimZone(p.at) : null;
         if (p?.kind === 'place') this.cb.hover({ x, y, pick: p });
-        else this.cb.select(p);
+        else if (p && zone) {
+          const pick: CardPick = { kind: 'zone', id: zone, at: p.at };
+          this.pendingCard = null;
+          this.raisedCard = { pick, x, y };
+          this.cb.card?.({ x, y, pick }, 'press');
+        } else this.cb.select(p);
       },
       doubleTap: (x, y) => {
         const g = this.controls.hit(x, y);
@@ -553,6 +571,9 @@ export class GlobeEngine {
     // nothing. always, since a card a tap opened leaves no hover key behind
     this.lastHover = '';
     this.cb.hover(null);
+    // the same for a card waiting to land or up: one that should come with this flight is asked
+    // for after it (raiseOnArrival)
+    this.cancelCard();
     // a flight replacing another: the first one's destination is no longer where we're going
     this.tiles?.release();
     const now = performance.now();
@@ -571,13 +592,68 @@ export class GlobeEngine {
 
   /** show the card for a place or a zone at `pick.at` once the camera has landed (on the next frame if nothing is flying) */
   raiseOnArrival(pick: Extract<Pick, { kind: 'place' | 'zone' }>): void {
-    // stub until the globe part fills it
-    void pick;
+    const had = this.cardPlace();
+    if (this.raisedCard) {
+      this.raisedCard = null;
+      this.cb.card?.(null, 'move');
+    }
+    this.pendingCard = { ...pick, at: [pick.at[0], pick.at[1]] };
+    if (this.cardPlace() !== had) this.relabel();
+    this.dirty = true;
   }
 
   /** forget a card that is waiting to be raised, and put a raised one away */
   cancelCard(): void {
-    // stub until the globe part fills it
+    const had = this.cardPlace();
+    this.pendingCard = null;
+    if (this.raisedCard) {
+      this.raisedCard = null;
+      this.cb.card?.(null, 'move');
+    }
+    if (had) this.relabel();
+  }
+
+  /** the place whose card is coming or up: its name stays on the globe under the card */
+  private cardPlace(): string | null {
+    const p = this.pendingCard ?? this.raisedCard?.pick;
+    return p?.kind === 'place' ? p.id : null;
+  }
+
+  /** the zone a tap on this ground would describe: only with nothing selected, the veil on and the ground dim that year */
+  private dimZone(at: LonLat): string | null {
+    const w = this.world;
+    if (this.selection || this.shared.uVeil.value < 0.5 || !w?.hasZones || w.isKnown(at, this.year)) return null;
+    return w.zoneAt(at)?.id ?? null;
+  }
+
+  /** after a frame: raise a card whose camera has landed, and keep a raised one by its point */
+  private followCard() {
+    const pending = this.pendingCard;
+    const card = pending ?? this.raisedCard?.pick;
+    if (!card || (pending && this.flight)) return;
+    const p = this.cam.project(toVec(card.at[0], card.at[1], this.cardVec), this.cardScratch);
+    if (pending) {
+      this.pendingCard = null;
+      // landed facing away (a point on the far side is never asked for, but a flight can be
+      // cut short): nothing to point at, so no card
+      if (!p.front) {
+        if (card.kind === 'place') this.relabel();
+        return;
+      }
+      this.raisedCard = { pick: card, x: p.x, y: p.y };
+      this.cb.card?.({ x: p.x, y: p.y, pick: card }, 'arrival');
+      return;
+    }
+    const r = this.raisedCard!;
+    if (!p.front) {
+      this.raisedCard = null;
+      if (card.kind === 'place') this.relabel();
+      this.cb.card?.(null, 'move');
+    } else if (Math.abs(p.x - r.x) > 0.5 || Math.abs(p.y - r.y) > 0.5) {
+      r.x = p.x;
+      r.y = p.y;
+      this.cb.card?.({ x: p.x, y: p.y, pick: card }, 'move');
+    }
   }
 
   /** the whole planet, the Mediterranean in front */
@@ -836,9 +912,15 @@ export class GlobeEngine {
     }
     specs.push(...polityLabels);
     if (this.world) {
+      const carded = this.cardPlace();
       for (const { place, name } of this.world.places(this.year)) {
         const unknown = !this.world.isKnown(place.at, this.year);
         const veiled = unknown && this.shared.uVeil.value > 0.5;
+        // the place a card describes keeps its dot and name under the card, at any zoom
+        if (place.id === carded) {
+          specs.push({ id: `c:${place.id}`, at: place.at, text: name, kind: 'place', priority: 1000, pinned: true, muted: unknown, variant: `gl-rank-${place.rank}`, glyph: 'dot' });
+          continue;
+        }
         specs.push({
           id: `c:${place.id}`,
           at: place.at,
@@ -984,6 +1066,7 @@ export class GlobeEngine {
       }
       return;
     }
+    this.followCard();
     if (this.hoverAt) this.reportHover();
     this.adapt(t0, performance.now() - t0, animating || this.userMoved, rebuilt || building || !!this.tiles?.uploading);
     this.userMoved = false;

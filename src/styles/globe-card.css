@@ -1,1 +1,10 @@
 /* the globe's card for dim ground, a place and an arrival: the globe part's. tokens only */
+
+/* the card is measured hidden and shown in its place within one frame. it never moves by
+   transition: under reduced motion every element gets a 0.01ms transition of every property
+   (index.css), which held the card, and the lines that inherit its visibility, at their hidden
+   start value for a few frames */
+.globe-tip,
+.globe-tip * {
+  transition-property: none;
+}

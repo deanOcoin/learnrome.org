@@ -1,7 +1,7 @@
 // the globe as a React component. everything heavy (three.js, the region geometry, the world
 // layer) arrives with this chunk, after the reading panel and timeline have painted
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GlobeEngine, type Pick, type RegionGeo, type RegionGlobe } from './engine';
 import { World, type CompiledWorld } from './world';
 import { useWorldNotesState, wantWorldNotes } from '../lib/worldNotes';
@@ -11,6 +11,7 @@ import { STATUS_LABEL, formatYear, type ControlStatus, type RegionId, type RomeE
 import type { Insets } from './camera';
 import type { LonLat } from './geo';
 import { ON_THE_GLOBE_ID, type CardTarget } from '../lib/globeCard';
+import { cardFor, cardSaid, cardPosition, type Card, type CardFit } from './card';
 
 export interface GlobeHandle {
   /** turn to a point; with `describe`, raise that place's or zone's card when the camera lands */
@@ -57,7 +58,14 @@ interface Tip {
   x: number;
   y: number;
   pick: Pick;
+  /** raised by a press or on arrival: stays until something puts it away, a pointer passing over empty ground leaves it */
+  held: boolean;
+  /** how much a place's or a zone's card says: steps down while it is taller than its room */
+  fit: CardFit;
 }
+
+const samePick = (a: Pick, b: Pick) => a.kind === b.kind && ('id' in a ? a.id : '') === ('id' in b ? b.id : '');
+const FITS: CardFit[] = ['full', 'short', 'bare'];
 
 const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -67,6 +75,12 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const [ready, setReady] = useState(false);
   const [dataReady, setDataReady] = useState(false);
   const [tip, setTip] = useState<Tip | null>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+  // the card showing, for the engine's callbacks (which outlive any one render)
+  const tipNow = useRef(tip);
+  tipNow.current = tip;
+  /** the card that came on arrival and is still to be said */
+  const sayRef = useRef<Pick | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
 
@@ -82,7 +96,35 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         // cards say come now, ahead of the first card (they are a file of their own, see
         // worldNotes.ts). someone who never touches the globe never fetches them
         if (h) wantWorldNotes(worldRef.current);
-        setTip(h && h.pick.kind !== 'land' && h.pick.kind !== 'sea' ? h : null);
+        if (h && h.pick.kind !== 'land' && h.pick.kind !== 'sea') {
+          // something with a card of its own under the pointer takes the place of whatever shows,
+          // except the very thing a held card already describes (its name stays under the card)
+          const now = tipNow.current;
+          if (now?.held && samePick(now.pick, h.pick)) return;
+          if (now?.held) engineRef.current?.cancelCard();
+          setTip({ ...h, held: false, fit: 'full' });
+        } else setTip((t) => (t?.held ? t : null));
+      },
+      card: (c, by) => {
+        if (!c) {
+          setTip((t) => (t?.held ? null : t));
+          return;
+        }
+        if (by === 'move') {
+          setTip((t) => (t?.held && samePick(t.pick, c.pick) ? { ...t, x: c.x, y: c.y } : t));
+          return;
+        }
+        const w = worldRef.current;
+        const target = c.pick.kind === 'place' || c.pick.kind === 'zone' ? { kind: c.pick.kind, id: c.pick.id } : null;
+        // nothing to say about it (the world has not arrived, an id it does not know): no card
+        if (!w || !target || !cardFor(target, w, propsRef.current.event.year)) {
+          engineRef.current?.cancelCard();
+          return;
+        }
+        wantWorldNotes(w);
+        // a card that came by itself is said in the live region, once its words are in
+        sayRef.current = by === 'arrival' ? c.pick : null;
+        setTip({ ...c, held: true, fit: 'full' });
       },
       select: (p) => {
         const P = propsRef.current;
@@ -150,12 +192,18 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
 
   const { event, control, insets, selectedRegion, selectedPolity, veil = true, avoid } = props;
 
-  // a city's card belongs to the moment it was tapped: a new event moves the camera away from
-  // it, and Escape puts it away like everything else that floats over the globe
-  useEffect(() => setTip(null), [event.id]);
+  // a card belongs to the moment it was raised: a new event moves the camera away from it, and
+  // Escape puts it away like everything else that floats over the globe (the app sees the card
+  // in the capture phase and leaves the reader alone)
+  useEffect(() => {
+    setTip(null);
+    engineRef.current?.cancelCard();
+  }, [event.id]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setTip(null);
+      if (e.key !== 'Escape') return;
+      setTip(null);
+      engineRef.current?.cancelCard();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -216,7 +264,18 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   useImperativeHandle(
     ref,
     () => ({
-      flyTo: (at, distance = 0.22) => engineRef.current?.frame([at], { min: distance, max: distance }),
+      flyTo: (at, distance = 0.22, describe) => {
+        const engine = engineRef.current;
+        if (!engine) return;
+        engine.frame([at], { min: distance, max: distance });
+        if (!describe) return;
+        // the words are fetched while the camera flies, so the card lands with them
+        const w = worldRef.current;
+        wantWorldNotes(w);
+        // a place's card points at the place itself, a zone's at the spot the request looked at
+        const pt = (describe.kind === 'place' ? w?.placeById(describe.id)?.at : null) ?? at;
+        engine.raiseOnArrival({ kind: describe.kind, id: describe.id, at: [pt[0], pt[1]] });
+      },
       zoomIn: () => engineRef.current?.zoom(1 / 1.8),
       zoomOut: () => engineRef.current?.zoom(1.8),
       northUp: () => engineRef.current?.northUp(),
@@ -230,7 +289,51 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // up when the notes arrive gains its line
   const notes = useWorldNotesState();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const tipBody = useMemo(() => (tip ? describe(tip.pick, props, worldRef.current) : null), [tip, props, notes]);
+  const tipBody = useMemo(() => (tip ? describe(tip.pick, props, worldRef.current, tip.fit) : null), [tip, props, notes]);
+
+  // a card that came on arrival is said once, when its words are in (or could not come)
+  const { onSay } = props;
+  useEffect(() => {
+    const said = sayRef.current;
+    if (!said) return;
+    const w = worldRef.current;
+    if (!tip?.held || !samePick(tip.pick, said) || !w || (said.kind !== 'place' && said.kind !== 'zone')) {
+      sayRef.current = null;
+      return;
+    }
+    if (notes === 'loading') return;
+    sayRef.current = null;
+    const card = cardFor({ kind: said.kind, id: said.id }, w, propsRef.current.event.year);
+    if (card) onSay?.(cardSaid(card));
+  }, [tip, notes, onSay]);
+
+  // the card is measured and placed before it paints (hidden until then, so it never shows in
+  // the wrong spot): in the room the app gives it, clear of the bars, the reader and the sheet.
+  // a card taller than its room says less, a step at a time
+  const room = props.cardRoom ?? insets;
+  useLayoutEffect(() => {
+    const el = tipRef.current;
+    const host = hostRef.current;
+    if (!el || !host || !tip) return;
+    const s = el.style;
+    s.visibility = 'hidden';
+    s.left = '0px';
+    s.top = '0px';
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const pos = cardPosition(tip, w, h, host.clientWidth, host.clientHeight, room);
+    if (!pos) {
+      const next = FITS[FITS.indexOf(tip.fit) + 1];
+      if (next) {
+        setTip((t) => (t === tip ? { ...t, fit: next } : t));
+        return;
+      }
+    }
+    const p = pos ?? cardPosition(tip, w, h, host.clientWidth, host.clientHeight, room, true)!;
+    s.left = `${p.left}px`;
+    s.top = `${p.top}px`;
+    s.visibility = 'visible';
+  }, [tip, tipBody, room]);
 
   return (
     <div className="globe-host absolute inset-0 overflow-hidden" role="img" aria-label={`Globe showing ${formatYear(event.year)}: ${event.title}`} aria-describedby={ON_THE_GLOBE_ID}>
@@ -238,26 +341,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       <div ref={labelRef} className="gl-labels pointer-events-none absolute inset-0 overflow-hidden" />
       <div className={`globe-curtain pointer-events-none absolute inset-0 transition-opacity duration-700 ${ready ? 'opacity-0' : 'opacity-100'}`} />
       {tip && tipBody && (
-        <div
-          className="globe-tip pointer-events-none absolute z-20 max-w-64 rounded-lg px-3 py-2 text-xs"
-          style={tipPlace(tip, hostRef.current, props.insets)}
-        >
+        <div ref={tipRef} className="globe-tip pointer-events-none absolute z-20 max-w-64 rounded-lg px-3 py-2 text-xs">
           {tipBody}
         </div>
       )}
     </div>
   );
 });
-
-// the card stays in the part of the screen the globe has to itself: never under the reader,
-// the timeline or the sheet. near the bottom it opens upward
-function tipPlace(tip: { x: number; y: number }, host: HTMLElement | null, insets: GlobeProps['insets']): React.CSSProperties {
-  const w = host?.clientWidth ?? 9999;
-  const h = host?.clientHeight ?? 9999;
-  const left = Math.max(insets.left + 8, Math.min(tip.x + 16, w - insets.right - 264));
-  const below = tip.y + 16 + 140 < h - insets.bottom;
-  return below ? { left, top: tip.y + 16 } : { left, top: tip.y - 12, transform: 'translateY(-100%)' };
-}
 
 export default Globe;
 
@@ -279,7 +369,11 @@ function focusPoints(e: RomeEvent, changed: RegionId[], engine: GlobeEngine): Lo
   return pts;
 }
 
-function describe(p: Pick, props: GlobeProps, world: World | null) {
+function describe(p: Pick, props: GlobeProps, world: World | null, fit: CardFit) {
+  if ((p.kind === 'place' || p.kind === 'zone') && world) {
+    const card = cardFor({ kind: p.kind, id: p.id }, world, props.event.year, fit);
+    return card ? <CardBody card={card} /> : null;
+  }
   if (p.kind === 'region') {
     const meta = REGION_META[p.id];
     if (!meta) return null;
@@ -302,28 +396,6 @@ function describe(p: Pick, props: GlobeProps, world: World | null) {
       </>
     );
   }
-  if (p.kind === 'place' && world) {
-    const pl = world.data.places.find((x) => x.id === p.id);
-    if (!pl) return null;
-    const year = props.event.year;
-    let idx = 0;
-    for (let i = 1; i < pl.names.length; i++) if ((pl.names[i].from ?? Infinity) <= year) idx = i;
-    const later = pl.names.slice(idx + 1);
-    const earlier = pl.names.slice(0, idx);
-    return (
-      <>
-        <div className="font-semibold text-ink">{pl.names[idx].name}</div>
-        {earlier.length > 0 && <div className="text-ink-dim">Earlier {earlier.map((n) => n.name).join(', then ')}</div>}
-        {later.length > 0 && (
-          <div className="text-ink-dim">
-            Later {later.map((n) => `${n.name} (${formatYear(n.from!)})`).join(', then ')}
-          </div>
-        )}
-        {pl.modern && <div className="text-ink-dim">Today {pl.modern}</div>}
-        {pl.note && <div className="prose-body mt-1 text-[12.5px] leading-snug text-ink">{pl.note}</div>}
-      </>
-    );
-  }
   if (p.kind === 'polity' && world) {
     const pol = world.data.polities.find((x) => x.id === p.id);
     if (!pol) return null;
@@ -343,6 +415,20 @@ function describe(p: Pick, props: GlobeProps, world: World | null) {
     );
   }
   return null;
+}
+
+/** a place's or a zone's card: its name, then its lines in their tones */
+function CardBody({ card }: { card: Card }) {
+  return (
+    <>
+      <div className="font-semibold text-ink">{card.title}</div>
+      {card.lines.map((l, i) => (
+        <div key={i} className={l.tone === 'note' ? 'prose-body mt-1 text-[12.5px] leading-snug text-ink' : l.tone === 'ink' ? 'text-ink' : 'text-ink-dim'}>
+          {l.text}
+        </div>
+      ))}
+    </>
+  );
 }
 
 /**
