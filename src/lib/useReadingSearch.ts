@@ -4,8 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { loadAllProse } from './prose';
-import { buildReadingIndex, queryWords, searchReading, type ReadingHit, type ReadingIndex } from './readingSearch';
-import { parseDateInput } from './dateParser';
+import { buildReadingIndex, readingAsks, searchReading, type ReadingHit, type ReadingIndex } from './readingSearch';
 import { TERMS } from '../data/terms';
 import type { RomeEvent } from '../types';
 
@@ -14,6 +13,7 @@ export type ReadingState = 'off' | 'waiting' | 'loading' | 'ready' | 'failed';
 const PAUSE_MS = 250;
 // one answer for "nothing", so the list built from it doesn't rebuild on every render
 const OFF: { state: ReadingState; hits: ReadingHit[] } = { state: 'off', hits: [] };
+const WAITING: { state: ReadingState; hits: ReadingHit[] } = { state: 'waiting', hits: [] };
 
 let built: ReadingIndex | null = null;
 let building: Promise<ReadingIndex> | null = null;
@@ -31,40 +31,25 @@ function readingIndex(events: readonly RomeEvent[]): Promise<ReadingIndex> {
   return building;
 }
 
-const LETTERS = /[\p{L}\p{N}]/gu;
-// fewer than three letters or digits, a year, or nothing but question words: the reading has
-// nothing to say, so nothing is fetched
-const asks = (query: string) => {
-  const q = query.trim();
-  return (q.match(LETTERS)?.length ?? 0) >= 3 && parseDateInput(q).kind === 'text' && queryWords(q).length > 0;
-};
-
 export function useReadingSearch(query: string, events: readonly RomeEvent[]): { state: ReadingState; hits: ReadingHit[] } {
-  const on = asks(query);
-  // the hits of the last query answered, kept while the next one waits, so the group at the
-  // bottom of the list doesn't blink out on every key
-  const [result, setResult] = useState(OFF);
+  const on = readingAsks(query);
+  // each answer remembers the query it is for: rows found for the last query must never stand
+  // under the next one, not even for the render before the effect below runs, or Enter opens
+  // a sentence the reader never asked for and the count announces it
+  const [result, setResult] = useState<{ query: string; state: ReadingState; hits: ReadingHit[] }>({ query: '', ...OFF });
 
   useEffect(() => {
-    if (!on) {
-      setResult(OFF);
-      return;
-    }
+    if (!on) return;
     let live = true;
-    setResult((r) => ({ state: 'waiting', hits: r.state === 'ready' ? r.hits : [] }));
+    const answer = (state: ReadingState, hits: ReadingHit[]) => {
+      if (live) setResult({ query, state, hits });
+    };
     const t = window.setTimeout(() => {
-      if (built) {
-        setResult({ state: 'ready', hits: searchReading(built, query, TERMS) });
-        return;
-      }
-      setResult((r) => ({ ...r, state: 'loading' }));
+      if (built) return answer('ready', searchReading(built, query, TERMS));
+      answer('loading', []);
       readingIndex(events).then(
-        (index) => {
-          if (live) setResult({ state: 'ready', hits: searchReading(index, query, TERMS) });
-        },
-        () => {
-          if (live) setResult({ state: 'failed', hits: [] });
-        }
+        (index) => answer('ready', searchReading(index, query, TERMS)),
+        () => answer('failed', [])
       );
     }, PAUSE_MS);
     return () => {
@@ -73,5 +58,6 @@ export function useReadingSearch(query: string, events: readonly RomeEvent[]): {
     };
   }, [on, query, events]);
 
-  return on ? result : OFF;
+  if (!on) return OFF;
+  return result.query === query ? result : WAITING;
 }

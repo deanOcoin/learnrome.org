@@ -4,6 +4,8 @@
 import { useWorld } from '../lib/worldContext';
 import { useApp } from '../lib/useAppState';
 import { seedSearch } from '../lib/searchSeed';
+import { seedFor } from '../lib/storyName';
+import { READING_NAMES } from '../data/readingNames';
 import { useWorldNotes } from '../lib/worldNotes';
 import { formatYear } from '../types';
 import { SpanBar } from './ui';
@@ -35,6 +37,8 @@ export default function PolityPanel({ id, year }: Props) {
   // a polity can go by a different name in an early or late phase (a kingdom before it was
   // an empire). the heading is what it was in the year on screen
   const title = now?.name ?? p.name;
+  // "the Seleucid Empire" is searched as "Seleucid": "empire" alone lists every empire in the story
+  const seed = seedFor(title);
 
   return (
     <div aria-label={title}>
@@ -83,21 +87,24 @@ export default function PolityPanel({ id, year }: Props) {
           </span>
         )}
       </div>
-      {/* where the story itself mentions them: search, opened with their name typed. what it
-          finds is a look from the entry the reader was on, so the way back goes there */}
-      <button
-        type="button"
-        className="polity-find mt-1.5"
-        onClick={(e) => {
-          // a press in Safari leaves focus where it was; search hands focus back to this button
-          e.currentTarget.focus({ preventScroll: true });
-          seedSearch(title.replace(/^the /i, ''));
-          app.setShowPalette(true);
-        }}
-      >
-        Find {title} in the story
-        <span aria-hidden="true">→</span>
-      </button>
+      {/* where the story itself mentions them: search, opened with the distinctive part of their
+          name typed, offered only when the reading holds that (READING_NAMES). what it finds is a
+          look from the entry the reader was on, so the way back goes there */}
+      {READING_NAMES.includes(seed) && (
+        <button
+          type="button"
+          className="polity-find mt-1.5"
+          onClick={(e) => {
+            // a press in Safari leaves focus where it was; search hands focus back to this button
+            e.currentTarget.focus({ preventScroll: true });
+            seedSearch(seed);
+            app.setShowPalette(true);
+          }}
+        >
+          Find {title} in the story
+          <span aria-hidden="true">→</span>
+        </button>
+      )}
       {p.phases.length > 1 && (
         <>
           <div className="eyebrow mt-6">How its shape changed</div>

@@ -129,6 +129,16 @@ export function queryWords(query: string): string[] {
   return out;
 }
 
+const LETTERS = /[\p{L}\p{N}]/gu;
+/**
+ * whether the reading is asked at all: fewer than three letters or digits, a year, or nothing but
+ * question words have nothing to ask it, so nothing is fetched (useReadingSearch)
+ */
+export function readingAsks(query: string): boolean {
+  const q = query.trim();
+  return (q.match(LETTERS)?.length ?? 0) >= 3 && parseDateInput(q).kind === 'text' && queryWords(q).length > 0;
+}
+
 function lowerBound(sorted: string[], key: string): number {
   let lo = 0;
   let hi = sorted.length;
@@ -203,6 +213,8 @@ export function readingLabel(hit: ReadingHit, event: Pick<RomeEvent, 'title' | '
 }
 
 const WINDOW = 160;
+/** the explained row's longer window: it has a line more than the others (search-reading.css) */
+export const EXPLAINED_WINDOW = 200;
 const LEAD = 40;
 const NEAR_START = 12;
 const ELLIPSIS = '…';
@@ -210,13 +222,13 @@ const wordStart = (t: string, i: number) => i === 0 || (SPACE.test(t[i - 1]) && 
 const wordEnd = (t: string, i: number) => i === t.length || (SPACE.test(t[i]) && !SPACE.test(t[i - 1]));
 
 /** the sentence as a row shows it: whole when short, otherwise a window that opens a little before the first match */
-function cut(s: Sentence, hit: (id: number) => boolean, anchor = 0): ReadingHit['pieces'] {
+function cut(s: Sentence, hit: (id: number) => boolean, anchor = 0, span = WINDOW): ReadingHit['pieces'] {
   const { text, toks } = s;
   const hits: [number, number][] = [];
   for (let k = 0; k < toks.length; k += 3) if (hit(toks[k + 2])) hits.push([toks[k], toks[k + 1]]);
   let from = 0;
   let to = text.length;
-  if (text.length > WINDOW) {
+  if (text.length > span) {
     const first = hits.length ? hits[0][0] : anchor;
     from = first;
     for (let i = Math.max(0, first - LEAD); i <= first; i++) {
@@ -227,13 +239,13 @@ function cut(s: Sentence, hit: (id: number) => boolean, anchor = 0): ReadingHit[
     }
     if (from <= NEAR_START) from = 0;
     to = -1;
-    for (let i = Math.min(text.length, from + WINDOW); i > from; i--) {
+    for (let i = Math.min(text.length, from + span); i > from; i--) {
       if (wordEnd(text, i)) {
         to = i;
         break;
       }
     }
-    if (to < 0) to = Math.min(text.length, from + WINDOW);
+    if (to < 0) to = Math.min(text.length, from + span);
     // a cut after a comma reads as a pause, not a cut
     if (to < text.length) while (to > from && /[,;:]/.test(text[to - 1])) to--;
   }
@@ -329,7 +341,8 @@ export function searchReading(index: ReadingIndex, query: string, terms: readonl
       const x = index.sentences[s];
       const at = x.text.indexOf(term.phrase);
       if (at < 0) continue;
-      out.push({ index: x.entry, part: x.part, paragraph: x.paragraph, pieces: cut(x, termHit, at), explained: true });
+      // the wider window: a sentence that explains a word is shown whole when the row can hold it
+      out.push({ index: x.entry, part: x.part, paragraph: x.paragraph, pieces: cut(x, termHit, at, EXPLAINED_WINDOW), explained: true });
       explainedEntry = entry;
       break;
     }

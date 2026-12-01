@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FULL_EVENTS } from '../data/events/full';
 import { TERMS } from '../data/terms';
-import { buildReadingIndex, queryWords, searchReading, type ReadingHit } from './readingSearch';
+import { buildReadingIndex, queryWords, readingAsks, searchReading, type ReadingHit } from './readingSearch';
 
 const prose = Object.fromEntries(FULL_EVENTS.map((e) => [e.id, { body: e.body, whyItMatters: e.whyItMatters, sources: e.sources, misconception: e.misconception }]));
 const index = buildReadingIndex(FULL_EVENTS, prose);
@@ -14,6 +14,11 @@ describe('reading search', () => {
   it('holds every sentence of the reading', () => {
     expect(index.sentences.length).toBeGreaterThanOrEqual(4800);
     expect(index.sentences.length).toBeLessThanOrEqual(5400);
+  });
+
+  it('is asked only from the third letter, never for a year or question words alone', () => {
+    for (const q of ['rom', 'romulus', ' nexum ', 'what is a tribune', 'Sui']) expect(readingAsks(q), q).toBe(true);
+    for (const q of ['', 'ro', ' r o ', '44 BCE', '212', 'who was the', 'Di']) expect(readingAsks(q), q).toBe(false);
   });
 
   it('finds romulus in the founding, from the body', () => {

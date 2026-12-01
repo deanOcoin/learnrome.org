@@ -20,6 +20,7 @@ import { plain } from './Inline';
 import { countWord } from './ui';
 import { clearSearchSeed, peekSearchSeed } from '../lib/searchSeed';
 import { setFindTarget } from '../lib/findTarget';
+import { findTargetOf } from '../lib/findHit';
 import { useReadingSearch } from '../lib/useReadingSearch';
 import { readingLabel, readingLine, type ReadingHit } from '../lib/readingSearch';
 import { heardOf } from '../lib/horizonWords';
@@ -63,8 +64,10 @@ const isToggleKey = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && e.key.toLo
 
 export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const app = useApp();
-  // a power's panel can open search with its name already typed (searchSeed)
+  // a power's panel can open search with its name already typed (searchSeed). that power's own
+  // row is left out: Enter on it would only reopen the panel the reader just left
   const [q, setQ] = useState(peekSearchSeed);
+  const [cameFrom] = useState(() => (peekSearchSeed() && app.selectedPolity ? `polity:${app.selectedPolity}` : ''));
   const [cursor, setCursor] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -204,8 +207,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         ? []
         : // every word: a bare name has no headline to justify half a match, and "julius
           // caesar" would otherwise list four Caesareas ahead of Caesar
-          real(fuzzyFind(atlas, (p) => (p.kind === 'zone' ? [p.name] : p.aka ? [p.name, p.aka, p.hint] : [p.name, p.hint]), q, 5, 1)),
-    [atlas, q]
+          real(fuzzyFind(atlas, (p) => (p.kind === 'zone' ? [p.name] : p.aka ? [p.name, p.aka, p.hint] : [p.name, p.hint]), q, 6, 1)).filter((m) => m.item.id !== cameFrom).slice(0, 5),
+    [atlas, q, cameFrom]
   );
   const placeHits = useMemo(() => placeFound.map((m) => m.item), [placeFound]);
 
@@ -343,7 +346,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       // a look from where the reader was, as a link inside the reading is: the way back holds, and
       // nothing goes in the address or the history entry (findTarget is memory only)
       leaveWith(() => {
-        setFindTarget({ eventId, part: hit.part, paragraph: hit.paragraph });
+        setFindTarget(findTargetOf(hit, eventId));
         app.jumpToEventId(eventId, { trail: true });
       });
     } else leaveWith(() => app.jumpFree(row.hit.index));

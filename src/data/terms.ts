@@ -20,7 +20,7 @@ export const TERMS: Term[] = [
   { term: 'princeps', event: 'first-settlement-27bce', phrase: 'He would call himself princeps, the first citizen' },
   { term: 'dictator', event: 'consuls-509bce', phrase: 'one man with full power, no colleague and no appeal' },
   { term: 'imperium', event: 'consuls-509bce', phrase: 'command in war, jurisdiction, the power of life and death' },
-  { term: 'federates', also: ['federate'], event: 'stilicho-395ce', phrase: 'the barbarian soldiers serving Rome under treaty' },
+  { term: 'federates', also: ['federate'], event: 'visigoth-settlement-418ce', phrase: 'held as federates, which meant they were pledged to fight for the empire' },
   { term: 'consul', also: ['consuls'], event: 'consuls-509bce', phrase: 'The top office passed to a pair of consuls, elected for a single year' },
   // the words the corpus glosses where they stand
   { term: 'insula', also: ['insulae'], event: 'insulae-urban-100bce', phrase: 'a timber-and-rubble apartment block' },
@@ -43,6 +43,7 @@ export const TERMS: Term[] = [
   { term: 'Praetorians', also: ['Praetorian', 'Praetorian Guard'], event: 'standing-army-25bce', phrase: 'the only substantial armed force in Italy' },
   // not in the planning list, found while checking the words left out: the praetor's own entry glosses him
   { term: 'praetor', also: ['praetors'], event: 'praetor-edict-130ce', phrase: 'the magistrate who ran the civil courts in Rome' },
-  // Caesar as a rank: the junior emperor's title from Diocletian on
-  { term: 'Caesar', event: 'julian-361ce', phrase: 'made him Caesar (junior emperor)' },
+  // Caesar as a rank: the junior emperor's title from Diocletian on. only the forms that name the
+  // rank: a bare "caesar" means the man for most readers, and the reading's own matches answer it
+  { term: 'Caesar as a rank', also: ['Caesar rank', 'junior emperor'], event: 'julian-361ce', phrase: 'made him Caesar (junior emperor)' },
 ];

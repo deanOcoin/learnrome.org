@@ -20,15 +20,16 @@
     line-clamp: 3;
   }
   /* a phone's row holds about 110 characters in two lines, and a sentence is shown whole up to
-     160: a line more, so the matched word is never the part the clamp hides */
+     160: a line more, so the matched word is never the part the clamp hides. the explained row
+     shows up to 200 (EXPLAINED_WINDOW), which a 360px phone needs five lines for */
   @media (max-width: 639.98px) {
     .search-reading-sentence {
       -webkit-line-clamp: 3;
       line-clamp: 3;
     }
     .search-reading-explained {
-      -webkit-line-clamp: 4;
-      line-clamp: 4;
+      -webkit-line-clamp: 5;
+      line-clamp: 5;
     }
   }
   .search-reading-hit {
