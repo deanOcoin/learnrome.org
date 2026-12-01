@@ -11,7 +11,9 @@
 //  - the globe's test hook or the dev-only audit view in a script: a debug build (one made with
 //    VITE_GLOBE_DEBUG=1, an .env.local, or the dev mode) must never be the one that goes out
 //  - source maps, regular-expression lookbehind (a syntax error in the browsers just under the
-//    build target, which takes the whole chunk down), an address on another host
+//    build target, which takes the whole chunk down), an address on another host. that last is
+//    a string check and cannot be complete: a host put together at run time, or encoded, passes
+//    it. it is a first line only; the policy pinned in section 1 is what stops the request
 //  - three.js or the prose in what index.html loads before anything is asked for
 //  - a file nobody wrote, or a missing one: what is in the folder is public/, what vite wrote
 //    and index.html, a chunk or a stylesheet refers to, and the reading pages
@@ -104,6 +106,21 @@ for (const f of [...scripts, ...sheets]) {
     const opens = /["'`(]$/.test(s.slice(Math.max(0, m.index - 1), m.index));
     if (!/^(https?|wss?):/i.test(m[0]) && !opens) continue;
     if (!OFF_SITE_ALLOWED.test(m[0])) bad(`${f}: names another host: ${m[0].slice(0, 80)}`);
+  }
+  // the pattern above only sees a whole dotted name ending in letters, and the pattern above
+  // vetted those, so after a scheme any other host fails: an address literal (203.0.113.7,
+  // [2001:db8::1], 127.1, 0x7f.0.0.1), a name with no dot (localhost), a trailing dot, a user
+  // name before an @, a template (`https://${h}`), and a bare scheme, which is how an address
+  // joined at run time begins. so a bare "https://" fails too: code that needs to test for a
+  // scheme should use a regular expression (/^https:\/\//) rather than loosen this rule
+  for (const m of s.matchAll(/\b(?:https?|wss?):\/\/(\[[^\]\s"'`]*\]|[^\s"'`)\\/:?#]*)[^\s"'`)\\]*/gi)) {
+    if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(m[1])) bad(`${f}: names an address literal or a host that is not a plain name: ${m[0].slice(0, 80)}`);
+  }
+  // a string or a css url() that opens with // takes the page's own scheme to whatever host
+  // follows: a dotted name is caught above, anything else here ("//localhost", url(//10.0.0.1),
+  // "//" + parts). a bare "//" string fails for the same reason a bare scheme does
+  for (const m of s.matchAll(/["'`(](\/\/(?!\/)[^\s"'`)\\]*)/g)) {
+    if (!/^\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/i.test(m[1])) bad(`${f}: a protocol-relative address: ${m[1].slice(0, 80)}`);
   }
 }
 

@@ -12,6 +12,7 @@
     "build": "tsc -b && vite build && node scripts/build-pages.mjs && node scripts/check-dist.mjs",
     "build:pages": "node scripts/build-pages.mjs",
     "check:dist": "node scripts/check-dist.mjs",
+    "check:hidden": "node scripts/check-hidden-text.mjs",
     "typecheck": "tsc -b",
     "preview": "vite preview",
     "test": "vitest run",
@@ -19,7 +20,7 @@
     "build:regions": "node scripts/build-regions.mjs",
     "build:corpus": "node scripts/build-corpus.mjs",
     "build:world": "node scripts/build-world.mjs",
-    "build:earth": "node scripts/build-earth.mjs",
+    "build:earth": "node scripts/build-earth.mjs && node scripts/earth-sums.mjs",
     "build:sky": "node scripts/build-sky.mjs",
     "build:licenses": "node scripts/build-licenses.mjs"
   },
