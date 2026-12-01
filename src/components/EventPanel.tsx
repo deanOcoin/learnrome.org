@@ -581,6 +581,9 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   // and gives it the keyboard
   const [sourcesFor, setSourcesFor] = useState<string | null>(null);
   const sourcesOpen = sourcesFor === event.id;
+  // the fold starts shut on every entry, as it did when it was keyed by one: coming back to an
+  // entry doesn't open it again
+  useEffect(() => setSourcesFor(null), [event.id]);
   const toSources = (from: HTMLElement) => {
     setSourcesFor(event.id);
     const article = from.closest('article');
@@ -591,7 +594,11 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       const sc = fold.closest<HTMLElement>('[data-reader-scroll]') ?? article!;
       const s = sc.getBoundingClientRect();
       const r = fold.getBoundingClientRect();
-      sc.scrollTo({ top: sc.scrollTop + r.top - s.top - (s.height - r.height) / 2, behavior: motionOK() ? 'smooth' : 'auto' });
+      // what shows starts below the scroll padding (the side reader's strip). a fold taller than
+      // that, on a short phone, goes to the top instead, so the button that gets focus is seen
+      const top = s.top + (parseFloat(getComputedStyle(sc).scrollPaddingTop) || 0);
+      const room = s.bottom - top - r.height;
+      sc.scrollTo({ top: sc.scrollTop + r.top - top - Math.max(0, room / 2), behavior: motionOK() ? 'smooth' : 'auto' });
       button.focus({ preventScroll: true });
     });
   };

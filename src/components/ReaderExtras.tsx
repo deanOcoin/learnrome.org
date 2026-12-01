@@ -16,7 +16,7 @@ export default function SourceNotes({ sources, full, onSources }: { sources: Pro
   if (!noted.length) return null;
   return (
     <>
-      <ul className="evidence-notes mt-1.5 space-y-1.5">
+      <ul className="mt-1.5 space-y-1.5">
         {noted.map((s, i) => (
           <li key={i}>
             <span className="font-medium text-ink">{s.author}</span>, <cite className="not-italic text-ink/80">{s.work}</cite>
@@ -58,6 +58,13 @@ export function revealFound(article: HTMLElement | null, key: string): () => voi
   kinds.forEach((k) => sc.addEventListener(k, own, { passive: true }));
   const unlisten = () => kinds.forEach((k) => sc.removeEventListener(k, own));
   let timer = 0;
+  // the paragraph is focusable only while it holds the focus it was given, so a later click on it
+  // leaves the keyboard where it was. taking the attribute off a focused element would drop its
+  // focus, so that waits for the blur
+  const hadTab = el.hasAttribute('tabindex');
+  const untab = () => {
+    if (!hadTab) el.removeAttribute('tabindex');
+  };
   let raf = requestAnimationFrame(() => {
     raf = requestAnimationFrame(() => {
       raf = 0;
@@ -72,6 +79,8 @@ export function revealFound(article: HTMLElement | null, key: string): () => voi
       }
       el.tabIndex = -1;
       el.focus({ preventScroll: true });
+      if (document.activeElement === el) el.addEventListener('blur', untab, { once: true });
+      else untab();
       el.setAttribute('data-found', '');
       timer = window.setTimeout(() => el.removeAttribute('data-found'), 2000);
     });
@@ -81,5 +90,9 @@ export function revealFound(article: HTMLElement | null, key: string): () => voi
     unlisten();
     window.clearTimeout(timer);
     el.removeAttribute('data-found');
+    if (document.activeElement !== el) {
+      el.removeEventListener('blur', untab);
+      untab();
+    }
   };
 }
