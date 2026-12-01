@@ -9,6 +9,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import Inline, { plain } from './Inline';
 import inlineSource from './Inline.tsx?raw';
 import placesSource from '../lib/places.ts?raw';
+import placeTextSource from '../lib/placeText.ts?raw';
+import placeCandidatesSource from '../lib/placeCandidates.ts?raw';
+import cityLinksSource from '../lib/cityLinks.ts?raw';
 import { FULL_EVENTS } from '../data/events/full';
 import { inline as pageInline, plain as pagePlain } from '../../scripts/lib/pages.mjs';
 
@@ -41,6 +44,10 @@ describe('emphasis', () => {
     const lookbehind = /\(\?<[!=]/;
     expect(inlineSource).not.toMatch(lookbehind);
     expect(placesSource).not.toMatch(lookbehind);
+    // the matcher's own modules, and the corpus build's, which runs the same code
+    expect(placeTextSource).not.toMatch(lookbehind);
+    expect(placeCandidatesSource).not.toMatch(lookbehind);
+    expect(cityLinksSource).not.toMatch(lookbehind);
   });
 
   it('reads every text in the corpus as the old pattern did', () => {

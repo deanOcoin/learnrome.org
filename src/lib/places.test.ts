@@ -1,16 +1,18 @@
 // places named in the reading: what links, what never does, and the cap. the corpus run reads
-// every event the way the reader shows it in Full (the headline, then each paragraph, sharing one
-// `seen`). PLACES_REPORT=<file> writes every link made there, for a person to read for false
+// every event the way the reader shows it in Full (the headline with the event's own places, then
+// each paragraph with those and the cities the corpus build found, sharing one `seen`). PLACES_REPORT=<file> writes every link made there, for a person to read for false
 // matches; add PLACES_CONTEXT=1 for the words around each one
 
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import Inline from '../components/Inline';
 import { FULL_EVENTS } from '../data/events/full';
 import { EVENTS, eventIndexById } from '../data/events';
 import { buildControlTimeline } from './resolveControl';
-import { MAX_PLACE_LINKS, placesFor, wholeWords, type Place, type PlaceLinks } from './places';
+import { MAX_PLACE_LINKS, placesFor, placesInBody, wholeWords, type Place, type PlaceLinks } from './places';
+import { PROSE_ERAS, importProse } from '../data/events/generated/prose-index.gen';
+import type { CityLink } from '../data/events/full';
 import type { RomeEvent } from '../types';
 
 // the text as a browser with a globe reads it (node has no webgl); one test takes the globe away
@@ -39,12 +41,22 @@ function contexts(markup: string): string[] {
   });
 }
 
-// the reader in Full: headline first, then the body, one shared set of links
+// the cities each body links, as the build wrote them into the prose chunks
+const cities: Record<string, CityLink[] | undefined> = {};
+beforeAll(async () => {
+  for (const era of PROSE_ERAS) for (const [id, prose] of Object.entries((await importProse(era)).default)) cities[id] = prose.cities;
+  // ten chunks to transform: slow on a busy machine
+}, 120_000);
+
+// the reader in Full: headline first with the event's own places, then the body with those and
+// its cities, one shared set of links. `l.list` is the body's, which holds the headline's
 function readEvent(e: RomeEvent) {
   const i = eventIndexById(e.id);
-  const l = links(placesFor(e, timeline.diffAt(i)));
+  const diff = timeline.diffAt(i);
+  const head = links(placesFor(e, diff));
+  const l = { ...head, list: placesInBody(e, diff, cities[e.id]) };
   const texts = [e.headline, ...e.body.split(/\n\s*\n/).filter(Boolean)];
-  return { l, texts, markup: texts.map((t) => html(t, l)) };
+  return { l, texts, markup: texts.map((t, k) => html(t, k === 0 ? head : l)) };
 }
 
 describe('places in the text', () => {
@@ -169,6 +181,29 @@ describe('places in the text', () => {
     if (i >= 0) expect(placesFor(EVENTS[i], timeline.diffAt(i)).map((p) => p.name)).toContain('Northern Italy');
   });
 
+  it('adds the cities to the body after the event’s own places, the same array for the same inputs', () => {
+    const i = eventIndexById('via-appia-312bce');
+    const e = EVENTS[i];
+    const diff = timeline.diffAt(i);
+    const own = placesFor(e, diff);
+    expect(placesInBody(e, diff, undefined)).toBe(own);
+    expect(placesInBody(e, diff, [])).toBe(own);
+    const rows = cities[e.id]!;
+    const body = placesInBody(e, diff, rows);
+    expect(placesInBody(e, diff, rows)).toBe(body);
+    expect(body.slice(0, own.length)).toEqual(own);
+    expect(body.slice(own.length).map((p) => p.name)).toEqual(rows.filter((r) => !r.with).map((r) => r.name));
+    expect(body.slice(own.length, own.length + 2)).toEqual([
+      { name: 'Capua', at: [14.25, 41.08] },
+      { name: 'Brundisium', at: rows[1].at },
+    ]);
+    // a marker's row adds no link: its name is the marker's already
+    const carthage = eventIndexById('carthage-corinth-146bce');
+    const marked = cities['carthage-corinth-146bce']!;
+    expect(marked.filter((r) => r.with).map((r) => r.name)).toEqual(expect.arrayContaining(['Carthage', 'Corinth']));
+    expect(placesInBody(EVENTS[carthage], timeline.diffAt(carthage), marked).filter((p) => p.name === 'Carthage')).toHaveLength(1);
+  });
+
   it('links nothing where there is no globe to turn', async () => {
     // without WebGL2 the flat map stands in. the answer is kept for the page, so a fresh copy of
     // the module asks again
@@ -179,6 +214,10 @@ describe('places in the text', () => {
       const i = eventIndexById('cannae-216bce');
       const list = fresh.placesFor(EVENTS[i], timeline.diffAt(i));
       expect(list).toEqual([]);
+      // nor the cities in the body
+      const appia = eventIndexById('via-appia-312bce');
+      expect(cities['via-appia-312bce']?.length).toBeGreaterThan(0);
+      expect(fresh.placesInBody(EVENTS[appia], timeline.diffAt(appia), cities['via-appia-312bce'])).toEqual([]);
       const markup = html(`${FULL_EVENTS[i].headline}\n\n${FULL_EVENTS[i].body}`, links(list));
       expect(linked(markup)).toEqual([]);
       expect(markup).toContain('Apulia');
@@ -224,6 +263,10 @@ describe('places in the text', () => {
         // and the text reads the same with or without its links
         expect(decode(m.replace(/<[^>]+>/g, '')), e.id).toBe(texts[k].replace(/(?<![*\w])\*([^*\n]+)\*(?![*\w])/g, '$1'));
       });
+      // every city the build promised the body is a link there, once
+      for (const c of cities[e.id] ?? []) {
+        if (!c.with) expect(found.filter((n) => n === c.name).length, `${e.id}: ${c.name}`).toBe(1);
+      }
       if (found.length) {
         linkedEvents++;
         report.push(`${e.id}: ${found.join(', ')}`);

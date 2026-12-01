@@ -13,18 +13,26 @@ const outDir = join(root, 'src/data/events/generated');
 
 // bundle first: node can strip types but its ESM resolver wants file extensions,
 // and the era modules are written extensionless. the bundle stays in memory: written to a
-// fixed name under node_modules/.tmp, two runs at once deleted each other's file
+// fixed name under node_modules/.tmp, two runs at once deleted each other's file. the cities in
+// each body are worked out here by the reader's own matcher (src/lib/cityLinks.ts), against the
+// world's authored modules, so this doesn't wait on npm run build:world
+const entry = `
+export { FULL_EVENTS, PROSE_KEYS, readMinutes } from './src/data/events/full.ts';
+export { corpusCityLinks } from './src/lib/cityLinks.ts';
+export { WORLD_MODULES } from './src/data/world/regions/index.ts';
+`;
 const bundle = await build({
-  entryPoints: [join(root, 'src/data/events/full.ts')],
+  stdin: { contents: entry, resolveDir: root, loader: 'ts' },
   bundle: true,
   write: false,
   format: 'esm',
   platform: 'node',
   logLevel: 'silent',
 });
-const { FULL_EVENTS, PROSE_KEYS, readMinutes } = await importBundle(
+const { FULL_EVENTS, PROSE_KEYS, readMinutes, corpusCityLinks, WORLD_MODULES } = await importBundle(
   bundle.outputFiles[0].text
 );
+const { byEvent: cities, review } = corpusCityLinks(FULL_EVENTS, WORLD_MODULES);
 
 mkdirSync(outDir, { recursive: true });
 
@@ -57,6 +65,8 @@ const byEra = new Map();
 for (const e of FULL_EVENTS) {
   const prose = {};
   for (const k of PROSE_KEYS) if (e[k] !== undefined) prose[k] = e[k];
+  // the world places the body links, when it links any (no key otherwise)
+  if (cities[e.id]) prose.cities = cities[e.id];
   if (!byEra.has(e.era)) byEra.set(e.era, {});
   byEra.get(e.era)[e.id] = prose;
 }
@@ -74,6 +84,10 @@ export default PROSE;
     'utf8'
   );
 }
+
+// every city match and every place name left as a word, for a person to read: a change to the
+// corpus, the world's places or the tables shows up as a diff of this file
+writeFileSync(join(outDir, 'city-links.review.md'), review, 'utf8');
 
 // literal dynamic imports so Vite sees every chunk; a template-literal import would bundle them all
 writeFileSync(
@@ -102,4 +116,6 @@ const proseBytes = [...byEra.values()].reduce((n, o) => n + JSON.stringify(o).le
 console.log(`build-corpus: ${FULL_EVENTS.length} events`);
 console.log(`  light.gen.ts        ${kb(lightBytes)} KB  (loaded immediately)`);
 console.log(`  prose × ${eras.length} eras      ${kb(proseBytes)} KB  (loaded on demand)`);
+const rows = Object.values(cities).flat();
+console.log(`  cities              ${rows.filter((r) => !r.with).length} links in ${Object.keys(cities).length} entries, ${rows.filter((r) => r.with).length} on markers (city-links.review.md)`);
 console.log(`  deferred: ${Math.round((proseBytes / (lightBytes + proseBytes)) * 100)}% of the corpus`);

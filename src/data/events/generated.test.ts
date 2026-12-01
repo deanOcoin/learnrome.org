@@ -6,6 +6,9 @@ import { FULL_EVENTS, PROSE_KEYS } from './full';
 import { EVENTS, READ_MINUTES } from './index';
 import { readMinutes } from './readTime';
 import { PROSE_ERAS, importProse } from './generated/prose-index.gen';
+import { corpusCityLinks } from '../../lib/cityLinks';
+import { WORLD_MODULES } from '../world/regions';
+import cityReview from './generated/city-links.review.md?raw';
 
 describe('generated corpus is current', () => {
   it('light index has every event, in the same order', () => {
@@ -63,4 +66,19 @@ describe('generated corpus is current', () => {
       }
     }
   });
+
+  // the cities each body links are worked out by the build from the corpus, the world's places
+  // and the tables. this pins them: a change to any of the three shows as a diff of the review
+  // file in the commit
+  it('city links and their review file match what the rules make of the corpus', async () => {
+    const { byEvent, review } = corpusCityLinks(FULL_EVENTS, WORLD_MODULES);
+    for (const era of PROSE_ERAS) {
+      const chunk = (await importProse(era)).default;
+      for (const [id, prose] of Object.entries(chunk)) {
+        if (byEvent[id]) expect(prose.cities, `${id} cities drifted — run npm run build:corpus`).toEqual(byEvent[id]);
+        else expect('cities' in prose, `${id} has stale cities — run npm run build:corpus`).toBe(false);
+      }
+    }
+    expect(cityReview, 'city-links.review.md drifted — run npm run build:corpus').toBe(review);
+  }, 120_000);
 });
