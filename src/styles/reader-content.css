@@ -48,6 +48,14 @@
   .meta-line[data-lone] > [data-length] {
     display: none;
   }
+  /* so does how long a span lasted, where it would make the date line taller (useLoneLasted) */
+  .date-line[data-lone] > [data-lasted] {
+    display: none;
+  }
+  /* the horizon's sentence under the changes: its names reach their line, as the change lines' do */
+  .horizon-note {
+    line-height: 1.9;
+  }
 
   /* the evidence: a pill with a fill that fades and an edge lit from above, the same size the
      dashed one was. firm evidence is quiet; legend, reconstruction or disagreement is gold */
@@ -358,6 +366,29 @@
   height: 1px;
   margin-bottom: 9px;
   background: linear-gradient(90deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 35%, transparent) 35%, transparent 85%);
+}
+
+/* the paragraph a search result opened on: tinted for two seconds, the tint reaching 6px past the
+   text as a shadow, so nothing moves. it comes at once and fades as it goes; it takes the keyboard
+   without a ring, the tint is the mark. unlayered, as the focus ring it puts away is */
+[data-find] {
+  transition:
+    background-color 600ms ease,
+    box-shadow 600ms ease;
+}
+[data-find][data-found] {
+  background-color: color-mix(in srgb, var(--color-accent) 13%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 13%, transparent);
+  transition: none;
+}
+[data-find]:focus,
+[data-find]:focus-visible {
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-find] {
+    transition: none;
+  }
 }
 
 /* a row that opens in place (a cause, a consequence, the sources): its chevron turns over */

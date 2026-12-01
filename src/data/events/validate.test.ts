@@ -62,6 +62,18 @@ describe('corpus integrity', () => {
     }
   });
 
+  // the evidence pill's hint lists these notes: an entry it calls doubtful has to say who tells us
+  it('every entry not well attested has a source with a note', () => {
+    const doubtful = EVENTS.filter((e) => e.reliability !== 'well-attested');
+    expect(doubtful.length).toBeGreaterThan(0);
+    for (const e of doubtful) {
+      expect(
+        e.sources.some((s) => !!s.note?.trim()),
+        `${e.id} (${e.reliability}) has no source with a note`
+      ).toBe(true);
+    }
+  });
+
   it('respects depth targets by weight (floor check)', () => {
     for (const e of EVENTS) {
       const w = words(e.body);

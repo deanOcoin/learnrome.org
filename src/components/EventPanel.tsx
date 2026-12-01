@@ -9,10 +9,14 @@ import type { Prose } from '../data/events/full';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { useLanding } from '../lib/landing';
 import { useReadLog } from '../lib/readLog';
-import { gapPhrase } from '../lib/timeWords';
+import { gapPhrase, lasted } from '../lib/timeWords';
 import { useViewport } from '../lib/useViewport';
 import { JOURNEY_GROUPS, eraFacts, journeyBetween, journeyLine, lastChangeBefore, turningPointsAhead, type EraFacts } from '../lib/journey';
-import { placesFor, type PlaceLinks } from '../lib/places';
+import { globeAvailable, placesFor, placesInBody, useGlobeLost, type Place, type PlaceLinks } from '../lib/places';
+import { HORIZON_EVENTS } from '../data/world/generated/horizon-events.gen';
+import { horizonNames } from '../lib/horizonSaid';
+import { useWorld } from '../lib/worldContext';
+import { peekFindTarget, takeFindTarget, useFindTargetVersion } from '../lib/findTarget';
 import { ERAS, STATUS_PHRASE, formatEventDate, formatEventRange, formatSpan, formatYear, type ControlStatus, type RegionId, type RomeEvent, type Tag } from '../types';
 import Inline, { plain } from './Inline';
 import { STATUS_SWATCH } from '../lib/statusStyle';
@@ -27,6 +31,11 @@ import { ON_THE_GLOBE_ID } from '../lib/globeCard';
 // arrive leaves the end of the path without it rather than taking the reading down
 const loadRecap = () => import('./TourRecap');
 const TourRecap = lazyOr(loadRecap, () => null);
+// the evidence pill's notes and the found paragraph: fetched ahead whenever the open entry isn't
+// well attested, so the notes are usually in before the pill is pressed. one that won't come
+// leaves the pill's stock sentence alone
+const loadExtras = () => import('./ReaderExtras');
+const SourceNotes = lazyOr(loadExtras, () => null);
 
 export type ReadingDepth = 'brief' | 'full';
 
@@ -236,6 +245,42 @@ function useLoneLength(line: RefObject<HTMLElement | null>, column: RefObject<HT
       const before = len?.previousElementSibling;
       // it's the last item, so once it wraps it's alone on its row
       if (len && before) el.toggleAttribute('data-lone', len.getBoundingClientRect().top >= before.getBoundingClientRect().bottom);
+    };
+    mark();
+    let raf = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(mark);
+    });
+    ro.observe(col);
+    let live = true;
+    document.fonts?.ready.then(() => live && mark());
+    return () => {
+      live = false;
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [line, column, key]);
+}
+
+/**
+ * how long a span lasted follows its dates where it fits on their last line. where it would make
+ * the line taller (a narrow phone, a long date beside the Short and Full switch) it isn't shown
+ * (data-lone; its twin is still heard), so the line never changes height. measured both ways
+ * rather than by where the words land: the duration can take the date's last word down with it.
+ * a change of column is seen through the heading's width, as useLoneLength sees it
+ */
+function useLoneLasted(line: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, key: unknown) {
+  useLayoutEffect(() => {
+    const el = line.current;
+    const col = column.current;
+    if (!el || !col || !el.querySelector('[data-lasted]')) return;
+    const mark = () => {
+      el.removeAttribute('data-lone');
+      const withIt = el.getBoundingClientRect().height;
+      el.setAttribute('data-lone', '');
+      const without = el.getBoundingClientRect().height;
+      if (withIt <= without + 0.5) el.removeAttribute('data-lone');
     };
     mark();
     let raf = 0;
@@ -466,7 +511,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
     .filter((e): e is RomeEvent => !!e)
     .sort((a, b) => b.year - a.year);
   const led = useMemo(() => laterEvents(events), [events]);
-  const cameOf = (led.get(event.id) ?? []).filter((e) => e.year >= event.year).slice(0, 4);
+  const cameOf = (led.get(event.id) ?? []).filter((e) => e.year >= event.year);
   const rel = RELIABILITY[event.reliability];
   const minutes = READ_MINUTES[event.id];
   // the hint stays open only for the event it was opened on
@@ -485,6 +530,9 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   // the line moves when the screen turns, so it's measured again
   useStackedRows(metaRef, `${event.id}:${low}`);
   useLoneLength(metaRef, titleRef, `${event.id}:${low}`);
+  const dateRef = useRef<HTMLDivElement>(null);
+  const span = lasted(event.year, event.yearEnd);
+  useLoneLasted(dateRef, titleRef, `${event.id}:${low}:${hideDepthToggle}`);
   const bringBack = useBringBack(event.id);
   // a path is running: its recap comes ahead, so its last stop opens with it in place (the
   // footer's 'End of the path' scrolls to it). a failure here is the render's to retry
@@ -505,15 +553,81 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   };
 
   // places the text names turn the globe to them. a fresh set each render: the first mention
-  // across the headline and the body is the one that links
-  const placeLinks: PlaceLinks = {
-    list: placesFor(event, diff),
-    seen: new Set(),
-    onPick: (place, from) => {
-      app.requestGlobe({ at: place.at, distance: 0.45 });
-      bringBack(from);
-    },
+  // across the headline and the body is the one that links. a city of the world layer the body
+  // names raises its card as the camera lands (a marker's link with the same name does too)
+  const pickPlace = (place: Place, from: HTMLElement) => {
+    const row = place.region ? undefined : prose?.cities?.find((c) => c.name === place.name);
+    app.requestGlobe({ at: place.at, distance: 0.45, describe: row ? { kind: 'place', id: row.id } : undefined });
+    bringBack(from);
   };
+  const placeLinks: PlaceLinks = { list: placesFor(event, diff), seen: new Set(), onPick: pickPlace };
+  const bodyLinks: PlaceLinks = { list: placesInBody(event, diff, prose?.cities), seen: placeLinks.seen, onPick: pickPlace };
+
+  // the zones word of the wider world reached the Mediterranean from by now: said only where there
+  // is a globe to show them on, and known at first render, so nothing above the body moves
+  const zones = globeAvailable() ? HORIZON_EVENTS[event.id] : undefined;
+  const world = useWorld();
+  const pickZone = (name: string, from: HTMLElement) => {
+    const z = world?.zoneByName(name);
+    const spot = z && world?.zoneSpot(z.id);
+    if (!z || !spot) return;
+    // a click leaves focus in the reading, as a place link's does; the keyboard keeps its place
+    if (!from.matches(':focus-visible')) keepFocus(from);
+    app.requestGlobe({ at: spot.at, distance: spot.distance, describe: { kind: 'zone', id: z.id } });
+    bringBack(from);
+  };
+
+  // the evidence pill's last line opens the sources fold, brings it to the middle of the reading
+  // and gives it the keyboard
+  const [sourcesFor, setSourcesFor] = useState<string | null>(null);
+  const sourcesOpen = sourcesFor === event.id;
+  const toSources = (from: HTMLElement) => {
+    setSourcesFor(event.id);
+    const article = from.closest('article');
+    requestAnimationFrame(() => {
+      const fold = article?.querySelector<HTMLElement>('[data-sources]');
+      const button = fold?.querySelector('button');
+      if (!fold || !button) return;
+      const sc = fold.closest<HTMLElement>('[data-reader-scroll]') ?? article!;
+      const s = sc.getBoundingClientRect();
+      const r = fold.getBoundingClientRect();
+      sc.scrollTo({ top: sc.scrollTop + r.top - s.top - (s.height - r.height) / 2, behavior: motionOK() ? 'smooth' : 'auto' });
+      button.focus({ preventScroll: true });
+    });
+  };
+  // a doubtful entry's notes come ahead, so the pill's hint is usually whole when it opens
+  const doubtful = event.reliability !== 'well-attested';
+  useEffect(() => {
+    if (doubtful) loadExtras().catch(() => {});
+  }, [doubtful]);
+
+  // a search result that named a paragraph: shown, focused and tinted once the text is in. one past
+  // the first while the reading is Short opens the reading to Full first, as Keep reading does
+  const found = useFindTargetVersion();
+  const articleRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!prose) return;
+    const t = peekFindTarget(event.id);
+    if (!t) return;
+    if (t.part === 'body' && t.paragraph > 0 && brief) {
+      onDepthChange('full');
+      return;
+    }
+    takeFindTarget(event.id);
+    let live = true;
+    let cancel: (() => void) | null = null;
+    loadExtras()
+      .then((m) => {
+        if (live) cancel = m.revealFound(articleRef.current, `${t.part}:${t.paragraph}`);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      cancel?.();
+    };
+    // onDepthChange is the shell's, new each render; the target says when to look again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [found, event.id, prose, brief]);
 
   // the journey's groups, open for the jump they were opened on
   const journeyKey = `${event.id}:${app.jumpFrom}`;
@@ -633,20 +747,38 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         )}
       </div>
 
-      {/* always there, so the button's aria-controls names something while it is closed */}
-      <p id="evidence-hint" hidden={!hintOpen} className="mt-1.5 text-[12px] leading-snug text-ink-dim">
-        {rel.hint}
-      </p>
+      {/* always there, so the button's aria-controls names something while it is closed. under the
+          stock sentence, a doubtful entry's notes on its sources: who tells us, and what to make
+          of them. they come with the text and their own small chunk, and arrive under the
+          sentence, so nothing above it moves and the pill keeps the keyboard */}
+      <div id="evidence-hint" hidden={!hintOpen} className="mt-1.5 text-[12px] leading-snug text-ink-dim">
+        <p>{rel.hint}</p>
+        {hintOpen && doubtful && prose && (
+          <Suspense fallback={null}>
+            <SourceNotes key={event.id} sources={prose.sources} full={!brief} onSources={toSources} />
+          </Suspense>
+        )}
+      </div>
     </>
   );
 
   return (
-    <article className={bare ? '' : 'scroll-slim h-full overflow-y-auto px-6 py-6'} aria-label="Event details">
+    <article ref={articleRef} className={bare ? '' : 'scroll-slim h-full overflow-y-auto px-6 py-6'} aria-label="Event details">
       {!compact && band}
 
       <div className="flex items-center justify-between gap-3 pr-9">
-        {/* the year being read is the current thing: gold that fades along it */}
-        <div className="tnum text-gold text-[13px] font-semibold tracking-[0.01em]">{formatEventDate(event)}</div>
+        {/* the year being read is the current thing: gold that fades along it. a span of years
+            says how long it lasted where that fits on the date's last line (useLoneLasted) */}
+        <div ref={dateRef} className="date-line tnum text-gold text-[13px] font-semibold tracking-[0.01em]">
+          <span>{formatEventDate(event)}</span>
+          {span && (
+            <>
+              <span data-lasted="" aria-hidden="true" className="whitespace-nowrap">{`, ${span}`}</span>
+              {/* heard whether or not there's room to show it */}
+              <span className="sr-only">{`, ${span}`}</span>
+            </>
+          )}
+        </div>
         {!hideDepthToggle && (
           <div className="rc-seg flex shrink-0 overflow-hidden rounded-full text-[11px] font-medium" role="group" aria-label="How much to read">
             {(['brief', 'full'] as const).map((d) => (
@@ -710,11 +842,23 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             {/* under the journey's open groups, the event's own change read as the last of them */}
             {journeyOpen && <div className="eyebrow mb-1">In {formatEventRange(event)}</div>}
             <ChangeLines key={event.id} changes={diff} year={event.year} nameAs="to" pulse onOpen={openRegion} onHover={relight} />
+            {zones && (
+              // keyed apart from the change lines beside it: two siblings with one key were drawn twice
+              <p key={`${event.id}.horizon`} className="horizon-note mt-2.5 text-ink-dim">
+                <HorizonSaid names={zones} onZone={pickZone} />
+              </p>
+            )}
           </div>
         ) : (
           // for a mouse, the leading gives each name in the sentence a line 24px tall, its reach
           <p key={event.id} className="quiet-note prose-body mt-1.5 text-[13.5px] leading-[1.6] text-ink-dim pointer-fine:leading-[1.8]">
-            {unchangedNote(event)}
+            {unchangedNote(event, !!zones)}
+            {zones && (
+              <>
+                {' '}
+                <HorizonSaid names={zones} onZone={pickZone} />
+              </>
+            )}
             <LastChange timeline={app.timeline} events={events} index={index} onOpen={openRegion} onPick={follow} />
           </p>
         )}
@@ -746,8 +890,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             </div>
           )}
           {paragraphs.map((p, i) => (
-            <p key={`${event.id}.${i}`} className={i > 0 ? 'mt-[0.9em]' : ''}>
-              <Inline text={p} places={placeLinks} />
+            <p key={`${event.id}.${i}`} data-find={`body:${i}`} className={i > 0 ? 'mt-[0.9em]' : ''}>
+              <Inline text={p} places={bodyLinks} />
             </p>
           ))}
           {keepReading > 0 && (
@@ -774,7 +918,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             <div className="eyebrow text-gold">Why it matters</div>
             <div className="prose-body mt-1.5 text-[15px] leading-[1.6] text-ink">
               {prose.whyItMatters.split(/\n\s*\n/).map((p, i) => (
-                <p key={`${event.id}.${i}`} className={i > 0 ? 'mt-[0.8em]' : ''}>
+                <p key={`${event.id}.${i}`} data-find={`why:${i}`} className={i > 0 ? 'mt-[0.8em]' : ''}>
                   <Inline text={p} />
                 </p>
               ))}
@@ -786,10 +930,10 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           <section className="surface-patina mt-4 rounded-[14px] px-4 py-3.5" aria-label="A common mistake">
             <div className="eyebrow">A common mistake</div>
             {/* the claim is said in its quotes, set back in grey; the correction beside its rule */}
-            <p key={`${event.id}.claim`} className="prose-body mt-1.5 text-[14px] text-ink-dim">
+            <p key={`${event.id}.claim`} data-find="claim:0" className="prose-body mt-1.5 text-[14px] text-ink-dim">
               “<Inline text={prose.misconception.claim} />”
             </p>
-            <p key={`${event.id}.correction`} className="rc-correction prose-body mt-2 border-l-2 border-patina pl-3 text-[15px] leading-[1.55] text-ink">
+            <p key={`${event.id}.correction`} data-find="correction:0" className="rc-correction prose-body mt-2 border-l-2 border-patina pl-3 text-[15px] leading-[1.55] text-ink">
               <Inline text={prose.misconception.correction} />
             </p>
           </section>
@@ -807,11 +951,11 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         {!brief && prose && cameOf.length > 0 && (
           <section className="mt-5" aria-label="What came of it">
             <div className="eyebrow">What came of it</div>
-            <Thread key={event.id} items={cameOf} year={event.year} read={read} onPick={follow} />
+            <Thread key={event.id} items={cameOf} year={event.year} read={read} cap onPick={follow} />
           </section>
         )}
 
-        {!brief && prose && <Sources key={event.id} sources={prose.sources} />}
+        {!brief && prose && <Sources key={event.id} sources={prose.sources} open={sourcesOpen} setOpen={(o) => setSourcesFor(o ? event.id : null)} />}
 
         {!brief && prose && (
           <>
@@ -1009,16 +1153,74 @@ function JourneyNote({
   );
 }
 
+/**
+ * the zones word reached the Mediterranean from by this event, as a sentence: 'By now word of the
+ * Hyphasis, Britannia, Hibernia and 5 more has reached the Mediterranean.' known at first render
+ * from the light index. each name sits in the same inline box whether it is a word or, once the
+ * world layer is in and there is a globe to turn, a button, so the lines break the same either way
+ */
+function HorizonSaid({ names, onZone }: { names: readonly string[]; onZone: (name: string, el: HTMLElement) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  const world = useWorld();
+  const lost = useGlobeLost();
+  const live = !!world && !lost;
+  const { shown, more } = horizonNames(names, open);
+  const items: ReactNode[] = shown.map((n) => (
+    <span key={n} className="inline-block whitespace-normal font-medium text-ink" data-zone="">
+      {live ? (
+        <button
+          type="button"
+          onClick={(e) => onZone(n, e.currentTarget)}
+          className="inline-hit whitespace-normal rounded-sm text-left underline decoration-accent/45 decoration-dotted underline-offset-[3px] transition-colors hover:text-accent hover:decoration-solid"
+        >
+          {n}
+          <span className="sr-only">, show it on the globe</span>
+        </button>
+      ) : (
+        n
+      )}
+    </span>
+  ));
+  if (more)
+    items.push(
+      <button
+        key="more"
+        type="button"
+        onClick={() => {
+          setOpen(true);
+          // the button goes with the press: the keyboard goes on to the first name it uncovered,
+          // or to the reading where the names are only words
+          requestAnimationFrame(() => {
+            const next = ref.current?.querySelectorAll<HTMLElement>('[data-zone]')[shown.length]?.querySelector('button');
+            if (next) next.focus();
+            else if (ref.current) (ref.current.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
+          });
+        }}
+        className="inline-hit whitespace-normal rounded-sm text-left font-medium text-accent underline-offset-[3px] hover:underline"
+      >
+        {`${more} more`}
+        <span className="sr-only">: show them</span>
+      </button>
+    );
+  return (
+    <span ref={ref} data-horizon="">
+      By now word of {spoken(items)} has reached the Mediterranean.
+    </span>
+  );
+}
+
 // no frontier moved: say what the globe does show. a battle or a march used to be told it was
-// "about how Romans lived", with its route drawn right there on the map
-function unchangedNote(e: RomeEvent): string {
+// "about how Romans lived", with its route drawn right there on the map. with the horizon's
+// sentence to follow, that sentence says what the globe shows, in place of the stock one
+function unchangedNote(e: RomeEvent, horizon = false): string {
   const and = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
   const routes = (e.movements ?? []).map((m) => plain(m.label)).filter(Boolean);
   const places = (e.markers ?? []).map((m) => plain(m.label)).filter(Boolean);
   if (routes.length) return `No frontier moves. The globe draws the route${routes.length > 1 ? 's' : ''}: ${and(routes)}.`;
   if (places.length) return `No frontier moves. The globe marks where it happened: ${and(places)}.`;
   if (e.nonTerritorial) return 'No frontier moves. This one is about how Romans lived.';
-  return 'No frontier moves. The globe shows the world as it stood that year.';
+  return horizon ? 'No frontier moves.' : 'No frontier moves. The globe shows the world as it stood that year.';
 }
 
 /** after a quiet event, the change that made the map the reader is looking at */
@@ -1065,9 +1267,27 @@ function LastChange({ timeline, events, index, onOpen, onPick }: { timeline: Con
  * turn was how a reader ended up five events from where they started). going there is a second,
  * deliberate press, and the reader's place is kept when they do. one open at a time
  */
-function Thread({ items, year, read, onPick }: { items: RomeEvent[]; year: number; read: ReadonlySet<string>; onPick: (id: string, el: HTMLElement) => void }) {
+function Thread({
+  items,
+  year,
+  read,
+  cap = false,
+  onPick,
+}: {
+  items: RomeEvent[];
+  year: number;
+  read: ReadonlySet<string>;
+  /** a long list shows four rows and then 'N more' in the fifth row's place. five show as five:
+   *  a row saying '1 more' would only take the room of the row it hid */
+  cap?: boolean;
+  onPick: (id: string, el: HTMLElement) => void;
+}) {
   const base = useId();
   const [open, setOpen] = useState<string | null>(null);
+  // the list is keyed by its entry, so a new entry starts it short again
+  const [whole, setWhole] = useState(false);
+  const short = cap && !whole && items.length > 5;
+  const rows = short ? items.slice(0, 4) : items;
   // Escape puts an open summary away, as it does whatever else is on top (the app counts one as
   // something open, so the same press doesn't also take the reader back to their place). a
   // keyboard that was inside the summary goes back to the row that opened it
@@ -1086,7 +1306,7 @@ function Thread({ items, year, read, onPick }: { items: RomeEvent[]; year: numbe
   }, [open]);
   return (
     <ul ref={listRef} className="mt-1">
-      {items.map((c) => {
+      {rows.map((c) => {
         const seen = read.has(c.id);
         const when = gapPhrase(year, c.year);
         const isOpen = open === c.id;
@@ -1122,6 +1342,24 @@ function Thread({ items, year, read, onPick }: { items: RomeEvent[]; year: numbe
           </li>
         );
       })}
+      {short && (
+        <li>
+          <button
+            type="button"
+            onClick={() => {
+              setWhole(true);
+              // the button goes with the press: the keyboard goes on to the first row it uncovered
+              requestAnimationFrame(() => listRef.current?.querySelectorAll<HTMLElement>('.rc-row')[4]?.focus());
+            }}
+            // as tall as a row with its title on one line: the title, the gap and the when line
+            // (19.25 + 2 + 15.8px) and the row's padding
+            className="rc-row flex min-h-[49px] w-full items-center py-1.5 text-left text-[14px] font-medium leading-snug text-accent"
+          >
+            {`${items.length - 4} more`}
+            <span className="sr-only">: show them</span>
+          </button>
+        </li>
+      )}
     </ul>
   );
 }
@@ -1173,8 +1411,8 @@ function Peek({ event, onOpen }: { event: RomeEvent; onOpen: (el: HTMLElement) =
  * open under them. a list of three or four notes at the foot of every entry was a lot to pass on
  * the way to the next one, and the names alone say most of it
  */
-function Sources({ sources }: { sources: Prose['sources'] }) {
-  const [open, setOpen] = useState(false);
+function Sources({ sources, open, setOpen }: { sources: Prose['sources']; open: boolean; setOpen: (open: boolean) => void }) {
+  // open or shut by the entry: the evidence pill's last line opens it from above
   const id = useId();
   const authors = [...new Set(sources.map((s) => s.author))];
   const names = authors.length < 2 ? authors.join('') : `${authors.slice(0, -1).join(', ')} and ${authors[authors.length - 1]}`;
@@ -1182,7 +1420,7 @@ function Sources({ sources }: { sources: Prose['sources'] }) {
   const said = sources.some((s) => s.note) ? `${names}, with notes` : names;
   return (
     // a hairline that fades in place of the rule: the 1px it drew is padding now
-    <section className="rc-fade-t mb-1 mt-5 pt-[7px]" aria-label="Where this comes from">
+    <section className="rc-fade-t mb-1 mt-5 pt-[7px]" aria-label="Where this comes from" data-sources="">
       <button
         type="button"
         onClick={() => setOpen(!open)}

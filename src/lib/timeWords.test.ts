@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gapPhrase, timePassed, yearsBetween } from './timeWords';
+import { gapPhrase, lasted, timePassed, yearsBetween } from './timeWords';
 
 describe('time in words', () => {
   it('counts across the change of era without a year 0', () => {
@@ -15,6 +15,16 @@ describe('time in words', () => {
     expect(timePassed(-133, -216)).toBe('83 years earlier');
     expect(timePassed(527, 1453)).toBe('+926 years');
     expect(timePassed(-216, -216)).toBe('');
+  });
+
+  it('says how long a span lasted, from two years up', () => {
+    expect(lasted(-264, -241)).toBe('23 years');
+    expect(lasted(-27, 14)).toBe('40 years');
+    expect(lasted(476, 1453)).toBe('977 years');
+    expect(lasted(-1000, -800)).toBe('200 years');
+    expect(lasted(60, 61)).toBe('');
+    expect(lasted(216, undefined)).toBe('');
+    expect(lasted(216, 216)).toBe('');
   });
 
   it('says a gap exactly under a century, then in round centuries', () => {

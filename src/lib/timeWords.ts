@@ -23,6 +23,14 @@ export function timePassed(fromYear: number, toYear: number): string {
   return d > 0 ? `+${amount}` : `${amount} earlier`;
 }
 
+/** how long a span lasted, for the date line: '23 years'. '' under two years
+ *  ('60–61 CE' is as often 'in 60 or 61' as a length of time) and for a single year */
+export function lasted(from: number, to: number | undefined): string {
+  if (to == null) return '';
+  const n = yearsBetween(from, to);
+  return n < 2 ? '' : `${n.toLocaleString('en-US')} years`;
+}
+
 /**
  * how long before or after the open event another one happened, for the lists of causes and
  * consequences: 'the same year', 'a year before', '84 years later', 'about a century before'.
