@@ -233,7 +233,7 @@ function useLayoutWidth(ref: RefObject<HTMLElement | null>): number {
   return w;
 }
 
-const KEY_STEP: Record<string, number> ={ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 };
+const KEY_STEP: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 };
 
 function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) => void }) {
   const app = useApp();
@@ -242,8 +242,11 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
   const goRef = useRef<HTMLButtonElement>(null);
   const w = useLayoutWidth(curveRef);
   const [chosen, setChosen] = useState<number | null>(null);
-  // what last pressed the curve: only a mouse's click goes, a finger only chooses
-  const pressedBy = useRef('mouse');
+  // what pressed the curve before its click: a mouse's click goes where it is, a finger only
+  // chooses, and a click with no press behind it (a screen reader, switch access) goes to `now`
+  const pressedBy = useRef<string | null>(null);
+  // focus that a press brought keeps the pressed event; focus from Tab takes the open one
+  const pressing = useRef(false);
 
   const xs = useMemo(() => YEARS.map((y) => yearToX(y, FIRST, LAST) * w), [w]);
   const bands = useMemo(() => {
@@ -266,6 +269,7 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
 
   const onPointerDown = (e: PointerEvent) => {
     pressedBy.current = e.pointerType;
+    pressing.current = true;
     setChosen(at(e.clientX));
   };
   const onPointerMove = (e: PointerEvent) => {
@@ -318,10 +322,19 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onClick={(e) => {
-          if (pressedBy.current === 'mouse') onGo(at(e.clientX));
+          const by = pressedBy.current;
+          pressedBy.current = null;
+          pressing.current = false;
+          if (e.detail === 0 || by == null) onGo(now);
+          else if (by === 'mouse') onGo(at(e.clientX));
         }}
         onKeyDown={onKeyDown}
-        onFocus={() => setChosen((c) => c ?? app.index)}
+        onFocus={() => {
+          // a mouse resting on the curve when Tab arrives must not keep its hovered event
+          if (pressing.current) setChosen((c) => c ?? app.index);
+          else setChosen(app.index);
+          pressing.current = false;
+        }}
         onBlur={(e) => {
           if (!inside(e.relatedTarget)) setChosen(null);
         }}
@@ -350,7 +363,7 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
           />
         ))}
       </div>
-      <div className="tnum mt-1 flex justify-between text-[10px] text-ink-dim">
+      <div className="tnum mt-1 flex justify-between text-[10.5px] text-ink-dim">
         <span>{formatYear(FIRST)}</span>
         <span>{formatYear(LAST)}</span>
       </div>
@@ -377,6 +390,9 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
         <button
           ref={goRef}
           type="button"
+          // safari never focuses a button on a click or tap: without this the curve blurs with
+          // nowhere to go, the choice is dropped, the button hides and the click lands on nothing
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => onGo(now)}
           onBlur={(e) => {
             if (!inside(e.relatedTarget)) setChosen(null);
@@ -387,7 +403,8 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
           <ArrowGlyph dir="right" size={10} />
         </button>
       </div>
-      <span id={ABOUT_ID} className="sr-only">
+      {/* hidden, not sr-only: aria-describedby still reads it, and browse mode doesn't read the caption twice */}
+      <span id={ABOUT_ID} hidden>
         {CAPTION} The most is at {peakEvent.title}, {dateOf(peak, true)}.
       </span>
     </div>
