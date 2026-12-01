@@ -15,6 +15,7 @@ import { useElementSize } from '../lib/useElementSize';
 import { fixMobileView, useViewDisplaced } from '../lib/fixView';
 import { ERAS, formatYear } from '../types';
 import { webgl2Available } from '../globe/support';
+import { watchGlobe } from '../globe/watchdog';
 import type { GlobeHandle, GlobeProps } from '../globe/Globe';
 import type { World } from '../globe/world';
 import { useWorld } from '../lib/worldContext';
@@ -107,6 +108,13 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     const t = setTimeout(go, 250);
     return () => clearTimeout(t);
   }, []);
+  // a globe that starts and never arrives (a chunk or an image that stalls is neither a
+  // success nor a failure) kept its curtain up for the whole visit: each globe mounted gets 45
+  // seconds of the page being on screen to show its first frame, then the flat map takes over
+  useEffect(() => {
+    if (!webgl || glFailed || !globeGo) return;
+    return watchGlobe(() => setGlFailed(true));
+  }, [webgl, glFailed, globeGo, globeGen]);
   const displaced = useViewDisplaced();
   // the globe has been turned away from the event (by hand, or to a place the reader asked to
   // see): its 'Back to this event' button lights up as the way back (GlobeControls reads it from

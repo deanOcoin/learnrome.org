@@ -1,13 +1,15 @@
 // the globe's arithmetic: projections, framing, flights, precession, the world layer's
 // questions by year. none of it needs a GPU
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Vector3 } from 'three';
 import { angleBetween, capOf, densify, inPolygon, toLonLat, toVec } from './geo';
 import { GlobeCamera, planFlight, stepFlight, viewAt, MIN_DISTANCE, MAX_DISTANCE } from './camera';
 import { skyMatrix } from './stars';
 import { fillGeometry, joinLines, lineBuffers, lineGeometry } from './mesh';
 import { World, drawOrder, type CompiledWorld } from './world';
+import { TileSource, validManifest } from './tiles';
+import { isGlyph } from './labels';
 import raw from '../data/world/generated/world.gen.json';
 
 const close = (a: number, b: number, eps = 1e-6) => Math.abs(a - b) < eps;
@@ -294,5 +296,228 @@ describe('picking follows the draw order', () => {
         }
       }
     }
+  });
+});
+
+describe('a manifest the engine can honour', () => {
+  const ok = { tile: 512, slopeK: 20, color: { global: 4, boxes: [] }, terrain: { global: 4, boxes: [] } };
+  const box = (level: number, x1 = 1, y1 = 1) => ({ ...ok, color: { global: 4, boxes: [{ level, x0: 0, x1, y0: 0, y1 }] } });
+
+  it('accepts the one the build wrote', async () => {
+    const [fs, url] = ['node:fs', 'node:url'];
+    const { readFileSync } = (await import(/* @vite-ignore */ fs)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const { fileURLToPath } = (await import(/* @vite-ignore */ url)) as { fileURLToPath: (u: URL) => string };
+    expect(validManifest(JSON.parse(readFileSync(fileURLToPath(new URL('../../public/earth/manifest.json', import.meta.url)), 'utf8')))).toBe(true);
+    expect(validManifest(ok)).toBe(true);
+    expect(validManifest(box(6, 127, 63))).toBe(true);
+  });
+
+  it('refuses what is malformed', () => {
+    const bad: [string, unknown][] = [
+      ['null', null],
+      ['a string', 'x'],
+      ['an array', []],
+      ['a number', 5],
+      ['tile "512"', { ...ok, tile: '512' }],
+      ['tile 513', { ...ok, tile: 513 }],
+      ['tile NaN', { ...ok, tile: NaN }],
+      ['slopeK NaN', { ...ok, slopeK: NaN }],
+      ['slopeK "20"', { ...ok, slopeK: '20' }],
+      ['slopeK Infinity', { ...ok, slopeK: Infinity }],
+      ['global -1', { ...ok, color: { global: -1, boxes: [] } }],
+      ['global 4.5', { ...ok, color: { global: 4.5, boxes: [] } }],
+      ['global "4"', { ...ok, color: { global: '4', boxes: [] } }],
+      ['boxes not an array', { ...ok, color: { global: 4, boxes: {} } }],
+      ['65 boxes', { ...ok, color: { global: 4, boxes: Array(65).fill({ level: 5, x0: 0, x1: 1, y0: 0, y1: 1 }) } }],
+      ['box level 11', box(11)],
+      ['box x1 < x0', { ...ok, color: { global: 4, boxes: [{ level: 5, x0: 5, x1: 4, y0: 0, y1: 1 }] } }],
+      ['box x "../"', { ...ok, color: { global: 4, boxes: [{ level: 5, x0: '../', x1: 4, y0: 0, y1: 1 }] } }],
+      ['box past the edge of its level', box(5, 64, 1)],
+      ['box null', { ...ok, color: { global: 4, boxes: [null] } }],
+      ['terrain missing', { tile: 512, slopeK: 20, color: ok.color }],
+    ];
+    for (const [name, m] of bad) expect(validManifest(m), name).toBe(false);
+  });
+
+  it('refuses what parses but asks for more than there is', () => {
+    const tooMuch: [string, unknown][] = [
+      // every real tile would be the wrong size
+      ['tile 256', { ...ok, tile: 256 }],
+      ['tile 1024', { ...ok, tile: 1024 }],
+      // the shader's relief scale: the build writes 20
+      ['slopeK -1e308', { ...ok, slopeK: -1e308 }],
+      ['slopeK 0', { ...ok, slopeK: 0 }],
+      ['slopeK 201', { ...ok, slopeK: 201 }],
+      // levels nobody built: each one a request that can only fail
+      ['global 7', { ...ok, color: { global: 7, boxes: [] } }],
+      ['global 8', { ...ok, terrain: { global: 8, boxes: [] } }],
+      ['global 9', { ...ok, color: { global: 9, boxes: [] } }],
+      // level 10 has x up to 2047, and the tile geometry's key holds ten bits of x
+      ['box level 10, the whole world', box(10, 2047, 1023)],
+    ];
+    for (const [name, m] of tooMuch) expect(validManifest(m), name).toBe(false);
+    expect(validManifest(box(9, 1023, 511))).toBe(true);
+    expect(validManifest({ ...ok, slopeK: 1 })).toBe(true);
+    expect(validManifest({ ...ok, slopeK: 200 })).toBe(true);
+  });
+
+  it('a manifest with __proto__ in it changes nothing for anyone else', () => {
+    const m: unknown = JSON.parse('{"tile":512,"slopeK":20,"__proto__":{"x":1},"color":{"global":4,"boxes":[]},"terrain":{"global":4,"boxes":[]}}');
+    expect(validManifest(m)).toBe(true);
+    expect(({} as { x?: number }).x).toBeUndefined();
+  });
+});
+
+describe('marker glyphs', () => {
+  it('only the shapes drawn here are glyphs, not the names every object answers to', () => {
+    for (const name of ['dot', 'battle', 'political', 'founding', 'disaster', 'arrow']) expect(isGlyph(name), name).toBe(true);
+    for (const name of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf', 'isPrototypeOf', '', 'Battle']) expect(isGlyph(name), name).toBe(false);
+  });
+});
+
+// a tile source with the network stubbed: what it asks for when tiles fail, frame after frame,
+// with the cache trimmed between frames as the engine trims it
+describe('a tile source when tiles fail', () => {
+  let real: Uint8Array;
+  let asked: Map<string, number>;
+  beforeAll(async () => {
+    const [fs, url] = ['node:fs', 'node:url'];
+    const { readFileSync } = (await import(/* @vite-ignore */ fs)) as { readFileSync: (p: string) => Uint8Array };
+    const { fileURLToPath } = (await import(/* @vite-ignore */ url)) as { fileURLToPath: (u: URL) => string };
+    real = new Uint8Array(readFileSync(fileURLToPath(new URL('../../public/earth/c/0/0/0.webp', import.meta.url))));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const levelOf = (url: string) => Number(url.split('/')[3]);
+  // node's own, left running while the page's clock and timers are faked
+  const tick = () => new Promise<void>((r) => (globalThis as unknown as { setImmediate: (fn: () => void) => void }).setImmediate(r));
+
+  function start(answer: (url: string) => Response | Promise<Response>) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    asked = new Map();
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.set(url, (asked.get(url) ?? 0) + 1);
+      return answer(url);
+    });
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 512, height: 512, close() {} }));
+    // a small cache, so tiles out of view are dropped as they are on a phone
+    return new TileSource('/earth/c', { global: 5, boxes: [] }, 'color', 1, 8, 4, [512, 512]);
+  }
+
+  // one frame every 100 ms. the view sits over one place for a second, then over another, and
+  // back: 25 tiles at level 5 each, with the levels above them
+  async function fly(src: TileSource, frames: number, still = false) {
+    for (let f = 1; f <= frames; f++) {
+      src.begin(f);
+      const there = !still && Math.floor(f / 10) % 2 === 1;
+      for (let i = 0; i < 25; i++) src.want(5, (there ? 40 : 4) + (i % 5), 4 + Math.floor(i / 5), i);
+      src.pump();
+      src.trim();
+      await tick();
+      await vi.advanceTimersByTimeAsync(100);
+      await tick();
+    }
+  }
+  const count = (pick: (url: string) => boolean) => [...asked].filter(([u]) => pick(u)).reduce((s, [, n]) => s + n, 0);
+  const most = (pick: (url: string) => boolean) => Math.max(0, ...[...asked].filter(([u]) => pick(u)).map(([, n]) => n));
+  const ok = () => new Response(real as Uint8Array<ArrayBuffer>);
+  // every other tile of the deepest level, so failures never come twenty in a row
+  const odd = (url: string) => levelOf(url) === 5 && Number(url.split('/')[4]) % 2 === 1;
+
+  it('a healthy source asks for each tile once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const src = start(ok);
+    await fly(src, 50, true);
+    expect(asked.size).toBeGreaterThanOrEqual(25);
+    expect(most(() => true)).toBe(1);
+    for (let i = 0; i < 25; i++) expect(src.ready(5, 4 + (i % 5), 4 + Math.floor(i / 5))).toBe(true);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('a tile that is not there is asked for once, however often the view comes back', async () => {
+    const src = start((url) => (odd(url) ? new Response('no', { status: 404 }) : ok()));
+    await fly(src, 300);
+    expect(count(odd)).toBeGreaterThanOrEqual(20);
+    expect(most(odd)).toBe(1);
+  });
+
+  it('nor is an error page sent with a 200, and no second request is made for it as an image', async () => {
+    const page = '<!doctype html><title>Sign in</title>';
+    const src = start((url) => (odd(url) ? new Response(page, { status: 200, headers: { 'content-type': 'text/html' } }) : ok()));
+    await fly(src, 300);
+    expect(count(odd)).toBeGreaterThanOrEqual(20);
+    expect(most(odd)).toBe(1);
+  });
+
+  it('a tile the server is too busy for gets five tries in all, not five each time it comes back into view', async () => {
+    const src = start((url) => (odd(url) ? new Response('busy', { status: 503 }) : ok()));
+    // 1.5 + 3 + 6 + 12 seconds of waiting, seen for a second in every two
+    await fly(src, 600);
+    expect(most(odd)).toBe(5);
+    expect(src.gaveUp(5, 5, 4)).toBe(false); // dropped from the cache, but remembered:
+    const before = count(odd);
+    await fly(src, 100);
+    expect(count(odd)).toBe(before);
+  });
+
+  it('a source that fails every time is left alone after twenty failures, and says so once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const deep = (url: string) => levelOf(url) >= 2;
+    const src = start((url) => (deep(url) ? new Response('busy', { status: 503 }) : ok()));
+    await fly(src, 250, true);
+    // twenty in a row (the first few have the two coarsest tiles landing between them), and
+    // what was already on its way when the twentieth came back
+    const first = count(deep);
+    expect(first).toBeGreaterThanOrEqual(20);
+    expect(first).toBeLessThanOrEqual(30);
+    // then one request every 30 seconds to see whether it is back
+    await fly(src, 700, true);
+    expect(count(deep)).toBeGreaterThan(first);
+    expect(count(deep)).toBeLessThanOrEqual(first + 4);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('and opens again when a tile lands', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let down = true;
+    const deep = (url: string) => levelOf(url) >= 2;
+    const src = start((url) => (deep(url) && down ? new Response('busy', { status: 503 }) : ok()));
+    await fly(src, 100, true);
+    expect(src.ready(5, 4, 4)).toBe(false);
+    down = false;
+    await fly(src, 600, true);
+    for (let i = 0; i < 25; i++) expect(src.ready(5, 4 + (i % 5), 4 + Math.floor(i / 5)), `tile ${i}`).toBe(true);
+  });
+
+  it('the whole-planet tiles are still tried five times and given up on while the rest is paused', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const src = start(() => new Response('busy', { status: 503 }));
+    src.want(0, 0, 0, 0, undefined, true);
+    await fly(src, 220, true);
+    expect(src.gaveUp(0, 0, 0)).toBe(false);
+    await fly(src, 20, true);
+    expect(src.gaveUp(0, 0, 0)).toBe(true);
+    expect(asked.get('/earth/c/0/0/0.webp')).toBe(5);
+    // the rest of the view, in the same 24 seconds: twenty or so, not five each
+    expect(count((u) => levelOf(u) > 0)).toBeLessThanOrEqual(30);
+  });
+
+  it('a tile that never answers is a failed try after 20 seconds, and frees its place', async () => {
+    const src = start(ok);
+    // answers nothing, and fails the way a browser does when the request is aborted
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      asked.set(url, (asked.get(url) ?? 0) + 1);
+      return new Promise<Response>((_, no) => init?.signal?.addEventListener('abort', () => no(new DOMException('aborted', 'AbortError'))));
+    });
+    src.want(0, 0, 0, 0, undefined, true);
+    await fly(src, 190, true);
+    // six places, all held by answers that haven't come
+    expect(count(() => true)).toBe(6);
+    await fly(src, 30, true);
+    expect(count(() => true)).toBeGreaterThan(6);
   });
 });

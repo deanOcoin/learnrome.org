@@ -39,6 +39,8 @@ import {
 import { GlobeCamera, planFlight, stepFlight, cloneView, viewAt, type Flight, type Insets, type ViewState } from './camera';
 import { Controls } from './controls';
 import { TileLayer, validManifest } from './tiles';
+import { MANIFEST_MAX_BYTES, MANIFEST_WAIT_MS, fetchJson } from './fetching';
+import { globeIsUp } from './watchdog';
 import { makeTransmittanceTexture } from './atmosphere';
 import { FULLSCREEN_VERT, LAMP_FRAG, LAMP_VERT, MILKY_FRAG, SKY_FRAG } from './shaders';
 import { OverlayLayer, familyColourVar } from './overlay';
@@ -338,10 +340,14 @@ export class GlobeEngine {
 
   async init(base = '') {
     try {
-      const res = await fetch(`${base}/earth/manifest.json`);
-      if (!res.ok) throw new Error(`manifest ${res.status}`);
-      const manifest: unknown = await res.json();
-      if (!validManifest(manifest)) throw new Error('manifest malformed');
+      // three tries, a second and three seconds apart: one bad answer here used to cost the
+      // whole visit its globe, where a tile gets five. each try has a time limit and a size limit
+      const manifest = await fetchJson(`${base}/earth/manifest.json`, validManifest, {
+        waitMs: MANIFEST_WAIT_MS,
+        maxBytes: MANIFEST_MAX_BYTES,
+        gaps: [0, 1000, 3000],
+        stopped: () => this.disposed,
+      });
       if (this.disposed) return;
       this.shared.uSlopeK.value = manifest.slopeK;
       const small = Math.min(window.innerWidth, window.innerHeight) < 600;
@@ -1074,6 +1080,8 @@ export class GlobeEngine {
     if (!this.ready && this.tiles?.baseReady()) {
       this.ready = true;
       this.cb.ready();
+      // the shell's watchdog can stop waiting
+      globeIsUp();
     } else if (!this.ready && !this.gaveUp && this.tiles?.baseFailed()) {
       this.gaveUp = true;
       this.cb.failed('imagery');

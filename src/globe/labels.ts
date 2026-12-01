@@ -27,7 +27,8 @@ const SHAPES: Record<Exclude<GlyphName, 'dot'>, { tag: 'path' | 'circle'; attrs:
 };
 
 export function isGlyph(name: string): name is GlyphName {
-  return name === 'dot' || name in SHAPES;
+  // not "in": that also answers yes to constructor, toString and the rest of Object.prototype
+  return name === 'dot' || Object.hasOwn(SHAPES, name);
 }
 
 function glyphElement(name: GlyphName): Element {

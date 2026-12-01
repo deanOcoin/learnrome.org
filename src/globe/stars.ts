@@ -4,17 +4,17 @@
 
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix3, Points, ShaderMaterial, Sphere, Vector3, type IUniform } from 'three';
 import { STAR_FRAG, STAR_VERT } from './shaders';
+import { STARS_MAX_BYTES, TILE_WAIT_MS, fetchBytes } from './fetching';
 
 export async function loadStars(url: string, shared: Record<string, IUniform>): Promise<Points | null> {
-  let buf: ArrayBuffer;
+  let buf: Uint8Array;
   try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    buf = await res.arrayBuffer();
+    // the catalogue is 73 KB: a file many times that isn't it, and isn't read to the end
+    buf = await fetchBytes(url, TILE_WAIT_MS, STARS_MAX_BYTES);
   } catch {
     return null;
   }
-  const dv = new DataView(buf);
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   // the catalogue holds about nine thousand; a damaged or substituted file can't make it more
   const n = Math.min(20000, Math.floor(buf.byteLength / 8));
   const pos = new Float32Array(n * 3);

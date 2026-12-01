@@ -23,6 +23,7 @@ import {
 } from 'three';
 import { GLOBE_FRAG, GLOBE_VERT } from './shaders';
 import type { GlobeCamera } from './camera';
+import { Breaker, LoadError, TILE_MAX_BYTES, TILE_WAIT_MS, checkTile, fetchBytes, retryIn } from './fetching';
 
 export interface TileBox {
   level: number;
@@ -42,10 +43,19 @@ export interface EarthManifest {
 const D2R = Math.PI / 180;
 const GRID = 32;
 
+// what this engine can draw, which is less than a manifest can say. scripts/build-earth.mjs
+// writes 512 px tiles (TILE there), whole-planet levels to 4 and boxes to 6; the limits leave it
+// room to grow. geoOf() packs x into ten bits, so level 9 is the deepest it can tell apart
+const TILE_PX = 512;
+const MAX_GLOBAL = 6;
+const MAX_BOX_LEVEL = 9;
+
 /**
  * a manifest the tile code can trust. one that parses but is malformed (a bad deploy, a
  * damaged cache) used to leave the globe behind its curtain for good; now it's refused, and the
- * page falls back to the flat map
+ * page falls back to the flat map. so is one that asks for more than the engine can honour:
+ * another tile size (every real tile would then be the wrong size), levels nobody built (each
+ * a request that can only fail), a relief scale outside anything the shader was written for
  */
 export function validManifest(m: unknown): m is EarthManifest {
   const int = (n: unknown, lo: number, hi: number) => Number.isInteger(n) && (n as number) >= lo && (n as number) <= hi;
@@ -53,14 +63,14 @@ export function validManifest(m: unknown): m is EarthManifest {
     const o = s as EarthManifest['color'] | null;
     return (
       !!o &&
-      int(o.global, 0, 8) &&
+      int(o.global, 0, MAX_GLOBAL) &&
       Array.isArray(o.boxes) &&
       o.boxes.length <= 64 &&
-      o.boxes.every((b) => !!b && int(b.level, 0, 10) && int(b.x0, 0, 2 ** (b.level + 1) - 1) && int(b.x1, b.x0, 2 ** (b.level + 1) - 1) && int(b.y0, 0, 2 ** b.level - 1) && int(b.y1, b.y0, 2 ** b.level - 1))
+      o.boxes.every((b) => !!b && int(b.level, 0, MAX_BOX_LEVEL) && int(b.x0, 0, 2 ** (b.level + 1) - 1) && int(b.x1, b.x0, 2 ** (b.level + 1) - 1) && int(b.y0, 0, 2 ** b.level - 1) && int(b.y1, b.y0, 2 ** b.level - 1))
     );
   };
   const o = m as EarthManifest | null;
-  return !!o && [256, 512, 1024].includes(o.tile) && Number.isFinite(o.slopeK) && spec(o.color) && spec(o.terrain);
+  return !!o && o.tile === TILE_PX && typeof o.slopeK === 'number' && o.slopeK >= 1 && o.slopeK <= 200 && spec(o.color) && spec(o.terrain);
 }
 
 export function tileBounds(L: number, x: number, y: number) {
@@ -94,12 +104,14 @@ interface Entry {
   keep?: boolean;
   tries?: number;
   retryAt?: number;
+  /** given up on: out of tries, or an answer that asking again won't change (fetching.ts) */
+  dead?: boolean;
 }
 
-// a tile that fails (a dropped connection, a server hiccup) is tried again after 1.5, 3, 6 and
-// 12 seconds, then left to its parent's texture
-const MAX_TRIES = 5;
 const MAX_INFLIGHT = 6;
+// what is remembered about failed tiles after the cache has let them go. a few thousand keys at
+// most; past that it starts over, and the breaker still limits what a failing server is sent
+const MAX_REMEMBERED = 5000;
 // a flight passes over hundreds of tiles it never stops to look at. a queued tile the view
 // hasn't wanted for this long is dropped before it costs a download and an upload (ten event
 // steps used to upload 847 tiles, most of them for views already gone)
@@ -108,8 +120,16 @@ const STALE_MS = 350;
 // this many a frame, the parent's texture stands in for a frame longer
 const MAX_FRESH = 3;
 
-class TileSource {
+export class TileSource {
   private cache = new Map<string, Entry>();
+  /** tiles given up on. trim() forgets a failed tile as soon as the view moves on, and coming
+   *  back used to start its five tries again, so a failing set was asked for over and over */
+  private dead = new Set<string>();
+  /** the tries and the wait of a failed tile that trim() let go, for when it's wanted again */
+  private tried = new Map<string, { tries: number; retryAt: number }>();
+  private breaker = new Breaker();
+  /** the pause has been reported, and nothing has loaded since */
+  private warned = false;
   private queue: { L: number; x: number; y: number; k: string; e: Entry }[] = [];
   private inflight = 0;
   private fresh = 0;
@@ -183,7 +203,7 @@ class TileSource {
   /** landed, or failed for good */
   settled(L: number, x: number, y: number) {
     const e = this.cache.get(key(L, x, y));
-    return !!e && (e.state === 'ready' || (e.state === 'failed' && (e.tries ?? 0) >= MAX_TRIES));
+    return !!e && (e.state === 'ready' || !!e.dead);
   }
 
   /** the deepest loaded texture covering this tile, and where this tile sits inside it */
@@ -239,16 +259,26 @@ class TileSource {
         e.used = this.frame;
         e.seen = Math.max(e.seen, seen);
         if (keep) e.keep = true;
-        if (e.state === 'failed' && (e.tries ?? 0) < MAX_TRIES && now >= (e.retryAt ?? 0)) {
+        if (e.state === 'failed' && !e.dead && now >= (e.retryAt ?? 0)) {
           e.state = 'loading';
           this.queue.push({ L: l, x: tx, y: ty, k, e });
         }
         continue;
       }
+      // given up on earlier: its parent's texture stands in, as it did then
+      if (this.dead.size && this.dead.has(k)) continue;
       const n: Entry = { state: 'loading', used: this.frame, seen, pri: p, keep };
+      // failed earlier and dropped from the cache since: it carries on from where it was
+      const past = this.tried.size ? this.tried.get(k) : undefined;
+      if (past) {
+        this.tried.delete(k);
+        n.tries = past.tries;
+        n.retryAt = past.retryAt;
+        if (now < past.retryAt) n.state = 'failed';
+      }
       this.wantedNow++;
       this.cache.set(k, n);
-      this.queue.push({ L: l, x: tx, y: ty, k, e: n });
+      if (n.state === 'loading') this.queue.push({ L: l, x: tx, y: ty, k, e: n });
     }
   }
 
@@ -266,8 +296,17 @@ class TileSource {
       return false;
     });
     this.queue.sort((a, b) => a.e.pri - b.e.pri);
-    while (this.inflight < MAX_INFLIGHT && this.queue.length) {
-      const job = this.queue.shift()!;
+    // a source that keeps failing is left alone for a while, then asked for one tile at a time
+    // until one lands. the whole-planet tiles go regardless: they are few, their tries are
+    // counted, and they decide whether there is a globe at all
+    const room = this.breaker.allow(performance.now(), MAX_INFLIGHT);
+    for (let i = 0; i < this.queue.length && this.inflight < MAX_INFLIGHT; ) {
+      const job = this.queue[i];
+      if (this.inflight >= room && !job.e.keep) {
+        i++;
+        continue;
+      }
+      this.queue.splice(i, 1);
       this.inflight++;
       this.load(job.L, job.x, job.y).finally(() => {
         this.inflight--;
@@ -281,10 +320,11 @@ class TileSource {
     const entry = this.cache.get(k);
     if (!entry) return;
     try {
-      const bmp = await decode(`${this.base}/${L}/${x}/${y}.webp`);
+      const bmp = await decode(`${this.base}/${L}/${x}/${y}.webp`, this.size);
+      // the header was checked before decoding; this is the decoder's own word on it
       if (bmp.width !== this.size[0] || bmp.height !== this.size[1]) {
         if ('close' in bmp) bmp.close();
-        throw new Error(`tile ${L}/${x}/${y} is ${bmp.width}x${bmp.height}`);
+        throw new LoadError('content', 0, `tile ${L}/${x}/${y} is ${bmp.width}x${bmp.height}`);
       }
       const tex = new Texture(bmp as unknown as HTMLImageElement);
       tex.flipY = false;
@@ -313,15 +353,30 @@ class TileSource {
       }
       entry.tex = tex;
       entry.state = 'ready';
+      this.breaker.ok();
+      this.warned = false;
       this.onLoad();
-    } catch {
+    } catch (err) {
+      // a source thrown away while this was on its way has nobody left to tell
+      if (this.cache.get(k) !== entry) return;
       entry.state = 'failed';
       entry.tries = (entry.tries ?? 0) + 1;
-      if (entry.tries < MAX_TRIES) {
-        const wait = 1500 * 2 ** (entry.tries - 1);
-        entry.retryAt = performance.now() + wait;
+      const now = performance.now();
+      const wait = retryIn(err, entry.tries);
+      if (wait === null) {
+        entry.dead = true;
+        if (this.dead.size >= MAX_REMEMBERED) this.dead.clear();
+        this.dead.add(k);
+      } else {
+        entry.retryAt = now + wait;
         // the render loop sleeps when nothing changes, so wake it when the tile is due again
         setTimeout(() => this.onLoad(), wait + 20);
+      }
+      if (this.breaker.fail(now)) {
+        // said once per outage, not once per tile
+        if (!this.warned) console.warn(`globe: ${this.kind} tiles keep failing; asking again every ${this.breaker.pauseMs / 1000} seconds until one loads`);
+        this.warned = true;
+        setTimeout(() => this.onLoad(), this.breaker.pauseMs + 20);
       }
       // and draw once now, so a tile that has just been given up on is noticed
       this.onLoad();
@@ -338,8 +393,7 @@ class TileSource {
 
   /** tried and given up on */
   gaveUp(L: number, x: number, y: number) {
-    const e = this.cache.get(key(L, x, y));
-    return e?.state === 'failed' && (e.tries ?? 0) >= MAX_TRIES;
+    return !!this.cache.get(key(L, x, y))?.dead;
   }
 
   /**
@@ -361,6 +415,12 @@ class TileSource {
       const img = e.tex?.image as ImageBitmap | HTMLImageElement | undefined;
       if (img && 'close' in img) img.close();
       this.cache.delete(k);
+      // a tile part of the way through its tries keeps its place in them (the ones given up on
+      // are already in dead)
+      if (e.state === 'failed' && !e.dead && e.tries) {
+        if (this.tried.size >= MAX_REMEMBERED) this.tried.clear();
+        this.tried.set(k, { tries: e.tries, retryAt: e.retryAt ?? 0 });
+      }
     }
   }
 
@@ -375,30 +435,53 @@ class TileSource {
 // (or lack createImageBitmap) fall back to a plain image from the same origin, which the
 // strict CSP allows where a blob: URL would not be
 let bitmapOptions = true;
-async function decode(url: string): Promise<ImageBitmap | HTMLImageElement> {
+// createImageBitmap has decoded a tile here, so a blob it refuses from now on is a damaged
+// file, not an engine that can't read blobs, and no image element asks for it a second time
+let bitmapWorks = false;
+async function decode(url: string, size: [number, number]): Promise<ImageBitmap | HTMLImageElement> {
   if (typeof createImageBitmap === 'function') {
-    // a failed request is the tile's failure (it is retried later); only an engine that can't
-    // decode the blob falls back to an image element, so a 404 isn't asked for twice
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(String(res.status));
-    const blob = await res.blob();
+    // a failed request is the tile's failure (the retry rule decides what happens next), and
+    // so is a body that isn't the tile: nothing is decoded, or asked for again as an image,
+    // until the first bytes say it is a WebP of the right size
+    const bytes = await fetchBytes(url, TILE_WAIT_MS, TILE_MAX_BYTES);
+    checkTile(bytes, size[0], size[1]);
+    const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/webp' });
     try {
+      let bmp: ImageBitmap | null = null;
       if (bitmapOptions) {
         try {
-          return await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+          bmp = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
         } catch {
           bitmapOptions = false;
         }
       }
-      return await createImageBitmap(blob);
+      bmp ??= await createImageBitmap(blob);
+      bitmapWorks = true;
+      return bmp;
     } catch {
+      if (bitmapWorks) throw new LoadError('decode');
       /* fall through to an image element */
     }
   }
   const img = new Image();
   img.decoding = 'async';
   img.src = url;
-  await img.decode();
+  // an image element has no time limit of its own
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      img.decode(),
+      new Promise<never>((_, no) => {
+        timer = setTimeout(() => no(new LoadError('timeout')), TILE_WAIT_MS);
+      }),
+    ]);
+  } catch (e) {
+    // stops the download if it is still going
+    img.src = '';
+    throw e instanceof LoadError ? e : new LoadError('decode');
+  } finally {
+    clearTimeout(timer);
+  }
   return img;
 }
 
