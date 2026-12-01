@@ -20,6 +20,8 @@ const gl = vi.hoisted(() => ({ webgl2: true }));
 vi.mock('../globe/support', () => ({ webgl2Available: () => gl.webgl2 }));
 
 const timeline = buildControlTimeline(EVENTS);
+// the corpus runs take under a second alone, and many times that on a machine running other work
+const HEAVY = 60_000;
 const noop = () => {};
 // the app's types have no node in them; the report is the only thing here that needs it
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
@@ -284,7 +286,7 @@ describe('places in the text', () => {
       const { writeFileSync } = (await import(/* @vite-ignore */ fs)) as { writeFileSync: (path: string, text: string) => void };
       writeFileSync(env.PLACES_REPORT, `${total} links in ${linkedEvents} events\n${report.join('\n')}\n`);
     }
-  });
+  }, HEAVY);
 });
 
 // the matcher used to look behind a name for a letter or a digit. Safari before 16.4 cannot
@@ -317,7 +319,7 @@ describe('whole words without a lookbehind', () => {
     }
     // every mention, linked or not: about twice the links
     expect(found).toBeGreaterThan(300);
-  });
+  }, HEAVY);
 
   it('finds the same names in 20,000 awkward texts', () => {
     // mulberry32, seeded: the same cases every run
@@ -350,7 +352,7 @@ describe('whole words without a lookbehind', () => {
         if (now.join('|') !== old.join('|')) expect(now, JSON.stringify({ names, text })).toEqual(old);
       }
     }
-  });
+  }, HEAVY);
 
   it('starts from the top of the text each time, whatever the last search left behind', () => {
     const re = new RegExp(`(?:Rome)${after}`, 'gu');

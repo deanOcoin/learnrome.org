@@ -16,6 +16,8 @@ import { FULL_EVENTS } from '../data/events/full';
 import { inline as pageInline, plain as pagePlain } from '../../scripts/lib/pages.mjs';
 
 const OLD = /(?<![*\w])\*([^*\n]+)\*(?![*\w])/g;
+// under a second alone, many times that on a machine running other work
+const HEAVY = 60_000;
 
 // what React writes for text
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
@@ -107,7 +109,7 @@ describe('emphasis', () => {
         expect(markup(t), JSON.stringify(t)).toBe(oldMarkup(t));
       }
     }
-  });
+  }, HEAVY);
 
   it('stays linear on a wall of asterisks or an emphasis never closed', () => {
     const t0 = performance.now();
