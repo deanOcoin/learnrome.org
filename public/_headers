@@ -1,18 +1,23 @@
 # Response headers for Cloudflare's static hosting (a Worker with static assets, or Pages),
-# which reads this file; the "! Cache-Control" line is its syntax. Other hosts ignore it: see
+# which reads this file; the "! Header" lines are its syntax. Other hosts ignore it: see
 # docs/DEPLOYMENT.md for those.
 # src/lib/hosting.test.ts checks this file against index.html.
 
 # The policy is the page's own (the meta tag in index.html) plus frame-ancestors, which a meta
-# tag cannot set. No Cache-Control here: a path that matches two blocks gets both values.
+# tag cannot set. Sent as a header it also covers what carries no tag: the text files, the icon
+# opened on its own, an error. No Cache-Control here: a path that matches two blocks gets both
+# values. A block that takes a header away has to come below the block that gave it.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'none'; manifest-src 'none'; media-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'; frame-ancestors 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: accelerometer=(), browsing-topics=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()
+  Referrer-Policy: no-referrer
+  Permissions-Policy: accelerometer=(), autoplay=(), bluetooth=(), browsing-topics=(), camera=(), captured-surface-control=(), clipboard-read=(), clipboard-write=(), compute-pressure=(), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), identity-credentials-get=(), idle-detection=(), keyboard-map=(), local-fonts=(), magnetometer=(), microphone=(), midi=(), otp-credentials=(), payment=(), picture-in-picture=(), publickey-credentials-create=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), speaker-selection=(), storage-access=(), sync-xhr=(), usb=(), window-management=(), xr-spatial-tracking=()
   Strict-Transport-Security: max-age=63072000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Origin-Agent-Cluster: ?1
+  X-Permitted-Cross-Domain-Policies: none
 
 # Built files carry a hash of their contents in the name, so they never change.
 /assets/*
@@ -29,3 +34,12 @@
 
 /sky/*
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+# The social card and the icon are meant to be shown by other sites.
+/og.png
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+
+/favicon.svg
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin

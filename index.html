@@ -5,25 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#04060c" />
     <meta name="color-scheme" content="dark" />
-    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="referrer" content="no-referrer" />
 
     <!--
       Content Security Policy. The app is entirely self-contained: no external
       scripts, fonts, images, analytics or network calls of any kind, so
-      everything is locked to 'self'. Styles need no 'unsafe-inline': React
-      and the globe set styles through the DOM, which the policy allows, and
-      the loading screen below takes its look from classes in src/index.css.
-      The dev server injects its CSS in <style> tags, so vite.config.ts relaxes
-      style-src for `npm run dev` only.
+      everything it uses is locked to 'self' and everything else to 'none'.
+      worker-src is named because it falls back to script-src, not to
+      default-src. Styles need no 'unsafe-inline': React and the globe set
+      styles through the DOM, which the policy allows, and the loading screen
+      below takes its look from classes in src/index.css. The dev server
+      injects its CSS in <style> tags, so vite.config.ts relaxes style-src for
+      `npm run dev` only.
+
+      Trusted Types with no policy at all: nothing in the app hands a string
+      to innerHTML or a script, so the browser refuses it outright if a later
+      change ever does. There is no <base> anywhere, so base-uri is 'none'.
+      The reading pages copy this tag (scripts/build-pages.mjs), and
+      src/lib/policy.test.ts holds the same text.
+
+      The referrer tag wins over the host's header in this page. The address
+      names the open event (?e=), and every tile request would carry it.
 
       frame-ancestors, HSTS and X-Content-Type-Options cannot be set from a
       meta tag and must be configured on the host. A policy sent as a header
       applies as well as this one; each request has to pass both. See
-      docs/DEPLOYMENT.md.
+      docs/DEPLOYMENT.md and public/_headers.
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'none'; manifest-src 'none'; media-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'"
     />
 
     <meta

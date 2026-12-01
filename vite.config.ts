@@ -74,5 +74,8 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',
+    // the slowest test (globe.test.ts) takes half a second on a quiet machine and timed out at
+    // the default five when agents ran suites side by side; a hang still fails, only later
+    testTimeout: 20_000,
   },
 });

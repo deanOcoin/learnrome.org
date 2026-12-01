@@ -3,7 +3,7 @@
 // break out of the markup, and from the real one.
 
 import { describe, expect, it } from 'vitest';
-import { checkIds, esc, outputFolder, renderSite, siteOrigin, type PageEvent } from '../../../scripts/lib/pages.mjs';
+import { checkIds, esc, inline, outputFolder, renderSite, siteOrigin, type PageEvent } from '../../../scripts/lib/pages.mjs';
 import { ERAS, formatEventDate, formatEventRange } from '../../types';
 import { FULL_EVENTS } from './full';
 import { EVENTS } from './index';
@@ -311,10 +311,13 @@ describe('reading pages from the corpus', () => {
       const there = [...sections[i].matchAll(/href="\/events\/([^"]+)\/"/g)].map((m) => m[1]);
       expect(there, era.name).toEqual(FULL_EVENTS.filter((e) => e.era === era.id).map((e) => e.id));
     });
-    // a date and a title, no headline
-    const first = FULL_EVENTS[0];
-    expect(main).toContain(`<li><span>${esc(formatEventRange(first))}</span> <a href="/events/${first.id}/">`);
-    expect(main).not.toContain('lr-page-lead');
+    // a date and a title, nothing more: every row, in the corpus's order, in exactly this shape
+    const rows = [...main.matchAll(/<li>[\s\S]*?<\/li>/g)].map((m) => m[0]);
+    expect(rows).toHaveLength(FULL_EVENTS.length);
+    rows.forEach((row, i) => {
+      const e = FULL_EVENTS[i];
+      expect(row, e.id).toBe(`<li><span>${esc(formatEventRange(e))}</span> <a href="/events/${e.id}/">${inline(e.title)}</a></li>`);
+    });
   });
 
   it('answers a missing address with a page that is kept out of search and claims no address', () => {

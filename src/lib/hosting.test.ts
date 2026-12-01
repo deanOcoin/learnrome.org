@@ -12,6 +12,16 @@ import buildCorpus from '../../scripts/build-corpus.mjs?raw';
 import buildWorld from '../../scripts/build-world.mjs?raw';
 import proseAudit from '../../scripts/prose-audit.mjs?raw';
 
+// the 37 features browsers ship that the app has no use for (checked against src/ on 2026-12-01)
+const DENIED = [
+  'accelerometer', 'autoplay', 'bluetooth', 'browsing-topics', 'camera', 'captured-surface-control', 'clipboard-read',
+  'clipboard-write', 'compute-pressure', 'cross-origin-isolated', 'display-capture', 'encrypted-media', 'fullscreen', 'gamepad',
+  'geolocation', 'gyroscope', 'hid', 'identity-credentials-get', 'idle-detection', 'keyboard-map', 'local-fonts', 'magnetometer',
+  'microphone', 'midi', 'otp-credentials', 'payment', 'picture-in-picture', 'publickey-credentials-create',
+  'publickey-credentials-get', 'screen-wake-lock', 'serial', 'speaker-selection', 'storage-access', 'sync-xhr', 'usb',
+  'window-management', 'xr-spatial-tracking',
+];
+
 /** the blocks of a _headers file: each path with the lines under it */
 function blocks(text: string): { path: string; lines: string[] }[] {
   const out: { path: string; lines: string[] }[] = [];
@@ -43,12 +53,34 @@ describe('public/_headers', () => {
     const value = (name: string) => all?.lines.find((l) => l.toLowerCase().startsWith(`${name}:`))?.slice(name.length + 1).trim();
     expect(value('x-frame-options')).toBe('DENY');
     expect(value('x-content-type-options')).toBe('nosniff');
-    expect(value('referrer-policy')).toBe('strict-origin-when-cross-origin');
+    // the same as the page's own tag, which wins over the header in an html page
+    expect(value('referrer-policy')).toBe('no-referrer');
     expect(value('cross-origin-opener-policy')).toBe('same-origin');
-    expect(value('permissions-policy')).toMatch(/geolocation=\(\).*microphone=\(\)/);
+    expect(value('cross-origin-resource-policy')).toBe('same-origin');
+    expect(value('origin-agent-cluster')).toBe('?1');
+    expect(value('x-permitted-cross-domain-policies')).toBe('none');
+    // every shipped feature the app does not use, which is all of them. experimental names are
+    // left out: one a browser later drops turns into a console line on every page load
+    expect(value('permissions-policy')).toBe(DENIED.map((f) => `${f}=()`).join(', '));
     expect(value('strict-transport-security')).toMatch(/^max-age=\d{8,}/);
     // preload is a promise for every subdomain that takes months to take back
     expect(value('strict-transport-security')).not.toMatch(/preload/i);
+  });
+
+  it('lets other sites show the social card and the icon, and nothing else', () => {
+    // a link preview drawn by the reader's own browser, or another site showing the icon, is a
+    // cross-site request; same-origin on everything else keeps a script or a tile from being read
+    // any block that names the header counts, a bare "! Cross-Origin-Resource-Policy" too: that
+    // line alone takes the protection off whatever its path matches. only the first /* is exempt
+    const names = (r: { lines: string[] }) => r.lines.filter((l) => /^!?\s*cross-origin-resource-policy\b/i.test(l));
+    expect(names(all!)).toEqual(['Cross-Origin-Resource-Policy: same-origin']);
+    const open = rules.filter((r) => r !== all && names(r).length > 0);
+    expect(open.map((r) => r.path).sort()).toEqual(['/favicon.svg', '/og.png']);
+    for (const r of open) {
+      expect(r.lines, r.path).toEqual(['! Cross-Origin-Resource-Policy', 'Cross-Origin-Resource-Policy: cross-origin']);
+      // a block takes away only what a block above it gave
+      expect(rules.indexOf(r), r.path).toBeGreaterThan(rules.indexOf(all!));
+    }
   });
 
   it('keeps Cache-Control out of the catch-all', () => {
@@ -59,8 +91,12 @@ describe('public/_headers', () => {
     expect(cache('/assets/*')).toEqual(['Cache-Control: public, max-age=31536000, immutable']);
     expect(cache('/earth/*')?.[0]).toMatch(/max-age=2592000\b/);
     expect(cache('/sky/*')?.[0]).toMatch(/max-age=2592000\b/);
-    // the tile manifest first drops what /earth/* gave it, then asks to be checked each time
+    // the tile manifest first drops what /earth/* gave it, then asks to be checked each time.
+    // the drop only reaches a block above it: below, the manifest is sent both values
     expect(rules.find((r) => r.path === '/earth/manifest.json')?.lines).toEqual(['! Cache-Control', 'Cache-Control: no-cache']);
+    const at = (path: string) => rules.findIndex((r) => r.path === path);
+    expect(at('/earth/*')).toBeGreaterThanOrEqual(0);
+    expect(at('/earth/manifest.json'), 'keep /earth/manifest.json below /earth/* in public/_headers').toBeGreaterThan(at('/earth/*'));
   });
 
   it('stays inside the limits of the hosts that read it', () => {
@@ -86,6 +122,8 @@ describe('wrangler.jsonc', () => {
     expect(config.preview_urls, 'set "preview_urls": false in wrangler.jsonc').toBe(false);
     expect(config.send_metrics).toBe(false);
     for (const key of ['route', 'routes', 'account_id']) expect(config, `${key} belongs on the command line`).not.toHaveProperty(key);
+    // an environment block carries its own copy of every switch above, which this test never reads
+    expect(config, 'no env block in wrangler.jsonc').not.toHaveProperty('env');
   });
 });
 
@@ -116,14 +154,33 @@ describe('public/.well-known/security.txt', () => {
   });
 });
 
+// read from disk: vitest hands back an empty string for a stylesheet imported with ?raw.
+// the names are held in variables because the app's types know nothing of node
+async function readSheets(): Promise<Map<string, string>> {
+  const [fs, url] = ['node:fs', 'node:url'];
+  const { readFileSync, readdirSync } = (await import(/* @vite-ignore */ fs)) as {
+    readFileSync: (path: string, encoding: 'utf8') => string;
+    readdirSync: (path: string) => string[];
+  };
+  const { fileURLToPath } = (await import(/* @vite-ignore */ url)) as { fileURLToPath: (u: URL) => string };
+  const at = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
+  const sheets = new Map([['src/index.css', readFileSync(at('../index.css'), 'utf8')]]);
+  for (const name of readdirSync(at('../styles/')).filter((n) => n.endsWith('.css')).sort()) {
+    sheets.set(`src/styles/${name}`, readFileSync(at(`../styles/${name}`), 'utf8'));
+  }
+  return sheets;
+}
+
 describe('the build', () => {
+  it('gives every test room on a busy machine', ({ task }) => {
+    // the slowest test (globe.test.ts, about half a second) passed the old five-second limit by
+    // ten times and still went red when agents ran suites side by side (test-gaps-8)
+    expect(task.timeout).toBeGreaterThanOrEqual(20_000);
+  });
+
   it('makes the stylesheet from the app alone', async () => {
-    // read from disk: vitest hands back an empty string for a stylesheet imported with ?raw.
-    // the names are held in variables because the app's types know nothing of node
-    const [fs, url, sheet] = ['node:fs', 'node:url', '../index.css'];
-    const { readFileSync } = (await import(/* @vite-ignore */ fs)) as { readFileSync: (path: string, encoding: 'utf8') => string };
-    const { fileURLToPath } = (await import(/* @vite-ignore */ url)) as { fileURLToPath: (u: URL) => string };
-    const stylesheet = readFileSync(fileURLToPath(new URL(sheet, import.meta.url)), 'utf8');
+    const sheets = await readSheets();
+    const stylesheet = sheets.get('src/index.css')!;
     expect(stylesheet.length).toBeGreaterThan(1000);
     // without source(none) tailwind reads every file in the folder that git does not ignore,
     // and a class-shaped word in a note or a script becomes a rule on the public site
@@ -132,6 +189,21 @@ describe('the build', () => {
     const sources = [...stylesheet.matchAll(/^@source\s+([^;]+);/gm)].map((m) => m[1].trim().replace(/"/g, "'"));
     // src/ and index.html. anything more reaches outside the app
     expect(sources.sort()).toEqual(["'../index.html'", "'./'"]);
+    // a sheet src/index.css imports widens the scan just as well
+    expect(sheets.size).toBeGreaterThan(1);
+    for (const [name, text] of sheets) {
+      if (name === 'src/index.css') continue;
+      expect(text.match(/@(?:source|config|plugin)\b[^;]*/g), `${name} may not tell tailwind where to look`).toBeNull();
+    }
+  });
+
+  it('keeps the way out of the loading screen', async () => {
+    // a browser that cannot run the app sees only the splash; after twelve seconds, by css alone,
+    // a line points it at the reading pages
+    expect(page).toMatch(/<p class="lr-splash-late">[^<]*<a href="\/events\/">Every entry<\/a>[^<]*<\/p>/);
+    const rule = /\.lr-splash-late\s*\{([^}]*)\}/.exec((await readSheets()).get('src/index.css')!)?.[1] ?? '';
+    expect(rule).toMatch(/visibility:\s*hidden/);
+    expect(rule).toMatch(/animation:[^;]*\b12s\b/);
   });
 
   it('keeps the generators off shared temporary files', () => {

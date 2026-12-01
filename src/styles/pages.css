@@ -164,6 +164,11 @@
    set dark on white. the mark stays; what only works on a screen (the way to the globe, before
    and next, the foot) is left out, and a link reads as the words it is */
 @media print {
+  /* the sheet keeps its own margin: with the side padding gone, a print made with no margins of
+     its own (the dialog's "none", or any headless print) would set text at the very edge */
+  @page {
+    margin: 18mm;
+  }
   :root:has(> .lr-page),
   .lr-page {
     background: white;

@@ -31,24 +31,58 @@ supported. The build's last line names the origin it wrote.
 
 ## 2. Response headers
 
-The app sets what it can from a `<meta>` tag: a strict Content Security Policy
-that locks every resource type to `'self'` (no inline styles, no `data:` images,
-no workers). Three protections **cannot** be set that way and must be configured
-on the host:
+The app sets what it can from `<meta>` tags in `index.html`, and the reading
+pages copy them:
+
+- A strict Content Security Policy. What the app uses (scripts, styles, images,
+  fonts, fetches) is locked to `'self'` and everything else to `'none'`: no
+  inline styles, no `data:` images, no workers, no frames, no `<base>`.
+- Trusted Types, with no policy allowed (`require-trusted-types-for 'script';
+  trusted-types 'none'`). Nothing in the app hands a string to `innerHTML` or
+  to a script, so the browser refuses it outright if a later change ever does.
+  The dev server runs under it too.
+- `<meta name="referrer" content="no-referrer">`. The address names the open
+  event (`/?e=cannae-216bce`), and without this every request the page makes,
+  each imagery tile included, would carry it. In a page the tag wins over a
+  `Referrer-Policy` header, so changing only the header changes nothing.
+
+`src/lib/policy.test.ts` holds the policy's exact text and fails if
+`index.html` or the reading pages drift from it.
+
+Some protections **cannot** be set from a tag and must come from the host:
 
 | Header | Value | Why |
 |---|---|---|
 | `X-Frame-Options` | `DENY` | `frame-ancestors` is ignored in meta CSP; without it the app can be framed for clickjacking |
 | `X-Content-Type-Options` | `nosniff` | stops MIME sniffing |
-| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload` | HTTPS only — add once the domain is confirmed on HTTPS |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` | HTTPS only. Add `preload` only when the domain is submitted to the preload list on purpose: it binds every subdomain and takes months to undo |
 
-A CSP can also be sent as a response header, with `frame-ancestors 'none'`
-added. It does not replace the meta tag: the browser enforces both, and each
-request has to pass both, so a header policy can only tighten what the meta tag
-allows. Keep the two in step, and test any header change against every kind of
-page the host serves before it goes out. Worth adding on the host as well:
-`Referrer-Policy`, `Permissions-Policy` and `Cross-Origin-Opener-Policy:
-same-origin`, which cost this build nothing.
+`public/_headers` is the full set, written for Cloudflare's static hosting (a
+Worker with static assets, or Pages), which reads it from the build. On another
+host, send the same values. It holds:
+
+- the page's policy plus `frame-ancestors 'none'`, as a header. The browser
+  enforces both, and each request has to pass both, so the header can only
+  tighten what the tag allows. Sent as a header it also covers what carries no
+  tag: the text files, the icon opened on its own, an error page.
+- the three above, and `Referrer-Policy: no-referrer` to match the tag.
+- `Permissions-Policy` turning off every feature browsers ship that the app does
+  not use (37 of them: camera, clipboard, fullscreen, geolocation and the rest).
+  Experimental names are left out, since one a browser later drops becomes a
+  console warning on every page.
+- `Cross-Origin-Opener-Policy: same-origin`, so a page that opened the site
+  loses its hold on the tab.
+- `Cross-Origin-Resource-Policy: same-origin`, so no other site can load the
+  scripts or the tiles, except `/og.png` and `/favicon.svg`, which are
+  `cross-origin` because other sites are meant to show them.
+- `Origin-Agent-Cluster: ?1` and `X-Permitted-Cross-Domain-Policies: none`,
+  which change nothing in a current browser and cost nothing.
+
+Send these on every response, errors and redirects included. Keep the header
+policy and the tag in step (`src/lib/hosting.test.ts` checks the file against
+`index.html`), and test any header change against every kind of page the host
+serves before it goes out. In `_headers`, a block that takes a header away
+(`! Cache-Control`) has to come below the block that gave it.
 
 ## 3. Caching
 
@@ -104,7 +138,11 @@ The same step writes three more files:
   ```
 
   Its links all start at the root, so it reads the same from any path. It asks
-  search engines not to index it.
+  search engines not to index it. On Cloudflare the rules in `_headers` apply to
+  it as well, by the address asked for: a missing file under `/assets/` is sent
+  with that folder's year-long `Cache-Control` (seen in wrangler's local server).
+  Hashed names never come back once gone, so this only matters if an older
+  release is put back up.
 - `sitemap.xml`, which lists the globe, the contents page and every reading
   page. Moved addresses are left out.
 
@@ -116,7 +154,8 @@ both sides of every moved address must be lower-case letters and digits joined
 by single hyphens, since they become folder names and link targets; the output
 folder (`node scripts/build-pages.mjs <folder>`, `dist` by default) must be
 inside the project, because its `events/` folder is replaced. A reading page
-printed from the browser comes out as dark text on white.
+printed from the browser comes out as dark text on white, with margins of
+its own (18 mm), so a print made with no margins still keeps off the edge.
 
 ---
 
