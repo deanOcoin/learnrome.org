@@ -325,18 +325,6 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   // its measure is where it was, so where it is going counts too, whichever is further in
   const ctlRight = ctlShown && ctlBox ? Math.max(vp.w - ctlBox.left, controlsRight + ctlBox.w) + GAP : 0;
 
-  // the part of the window a card on the globe may cover: clear of the top bar, the reader, the
-  // timeline and the globe's buttons, and on a phone of the whole sheet (its true height, not the
-  // capped one the camera frames by: a card may not sit under the sheet just because the camera
-  // looks past it). a card is drawn over the buttons' column and it hid them, though taps went through
-  const cardRoom = useMemo(
-    () =>
-      side
-        ? { top: topH, right: Math.max(readerOpen ? panelW + GAP * 2 : 0, ctlRight), bottom: timelineH + GAP * 2, left: 0 }
-        : { top: insets.top, right: ctlRight, bottom: sheetH, left: 0 },
-    [side, readerOpen, panelW, timelineH, insets.top, sheetH, ctlRight]
-  );
-
   // on a short side dock the globe buttons' column (188 tall, from the timeline up) reaches the
   // folded reader card at the top right, and the card covered Zoom in and out (a tap on + opened
   // the reader): there the card steps left of the column instead
@@ -381,6 +369,42 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const keyBottom = vp.h - controlsBottom;
   const keyCeil = Math.max(side ? topH + 84 : topH, tourOverKey ? tourTop + tourH : 0);
   const keyFits = !tourOverKey || keyBottom - 72 >= tourTop + tourH + GAP / 2;
+
+  // the key, measured: a card raised low on the globe lay over it. open it is taller, and the
+  // filter chip beside it can be too, so its height is read off the page rather than assumed
+  const keyRef = useRef<HTMLDivElement>(null);
+  const keyShown = !sheetTall && keyFits;
+  const [keyH, setKeyH] = useState(0);
+  useLayoutEffect(() => {
+    const el = keyRef.current;
+    if (!el) {
+      setKeyH(0);
+      return;
+    }
+    const measure = () => {
+      const h = Math.round(el.getBoundingClientRect().height);
+      setKeyH((k) => (k === h ? k : h));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [keyShown]);
+  // from the foot of the window to just above the key, where it comes to rest (it slides with the sheet)
+  const keyClear = keyShown && keyH ? controlsBottom + keyH + GAP : 0;
+
+  // the part of the window a card on the globe may cover: clear of the top bar, the reader, the
+  // timeline, the globe's buttons and the key, and on a phone of the whole sheet (its true height,
+  // not the capped one the camera frames by: a card may not sit under the sheet just because the
+  // camera looks past it). a card is drawn over the buttons' column and it hid them, though taps
+  // went through; one raised low on the globe hid the key the same way
+  const cardRoom = useMemo(
+    () =>
+      side
+        ? { top: topH, right: Math.max(readerOpen ? panelW + GAP * 2 : 0, ctlRight), bottom: Math.max(timelineH + GAP * 2, keyClear), left: 0 }
+        : { top: insets.top, right: ctlRight, bottom: Math.max(sheetH, keyClear), left: 0 },
+    [side, readerOpen, panelW, timelineH, insets.top, sheetH, ctlRight, keyClear]
+  );
 
   // where the chrome floats over the globe, so names on the planet keep clear of it
   const avoid = useMemo(() => {
@@ -514,7 +538,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       {!sheetTall && keyFits && (
         // the key, and beside it in the side dock the theme filter if one is on (the phone's rail
         // carries its own), so the shorter timeline is never a mystery
-        <div className="pad-x-safe pointer-events-none absolute z-10 flex items-end gap-2" style={{ left: GAP, bottom: controlsBottom, transition: 'bottom 260ms cubic-bezier(0.2,0.7,0.3,1)' }}>
+        <div ref={keyRef} className="pad-x-safe pointer-events-none absolute z-10 flex items-end gap-2" style={{ left: GAP, bottom: controlsBottom, transition: 'bottom 260ms cubic-bezier(0.2,0.7,0.3,1)' }}>
           <Legend
             control={app.control}
             families={families}
