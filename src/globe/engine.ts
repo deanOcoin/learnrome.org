@@ -56,6 +56,9 @@ export type Pick =
   | { kind: 'region'; id: RegionId; at: LonLat }
   | { kind: 'polity'; id: string; phase: number; at: LonLat }
   | { kind: 'place'; id: string; at: LonLat }
+  // a horizon zone, described at this point. pick() never returns one: only raiseOnArrival and
+  // a tap on dim ground make it
+  | { kind: 'zone'; id: string; at: LonLat }
   | { kind: 'land'; at: LonLat }
   | { kind: 'sea'; at: LonLat };
 
@@ -70,6 +73,9 @@ export interface GlobeCallbacks {
   /** the browser took the webgl context away; it may hand it back */
   lost?: () => void;
   restored?: () => void;
+  /** a card raised by a press or on arrival, which stays until something puts it away; null puts it away.
+   *  'move' is the same card at a new screen position */
+  card?: (c: { x: number; y: number; pick: Pick } | null, by: 'press' | 'arrival' | 'move') => void;
 }
 
 export interface RegionGeo {
@@ -561,6 +567,17 @@ export class GlobeEngine {
       this.tiles.prefetch(c, now + this.flight.duration + 1500);
     }
     this.dirty = true;
+  }
+
+  /** show the card for a place or a zone at `pick.at` once the camera has landed (on the next frame if nothing is flying) */
+  raiseOnArrival(pick: Extract<Pick, { kind: 'place' | 'zone' }>): void {
+    // stub until the globe part fills it
+    void pick;
+  }
+
+  /** forget a card that is waiting to be raised, and put a raised one away */
+  cancelCard(): void {
+    // stub until the globe part fills it
   }
 
   /** the whole planet, the Mediterranean in front */

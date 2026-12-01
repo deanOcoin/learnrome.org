@@ -15,6 +15,7 @@ import { noteTourStop, restartTour, tourFurthest } from './tourMemory';
 import { landingTime, reportNextStep } from './landing';
 import { readingTop } from './readingPlace';
 import { entryAway, entryOf, entryTop, entryTour, resolveEventId, writeEntry, type Away, type EntryState } from './address';
+import type { CardTarget } from './globeCard';
 
 const LS_LAST = 'learnrome:last-event';
 const LS_DEPTH = 'learnrome:depth';
@@ -59,6 +60,8 @@ export interface GlobeRequest {
   event?: boolean;
   /** earth radii from the surface, roughly how far in to come */
   distance?: number;
+  /** with `at`: when the camera lands, raise the globe's card for this place or zone */
+  describe?: CardTarget;
   nonce: number;
 }
 

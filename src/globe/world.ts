@@ -181,9 +181,102 @@ export class World {
     return this.zones.filter((z) => z.z.knownFrom != null && z.z.knownFrom <= year);
   }
 
-  zoneAt(pt: LonLat) {
-    for (const z of this.zones) if (inBox(pt, z.box) && z.rings.some((r) => inRing(pt, r))) return z.z;
-    return null;
+  /**
+   * the zone a point lies in. zones overlap, and the one that names the point is the one word of
+   * it came with first: the smallest date among the zones holding it, a never-known zone only when
+   * no dated one does, and the file's order between equals
+   */
+  zoneAt(pt: LonLat): CompiledZone | null {
+    let best: CompiledZone | null = null;
+    for (const z of this.zones) {
+      if (!inBox(pt, z.box) || !z.rings.some((r) => inRing(pt, r))) continue;
+      const k = z.z.knownFrom;
+      if (!best || (k != null && (best.knownFrom == null || k < best.knownFrom))) best = z.z;
+    }
+    return best;
+  }
+
+  private byId: { zones: Map<string, CompiledZone>; names: Map<string, CompiledZone>; places: Map<string, WorldPlace> } | null = null;
+  private lookup() {
+    return (this.byId ??= {
+      zones: new Map(this.data.zones.map((z) => [z.id, z])),
+      names: new Map(this.data.zones.map((z) => [z.name, z])),
+      places: new Map(this.data.places.map((p) => [p.id, p])),
+    });
+  }
+
+  zoneById(id: string): CompiledZone | null {
+    return this.lookup().zones.get(id) ?? null;
+  }
+
+  /** exact match on the classical name; names are unique (world.test.ts) */
+  zoneByName(name: string): CompiledZone | null {
+    return this.lookup().names.get(name) ?? null;
+  }
+
+  placeById(id: string): WorldPlace | null {
+    return this.lookup().places.get(id) ?? null;
+  }
+
+  private spots = new Map<string, { at: LonLat; distance: number } | null>();
+
+  /**
+   * where to turn the globe to look at a zone, and how far out to stand. a zone's middle can lie
+   * outside it (a crescent, a coast) or inside an older zone that names the ground there, so the
+   * spot is a cell of a 24 by 24 grid over its largest ring that is in the ring and named by this
+   * zone, the one nearest the middle of all such cells
+   */
+  zoneSpot(id: string): { at: LonLat; distance: number } | null {
+    if (this.spots.has(id)) return this.spots.get(id)!;
+    const entry = this.zones.find((z) => z.z.id === id);
+    let out: { at: LonLat; distance: number } | null = null;
+    if (entry) {
+      const N = 24;
+      const cellsOf = (ring: LonLat[], named: boolean) => {
+        const b = boxOf([ring]);
+        const dx = (b.lonMax - b.lonMin) / N;
+        const dy = (b.latMax - b.latMin) / N;
+        const cells: LonLat[] = [];
+        for (let j = 0; j < N; j++) {
+          for (let i = 0; i < N; i++) {
+            const c: LonLat = [b.lonMin + (i + 0.5) * dx, b.latMin + (j + 0.5) * dy];
+            if (inRing(c, ring) && (!named || this.zoneAt(c)?.id === id)) cells.push(c);
+          }
+        }
+        return cells;
+      };
+      const pickRing = (named: boolean) => {
+        let most: LonLat[] = [];
+        for (const r of entry.rings) {
+          const c = cellsOf(r, named);
+          if (c.length > most.length) most = c;
+        }
+        return most;
+      };
+      let cells = pickRing(true);
+      if (!cells.length) cells = pickRing(false);
+      if (cells.length) {
+        const mx = cells.reduce((a, c) => a + c[0], 0) / cells.length;
+        const my = cells.reduce((a, c) => a + c[1], 0) / cells.length;
+        let at = cells[0];
+        let d = Infinity;
+        for (const c of cells) {
+          const dc = Math.hypot(c[0] - mx, c[1] - my);
+          if (dc < d) {
+            d = dc;
+            at = c;
+          }
+        }
+        const w = entry.box.lonMax - entry.box.lonMin;
+        const h = entry.box.latMax - entry.box.latMin;
+        out = {
+          at: [Math.round(at[0] * 100) / 100, Math.round(at[1] * 100) / 100],
+          distance: Math.min(2.4, Math.max(0.45, 0.02 * Math.hypot(Math.min(w, 180), h))),
+        };
+      }
+    }
+    this.spots.set(id, out);
+    return out;
   }
 
   isKnown(pt: LonLat, year: number): boolean {

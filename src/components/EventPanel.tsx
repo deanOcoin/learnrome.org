@@ -20,6 +20,7 @@ import { ArrowGlyph } from './ui';
 import { useNeighbours } from './Reader';
 import { lazyOr } from '../lib/lazyOr';
 import { eraPhrase } from './YearCaption';
+import { ON_THE_GLOBE_ID } from '../lib/globeCard';
 
 // the recap only ever shows at a path's last stop, so it stays out of the first paint. it's
 // fetched once a path is running (EventPanel), well before the last stop. a chunk that won't
@@ -688,7 +689,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       {compact && band}
 
       {/* what changed, straight from the control delta */}
-      <section ref={cardRef} className="surface mt-5 rounded-[14px] px-4 py-3" aria-label="On the globe">
+      <section ref={cardRef} id={ON_THE_GLOBE_ID} className="surface mt-5 rounded-[14px] px-4 py-3" aria-label="On the globe">
         <div className="eyebrow">On the globe</div>
         {app.jumpFrom != null && (
           <JourneyNote

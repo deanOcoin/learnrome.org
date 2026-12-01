@@ -9,6 +9,7 @@ import { regionName } from '../data/regionNames';
 import { webgl2Available } from '../globe/support';
 import { buildControlTimeline, type ControlChange } from './resolveControl';
 import type { ControlStatus, RegionId, RomeEvent } from '../types';
+import type { CityLink } from '../data/events/full';
 
 export interface Place {
   /** the name as the text says it */
@@ -97,7 +98,7 @@ const built = new WeakMap<RomeEvent, { diff: ControlChange[]; list: Place[] }>()
  * the same event and diff give the same array. none at all without WebGL2
  */
 export function placesFor(event: RomeEvent, diff: ControlChange[]): Place[] {
-  if (!(webgl2 ??= webgl2Available())) return NONE;
+  if (!globeAvailable()) return NONE;
   const hit = built.get(event);
   if (hit && hit.diff === diff) return hit.list;
   const list: Place[] = [];
@@ -127,6 +128,18 @@ export function placesFor(event: RomeEvent, diff: ControlChange[]): Place[] {
   }
   built.set(event, { diff, list });
   return list;
+}
+
+/** whether this page has a globe at all (WebGL2), asked once a page; false means the flat map from the start */
+export function globeAvailable(): boolean {
+  return (webgl2 ??= webgl2Available());
+}
+
+/** what the body links: placesFor's list and then the entry's cities. the same inputs give the same array */
+export function placesInBody(event: RomeEvent, diff: ControlChange[], cities: readonly CityLink[] | undefined): Place[] {
+  // stub until the data part fills it: the cities are not linked yet
+  void cities;
+  return placesFor(event, diff);
 }
 
 // the globe's context can go too (a gpu reset, a long spell in a background tab). AppShell waits

@@ -6,6 +6,9 @@ import { WORLD_MODULES } from './regions';
 import { zones } from './horizon';
 import raw from './generated/world.gen.json';
 import rawNotes from './generated/world-notes.gen.json';
+import { HORIZON_EVENTS } from './generated/horizon-events.gen';
+import { horizonEvents } from './horizonEvents';
+import { FULL_EVENTS } from '../events/full';
 
 const generated = raw as unknown as {
   hash: string;
@@ -85,5 +88,44 @@ describe('world layer', () => {
         expect((pl.names[i].from ?? 0) > (pl.names[i - 1].from ?? 0), pl.id).toBe(true);
       }
     }
+  });
+
+  // the zones each event brings into view, which the reader says at first render
+  describe('the horizon map', () => {
+    it('is current (run npm run build:world)', () => {
+      expect(HORIZON_EVENTS, 'run npm run build:world').toEqual(horizonEvents(FULL_EVENTS, zones));
+    });
+
+    it('names every dated zone after the baseline once, and no other', () => {
+      const first = FULL_EVENTS[0].year;
+      const named = Object.values(HORIZON_EVENTS).flat();
+      const after = zones.filter((z) => z.knownFrom != null && z.knownFrom > first);
+      const baseline = zones.filter((z) => z.knownFrom != null && z.knownFrom <= first);
+      const undated = zones.filter((z) => z.knownFrom == null);
+      expect(named.length).toBe(75);
+      expect(after.length).toBe(75);
+      expect(baseline.length).toBe(4);
+      expect(undated.length).toBe(16);
+      expect(new Set(named).size).toBe(named.length);
+      expect([...named].sort()).toEqual(after.map((z) => z.name).sort());
+      for (const z of [...baseline, ...undated]) expect(named, z.id).not.toContain(z.name);
+      const names = new Set(zones.map((z) => z.name));
+      for (const n of named) expect(names.has(n), n).toBe(true);
+    });
+
+    it('has its keys in corpus order', () => {
+      const order = FULL_EVENTS.map((e) => e.id).filter((id) => id in HORIZON_EVENTS);
+      expect(Object.keys(HORIZON_EVENTS)).toEqual(order);
+      expect(order.length).toBe(28);
+      expect(order[0]).toBe('rome-founding-753bce');
+      expect(HORIZON_EVENTS['rome-founding-753bce']).toEqual(['Africa', 'Tartessos', 'the Ocean beyond the Pillars']);
+      expect(HORIZON_EVENTS['via-appia-312bce'].slice(0, 4)).toEqual(['the Hyphasis', 'Britannia', 'Hibernia', 'Thule']);
+      expect(HORIZON_EVENTS['via-appia-312bce']).toHaveLength(8);
+    });
+
+    it('is small enough for first paint', () => {
+      // 1,022 bytes gzipped when it was made: past 2,000 characters it has outgrown the shell
+      expect(JSON.stringify(HORIZON_EVENTS).length).toBeLessThan(2000);
+    });
   });
 });

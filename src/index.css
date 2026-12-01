@@ -13,6 +13,9 @@
 @import './styles/dialogs.css';
 @import './styles/paths.css';
 @import './styles/pages.css';
+@import './styles/globe-card.css';
+@import './styles/search-reading.css';
+@import './styles/extent.css';
 @source './';
 @source '../index.html';
 

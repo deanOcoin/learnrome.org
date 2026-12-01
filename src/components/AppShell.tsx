@@ -36,6 +36,7 @@ import { ArrowGlyph, FilterChip } from './ui';
 import YearCaption, { eraPhrase } from './YearCaption';
 import GlobePlaceholder, { globeSpot } from './GlobePlaceholder';
 import { useMotionOK } from '../lib/motion';
+import { useFindTargetVersion } from '../lib/findTarget';
 
 const GlobeUnavailable = forwardRef<GlobeHandle, GlobeProps>(function GlobeUnavailable({ onFailed }, _ref) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -163,6 +164,17 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     return { top: underRow ? rowTopOverSheet + tourH : topH, right: 0, bottom, left: 0 };
   }, [side, readerOpen, panelW, timelineH, sheetH, vp.h, rowShown, rowTopOverSheet]);
 
+  // the part of the window a card on the globe may cover: clear of the top bar, the reader and
+  // the timeline, and on a phone of the whole sheet (its true height, not the capped one the
+  // camera frames by: a card may not sit under the sheet just because the camera looks past it)
+  const cardRoom = useMemo(
+    () =>
+      side
+        ? { top: topH, right: readerOpen ? panelW + GAP * 2 : 0, bottom: timelineH + GAP * 2, left: 0 }
+        : { top: insets.top, right: 0, bottom: sheetH, left: 0 },
+    [side, readerOpen, panelW, timelineH, insets.top, sheetH]
+  );
+
   // somewhere else in the app asked the globe to look at a place. the dock is read through a
   // ref so that turning the phone doesn't replay the last request
   const sideRef = useRef(side);
@@ -183,7 +195,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       return;
     }
     if (r.home || !r.at) g?.home();
-    else g?.flyTo(r.at, r.distance);
+    else g?.flyTo(r.at, r.distance, r.describe);
     // somewhere other than the event is on the globe now, as if the reader had turned it there
     reportWandered(true);
     if (!sideRef.current) {
@@ -208,6 +220,17 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   useEffect(() => {
     if (app.tour && !sideRef.current && snapRef.current === 'full') sheetRef.current?.snapTo('half');
   }, [app.tour]);
+
+  // a sentence chosen in search has to be seen: the reader opens, or the phone's sheet comes up
+  // from a peek. the first run is the page opening, which chose nothing
+  const found = useFindTargetVersion();
+  const foundSeen = useRef(found);
+  useEffect(() => {
+    if (foundSeen.current === found) return;
+    foundSeen.current = found;
+    if (sideRef.current) setReaderOpen(true);
+    else if (snapRef.current === 'peek') sheetRef.current?.snapTo('half');
+  }, [found]);
 
   // globe keys: zoom, back to the event, the whole world, north up
   useEffect(() => {
@@ -242,6 +265,9 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const spokenId = useRef(app.event.id);
   const spokenEra = useRef(app.event.era);
   const { id: eventId, year: eventYear, title: eventTitle, era: eventEra } = app.event;
+  // words from elsewhere for the live region. the same words said twice are heard twice: the
+  // second time they carry a no-break space, so the region's text still changes
+  const say = useCallback((text: string) => setSpoken((s) => (s === text ? `${text}\u00a0` : text)), []);
   // a look is said once as it begins, with where the way back is: the row that offers it is
   // only seen, and a listener who followed a link would not know it had appeared
   const awayId = app.away?.id ?? null;
@@ -378,6 +404,8 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
         }}
         onWorld={onWorld}
         onLanding={(ms) => reportLanding(performance.now() + ms)}
+        cardRoom={cardRoom}
+        onSay={say}
       />
     </Suspense>
     )

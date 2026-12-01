@@ -10,9 +10,11 @@ import { regionName } from '../data/regionNames';
 import { STATUS_LABEL, formatYear, type ControlStatus, type RegionId, type RomeEvent } from '../types';
 import type { Insets } from './camera';
 import type { LonLat } from './geo';
+import { ON_THE_GLOBE_ID, type CardTarget } from '../lib/globeCard';
 
 export interface GlobeHandle {
-  flyTo: (at: [number, number], distance?: number) => void;
+  /** turn to a point; with `describe`, raise that place's or zone's card when the camera lands */
+  flyTo: (at: [number, number], distance?: number, describe?: CardTarget) => void;
   zoomIn: () => void;
   zoomOut: () => void;
   northUp: () => void;
@@ -45,6 +47,10 @@ export interface GlobeProps {
   onWorld?: (w: World) => void;
   /** a new event's camera flight is planned: it lands this many ms from now (0 for no flight) */
   onLanding?: (msFromNow: number) => void;
+  /** insets of the area a card may cover: clear of the top bar, the reader, the timeline dock and the phone's sheet */
+  cardRoom?: Insets;
+  /** words for the app's live region (the globe is an image to a screen reader) */
+  onSay?: (text: string) => void;
 }
 
 interface Tip {
@@ -227,7 +233,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const tipBody = useMemo(() => (tip ? describe(tip.pick, props, worldRef.current) : null), [tip, props, notes]);
 
   return (
-    <div className="globe-host absolute inset-0 overflow-hidden" role="img" aria-label={`Globe showing ${formatYear(event.year)}: ${event.title}`}>
+    <div className="globe-host absolute inset-0 overflow-hidden" role="img" aria-label={`Globe showing ${formatYear(event.year)}: ${event.title}`} aria-describedby={ON_THE_GLOBE_ID}>
       <div ref={hostRef} className="absolute inset-0 touch-none select-none" />
       <div ref={labelRef} className="gl-labels pointer-events-none absolute inset-0 overflow-hidden" />
       <div className={`globe-curtain pointer-events-none absolute inset-0 transition-opacity duration-700 ${ready ? 'opacity-0' : 'opacity-100'}`} />
