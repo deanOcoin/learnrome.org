@@ -18,6 +18,12 @@ const STOPWORDS = new Set([
   's',
 ]);
 
+// as much of a query as is read, and as many of its words. a search costs time and memory for
+// every word, on every key, and a page of text pasted into the box by mistake held the tab for
+// a minute at a time. nothing typed by hand comes near either number
+const MAX_QUERY = 200;
+const MAX_WORDS = 12;
+
 const PREFIX_WEIGHT = 1;
 // a typo still counts toward "at least half the words", but ranks below a clean match
 const TYPO_WEIGHT = 0.75;
@@ -32,14 +38,17 @@ export function fuzzyFind<T>(
    * partial match (places, commands) want all of them, or "julius caesar" lists every Caesarea */
   minFound = 0.5
 ): FuzzyHit<T>[] {
-  const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
+  const q = query.trim().slice(0, MAX_QUERY).trimEnd().toLowerCase().replace(/\s+/g, ' ');
   if (!q) return [];
   // split as the texts are, so "nero's" and "nero’s" (the apostrophe a phone types) are nero
   const all = q.split(/\W+/).filter(Boolean);
   if (!all.length) return [];
   const kept = all.filter((w) => !STOPWORDS.has(w));
   // a query made only of stopwords ("the", "who") is still what was asked for
-  const words = (kept.length ? kept : all).map((w, i, ws) => queryWord(w, i === ws.length - 1));
+  const typed = kept.length ? kept : all;
+  // each word once, the first few of them; the one still being typed is the last one typed
+  const last = typed[typed.length - 1];
+  const words = [...new Set(typed)].slice(0, MAX_WORDS).map((w) => queryWord(w, w === last));
   const multiWord = all.length > 1;
 
   const hits: FuzzyHit<T>[] = [];

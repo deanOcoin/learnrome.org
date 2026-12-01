@@ -52,6 +52,10 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss(), preloadFonts(), devStyles()],
   build: {
+    // the oldest browsers the page really runs on, which is what Tailwind 4's stylesheet asks
+    // for (color-mix, @property): measured on the 2.0.1 build. Vite's default named browsers
+    // up to four years older (Safari 14, Firefox 78), which was never true
+    target: ['es2022', 'safari16.4', 'chrome111', 'firefox128', 'edge111'],
     rollupOptions: {
       output: {
         manualChunks(id) {

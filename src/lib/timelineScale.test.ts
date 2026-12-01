@@ -29,6 +29,15 @@ describe('makeTimelineScale', () => {
     expect(scale.toT(-44) - scale.toT(-133)).toBeCloseTo(17 / total, 10);
   });
 
+  it('puts what is not a number at the start, where it used to throw', () => {
+    // a bar with no width under the pointer is 0 / 0
+    expect(scale.toYear(NaN)).toBe(scale.domain[0]);
+    expect(scale.toT(NaN)).toBe(0);
+    // the timeline's own sum, 36 px wide with the pointer on its left pad
+    expect(Number.isFinite(Math.round(scale.toYear(barToView(WHOLE_VIEW, (18 - 18) / (36 - 36)))))).toBe(true);
+    expect(yearsWindow(scale, [NaN, 100])).not.toBeNull();
+  });
+
   it('round-trips year → t → year', () => {
     for (const y of [-753, -509, -216, -44, 14, 212, 476, 800]) {
       expect(scale.toYear(scale.toT(y))).toBeCloseTo(y, 6);

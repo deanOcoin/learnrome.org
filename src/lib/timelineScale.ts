@@ -43,15 +43,17 @@ export function makeTimelineScale(segments: ScaleSegment[] = TIMELINE_SEGMENTS):
   });
   const domain: [number, number] = [segs[0].start, segs[segs.length - 1].end];
 
+  // both ways, what is not a number (0 / 0, from a bar with no width) lands at the start, as
+  // anything before the start does. it used to find no segment and throw
   function toT(year: number): number {
-    if (year <= domain[0]) return 0;
+    if (!(year > domain[0])) return 0;
     if (year >= domain[1]) return 1;
     const seg = segs.find((s) => year >= s.start && year <= s.end)!;
     return seg.t0 + ((year - seg.start) / (seg.end - seg.start)) * (seg.t1 - seg.t0);
   }
 
   function toYear(t: number): number {
-    if (t <= 0) return domain[0];
+    if (!(t > 0)) return domain[0];
     if (t >= 1) return domain[1];
     const seg = segs.find((s) => t >= s.t0 && t <= s.t1)!;
     return seg.start + ((t - seg.t0) / (seg.t1 - seg.t0)) * (seg.end - seg.start);

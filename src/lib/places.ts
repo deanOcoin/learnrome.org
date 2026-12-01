@@ -188,6 +188,30 @@ const keyOf = (p: Place) => p.region ?? `@${p.name}`;
 
 const matchers = new WeakMap<Place[], { re: RegExp; byName: Map<string, Place> } | null>();
 
+// a letter or a digit last, which a name must not come straight after
+const IN_WORD = /[\p{L}\p{N}]$/u;
+
+/**
+ * every match of a global unicode pattern that does not start inside a word, in order, none
+ * overlapping. the pattern says what may follow a name; what comes before it is checked here
+ * and not by a lookbehind in the pattern, which Safari before 16.4 cannot compile: the reader
+ * builds its pattern as the page starts, and there the page stopped at its loading screen
+ */
+export function wholeWords(re: RegExp, text: string): RegExpExecArray[] {
+  const out: RegExpExecArray[] = [];
+  re.lastIndex = 0;
+  for (let hit: RegExpExecArray | null; (hit = re.exec(text)); ) {
+    const i = hit.index;
+    // two code units back: the character before can be one outside the basic plane
+    const inWord = IN_WORD.test(text.slice(Math.max(0, i - 2), i));
+    if (!inWord) out.push(hit);
+    // inside a word: look again from the next character, as a lookbehind would. and a match
+    // of nothing has to be stepped past by hand
+    if (inWord || !hit[0]) re.lastIndex = i + ((text.codePointAt(i) ?? 0) > 0xffff ? 2 : 1);
+  }
+  return out;
+}
+
 // whole words only (no Asia inside Asian), longest name first so Asia Minor is seen before Asia
 function matcher(list: Place[]) {
   let m = matchers.get(list);
@@ -197,7 +221,7 @@ function matcher(list: Place[]) {
     const byName = new Map(list.map((p) => [sameQuote(p.name), p]));
     const names = [...new Set([...byName.keys(), ...NOT_THESE])].sort((a, b) => b.length - a.length);
     const alt = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]")).join('|');
-    m = { re: new RegExp(`(?<![\\p{L}\\p{N}])(?:${alt})(?![\\p{L}\\p{N}])`, 'gu'), byName };
+    m = { re: new RegExp(`(?:${alt})(?![\\p{L}\\p{N}])`, 'gu'), byName };
   }
   matchers.set(list, m);
   return m;
@@ -219,7 +243,7 @@ export function linkPlaces(text: string, links: Pick<PlaceLinks, 'list' | 'seen'
   const here = new Set<string>();
   const out: PlacePiece[] = [];
   let last = 0;
-  for (const hit of text.matchAll(m.re)) {
+  for (const hit of wholeWords(m.re, text)) {
     const place = m.byName.get(sameQuote(hit[0]));
     // one of the longer names that mean somewhere else
     if (!place) continue;

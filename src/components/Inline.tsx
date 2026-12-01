@@ -4,7 +4,11 @@
 import { Fragment } from 'react';
 import { linkPlaces, useGlobeLost, type Place, type PlaceLinks } from '../lib/places';
 
-const EMPHASIS = /(?<![*\w])\*([^*\n]+)\*(?![*\w])/g;
+// the character before the opening asterisk (not another asterisk, not part of a word) is matched
+// and kept, where a lookbehind would only look: Safari before 16.4 cannot compile a lookbehind,
+// and this pattern is made as the page starts, so there the page never got past its loading
+// screen. it finds the same spans: a span ends on an asterisk, which the next can't follow
+const EMPHASIS = /(^|[^*\w])\*([^*\n]+)\*(?![*\w])/g;
 
 // places: the first mention of each named place becomes a link that turns the globe to it. only
 // the plain text between the emphasis is searched, so a book's title or a Latin word never links
@@ -55,8 +59,10 @@ export default function Inline({ text, places }: { text: string; places?: PlaceL
     flush();
   };
   for (const m of text.matchAll(EMPHASIS)) {
-    if (m.index > last) plainText(text.slice(last, m.index), last);
-    out.push(<em key={m.index}>{m[1]}</em>);
+    // where the asterisk is, past the character before it
+    const at = m.index + m[1].length;
+    if (at > last) plainText(text.slice(last, at), last);
+    out.push(<em key={at}>{m[2]}</em>);
     last = m.index + m[0].length;
   }
   if (last < text.length) plainText(text.slice(last), last);
@@ -89,5 +95,5 @@ function PlaceLink({ text, place, onPick, lead }: { text: string; place: Place; 
 
 /** the same text with the markers dropped, for places that can't hold markup */
 export function plain(text: string): string {
-  return text.replace(EMPHASIS, '$1');
+  return text.replace(EMPHASIS, '$1$2');
 }

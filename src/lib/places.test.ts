@@ -10,7 +10,7 @@ import Inline from '../components/Inline';
 import { FULL_EVENTS } from '../data/events/full';
 import { EVENTS, eventIndexById } from '../data/events';
 import { buildControlTimeline } from './resolveControl';
-import { MAX_PLACE_LINKS, placesFor, type Place, type PlaceLinks } from './places';
+import { MAX_PLACE_LINKS, placesFor, wholeWords, type Place, type PlaceLinks } from './places';
 import type { RomeEvent } from '../types';
 
 // the text as a browser with a globe reads it (node has no webgl); one test takes the globe away
@@ -241,5 +241,78 @@ describe('places in the text', () => {
       const { writeFileSync } = (await import(/* @vite-ignore */ fs)) as { writeFileSync: (path: string, text: string) => void };
       writeFileSync(env.PLACES_REPORT, `${total} links in ${linkedEvents} events\n${report.join('\n')}\n`);
     }
+  });
+});
+
+// the matcher used to look behind a name for a letter or a digit. Safari before 16.4 cannot
+// compile that, so the check moved into code (wholeWords). node runs both: the same names in the
+// same places, over the corpus and over names and texts made to be awkward
+describe('whole words without a lookbehind', () => {
+  const escape = (n: string) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const after = '(?![\\p{L}\\p{N}])';
+  const spots = (hits: Iterable<RegExpExecArray>) => [...hits].map((h) => `${h.index}:${h[0]}`);
+  // the two patterns for a list of names, made once a list: these classes are slow to compile
+  const both = (names: string[]) => {
+    const alt = names.map(escape).join('|');
+    const now = new RegExp(`(?:${alt})${after}`, 'gu');
+    const old = new RegExp(`(?<![\\p{L}\\p{N}])(?:${alt})${after}`, 'gu');
+    return (text: string) => ({ now: spots(wholeWords(now, text)), old: spots(text.matchAll(old)) });
+  };
+
+  it('finds the same names in every text of the corpus', () => {
+    let found = 0;
+    for (const e of FULL_EVENTS) {
+      const { l, texts } = readEvent(e);
+      if (!l.list.length) continue;
+      const names = [...l.list.map((p) => p.name), 'Asia Minor', 'New Carthage'].sort((a, b) => b.length - a.length);
+      const read = both(names);
+      for (const t of texts) {
+        const { now, old } = read(t);
+        expect(now, e.id).toEqual(old);
+        found += now.length;
+      }
+    }
+    // every mention, linked or not: about twice the links
+    expect(found).toBeGreaterThan(300);
+  });
+
+  it('finds the same names in 20,000 awkward texts', () => {
+    // mulberry32, seeded: the same cases every run
+    let seed = 20261201;
+    const rnd = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+    const pick = <T,>(xs: T[]) => xs[Math.floor(rnd() * xs.length)];
+    // letters, a digit, an accent on its own, letters and a face outside the basic plane, half
+    // of one, and the punctuation a name can start or end with
+    const plane = ['a', 'b', 'A', '7', 'é', '\u0301', ' ', ' ', '(', ')', '-', '.', "'", ','];
+    const beyond = [...plane, '\u{1d400}', '\u{1f600}'];
+    const halves = [...beyond, '\ud835', '\udc00'];
+    const word = (atoms: string[], min: number, max: number) => Array.from({ length: min + Math.floor(rnd() * (max - min + 1)) }, () => pick(atoms)).join('');
+    for (let i = 0; i < 200; i++) {
+      // one list in four keeps to the basic plane and may have a name of nothing at all. V8's
+      // lookbehind tries a match in the middle of a character outside the plane, where the
+      // standard says no match starts, so a name of nothing or of half a character is found
+      // there by the old pattern in node and by nothing else. a place has a name, and a whole one
+      const flat = i % 4 === 0;
+      const names = Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => word(flat ? plane : beyond, flat ? 0 : 1, 3)).sort((a, b) => b.length - a.length);
+      const read = both(names);
+      for (let k = 0; k < 100; k++) {
+        let text = '';
+        for (let n = Math.floor(rnd() * 8); n > 0; n--) text += rnd() < 0.6 ? pick(names) : word(flat ? plane : halves, 0, 2);
+        const { now, old } = read(text);
+        if (now.join('|') !== old.join('|')) expect(now, JSON.stringify({ names, text })).toEqual(old);
+      }
+    }
+  });
+
+  it('starts from the top of the text each time, whatever the last search left behind', () => {
+    const re = new RegExp(`(?:Rome)${after}`, 'gu');
+    expect(spots(wholeWords(re, 'Rome and Rome'))).toEqual(['0:Rome', '9:Rome']);
+    re.lastIndex = 7;
+    expect(spots(wholeWords(re, 'Rome and Rome'))).toEqual(['0:Rome', '9:Rome']);
   });
 });

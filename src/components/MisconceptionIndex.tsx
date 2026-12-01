@@ -115,6 +115,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
               // Escape in the field closes the sheet too: the sheet takes it before the field does (useExit)
               <input
                 value={query}
+                maxLength={200}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Look for…"
                 aria-label="Filter corrections"

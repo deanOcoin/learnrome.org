@@ -164,6 +164,41 @@ describe('unified search', () => {
       expect(hitTitles('nero')[0]).toBe('Nero Falls Without a Battle');
     });
 
+    // a wrong clipboard in the search box: the cost of a query went up with its words, a Map a
+    // word, and 25,000 of them froze the page for most of a minute on every key
+    describe('a pasted wall of text', () => {
+      it('costs what a short query costs', () => {
+        const q = Array.from({ length: 25000 }, (_, i) => 'qwrtypsdfghjklzxcvbnm'[i % 21] + 'aeiou'[i % 5]).join(' ');
+        search(EVENTS, 'warm up');
+        const t0 = performance.now();
+        search(EVENTS, q, 8);
+        // 5 ms on a quiet machine, over a minute before: the bound leaves room for a busy one
+        expect(performance.now() - t0).toBeLessThan(250);
+      });
+
+      it('still finds a name at the front of it', () => {
+        expect(hitTitles('hannibal ' + 'zz '.repeat(500))[0]).toBe('Hannibal Crosses the Alps');
+      });
+
+      it('reads the first 200 characters, each word once, twelve words at most', () => {
+        const greek = 'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda';
+        const names = ['Hannibal Crosses the Alps', 'The Rubicon', 'Cannae', `${greek} mu`];
+        const find = (q: string, minFound?: number) => fuzzyFind(names, (s) => s, q, 5, minFound);
+        const found = (q: string, minFound?: number) => find(q, minFound).map((h) => h.item);
+        // past 200 characters nothing is read
+        expect(find(`${'x'.repeat(199)} cannae`)).toEqual([]);
+        expect(find(`hannibal ${'x'.repeat(250)}`)).toEqual(find(`hannibal ${'x'.repeat(191)}`));
+        // a word said three times is one word: found here with one other that isn't
+        expect(found('hannibal zz zz zz')).toEqual(['Hannibal Crosses the Alps']);
+        expect(find('hannibal zz zz zz')).toEqual(find('hannibal zz'));
+        // the thirteenth word is not looked for, the twelfth is
+        expect(found(`${greek} mu omega`, 1)).toEqual([`${greek} mu`]);
+        expect(found(`${greek} omega`, 1)).toEqual([]);
+        // the word still being typed is the last one typed, wherever else it stands
+        expect(found('hanib alps hanib', 1)).toEqual(['Hannibal Crosses the Alps']);
+      });
+    });
+
     it('stays quick on every keystroke', () => {
       const typed = 'why did hannibal cross the alps';
       search(EVENTS, 'warm up');

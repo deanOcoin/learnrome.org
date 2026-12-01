@@ -338,6 +338,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
           <input
             ref={inputRef}
             value={q}
+            // as much as the search reads (fuzzy.ts)
+            maxLength={200}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               // Escape and Cmd-K never get here: the dialog takes them first, on the way down

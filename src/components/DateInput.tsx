@@ -78,6 +78,8 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
         <input
           ref={ref}
           value={value}
+          // as much as the search reads (fuzzy.ts)
+          maxLength={200}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
