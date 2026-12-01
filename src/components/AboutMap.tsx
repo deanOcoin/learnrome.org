@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useExit } from '../lib/useExit';
 import { forgetReading } from '../lib/readLog';
+import { dropLegacyKeys } from '../lib/legacyKeys';
 import { Veil, SheetHeader } from './ui';
 
 interface Props {
@@ -16,6 +17,7 @@ export default function AboutMap({ onClose }: Props) {
   const forget = () => {
     if (forgotten) return;
     forgetReading();
+    dropLegacyKeys();
     setForgotten(true);
   };
   return (

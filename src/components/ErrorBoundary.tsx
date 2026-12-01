@@ -3,6 +3,7 @@
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { removeStored } from '../lib/storage';
+import { dropLegacyKeys } from '../lib/legacyKeys';
 
 const START_KEYS = ['learnrome:last-event', 'learnrome:paths', 'learnrome:recent', 'learnrome:depth', 'learnrome:timeline'];
 
@@ -29,6 +30,7 @@ export default class ErrorBoundary extends Component<Props, State> {
     // everything stored that the app reads as it starts, so a value a build cannot take doesn't
     // bring the crash back with it. what has been read stays: that is not where the reader was
     for (const key of START_KEYS) removeStored(key);
+    dropLegacyKeys();
     // not location.pathname: a path that starts with two slashes reads as another host, and
     // the app only ever lives at the root
     window.location.replace('/');

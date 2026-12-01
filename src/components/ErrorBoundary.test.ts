@@ -32,6 +32,9 @@ describe('the crash screen', () => {
       'learnrome:timeline': 'all',
       'learnrome:read': '["cannae-216bce"]',
       'learnrome:visited': '1',
+      'learnrome:bookmarks': '["cannae-216bce"]',
+      'learnrome:resume': 'e=cannae-216bce',
+      'learnrome:layout': 'desktop',
       'something-else': 'kept',
     });
     startClean();
@@ -53,8 +56,8 @@ describe('the crash screen', () => {
 });
 
 // kept by Start fresh on purpose: what was read, and that this browser has been here before (the
-// welcome's wording). the last two are only ever removed, by useViewport, from older builds
-const KEPT = ['learnrome:read', 'learnrome:visited', 'learnrome:dock', 'learnrome:layout'];
+// welcome's wording). what older builds left (legacyKeys.ts) is removed here too, so it is not kept
+const KEPT = ['learnrome:read', 'learnrome:visited'];
 
 // every 'learnrome:...' key named in the app's own source, tests aside
 async function storedKeys(): Promise<string[]> {

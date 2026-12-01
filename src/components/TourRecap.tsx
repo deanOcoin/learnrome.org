@@ -20,7 +20,7 @@ const HELD = new Set<ControlStatus>(['core', 'provincial', 'client', 'transient'
 // stops listed before 'Show all'
 const SHOWN = 6;
 // a year in running text stays whole: never '753' at the end of a line and 'BCE' on the next
-const year = (y: number) => formatYear(y).replace(' ', ' ');
+const year = (y: number) => formatYear(y).replace(' ', '\u00A0');
 
 export default function TourRecap() {
   const app = useApp();
@@ -241,7 +241,7 @@ function summarize(events: RomeEvent[], timeline: ControlTimeline, steps: number
 // count says its year: the heading's span runs to where the last stop ends (1453, for the eastern
 // empire), and the map at that stop is the one for the year it opens on (476)
 function holdingLine({ first, firstYear, last, lastYear, peak, peakYear, low, lowYear }: Summary): string {
-  const regions = (n: number) => (n === 0 ? 'no regions' : n === 1 ? '1 region' : `${n} regions`);
+  const regions = (n: number) => (n === 0 ? 'no regions' : n === 1 ? '1\u00A0region' : `${n}\u00A0regions`);
   const count = (n: number) => (n === 0 ? 'none' : String(n));
   const start = `On the globe, Rome held ${regions(first)} at the first stop, in ${year(firstYear)}`;
   const end = `at the last, in ${year(lastYear)}`;

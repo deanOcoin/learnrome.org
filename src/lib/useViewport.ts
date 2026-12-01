@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { removeStored } from './storage';
+import { dropLegacyKeys } from './legacyKeys';
 import { writeEntry } from './address';
 
 // one shell for every screen. what changes with the viewport is where the reader docks:
@@ -18,13 +18,10 @@ export interface Viewport {
   compact: boolean;
 }
 
-const LS_KEY = 'learnrome:dock';
-
 // ?dock=side|bottom (or the older ?layout=desktop|mobile) pins the layout for testing. it lives
 // in the address only: it used to be saved, so one link could pin a visitor's layout for good
-// with nothing in the app to undo it. what an older build saved is forgotten here
-removeStored(LS_KEY);
-removeStored('learnrome:layout');
+// with nothing in the app to undo it. what an older build saved is forgotten here, once, at start
+dropLegacyKeys({ atStart: true });
 
 function readOverride(): Dock | null {
   const p = new URLSearchParams(window.location.search);

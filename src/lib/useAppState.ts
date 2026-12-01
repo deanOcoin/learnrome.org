@@ -85,11 +85,9 @@ export function initialIndex(): number {
   const fromUrl = resolveEventId(new URLSearchParams(window.location.search).get('e'));
   if (fromUrl >= 0) return fromUrl;
   const fromLs = readStored(LS_LAST);
-  if (fromLs) {
-    const i = eventIndexById(fromLs);
-    if (i >= 0) return i;
-  }
-  return 0;
+  // read the way the address is, so an event that moved inside another entry opens that entry
+  const i = resolveEventId(fromLs);
+  return i >= 0 ? i : 0;
 }
 
 export function useAppState() {

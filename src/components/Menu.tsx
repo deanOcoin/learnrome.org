@@ -6,6 +6,7 @@ import { useApp, TAG_FILTERS } from '../lib/useAppState';
 import { useExit } from '../lib/useExit';
 import { useModalFocus } from '../lib/useModalFocus';
 import { forgetReading } from '../lib/readLog';
+import { dropLegacyKeys } from '../lib/legacyKeys';
 import { TOURS } from '../data/tours';
 import { RouteGlyph, ErrataGlyph, PlatesGlyph, KeycapGlyph, ListGlyph, GlobeGlyph, KeyGlyph, RecentreGlyph, EraseGlyph, AuthorLink, countWord } from './ui';
 import type { Tag } from '../types';
@@ -88,6 +89,7 @@ function ForgetRow() {
   }, [step]);
   const forget = () => {
     forgetReading();
+    dropLegacyKeys();
     to('done');
   };
   return (

@@ -189,13 +189,16 @@ const lookbehind: Rule = (_f, code) => each(code, /\(\?<[=!]/g, (m) => `regular-
 
 // 6. what is kept in the browser. every key is here; a new one is a decision, not a side effect
 const KEYS = [
+  'learnrome:bookmarks', // the september build's saved list, only ever removed
   'learnrome:depth', // how much of an entry was open
-  'learnrome:dock', // the panel's side on a wide screen
+  'learnrome:dock', // the panel's side in an older build, only ever removed
   'learnrome:last-event', // where the reader was
   'learnrome:layout', // an old name for dock, only ever removed
   'learnrome:paths', // how far each guided path got
   'learnrome:read', // which entries have been read
+  'learnrome:reading-size', // the september build's type size, only ever removed
   'learnrome:recent', // the entries opened lately
+  'learnrome:resume', // the september build's last address, only ever removed
   'learnrome:timeline', // the timeline's frame, era or all
   'learnrome:visited', // whether this is a first visit
 ];
@@ -213,7 +216,7 @@ const storage: Rule = (file, code) => {
   // a key that does not say learnrome: would slip past the line above, so every key handed to
   // the storage helpers is a learnrome: string, a constant holding one, or a parameter passed on
   const consts = new Map([...code.matchAll(/\bconst\s+(\w+)\s*=\s*['"`]([^'"`]*)['"`]/g)].map((m) => [m[1], m[2]]));
-  const PASSED_ON: Record<string, string> = { 'src/lib/localStore.ts': 'key', 'src/components/ErrorBoundary.tsx': 'key' };
+  const PASSED_ON: Record<string, string> = { 'src/lib/localStore.ts': 'key', 'src/components/ErrorBoundary.tsx': 'key', 'src/lib/legacyKeys.ts': 'key' };
   for (const m of code.matchAll(/\b(?:readStored|writeStored|removeStored|localStore(?:<[^()]*>)?)\s*\(\s*([^,)]*)/g)) {
     if (/^function\b/.test(code.slice((m.index ?? 0) - 9, m.index ?? 0).trim())) continue;
     const arg = m[1].trim();
