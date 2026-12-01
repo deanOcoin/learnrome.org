@@ -319,6 +319,9 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     s.visibility = 'hidden';
     s.left = '0px';
     s.top = '0px';
+    // never wider than its room: on a small phone the room left of the globe's buttons is
+    // narrower than a card's usual measure, and a clamped card ran under them
+    s.maxWidth = `min(16rem, ${Math.max(0, host.clientWidth - room.left - room.right - 16)}px)`;
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     const pos = cardPosition(tip, w, h, host.clientWidth, host.clientHeight, room);

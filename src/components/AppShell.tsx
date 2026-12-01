@@ -164,17 +164,6 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     return { top: underRow ? rowTopOverSheet + tourH : topH, right: 0, bottom, left: 0 };
   }, [side, readerOpen, panelW, timelineH, sheetH, vp.h, rowShown, rowTopOverSheet]);
 
-  // the part of the window a card on the globe may cover: clear of the top bar, the reader and
-  // the timeline, and on a phone of the whole sheet (its true height, not the capped one the
-  // camera frames by: a card may not sit under the sheet just because the camera looks past it)
-  const cardRoom = useMemo(
-    () =>
-      side
-        ? { top: topH, right: readerOpen ? panelW + GAP * 2 : 0, bottom: timelineH + GAP * 2, left: 0 }
-        : { top: insets.top, right: 0, bottom: sheetH, left: 0 },
-    [side, readerOpen, panelW, timelineH, insets.top, sheetH]
-  );
-
   // somewhere else in the app asked the globe to look at a place. the dock is read through a
   // ref so that turning the phone doesn't replay the last request
   const sideRef = useRef(side);
@@ -302,6 +291,52 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
 
   const controlsBottom = side ? timelineH + GAP * 2 : Math.min(sheetH, vp.h * 0.62) + GAP;
   const controlsRight = side ? (readerOpen ? panelW + GAP * 2 : GAP) : GAP;
+
+  // the globe's buttons, measured where they stand: a notch's inset is in their offset and the
+  // phone's column is narrower than the side dock's, neither of which a constant knows
+  const ctlRef = useRef<HTMLDivElement>(null);
+  const ctlShown = !sheetTall && webgl && !glFailed;
+  const [ctlBox, setCtlBox] = useState<{ left: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ctlRef.current;
+    if (!el) {
+      setCtlBox(null);
+      return;
+    }
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      const left = Math.round(r.left);
+      const w = Math.round(r.width);
+      setCtlBox((b) => (b && b.left === left && b.w === w ? b : { left, w }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    // the column slides when the reader opens or closes: measured again where it comes to rest
+    el.addEventListener('transitionend', measure);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      el.removeEventListener('transitionend', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, [ctlShown, controlsRight, vp.w]);
+  // how far in from the right edge a card must stop to keep the column in sight. while it slides
+  // its measure is where it was, so where it is going counts too, whichever is further in
+  const ctlRight = ctlShown && ctlBox ? Math.max(vp.w - ctlBox.left, controlsRight + ctlBox.w) + GAP : 0;
+
+  // the part of the window a card on the globe may cover: clear of the top bar, the reader, the
+  // timeline and the globe's buttons, and on a phone of the whole sheet (its true height, not the
+  // capped one the camera frames by: a card may not sit under the sheet just because the camera
+  // looks past it). a card is drawn over the buttons' column and it hid them, though taps went through
+  const cardRoom = useMemo(
+    () =>
+      side
+        ? { top: topH, right: Math.max(readerOpen ? panelW + GAP * 2 : 0, ctlRight), bottom: timelineH + GAP * 2, left: 0 }
+        : { top: insets.top, right: ctlRight, bottom: sheetH, left: 0 },
+    [side, readerOpen, panelW, timelineH, insets.top, sheetH, ctlRight]
+  );
+
   // on a short side dock the globe buttons' column (188 tall, from the timeline up) reaches the
   // folded reader card at the top right, and the card covered Zoom in and out (a tap on + opened
   // the reader): there the card steps left of the column instead
@@ -444,9 +479,10 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
           already carries it, and the little globe there needs every pixel */}
       {side && <YearCaption top={topH + 10} left={20} />}
 
-      {!sheetTall && webgl && !glFailed && (
+      {ctlShown && (
         // offset from the notch by position rather than padding, so no dead margin sits on the globe
         <div
+          ref={ctlRef}
           className="pointer-events-auto absolute z-10"
           style={{
             right: `calc(${controlsRight}px + env(safe-area-inset-right, 0px))`,
