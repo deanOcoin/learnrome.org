@@ -14,9 +14,21 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npx tsc -b
+      # an npm script, not npx tsc: with typescript missing, npx fetches an unrelated package
+      # called tsc from the registry and runs it
+      - run: npm run typecheck
+      # ends with scripts/check-dist.mjs, which refuses a build that is not the site
       - run: npm run build
+      # the generated files are built from the authored ones and committed. a hand edit, or a
+      # source changed without a rebuild, shows up here as a difference
+      - name: Generated files match their sources
+        run: |
+          npm run build:corpus
+          npm run build:world
+          npm run build:regions
+          git diff --exit-code
+          test -z "$(git status --porcelain)" || { git status --porcelain; exit 1; }

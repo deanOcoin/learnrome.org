@@ -1,0 +1,17 @@
+# the actions in .github/workflows are pinned to commits, so they never move by themselves; this
+# proposes a newer pin (commit and version comment together) once a week, in one pull request.
+# npm is left out on purpose: security updates for npm come from the repository's own setting
+# (Settings, Advanced Security, Dependabot security updates), and routine version bumps of the
+# site's dependencies are made by hand, with npm run build:licenses after each
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # a release is not proposed in its first week, when a bad one is usually caught
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

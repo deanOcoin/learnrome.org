@@ -57,7 +57,7 @@ network call to anywhere but the site itself.
 ## Run it
 
 ```bash
-npm install
+npm ci
 npm run dev        # http://localhost:5173
 npm test           # the corpus validators, the world layer's checkpoints, the globe's maths
 npm run build      # production build in dist/, with a plain reading page for every event,
@@ -75,6 +75,26 @@ bash scripts/fetch-earth-sources.sh   # about 470 MB into .cache/
 npm run build:earth                   # about three minutes
 npm run build:sky
 ```
+
+## Check a build against this code
+
+Each release on GitHub (from 2.0.2 on) carries `learnrome-<version>-files.sha256`,
+the SHA-256 of every file in the build the release workflow made from the
+tagged commit. To make the same list yourself, with Node 22 (`.nvmrc`):
+
+```bash
+git clone https://github.com/deanOcoin/learnrome.org && cd learnrome.org
+git checkout v2.0.2                   # the release you are checking
+npm ci && npm run build
+(cd dist && find . -type f | sed 's|^\./||' | LC_ALL=C sort | tr '\n' '\0' | xargs -0 shasum -a 256 --) > mine.sha256
+diff mine.sha256 learnrome-2.0.2-files.sha256   # from the release page; no output means the same
+```
+
+Two builds of one commit on the same machine come out the same. Whether a
+build on another system matches the release's, which is made on Linux, has not
+been checked yet, and nor has the live site: learnrome.org is deployed from a
+separate build of the same commit, not from the release's files. So a
+difference is a question worth asking, not proof that anything was changed.
 
 ## How it works
 
