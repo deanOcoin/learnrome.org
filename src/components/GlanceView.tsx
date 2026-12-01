@@ -242,10 +242,12 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
   const goRef = useRef<HTMLButtonElement>(null);
   const w = useLayoutWidth(curveRef);
   const [chosen, setChosen] = useState<number | null>(null);
-  // what pressed the curve before its click: a mouse's click goes where it is, a finger only
-  // chooses, and a click with no press behind it (a screen reader, switch access) goes to `now`
+  // what pressed the curve before its click: a mouse's click goes to the event its press and
+  // hover chose, a finger only chooses, and a click with no press behind it (a screen reader,
+  // switch access) goes to `now`
   const pressedBy = useRef<string | null>(null);
-  // focus that a press brought keeps the pressed event; focus from Tab takes the open one
+  // focus that a press brought keeps the pressed event, and so does focus coming back from the
+  // button; focus from anywhere else by Tab takes the open one
   const pressing = useRef(false);
 
   const xs = useMemo(() => YEARS.map((y) => yearToX(y, FIRST, LAST) * w), [w]);
@@ -325,13 +327,16 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
           const by = pressedBy.current;
           pressedBy.current = null;
           pressing.current = false;
-          if (e.detail === 0 || by == null) onGo(now);
-          else if (by === 'mouse') onGo(at(e.clientX));
+          // not a fresh at(e.clientX): chrome rounds a click's clientX to whole pixels while the
+          // press and hover had the fraction, and a year is under a pixel wide, so the click
+          // could land on the neighbour of the event the readout names
+          if (e.detail === 0 || by == null || by === 'mouse') onGo(now);
         }}
         onKeyDown={onKeyDown}
-        onFocus={() => {
-          // a mouse resting on the curve when Tab arrives must not keep its hovered event
-          if (pressing.current) setChosen((c) => c ?? app.index);
+        onFocus={(e) => {
+          // a mouse resting on the curve when Tab arrives must not keep its hovered event, but
+          // shift-tab back from the button must keep the one chosen before it
+          if (pressing.current || e.relatedTarget === goRef.current) setChosen((c) => c ?? app.index);
           else setChosen(app.index);
           pressing.current = false;
         }}
@@ -403,10 +408,9 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
           <ArrowGlyph dir="right" size={10} />
         </button>
       </div>
-      {/* hidden, not sr-only: aria-describedby still reads it, and browse mode doesn't read the caption twice */}
-      <span id={ABOUT_ID} hidden>
-        {CAPTION} The most is at {peakEvent.title}, {dateOf(peak, true)}.
-      </span>
+      {/* hidden, not sr-only: aria-describedby still reads it, and browse mode doesn't read the caption
+          twice. one string, since chrome joins a hidden subtree's text nodes with spaces */}
+      <span id={ABOUT_ID} hidden>{`${CAPTION} The most is at ${peakEvent.title}, ${dateOf(peak, true)}.`}</span>
     </div>
   );
 }
