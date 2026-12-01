@@ -48,8 +48,9 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   city named in the reading and the globe turns to it with a card saying what
   it was and what it is called today.
 - **Search** across events, people, places and polities, and through the whole
-  text: type "tribune" and the first answer is the sentence where the story
-  explains the word; type "Chang'an" and the globe flies there.
+  text: type "tribune" and, after the events, it lists the sentences that use
+  the word, starting with the one where the story explains it; choose
+  "Chang'an" and the globe flies there.
 - **Rome's extent at a glance**: how much of the map Rome held at every one of
   the 224 events, as one curve, with the third century's breakaway states drawn
   as a split rather than a loss.
