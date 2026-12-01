@@ -1,7 +1,7 @@
 // cmd-k / ctrl-k: everything the toolbar offers, addressable by typing. with nothing typed yet it
 // offers the way back: what was open lately, and the next turning point not yet read
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useModalFocus } from '../lib/useModalFocus';
 import { useExit, useHeld } from '../lib/useExit';
 import { search, type SearchHit } from '../lib/search';
@@ -18,24 +18,31 @@ import { regionName } from '../data/regionNames';
 import { formatEventDate, formatEventNote, formatEventRange, formatYear, type RegionId, type Tag } from '../types';
 import { plain } from './Inline';
 import { countWord } from './ui';
+import { clearSearchSeed, peekSearchSeed } from '../lib/searchSeed';
+import { setFindTarget } from '../lib/findTarget';
+import { useReadingSearch } from '../lib/useReadingSearch';
+import { readingLabel, readingLine, type ReadingHit } from '../lib/readingSearch';
+import { heardOf } from '../lib/horizonWords';
 
 interface Place {
   id: string;
-  kind: 'place' | 'polity' | 'region';
+  kind: 'place' | 'polity' | 'region' | 'zone';
   name: string;
   hint: string;
   /** other names it answers to, searched but not shown */
   aka?: string;
-  at: [number, number];
+  /** a zone has none until it is chosen: its spot is worked out then (World.zoneSpot), not for all 95 */
+  at?: [number, number];
   /** how far in to come, in earth radii */
-  distance: number;
+  distance?: number;
 }
 
 // a region's frame follows its size: the ones labelled from far out are the big ones
 const REGION_DISTANCE: Record<number, number> = { 1: 0.55, 2: 0.4, 3: 0.3 };
 
 // an event row may carry the name of its own group ('Recently visited'); otherwise it is one of the 'Events'
-type Row = { kind: 'cmd'; cmd: Action } | { kind: 'event'; hit: SearchHit; group?: string } | { kind: 'place'; place: Place };
+// a reading row is a sentence from an entry's text (useReadingSearch), always last
+type Row = { kind: 'cmd'; cmd: Action } | { kind: 'event'; hit: SearchHit; group?: string } | { kind: 'place'; place: Place } | { kind: 'read'; hit: ReadingHit };
 
 // letters that only turn up in order, scattered through a name, are not a match: with
 // nothing better the reader should see that nothing matched ("romulus" is in no title)
@@ -56,7 +63,8 @@ const isToggleKey = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && e.key.toLo
 
 export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const app = useApp();
-  const [q, setQ] = useState('');
+  // a power's panel can open search with its name already typed (searchSeed)
+  const [q, setQ] = useState(peekSearchSeed);
   const [cursor, setCursor] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -67,7 +75,14 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const { leaveWith } = exit;
   // the search field takes focus itself; the hook keeps Tab inside and hands focus back on close
   useModalFocus(exit.ref, false);
-  useEffect(() => inputRef.current?.focus(), []);
+  useEffect(() => {
+    clearSearchSeed();
+    const el = inputRef.current;
+    if (!el) return;
+    el.focus();
+    // a seeded name is there to be added to: the caret goes after it
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
 
   // a path left part way picks up where it stopped, as its card on the welcome does: started over
   // from here, it lost its place
@@ -177,6 +192,10 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         distance: 0.14,
       });
     }
+    // the horizon's zones: found by name alone, since the hint is the same few words on every one
+    for (const z of world.data.zones) {
+      out.push({ id: `zone:${z.id}`, kind: 'zone', name: z.name, hint: heardOf(z.knownFrom) });
+    }
     return out;
   }, [world, year, control]);
   const placeFound = useMemo(
@@ -185,7 +204,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         ? []
         : // every word: a bare name has no headline to justify half a match, and "julius
           // caesar" would otherwise list four Caesareas ahead of Caesar
-          real(fuzzyFind(atlas, (p) => (p.aka ? [p.name, p.aka, p.hint] : [p.name, p.hint]), q, 5, 1)),
+          real(fuzzyFind(atlas, (p) => (p.kind === 'zone' ? [p.name] : p.aka ? [p.name, p.aka, p.hint] : [p.name, p.hint]), q, 5, 1)),
     [atlas, q]
   );
   const placeHits = useMemo(() => placeFound.map((m) => m.item), [placeFound]);
@@ -230,8 +249,12 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   // headline, "africa proconsularis" the region before events that only say Africa.
   // events lead on a near-tie: they are what the app is for, and "carthage" should open
   // with Carthage's story before the polity whose shorter name scores a little higher
+  // the reading answers last and a little late, so its rows go after every other group whatever
+  // the scores: arriving, they move no row above them and the highlight stays where it was
+  const reading = useReadingSearch(q, app.events);
   const flat = useMemo(() => {
     const cmds: Row[] = commands.map((c) => ({ kind: 'cmd', cmd: c }));
+    const read: Row[] = reading.hits.map((h) => ({ kind: 'read', hit: h }));
     const evs: Row[] = eventHits.map((h) => ({ kind: 'event', hit: h }));
     const places: Row[] = placeHits.map((p) => ({ kind: 'place', place: p }));
     const groups = [
@@ -241,8 +264,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     ];
     // with nothing typed the way back comes first, then the commands in their own order
     if (!q.trim()) return [...memoryRows, ...cmds];
-    return groups.sort((x, y) => y.best - x.best).flatMap((g) => g.rows);
-  }, [q, memoryRows, commands, eventHits, placeHits, eventsBest, commandsBest, placeFound]);
+    return [...groups.sort((x, y) => y.best - x.best).flatMap((g) => g.rows), ...read];
+  }, [q, memoryRows, commands, eventHits, placeHits, eventsBest, commandsBest, placeFound, reading.hits]);
   // what's drawn holds still while the sheet leaves: opening an event takes it out of the recent
   // rows, and the list reshuffled under the fade with the highlight on another row
   const shown = useHeld(flat, exit.leaving);
@@ -256,7 +279,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const runs = useMemo(() => {
     const out: { group: string; start: number; rows: typeof shown }[] = [];
     shown.forEach((row, i) => {
-      const g = row.kind === 'cmd' ? row.cmd.group : row.kind === 'place' ? 'On the globe' : (row.group ?? 'Events');
+      const g = row.kind === 'cmd' ? row.cmd.group : row.kind === 'place' ? 'On the globe' : row.kind === 'read' ? 'In the reading' : (row.group ?? 'Events');
       const last = out[out.length - 1];
       if (last && last.group === g) last.rows.push(row);
       else out.push({ group: g, start: i, rows: [row] });
@@ -267,20 +290,22 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const listId = useId();
   const optionId = (i: number) => `${listId}-${i}`;
 
+  const looking = reading.state === 'waiting' || reading.state === 'loading';
   // said once typing pauses, not on every key
   const count = useMemo(() => {
     if (!q.trim()) return '';
     if (ambiguous) return `${ambiguous.query} could be either side of the year 1: ${-ambiguous.bce} BCE or ${ambiguous.ce} CE`;
-    if (!flat.length) return 'Nothing matches';
+    if (!flat.length) return looking ? 'Looking in the reading' : 'Nothing matches';
     const n = (k: number, one: string, many: string) => (k ? `${k} ${k === 1 ? one : many}` : '');
     return [
       n(eventHits.length, 'event', 'events'),
       n(placeHits.length, 'on the globe', 'on the globe'),
+      n(reading.hits.length, 'in the reading', 'in the reading'),
       n(commands.length, 'other result', 'other results'),
     ]
       .filter(Boolean)
       .join(', ');
-  }, [q, ambiguous, flat.length, eventHits.length, placeHits.length, commands.length]);
+  }, [q, ambiguous, flat.length, eventHits.length, placeHits.length, reading.hits.length, commands.length, looking]);
   const [announced, setAnnounced] = useState('');
   useEffect(() => {
     const t = window.setTimeout(() => setAnnounced(count), 600);
@@ -304,7 +329,22 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         if (p.kind === 'polity') app.setSelectedPolity(p.id.slice('polity:'.length));
         // a region opens its history in the reader, as a click on the globe does
         else if (p.kind === 'region') app.setSelectedRegion(p.id.slice('region:'.length) as RegionId);
-        app.requestGlobe({ at: p.at, distance: p.distance });
+        if (p.kind === 'zone' || p.kind === 'place') {
+          const id = p.id.slice(p.kind.length + 1);
+          // a zone's spot is asked for now, for the one chosen
+          const spot = p.kind === 'zone' ? world?.zoneSpot(id) : { at: p.at!, distance: p.distance! };
+          // and the globe says what is there when it lands
+          if (spot) app.requestGlobe({ at: spot.at, distance: spot.distance, describe: { kind: p.kind, id } });
+        } else app.requestGlobe({ at: p.at!, distance: p.distance! });
+      });
+    } else if (row.kind === 'read') {
+      const { hit } = row;
+      const eventId = app.events[hit.index].id;
+      // a look from where the reader was, as a link inside the reading is: the way back holds, and
+      // nothing goes in the address or the history entry (findTarget is memory only)
+      leaveWith(() => {
+        setFindTarget({ eventId, part: hit.part, paragraph: hit.paragraph });
+        app.jumpToEventId(eventId, { trail: true });
       });
     } else leaveWith(() => app.jumpFree(row.hit.index));
   }
@@ -402,9 +442,10 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
+          {/* while the reading is still being looked through, nothing found yet is not "nothing" */}
           {shown.length === 0 && !ambiguous && (
             <p className="px-3 py-6 text-center text-[13px] text-ink-dim">
-              Nothing here matches “{q}”. Try a year, a name, or a place.
+              {looking ? 'Looking in the reading…' : <>Nothing here matches “{q}”. Try a year, a name, or a place.</>}
             </p>
           )}
 
@@ -422,9 +463,16 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                 {run.rows.map((row, j) => {
                   const i = run.start + j;
                   const active = i === cursor;
-                  const key = row.kind === 'cmd' ? row.cmd.id : row.kind === 'place' ? row.place.id : row.hit.event.id;
-                  // an event's date is set in two lines (the year, then its qualifier); said as one
-                  const named = row.kind === 'event' ? `${formatEventDate(row.hit.event)}, ${row.hit.event.title}${row.hit.note ? `. ${row.hit.note}` : ''}` : undefined;
+                  const key =
+                    row.kind === 'cmd' ? row.cmd.id : row.kind === 'place' ? row.place.id : row.kind === 'read' ? `read:${app.events[row.hit.index].id}` : row.hit.event.id;
+                  // an event's date is set in two lines (the year, then its qualifier); said as one.
+                  // a sentence from the reading is said with the line that says where it is from
+                  const named =
+                    row.kind === 'event'
+                      ? `${formatEventDate(row.hit.event)}, ${row.hit.event.title}${row.hit.note ? `. ${row.hit.note}` : ''}`
+                      : row.kind === 'read'
+                        ? readingLabel(row.hit, app.events[row.hit.index])
+                        : undefined;
                   return (
                     // not a button: the field keeps focus and points at the row, so a row is no
                     // tab stop, and a focusable one would end the dialog's Tab loop out of reach.
@@ -445,7 +493,25 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                       onClick={() => activate(i)}
                       className="dlg-option flex min-h-[44px] w-full items-center gap-3 px-4 py-2 text-left"
                     >
-                      {row.kind === 'place' ? (
+                      {row.kind === 'read' ? (
+                        <span className="min-w-0 flex-1 py-0.5">
+                          {/* pieces, never markup: a matched word is its own element */}
+                          <span className={`search-reading-sentence${row.hit.explained ? ' search-reading-explained' : ''}`}>
+                            {row.hit.pieces.map((p, k) =>
+                              p.hit ? (
+                                <span key={k} className="search-reading-hit">
+                                  {p.text}
+                                </span>
+                              ) : (
+                                <Fragment key={k}>{p.text}</Fragment>
+                              )
+                            )}
+                          </span>
+                          <span className={`mt-0.5 block truncate text-[11px] ${active ? 'text-accent' : 'text-ink-dim'}`}>
+                            {readingLine(row.hit, app.events[row.hit.index])}
+                          </span>
+                        </span>
+                      ) : row.kind === 'place' ? (
                         <span className="min-w-0 flex-1">
                           <span className={`block truncate text-[13.5px] ${active ? 'text-accent' : 'text-ink'}`}>{row.place.name}</span>
                           <span className="block truncate text-[11px] text-ink-dim">{row.place.hint}</span>
@@ -495,6 +561,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
               </div>
             ))}
           </div>
+          {reading.state === 'failed' && (
+            <p className="px-4 pb-2.5 pt-2 text-[12px] text-ink-dim">The reading didn’t arrive, so only titles and places were searched.</p>
+          )}
           <div className="sr-only" aria-live="polite" aria-atomic="true">
             {announced}
           </div>

@@ -1,1 +1,50 @@
 /* search over the book's own words, its zones, and the row in a power's panel: the search part's. tokens only */
+
+@layer components {
+  /* a sentence from the reading, two lines at most: a row is a pointer to the paragraph, not the
+     paragraph. a little dimmer than ink, so the words that matched stand out by weight and colour */
+  .search-reading-sentence {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.45;
+    color: color-mix(in srgb, var(--color-ink) 72%, var(--color-ink-dim));
+    overflow-wrap: anywhere;
+  }
+  /* the sentence that explains the word asked for gets a third line */
+  .search-reading-explained {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+  /* a phone's row holds about 110 characters in two lines, and a sentence is shown whole up to
+     160: a line more, so the matched word is never the part the clamp hides */
+  @media (max-width: 639.98px) {
+    .search-reading-sentence {
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+    }
+    .search-reading-explained {
+      -webkit-line-clamp: 4;
+      line-clamp: 4;
+    }
+  }
+  .search-reading-hit {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  /* the row in a power's panel that looks for it in the story: a text button a finger can take */
+  .polity-find {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 44px;
+    width: 100%;
+    text-align: left;
+    font-size: 13.5px;
+    color: var(--color-accent);
+  }
+}

@@ -2,6 +2,8 @@
 // around the Mediterranean had heard of them yet
 
 import { useWorld } from '../lib/worldContext';
+import { useApp } from '../lib/useAppState';
+import { seedSearch } from '../lib/searchSeed';
 import { useWorldNotes } from '../lib/worldNotes';
 import { formatYear } from '../types';
 import { SpanBar } from './ui';
@@ -14,6 +16,7 @@ interface Props {
 // the way back is the reader's own row above this (WayBack): one place for it, whatever is open
 export default function PolityPanel({ id, year }: Props) {
   const world = useWorld();
+  const app = useApp();
   // the words (the summary, the notes, the sources) are a file of their own, asked for here if
   // nothing has yet; the name, the dates and the shape of its life are already in hand
   const notes = useWorldNotes(world);
@@ -80,6 +83,21 @@ export default function PolityPanel({ id, year }: Props) {
           </span>
         )}
       </div>
+      {/* where the story itself mentions them: search, opened with their name typed. what it
+          finds is a look from the entry the reader was on, so the way back goes there */}
+      <button
+        type="button"
+        className="polity-find mt-1.5"
+        onClick={(e) => {
+          // a press in Safari leaves focus where it was; search hands focus back to this button
+          e.currentTarget.focus({ preventScroll: true });
+          seedSearch(title.replace(/^the /i, ''));
+          app.setShowPalette(true);
+        }}
+      >
+        Find {title} in the story
+        <span aria-hidden="true">→</span>
+      </button>
       {p.phases.length > 1 && (
         <>
           <div className="eyebrow mt-6">How its shape changed</div>
