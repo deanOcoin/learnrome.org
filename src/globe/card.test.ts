@@ -67,7 +67,7 @@ describe('where a card goes', () => {
   const room = { top: 56, right: 0, bottom: 300, left: 0 };
   // host 390 by 844: the room runs from 64 to 536 down, 8 to 382 across
   it('below and right of its point when it fits', () => {
-    expect(cardPosition({ x: 100, y: 100 }, 200, 120, 390, 844, room)).toEqual({ left: 116, top: 116 });
+    expect(cardPosition({ x: 100, y: 100 }, 200, 120, 390, 844, room)).toEqual({ left: 116, top: 116, clear: true });
   });
   it('clamped into the width', () => {
     expect(cardPosition({ x: 300, y: 100 }, 200, 120, 390, 844, room)!.left).toBe(182);
@@ -78,6 +78,7 @@ describe('where a card goes', () => {
   });
   it('on the side with more room when neither fits, inside the room', () => {
     const p = cardPosition({ x: 100, y: 300 }, 200, 300, 390, 844, room)!;
+    expect(p.clear).toBe(false);
     expect(p.top).toBeGreaterThanOrEqual(64);
     expect(p.top + 300).toBeLessThanOrEqual(536);
   });

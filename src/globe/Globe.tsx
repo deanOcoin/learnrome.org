@@ -322,7 +322,10 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     const pos = cardPosition(tip, w, h, host.clientWidth, host.clientHeight, room);
-    if (!pos) {
+    // a card that would have to lie over the place it describes says less first (the spec steps
+    // down only for a card taller than its room; on a phone at half sheet a city's card fits the
+    // room and still covered the city's name)
+    if (!pos || !pos.clear) {
       const next = FITS[FITS.indexOf(tip.fit) + 1];
       if (next) {
         setTip((t) => (t === tip ? { ...t, fit: next } : t));

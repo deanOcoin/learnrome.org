@@ -94,10 +94,11 @@ const SPARE = 8;
 /**
  * where a card of this size goes, in the host's pixels: just right of its point and below it if
  * it fits, else above it, else on the side with more room, always inside the room (insets of the
- * host clear of the bars, the reader and the sheet) with 8px to spare. null when it is taller
- * than the room, unless forced, when it is clamped as well as it can be
+ * host clear of the bars, the reader and the sheet) with 8px to spare. `clear` is false in that
+ * last case, where the card may lie over its own point. null when it is taller than the room,
+ * unless forced, when it is clamped as well as it can be
  */
-export function cardPosition(at: { x: number; y: number }, w: number, h: number, hostW: number, hostH: number, room: Insets, force = false): { left: number; top: number } | null {
+export function cardPosition(at: { x: number; y: number }, w: number, h: number, hostW: number, hostH: number, room: Insets, force = false): { left: number; top: number; clear: boolean } | null {
   const top = room.top + SPARE;
   const bottom = hostH - room.bottom - SPARE;
   const leftEdge = room.left + SPARE;
@@ -105,9 +106,9 @@ export function cardPosition(at: { x: number; y: number }, w: number, h: number,
   if (h > bottom - top && !force) return null;
   const left = Math.max(leftEdge, Math.min(at.x + 16, rightEdge - w));
   const clampTop = (t: number) => Math.max(top, Math.min(t, bottom - h));
-  if (at.y + 16 >= top && at.y + 16 + h <= bottom) return { left, top: at.y + 16 };
-  if (at.y - 12 - h >= top && at.y - 12 <= bottom) return { left, top: at.y - 12 - h };
-  return { left, top: bottom - at.y > at.y - top ? clampTop(at.y + 16) : clampTop(at.y - 12 - h) };
+  if (at.y + 16 >= top && at.y + 16 + h <= bottom) return { left, top: at.y + 16, clear: true };
+  if (at.y - 12 - h >= top && at.y - 12 <= bottom) return { left, top: at.y - 12 - h, clear: true };
+  return { left, top: bottom - at.y > at.y - top ? clampTop(at.y + 16) : clampTop(at.y - 12 - h), clear: false };
 }
 
 /** the card as one run of sentences for the live region: "On the globe: Capua. A city. ..." (each line ends in a full stop) */
