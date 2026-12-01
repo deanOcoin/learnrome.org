@@ -47,6 +47,10 @@ export const NOT_MEANT: Record<string, string[]> = {
   'eleusis-168bce': ['Eleusis'], // the suburb of Alexandria, not the sanctuary in Attica
   'milvian-312ce': ['Susa'], // Segusio in the Alps, not Susa in Elam
   'sassanids-224ce': ['Antioch'], // part of the name Better-than-Antioch-of-Shapur
+  // Constantine's half-sister, not Salamis on Cyprus. only the place's later name (from 350) keeps
+  // her a word now, and a change of that year would make a woman a link without this line
+  'milan-313ce': ['Constantia'], // "marrying his half-sister Constantia to Licinius"
+  'constantine-sole-324ce': ['Constantia'], // "Constantia negotiated her husband's surrender"
 };
 
 /** a name the prose uses that the place does not bear in that year: an earlier or later name, or today's.

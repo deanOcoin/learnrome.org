@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { horizonNames } from './horizonSaid';
+import { HORIZON_HEARD, horizonNames } from './horizonSaid';
 import { HORIZON_EVENTS } from '../data/world/generated/horizon-events.gen';
 
 describe('the names the box gives for the horizon', () => {
@@ -35,6 +35,17 @@ describe('the names the box gives for the horizon', () => {
   it('says one name as one name', () => {
     expect(horizonNames(['Thule'], false)).toEqual({ shown: ['Thule'], more: 0 });
     expect(horizonNames(['Thule'], true)).toEqual({ shown: ['Thule'], more: 0 });
+  });
+
+  // Africa, Iberia and Ibiza are on the sea, so word cannot reach "the Mediterranean" from them:
+  // it reaches the people round it, the Mediterranean world, as the legend and WORLD.md say
+  it('ends the sentence with the Mediterranean world, and the panel says it that way', async () => {
+    expect(HORIZON_HEARD).toBe('has reached the Mediterranean world.');
+    const nodeFs = 'node:fs';
+    const { readFileSync } = (await import(/* @vite-ignore */ nodeFs)) as { readFileSync: (path: URL, enc: 'utf8') => string };
+    const panel = readFileSync(new URL('../components/EventPanel.tsx', import.meta.url), 'utf8');
+    expect(panel).toContain('By now word of {spoken(items)} {HORIZON_HEARD}');
+    expect(panel).not.toContain('reached the Mediterranean.');
   });
 
   it('never leaves fewer than two behind "N more"', () => {

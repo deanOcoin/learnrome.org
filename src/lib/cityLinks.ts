@@ -351,7 +351,8 @@ export function corpusCityLinks(
           const k = sameQuote(m.place.name);
           if (told.has(k) || linkedHere.has(k)) continue;
           told.add(k);
-          let w: string | undefined = ownNames.has(k) ? 'already a link' : why.get(k);
+          // a table's line says why before the year does: the review shows the line that holds it
+          let w: string | undefined = ownNames.has(k) ? 'already a link' : (why.get(k) ?? (notMeant.has(k) ? 'ruled out for this entry' : undefined));
           if (w === 'shared') w = `shared (${cands.get(k)!.places.map((pl) => pl.id).join(', ')})`;
           if (!w) {
             const bearers = everyName.get(k) ?? [];

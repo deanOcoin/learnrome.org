@@ -319,8 +319,8 @@ Every world place an entry's body links, and every place name a body leaves as a
 - palmyra-267ce · Alexandria · no room · At Antioch and Alexandria they first show Vaballathus's titles alongside Aurelian's portrait, the kind of ambiguity a vassal can deny in either direction.
 - aurelian-270ce · Palmyra · no room · Palmyra surrendered and was spared, then revolted in 273, and this time it was stormed and shown no mercy.
 - milvian-312ce · Susa · ruled out for this entry · In 312 Constantine crossed the Alps with a picked army, took Susa, Turin and Verona in quick succession, and marched on Rome.
-- milan-313ce · Constantia · another year's name · Early in 313 Constantine met Licinius at Milan, sealed the alliance by marrying his half-sister Constantia to Licinius, and agreed on a common religious policy.
-- constantine-sole-324ce · Constantia · another year's name · Constantia negotiated her husband's surrender on the promise of a comfortable retirement.
+- milan-313ce · Constantia · ruled out for this entry · Early in 313 Constantine met Licinius at Milan, sealed the alliance by marrying his half-sister Constantia to Licinius, and agreed on a common religious policy.
+- constantine-sole-324ce · Constantia · ruled out for this entry · Constantia negotiated her husband's surrender on the promise of a comfortable retirement.
 - constantinople-330ce · Byzantium · another year's name · On 11 May 330 Constantine dedicated his new capital on the site of Byzantium, an old Greek town on the European shore of the Bosporus.
 - rhine-crossing-406ce · Mainz · another year's name · On the traditional date of December 31, 406, mixed columns of Vandals, Alans, and Sueves crossed the Rhine near Mogontiacum, the modern Mainz, and a frontier that had held, with interruptions, for more than four centuries stopped existing.
 - rhine-crossing-406ce · Ravenna · no room · The army in Britain watched Gaul burn while Ravenna did nothing, and it raised emperors of its own.

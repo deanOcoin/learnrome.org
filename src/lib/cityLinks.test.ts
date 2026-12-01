@@ -11,6 +11,8 @@ import { WORLD_MODULES } from '../data/world/regions';
 import { CONVENTIONAL, MEANT, NOT_MEANT } from '../data/cityLinkRules';
 import type { WorldModule, WorldPlace, WorldPolity } from '../data/world/types';
 import type { RomeEvent } from '../types';
+import { World, type CompiledWorld } from '../globe/world';
+import raw from '../data/world/generated/world.gen.json';
 
 const NO_RULES: CityLinkRules = { MEANT: {}, NOT_MEANT: {}, CONVENTIONAL: [], COMMON: [] };
 
@@ -272,4 +274,49 @@ describe('the cities in the corpus', () => {
     expect(nameIn(beneventum, -268)).toBe('Beneventum');
     expect(standsIn(placeById.get('carthage')!, -143)).toBe(false);
   });
+
+  // standsIn and nameIn are a second copy of World.places. if the globe's reading moved and these
+  // did not, the review file would promise names the globe no longer shows, so hold them to the
+  // globe itself: every authored place, every entry's year, and each year a span or name turns
+  it('agrees with the globe on every place in every year an entry or a place turns', () => {
+    const globe = new World(raw as unknown as CompiledWorld);
+    const authored = Object.values(WORLD_MODULES).flatMap((m) => m.places);
+    const years = new Set(FULL_EVENTS.map((e) => e.year));
+    expect(years.size).toBeGreaterThan(100);
+    for (const pl of authored) {
+      for (const [a, b] of pl.spans ?? []) for (const y of b == null ? [a - 1, a] : [a - 1, a, b, b + 1]) years.add(y);
+      for (const nm of pl.names) if (nm.from != null) for (const y of [nm.from - 1, nm.from]) years.add(y);
+    }
+    // the globe draws the places the world authors, no more and no fewer
+    expect(globe.data.places.map((p) => p.id).sort()).toEqual(authored.map((p) => p.id).sort());
+    const differ: string[] = [];
+    for (const y of [...years].sort((a, b) => a - b)) {
+      const shown = new Map(globe.places(y).map((s) => [s.place.id, s.name]));
+      for (const pl of authored) {
+        const stands = standsIn(pl, y);
+        if (stands !== shown.has(pl.id)) differ.push(`${pl.id} in ${y}: standsIn ${stands}, globe ${shown.has(pl.id)}`);
+        else if (stands && nameIn(pl, y) !== shown.get(pl.id)) differ.push(`${pl.id} in ${y}: nameIn ${nameIn(pl, y)}, globe ${shown.get(pl.id)}`);
+      }
+    }
+    expect(differ).toEqual([]);
+  });
+
+  // Constantia in these two is Constantine's half-sister. she is a word today only because the
+  // one place of that name takes it in 350, so move that name earlier and she must stay a word
+  it('never makes Constantine’s half-sister a link, whatever year a place takes her name', () => {
+    const moved = Object.fromEntries(
+      Object.entries(WORLD_MODULES).map(([k, m]) => [
+        k,
+        { ...m, places: m.places.map((p) => (p.names.some((x) => x.name === 'Constantia') ? { ...p, names: p.names.map((x) => (x.name === 'Constantia' ? { ...x, from: 300 } : x)) } : p)) },
+      ]),
+    );
+    expect(Object.values(moved).some((m) => m.places.some((p) => p.names.some((x) => x.name === 'Constantia' && x.from === 300)))).toBe(true);
+    const got = corpusCityLinks(FULL_EVENTS, moved).byEvent;
+    const ids = ['milan-313ce', 'constantine-sole-324ce'];
+    for (const id of ids) expect(FULL_EVENTS.find((e) => e.id === id)?.body, id).toContain('Constantia');
+    expect(ids.filter((id) => (got[id] ?? []).some((r) => r.name === 'Constantia'))).toEqual([]);
+    // and the review file says it is the table that holds her, in the world as it is
+    const review = corpusCityLinks(FULL_EVENTS, WORLD_MODULES).review;
+    for (const id of ids) expect(review, id).toContain(`- ${id} · Constantia · ruled out for this entry ·`);
+  }, 120_000);
 });

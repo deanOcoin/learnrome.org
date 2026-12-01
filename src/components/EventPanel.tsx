@@ -14,7 +14,7 @@ import { useViewport } from '../lib/useViewport';
 import { JOURNEY_GROUPS, eraFacts, journeyBetween, journeyLine, lastChangeBefore, turningPointsAhead, type EraFacts } from '../lib/journey';
 import { globeAvailable, placesFor, placesInBody, useGlobeLost, type Place, type PlaceLinks } from '../lib/places';
 import { HORIZON_EVENTS } from '../data/world/generated/horizon-events.gen';
-import { horizonNames } from '../lib/horizonSaid';
+import { HORIZON_HEARD, horizonNames } from '../lib/horizonSaid';
 import { useWorld } from '../lib/worldContext';
 import { peekFindTarget, takeFindTarget, useFindTargetVersion } from '../lib/findTarget';
 import { ERAS, STATUS_PHRASE, formatEventDate, formatEventRange, formatSpan, formatYear, type ControlStatus, type RegionId, type RomeEvent, type Tag } from '../types';
@@ -1162,7 +1162,7 @@ function JourneyNote({
 
 /**
  * the zones word reached the Mediterranean from by this event, as a sentence: 'By now word of the
- * Hyphasis, Britannia, Hibernia and 5 more has reached the Mediterranean.' known at first render
+ * Hyphasis, Britannia, Hibernia and 5 more has reached the Mediterranean world.' known at first render
  * from the light index. each name sits in the same inline box whether it is a word or, once the
  * world layer is in and there is a globe to turn, a button, so the lines break the same either way
  */
@@ -1212,7 +1212,7 @@ function HorizonSaid({ names, onZone }: { names: readonly string[]; onZone: (nam
     );
   return (
     <span ref={ref} data-horizon="">
-      By now word of {spoken(items)} has reached the Mediterranean.
+      By now word of {spoken(items)} {HORIZON_HEARD}
     </span>
   );
 }

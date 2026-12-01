@@ -1,6 +1,10 @@
 // which of the zones word reached by an event the "On the globe" box names, and how many wait
 // behind "N more". no imports: it rides in the first paint with the box
 
+/** how the box's sentence ends. "the Mediterranean world", the people, as WORLD.md says it: plain
+ *  "the Mediterranean" read as the sea, which made nonsense of Africa or Ibiza having heard of it */
+export const HORIZON_HEARD = 'has reached the Mediterranean world.';
+
 /** the zone names the box names for an event, and how many wait behind "N more". names that hold
  *  " and " come first, the rest keep their order; up to four are all named, of five or more three */
 export function horizonNames(names: readonly string[], open: boolean): { shown: string[]; more: number } {
