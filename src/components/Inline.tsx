@@ -2,13 +2,11 @@
 // everything else as plain text (no HTML ever comes from the data)
 
 import { Fragment } from 'react';
-import { linkPlaces, useGlobeLost, type Place, type PlaceLinks } from '../lib/places';
+import { linkPlaces, plainRuns, useGlobeLost, type Place, type PlaceLinks } from '../lib/places';
 
-// the character before the opening asterisk (not another asterisk, not part of a word) is matched
-// and kept, where a lookbehind would only look: Safari before 16.4 cannot compile a lookbehind,
-// and this pattern is made as the page starts, so there the page never got past its loading
-// screen. it finds the same spans: a span ends on an asterisk, which the next can't follow
-const EMPHASIS = /(^|[^*\w])\*([^*\n]+)\*(?![*\w])/g;
+// the emphasis is cut in placeText.ts, the one copy of its pattern, which the corpus build reads
+// with too: a city it links has to be found outside emphasis by the same rule
+export { plain } from '../lib/placeText';
 
 // places: the first mention of each named place becomes a link that turns the globe to it. only
 // the plain text between the emphasis is searched, so a book's title or a Latin word never links
@@ -58,14 +56,16 @@ export default function Inline({ text, places }: { text: string; places?: PlaceL
     });
     flush();
   };
-  for (const m of text.matchAll(EMPHASIS)) {
-    // where the asterisk is, past the character before it
-    const at = m.index + m[1].length;
-    if (at > last) plainText(text.slice(last, at), last);
-    out.push(<em key={at}>{m[2]}</em>);
-    last = m.index + m[0].length;
+  // what lies between two plain stretches is one emphasis, asterisks and all
+  const em = (to: number) => {
+    if (to > last) out.push(<em key={last}>{text.slice(last + 1, to - 1)}</em>);
+  };
+  for (const run of plainRuns(text)) {
+    em(run.at);
+    plainText(run.text, run.at);
+    last = run.at + run.text.length;
   }
-  if (last < text.length) plainText(text.slice(last), last);
+  em(text.length);
   return <Fragment>{out}</Fragment>;
 }
 
@@ -91,9 +91,4 @@ function PlaceLink({ text, place, onPick, lead }: { text: string; place: Place; 
       {text}
     </button>
   );
-}
-
-/** the same text with the markers dropped, for places that can't hold markup */
-export function plain(text: string): string {
-  return text.replace(EMPHASIS, '$1$2');
 }
