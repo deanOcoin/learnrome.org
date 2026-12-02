@@ -155,13 +155,18 @@ export function useAppState() {
   // looks the reader has said to forget ('Carry on here'): Back to an entry made during one
   // doesn't bring its way back with it
   const forgotten = useRef(new Set<number>());
-  // a link that names no event we can find greets you like a first visit, rather than dropping
-  // you silently on whatever you read last
-  const [showLanding, setShowLanding] = useState(() => {
+  // a first visit opens on the globe, whole, with the reading folded away, and the paths are
+  // offered over it (Opening.tsx): the planet is the thing to see first, and the welcome used to
+  // cover it. a link that names no event we can find opens the same way, rather than dropping
+  // you silently on whatever you read last. the opening ends with the reader's first choice: a
+  // path, a look of their own, or any move to another event
+  const [opening, setOpening] = useState(() => {
     const id = new URLSearchParams(window.location.search).get('e');
     if (id) return resolveEventId(id) < 0;
     return !readStored(LS_VISITED);
   });
+  const endOpening = useCallback(() => setOpening(false), []);
+  const [showLanding, setShowLanding] = useState(false);
   const [showMisconceptions, setShowMisconceptions] = useState(false);
   const [showGlance, setShowGlance] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
@@ -471,6 +476,7 @@ export function useAppState() {
       if (at === 0) restartTour(tourId, stops.length);
       setTour({ tourId });
       tourIdRef.current = tourId;
+      setOpening(false);
       setShowLanding(false);
       setShowMisconceptions(false);
       setShowGlance(false);
@@ -552,11 +558,18 @@ export function useAppState() {
     [setIndex]
   );
 
+  // any move to another event is a choice made: the opening gives way to it
+  const openedAt = useRef(index);
+  useEffect(() => {
+    if (opening && index !== openedAt.current) setOpening(false);
+  }, [index, opening]);
+
   // an event counts as read once it has been open for 8 s with the page in view (the clock stops
   // while the tab is hidden, and while a sheet covers the reading: time spent choosing a path on
   // the welcome isn't time spent reading the event under it). it joins the recent list sooner,
   // after 4 s, but not from playback and not from under a sheet
-  const covered = showLanding || showMisconceptions || showGlance || showAbout || showPalette || showHelp;
+  // the opening counts as covered too: the reading is folded away under it
+  const covered = opening || showLanding || showMisconceptions || showGlance || showAbout || showPalette || showHelp;
   const coveredRef = useRef(covered);
   coveredRef.current = covered;
   // the story doesn't play on behind a sheet: it used to step through events under an open search
@@ -753,6 +766,7 @@ export function useAppState() {
     tourSteps,
     tourPos,
     showHelp,
+    opening,
     showLanding,
     showMisconceptions,
     showGlance,
@@ -786,6 +800,7 @@ export function useAppState() {
     tourStep,
     surprise,
     closeAllOverlays,
+    endOpening,
     isFirstVisit,
   };
 }

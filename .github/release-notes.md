@@ -4,12 +4,14 @@ Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. T
 
 New in 2.1:
 
+- A first visit opens on the whole planet, from space, and offers the guided paths over it, instead of a dialog that covered the globe.
 - Answers where the question comes up. Press "Legend", "Reconstructed" or "Sources disagree" on an entry and it shows who tells us and how far to trust them.
 - Press a dim part of the globe and it says what the ancients called the place, when word of it reached the Mediterranean world, and who brought it. The reading notes when the horizon moves.
 - Cities named in the reading are links: press one and the globe turns to it, with a card saying what the place was and what it's called today.
 - Search reads the whole text. Type "tribune" and, after the events, it lists the sentences that use the word, starting with the one where the story explains it.
 - At a glance draws how much of the map Rome held at every one of the 224 events, as one curve.
 - A contents page at `/events/`, a proper 404 page, and print styles for the reading pages.
+- The chrome is a touch sleeker: frostier glass, and the top bar's three buttons share one control.
 - Hardening throughout: the site sends no referrer, turns on Trusted Types, and every build checks its own output before it can ship. A crafted link can no longer stall a tab, "Forget what I've read" forgets at once in every open tab, and a page translator no longer breaks the reader. How to report a security problem is in `SECURITY.md`.
 
 2.0.1 fixed dragging the timeline: the playhead stays under your pointer or finger as you drag and settles onto the event when you let go.

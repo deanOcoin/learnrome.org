@@ -16,6 +16,8 @@ interface Props {
   onSurprise: () => void;
   onGlance: () => void;
   onMisconceptions: () => void;
+  /** 'Just let me explore': on a first visit's opening it ends the opening, not only the paths */
+  onExplore: () => void;
   onClose: () => void;
 }
 
@@ -31,7 +33,7 @@ interface Card extends Tour {
   walked: boolean;
 }
 
-export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance, onMisconceptions, onClose }: Props) {
+export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance, onMisconceptions, onExplore, onClose }: Props) {
   const app = useApp();
   const exit = useExit(onClose);
   const memory = useTourMemory();
@@ -131,9 +133,11 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
               the rows keeps each button's 44px reach (.tap, about 6px past its edges) clear of the
               other row's. at 8px a press just under one button landed on the one below it */}
           <div className="mt-3.5 flex flex-wrap items-center gap-x-2 gap-y-3.5 text-[12.5px]">
+            {/* from the opening it ends it, and the reading comes back. closing the paths any other
+                way (the cross, Escape) goes back to the opening's offer */}
             <button
               type="button"
-              onClick={exit.close}
+              onClick={app.opening ? () => leaveFor(onExplore) : exit.close}
               className="btn-accent tap rounded-full border px-3.5 py-1.5 font-medium text-accent"
             >
               Just let me explore

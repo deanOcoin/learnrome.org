@@ -479,3 +479,65 @@
     background-color: color-mix(in srgb, var(--color-accent) 16%, color-mix(in srgb, var(--color-panel) 80%, transparent));
   }
 }
+
+/* ---------------------------------------------------------------------------
+   The opening (Opening.tsx): a first visit's offer of the paths, over the planet. it waits,
+   laid out but unseen, while the globe has the window to itself, then rises into place
+   --------------------------------------------------------------------------- */
+.opening {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity var(--dur-tell) var(--ease-glide),
+    transform var(--dur-tell) var(--ease-glide);
+}
+.opening[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+.opening-title {
+  font-family: var(--font-display);
+  font-weight: 640;
+  letter-spacing: -0.016em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening {
+    transform: none;
+    transition: opacity var(--dur-quick) linear;
+  }
+}
+/* the top bar's Paths, lit while the opening offers them: the same way in, up here */
+.top-seg.top-pill-lit {
+  color: var(--color-accent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 22%, transparent), color-mix(in srgb, var(--color-accent) 7%, transparent));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 40%, transparent),
+    0 0 24px -8px color-mix(in srgb, var(--color-accent) 60%, transparent);
+}
+.top-pill-lit .top-pill-label {
+  color: var(--color-accent);
+}
+
+/* the top bar's three text buttons share one sheet of glass: each a segment that lights under
+   the pointer, hairlines between them */
+.top-seg {
+  transition:
+    color var(--dur-quick) ease,
+    background-color var(--dur-quick) ease,
+    transform var(--dur-tap) var(--ease-glide);
+}
+.top-seg:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .top-seg:hover:not(.top-pill-lit) {
+    color: var(--color-ink);
+    background-color: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  }
+}
+.top-sep {
+  width: 1px;
+  height: 14px;
+  flex: none;
+  background: color-mix(in srgb, var(--color-ink) 14%, transparent);
+}

@@ -52,12 +52,17 @@ export default function TopBar({ compact, wide, onMenu }: Props) {
         </div>
 
         <nav className="pointer-events-auto flex items-center gap-1.5" aria-label="Main">
+          {/* one sheet of glass for the three, rather than three pills side by side: the same
+              buttons with less outline between them */}
           {wide && (
-            <>
-              <TextButton onClick={() => app.setShowLanding(true)} glyph={<RouteGlyph />} label="Paths" />
+            <div className="glass top-group flex h-9 items-center rounded-full p-[3px]">
+              {/* lit while a first visit's opening offers the paths: the same way in, up here */}
+              <TextButton onClick={() => app.setShowLanding(true)} glyph={<RouteGlyph />} label="Paths" lit={app.opening} />
+              <span className="top-sep" aria-hidden="true" />
               <TextButton onClick={() => app.setShowMisconceptions(true)} glyph={<ErrataGlyph />} label="Common mistakes" />
+              <span className="top-sep" aria-hidden="true" />
               <TextButton onClick={() => app.setShowGlance(true)} glyph={<PlatesGlyph />} label="At a glance" />
-            </>
+            </div>
           )}
           {compact && (
             <button type="button" onClick={() => app.setShowPalette(true)} aria-label="Search" className="glass btn-glass top-pill flex h-11 w-11 items-center justify-center rounded-full text-ink">
@@ -83,10 +88,14 @@ export default function TopBar({ compact, wide, onMenu }: Props) {
   );
 }
 
-function TextButton({ onClick, glyph, label }: { onClick: () => void; glyph: React.ReactNode; label: string }) {
+function TextButton({ onClick, glyph, label, lit = false }: { onClick: () => void; glyph: React.ReactNode; label: string; lit?: boolean }) {
   return (
     // the label a step brighter than its glyph, both to full ink on hover (top-pill, shell.css)
-    <button type="button" onClick={onClick} className="glass btn-glass top-pill flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] text-ink-dim">
+    <button
+      type="button"
+      onClick={onClick}
+      className={`top-seg top-pill flex h-full items-center gap-1.5 rounded-full px-3 text-[12px] text-ink-dim ${lit ? 'top-pill-lit' : ''}`}
+    >
       {glyph}
       <span className="top-pill-label whitespace-nowrap">{label}</span>
     </button>

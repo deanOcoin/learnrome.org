@@ -54,6 +54,10 @@ export interface GlobeProps {
   cardKey?: KeyBox;
   /** words for the app's live region (the globe is an image to a screen reader) */
   onSay?: (text: string) => void;
+  /** a first visit's opening: the planet whole rather than the event, coming in as it appears */
+  opening?: boolean;
+  /** the first frame is up and the curtain lifting */
+  onReady?: () => void;
 }
 
 interface Tip {
@@ -90,6 +94,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const sayRef = useRef<Pick | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
+  // the opening's view, waiting for the first frame to come in from (see ready)
+  const comingIn = useRef(false);
 
   // one engine for the life of the component
   useEffect(() => {
@@ -149,7 +155,17 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       // only once the view has really moved: a press that moved nothing lit the way back to an
       // event the globe was still showing
       moved: () => propsRef.current.onExplore?.(),
-      ready: () => alive && setReady(true),
+      ready: () => {
+        if (!alive) return;
+        setReady(true);
+        // the opening comes in from further out as the curtain lifts, unless a choice has
+        // already been made (a path, a look) and the camera is going somewhere of its own
+        if (comingIn.current) {
+          comingIn.current = false;
+          if (propsRef.current.opening) engineRef.current?.home();
+        }
+        propsRef.current.onReady?.();
+      },
       failed: () => propsRef.current.onFailed?.(),
       lost: () => propsRef.current.onLost?.(),
       restored: () => propsRef.current.onRestored?.(),
@@ -157,11 +173,15 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     engineRef.current = engine;
     engine.setInsets(propsRef.current.insets);
     // the first view is the reader's event, framed before anything loads, so the first tiles
-    // asked for are the ones that will be on screen rather than the whole planet's
+    // asked for are the ones that will be on screen rather than the whole planet's. a first
+    // visit opens on the whole planet instead: it is the thing to see first
     {
       const P = propsRef.current;
       const pts = focusPoints(P.event, P.changed, engine);
-      if (pts.length) engine.frame(pts, { instant: true, min: 0.3 });
+      if (P.opening) {
+        engine.distantHome();
+        comingIn.current = true;
+      } else if (pts.length) engine.frame(pts, { instant: true, min: 0.3 });
       else engine.home(true);
     }
     engine.init();
@@ -373,7 +393,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       <div ref={labelRef} className="gl-labels pointer-events-none absolute inset-0 overflow-hidden" />
       <div className={`globe-curtain pointer-events-none absolute inset-0 transition-opacity duration-700 ${ready ? 'opacity-0' : 'opacity-100'}`} />
       {tip && tipBody && (
-        <div ref={tipRef} className="globe-tip pointer-events-none absolute z-20 max-w-64 rounded-lg px-3 py-2 text-xs">
+        <div ref={tipRef} className="globe-tip pointer-events-none absolute z-20 max-w-64 rounded-xl px-3 py-2 text-xs">
           {tipBody}
         </div>
       )}

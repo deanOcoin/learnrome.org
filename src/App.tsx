@@ -75,6 +75,10 @@ function Shells() {
             app.setShowLanding(false);
             app.setShowMisconceptions(true);
           }}
+          onExplore={() => {
+            app.setShowLanding(false);
+            app.endOpening();
+          }}
           onClose={() => app.setShowLanding(false)}
         />
       )}

@@ -73,7 +73,18 @@ of the path that was running (`tour`), so Back, Forward and a reload keep the
 place, and Back to a look made off a path finds the path still running.
 Wherever the reader is and not looking away is their place, with one
 exception: the event a first visit opens on, which nobody chose, until it has
-been in view four seconds or the reader has moved once. A drag along the
+been in view four seconds or the reader has moved once.
+
+A first visit (or a link that names no event) starts with `opening` set. The
+globe opens on the whole planet rather than the event (`distantHome()`, then
+`home()` as the curtain lifts), the reader is folded to its card or the sheet
+to a peek, and `Opening.tsx` offers the paths over the planet once the globe
+has had a moment; the shell keeps its height clear in the globe's insets. The
+first choice ends it: a path, 'Explore on my own', Escape, any move to another
+event, or opening the reading by hand. The reading then comes back, and if the
+event is the one it opened on, the globe turns to it. While it lasts the
+opening counts as covered, so no reading time runs and the opening event is not
+yet the reader's place. A drag along the
 timeline is one look from one place whatever it crosses: its first move
 decides the place (`dragAnchor`) and the rest keep it. While the story plays,
 steps are playback; any other move the reader makes stops it and is a look. `src/lib/readingPlace.ts` notes the event text's scroll position as it

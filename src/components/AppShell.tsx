@@ -57,6 +57,9 @@ const MapView = lazyOr(() => import('./MapView'), MapUnavailable);
 // the note, not nothing: a stand-in that never closes left the menu button dead for the visit
 const Menu = lazyOr(() => import('./Menu'), NotLoaded);
 const MobileTimelineSheet = lazyOr(() => import('./MobileTimelineSheet'), NotLoaded);
+// only a first visit opens with it, so nobody else fetches it. without it the paths are still a
+// press away in the top bar and the menu, so a chunk that fails to come shows nothing
+const Opening = lazyOr(() => import('./Opening'), () => null);
 
 const GAP = 12;
 
@@ -71,12 +74,15 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const dockRef = useRef<HTMLDivElement>(null);
   // the dock only exists in the side layout, so the measuring follows the layout
   const dock = useElementSize(dockRef, side);
-  const [readerOpen, setReaderOpen] = useState(true);
-  const [snap, setSnap] = useState<SnapId>('half');
+  // a first visit opens with the reading folded away (the side reader to its card, the sheet to a
+  // peek), so the planet has the window; the opening's end brings it back
+  const [readerOpen, setReaderOpen] = useState(() => !app.opening);
+  const [firstSnap] = useState<SnapId>(() => (app.opening ? 'peek' : 'half'));
+  const [snap, setSnap] = useState<SnapId>(firstSnap);
   const snapRef = useRef(snap);
   snapRef.current = snap;
   // start from the sheet's own opening height so nothing jumps when it reports in
-  const [sheetH, setSheetH] = useState(() => Math.round(window.innerHeight * SNAP_FRACTION.half));
+  const [sheetH, setSheetH] = useState(() => Math.round(window.innerHeight * SNAP_FRACTION[firstSnap]));
   const [menu, setMenu] = useState(false);
   const [list, setList] = useState(false);
   // the story doesn't play on behind the menu or the list of events, any more than behind the
@@ -126,6 +132,34 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     reportWandered(false);
   }, []);
 
+  // the opening (Opening.tsx): the paths are offered once the planet has had the window to itself
+  // for a moment after its first frame, or after a few seconds anyway, so a slow globe never
+  // keeps the way in hidden. the offer's height is room the globe frames itself above
+  const [openingH, setOpeningH] = useState(0);
+  const [planetSeen, setPlanetSeen] = useState(false);
+  useEffect(() => {
+    if (!app.opening || planetSeen) return;
+    const t = window.setTimeout(() => setPlanetSeen(true), webgl && !glFailed ? 3500 : 400);
+    return () => window.clearTimeout(t);
+  }, [app.opening, planetSeen, webgl, glFailed]);
+  const onGlobeReady = useCallback(() => {
+    window.setTimeout(() => setPlanetSeen(true), 1100);
+  }, []);
+  const openingRoom = app.opening && openingH ? openingH + GAP : 0;
+  // the opening ends with a choice (useAppState): the reading comes back, and if the reader is
+  // still on the event it opened with, the globe turns from the planet to it (a path, or a move to
+  // another event, flies there of its own accord)
+  const openedOn = useRef(app.opening ? app.event.id : null);
+  const wasOpening = useRef(app.opening);
+  useEffect(() => {
+    if (!wasOpening.current || app.opening) return;
+    wasOpening.current = false;
+    if (sideRef.current) setReaderOpen(true);
+    else if (snapRef.current === 'peek') sheetRef.current?.snapTo('half');
+    if (app.event.id === openedOn.current) frameEvent();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.opening]);
+
   const topH = 56;
   // a third of the window, so a laptop's lines run near fifty characters rather than forty, and
   // capped before they grow long: a measure the eye can track back across
@@ -151,7 +185,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       return {
         top: topH,
         right: readerOpen ? panelW + GAP * 2 : 0,
-        bottom: timelineH + GAP * 2,
+        bottom: timelineH + GAP * 2 + openingRoom,
         left: 0,
       };
     }
@@ -159,10 +193,10 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     // row sat in it over the names: the camera frames below it while it shows. not where that
     // leaves less than the 80px the camera frames into at the least (camera.ts): on a small phone
     // held sideways the row fills the window, and framing under it put the place behind the sheet
-    const bottom = Math.min(sheetH, vp.h * 0.62);
+    const bottom = Math.min(sheetH, vp.h * 0.62) + openingRoom;
     const underRow = rowShown && vp.h - bottom - (rowTopOverSheet + tourH) >= 80;
     return { top: underRow ? rowTopOverSheet + tourH : topH, right: 0, bottom, left: 0 };
-  }, [side, readerOpen, panelW, timelineH, sheetH, vp.h, rowShown, rowTopOverSheet]);
+  }, [side, readerOpen, panelW, timelineH, sheetH, vp.h, rowShown, rowTopOverSheet, openingRoom]);
 
   // somewhere else in the app asked the globe to look at a place. the dock is read through a
   // ref so that turning the phone doesn't replay the last request
@@ -289,7 +323,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
 
   const changed = useMemo(() => app.diff.map((d) => d.region), [app.diff]);
 
-  const controlsBottom = side ? timelineH + GAP * 2 : Math.min(sheetH, vp.h * 0.62) + GAP;
+  const controlsBottom = side ? timelineH + GAP * 2 : Math.min(sheetH, vp.h * 0.62) + GAP + openingRoom;
   const controlsRight = side ? (readerOpen ? panelW + GAP * 2 : GAP) : GAP;
 
   // the globe's buttons, measured where they stand: a notch's inset is in their offset and the
@@ -416,6 +450,14 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     [keyShown, keyBox, controlsBottom]
   );
 
+  // the opening's offer: centred under the planet, just above the dock or the sheet
+  const openingW = Math.min(460, vp.w - GAP * 2);
+  const openingBottom = side ? timelineH + GAP * 2 : Math.min(sheetH, vp.h * 0.62) + GAP;
+  const openingPlace = useMemo<React.CSSProperties>(
+    () => ({ left: Math.round((vp.w - openingW) / 2), width: openingW, bottom: openingBottom }),
+    [vp.w, openingW, openingBottom]
+  );
+
   // where the chrome floats over the globe, so names on the planet keep clear of it
   const avoid = useMemo(() => {
     // the top bar: its wordmark, search and buttons sit on the globe without a backing
@@ -435,8 +477,9 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     }
     // the path row, on either dock: a name under its glass could be neither read nor told apart
     if (rowShown) r.push({ x: barX, y: tourTop, w: barW, h: tourH });
+    if (openingRoom) r.push({ x: Math.round((vp.w - openingW) / 2), y: vp.h - openingBottom - openingH, w: openingW, h: openingH });
     return r;
-  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW]);
+  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW, openingRoom, openingW, openingBottom, openingH]);
 
   // where the globe will sit, for the planet drawn while it loads (here, and on the globe's own
   // curtain until its first frame)
@@ -472,6 +515,8 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
           setGlobeGen((g) => g + 1);
         }}
         onWorld={onWorld}
+        opening={app.opening}
+        onReady={onGlobeReady}
         onLanding={(ms) => reportLanding(performance.now() + ms)}
         cardRoom={cardRoom}
         cardKey={cardKey}
@@ -509,6 +554,20 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       {/* the offer to carry on a path sits where the path bar would, and comes straight after the
           top bar in the page, so the keyboard and a screen reader meet it near the top too */}
       <OfferSlot place={tourPlace} hidden={sheetTall || tourShown} onShown={setOfferShown} onSay={setSpoken} />
+
+      {/* a first visit's offer of the paths, over the planet: early in the page, so the keyboard
+          and a screen reader meet it straight after the top bar */}
+      {app.opening && !sheetTall && (
+        <Suspense fallback={null}>
+          <Opening
+            shown={planetSeen && !app.showLanding && !app.showGlance && !app.showMisconceptions && !app.showAbout && !app.showPalette && !app.showHelp && !menu && !list}
+            place={openingPlace}
+            onHeight={setOpeningH}
+            onPaths={() => app.setShowLanding(true)}
+            onExplore={app.endOpening}
+          />
+        </Suspense>
+      )}
 
       {/* the year, set large over the globe, so time is the first thing you see. a phone's sheet
           already carries it, and the little globe there needs every pixel */}
@@ -596,7 +655,11 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
         <>
           <SideReader
             open={readerOpen}
-            onToggle={() => setReaderOpen((o) => !o)}
+            onToggle={() => {
+              // opening the reading by hand is a choice: the opening gives way to it
+              if (app.opening) app.endOpening();
+              else setReaderOpen((o) => !o);
+            }}
             style={readerOpen ? { top: topH + 4, right: GAP, bottom: timelineH + GAP * 2, width: panelW } : { top: topH + 4, right: GAP + foldedShift }}
           >
             <PanelContent bare />
@@ -612,8 +675,10 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       ) : (
         <BottomSheet
           handleRef={sheetRef}
-          initial="half"
+          initial={firstSnap}
           onSnapChange={(id, px) => {
+            // pulling the sheet up to read is a choice: the opening gives way to it
+            if (id !== 'peek' && app.opening) app.endOpening();
             setSnap(id);
             setSheetH(px);
           }}

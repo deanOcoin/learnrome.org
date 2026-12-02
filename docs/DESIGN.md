@@ -117,6 +117,15 @@ the viewport is where the reader docks:
 The choice is made from the viewport, never the user-agent, so "Request
 Desktop Site" works. `?dock=side` or `?dock=bottom` pins it for testing.
 
+**The opening.** A first visit opens on the planet whole, from space, with the
+reading folded away (the side reader to its card, the sheet to a peek): the
+globe is the thing to see first, and the paths used to cover it. Once it has had
+the window to itself for a moment, one card rises under it ('Take a guided
+path', with 'Choose a path' lit gold and 'Explore on my own' beside it), and the
+top bar's Paths lights to match. The paths are the same dialog as ever, and
+closing it goes back to the card. The first choice ends the opening and brings
+the reading back.
+
 The title is said once. In the side reader, a slim strip with the year and the
 title takes over at the top as the heading scrolls away, with a hairline that
 shows how far you've read; clicking it goes back to the top. On the phone the
@@ -171,7 +180,9 @@ drag ended in when it is let go.
 Buttons come in three kinds with one behaviour each (`index.css`): `.btn-ghost`
 for bare icons, `.btn-glass` for the pills over the globe, `.btn-accent` for the
 gold ones that move you on, lit with a gradient, a bright top edge and a soft
-glow. Gold on hover only for what is already gold.
+glow. Gold on hover only for what is already gold. The top bar's three text
+buttons (Paths, Common mistakes, At a glance) share one sheet of glass, each a
+segment with a hairline between, rather than three outlined pills.
 
 Surfaces have depth rather than flat tints. Glass panels fade from a lighter top
 to a darker foot, with an edge lit from above; the boxes inside the reader and
@@ -197,7 +208,8 @@ moves for decoration:
 - **Distance.** The big year counts through the years between, longer for a
   longer jump, with no year 0. A long jump leaves a fading trail on the
   timeline, and after a step a small chip says how far it went ('+247 years').
-- **Arrival.** Playback waits for the camera to land before it starts the
+- **Arrival.** A first visit's planet comes in from further out as the curtain
+  lifts. Playback waits for the camera to land before it starts the
   reading time, and a hairline shows the next step coming. The 'On the globe'
   dots pulse once as the camera lands, so the list and the lit regions read as
   one thing.
