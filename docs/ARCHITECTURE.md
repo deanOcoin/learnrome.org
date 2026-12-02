@@ -77,8 +77,9 @@ been in view four seconds or the reader has moved once.
 
 A first visit (or a link that names no event) starts with `opening` set. The
 globe opens on the whole planet rather than the event (`home(true)`), the
-reader is folded to its card or the sheet to a peek, and `Opening.tsx` (a lazy
-chunk) offers the paths over the planet once the globe has had a moment; the
+reader is folded to its card or the sheet to a peek, and `Opening.tsx` (in the
+first bundle, so its room is made before the first paint) offers the paths over
+the planet once the globe has had a moment; the
 shell keeps its height (or, on a short side layout, its width) clear in the
 globe's insets and in the globe card's room. The first choice ends it: a path,
 'Explore on my own', Escape, play, any move to another event, a region or a

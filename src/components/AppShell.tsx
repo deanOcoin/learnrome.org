@@ -35,6 +35,10 @@ import NotLoaded from './NotLoaded';
 import { ArrowGlyph, FilterChip } from './ui';
 import YearCaption, { eraPhrase } from './YearCaption';
 import GlobePlaceholder, { globeSpot } from './GlobePlaceholder';
+// in the first bundle though only a first visit shows it (about 1 KB): lazy, it was measured a
+// moment after the first paint, and the room made for it moved the key and the globe's buttons
+// up under a reader's eyes (Lighthouse: a layout shift of 0.13 on a first visit)
+import Opening from './Opening';
 import { useMotionOK } from '../lib/motion';
 import { useFindTargetVersion } from '../lib/findTarget';
 
@@ -57,9 +61,6 @@ const MapView = lazyOr(() => import('./MapView'), MapUnavailable);
 // the note, not nothing: a stand-in that never closes left the menu button dead for the visit
 const Menu = lazyOr(() => import('./Menu'), NotLoaded);
 const MobileTimelineSheet = lazyOr(() => import('./MobileTimelineSheet'), NotLoaded);
-// only a first visit opens with it, so nobody else fetches it. without it the paths are still a
-// press away in the top bar and the menu, so a chunk that fails to come shows nothing
-const Opening = lazyOr(() => import('./Opening'), () => null);
 
 const GAP = 12;
 
@@ -155,8 +156,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const openingUp = app.opening && openingH > 0;
   const openingRoomH = openingUp && !openingAside ? openingH + GAP : 0;
   const openingRoomW = app.opening && openingAside ? openingW + GAP * 2 : 0;
-  // only once the offer is there to stand in its place: if its chunk never came, the folded card
-  // (and its Read) stays
+  // only once the offer is there to stand in its place
   const foldedAway = openingUp && openingAside;
   // the opening ends with a choice (useAppState): the reading comes back (whichever layout the
   // window is in by then), and if the reader is still on the event it opened with and has pressed
@@ -587,7 +587,6 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
       {/* a first visit's offer of the paths, over the planet: early in the page, so the keyboard
           and a screen reader meet it straight after the top bar */}
       {app.opening && !sheetTall && (
-        <Suspense fallback={null}>
           <Opening
             shown={planetSeen && !app.showLanding && !app.showGlance && !app.showMisconceptions && !app.showAbout && !app.showPalette && !app.showHelp && !menu && !list}
             place={openingPlace}
@@ -596,7 +595,6 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
             onExplore={app.endOpening}
             onSay={say}
           />
-        </Suspense>
       )}
 
       {/* the year, set large over the globe, so time is the first thing you see. a phone's sheet
