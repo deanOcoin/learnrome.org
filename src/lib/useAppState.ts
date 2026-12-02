@@ -558,11 +558,13 @@ export function useAppState() {
     [setIndex]
   );
 
-  // any move to another event is a choice made: the opening gives way to it
+  // any move to another event is a choice made, and so is playing the story or pressing a region
+  // or a power to read about it: the opening gives way to each. (play has to be seen to here: the
+  // stop that 'covered' puts on playback only runs when covered changes, and it starts covered)
   const openedAt = useRef(index);
   useEffect(() => {
-    if (opening && index !== openedAt.current) setOpening(false);
-  }, [index, opening]);
+    if (opening && (index !== openedAt.current || playing || selectedRegion || selectedPolity)) setOpening(false);
+  }, [index, opening, playing, selectedRegion, selectedPolity]);
 
   // an event counts as read once it has been open for 8 s with the page in view (the clock stops
   // while the tab is hidden, and while a sheet covers the reading: time spent choosing a path on

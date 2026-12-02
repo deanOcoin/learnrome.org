@@ -656,17 +656,6 @@ export class GlobeEngine {
     }
   }
 
-  /** the planet whole from further out, for a first visit to open on: home() then comes in the
-   *  rest of the way as the curtain lifts. with reduced motion there is no coming in, so it
-   *  starts where it would have ended */
-  distantHome() {
-    if (this.reduceMotion) return this.home(true);
-    this.cam.view = viewAt(22, 30, this.cam.globeDistance() * 1.6);
-    this.flight = null;
-    this.tiles?.release();
-    this.dirty = true;
-  }
-
   /** the whole planet, the Mediterranean in front */
   home(instant = false) {
     const to = viewAt(22, 30, this.cam.globeDistance());

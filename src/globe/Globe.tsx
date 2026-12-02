@@ -54,7 +54,7 @@ export interface GlobeProps {
   cardKey?: KeyBox;
   /** words for the app's live region (the globe is an image to a screen reader) */
   onSay?: (text: string) => void;
-  /** a first visit's opening: the planet whole rather than the event, coming in as it appears */
+  /** a first visit's opening: the planet whole rather than the event */
   opening?: boolean;
   /** the first frame is up and the curtain lifting */
   onReady?: () => void;
@@ -94,8 +94,6 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const sayRef = useRef<Pick | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
-  // the opening's view, waiting for the first frame to come in from (see ready)
-  const comingIn = useRef(false);
 
   // one engine for the life of the component
   useEffect(() => {
@@ -158,12 +156,6 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       ready: () => {
         if (!alive) return;
         setReady(true);
-        // the opening comes in from further out as the curtain lifts, unless a choice has
-        // already been made (a path, a look) and the camera is going somewhere of its own
-        if (comingIn.current) {
-          comingIn.current = false;
-          if (propsRef.current.opening) engineRef.current?.home();
-        }
         propsRef.current.onReady?.();
       },
       failed: () => propsRef.current.onFailed?.(),
@@ -178,10 +170,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     {
       const P = propsRef.current;
       const pts = focusPoints(P.event, P.changed, engine);
-      if (P.opening) {
-        engine.distantHome();
-        comingIn.current = true;
-      } else if (pts.length) engine.frame(pts, { instant: true, min: 0.3 });
+      if (P.opening) engine.home(true);
+      else if (pts.length) engine.frame(pts, { instant: true, min: 0.3 });
       else engine.home(true);
     }
     engine.init();

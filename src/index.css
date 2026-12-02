@@ -785,14 +785,14 @@ svg path[data-region]:focus-visible {
 .gl-arrow .gl-glyph {
   display: block;
 }
-/* the card on the globe, in the same glass as everything else that floats there, a little
-   denser so a line over bright land still reads */
+/* the card on the globe, in the same glass as everything else that floats there, but dense:
+   its dim lines keep 4.6:1 over snow and desert (thinner, they fell to 3.4) */
 .globe-tip {
   background:
     linear-gradient(
         170deg,
-        color-mix(in srgb, var(--color-panel-3) 88%, transparent),
-        color-mix(in srgb, var(--color-panel) 92%, transparent)
+        color-mix(in srgb, var(--color-panel-2) 94%, transparent),
+        color-mix(in srgb, var(--color-panel) 95%, transparent)
       )
       padding-box,
     linear-gradient(

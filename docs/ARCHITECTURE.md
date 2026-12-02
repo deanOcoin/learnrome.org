@@ -76,12 +76,15 @@ exception: the event a first visit opens on, which nobody chose, until it has
 been in view four seconds or the reader has moved once.
 
 A first visit (or a link that names no event) starts with `opening` set. The
-globe opens on the whole planet rather than the event (`distantHome()`, then
-`home()` as the curtain lifts), the reader is folded to its card or the sheet
-to a peek, and `Opening.tsx` offers the paths over the planet once the globe
-has had a moment; the shell keeps its height clear in the globe's insets. The
-first choice ends it: a path, 'Explore on my own', Escape, any move to another
-event, or opening the reading by hand. The reading then comes back, and if the
+globe opens on the whole planet rather than the event (`home(true)`), the
+reader is folded to its card or the sheet to a peek, and `Opening.tsx` (a lazy
+chunk) offers the paths over the planet once the globe has had a moment; the
+shell keeps its height (or, on a short side layout, its width) clear in the
+globe's insets and in the globe card's room. The first choice ends it: a path,
+'Explore on my own', Escape, play, any move to another event, a region or a
+power selected, a sentence chosen in search, or opening the reading by hand.
+The paths dialog (`Landing.tsx`) is a lazy chunk too now, fetched while the
+opening is up. The reading then comes back, and if the
 event is the one it opened on, the globe turns to it. While it lasts the
 opening counts as covered, so no reading time runs and the opening event is not
 yet the reader's place. A drag along the

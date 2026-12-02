@@ -122,9 +122,12 @@ reading folded away (the side reader to its card, the sheet to a peek): the
 globe is the thing to see first, and the paths used to cover it. Once it has had
 the window to itself for a moment, one card rises under it ('Take a guided
 path', with 'Choose a path' lit gold and 'Explore on my own' beside it), and the
-top bar's Paths lights to match. The paths are the same dialog as ever, and
-closing it goes back to the card. The first choice ends the opening and brings
-the reading back.
+top bar's Paths lights to match. On a phone held sideways the card stands at
+the right, under the reader's card, and the planet beside it. The paths are the
+same dialog as ever, and closing it goes back to the card. The first choice ends
+the opening and brings the reading back: a path, 'Explore on my own', Escape,
+play, any move to another event, a region or a power pressed, or the reading
+opened by hand.
 
 The title is said once. In the side reader, a slim strip with the year and the
 title takes over at the top as the heading scrolls away, with a hairline that
@@ -208,8 +211,7 @@ moves for decoration:
 - **Distance.** The big year counts through the years between, longer for a
   longer jump, with no year 0. A long jump leaves a fading trail on the
   timeline, and after a step a small chip says how far it went ('+247 years').
-- **Arrival.** A first visit's planet comes in from further out as the curtain
-  lifts. Playback waits for the camera to land before it starts the
+- **Arrival.** Playback waits for the camera to land before it starts the
   reading time, and a hairline shows the next step coming. The 'On the globe'
   dots pulse once as the camera lands, so the list and the lit regions read as
   one thing.

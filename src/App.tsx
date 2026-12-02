@@ -1,13 +1,15 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { lazyOr } from './lib/lazyOr';
 import NotLoaded from './components/NotLoaded';
 import { WorldContext } from './lib/worldContext';
 import type { World } from './globe/world';
 import { useAppState, AppProvider, useApp } from './lib/useAppState';
 import AppShell from './components/AppShell';
-// the welcome is part of a first visit's first paint: loaded lazily it landed ~370 ms after the
-// reader and covered it. it costs about 4 KB here
-import Landing from './components/Landing';
+// the paths (the welcome, as was) open on a press now, not at a first visit's first paint, so
+// they wait in a chunk of their own: fetched while the opening is up (Shells), or when the page
+// settles (below), and a press seldom waits for them
+const loadLanding = () => import('./components/Landing');
+const Landing = lazyOr(loadLanding, NotLoaded);
 
 // none of these are needed for first paint
 const loadHelp = () => import('./components/ShortcutsHelp');
@@ -24,6 +26,7 @@ if (typeof window !== 'undefined') {
   const warm = () => {
     void loadPalette().catch(() => undefined);
     void loadHelp().catch(() => undefined);
+    void loadLanding().catch(() => undefined);
   };
   const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
   window.setTimeout(() => (ric ? ric(warm, { timeout: 4000 }) : warm()), 4000);
@@ -57,12 +60,20 @@ function Shells() {
   const app = useApp();
   // the world layer arrives with the globe chunk and is shared with search and the panels
   const [world, setWorld] = useState<World | null>(null);
+  // a first visit's opening offers the paths a second or two in: their chunk comes first
+  const { opening } = app;
+  useEffect(() => {
+    if (!opening) return;
+    const t = window.setTimeout(() => void loadLanding().catch(() => undefined), 900);
+    return () => window.clearTimeout(t);
+  }, [opening]);
 
   return (
     <WorldContext.Provider value={world}>
       <AppShell onWorld={setWorld} />
-      {/* static, so outside the boundary: a lazy dialog loading over it doesn't hide it */}
+      {/* a boundary of its own: a sheet still loading must not hide another that is leaving */}
       {app.showLanding && (
+        <Suspense fallback={null}>
         <Landing
           firstVisit={app.isFirstVisit}
           onStartTour={app.startTour}
@@ -81,6 +92,7 @@ function Shells() {
           }}
           onClose={() => app.setShowLanding(false)}
         />
+        </Suspense>
       )}
 
       {/* a boundary each: one sheet's chunk still loading must not hide another that is leaving */}

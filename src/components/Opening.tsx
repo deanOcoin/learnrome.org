@@ -15,9 +15,13 @@ interface Props {
   onHeight: (h: number) => void;
   onPaths: () => void;
   onExplore: () => void;
+  /** words for the app's live region: the offer is said once as it comes up */
+  onSay?: (text: string) => void;
 }
 
-export default function Opening({ shown, place, onHeight, onPaths, onExplore }: Props) {
+const LEAD = `${countWord(TOURS.length, true)} paths walk you through the story stop by stop, and the globe turns to each place in its year.`;
+
+export default function Opening({ shown, place, onHeight, onPaths, onExplore, onSay }: Props) {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -32,16 +36,33 @@ export default function Opening({ shown, place, onHeight, onPaths, onExplore }: 
     };
   }, [onHeight]);
 
-  // Escape is a choice too: the reader would rather look around. only while it is up and nothing
-  // modal sits over it (the paths themselves close on Escape and hand back to this)
+  // the offer is hidden from a screen reader until it is up, then comes up without a word: it is
+  // said once, as the path row's offer is
+  const said = useRef(false);
+  useEffect(() => {
+    if (!shown || said.current) return;
+    said.current = true;
+    onSay?.(`Take a guided path. ${LEAD} Choose a path, or explore on your own.`);
+  }, [shown, onSay]);
+
+  // Escape is a choice too: the reader would rather look around. only while it is up and Escape
+  // has nothing else to close: a dialog (the paths themselves close on it and hand back to this),
+  // a card on the globe. that is seen before anything closes, as the app's own Escape sees it
   useEffect(() => {
     if (!shown) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('[aria-modal="true"]')) return;
-      onExplore();
+    let busy = false;
+    const see = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') busy = !!document.querySelector('[aria-modal="true"], [role="dialog"]:not(.reader-sheet), .globe-tip, .rc-peek');
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) onExplore();
+    };
+    window.addEventListener('keydown', see, true);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', see, true);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [shown, onExplore]);
 
   return (
@@ -57,10 +78,10 @@ export default function Opening({ shown, place, onHeight, onPaths, onExplore }: 
       <h2 id="opening-title" className="opening-title text-[19px] leading-tight text-ink">
         Take a guided path
       </h2>
-      <p className="mt-1.5 text-[13px] leading-relaxed text-ink-dim">
-        {countWord(TOURS.length, true)} paths walk you through the story stop by stop, and the globe turns to each place in its
-        year.
-        {/* on a short phone the planet needs the room more than the second sentence */}
+      {/* on a short screen the planet needs the room more than the second sentence, and on a
+          phone held sideways more than any: the title and the two buttons say enough */}
+      <p className="mt-1.5 text-[13px] leading-relaxed text-ink-dim [@media(max-height:480px)]:hidden">
+        {LEAD}
         <span className="[@media(max-height:700px)]:hidden">
           {' '}
           The first goes from the huts on the Palatine to the fall of Constantinople.

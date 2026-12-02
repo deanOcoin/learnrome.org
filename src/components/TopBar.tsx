@@ -8,6 +8,8 @@ interface Props {
   compact: boolean;
   wide: boolean;
   onMenu: () => void;
+  /** a first visit's opening is offering the paths: Paths lights to match */
+  pathsLit?: boolean;
 }
 
 // heavier and tighter than before at the same width, so nothing beside it moves; Rome in a gold
@@ -20,7 +22,7 @@ export function Wordmark({ size = 19 }: { size?: number }) {
   );
 }
 
-export default function TopBar({ compact, wide, onMenu }: Props) {
+export default function TopBar({ compact, wide, onMenu, pathsLit = false }: Props) {
   const app = useApp();
   const mac = typeof navigator !== 'undefined' && /Mac|iP(hone|ad|od)/.test(navigator.platform);
   return (
@@ -57,7 +59,7 @@ export default function TopBar({ compact, wide, onMenu }: Props) {
           {wide && (
             <div className="glass top-group flex h-9 items-center rounded-full p-[3px]">
               {/* lit while a first visit's opening offers the paths: the same way in, up here */}
-              <TextButton onClick={() => app.setShowLanding(true)} glyph={<RouteGlyph />} label="Paths" lit={app.opening} />
+              <TextButton onClick={() => app.setShowLanding(true)} glyph={<RouteGlyph />} label="Paths" lit={pathsLit} />
               <span className="top-sep" aria-hidden="true" />
               <TextButton onClick={() => app.setShowMisconceptions(true)} glyph={<ErrataGlyph />} label="Common mistakes" />
               <span className="top-sep" aria-hidden="true" />
@@ -94,7 +96,7 @@ function TextButton({ onClick, glyph, label, lit = false }: { onClick: () => voi
     <button
       type="button"
       onClick={onClick}
-      className={`top-seg top-pill flex h-full items-center gap-1.5 rounded-full px-3 text-[12px] text-ink-dim ${lit ? 'top-pill-lit' : ''}`}
+      className={`top-seg top-pill tap flex h-full items-center gap-1.5 rounded-full px-3 text-[12px] text-ink-dim ${lit ? 'top-pill-lit' : ''}`}
     >
       {glyph}
       <span className="top-pill-label whitespace-nowrap">{label}</span>
