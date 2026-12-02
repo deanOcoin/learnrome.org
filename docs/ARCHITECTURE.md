@@ -83,8 +83,9 @@ shell keeps its height (or, on a short side layout, its width) clear in the
 globe's insets and in the globe card's room. The first choice ends it: a path,
 'Explore on my own', Escape, play, any move to another event, a region or a
 power selected, a sentence chosen in search, or opening the reading by hand.
-The paths dialog (`Landing.tsx`) is a lazy chunk too now, fetched while the
-opening is up. The reading then comes back, and if the
+The paths dialog (`Landing.tsx`) stays in the first bundle: a press on 'Choose
+a path' never waits for it, and it hands focus back to that press when it
+closes. The reading then comes back, and if the
 event is the one it opened on, the globe turns to it. While it lasts the
 opening counts as covered, so no reading time runs and the opening event is not
 yet the reader's place. A drag along the

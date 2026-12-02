@@ -122,8 +122,9 @@ reading folded away (the side reader to its card, the sheet to a peek): the
 globe is the thing to see first, and the paths used to cover it. Once it has had
 the window to itself for a moment, one card rises under it ('Take a guided
 path', with 'Choose a path' lit gold and 'Explore on my own' beside it), and the
-top bar's Paths lights to match. On a phone held sideways the card stands at
-the right, under the reader's card, and the planet beside it. The paths are the
+top bar's Paths lights to match. On a phone held sideways the card takes the
+folded reader card's place at the top right while it is up, and the planet
+stands beside it. The paths are the
 same dialog as ever, and closing it goes back to the card. The first choice ends
 the opening and brings the reading back: a path, 'Explore on my own', Escape,
 play, any move to another event, a region or a power pressed, or the reading

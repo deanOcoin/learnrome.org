@@ -155,7 +155,9 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   const openingUp = app.opening && openingH > 0;
   const openingRoomH = openingUp && !openingAside ? openingH + GAP : 0;
   const openingRoomW = app.opening && openingAside ? openingW + GAP * 2 : 0;
-  const foldedAway = app.opening && openingAside;
+  // only once the offer is there to stand in its place: if its chunk never came, the folded card
+  // (and its Read) stays
+  const foldedAway = openingUp && openingAside;
   // the opening ends with a choice (useAppState): the reading comes back (whichever layout the
   // window is in by then), and if the reader is still on the event it opened with and has pressed
   // nothing on the globe, the globe turns from the planet to it (a path, or a move to another
@@ -469,8 +471,8 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   );
 
   // the opening's offer: centred under the planet, just above the dock or the sheet, or at the
-  // right under the reader's card (openingAside). on a side dock it moves right of the key while
-  // the key is open (300 wide), where there is room for both before the globe's buttons
+  // top right in the folded reader card's place (openingAside). on a side dock it moves right of
+  // the key while the key is open (300 wide), where there is room for both before the globe's buttons
   const openingTop = topH + 4;
   const openingBottom = side ? timelineH + GAP * 2 : Math.min(sheetH, vp.h * 0.62) + GAP;
   const keyOpen = keyShown && !keyBox;
