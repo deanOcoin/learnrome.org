@@ -1,8 +1,18 @@
 The complete site as static files: HTML, JS, CSS, fonts, the event corpus, the globe's imagery tiles and a reading page for every event. Unzip it onto any static host (or run `npx serve .` inside the folder) and it works as-is. There is no server, no analytics and no network call at runtime.
 
-Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`.
+Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-2.1.0-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
 
-2.0.1 fixes dragging the timeline. The playhead now stays under your pointer or finger as you drag and settles onto the event when you let go; before, it sat still and then jumped from one event to the next. The phone and tablet scrubber's keyboard focus ring is drawn round the track instead of as two lines across the screen.
+New in 2.1:
+
+- Answers where the question comes up. Press "Legend", "Reconstructed" or "Sources disagree" on an entry and it shows who tells us and how far to trust them.
+- Press a dim part of the globe and it says what the ancients called the place, when word of it reached the Mediterranean world, and who brought it. The reading notes when the horizon moves.
+- Cities named in the reading are links: press one and the globe turns to it, with a card saying what the place was and what it's called today.
+- Search reads the whole text. Type "tribune" and, after the events, it lists the sentences that use the word, starting with the one where the story explains it.
+- At a glance draws how much of the map Rome held at every one of the 224 events, as one curve.
+- A contents page at `/events/`, a proper 404 page, and print styles for the reading pages.
+- Hardening throughout: the site sends no referrer, turns on Trusted Types, and every build checks its own output before it can ship. A crafted link can no longer stall a tab, "Forget what I've read" forgets at once in every open tab, and a page translator no longer breaks the reader. How to report a security problem is in `SECURITY.md`.
+
+2.0.1 fixed dragging the timeline: the playhead stays under your pointer or finger as you drag and settles onto the event when you let go.
 
 New in 2.0, since 1.0.0:
 
