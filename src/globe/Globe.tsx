@@ -48,8 +48,10 @@ export interface GlobeProps {
   onWorld?: (w: World) => void;
   /** a new event's camera flight is planned: it lands this many ms from now (0 for no flight) */
   onLanding?: (msFromNow: number) => void;
-  /** insets of the area a card may cover: clear of the top bar, the reader, the timeline dock and the phone's sheet */
+  /** insets of the area a card may cover: clear of the top bar, the reader, the timeline dock, the globe's buttons and the phone's sheet */
   cardRoom?: Insets;
+  /** the folded key at the foot of the globe, in cardRoom's frame (its foot an inset like cardRoom's, h its height): a card that would lie over it goes above it */
+  cardKey?: KeyBox;
   /** words for the app's live region (the globe is an image to a screen reader) */
   onSay?: (text: string) => void;
 }
@@ -62,7 +64,12 @@ interface Tip {
   held: boolean;
   /** how much a place's or a zone's card says: steps down while it is taller than its room */
   fit: CardFit;
+  /** set when even the barest card had no room above the key: placed as if there were no key,
+   *  for as long as the room and the key it was decided against stay as they were */
+  keyless?: { room: Insets; key: KeyBox };
 }
+
+type KeyBox = { left: number; right: number; bottom: number; h: number };
 
 const samePick = (a: Pick, b: Pick) => a.kind === b.kind && ('id' in a ? a.id : '') === ('id' in b ? b.id : '');
 const FITS: CardFit[] = ['full', 'short', 'bare'];
@@ -311,6 +318,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // the wrong spot): in the room the app gives it, clear of the bars, the reader and the sheet.
   // a card taller than its room says less, a step at a time
   const room = props.cardRoom ?? insets;
+  const keyBox = props.cardKey;
   useLayoutEffect(() => {
     const el = tipRef.current;
     const host = hostRef.current;
@@ -324,7 +332,25 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     s.maxWidth = `min(16rem, ${Math.max(0, host.clientWidth - room.left - room.right - 16)}px)`;
     const w = el.offsetWidth;
     const h = el.offsetHeight;
-    const pos = cardPosition(tip, w, h, host.clientWidth, host.clientHeight, room);
+    let pos = cardPosition(tip, w, h, host.clientWidth, host.clientHeight, room);
+    // a card that would lie over the folded key goes above it (12px clear), saying less first if it
+    // must there too. where even the barest has no room above the key, the card is placed again as
+    // if there were no key, words and all: over the key, as it was before the key counted
+    const k = keyBox;
+    const H = host.clientHeight;
+    const keyTop = k ? H - k.bottom - k.h : 0;
+    const keyless = !!tip.keyless && tip.keyless.room === room && tip.keyless.key === k;
+    if (pos && k && !keyless && pos.left < k.right && k.left < pos.left + w && pos.top < H - k.bottom && keyTop < pos.top + h) {
+      let above = cardPosition(tip, w, h, host.clientWidth, H, { ...room, bottom: Math.max(room.bottom, H - keyTop + 4) });
+      // pressed beside the key, below its top: held above the key, the card is clear of its place
+      // when it ends at least 12px above the point, as a card set above its point does
+      if (above && !above.clear && above.top + h <= tip.y - 12) above = { ...above, clear: true };
+      if (!above && tip.fit === FITS[FITS.length - 1]) {
+        setTip((t) => (t === tip ? { ...t, fit: FITS[0], keyless: { room, key: k } } : t));
+        return;
+      }
+      pos = above;
+    }
     // a card that would have to lie over the place it describes says less first (the spec steps
     // down only for a card taller than its room; on a phone at half sheet a city's card fits the
     // room and still covered the city's name)
@@ -339,7 +365,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     s.left = `${p.left}px`;
     s.top = `${p.top}px`;
     s.visibility = 'visible';
-  }, [tip, tipBody, room]);
+  }, [tip, tipBody, room, keyBox]);
 
   return (
     <div className="globe-host absolute inset-0 overflow-hidden" role="img" aria-label={`Globe showing ${formatYear(event.year)}: ${event.title}`} aria-describedby={ON_THE_GLOBE_ID}>

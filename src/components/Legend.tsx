@@ -185,7 +185,8 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
           </button>
         </div>
       ) : (
-        <div className="flex items-end gap-2">
+        // marked so the shell can tell the folded key from the open one (a card keeps clear of it)
+        <div className="flex items-end gap-2" data-key-folded="">
         <button
           ref={showRef}
           type="button"
