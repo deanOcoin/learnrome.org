@@ -146,13 +146,16 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     window.setTimeout(() => setPlanetSeen(true), 1100);
   }, []);
   // under the planet as a rule. a phone held sideways (the side layout, but short) has no height
-  // to spare under it, so there the offer stands at the right under the reader's card and the
-  // globe frames itself beside it
+  // to spare under it, so there the offer takes the folded reader card's place at the top right
+  // while it is up (under the card it ran into the timeline on a small phone, and the globe's
+  // buttons beside it ran under the card), and the globe frames itself beside it. its width is
+  // known before the offer is, so nothing shifts when it arrives
   const openingAside = side && vp.h < 520;
   const openingW = openingAside ? Math.min(340, Math.round(vp.w * 0.42)) : Math.min(460, vp.w - GAP * 2);
   const openingUp = app.opening && openingH > 0;
   const openingRoomH = openingUp && !openingAside ? openingH + GAP : 0;
-  const openingRoomW = openingUp && openingAside ? openingW + GAP * 2 : 0;
+  const openingRoomW = app.opening && openingAside ? openingW + GAP * 2 : 0;
+  const foldedAway = app.opening && openingAside;
   // the opening ends with a choice (useAppState): the reading comes back (whichever layout the
   // window is in by then), and if the reader is still on the event it opened with and has pressed
   // nothing on the globe, the globe turns from the planet to it (a path, or a move to another
@@ -468,14 +471,17 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   // the opening's offer: centred under the planet, just above the dock or the sheet, or at the
   // right under the reader's card (openingAside). on a side dock it moves right of the key while
   // the key is open (300 wide), where there is room for both before the globe's buttons
-  const openingTop = topH + 4 + foldedH + GAP;
+  const openingTop = topH + 4;
   const openingBottom = side ? timelineH + GAP * 2 : Math.min(sheetH, vp.h * 0.62) + GAP;
   const keyOpen = keyShown && !keyBox;
   const centred = Math.round((vp.w - openingW) / 2);
   const pastKey = GAP + 300 + GAP;
   const openingLeft = side && keyOpen && centred < pastKey && pastKey + openingW <= vp.w - GAP * 2 - 48 ? pastKey : centred;
   const openingPlace = useMemo<React.CSSProperties>(
-    () => (openingAside ? { right: GAP, top: openingTop, width: openingW } : { left: openingLeft, width: openingW, bottom: openingBottom }),
+    () =>
+      openingAside
+        ? { right: `calc(${GAP}px + env(safe-area-inset-right, 0px))`, top: openingTop, width: openingW }
+        : { left: openingLeft, width: openingW, bottom: openingBottom },
     [openingAside, openingTop, openingW, openingLeft, openingBottom]
   );
 
@@ -491,7 +497,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     // ("Thes" for Thessalonica beside the reader), and half a name reads worse than none
     if (side) {
       if (readerOpen) r.push({ x: vp.w - panelW - GAP * 2, y: topH, w: panelW + GAP * 2, h: vp.h - topH });
-      else r.push({ x: vp.w - FOLDED_W - GAP * 2 - foldedShift, y: topH, w: FOLDED_W + GAP * 2 + foldedShift, h: foldedH + 16 });
+      else if (!foldedAway) r.push({ x: vp.w - FOLDED_W - GAP * 2 - foldedShift, y: topH, w: FOLDED_W + GAP * 2 + foldedShift, h: foldedH + 16 });
       r.push({ x: 0, y: vp.h - timelineH - GAP * 2, w: vp.w, h: timelineH + GAP * 2 });
     } else {
       r.push({ x: 0, y: vp.h - sheetH, w: vp.w, h: sheetH });
@@ -500,7 +506,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     if (rowShown) r.push({ x: barX, y: tourTop, w: barW, h: tourH });
     if (openingUp) r.push(openingAside ? { x: vp.w - GAP - openingW, y: openingTop, w: openingW, h: openingH } : { x: openingLeft, y: vp.h - openingBottom - openingH, w: openingW, h: openingH });
     return r;
-  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingBottom, openingH]);
+  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingBottom, openingH, foldedAway]);
 
   // where the globe will sit, for the planet drawn while it loads (here, and on the globe's own
   // curtain until its first frame)
@@ -675,6 +681,8 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
 
       {side ? (
         <>
+          {/* the folded card makes way for the opening's offer on a phone held sideways */}
+          <div hidden={foldedAway}>
           <SideReader
             open={readerOpen}
             onToggle={() => {
@@ -686,6 +694,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
           >
             <PanelContent bare />
           </SideReader>
+          </div>
           <div ref={dockRef} className="glass dock-frame pad-bottom-safe absolute z-20 flex items-stretch overflow-hidden rounded-2xl" style={{ left: GAP, right: GAP, bottom: GAP }}>
             <NextStepLine />
             <PlayControls />
