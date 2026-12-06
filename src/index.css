@@ -15,6 +15,8 @@
 @import './styles/pages.css';
 @import './styles/globe-card.css';
 @import './styles/search-reading.css';
+@import './styles/rulers.css';
+@import './styles/player.css';
 @import './styles/extent.css';
 @source './';
 @source '../index.html';

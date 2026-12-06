@@ -45,7 +45,7 @@ export default function App() {
       </Suspense>
     );
   }
-  if (DevLab && (dev === 'kit' || dev === 'stage' || dev === 'style')) {
+  if (DevLab && (dev === 'kit' || dev === 'stage' || dev === 'style' || dev === 'rulers' || dev === 'player')) {
     return (
       <Suspense fallback={null}>
         <DevLab which={dev} />
