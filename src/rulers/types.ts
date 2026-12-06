@@ -1,3 +1,5 @@
+import type { StyleId } from '../stage/script';
+
 /**
  * the rulers: who ruled, when, how they came and went, and what their wars cost. types only.
  *
@@ -38,6 +40,8 @@ export interface Land {
   readonly note: string;
   /** how the figure was reached and from what (published series, or a rough sum of provinces) */
   readonly basis: string;
+  /** whether the land was won in the reign, before it (as a general: Caesar's Gaul), or both */
+  readonly when?: 'reign' | 'before' | 'both';
 }
 
 export interface Deaths {
@@ -104,7 +108,7 @@ export interface Ruler {
   readonly polity?: string;
   readonly coin: Coin;
   /** featured: the story's length and look */
-  readonly story?: { readonly minutes: number; readonly style: string };
+  readonly story?: { readonly minutes: number; readonly style: StyleId };
   /** sons and partners folded into this entry */
   readonly with?: readonly string[];
 }

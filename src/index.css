@@ -772,6 +772,15 @@ svg path[data-region]:focus-visible {
   fill: var(--color-ink);
   stroke: none;
 }
+/* a ruler's story names its own places a size up: they are what the shot is about */
+.gl-marker.gl-story {
+  font-size: 12.5px;
+  gap: 6px;
+}
+.gl-story .gl-glyph {
+  width: 14px;
+  height: 14px;
+}
 /* upright: Inter has no italic loaded, and a slanted copy of the upright face reads as a fault;
    upright sans also keeps a journey's name apart from the italic serif of the polities */
 .gl-movement {

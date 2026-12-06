@@ -8,8 +8,8 @@ import type { GlobeCamera } from './camera';
 
 export type LabelKind = 'region' | 'polity' | 'place' | 'marker' | 'movement' | 'arrow';
 
-/** the small marks drawn before a name: a city's dot, an event marker's symbol, an arrowhead */
-export type GlyphName = 'dot' | 'battle' | 'siege' | 'political' | 'founding' | 'disaster' | 'arrow';
+/** the small marks drawn before a name: a city's dot, an event marker's symbol, an arrowhead, a story's marks */
+export type GlyphName = 'dot' | 'battle' | 'siege' | 'political' | 'founding' | 'disaster' | 'arrow' | 'death' | 'crown' | 'ship' | 'city';
 
 // the marks are built with DOM calls from this table rather than parsed from markup, so no
 // string ever becomes HTML here (and a Trusted Types policy would have nothing to object to)
@@ -24,6 +24,16 @@ const SHAPES: Record<Exclude<GlyphName, 'dot'>, { tag: 'path' | 'circle'; attrs:
   ],
   disaster: [{ tag: 'path', attrs: { d: 'M 0 -5 V 5 M -4.3 -2.5 L 4.3 2.5 M -4.3 2.5 L 4.3 -2.5' } }],
   arrow: [{ tag: 'path', attrs: { d: 'M -4 -4 L 4 0 L -4 4 Z' }, fill: true }],
+  // the stories' marks. a death is a sword held point down (a cross would say something else)
+  death: [{ tag: 'path', attrs: { d: 'M 0 -5.6 V -2.2 M -3.3 -2.2 H 3.3 M -1.2 -2.2 L 0 5.4 L 1.2 -2.2' } }],
+  crown: [{ tag: 'path', attrs: { d: 'M -4.6 3.6 L -5 -2.6 L -2.4 0.4 L 0 -4.4 L 2.4 0.4 L 5 -2.6 L 4.6 3.6 Z' } }],
+  // a galley: hull, mast and a square sail
+  ship: [
+    { tag: 'path', attrs: { d: 'M -5.4 1.4 H 5.4 L 3.6 4.4 H -3.6 Z' } },
+    { tag: 'path', attrs: { d: 'M 0 1.4 V -5.2 M -2.8 -4 H 2.8 V -0.6 H -2.8 Z' } },
+  ],
+  // a walled town: towers either side of a gate
+  city: [{ tag: 'path', attrs: { d: 'M -5 4.4 V -3.4 H -2.6 V -1 H 2.6 V -3.4 H 5 V 4.4 Z M -1.1 4.4 V 1.6 H 1.1 V 4.4' } }],
 };
 
 export function isGlyph(name: string): name is GlyphName {
@@ -69,6 +79,10 @@ export interface LabelSpec {
   angleFrom?: LonLat;
   /** always shown, still takes space */
   pinned?: boolean;
+  /** no css fade: its opacity is set every frame by its owner (a story's marks) */
+  instant?: boolean;
+  /** a css colour variable its ink takes instead of the names' own (a story's arrowhead in its route's colour) */
+  ink?: string;
 }
 
 interface Live {
@@ -94,6 +108,10 @@ export class LabelLayer {
   private drawn: { id: string; kind: LabelKind; rect: [number, number, number, number] }[] = [];
   /** screen rectangles the chrome sits in (the year, the key, the buttons): names keep clear */
   avoid: [number, number, number, number][] = [];
+  /** names that may show; the rest are hidden (a story's cinematic shot quiets the app's names). null: all */
+  only: ((s: LabelSpec) => boolean) | null = null;
+  /** an opacity of the owner's own, by id, times the fade toward the limb; 0 hides and frees the space */
+  readonly alpha = new Map<string, number>();
   private measure: Live[] = [];
   private scratch = { x: 0, y: 0, front: false, facing: 0 };
   private tmp = new Vector3();
@@ -123,7 +141,7 @@ export class LabelLayer {
     }
     for (const s of specs) {
       const cur = this.live.get(s.id);
-      if (cur && cur.spec.text === s.text && cur.spec.variant === s.variant && cur.spec.muted === s.muted && cur.spec.glyph === s.glyph) {
+      if (cur && cur.spec.text === s.text && cur.spec.variant === s.variant && cur.spec.muted === s.muted && cur.spec.glyph === s.glyph && cur.spec.instant === s.instant && cur.spec.ink === s.ink) {
         cur.spec = s;
         toVec(s.at[0], s.at[1], cur.pos);
         continue;
@@ -141,6 +159,8 @@ export class LabelLayer {
         el.appendChild(t);
       }
       el.style.opacity = '0';
+      if (s.instant) el.style.transition = 'none';
+      if (s.ink) el.style.setProperty('--color-ink', `var(${s.ink})`);
       this.root.appendChild(el);
       const l: Live = { spec: s, el, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false, op: '0', tf: '', flip: false, t, dy: 0 };
       this.live.set(s.id, l);
@@ -162,7 +182,14 @@ export class LabelLayer {
     const W = cam.width;
     const H = cam.height;
     const cands: { l: Live; x: number; y: number; fade: number }[] = [];
+    const only = this.only;
+    const alphas = this.alpha.size ? this.alpha : null;
     for (const l of this.live.values()) {
+      const own = alphas?.get(l.spec.id) ?? 1;
+      if ((only && !only(l.spec)) || own <= 0.004) {
+        this.hide(l);
+        continue;
+      }
       const p = cam.project(l.pos, this.scratch);
       if (!p.front || p.x < -60 || p.y < -30 || p.x > W + 60 || p.y > H + 30) {
         this.hide(l);
@@ -181,7 +208,7 @@ export class LabelLayer {
         this.hide(l);
         continue;
       }
-      cands.push({ l, x: p.x, y: p.y, fade });
+      cands.push({ l, x: p.x, y: p.y, fade: fade * own });
     }
     cands.sort((a, b) => (b.l.spec.pinned ? 1e6 : 0) + b.l.spec.priority - ((a.l.spec.pinned ? 1e6 : 0) + a.l.spec.priority));
     const placed: { r: [number, number, number, number]; k: string }[] = this.avoid.map((r) => ({ r, k: 'avoid' }));

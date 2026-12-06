@@ -206,6 +206,19 @@ export function planFlight(from: ViewState, to: ViewState, now: number, reduceMo
 export function stepFlight(f: Flight, now: number, out: ViewState): boolean {
   const t = f.duration <= 0 ? 1 : Math.min(1, (now - f.start) / f.duration);
   const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  pathAt(f, e, t >= 1, out);
+  return t >= 1;
+}
+
+/**
+ * the view a fraction u of the way along a flight's path, with no easing here: a story eases u
+ * itself and scrubs the same curve the app flies
+ */
+export function flightAt(f: Flight, u: number, out: ViewState): void {
+  pathAt(f, Math.min(1, Math.max(0, u)), u >= 1, out);
+}
+
+function pathAt(f: Flight, e: number, end: boolean, out: ViewState) {
   const s = e * f.S;
   let u: number;
   let w: number;
@@ -224,10 +237,9 @@ export function stepFlight(f: Flight, now: number, out: ViewState): boolean {
     w = f.w0 + (f.w1 - f.w0) * e;
   }
   slerp(f.from.target, f.to.target, Math.min(1, Math.max(0, u)), out.target).normalize();
-  out.distance = t >= 1 ? f.to.distance : Math.min(MAX_DISTANCE, w / VIEW_WIDTH);
+  out.distance = end ? f.to.distance : Math.min(MAX_DISTANCE, w / VIEW_WIDTH);
   out.heading = lerpAngle(f.from.heading, f.to.heading, e);
   out.tilt = f.from.tilt + (f.to.tilt - f.from.tilt) * e;
-  return t >= 1;
 }
 
 function lerpAngle(a: number, b: number, t: number) {

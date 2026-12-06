@@ -11,7 +11,10 @@
 /** degrees: [lon, lat] */
 export type LonLat = readonly [number, number];
 
-/** a view: degrees, and distance in earth radii (0.035 close, 0.22 a region, 2.6 the planet) */
+/**
+ * a view: degrees, and distance in earth radii (0.035 close, 0.22 a region, 2.6 the planet), for
+ * a 16:9 frame; a narrower screen stands back so the middle of the shot still fits
+ */
 export interface StoryView {
   readonly at: LonLat;
   readonly d: number;
@@ -25,7 +28,10 @@ export interface StoryRoute {
   readonly id: string;
   /** waypoints, drawn along great circles */
   readonly path: readonly LonLat[];
-  /** a CSS custom property holding the colour, as the globe takes all its colours: '--color-accent' */
+  /**
+   * a CSS custom property holding the colour, as the globe takes all its colours ('--color-accent'),
+   * or a story ink: accent, rome, rival, ink, sea
+   */
   readonly ink: string;
   readonly dashed?: boolean;
   /** css pixels */
@@ -86,6 +92,14 @@ export interface GlobeStoryPort {
   project(at: LonLat): { readonly x: number; readonly y: number; readonly front: boolean };
   /** called after each frame the globe draws; returns the way to stop */
   onFrame(cb: () => void): () => void;
+  /**
+   * the room the player's own chrome takes (css pixels from each edge: the captions' band, the
+   * controls), so the planet centres in what is left, and the rectangles names keep clear of
+   */
+  chrome(
+    insets: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number },
+    avoid: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[],
+  ): void;
   /** stop drawing (the stage covers the globe); its canvas keeps its last frame */
   suspend(): void;
   resume(): void;

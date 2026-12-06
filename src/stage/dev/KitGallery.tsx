@@ -3,7 +3,9 @@ import { KIT } from '../kit';
 import { rasterize } from '../kit/raster';
 import { TEST_PAINTS } from '../kit/testPaints';
 import type { KitArt, Paint } from '../kit/types';
-import { pigment } from '../paint/pigments';
+import { isPigment, pigment } from '../paint/pigments';
+import type { StyleId } from '../script';
+import { STYLES } from '../styles';
 
 /**
  * every drawing in the kit, in every paint, frame by frame. dev only (?dev=kit), never bundled.
@@ -11,6 +13,7 @@ import { pigment } from '../paint/pigments';
  * the address narrows it for screenshots:
  *   only=legionary,horse   these ids          kind=figure   one kind
  *   paint=silhouette|flat|painted|line|all    px=160        the box's height in pixels
+ *   paint=style:<id>       a real style's paint (style:vase-black, style:fresco...)
  *   pose=walk              that pose where the art has it   light=-1   lit from the left
  */
 type Mode = Paint['mode'];
@@ -31,8 +34,10 @@ function params() {
     .map((s) => s.trim())
     .filter(Boolean);
   const paint = q.get('paint') ?? 'all';
-  const modes = paint === 'all' ? MODES : MODES.filter((m) => m === paint);
+  const style = paint.startsWith('style:') && paint.slice(6) in STYLES ? (paint.slice(6) as StyleId) : null;
+  const modes = style ? [STYLES[style].paint.mode] : paint === 'all' ? MODES : MODES.filter((m) => m === paint);
   return {
+    style,
     only,
     kind: q.get('kind') ?? '',
     modes: modes.length ? modes : MODES,
@@ -87,21 +92,21 @@ function ArtCard({ art, p, focused }: { art: KitArt; p: ReturnType<typeof params
       )}
       <div className="flex flex-col gap-2">
         {rows.map((r) => (
-          <Strip key={`${r.pose}-${r.mode}`} art={art} pose={r.pose} mode={r.mode} px={p.px} light={p.light} />
+          <Strip key={`${r.pose}-${r.mode}`} art={art} pose={r.pose} mode={r.mode} px={p.px} light={p.light} style={p.style} />
         ))}
       </div>
     </section>
   );
 }
 
-function Strip({ art, pose, mode, px, light }: { art: KitArt; pose: string; mode: Mode; px: number; light: -1 | 1 }) {
+function Strip({ art, pose, mode, px, light, style }: { art: KitArt; pose: string; mode: Mode; px: number; light: -1 | 1; style: StyleId | null }) {
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
   useEffect(() => {
     const el = host.current;
     if (!el) return;
     try {
-      const r = rasterize(art, { pose, paint: TEST_PAINTS[mode], px, light });
+      const r = rasterize(art, { pose, paint: style ? STYLES[style].paint : TEST_PAINTS[mode], px, light });
       // the anchor and a person's height beside it, to judge placement and size by eye
       const ctx = r.canvas.getContext('2d');
       if (ctx) {
@@ -126,18 +131,24 @@ function Strip({ art, pose, mode, px, light }: { art: KitArt; pose: string; mode
       el.replaceChildren();
       setError(e instanceof Error ? `${e.name}: ${e.message}` : String(e));
     }
-  }, [art, pose, mode, px, light]);
+  }, [art, pose, mode, px, light, style]);
   return (
     <div className="flex items-start gap-3">
       <div className="w-28 shrink-0 pt-1 text-[12px] text-ink-dim">
         {pose}
         <br />
-        {mode}
+        {style ?? mode}
       </div>
-      <div className="min-w-0 rounded-md p-1" style={{ background: pigment(GROUND[mode]) }}>
+      <div className="min-w-0 rounded-md p-1" style={{ background: pigment(groundOf(mode, style)) }}>
         <div ref={host} data-strip={`${art.id}:${pose}:${mode}`} />
         {error && <p className="p-2 text-[12px] text-ink">drawing failed: {error}</p>}
       </div>
     </div>
   );
+}
+
+// a real style's field when it has one (a vase's clay), else what its paint mode is seen against
+function groundOf(mode: Mode, style: StyleId | null): string {
+  const field = style ? STYLES[style].world.field : undefined;
+  return field && isPigment(field) ? field : GROUND[mode];
 }

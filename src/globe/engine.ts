@@ -37,13 +37,15 @@ import {
   type IUniform,
 } from 'three';
 import { GlobeCamera, planFlight, stepFlight, cloneView, viewAt, type Flight, type Insets, type ViewState } from './camera';
+import { FrameState, StoryLayer, keepScale, safeYear, toView } from './story';
+import type { GlobeFrame, GlobeStoryPort, StoryLit, StoryMark, StoryRoute, StoryView } from './storyTypes';
 import { Controls } from './controls';
 import { TileLayer, validManifest } from './tiles';
 import { MANIFEST_MAX_BYTES, MANIFEST_WAIT_MS, fetchJson } from './fetching';
 import { globeIsUp } from './watchdog';
 import { makeTransmittanceTexture } from './atmosphere';
 import { FULLSCREEN_VERT, LAMP_FRAG, LAMP_VERT, MILKY_FRAG, SKY_FRAG } from './shaders';
-import { OverlayLayer, familyColourVar } from './overlay';
+import { KEEP_GEOMETRY, OverlayLayer, familyColourVar } from './overlay';
 import { LineSet, type LineStyle } from './lines';
 import { LabelLayer, isGlyph, type LabelSpec } from './labels';
 import { loadStars, skyMatrix } from './stars';
@@ -78,6 +80,12 @@ export interface GlobeCallbacks {
   /** a card raised by a press or on arrival, which stays until something puts it away; null puts it away.
    *  'move' is the same card at a new screen position */
   card?: (c: { x: number; y: number; pick: Pick } | null, by: 'press' | 'arrival' | 'move') => void;
+  /** a story's Roman lands: the state after a corpus event (the app's own fold of its events), null for an id it doesn't know */
+  romanAfter?: (eventId: string) => Record<RegionId, ControlStatus> | null;
+  /** a story took the globe: whatever the app had raised over it goes */
+  storyBegan?: () => void;
+  /** a story ended and its layers are gone: give the globe the app's picture back and take the camera back to `back` */
+  storyEnded?: (back: ViewState | null, watched: boolean) => void;
 }
 
 export interface RegionGeo {
@@ -98,6 +106,16 @@ export interface EventGraphics {
 }
 
 const ROMAN = new Set(['core', 'provincial', 'client', 'contested', 'transient', 'breakaway']);
+
+// while a story runs, faded fills keep their geometry for many more years than the app needs:
+// Alexander's opening alone shows about 150 phases, and a story steps back and forth over them
+const STORY_KEEP = 640;
+// a story asks for a shot's imagery a few seconds before it flies there; held this long
+const PREFETCH_HOLD_MS = 15000;
+// years a story steps through faster than this (ms apart) land whole, with no fade
+const FAST_STEP_MS = 450;
+// a slice of warming ahead, when the page has no idle time to offer
+const WARM_SLICE_MS = 4;
 
 const STYLES: Record<string, LineStyle> = {
   province: { colour: '--color-ink', width: 0.8, opacity: 0.2 },
@@ -201,12 +219,36 @@ export class GlobeEngine {
   private cardVec = new Vector3();
   private ready = false;
   private insetTarget: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  private labelRoot: HTMLElement;
+  // a ruler's story on this globe (story.ts): its layers, the frame it last drew, the function
+  // the loop asks for the next one, and the view the app had before it began
+  private storyLayer: StoryLayer;
+  private frameState = new FrameState();
+  private driver: (() => GlobeFrame | null) | null = null;
+  private storyOn = false;
+  /** no frames at all: the story's stage covers the globe */
+  private suspended = false;
+  private storyBack: ViewState | null = null;
+  private storyYearAt = -Infinity;
+  private storyRomanAt = -Infinity;
+  private keepLimit = KEEP_GEOMETRY;
+  private frameCbs = new Set<() => void>();
+  private port: GlobeStoryPort | null = null;
+  private warmYears: number[] = [];
+  /** every year a story asked to warm: a later cast's lit lands are warmed for them too */
+  private warmedYears = new Set<number>();
+  private warmWork: (() => void)[] = [];
+  private warmHandle: { idle: boolean; id: number } | null = null;
+  private warmCam = new GlobeCamera();
+  private projVec = new Vector3();
+  private projScratch = { x: 0, y: 0, front: false, facing: 0 };
 
   constructor(
     private host: HTMLElement,
     labelRoot: HTMLElement,
     private cb: GlobeCallbacks
   ) {
+    this.labelRoot = labelRoot;
     const canvas = document.createElement('canvas');
     canvas.className = 'globe-canvas';
     host.prepend(canvas);
@@ -307,8 +349,20 @@ export class GlobeEngine {
 
     this.labels = new LabelLayer(labelRoot);
     this.labels.onChange = () => (this.dirty = true);
+    this.storyLayer = new StoryLayer({
+      shared: this.shared,
+      world: () => this.world,
+      territory: () => this.overlay?.scene ?? null,
+      region: (id) => {
+        const r = this.regions.find((x) => x.id === id);
+        return r ? { polys: r.polys, outline: this.outlineOf(id as RegionId) } : null;
+      },
+    });
+    // while a story drives, a hand on the globe changes nothing: the controls are off, and what a
+    // press already under way still reports (a lift, a mouse passing over) is let go here
     this.controls = new Controls(host, this.cam, {
       change: () => {
+        if (this.storyOn) return;
         this.flight = null;
         this.tiles?.release();
         this.userMoved = true;
@@ -316,6 +370,7 @@ export class GlobeEngine {
         this.cb.moved?.();
       },
       interact: () => {
+        if (this.storyOn) return;
         this.flight = null;
         this.tiles?.release();
         // a hand on the globe: whatever card was coming, or up, is no longer what it asked for
@@ -325,15 +380,18 @@ export class GlobeEngine {
       // a pointer moving over a still globe needs a pick, not a frame: the names it can land on
       // are the ones already drawn
       hover: (x, y) => {
+        if (this.storyOn) return;
         this.hoverAt = { x, y };
         this.wake();
       },
       leave: () => {
+        if (this.storyOn) return;
         this.hoverAt = null;
         this.lastHover = '';
         this.cb.hover(null);
       },
       tap: (x, y) => {
+        if (this.storyOn) return;
         const p = this.pick(x, y);
         // a city has no panel of its own; a touch screen has no hover, so a tap shows its card
         // empty ground the Mediterranean had not heard of: what it was, and when word came.
@@ -348,6 +406,7 @@ export class GlobeEngine {
         } else this.cb.select(p);
       },
       doubleTap: (x, y) => {
+        if (this.storyOn) return;
         const g = this.controls.hit(x, y);
         if (!g) return;
         const to = cloneView(this.cam.view);
@@ -411,7 +470,7 @@ export class GlobeEngine {
 
   /** a frame is wanted: schedule one unless one is coming (or the globe is gone or broken) */
   private wake() {
-    if (this.raf || !this.running || this.disposed || this.broken || this.contextLost) return;
+    if (this.raf || !this.running || this.disposed || this.broken || this.contextLost || this.suspended) return;
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.loop);
   }
@@ -426,6 +485,7 @@ export class GlobeEngine {
     this.regionMeta = meta;
     this.arcs = globe.arcs;
     this.overlay = new OverlayLayer(this.shared, globe.fills);
+    this.overlay.setKeepLimit(this.keepLimit);
     for (const k of ['province', 'frontier', 'contested', 'rival', 'lost', 'focus', 'selectionGlow', 'selection']) {
       this.romanLines.set(k, new LineSet(this.lineScene, this.shared, STYLES[k], k === 'selection' ? 4 : k === 'selectionGlow' ? 3 : 1));
     }
@@ -446,6 +506,8 @@ export class GlobeEngine {
       this.worldKey = '';
       this.applyYear(true);
     }
+    // a story already running draws its whole frame again, onto what has just arrived
+    this.frameState.reset();
     this.dirty = true;
   }
 
@@ -455,14 +517,16 @@ export class GlobeEngine {
     this.lampKey = '';
     this.selectionKey = '';
     this.applyYear(true);
+    this.frameState.reset();
     this.relabel();
   }
 
-  setYear(year: number) {
+  /** the world layer's year; instant: no fade (a story stepping fast, or handing the globe back) */
+  setYear(year: number, instant = false) {
     if (year === this.year) return;
     this.year = year;
     this.shared.uSky.value = skyMatrix(year, 0.8);
-    this.applyYear(false);
+    this.applyYear(instant);
     this.relabel();
   }
 
@@ -476,14 +540,15 @@ export class GlobeEngine {
     this.dirty = true;
   }
 
-  setEvent(g: EventGraphics) {
+  /** the event's journeys, focus and markers; drawn: its journeys whole at once (the globe handed back after a story) */
+  setEvent(g: EventGraphics, drawn = false) {
     this.event = g;
     for (const l of this.eventLines) l.dispose();
     this.eventLines = [];
     for (const m of g.movements) {
       const l = new LineSet(this.lineScene, this.shared, m.kind === 'migration' ? STYLES.migration : STYLES.movement, 6);
       l.set([m.path]);
-      l.mat.uniforms.uProgress.value = this.reduceMotion ? 1 : 0;
+      l.mat.uniforms.uProgress.value = this.reduceMotion || drawn ? 1 : 0;
       l.opacity = l.target;
       l.mat.uniforms.uOpacity.value = l.target;
       this.eventLines.push(l);
@@ -695,14 +760,260 @@ export class GlobeEngine {
 
   /** dev and tests: jump straight to a view */
   debugView(lon: number, lat: number, distance: number, heading = 0, tilt = 0) {
+    this.setView({ ...viewAt(lon, lat, distance), heading, tilt });
+  }
+
+  /** jump straight to a view, no flight */
+  setView(to: ViewState) {
     this.flight = null;
     this.tiles?.release();
-    this.cam.view = { ...viewAt(lon, lat, distance), heading, tilt };
+    this.cam.view = cloneView(to);
     this.dirty = true;
   }
 
   view() {
     return { lonlat: toLonLat(this.cam.view.target), distance: this.cam.view.distance, heading: this.cam.view.heading, tilt: this.cam.view.tilt };
+  }
+
+  // ------------------------------------------------------------ a story on the globe
+
+  /** the first frame with the whole planet's imagery is up */
+  get isReady(): boolean {
+    return this.ready && !this.disposed;
+  }
+
+  /** a story has the globe (between its begin and its end): the app's own setters should wait */
+  get storyActive(): boolean {
+    return this.storyOn;
+  }
+
+  /** how a ruler's story drives this globe (storyTypes.ts). one port for the life of the engine */
+  story(): GlobeStoryPort {
+    if (this.port) return this.port;
+    const ready = () => this.isReady;
+    this.port = {
+      get ready() {
+        return ready();
+      },
+      begin: (cast) => this.storyBegin(cast),
+      drive: (fn) => {
+        if (this.disposed) return;
+        this.driver = fn;
+        this.dirty = true;
+      },
+      prefetch: (v) => this.storyPrefetch(v),
+      prewarm: (years) => this.storyPrewarm(years),
+      project: (at) => {
+        const p = this.cam.project(toVec(at[0], at[1], this.projVec), this.projScratch);
+        return { x: p.x, y: p.y, front: p.front };
+      },
+      onFrame: (cb) => {
+        this.frameCbs.add(cb);
+        return () => {
+          this.frameCbs.delete(cb);
+        };
+      },
+      chrome: (insets, avoid) => {
+        // only while the story has the globe: the hand-back restores the app's own insets
+        if (this.disposed || !this.storyOn) return;
+        this.setInsets({ top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left }, true);
+        this.setAvoid(avoid.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h })));
+      },
+      suspend: () => this.suspend(),
+      resume: () => this.resume(),
+      end: () => this.storyEnd(),
+    };
+    return this.port;
+  }
+
+  private storyBegin(cast: { readonly routes: readonly StoryRoute[]; readonly marks: readonly StoryMark[]; readonly lit: readonly StoryLit[] }) {
+    if (this.disposed) return;
+    if (!this.storyOn) {
+      this.storyOn = true;
+      this.cb.storyBegan?.();
+      // where the app's camera was, or was going: where it goes back to at the end
+      this.storyBack = cloneView(this.flight ? this.flight.to : this.cam.view);
+      this.flight = null;
+      this.tiles?.release();
+      this.controls.stopSpin();
+      this.controls.enabled = false;
+      this.hoverAt = null;
+      this.lastHover = '';
+      this.cb.hover(null);
+      this.cancelCard();
+      // the app's own marks step aside while the story draws its own: its event's journeys and
+      // markers, the selection; the story has the whole window, so no insets and nothing to avoid
+      this.setEvent({ id: '', markers: [], movements: [], focus: [], changed: [] });
+      this.setSelection(null);
+      this.setInsets({ top: 0, right: 0, bottom: 0, left: 0 }, true);
+      this.setAvoid([]);
+      this.keepLimit = STORY_KEEP;
+      this.overlay?.setKeepLimit(STORY_KEEP);
+    }
+    this.storyLayer.begin(cast, this.labels);
+    this.frameState.reset();
+    // the years warmed before this cast came: its lit lands are built for them now (the fills and
+    // borders already there are passed over at no cost)
+    if (cast.lit.length && this.warmedYears.size) {
+      for (const y of this.warmedYears) if (!this.warmYears.includes(y)) this.warmYears.push(y);
+      this.scheduleWarm(0);
+    }
+    this.relabel();
+  }
+
+  /** a story's frame: the view, the year, Rome's lands, then its own layers. true when anything changed */
+  private applyStoryFrame(f: GlobeFrame): boolean {
+    if (!this.storyOn) return false;
+    const d = this.frameState.step(f, this.cam.view, keepScale(this.cam.width, this.cam.height));
+    let changed = !!d.view;
+    const now = performance.now();
+    if (d.year != null) {
+      // stepping fast (a scrub, a montage of years): each year lands whole, without a fade
+      const fast = now - this.storyYearAt < FAST_STEP_MS;
+      this.storyYearAt = now;
+      this.setYear(d.year, fast);
+      changed = true;
+    }
+    if (d.roman != null) {
+      const control = this.cb.romanAfter?.(d.roman);
+      if (control) {
+        const fast = now - this.storyRomanAt < FAST_STEP_MS;
+        this.storyRomanAt = now;
+        const moved = (Object.keys(control) as RegionId[]).filter((k) => (this.control[k] ?? 'unshown') !== control[k]);
+        this.setRoman(control, fast ? [] : moved, fast);
+        changed = true;
+      }
+    }
+    // a lit polity's shape follows the year even when its light doesn't change
+    if (d.layers || d.year != null) {
+      this.storyLayer.apply(f, this.year, this.labels);
+      changed = true;
+    }
+    return changed;
+  }
+
+  private storyPrefetch(v: StoryView) {
+    if (!this.tiles || this.disposed) return;
+    const c = this.warmCam;
+    c.setSize(this.cam.width, this.cam.height);
+    c.insets = { ...this.insetTarget };
+    c.view = toView(v, undefined, keepScale(this.cam.width, this.cam.height));
+    c.update();
+    this.tiles.prefetch(c, performance.now() + PREFETCH_HOLD_MS);
+  }
+
+  private storyPrewarm(years: readonly number[]) {
+    if (this.disposed) return;
+    for (const y of years) {
+      const s = safeYear(y, null);
+      this.warmedYears.add(s);
+      if (!this.warmYears.includes(s)) this.warmYears.push(s);
+    }
+    this.keepLimit = STORY_KEEP;
+    this.overlay?.setKeepLimit(STORY_KEEP);
+    this.scheduleWarm(0);
+  }
+
+  // warming runs in the page's idle time (or short slices on a timer), not in the frame loop: it
+  // builds geometry into caches and never draws or sets anything the frame shows, and it has to
+  // go on while the stage covers a suspended globe
+  private scheduleWarm(delay: number) {
+    if (this.warmHandle || this.disposed || (!this.warmYears.length && !this.warmWork.length)) return;
+    const run = (deadline?: IdleDeadline) => {
+      this.warmHandle = null;
+      if (this.disposed) return;
+      const budget = deadline && !deadline.didTimeout ? Math.max(1, Math.min(8, deadline.timeRemaining())) : WARM_SLICE_MS;
+      // nothing to build into yet: the world or the regions are still on their way
+      if (!this.world || !this.overlay) return this.scheduleWarm(500);
+      this.warmSlice(budget);
+      this.scheduleWarm(0);
+    };
+    if (!delay && typeof requestIdleCallback === 'function') this.warmHandle = { idle: true, id: requestIdleCallback(run, { timeout: 300 }) };
+    else this.warmHandle = { idle: false, id: window.setTimeout(run, delay || 30) };
+  }
+
+  private warmSlice(budget: number) {
+    const w = this.world!;
+    const o = this.overlay!;
+    const t0 = performance.now();
+    while (performance.now() - t0 < budget) {
+      const job = this.warmWork.shift();
+      if (job) {
+        job();
+        continue;
+      }
+      const y = this.warmYears.shift();
+      if (y === undefined) return;
+      for (const a of w.active(y)) {
+        const key = `${a.polity.id}#${a.index}`;
+        this.warmWork.push(() => o.warm(key, () => a.rings.map((r) => [r])));
+        if (a.outer.length) this.warmWork.push(() => o.warm(`${key}#outer`, () => a.outer.map((r) => [r])));
+        const soft = a.polity.kind === 'peoples' || a.polity.kind === 'confederation';
+        const lines = soft ? this.worldLines?.soft : this.worldLines?.firm;
+        if (lines) this.warmWork.push(() => lines.warm(key, () => a.phase.border.map(pairsOf)));
+        this.warmWork.push(() => void this.storyLayer.warm(a));
+      }
+    }
+  }
+
+  private cancelWarm() {
+    const h = this.warmHandle;
+    this.warmHandle = null;
+    if (h?.idle) cancelIdleCallback(h.id);
+    else if (h) clearTimeout(h.id);
+    this.warmYears = [];
+    this.warmWork = [];
+  }
+
+  /** no frames at all (the stage covers the globe); its canvas keeps its last frame */
+  suspend() {
+    if (this.suspended || this.disposed) return;
+    this.suspended = true;
+    if (this.raf > 0) cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.controls.enabled = false;
+    // hidden, never display: none, or names made meanwhile would measure as nothing
+    this.labelRoot.style.visibility = 'hidden';
+  }
+
+  resume() {
+    if (!this.suspended || this.disposed) return;
+    this.suspended = false;
+    this.controls.enabled = !this.storyOn;
+    this.labelRoot.style.visibility = '';
+    // the window may have turned while it slept
+    this.resize();
+    this.dirty = true;
+  }
+
+  private storyEnd() {
+    this.driver = null;
+    if (!this.storyOn || this.disposed) return;
+    const watched = !this.suspended;
+    this.storyOn = false;
+    this.storyLayer.clear(this.labels);
+    this.frameState.reset();
+    this.cancelWarm();
+    this.warmedYears.clear();
+    this.keepLimit = KEEP_GEOMETRY;
+    this.overlay?.setKeepLimit(KEEP_GEOMETRY);
+    this.tiles?.release();
+    this.storyYearAt = this.storyRomanAt = -Infinity;
+    this.controls.stopSpin();
+    const back = this.storyBack;
+    this.storyBack = null;
+    if (this.suspended) {
+      this.suspended = false;
+      this.labelRoot.style.visibility = '';
+      this.resize();
+    }
+    this.controls.enabled = true;
+    this.relabel();
+    if (this.cb.storyEnded) this.cb.storyEnded(back, watched);
+    else if (back) {
+      if (watched) this.flyTo(back);
+      else this.setView(back);
+    }
   }
 
   // ------------------------------------------------------------ derived state
@@ -947,6 +1258,7 @@ export class GlobeEngine {
         specs.push({ id: `a:${this.event!.id}:${i}`, at: m.path[m.path.length - 1], text: '', kind: 'arrow', priority: 1600, pinned: true, glyph: 'arrow', angleFrom: m.path[m.path.length - 2] });
       });
     }
+    if (this.storyLayer.active) specs.push(...this.storyLayer.labelSpecs());
     // called from inside the frame, which places the new names straight away
     this.labels.set(specs);
   }
@@ -1001,7 +1313,7 @@ export class GlobeEngine {
     // coasting frame asked twice, two callbacks landed in the next frame, and it compounded
     // to dozens of renders a frame after a fling
     this.raf = -1;
-    if (this.disposed || this.broken || this.contextLost) {
+    if (this.disposed || this.broken || this.contextLost || this.suspended) {
       this.raf = 0;
       return;
     }
@@ -1009,12 +1321,30 @@ export class GlobeEngine {
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     let animating = false;
+    // a story driving the globe: its frame for now, applied before anything else moves. the
+    // loop keeps asking every frame while it drives, but draws only when the frame changed
+    const driven = this.driver !== null;
+    if (driven) {
+      let f: GlobeFrame | null = null;
+      try {
+        f = this.driver!();
+      } catch (e) {
+        // a story's mistake stops the story, not the globe; the error still reaches the console
+        this.driver = null;
+        queueMicrotask(() => {
+          throw e;
+        });
+      }
+      if (f && this.applyStoryFrame(f)) animating = true;
+    }
+    // nothing of the app's moves the camera under a story
+    if (this.storyOn) this.flight = null;
     if (this.flight) {
       const done = stepFlight(this.flight, now, this.cam.view);
       if (done) this.flight = null;
       animating = true;
     }
-    if (this.controls.step(dt * 1000)) animating = true;
+    if (!this.storyOn && this.controls.step(dt * 1000)) animating = true;
     if (this.overlay?.animate(dt)) animating = true;
     for (const l of this.romanLines.values()) if (l.animate(dt)) animating = true;
     if (this.worldLines) {
@@ -1042,6 +1372,12 @@ export class GlobeEngine {
       animating = true;
     }
     if (!this._dirty && !animating) {
+      if (driven) {
+        // the story's frame is the one on screen (paused, or holding a shot): ask again next frame
+        this.lastRender = 0;
+        this.raf = requestAnimationFrame(this.loop);
+        return;
+      }
       // nothing to draw: answer a hover against the frame on screen, and park
       if (this.hoverAt) this.reportHover();
       this.lastRender = 0;
@@ -1070,6 +1406,16 @@ export class GlobeEngine {
     if (this.hoverAt) this.reportHover();
     this.adapt(t0, performance.now() - t0, animating || this.userMoved, rebuilt || building || !!this.tiles?.uploading);
     this.userMoved = false;
+    // the story's own DOM (a caption on a place, a route's head) moves in the frame the canvas did
+    for (const cb of this.frameCbs) {
+      try {
+        cb();
+      } catch (e) {
+        queueMicrotask(() => {
+          throw e;
+        });
+      }
+    }
   };
 
   private reportHover() {
@@ -1171,6 +1517,7 @@ export class GlobeEngine {
     r.render(this.lampScene, cam.cam);
     r.render(this.skyScene, cam.cam);
     r.render(this.lineScene, cam.cam);
+    if (this.storyLayer.active) r.render(this.storyLayer.screen, cam.cam);
     if (this.labelsDirty) {
       this.labelsDirty = false;
       this.rebuildLabels();
@@ -1207,6 +1554,9 @@ export class GlobeEngine {
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
+    this.cancelWarm();
+    this.driver = null;
+    this.frameCbs.clear();
     this.ro.disconnect();
     this.controls.dispose();
     // after a lost context the GPU objects died with it, and deleting them now would only
@@ -1216,6 +1566,7 @@ export class GlobeEngine {
       this.renderer.domElement.remove();
       return;
     }
+    this.storyLayer.clear(this.labels);
     this.tiles?.dispose();
     this.overlay?.dispose();
     this.labels.dispose();

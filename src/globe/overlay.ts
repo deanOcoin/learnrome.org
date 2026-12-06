@@ -90,7 +90,7 @@ interface WorldFill {
 // a second anyway), and a faded one keeps its geometry for a while in case the reader steps back
 const BUILD_MS = 4;
 const BUILD_MS_INSTANT = 12;
-const KEEP_GEOMETRY = 160;
+export const KEEP_GEOMETRY = 160;
 
 export class OverlayLayer {
   readonly scene = new Scene();
@@ -98,6 +98,8 @@ export class OverlayLayer {
   private world = new Map<string, Fill>();
   private pending = new Map<string, { w: WorldFill; instant: boolean }>();
   private kept = new Map<string, BufferGeometry>();
+  /** how many faded fills keep their geometry; a story raises it so the years it warmed stay warm */
+  private keepLimit = KEEP_GEOMETRY;
   private selection: Mesh | null = null;
   private selectionMat: ShaderMaterial;
   private romanGeoms = new Map<string, BufferGeometry>();
@@ -250,11 +252,33 @@ export class OverlayLayer {
   private keep(k: string, g: BufferGeometry) {
     this.kept.delete(k);
     this.kept.set(k, g);
-    while (this.kept.size > KEEP_GEOMETRY) {
+    this.trimKept();
+  }
+
+  private trimKept() {
+    while (this.kept.size > this.keepLimit) {
       const [oldest, og] = this.kept.entries().next().value as [string, BufferGeometry];
       og.dispose();
       this.kept.delete(oldest);
     }
+  }
+
+  /** a fill of this key is drawn, waiting to be built, or kept */
+  has(key: string): boolean {
+    return this.world.has(key) || this.pending.has(key) || this.kept.has(key);
+  }
+
+  /** build a fill ahead of the year that shows it, into the kept cache (a story warming its years) */
+  warm(key: string, build: () => LonLat[][][]): void {
+    if (this.has(key)) return;
+    const g = fillGeometry(build());
+    if (g) this.keep(key, g);
+  }
+
+  /** back to the usual cache size, dropping the oldest */
+  setKeepLimit(n: number) {
+    this.keepLimit = n;
+    this.trimKept();
   }
 
   /** a selected region or polity, washed in the accent colour */

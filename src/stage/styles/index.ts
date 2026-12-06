@@ -1,44 +1,61 @@
-import { TEST_PAINTS } from '../kit/testPaints';
 import type { StyleId } from '../script';
+import { COIN, RELIEF, STONE } from './looks/carved';
+import { BLUEPRINT, INK, PAPYRUS, WOODCUT } from './looks/drawn';
+import { CINEMA, SHADOW, THEATRE } from './looks/film';
+import { VASE_BLACK, VASE_RED } from './looks/pottery';
+import { GOLD_MOSAIC, MOSAIC } from './looks/tiles';
+import { FRESCO } from './looks/wall';
 import type { StyleDef } from './types';
 
 /**
- * every style, by id. a placeholder until the styles are written (the styles builder owns this
- * folder): each one passes the frame through untouched, so the engine can run meanwhile.
+ * every style, by id: what the kit draws with in it (paint), what the world is (a sky or a flat
+ * field, fog, a ground), the finishing pass (post, run by buildPostShader in post.ts), how the
+ * captions look, the frame the pass draws and the style's own transition.
+ *
+ * colours come only from the pigments table (src/stage/paint/pigments.ts), by name.
  */
-const PASS = 'vec4 post(vec2 uv) { return texture2D(tScene, uv); }';
-
-function placeholder(id: StyleId, mode: keyof typeof TEST_PAINTS): StyleDef {
-  return {
-    id,
-    about: 'a placeholder: the frame as drawn',
-    paint: TEST_PAINTS[mode],
-    world: { sky: 'natural', fog: true, ground: 'natural' },
-    post: { frag: PASS, grain: 0.04, vignette: 0.25 },
-    words: 'plain',
-    frame: 'none',
-    into: 'dip',
-  };
-}
-
 export const STYLES: Readonly<Record<StyleId, StyleDef>> = {
-  cinema: placeholder('cinema', 'silhouette'),
-  'vase-black': placeholder('vase-black', 'silhouette'),
-  'vase-red': placeholder('vase-red', 'flat'),
-  relief: placeholder('relief', 'painted'),
-  mosaic: placeholder('mosaic', 'flat'),
-  'gold-mosaic': placeholder('gold-mosaic', 'painted'),
-  fresco: placeholder('fresco', 'flat'),
-  coin: placeholder('coin', 'painted'),
-  papyrus: placeholder('papyrus', 'line'),
-  ink: placeholder('ink', 'line'),
-  theatre: placeholder('theatre', 'painted'),
-  shadow: placeholder('shadow', 'silhouette'),
-  blueprint: placeholder('blueprint', 'line'),
-  stone: placeholder('stone', 'painted'),
-  woodcut: placeholder('woodcut', 'line'),
+  cinema: CINEMA,
+  'vase-black': VASE_BLACK,
+  'vase-red': VASE_RED,
+  relief: RELIEF,
+  mosaic: MOSAIC,
+  'gold-mosaic': GOLD_MOSAIC,
+  fresco: FRESCO,
+  coin: COIN,
+  papyrus: PAPYRUS,
+  ink: INK,
+  theatre: THEATRE,
+  shadow: SHADOW,
+  blueprint: BLUEPRINT,
+  stone: STONE,
+  woodcut: WOODCUT,
 };
+
+/** in the order the lab shows them: the ancient objects first, then the lit and drawn looks */
+export const STYLE_IDS: readonly StyleId[] = [
+  'vase-black',
+  'vase-red',
+  'relief',
+  'mosaic',
+  'gold-mosaic',
+  'fresco',
+  'coin',
+  'stone',
+  'papyrus',
+  'ink',
+  'woodcut',
+  'blueprint',
+  'theatre',
+  'shadow',
+  'cinema',
+];
 
 export function styleOf(id: StyleId): StyleDef {
   return STYLES[id];
 }
+
+export { buildPostShader } from './post';
+export { frameInsets } from './frame';
+export type { Insets } from './frame';
+export type { PostOpts, PostShader } from './post';

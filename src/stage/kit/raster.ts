@@ -68,15 +68,28 @@ export function rasterize(art: KitArt, o: RasterOpts): Raster {
   const scratch = document.createElement('canvas');
   scratch.width = cellW;
   scratch.height = cellH;
+  // glows go here and are laid on after the edges and the outline, which would ring them in ink
+  const glows = document.createElement('canvas');
+  glows.width = cellW;
+  glows.height = cellH;
+  const gctx = context(glows);
 
   for (let i = 0; i < frames; i++) {
     const frame = only >= 0 ? only : i;
     cctx.setTransform(1, 0, 0, 1, 0, 0);
     cctx.clearRect(0, 0, cellW, cellH);
+    gctx.setTransform(1, 0, 0, 1, 0, 0);
+    gctx.clearRect(0, 0, cellW, cellH);
     cctx.setTransform(u, 0, 0, u, pad, pad);
-    art.draw(makePen(cctx, paint, u), { pose, frame, frames: total, v: o.v ?? {}, seed: o.seed ?? 0, light });
+    gctx.setTransform(u, 0, 0, u, pad, pad);
+    art.draw(makePen(cctx, paint, u, gctx), { pose, frame, frames: total, v: o.v ?? {}, seed: o.seed ?? 0, light });
     cctx.setTransform(1, 0, 0, 1, 0, 0);
+    gctx.setTransform(1, 0, 0, 1, 0, 0);
     finish(cell, scratch, paint, u, light);
+    cctx.save();
+    cctx.globalCompositeOperation = 'lighter';
+    cctx.drawImage(glows, 0, 0);
+    cctx.restore();
     sctx.drawImage(cell, i * cellW, 0);
   }
   return { canvas: sheet, frames, cellW, cellH, boxW, boxH, pad };

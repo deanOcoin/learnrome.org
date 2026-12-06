@@ -139,7 +139,10 @@ export interface SkySpec {
 export interface GroundSpec {
   readonly kind: 'grass' | 'dry' | 'sand' | 'snow' | 'mud' | 'stone' | 'marble' | 'floor' | 'water' | 'none';
   readonly tint?: Pigment;
-  /** a river or channel across the scene: its centre x (or z when along is 'z') and width */
+  /**
+   * a river or channel: by default it runs away from the camera, front to back, centred on x = at;
+   * with along 'z' it crosses the view from side to side at z = at. width in metres
+   */
   readonly river?: { readonly at: number; readonly width: number; readonly along?: 'x' | 'z' };
 }
 
@@ -327,7 +330,10 @@ export interface GlobeScene extends SceneBase {
   readonly lit?: readonly LitSpec[];
   /** which names the globe shows during the beat: all, only the story's, none */
   readonly names?: 'all' | 'story' | 'none';
-  /** cut-outs drawn by the stage over the globe (an army's silhouette crossing the map) */
+  /**
+   * cut-outs drawn by the stage over the globe (an army's silhouette crossing the map), seen by a
+   * fixed camera at (0, 1.7, 12) looking at (0, 1.7, 0) with a 40 degree field of view
+   */
   readonly over?: readonly CastSpec[];
 }
 
@@ -357,4 +363,10 @@ export interface Story {
   readonly scenes: readonly Scene[];
   /** the works the story draws on, for "about this story" */
   readonly sources: readonly string[];
+  /**
+   * the story's own settings for its styles' finishing passes, by uniform name: a number, a vector,
+   * or a pigment's name for a colour. Vespasian's coins are bronze:
+   * { uMetal: 'bronze', uMetalLight: 'gold-light', uMetalDark: 'bronze-dark' }
+   */
+  readonly tune?: Readonly<Record<string, number | readonly number[] | string>>;
 }

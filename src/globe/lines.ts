@@ -49,6 +49,7 @@ export class LineSet {
         uProgress: { value: 1 },
         uLength: { value: 1 },
         uLit: { value: style.lit === false ? 0 : 1 },
+        uTail: { value: 0 },
       },
       transparent: true,
       blending: NormalBlending,
@@ -82,6 +83,21 @@ export class LineSet {
     }
     while (this.parts.size > 500) this.parts.delete(this.parts.keys().next().value as string);
     this.replace(joinLines(bufs), opacity);
+  }
+
+  /** build a part's buffers ahead of the year that joins it in (a story warming its years) */
+  warm(key: string, lines: () => LonLat[][]) {
+    if (this.parts.has(key)) return;
+    this.parts.set(key, lineBuffers(lines()));
+    while (this.parts.size > 500) this.parts.delete(this.parts.keys().next().value as string);
+  }
+
+  /** opacity and how much of the line is drawn, at once and with no fade: a story sets them every frame */
+  hold(opacity: number, progress = 1) {
+    this.opacity = this.target = opacity;
+    this.mat.uniforms.uOpacity.value = opacity;
+    this.mat.uniforms.uProgress.value = progress;
+    if (this.mesh) this.mesh.visible = opacity > 0.002 && progress > 0;
   }
 
   private replace(built: ReturnType<typeof joinLines>, opacity: number) {

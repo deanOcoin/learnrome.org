@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import { demoStory, DEMO_SKIES } from '../demo/demo';
+import '../fx/builtin';
+import { FX_KINDS } from '../fx/kinds';
+import { registeredFx } from '../fx/registry';
+import { KIT } from '../kit';
+import type { CameraSpec, TransitionKind } from '../script';
+import { STYLES } from '../styles';
+import { checkStory } from '../timeline/check';
+import { Adapt } from './adapt';
+import { lensShift, viewAt } from './camera';
+import { crowdGap, layoutCrowd } from './cast';
+import { css, mix, pig } from './colour';
+import { bucket } from './sprites';
+
+const DEG = Math.PI / 180;
+
+describe('crowds', () => {
+  it('lays out every copy, the same way every time, far ones first', () => {
+    const a = layoutCrowd({ n: 300, rows: 6, seed: 4 }, { w: 0.8, h: 1.8, face: 1, motion: 'march', variants: 0, kind: 'figure' });
+    const b = layoutCrowd({ n: 300, rows: 6, seed: 4 }, { w: 0.8, h: 1.8, face: 1, motion: 'march', variants: 0, kind: 'figure' });
+    expect(a.length).toBe(300);
+    expect(a).toEqual(b);
+    for (let i = 1; i < a.length; i++) expect(a[i].z).toBeGreaterThanOrEqual(a[i - 1].z);
+  });
+  it('centres a block on the cast\'s place, ranks about 0.9 m apart whatever the spear adds', () => {
+    const c = layoutCrowd({ n: 100, rows: 4, jitter: 0, seed: 1 }, { w: 6.8, h: 6.8, face: 1, variants: 0, kind: 'figure' });
+    const xs = c.map((p) => p.x);
+    const zs = c.map((p) => p.z);
+    expect(Math.abs((Math.min(...xs) + Math.max(...xs)) / 2)).toBeLessThan(1e-9);
+    expect(Math.abs((Math.min(...zs) + Math.max(...zs)) / 2)).toBeLessThan(1e-9);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(24 * 0.9, 6);
+    expect(crowdGap({ n: 10 }, { w: 6.8, h: 6.8, kind: 'figure' })).toEqual([0.9, 1.2]);
+    expect(crowdGap({ n: 10, gap: [2, 3] }, { w: 1, h: 1, kind: 'figure' })).toEqual([2, 3]);
+  });
+  it('keeps step on the march, walks to its own beat otherwise', () => {
+    const march = layoutCrowd({ n: 50, seed: 2 }, { w: 1, h: 1.8, face: 1, motion: 'march', variants: 0, kind: 'figure' });
+    const walk = layoutCrowd({ n: 50, seed: 2 }, { w: 1, h: 1.8, face: 1, motion: 'walk', variants: 0, kind: 'figure' });
+    expect(Math.max(...march.map((c) => Math.abs(c.ph)))).toBeLessThanOrEqual(0.03);
+    expect(Math.max(...walk.map((c) => c.ph)) - Math.min(...walk.map((c) => c.ph))).toBeGreaterThan(0.5);
+    expect(march.every((c) => c.flip === 1)).toBe(true);
+  });
+  it('turns some of a scattered crowd the other way, and spreads variants', () => {
+    const c = layoutCrowd({ n: 60, shape: 'scatter', seed: 3 }, { w: 1, h: 1.8, face: 1, variants: 3, kind: 'figure' });
+    expect(c.some((x) => x.flip === -1)).toBe(true);
+    expect(new Set(c.map((x) => x.variant))).toEqual(new Set([0, 1, 2]));
+    expect(layoutCrowd({ n: 5 }, { w: 1, h: 1, face: 1, variants: 0 }).every((x) => x.variant === -1)).toBe(true);
+  });
+  it('makes columns, wedges, arcs and lines', () => {
+    for (const shape of ['column', 'wedge', 'arc', 'line'] as const) {
+      expect(layoutCrowd({ n: 37, shape, seed: 5 }, { w: 1, h: 1.8, face: 1, variants: 0, kind: 'figure' }).length).toBe(37);
+    }
+    const line = layoutCrowd({ n: 9, shape: 'line', jitter: 0 }, { w: 1, h: 1.8, face: 1, variants: 0, kind: 'figure' });
+    expect(new Set(line.map((c) => c.z)).size).toBe(1);
+  });
+});
+
+describe('the camera', () => {
+  const cam: CameraSpec = { keys: [{ t: 0, v: { pos: [0, 2, 20], look: [0, 2, 0], fov: 40 } }] };
+  it('draws the field of view it was given at 16:9', () => {
+    expect(viewAt(cam, 0, { aspect: 16 / 9, calm: true }).vfov).toBeCloseTo(40, 6);
+    expect(viewAt(cam, 0, { aspect: 2.2, calm: true }).vfov).toBeCloseTo(40, 6);
+  });
+  it('widens on an upright phone to keep the middle 60% of the 16:9 width', () => {
+    const v = viewAt(cam, 0, { aspect: 9 / 19.5, calm: true });
+    const d = 20;
+    const want = 0.6 * 2 * d * Math.tan(20 * DEG) * (16 / 9);
+    const got = 2 * d * Math.tan((v.vfov * DEG) / 2) * (9 / 19.5);
+    expect(got).toBeCloseTo(want, 4);
+    expect(v.holdScale).toBeLessThan(1);
+  });
+  it('keeps a keep box it is given, on any screen', () => {
+    const k: CameraSpec = { ...cam, keep: [30, 12] };
+    for (const aspect of [16 / 9, 1, 9 / 19.5]) {
+      const v = viewAt(k, 0, { aspect, calm: true });
+      // on the narrowest screen the camera may have stepped back rather than widen past 100 degrees
+      const dist = Math.hypot(v.pos[0] - v.look[0], v.pos[1] - v.look[1], v.pos[2] - v.look[2]);
+      expect(v.vfov).toBeLessThanOrEqual(100 + 1e-9);
+      const h = 2 * dist * Math.tan((v.vfov * DEG) / 2);
+      expect(h * aspect).toBeGreaterThanOrEqual(30 - 1e-6);
+      expect(h).toBeGreaterThanOrEqual(12 - 1e-6);
+    }
+  });
+  it('moves a rider the same way at the same time, and not at all when calm', () => {
+    const r: CameraSpec = { ...cam, rig: { kind: 'gallop' }, shake: 0.5 };
+    const a = viewAt(r, 3.21, { aspect: 16 / 9, calm: false });
+    const b = viewAt(r, 3.21, { aspect: 16 / 9, calm: false });
+    expect(a).toEqual(b);
+    expect(Math.abs(a.oy) + Math.abs(a.pitch)).toBeGreaterThan(0);
+    const c = viewAt(r, 3.21, { aspect: 16 / 9, calm: true });
+    expect([c.ox, c.oy, c.pitch, c.yaw, c.holdY]).toEqual([0, 0, 0, 0, 0]);
+  });
+  it('slides the lens only on screens taller than wide', () => {
+    expect(lensShift(16 / 9)).toBe(0);
+    expect(lensShift(1)).toBe(0);
+    expect(lensShift(9 / 19.5)).toBeGreaterThan(0.05);
+    expect(lensShift(0.2)).toBeLessThanOrEqual(0.24);
+  });
+});
+
+describe('the pixel ratio', () => {
+  it('steps down after a run of slow frames and back up after a long smooth run', () => {
+    const a = new Adapt(2, 2, 1, 0);
+    let t = 3000;
+    let changed = false;
+    for (let i = 0; i < 60 && !changed; i++) {
+      t += i < 12 ? 16.7 : 45;
+      changed = a.frame(t, 2, false);
+    }
+    expect(changed).toBe(true);
+    expect(a.dpr).toBe(1.75);
+    t += 600;
+    for (let i = 0; i < 400; i++) {
+      t += 16.7;
+      a.frame(t, 2, false);
+    }
+    expect(a.dpr).toBe(2);
+  });
+  it('does not count busy frames or pauses', () => {
+    const a = new Adapt(2, 2, 1, 0);
+    let t = 3000;
+    for (let i = 0; i < 100; i++) {
+      t += 60;
+      a.frame(t, 2, true);
+    }
+    expect(a.dpr).toBe(2);
+    for (let i = 0; i < 100; i++) {
+      t += 400;
+      a.frame(t, 2, false);
+    }
+    expect(a.dpr).toBe(2);
+  });
+  it('caps a phone at 1.5', () => {
+    expect(new Adapt(3, 1.5).dpr).toBe(1.5);
+    expect(new Adapt(1, 2).dpr).toBe(1);
+  });
+});
+
+describe('textures and colours', () => {
+  it('draws at the smallest size step at or above what the screen needs', () => {
+    expect(bucket(10)).toBe(32);
+    expect(bucket(100)).toBe(128);
+    expect(bucket(129)).toBe(160);
+    expect(bucket(5000)).toBe(1024);
+    expect(bucket(1500, 2048)).toBe(1536);
+  });
+  it('reads pigments as drawn, with no colour management', () => {
+    expect(css('#ff8000')).toEqual([1, 128 / 255, 0]);
+    expect(css('rgb(255, 0, 51)')).toEqual([1, 0, 0.2]);
+    expect(pig('night')).toEqual(css('#0c1424'));
+    expect(mix([0, 0, 0], [1, 1, 1], 0.25)).toEqual([0.25, 0.25, 0.25]);
+  });
+});
+
+describe('effects', () => {
+  it('registers every effect checkStory knows, and only those', () => {
+    expect(new Set(registeredFx())).toEqual(new Set(FX_KINDS));
+  });
+});
+
+describe('the demo', () => {
+  const story = demoStory();
+  it('passes checkStory, but for drawings the kit has not drawn yet', () => {
+    const problems = checkStory(story, { kit: KIT, styles: Object.keys(STYLES), fx: FX_KINDS }).filter(
+      (p) => !/not in the kit|test-post has no pose|test-block has no pose/.test(p),
+    );
+    expect(problems).toEqual([]);
+  });
+  it('shows every sky, every transition, three looks, a globe beat and a card', () => {
+    const skies = new Set(story.scenes.flatMap((s) => (s.kind === 'stage' ? [s.set.sky.preset] : s.kind === 'card' && s.set ? [s.set.sky.preset] : [])));
+    for (const p of DEMO_SKIES) expect(skies.has(p), p).toBe(true);
+    const into = new Set(story.scenes.map((s) => s.into?.kind).filter(Boolean) as TransitionKind[]);
+    for (const k of ['cut', 'dip', 'fade', 'wipe', 'iris', 'ink', 'flash', 'turn'] as const) expect(into.has(k), k).toBe(true);
+    expect(new Set(story.scenes.map((s) => s.style ?? story.style)).size).toBeGreaterThanOrEqual(3);
+    expect(story.scenes.some((s) => s.kind === 'globe' && (s.over?.length ?? 0) > 0)).toBe(true);
+    expect(story.scenes.some((s) => s.kind === 'card')).toBe(true);
+    expect(story.scenes.some((s) => s.kind === 'stage' && s.cast.some((c) => (c.crowd?.n ?? 0) >= 300 && c.motion?.kind === 'march'))).toBe(true);
+    expect(story.scenes.some((s) => s.kind === 'stage' && !!s.camera.rig)).toBe(true);
+  });
+});

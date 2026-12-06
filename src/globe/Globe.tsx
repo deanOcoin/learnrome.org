@@ -12,6 +12,9 @@ import type { Insets } from './camera';
 import type { LonLat } from './geo';
 import { ON_THE_GLOBE_ID, type CardTarget } from '../lib/globeCard';
 import { cardFor, cardSaid, cardPosition, type Card, type CardFit } from './card';
+import { handBack } from './story';
+import type { GlobeStoryPort } from './storyTypes';
+import { buildControlTimeline } from '../lib/resolveControl';
 
 export interface GlobeHandle {
   /** turn to a point; with `describe`, raise that place's or zone's card when the camera lands */
@@ -21,6 +24,12 @@ export interface GlobeHandle {
   northUp: () => void;
   frameEvent: () => void;
   home: () => void;
+  /**
+   * the way a ruler's story drives this globe; null until the globe is ready. while a story has
+   * it (begin to end) the globe stands aside: the app's props wait, a hand on it does nothing,
+   * and at the end it takes the app's picture back
+   */
+  story: () => GlobeStoryPort | null;
 }
 
 export interface GlobeProps {
@@ -94,6 +103,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const sayRef = useRef<Pick | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
+  // the event last put on the globe: a story that ends on another one frames that instead
+  const lastEvent = useRef<string | null>(null);
 
   // one engine for the life of the component
   useEffect(() => {
@@ -101,8 +112,12 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const labels = labelRef.current;
     if (!host || !labels) return;
     let alive = true;
-    const engine = new GlobeEngine(host, labels, {
+    // a story has the globe: nothing the app shows on it (cards, hover, a selection, the reader
+    // wandering off) comes from it until the story ends
+    const quiet = () => engineRef.current?.storyActive === true;
+    const engine: GlobeEngine = new GlobeEngine(host, labels, {
       hover: (h) => {
+        if (quiet()) return;
         // a pointer over the globe is someone about to ask what something is: the words the
         // cards say come now, ahead of the first card (they are a file of their own, see
         // worldNotes.ts). someone who never touches the globe never fetches them
@@ -117,6 +132,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         } else setTip((t) => (t?.held ? t : null));
       },
       card: (c, by) => {
+        if (quiet() && c) return;
         if (!c) {
           setTip((t) => (t?.held ? null : t));
           return;
@@ -138,6 +154,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         setTip({ ...c, held: true, fit: 'full' });
       },
       select: (p) => {
+        if (quiet()) return;
         const P = propsRef.current;
         if (p?.kind === 'place') return;
         if (!p || p.kind === 'land' || p.kind === 'sea') {
@@ -147,12 +164,15 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         else if (p.kind === 'polity') P.onSelectPolity(p.id);
       },
       interact: () => {
+        if (quiet()) return;
         setTip(null);
         wantWorldNotes(worldRef.current);
       },
       // only once the view has really moved: a press that moved nothing lit the way back to an
       // event the globe was still showing
-      moved: () => propsRef.current.onExplore?.(),
+      moved: () => {
+        if (!quiet()) propsRef.current.onExplore?.();
+      },
       ready: () => {
         if (!alive) return;
         setReady(true);
@@ -161,6 +181,47 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       failed: () => propsRef.current.onFailed?.(),
       lost: () => propsRef.current.onLost?.(),
       restored: () => propsRef.current.onRestored?.(),
+      // a story's Roman lands are the app's own fold of the corpus at that event
+      romanAfter: (id) => {
+        const P = propsRef.current;
+        const i = P.events.findIndex((e) => e.id === id);
+        return i < 0 ? null : buildControlTimeline(P.events).stateAt(i);
+      },
+      storyBegan: () => {
+        if (alive) setTip(null);
+      },
+      // the story is over: the app's picture as the props hold it now, and the camera back where
+      // it was (or on the app's new event, if the story ended by opening one)
+      storyEnded: (back, watched) => {
+        if (!alive) return;
+        const P = propsRef.current;
+        const moved = lastEvent.current !== null && lastEvent.current !== P.event.id;
+        handBack(
+          engine,
+          {
+            insets: P.insets,
+            avoid: P.avoid ?? [],
+            veil: P.veil ?? true,
+            year: P.event.year,
+            control: P.control,
+            graphics: graphicsOf(P.event, P.changed),
+            selection: P.selectedRegion ? { kind: 'region', id: P.selectedRegion } : P.selectedPolity ? { kind: 'polity', id: P.selectedPolity } : null,
+          },
+          {
+            view: back,
+            watched,
+            reframe: moved
+              ? () => {
+                  const pts = focusPoints(P.event, P.changed, engine);
+                  if (pts.length) engine.frame(pts, { min: 0.3, instant: !watched });
+                  else engine.home(!watched);
+                  P.onLanding?.(Math.max(0, engine.landsAt() - performance.now()));
+                }
+              : null,
+          }
+        );
+        if (lastEvent.current !== null) lastEvent.current = P.event.id;
+      },
     });
     engineRef.current = engine;
     engine.setInsets(propsRef.current.insets);
@@ -184,9 +245,12 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         if (!alive) return;
         engine.setRegions(geo.default as unknown as RegionGeo, globe.default as unknown as RegionGlobe, REGION_META);
         const P = propsRef.current;
-        engine.setYear(P.event.year);
-        engine.setRoman(P.control, [], true);
-        engine.setEvent(graphicsOf(P.event, []));
+        // landing under a story (a slow line), the shapes are taken and the story's frame draws on them
+        if (!engine.storyActive) {
+          engine.setYear(P.event.year);
+          engine.setRoman(P.control, [], true);
+          engine.setEvent(graphicsOf(P.event, []));
+        }
         setDataReady(true);
       })
       .catch(() => alive && propsRef.current.onFailed?.());
@@ -195,7 +259,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         if (!alive) return;
         const w = new World(world.default as unknown as CompiledWorld);
         worldRef.current = w;
-        engine.setYear(propsRef.current.event.year);
+        if (!engine.storyActive) engine.setYear(propsRef.current.event.year);
         engine.setWorld(w);
         propsRef.current.onWorld?.(w);
       })
@@ -226,26 +290,30 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // each of these waits while a story has the globe: the story's end applies the props as they
+  // are by then, all at once (storyEnded, above)
   useEffect(() => {
-    engineRef.current?.setInsets(insets);
+    const engine = engineRef.current;
+    if (engine && !engine.storyActive) engine.setInsets(insets);
   }, [insets]);
 
   useEffect(() => {
-    engineRef.current?.setVeil(veil);
+    const engine = engineRef.current;
+    if (engine && !engine.storyActive) engine.setVeil(veil);
   }, [veil]);
 
   const avoidKey = JSON.stringify(avoid ?? []);
   useEffect(() => {
-    engineRef.current?.setAvoid(JSON.parse(avoidKey));
+    const engine = engineRef.current;
+    if (engine && !engine.storyActive) engine.setAvoid(JSON.parse(avoidKey));
   }, [avoidKey]);
 
-  // a new event: the map changes, then the camera goes to look at what changed
-  const lastEvent = useRef<string | null>(null);
+  // a new event: the map changes, then the camera goes to look at what changed.
   // keyed on the event and the control state, both stable per event, so an unrelated re-render
   // never replays the change flash
   useEffect(() => {
     const engine = engineRef.current;
-    if (!engine || !dataReady) return;
+    if (!engine || !dataReady || engine.storyActive) return;
     const { changed } = propsRef.current;
     engine.setYear(event.year);
     const first = lastEvent.current == null;
@@ -265,25 +333,31 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
 
   useEffect(() => {
     const engine = engineRef.current;
-    if (!engine || !dataReady) return;
+    if (!engine || !dataReady || engine.storyActive) return;
     engine.setSelection(selectedRegion ? { kind: 'region', id: selectedRegion } : selectedPolity ? { kind: 'polity', id: selectedPolity } : null);
   }, [selectedRegion, selectedPolity, dataReady]);
 
   const frameEvent = useCallback(() => {
     const engine = engineRef.current;
-    if (!engine) return;
+    if (!engine || engine.storyActive) return;
     const P = propsRef.current;
     const pts = focusPoints(P.event, P.changed, engine);
     if (pts.length) engine.frame(pts, { min: 0.3 });
     else engine.home();
   }, []);
 
+  // the engine when the app may move it: not while a story has it
+  const free = () => {
+    const engine = engineRef.current;
+    return engine && !engine.storyActive ? engine : null;
+  };
+
   useImperativeHandle(
     ref,
     () => ({
       flyTo: (at, distance = 0.22, describe) => {
         const engine = engineRef.current;
-        if (!engine) return;
+        if (!engine || engine.storyActive) return;
         engine.frame([at], { min: distance, max: distance });
         if (!describe) return;
         // the words are fetched while the camera flies, so the card lands with them
@@ -293,11 +367,15 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         const pt = (describe.kind === 'place' ? w?.placeById(describe.id)?.at : null) ?? at;
         engine.raiseOnArrival({ kind: describe.kind, id: describe.id, at: [pt[0], pt[1]] });
       },
-      zoomIn: () => engineRef.current?.zoom(1 / 1.8),
-      zoomOut: () => engineRef.current?.zoom(1.8),
-      northUp: () => engineRef.current?.northUp(),
+      zoomIn: () => free()?.zoom(1 / 1.8),
+      zoomOut: () => free()?.zoom(1.8),
+      northUp: () => free()?.northUp(),
       frameEvent,
-      home: () => engineRef.current?.home(),
+      home: () => free()?.home(),
+      story: () => {
+        const engine = engineRef.current;
+        return engine?.isReady ? engine.story() : null;
+      },
     }),
     [frameEvent]
   );

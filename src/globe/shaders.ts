@@ -339,6 +339,7 @@ uniform float uProgress; // 0..1 of the line drawn, for movements
 uniform float uLength;
 uniform vec3 uSun;
 uniform float uLit;
+uniform float uTail; // px of line behind its head drawn hotter (a story's route); 0 for none
 varying float vSide;
 varying float vAlong;
 varying vec3 vPos;
@@ -353,6 +354,11 @@ void main() {
   }
   float day = mix(1.0, smoothstep(-0.2, 0.15, dot(normalize(vPos), uSun)) * 0.75 + 0.25, uLit);
   vec3 c = uColor * day;
+  if (uTail > 0.0) {
+    float behind = (uProgress * uLength - vAlong) * uPxPerRad;
+    float hot = clamp(1.0 - behind / uTail, 0.0, 1.0);
+    c = mix(c, vec3(1.0, 0.93, 0.78), hot * hot * 0.75);
+  }
 #ifdef ENCODE
   // drawn straight onto the finished frame, which holds display-encoded colour (the globe's
   // pass encodes its own), so the palette's linear values are encoded too
@@ -388,5 +394,85 @@ void main() {
   float r = length(c) * 2.0;
   float a = (exp(-r * r * 6.0) * 0.9 + exp(-r * r * 40.0)) * vA;
   gl_FragColor = vec4(vec3(1.0, 0.7, 0.36) * a, 1.0);
+}
+`;
+
+// ---------------------------------------------------------------- a story's route head
+
+// where a story's army or fleet has got to: a bright point at the head of its route, with a
+// halo, drawn onto the finished frame (so encoded for display like the lines there)
+export const HEAD_VERT = /* glsl */ `
+uniform vec3 uAt;
+uniform vec3 uCamPos;
+uniform float uSize;
+uniform float uDpr;
+varying float vFacing;
+void main() {
+  // on our side of the horizon, fading in over the last sliver before the limb
+  float d = dot(uAt, uCamPos);
+  vFacing = smoothstep(1.0, 1.0 + 0.04 * max(0.05, length(uCamPos) - 1.0), d);
+  gl_Position = projectionMatrix * viewMatrix * vec4(uAt * 1.0005, 1.0);
+  gl_PointSize = uSize * uDpr;
+}
+`;
+
+export const HEAD_FRAG = /* glsl */ `
+uniform vec3 uColor;
+uniform float uOpacity;
+varying float vFacing;
+vec3 encode(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+void main() {
+  vec2 p = gl_PointCoord - 0.5;
+  float r = length(p) * 2.0;
+  // a white-hot spark, a dark edge so it holds over bright desert, and a glow in the route's ink
+  float core = 1.0 - smoothstep(0.18, 0.26, r);
+  float ring = (1.0 - smoothstep(0.26, 0.36, r)) * (1.0 - core) * 0.55;
+  float g = max(0.0, 1.0 - r);
+  float glow = g * g * 0.6;
+  vec4 acc = vec4(encode(uColor) * glow, glow);
+  acc = vec4(vec3(0.015), 1.0) * ring + acc * (1.0 - ring);
+  acc = vec4(encode(mix(uColor, vec3(1.0, 0.97, 0.9), 0.8)), 1.0) * core + acc * (1.0 - core);
+  gl_FragColor = acc * uOpacity * vFacing;
+}
+`;
+
+// ---------------------------------------------------------------- a story's marks landing
+
+// a ring that closes in on a story's mark as it comes in (and opens out as it goes), so a
+// battle or a founding lands on the map rather than just appearing. aK is the mark's own
+// opacity, so the ring is a picture of the story's frame, not of a clock
+export const RING_VERT = /* glsl */ `
+attribute float aK;
+uniform vec3 uCamPos;
+uniform float uDpr;
+uniform float uSize;
+varying float vK;
+varying float vFacing;
+void main() {
+  vK = aK;
+  float d = dot(position, uCamPos);
+  vFacing = smoothstep(1.0, 1.0 + 0.04 * max(0.05, length(uCamPos) - 1.0), d);
+  // nothing to draw outside the landing: off the screen, so no driver draws a stray point
+  bool on = aK > 0.002 && aK < 0.998;
+  gl_Position = on ? projectionMatrix * viewMatrix * vec4(position * 1.0005, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+  gl_PointSize = uSize * uDpr;
+}
+`;
+
+export const RING_FRAG = /* glsl */ `
+uniform vec3 uColor;
+uniform float uSize;
+varying float vK;
+varying float vFacing;
+void main() {
+  if (vK <= 0.002 || vK >= 0.998) discard;
+  // css px from the centre
+  float r = length(gl_PointCoord - 0.5) * uSize;
+  float e = 1.0 - (1.0 - vK) * (1.0 - vK);
+  float R = mix(uSize * 0.44, 6.0, e);
+  float ring = 1.0 - smoothstep(0.7, 1.7, abs(r - R));
+  float a = ring * sin(3.14159 * vK) * 0.9 * vFacing;
+  vec3 c = mix(uColor * 12.92, 1.055 * pow(uColor, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, uColor));
+  gl_FragColor = vec4(c * a, a);
 }
 `;
