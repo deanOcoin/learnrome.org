@@ -1,0 +1,94 @@
+/**
+ * how a ruler's story drives the app's own globe: types only, no three.js, so the story player
+ * and the shell can import them without pulling the globe in (invariant 11).
+ *
+ * the player owns the clock. while a story beat is on the globe, the globe's own loop asks the
+ * story for a frame (`drive`) every time it draws, and draws exactly that: the same time always
+ * gives the same picture, so pausing, seeking and screenshots work. when the story ends the
+ * globe is handed back as the app had it.
+ */
+
+/** degrees: [lon, lat] */
+export type LonLat = readonly [number, number];
+
+/** a view: degrees, and distance in earth radii (0.035 close, 0.22 a region, 2.6 the planet) */
+export interface StoryView {
+  readonly at: LonLat;
+  readonly d: number;
+  /** degrees, the bearing of screen-up; 0 north */
+  readonly heading?: number;
+  /** degrees from straight down; only possible close in */
+  readonly tilt?: number;
+}
+
+export interface StoryRoute {
+  readonly id: string;
+  /** waypoints, drawn along great circles */
+  readonly path: readonly LonLat[];
+  /** a CSS custom property holding the colour, as the globe takes all its colours: '--color-accent' */
+  readonly ink: string;
+  readonly dashed?: boolean;
+  /** css pixels */
+  readonly width?: number;
+}
+
+export interface StoryMark {
+  readonly id: string;
+  readonly at: LonLat;
+  readonly text?: string;
+  /** a glyph from the globe's label glyphs */
+  readonly glyph?: string;
+}
+
+export interface StoryLit {
+  readonly id: string;
+  readonly target: { readonly kind: 'polity' | 'region'; readonly id: string };
+  readonly ink: string;
+}
+
+/** the whole picture on the globe at one moment of a story */
+export interface GlobeFrame {
+  /**
+   * a still view, or a point along the flight between two views. u runs 0 to 1 and is already
+   * eased by the story; the globe follows its flight path at u and adds no easing of its own
+   */
+  readonly view: StoryView | { readonly from: StoryView; readonly to: StoryView; readonly u: number };
+  /** the world layer's year; never 0 */
+  readonly year: number;
+  /** Rome's lands as they stand after this corpus event; null leaves Rome's layer as it is */
+  readonly roman: string | null;
+  /** route id to how much of it is drawn, 0 to 1; a route left out is hidden */
+  readonly routes: Readonly<Record<string, number>>;
+  /** mark id to opacity */
+  readonly marks: Readonly<Record<string, number>>;
+  /** highlight id to opacity and a 0 to 1 pulse */
+  readonly lit: Readonly<Record<string, { readonly o: number; readonly pulse: number }>>;
+  /** which names show: all of the app's, only the story's marks, none */
+  readonly names: 'all' | 'story' | 'none';
+}
+
+export interface GlobeStoryPort {
+  /** false until the globe has drawn its first frame */
+  readonly ready: boolean;
+  /** what the story will show on the globe; replaces anything from before */
+  begin(cast: {
+    readonly routes: readonly StoryRoute[];
+    readonly marks: readonly StoryMark[];
+    readonly lit: readonly StoryLit[];
+  }): void;
+  /** the story's frame, asked for by the globe's loop each time it draws; null stops driving */
+  drive(frame: (() => GlobeFrame | null) | null): void;
+  /** ask for a view's imagery ahead of time, without moving */
+  prefetch(view: StoryView): void;
+  /** build these years' world shapes ahead of time, a little each frame */
+  prewarm(years: readonly number[]): void;
+  /** where a place is on the screen (css pixels in the globe's box), and whether it faces us */
+  project(at: LonLat): { readonly x: number; readonly y: number; readonly front: boolean };
+  /** called after each frame the globe draws; returns the way to stop */
+  onFrame(cb: () => void): () => void;
+  /** stop drawing (the stage covers the globe); its canvas keeps its last frame */
+  suspend(): void;
+  resume(): void;
+  /** drop everything the story added and give the globe back to the app */
+  end(): void;
+}

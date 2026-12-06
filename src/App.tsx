@@ -33,12 +33,22 @@ if (typeof window !== 'undefined') {
 // import.meta.env.DEV is replaced at build time, so the audit tool is not
 // just unreachable in production, it is never bundled
 const AuditView = import.meta.env.DEV ? lazy(() => import('./components/AuditView')) : null;
+// the stories' workbenches (kit, stage, style), dev only on the same terms
+const DevLab = import.meta.env.DEV ? lazy(() => import('./stage/dev/DevLab')) : null;
 
 export default function App() {
-  if (AuditView && new URLSearchParams(window.location.search).get('dev') === 'audit') {
+  const dev = new URLSearchParams(window.location.search).get('dev');
+  if (AuditView && dev === 'audit') {
     return (
       <Suspense fallback={null}>
         <AuditView />
+      </Suspense>
+    );
+  }
+  if (DevLab && (dev === 'kit' || dev === 'stage' || dev === 'style')) {
+    return (
+      <Suspense fallback={null}>
+        <DevLab which={dev} />
       </Suspense>
     );
   }

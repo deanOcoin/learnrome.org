@@ -63,6 +63,9 @@ const here = `${normalizePath(import.meta.dirname).replace(/[\\*?[\]{}()!+@]/g, 
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), preloadFonts(), devStyles()],
+  // one cache per dev server, so builders working side by side don't rewrite each other's
+  // pre-bundled modules under a running page
+  cacheDir: (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.VITE_CACHE_DIR || 'node_modules/.vite',
   server: {
     fs: {
       // vite's own list first: setting deny replaces it rather than adding to it
@@ -74,13 +77,16 @@ export default defineConfig({
     // for (color-mix, @property): measured on the 2.0.1 build. Vite's default named browsers
     // up to four years older (Safari 14, Firefox 78), which was never true
     target: ['es2022', 'safari16.4', 'chrome111', 'firefox128', 'edge111'],
+    // the policy refuses data: images and fonts, so nothing may be inlined as one
+    assetsInlineLimit: 0,
     rollupOptions: {
       output: {
         manualChunks(id) {
           // prose chunks are lazy per era, naming them here would glue them back together
           if (id.includes('generated/prose-')) return;
           // the globe and everything it draws arrive after first paint, three.js included
-          if (id.includes('node_modules/three/')) return 'three';
+          // three's core only: an addon the stories use rides with the stories, not with every globe
+          if (id.includes('node_modules/three/build/')) return 'three';
           if (id.includes('src/data/events')) return 'corpus';
           // only what first paint needs; d3, topojson and world-atlas ride with the lazy
           // screens that use them
