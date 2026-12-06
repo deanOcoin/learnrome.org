@@ -10,7 +10,7 @@ export interface FxDoc {
   readonly p: Readonly<Record<string, string>>;
 }
 
-export const FX_DOCS: Readonly<Record<string, FxDoc>> = {
+const BUILTIN: Readonly<Record<string, FxDoc>> = {
   fire: {
     about: 'flames with their glow and rising embers, at `at` (the base of the fire)',
     p: { size: 'metres tall, 2', width: 'metres across, size * 0.8', embers: '0 to 1, 0.6', glow: '0 to 1, 1' },
@@ -58,4 +58,14 @@ export const FX_DOCS: Readonly<Record<string, FxDoc>> = {
 };
 
 /** every effect kind, for checkStory */
+// an effect made for one story lives in fx/special/: its maker in <kind>.ts (it calls registerFx)
+// and its documentation in <kind>.doc.ts (exporting DOC), found here by vite's glob so a story's
+// writer adds an effect without touching this file
+const SPECIAL = import.meta.glob<{ DOC: FxDoc }>('./special/*.doc.ts', { eager: true });
+
+export const FX_DOCS: Readonly<Record<string, FxDoc>> = {
+  ...BUILTIN,
+  ...Object.fromEntries(Object.entries(SPECIAL).map(([path, m]) => [path.slice('./special/'.length, -'.doc.ts'.length), m.DOC])),
+};
+
 export const FX_KINDS: readonly string[] = Object.keys(FX_DOCS);

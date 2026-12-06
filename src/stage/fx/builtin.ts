@@ -975,3 +975,6 @@ registerFx({
     return { ...inst, dispose: () => (dispose(), own?.dispose()) };
   },
 });
+
+// the effects made for one story register themselves when their module runs (fx/special/<kind>.ts)
+import.meta.glob(['./special/*.ts', '!./special/*.doc.ts', '!./special/*.test.ts'], { eager: true });
