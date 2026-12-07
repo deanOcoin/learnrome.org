@@ -93,7 +93,11 @@ In the east Severus fought two Parthian campaigns, sacked Ctesiphon in 198, and 
 
 He died at Eboracum, modern York, in February 211, while campaigning in northern Britain. He left the empire to his sons Caracalla and Geta, with advice that Dio records: be harmonious, enrich the soldiers, and despise everyone else. They ignored the first part, and within the year Caracalla had Geta murdered in their mother's arms. The other two parts became the constitution of the third century.`,
     whyItMatters: `Severus gave an honest answer to the question 193 had raised. If armies make emperors, then the army is the only constituency that counts, and he governed that way openly, as policy, where his predecessors had at least pretended otherwise. The pay raise was arguably owed. How he paid for it is the part that did the damage. Debasement bought loyalty with money the treasury didn't have, and it set a ratchet turning: each emperor had to outbid the memory of the last, every bid thinned the coin a little more, and a thinner coin bought less loyalty per denarius. The crisis of 235–284 runs on exactly this mechanism. His other legacy made it worse. The Mesopotamian provinces lengthened Rome's most expensive frontier a generation before Persia changed management, so the same decades that drove up the army's price also multiplied its workload.`,
-    control: { osroene: 'provincial', mesopotamia: 'provincial' },
+    // Severus's province of Mesopotamia (Nisibis, Singara, up to the Tigris) lies in the app's assyria;
+    // the app's mesopotamia is Babylonia, which he sacked in 198 and never held. assyria also takes in
+    // Hatra and Adiabene, which were never Roman, and Dura (Roman from 165 to 256) sits in mesopotamia
+    // and so shows Parthian: no region draws the province exactly
+    control: { osroene: 'provincial', assyria: 'provincial' },
     sources: [
       {
         author: 'Cassius Dio',
@@ -455,7 +459,7 @@ The tens of thousands of Roman prisoners were marched east and put to work, and 
 
 No rescue was attempted. Valerian's son and co-emperor Gallienus, holding a Rhine frontier that was falling apart, couldn't march east, and usurpers rose within months. The gap was filled from Palmyra instead, by its lord Odaenathus, who mauled Shapur's overburdened columns on their way home. Roman Mesopotamia was gone, Antioch had been sacked, and the eastern provinces had learned who actually defended them.`,
     whyItMatters: `Rome had survived losing armies before, at Cannae, Carrhae and Teutoburg, because the state outlived the disaster. Losing the emperor's living body was a different kind of loss. The sacred center of the whole political order sat in an enemy king's train, and the empire's response was, precisely, nothing. The real lesson of 260 lies in what filled the gap, a Palmyrene dynast in the east and a breakaway emperor in Gaul, who both provided the protection the center couldn't. The year showed that the empire's unity was conditional, a service people kept only while it was delivered, and the secessions that follow are that logic put into practice.`,
-    control: { mesopotamia: 'rival-parthia', osroene: 'rival-parthia', syria: 'contested' },
+    control: { assyria: 'rival-parthia', osroene: 'rival-parthia', syria: 'contested' },
     markers: [{ type: 'political', label: 'Edessa', at: [38.79, 37.16] }],
     sources: [
       {
@@ -529,7 +533,7 @@ Gallienus, who had trouble everywhere at once, attacked the breakaway state twic
     headline:
       "A caravan city that has been defending the Roman east on Rome's behalf takes it over instead, putting Egypt, Syria and Anatolia under a desert queen.",
     tags: ['military', 'economic'],
-    body: `After Valerian's capture, the Roman east was held together from Palmyra rather than from Rome. Palmyra was a caravan city grown rich by taxing the desert trade between the Persian Gulf and the Mediterranean. Its lord Odaenathus, a Roman senator as well as a Palmyrene dynast, mauled Shapur's homebound columns in 260, crushed a usurpation on Gallienus's behalf, and was rewarded with an extraordinary command over the whole Roman east. Twice his columns reached the walls of Ctesiphon itself. In 267 he was murdered, along with his heir, in a family plot that is still murky. Power passed to his widow Zenobia, ruling for her young son Vaballathus, and over the next three years she turned a Roman command into a Palmyrene empire.
+    body: `After Valerian's capture, the Roman east was held together from Palmyra rather than from Rome. Palmyra was a caravan city grown rich by taxing the desert trade between the Persian Gulf and the Mediterranean. Its lord Odaenathus, a Roman senator as well as a Palmyrene dynast, mauled Shapur's homebound columns in 260, crushed a usurpation on Gallienus's behalf, won back Roman Mesopotamia, and was rewarded with an extraordinary command over the whole Roman east. Twice his columns reached the walls of Ctesiphon itself. In 267 he was murdered, along with his heir, in a family plot that is still murky. Power passed to his widow Zenobia, ruling for her young son Vaballathus, and over the next three years she turned a Roman command into a Palmyrene empire.
 
 In 270 her general took Egypt, killing the Roman prefect, and her armies pushed across Anatolia as far as Ankara. The coins tell the political story with unusual precision. At Antioch and Alexandria they first show Vaballathus's titles alongside Aurelian's portrait, the kind of ambiguity a vassal can deny in either direction. Then, in the spring of 272, Vaballathus becomes Augustus and Zenobia Augusta, and the mask comes off.
 
@@ -542,6 +546,9 @@ The queen herself is half evidence and half literature. Her city spoke both Gree
       aegyptus: 'breakaway',
       cilicia: 'breakaway',
       cappadocia: 'breakaway',
+      // northern Mesopotamia, which Odaenathus took back from Shapur
+      osroene: 'breakaway',
+      assyria: 'breakaway',
     },
     markers: [{ type: 'political', label: 'Palmyra', at: [38.27, 34.55] }],
     sources: [
@@ -557,6 +564,50 @@ The queen herself is half evidence and half literature. Her city spoke both Gree
       },
     ],
     connects: ['valerian-260ce', 'sassanids-224ce', 'crisis-begins-235ce'],
+  },
+
+  {
+    id: 'claudius-ii-268ce',
+    year: 268,
+    yearEnd: 270,
+    era: 'crisis',
+    weight: 1,
+    reliability: 'contested',
+    title: 'Claudius and the Goths',
+    headline:
+      'A cavalry general proclaimed at Milan breaks the largest Gothic invasion yet at Naissus, gets Spain back from the Gallic Empire, and dies of plague within two years.',
+    tags: ['military'],
+    body: `In 268 Gallienus was murdered by his own officers outside Milan, and the army proclaimed Marcus Aurelius Claudius, a cavalry general from the Danube provinces who was said to have been in the plot. He had about two years. That autumn he beat the Alamanni by Lake Garda, but the greater danger was in the Balkans. A huge raiding host of Goths had come down the Black Sea by ship, through the Bosporus into the Aegean, and then inland through Macedonia. Claudius broke it at Naissus, modern Niš in Serbia, in 268 or 269 (the sources don't let us say which). Many of the survivors died of hunger and disease before the war was over, and the victory gave him the name Gothicus.
+
+In the west the Gallic Empire began to come apart at its edges. Postumus was killed by his own soldiers in 269, and in the confusion that followed Spain went back to the emperor in Italy. Claudius sent Julius Placidianus, the prefect of the vigiles, Rome's night watch, into Gallia Narbonensis with a force, and an inscription of 269 puts him at Grenoble. Autun, deep in Gallic territory, declared for Claudius too, but no help came, and the Gallic emperor Victorinus besieged the city and sacked it. We don't know why Claudius let it fall. He still had the Goths to finish, and in the east Zenobia was about to take Egypt.
+
+In 270 a pestilence that had followed the Gothic war into the army killed Claudius at Sirmium. The Senate declared him a god and, Eutropius says, set a golden shield in the senate house and a golden statue on the Capitol. His brother Quintillus lasted only weeks before the Danube army chose Aurelian. Claudius's shining reputation owes something to what came after. Constantine later claimed him as an ancestor, and the Historia Augusta, which praises him extravagantly, ties Constantine's father to his family. Historians suspect the family tree was made up to give the new dynasty an emperor among its forebears.`,
+    whyItMatters: `The recovery of the empire starts here, a little before Aurelian. Naissus was won by the Danubian army and its officers, the men who would rule for the next generation, and together with Aurelian's campaign two years later it ended the great Gothic raids of the third century. Spain's return shows how the breakaway states held together: the Gallic Empire was built around Postumus, and once he was dead its edges began to drift back to Italy. Claudius died before he could finish either job, and the disease that killed him is a reminder that the armies of these years were fighting epidemics as well as invaders.`,
+    // Spain goes back to the centre after Postumus dies in 269; Placidianus holds Grenoble, but
+    // the rest of Narbonensis is uncertain. Moesia stays contested until the Goths are finished in 270
+    control: {
+      'hispania-tarraconensis': 'provincial',
+      'gallia-narbonensis': 'contested',
+    },
+    markers: [{ type: 'battle', label: 'Naissus', at: [21.9, 43.32] }],
+    sources: [
+      {
+        author: 'Eutropius',
+        work: 'Breviarium',
+        note: 'A fourth-century epitome and the plainest account we have: a great battle against the Goths who were ravaging Illyricum and Macedonia, death from disease within two years, and the honours that followed. It gives no place or date for the battle.',
+      },
+      {
+        author: 'Zosimus',
+        work: 'New History',
+        note: "Where the name Naissus comes from, along with the fleet, the hunger and plague among the survivors, and the same plague killing Claudius. Written more than two centuries later, and his 6,000 ships are even less believable than the Historia Augusta's 2,000.",
+      },
+      {
+        author: 'Historia Augusta',
+        work: 'Life of Claudius',
+        note: "A eulogy written for readers who knew Constantine's family claimed Claudius as an ancestor, and unreliable even by this collection's standards. Its 320,000 Goths and 2,000 ships are wildly inflated, and the family tree is most likely invented.",
+      },
+    ],
+    connects: ['gallic-empire-260ce', 'abritus-251ce', 'cyprian-plague-249ce', 'palmyra-267ce'],
   },
 
   {
@@ -617,13 +668,14 @@ In the east he took Tyana and won at Immae and Emesa. Palmyra surrendered and wa
       'germania-inferior': 'provincial',
       'germania-superior': 'provincial',
       'britannia-south': 'provincial',
-      'hispania-tarraconensis': 'provincial',
       syria: 'provincial',
       judaea: 'provincial',
       'arabia-petraea': 'provincial',
       aegyptus: 'provincial',
       cilicia: 'provincial',
       cappadocia: 'provincial',
+      osroene: 'provincial',
+      assyria: 'provincial',
       moesia: 'provincial',
       dacia: 'lost',
     },

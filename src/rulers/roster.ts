@@ -1398,7 +1398,7 @@ export const ROSTER: readonly Ruler[] = [
       note: 'Spain came back to the central empire from the Gallic Empire in 269.',
       basis: 'The area of the Iberian peninsula, about 580,000 km2, won back from other Romans.',
     },
-    events: ['crisis-begins-235ce'],
+    events: ['crisis-begins-235ce', 'claudius-ii-268ce'],
     coin: radiate({ age: 'grown', face: 'lean' }),
   },
   {

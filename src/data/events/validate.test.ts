@@ -207,6 +207,15 @@ describe('control checkpoints (drift detectors)', () => {
     expect(s.armenia).toBe('client');
   });
 
+  // Severus's province of Mesopotamia (Nisibis, Singara) is the app's assyria; the app's
+  // mesopotamia is Babylonia, which he sacked in 198 and never held
+  it('200 CE: Severus holds northern Mesopotamia, not Babylonia', () => {
+    const s = stateAtYear(200);
+    expect(s.assyria).toBe('provincial');
+    expect(s.osroene).toBe('provincial');
+    expect(s.mesopotamia).toBe('rival-parthia');
+  });
+
   it('268 CE: the empire in three pieces', () => {
     const s = stateAtYear(268);
     expect(s['gallia-lugdunensis']).toBe('breakaway');
@@ -215,6 +224,19 @@ describe('control checkpoints (drift detectors)', () => {
     expect(s.aegyptus).toBe('breakaway');
     expect(s['agri-decumates']).toBe('lost');
     expect(s.latium).toBe('core');
+    // Odaenathus took Nisibis and Carrhae back from Shapur, and Palmyra held them
+    expect(s.osroene).toBe('breakaway');
+    expect(s.assyria).toBe('breakaway');
+    expect(s.mesopotamia).toBe('rival-parthia');
+  });
+
+  it('269 CE: Postumus dead, Spain back with Claudius, Gaul and Britain still Gallic', () => {
+    const s = stateAtYear(269);
+    expect(s['hispania-tarraconensis']).toBe('provincial');
+    expect(s['gallia-narbonensis']).toBe('contested');
+    expect(s['gallia-lugdunensis']).toBe('breakaway');
+    expect(s['britannia-south']).toBe('breakaway');
+    expect(s.moesia).toBe('contested');
   });
 
   it('280 CE: Aurelian has reunified; Dacia abandoned', () => {
@@ -223,12 +245,27 @@ describe('control checkpoints (drift detectors)', () => {
     expect(s.syria).toBe('provincial');
     expect(s.aegyptus).toBe('provincial');
     expect(s.dacia).toBe('lost');
+    // Roman Mesopotamia is back with the east, the base Carus marched from to Ctesiphon in 283
+    expect(s.osroene).toBe('provincial');
+    expect(s.assyria).toBe('provincial');
+    expect(s.mesopotamia).toBe('rival-parthia');
+  });
+
+  it('300 CE: the Peace of Nisibis, the Tigris lands Roman and Babylonia Persian', () => {
+    const s = stateAtYear(300);
+    expect(s.assyria).toBe('provincial');
+    expect(s.osroene).toBe('provincial');
+    expect(s.armenia).toBe('client');
+    expect(s.mesopotamia).toBe('rival-parthia');
   });
 
   it('380 CE: Goths inside the frontier', () => {
     const s = stateAtYear(380);
     expect(s.thracia).toBe('contested');
     expect(s.mesopotamia).toBe('rival-parthia');
+    // Jovian gave up Nisibis and Singara in 363; Edessa and Carrhae stayed Roman
+    expect(s.assyria).toBe('rival-parthia');
+    expect(s.osroene).toBe('provincial');
   });
 
   it('476 CE: the west gone, the east untouched', () => {

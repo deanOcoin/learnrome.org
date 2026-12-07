@@ -17,7 +17,7 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   an atmosphere that glows at the limb, a terminator across the far side, a
   sun glint on open water and the real stars, turned back to where they stood
   in the year on screen. Spin it, fly anywhere, tilt down to the horizon.
-- **256 events** across ten eras, around 120,000 words, written the way a
+- **257 events** across ten eras, around 120,000 words, written the way a
   kind and very well-read history professor would tell it to you: plainly,
   warmly, and honest about how much we actually know. Each has a short and a
   full reading, its sources with notes on how far to trust them, and a flag
@@ -66,7 +66,7 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   the word, starting with the one where the story explains it; choose
   "Chang'an" and the globe flies there.
 - **Rome's extent at a glance**: how much of the map Rome held at every one of
-  the 256 events, as one curve, with the third century's breakaway states drawn
+  the 257 events, as one curve, with the third century's breakaway states drawn
   as a split rather than a loss.
 - **One layout for every screen.** The reader docks beside the globe when
   there's room and becomes a sheet underneath it when there isn't; nothing
@@ -133,7 +133,7 @@ The territory model is the interesting part. The Roman regions are a fixed set
 of polygons cut from Natural Earth coastlines. Each event carries a *delta* of
 control changes, and `src/lib/resolveControl.ts` folds the deltas to get the
 state at any point. The manifests in `docs/content/` pin the expected state at
-a dozen checkpoint years and `src/data/events/validate.test.ts` holds the
+fifteen checkpoint years and `src/data/events/validate.test.ts` holds the
 corpus to them. The world layer around it (`src/data/world/`) is authored by
 region with the same discipline: each module asserts who held which point in
 which year, and `npm run build:world` fails if any of those stops holding.

@@ -4,7 +4,7 @@ Each era lives in its own module under `src/data/events/` and exports one
 array of `RomeEvent` objects (types in `src/types.ts`). The manifests in this
 folder list every event id, year, weight and control delta per era. Those are
 fixed: the validators in `src/data/events/validate.test.ts` check resolved
-territorial state at a dozen checkpoint years against them, so if you change a
+territorial state at fifteen checkpoint years against them, so if you change a
 control delta you change the manifest and the validator in the same commit.
 
 After editing an era file run `npm run build:corpus` (dev and build do it

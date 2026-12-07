@@ -168,7 +168,7 @@ All of this made the state much heavier. The Principate had run an empire of fif
       'Beaten once near Carrhae, Galerius destroys the Persian king’s army in Armenia, captures his household, and dictates a peace on the Tigris that holds for forty years.',
     tags: ['military'],
     control: {
-      mesopotamia: 'provincial',
+      assyria: 'provincial',
       osroene: 'provincial',
       armenia: 'client',
     },

@@ -44,14 +44,23 @@ describe('diffBetween', () => {
     expect(d.within).toHaveLength(5);
   });
 
-  it('sees the West go between Diocletian and Odoacer, and the one province gained', () => {
+  it('sees the West go between Diocletian and Odoacer, and the Tigris lands with it', () => {
     const d = diffBetween(timeline, at('diocletian-284ce'), at('odoacer-476ce'));
-    expect(d.left).toHaveLength(32);
-    expect(d.cameUnder.map((c) => `${c.region}:${c.from}>${c.to}`)).toEqual(['osroene:rival-parthia>provincial']);
-    // Galerius took it in 298 and Jovian gave it back in 363
-    expect(regions(d.cameAndWent)).toEqual(['mesopotamia']);
+    expect(d.left).toHaveLength(33);
+    // Jovian gave Nisibis and Singara to Persia in 363; Edessa stayed Roman the whole time
+    expect(regions(d.left)).toContain('assyria');
+    expect(d.cameUnder).toHaveLength(0);
+    expect(d.cameAndWent).toHaveLength(0);
     expect(d.elsewhere).toHaveLength(0);
     expect(d.within).toHaveLength(0);
+  });
+
+  it('sees northern Mesopotamia won back and lost again between 260 and 476', () => {
+    const d = diffBetween(timeline, at('gallic-empire-260ce'), at('odoacer-476ce'));
+    // Persian after Valerian's capture, Edessa back under Odaenathus and Aurelian for good
+    expect(d.cameUnder.map((c) => `${c.region}:${c.from}>${c.to}`)).toEqual(['osroene:rival-parthia>provincial']);
+    // Nisibis and Singara the same way, until Jovian gave them up in 363
+    expect(regions(d.cameAndWent)).toEqual(['assyria']);
   });
 
   it("doesn't let the two ends hide a round trip", () => {
@@ -94,7 +103,10 @@ describe('journeyLine', () => {
     expect(plain(line('cannae-216bce', 'teutoburg-9ce'))).toBe(
       'Since 216 BCE, 41 regions came under Rome, 1 was won and lost again, and 9 others changed on the map.'
     );
-    expect(plain(line('diocletian-284ce', 'odoacer-476ce'))).toBe('Since 284 CE, 1 region came under Rome, 32 were lost, and 1 was won and lost again.');
+    expect(plain(line('diocletian-284ce', 'odoacer-476ce'))).toBe('Since 284 CE, 33 regions were lost to Rome.');
+    expect(plain(line('gallic-empire-260ce', 'odoacer-476ce'))).toBe(
+      'Since 260 CE, 1 region came under Rome, 33 were lost, 1 was won and lost again, and 2 others changed on the map.'
+    );
   });
 
   it('tells a jump back as the same history, not as time running backwards', () => {
@@ -102,7 +114,10 @@ describe('journeyLine', () => {
     expect(plain(line('teutoburg-9ce', 'cannae-216bce'))).toBe(
       'From here to 9 CE, 41 regions came under Rome, 1 was won and lost again, and 9 others changed on the map.'
     );
-    expect(plain(line('odoacer-476ce', 'diocletian-284ce'))).toBe('From here to 476 CE, 1 region came under Rome, 32 were lost, and 1 was won and lost again.');
+    expect(plain(line('odoacer-476ce', 'diocletian-284ce'))).toBe('From here to 476 CE, 33 regions were lost to Rome.');
+    expect(plain(line('odoacer-476ce', 'gallic-empire-260ce'))).toBe(
+      'From here to 476 CE, 1 region came under Rome, 33 were lost, 1 was won and lost again, and 2 others changed on the map.'
+    );
   });
 
   it('names Rome once, in the first thing it counts', () => {
