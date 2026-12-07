@@ -106,7 +106,9 @@ function Strip({ art, pose, mode, px, light, style }: { art: KitArt; pose: strin
     const el = host.current;
     if (!el) return;
     try {
-      const r = rasterize(art, { pose, paint: style ? STYLES[style].paint : TEST_PAINTS[mode], px, light });
+      // what a first-person viewer holds takes the style's held paint, as the stage draws it
+      const real = style ? (art.kind === 'hold' ? (STYLES[style].held ?? STYLES[style].paint) : STYLES[style].paint) : null;
+      const r = rasterize(art, { pose, paint: real ?? TEST_PAINTS[mode], px, light });
       // the anchor and a person's height beside it, to judge placement and size by eye
       const ctx = r.canvas.getContext('2d');
       if (ctx) {
