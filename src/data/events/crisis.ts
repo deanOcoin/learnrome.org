@@ -93,11 +93,10 @@ In the east Severus fought two Parthian campaigns, sacked Ctesiphon in 198, and 
 
 He died at Eboracum, modern York, in February 211, while campaigning in northern Britain. He left the empire to his sons Caracalla and Geta, with advice that Dio records: be harmonious, enrich the soldiers, and despise everyone else. They ignored the first part, and within the year Caracalla had Geta murdered in their mother's arms. The other two parts became the constitution of the third century.`,
     whyItMatters: `Severus gave an honest answer to the question 193 had raised. If armies make emperors, then the army is the only constituency that counts, and he governed that way openly, as policy, where his predecessors had at least pretended otherwise. The pay raise was arguably owed. How he paid for it is the part that did the damage. Debasement bought loyalty with money the treasury didn't have, and it set a ratchet turning: each emperor had to outbid the memory of the last, every bid thinned the coin a little more, and a thinner coin bought less loyalty per denarius. The crisis of 235–284 runs on exactly this mechanism. His other legacy made it worse. The Mesopotamian provinces lengthened Rome's most expensive frontier a generation before Persia changed management, so the same decades that drove up the army's price also multiplied its workload.`,
-    // Severus's province of Mesopotamia (Nisibis, Singara, up to the Tigris) lies in the app's assyria;
-    // the app's mesopotamia is Babylonia, which he sacked in 198 and never held. assyria also takes in
-    // Hatra and Adiabene, which were never Roman, and Dura (Roman from 165 to 256) sits in mesopotamia
-    // and so shows Parthian: no region draws the province exactly
-    control: { osroene: 'provincial', assyria: 'provincial' },
+    // Severus's province of Mesopotamia: Nisibis and Singara in mesopotamia-north, Rhesaina and the
+    // Khabur with Edessa in osroene. the app's mesopotamia is Babylonia, which he sacked in 198 and
+    // never held, and assyria (Hatra, Adiabene) stays Parthian: he failed twice before Hatra
+    control: { osroene: 'provincial', 'mesopotamia-north': 'provincial' },
     sources: [
       {
         author: 'Cassius Dio',
@@ -459,7 +458,9 @@ The tens of thousands of Roman prisoners were marched east and put to work, and 
 
 No rescue was attempted. Valerian's son and co-emperor Gallienus, holding a Rhine frontier that was falling apart, couldn't march east, and usurpers rose within months. The gap was filled from Palmyra instead, by its lord Odaenathus, who mauled Shapur's overburdened columns on their way home. Roman Mesopotamia was gone, Antioch had been sacked, and the eastern provinces had learned who actually defended them.`,
     whyItMatters: `Rome had survived losing armies before, at Cannae, Carrhae and Teutoburg, because the state outlived the disaster. Losing the emperor's living body was a different kind of loss. The sacred center of the whole political order sat in an enemy king's train, and the empire's response was, precisely, nothing. The real lesson of 260 lies in what filled the gap, a Palmyrene dynast in the east and a breakaway emperor in Gaul, who both provided the protection the center couldn't. The year showed that the empire's unity was conditional, a service people kept only while it was delivered, and the secessions that follow are that logic put into practice.`,
-    control: { assyria: 'rival-parthia', osroene: 'rival-parthia', syria: 'contested' },
+    // Shapur took Nisibis and Carrhae, and Dura fell in 256 and was never lived in again. Edessa held
+    // out (his inscription never claims it), so Osroene is fought over, not his
+    control: { 'mesopotamia-north': 'rival-parthia', osroene: 'contested', 'middle-euphrates': 'rival-parthia', syria: 'contested' },
     markers: [{ type: 'political', label: 'Edessa', at: [38.79, 37.16] }],
     sources: [
       {
@@ -546,9 +547,10 @@ The queen herself is half evidence and half literature. Her city spoke both Gree
       aegyptus: 'breakaway',
       cilicia: 'breakaway',
       cappadocia: 'breakaway',
-      // northern Mesopotamia, which Odaenathus took back from Shapur
+      // northern Mesopotamia, which Odaenathus took back from Shapur, and the Euphrates road
       osroene: 'breakaway',
-      assyria: 'breakaway',
+      'mesopotamia-north': 'breakaway',
+      'middle-euphrates': 'breakaway',
     },
     markers: [{ type: 'political', label: 'Palmyra', at: [38.27, 34.55] }],
     sources: [
@@ -675,7 +677,8 @@ In the east he took Tyana and won at Immae and Emesa. Palmyra surrendered and wa
       cilicia: 'provincial',
       cappadocia: 'provincial',
       osroene: 'provincial',
-      assyria: 'provincial',
+      'mesopotamia-north': 'provincial',
+      'middle-euphrates': 'provincial',
       moesia: 'provincial',
       dacia: 'lost',
     },

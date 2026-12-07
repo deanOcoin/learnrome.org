@@ -54,7 +54,7 @@ src/
     world/regions/*.ts    the world layer, authored by region
     world/horizon.ts      how far the Mediterranean world could see, and when
     world/generated/      compiled by npm run build:world
-    regions.json          72 Roman regions, land-clipped (picking, outlines)
+    regions.json          75 Roman regions, land-clipped (picking, outlines)
     regions-globe.json    the same partition carved from unclipped seeds, plus
                           the inland borders between regions
 public/
@@ -318,7 +318,7 @@ and the measures with their sources.
 
 Each event stores only what changed. `resolveControl.ts` folds events 0..N to
 get the map at N and diffs N-1..N so only what changed flashes. The validators
-in `src/data/events/validate.test.ts` pin the resolved state at fifteen
+in `src/data/events/validate.test.ts` pin the resolved state at seventeen
 checkpoint years against the manifests in `docs/content/`.
 
 ## The world layer
@@ -397,7 +397,7 @@ ready.
 
 ## Checking it
 
-`npm test` runs the corpus validators (control state pinned at fifteen
+`npm test` runs the corpus validators (control state pinned at seventeen
 checkpoint years against the manifests), the generated-file drift tests, the
 world layer's checkpoints and drift test, the globe's maths (projection,
 flights, picking geometry), search and the licence notices. `npm run typecheck` must

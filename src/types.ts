@@ -20,6 +20,7 @@ export const ALL_REGION_IDS = [
   'asia', 'bithynia-pontus', 'galatia', 'cappadocia', 'cilicia',
   'lycia-pamphylia', 'armenia', 'syria', 'judaea', 'arabia-petraea',
   'mesopotamia', 'osroene', 'assyria', 'media', 'persis', 'parthia-core',
+  'mesopotamia-north', 'corduene', 'middle-euphrates',
   // Africa
   'aegyptus', 'cyrenaica', 'africa-proconsularis', 'numidia',
   'mauretania-caesariensis', 'mauretania-tingitana', 'aethiopia-nubia',

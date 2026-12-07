@@ -682,6 +682,7 @@ Across the Euphrates now stood Parthia, the Iranian empire that had absorbed eve
       'parthia-core': 'rival-parthia',
       media: 'rival-parthia',
       mesopotamia: 'rival-parthia',
+      'middle-euphrates': 'rival-parthia',
     },
     connects: ['lex-gabinia-67bce', 'mithridates-88bce', 'sulla-returns-83bce'],
     sources: [

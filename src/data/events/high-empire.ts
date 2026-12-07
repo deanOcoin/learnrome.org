@@ -183,11 +183,16 @@ For roughly three years the empire stood at its greatest extent, some five milli
       correction:
         "That map existed for about three years, from 114 to 117, and parts of it only on paper, since Mesopotamia revolted within months of annexation. Hadrian gave up the new eastern provinces almost immediately. The empire that lasted had the Rhine–Danube–Euphrates shape, and the poster map is more like a photograph of a wave at its highest point.",
     },
+    // Trajan's provinces of 116: Mesopotamia (Nisibis and the north), Assyria (Adiabene) and the
+    // Tigris down to the Gulf, with Dura (his arch stood there) and the mountains of Corduene
     control: {
       armenia: 'transient',
       mesopotamia: 'transient',
       osroene: 'transient',
       assyria: 'transient',
+      'mesopotamia-north': 'transient',
+      corduene: 'transient',
+      'middle-euphrates': 'transient',
     },
     markers: [{ type: 'political', label: 'Ctesiphon', at: [44.58, 33.09] }],
     sources: [
@@ -226,6 +231,9 @@ Underneath the policy was a theory, that the empire was full. The land worth tax
       mesopotamia: 'rival-parthia',
       osroene: 'client',
       assyria: 'rival-parthia',
+      'mesopotamia-north': 'rival-parthia',
+      corduene: 'rival-parthia',
+      'middle-euphrates': 'rival-parthia',
     },
     sources: [
       {
@@ -570,7 +578,9 @@ Seleucia was a Greek-speaking city of hundreds of thousands, and it had opened i
 
 Verus celebrated a triumph alongside Marcus in 166, loaded with victory titles. The Historia Augusta paints him as a wastrel who partied through a war his generals won. That's senatorial gossip, though the generals certainly did win it. On its own terms the result was the best Rome ever achieved against Parthia. The enemy capital was burned, Armenia was restored, and the frontier was nudged permanently forward to footholds like Dura-Europos on the middle Euphrates.`,
     whyItMatters: `The war shows Trajan's pattern repeating itself. Parthia could always be beaten and never removed, and even total victory bought only a few border towns. The war's real historical weight, though, was biological. The roads, garrisons and grain fleets that made the empire one market also made it one pool of disease, and within two years a campaign in Mesopotamia had become a demographic event from the Nile to the Rhine. The experiment with two emperors mattered too. Marcus and Verus showed that the empire could be run by two Augusti, two senior emperors, at once, and the precedent was filed away until the state's problems outgrew one man again.`,
-    control: {},
+    // what the war kept: Dura-Europos and the middle Euphrates, Roman from 165 until Shapur took
+    // Dura in 256. Edessa's king came back as Rome's client, and Nisibis stayed Parthian
+    control: { 'middle-euphrates': 'provincial' },
     sources: [
       {
         author: 'Lucian',

@@ -24,7 +24,7 @@ a pinned SHA-256, and `scripts/build-earth.mjs` rebuilds the tiles.
 
 ## History on the map
 
-- The 72 Roman regions are original approximations authored for this app at
+- The 75 Roman regions are original approximations authored for this app at
   teaching-map fidelity, clipped to Natural Earth coastlines. Consulted for
   reference only (no data copied): the Digital Atlas of the Roman Empire and
   the Pleiades gazetteer.

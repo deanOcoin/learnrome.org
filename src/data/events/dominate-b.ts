@@ -217,8 +217,9 @@ Then he staked it all on Persia. In the spring of 363 he led perhaps 65,000 men 
 
 The sense of disgrace lasted longer than the strategic damage, which wasn't as bad as it looked. The new line held. Without the forward fortresses the eastern frontier went comparatively quiet for nearly a century and a half, and no Persian army used the retreat to take Syria. Jovian himself signed little else. Hurrying west that winter to secure his throne, he was found dead in his bedroom in February 364, suffocated, it was said, by the fumes of a charcoal brazier in a freshly plastered room.`,
     whyItMatters: `Jovian's cession is about the best proof we have that a humiliating peace that holds can be worth more than a glorious war that won't end. The treaty everyone despised steadied the empire's most expensive frontier for generations, at the very moment the real threat was moving to the Danube. Within thirteen years the Goths would be at the river, and the east's freedom to face them owed something to the surrender of 363. It also shows how empires actually shrink. Sometimes they lose battles, and sometimes someone makes an accountant's decision, at spear-point, about which commitments can no longer be carried.`,
-    // Nisibis and Singara lie in the app's assyria; Babylonia was Persian all along
-    control: { assyria: 'rival-parthia' },
+    // Nisibis and Singara (mesopotamia-north) and the regions beyond the Tigris (corduene) go to Persia.
+    // Rhesaina, Dara's site, Amida and Edessa stay Roman in osroene, and so does Circesium on the Euphrates
+    control: { 'mesopotamia-north': 'rival-parthia', corduene: 'rival-parthia' },
     sources: [
       {
         author: 'Ammianus Marcellinus',

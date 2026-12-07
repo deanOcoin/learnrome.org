@@ -199,21 +199,45 @@ describe('control checkpoints (drift detectors)', () => {
     expect(s.mesopotamia).toBe('transient');
     expect(s.armenia).toBe('transient');
     expect(s.dacia).toBe('provincial');
+    // Trajan's provinces: Nisibis and the north, and Adiabene, which only he ever held
+    expect(s['mesopotamia-north']).toBe('transient');
+    expect(s.assyria).toBe('transient');
   });
 
   it('118 CE: Hadrian has given the east back', () => {
     const s = stateAtYear(118);
     expect(s.mesopotamia).toBe('rival-parthia');
     expect(s.armenia).toBe('client');
+    expect(s['mesopotamia-north']).toBe('rival-parthia');
+    expect(s.assyria).toBe('rival-parthia');
   });
 
-  // Severus's province of Mesopotamia (Nisibis, Singara) is the app's assyria; the app's
-  // mesopotamia is Babylonia, which he sacked in 198 and never held
-  it('200 CE: Severus holds northern Mesopotamia, not Babylonia', () => {
+  // Verus's war kept Dura and the middle Euphrates and nothing east of the Khabur
+  it('166 CE: Dura Roman, Nisibis still Parthian', () => {
+    const s = stateAtYear(166);
+    expect(s['middle-euphrates']).toBe('provincial');
+    expect(s['mesopotamia-north']).toBe('rival-parthia');
+    expect(s.osroene).toBe('client');
+  });
+
+  // Severus's province of Mesopotamia (Nisibis, Singara) is the app's mesopotamia-north; the app's
+  // mesopotamia is Babylonia, which he sacked in 198 and never held, and assyria takes in Hatra,
+  // which he failed to take twice, and Adiabene
+  it('200 CE: Severus holds northern Mesopotamia, not Babylonia or Hatra', () => {
     const s = stateAtYear(200);
-    expect(s.assyria).toBe('provincial');
+    expect(s['mesopotamia-north']).toBe('provincial');
     expect(s.osroene).toBe('provincial');
+    expect(s['middle-euphrates']).toBe('provincial');
     expect(s.mesopotamia).toBe('rival-parthia');
+    expect(s.assyria).toBe('rival-parthia');
+  });
+
+  // Shapur took Nisibis and Carrhae, and Dura in 256; Edessa held out
+  it('261 CE: Valerian taken, the north and Dura Persian, Osroene fought over', () => {
+    const s = stateAtYear(261);
+    expect(s['mesopotamia-north']).toBe('rival-parthia');
+    expect(s.osroene).toBe('contested');
+    expect(s['middle-euphrates']).toBe('rival-parthia');
   });
 
   it('268 CE: the empire in three pieces', () => {
@@ -224,9 +248,10 @@ describe('control checkpoints (drift detectors)', () => {
     expect(s.aegyptus).toBe('breakaway');
     expect(s['agri-decumates']).toBe('lost');
     expect(s.latium).toBe('core');
-    // Odaenathus took Nisibis and Carrhae back from Shapur, and Palmyra held them
+    // Odaenathus took Nisibis and Carrhae back from Shapur, and Palmyra held them; never Hatra
     expect(s.osroene).toBe('breakaway');
-    expect(s.assyria).toBe('breakaway');
+    expect(s['mesopotamia-north']).toBe('breakaway');
+    expect(s.assyria).toBe('rival-parthia');
     expect(s.mesopotamia).toBe('rival-parthia');
   });
 
@@ -247,25 +272,33 @@ describe('control checkpoints (drift detectors)', () => {
     expect(s.dacia).toBe('lost');
     // Roman Mesopotamia is back with the east, the base Carus marched from to Ctesiphon in 283
     expect(s.osroene).toBe('provincial');
-    expect(s.assyria).toBe('provincial');
+    expect(s['mesopotamia-north']).toBe('provincial');
+    expect(s.assyria).toBe('rival-parthia');
     expect(s.mesopotamia).toBe('rival-parthia');
   });
 
   it('300 CE: the Peace of Nisibis, the Tigris lands Roman and Babylonia Persian', () => {
     const s = stateAtYear(300);
-    expect(s.assyria).toBe('provincial');
+    expect(s['mesopotamia-north']).toBe('provincial');
     expect(s.osroene).toBe('provincial');
     expect(s.armenia).toBe('client');
+    // the regions beyond the Tigris, Roman by the treaty of 299
+    expect(s.corduene).toBe('client');
     expect(s.mesopotamia).toBe('rival-parthia');
+    expect(s.assyria).toBe('rival-parthia');
   });
 
   it('380 CE: Goths inside the frontier', () => {
     const s = stateAtYear(380);
     expect(s.thracia).toBe('contested');
     expect(s.mesopotamia).toBe('rival-parthia');
-    // Jovian gave up Nisibis and Singara in 363; Edessa and Carrhae stayed Roman
+    // Jovian gave up Nisibis and Singara and the lands beyond the Tigris in 363; Edessa, Carrhae,
+    // Amida and Rhesaina stayed Roman, and so did Circesium on the Euphrates
+    expect(s['mesopotamia-north']).toBe('rival-parthia');
+    expect(s.corduene).toBe('rival-parthia');
     expect(s.assyria).toBe('rival-parthia');
     expect(s.osroene).toBe('provincial');
+    expect(s['middle-euphrates']).toBe('provincial');
   });
 
   it('476 CE: the west gone, the east untouched', () => {

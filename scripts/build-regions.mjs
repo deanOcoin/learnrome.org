@@ -56,8 +56,10 @@ const PRIORITY = [
   'baleares', 'creta', 'cyprus', 'rhodes-aegean',
   // balkans, small first
   'illyricum-north', 'epirus',
-  // east, small before large
-  'judaea', 'osroene', 'assyria', 'cilicia', 'lycia-pamphylia', 'asia',
+  // east, small before large. the three around Nisibis go before osroene and assyria, which are
+  // drawn generously and carved round them: the middle Euphrates (Dura, Circesium), the land Jovian
+  // gave up in 363 (Nisibis, Singara) and Corduene beyond the Tigris
+  'judaea', 'middle-euphrates', 'mesopotamia-north', 'corduene', 'osroene', 'assyria', 'cilicia', 'lycia-pamphylia', 'asia',
   'bithynia-pontus', 'galatia', 'cappadocia', 'syria', 'armenia',
   'arabia-petraea', 'mesopotamia', 'caucasus', 'media', 'persis',
   // north-west

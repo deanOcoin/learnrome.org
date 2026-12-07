@@ -47,8 +47,8 @@ Misconception quota: ≥4.
 - `nerva-trajan-96ce` | 96..98 | w1 | Nerva adopts Trajan under Praetorian pressure — necessity, later dressed as principle | —
 - `dacian-wars-101ce` | 101..106 | w2 | The Dacian wars; the gold; the Column; Arabia annexed the same year | dacia: provincial, arabia-petraea: provincial (marker: battle Sarmizegetusa [22.79, 45.52])
 - `army-life-120ce` | c. 120 | w1 [T] | Life in the frontier army: pay, camp, discharge diploma, veteran colony | — (military→use 'social', 'daily-life'; spatialFocus germania-superior, pannonia, britannia-south)
-- `trajan-parthia-114ce` | 114..117 | w3 | Mesopotamia taken; the Gulf reached; maximum extent — for three years | armenia: transient, mesopotamia: transient, osroene: transient, assyria: transient (marker: political Ctesiphon [44.58, 33.09])
-- `hadrian-117ce` | 117 | w2 | Hadrian gives it back and walls the world | armenia: client, mesopotamia: rival-parthia, osroene: client, assyria: rival-parthia
+- `trajan-parthia-114ce` | 114..117 | w3 | Mesopotamia taken; the Gulf reached; maximum extent — for three years | armenia: transient, mesopotamia: transient, osroene: transient, assyria: transient, mesopotamia-north: transient, corduene: transient, middle-euphrates: transient (marker: political Ctesiphon [44.58, 33.09])
+- `hadrian-117ce` | 117 | w2 | Hadrian gives it back and walls the world | armenia: client, mesopotamia: rival-parthia, osroene: client, assyria: rival-parthia, mesopotamia-north: rival-parthia, corduene: rival-parthia, middle-euphrates: rival-parthia
 - `hadrians-wall-122ce` | 122 | w1 | The Wall: a frontier you can touch; expansion formally over | — (marker: founding Hadrian's Wall [-2.5, 55.0])
 - `praetor-edict-130ce` | c. 130 | w1 [T] | The praetor's edict codified; jurists; how Roman law actually grew | — (legal; spatialFocus latium)
 - `bar-kokhba-132ce` | 132..136 | w2 | Bar Kokhba: Judaea erased into Syria Palaestina | judaea: contested
@@ -56,7 +56,7 @@ Misconception quota: ≥4.
 - `antonine-wall-142ce` | 142 | w1 | The Antonine Wall: twenty years further north, then back | britannia-north: provincial
 - `provincial-elite-140ce` | c. 140 | w1 [T] | Two provincial lives: the councilor in Lugdunum and the villager in Syria | — (daily-life, culture; spatialFocus gallia-lugdunensis, syria)
 - `mystery-religions-150ce` | c. 150 | w1 [T] | Isis, Mithras, and the mystery cults: religion as choice, not civic duty | — (religious; spatialFocus latium, aegyptus, syria)
-- `parthian-war-161ce` | 161..166 | w1 | Verus's Parthian war: victory abroad, plague home in the baggage | —
+- `parthian-war-161ce` | 161..166 | w1 | Verus's Parthian war: victory abroad, plague home in the baggage | middle-euphrates: provincial
 - `antonine-plague-165ce` | 165..180 | w3 | The Antonine plague: the demographic wound under everything after | —
 - `christian-growth-170ce` | c. 170 | w1 [T] | How Christianity actually grew before Constantine: networks, women, charity, cities | — (religious, social; spatialFocus asia, syria, aegyptus)
 - `marcomannic-166ce` | 166..180 | w2 | The Marcomannic wars: Germans in Italy; Marcus in camp writing Greek | pannonia: contested, noricum: contested, britannia-north: lost (marker: siege Aquileia [13.37, 45.77])

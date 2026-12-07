@@ -25,8 +25,9 @@ describe('diffBetween', () => {
     // Germania was Rome's for a while in between, and is the Germans' again by 9 CE
     expect(regions(d.cameAndWent)).toEqual(['germania-magna']);
     expect(d.wonBack).toHaveLength(0);
-    // Britain and the Parthian lands come into the story; none of them is Rome's
-    expect(d.elsewhere).toHaveLength(4);
+    // Britain and the Parthian lands, Dura's stretch of the Euphrates with them, come into the story;
+    // none of them is Rome's
+    expect(d.elsewhere).toHaveLength(5);
     expect(d.elsewhere.every((c) => c.from === 'unshown')).toBe(true);
     // the south of Italy, contested at Cannae, is core again by 9 CE
     expect(regions(d.within)).toEqual(['etruria', 'campania', 'apulia', 'lucania-bruttium', 'magna-graecia']);
@@ -40,7 +41,7 @@ describe('diffBetween', () => {
     expect(d.cameUnder).toHaveLength(0);
     expect(d.left).toHaveLength(41);
     expect(regions(d.cameAndWent)).toEqual(['germania-magna']);
-    expect(d.elsewhere).toHaveLength(4);
+    expect(d.elsewhere).toHaveLength(5);
     expect(d.within).toHaveLength(5);
   });
 
@@ -48,27 +49,32 @@ describe('diffBetween', () => {
     const d = diffBetween(timeline, at('diocletian-284ce'), at('odoacer-476ce'));
     expect(d.left).toHaveLength(33);
     // Jovian gave Nisibis and Singara to Persia in 363; Edessa stayed Roman the whole time
-    expect(regions(d.left)).toContain('assyria');
+    expect(regions(d.left)).toContain('mesopotamia-north');
+    expect(regions(d.left)).not.toContain('osroene');
     expect(d.cameUnder).toHaveLength(0);
-    expect(d.cameAndWent).toHaveLength(0);
+    // Corduene, beyond the Tigris, Roman from the peace of 299 until Jovian gave it back
+    expect(regions(d.cameAndWent)).toEqual(['corduene']);
     expect(d.elsewhere).toHaveLength(0);
     expect(d.within).toHaveLength(0);
   });
 
   it('sees northern Mesopotamia won back and lost again between 260 and 476', () => {
     const d = diffBetween(timeline, at('gallic-empire-260ce'), at('odoacer-476ce'));
-    // Persian after Valerian's capture, Edessa back under Odaenathus and Aurelian for good
-    expect(d.cameUnder.map((c) => `${c.region}:${c.from}>${c.to}`)).toEqual(['osroene:rival-parthia>provincial']);
-    // Nisibis and Singara the same way, until Jovian gave them up in 363
-    expect(regions(d.cameAndWent)).toEqual(['assyria']);
+    // the middle Euphrates Persian after Valerian's capture, back under Odaenathus and Aurelian for
+    // good: Dura was gone, Circesium a Roman fort from Diocletian on
+    expect(d.cameUnder.map((c) => `${c.region}:${c.from}>${c.to}`)).toEqual(['middle-euphrates:rival-parthia>provincial']);
+    // Osroene was fought over in 260 (Carrhae fell, Edessa held) and a province again under Aurelian
+    expect(d.within.map((c) => `${c.region}:${c.from}>${c.to}`)).toContain('osroene:contested>provincial');
+    // Nisibis and Singara the same way, until Jovian gave them up in 363, and Corduene beyond the Tigris
+    expect(regions(d.cameAndWent)).toEqual(['mesopotamia-north', 'corduene']);
   });
 
   it("doesn't let the two ends hide a round trip", () => {
     // from Cannae to Justinian's last years the ends alone would say nothing was lost
     const d = diffBetween(timeline, at('cannae-216bce'), at('why-west-fell-565ce'));
-    expect(d.cameUnder).toHaveLength(28);
+    expect(d.cameUnder).toHaveLength(29);
     expect(d.left).toHaveLength(0);
-    expect(d.cameAndWent).toHaveLength(23);
+    expect(d.cameAndWent).toHaveLength(25);
     expect(regions(d.cameAndWent)).toContain('britannia-south');
     // Italy and the islands, lost in the fifth century and taken back under Justinian
     expect(regions(d.wonBack)).toEqual(['latium', 'etruria', 'umbria', 'samnium', 'campania', 'apulia', 'lucania-bruttium', 'picenum', 'magna-graecia', 'sicilia', 'sardinia-corsica']);
@@ -101,34 +107,34 @@ describe('journeyLine', () => {
 
   it('says what a jump forward crossed', () => {
     expect(plain(line('cannae-216bce', 'teutoburg-9ce'))).toBe(
-      'Since 216 BCE, 41 regions came under Rome, 1 was won and lost again, and 9 others changed on the map.'
+      'Since 216 BCE, 41 regions came under Rome, 1 was won and lost again, and 10 others changed on the map.'
     );
-    expect(plain(line('diocletian-284ce', 'odoacer-476ce'))).toBe('Since 284 CE, 33 regions were lost to Rome.');
+    expect(plain(line('diocletian-284ce', 'odoacer-476ce'))).toBe('Since 284 CE, 33 regions were lost to Rome, and 1 was won and lost again.');
     expect(plain(line('gallic-empire-260ce', 'odoacer-476ce'))).toBe(
-      'Since 260 CE, 1 region came under Rome, 33 were lost, 1 was won and lost again, and 2 others changed on the map.'
+      'Since 260 CE, 1 region came under Rome, 33 were lost, 2 were won and lost again, and 3 others changed on the map.'
     );
   });
 
   it('tells a jump back as the same history, not as time running backwards', () => {
     // 'between now and then, 41 regions come under Rome, 1 comes and goes' was hard to follow
     expect(plain(line('teutoburg-9ce', 'cannae-216bce'))).toBe(
-      'From here to 9 CE, 41 regions came under Rome, 1 was won and lost again, and 9 others changed on the map.'
+      'From here to 9 CE, 41 regions came under Rome, 1 was won and lost again, and 10 others changed on the map.'
     );
-    expect(plain(line('odoacer-476ce', 'diocletian-284ce'))).toBe('From here to 476 CE, 33 regions were lost to Rome.');
+    expect(plain(line('odoacer-476ce', 'diocletian-284ce'))).toBe('From here to 476 CE, 33 regions were lost to Rome, and 1 was won and lost again.');
     expect(plain(line('odoacer-476ce', 'gallic-empire-260ce'))).toBe(
-      'From here to 476 CE, 1 region came under Rome, 33 were lost, 1 was won and lost again, and 2 others changed on the map.'
+      'From here to 476 CE, 1 region came under Rome, 33 were lost, 2 were won and lost again, and 3 others changed on the map.'
     );
   });
 
   it('names Rome once, in the first thing it counts', () => {
     // from Cannae to Justinian's last years: everything but plain losses
     expect(plain(line('cannae-216bce', 'why-west-fell-565ce'))).toBe(
-      'Since 216 BCE, 28 regions came under Rome, 23 were won and lost again, 11 were lost and won back, and 2 others changed on the map.'
+      'Since 216 BCE, 29 regions came under Rome, 25 were won and lost again, 11 were lost and won back, and 2 others changed on the map.'
     );
     // the Punic wars won Rome thirteen regions and cost it none
     expect(plain(line('first-punic-264bce', 'carthage-corinth-146bce'))).toBe('Since 264 BCE, 13 regions came under Rome, none were lost, and 5 others changed on the map.');
-    // from Constantinople's founding to Stilicho only a loss: it says whose
-    expect(plain(line('constantinople-330ce', 'stilicho-395ce'))).toBe('Since 330 CE, 1 region was lost to Rome.');
+    // from Constantinople's founding to Stilicho only losses, Jovian's two of 363: it says whose
+    expect(plain(line('constantinople-330ce', 'stilicho-395ce'))).toBe('Since 330 CE, 2 regions were lost to Rome.');
   });
 
   it('says nothing when nothing changed, which the card already says', () => {
@@ -210,9 +216,9 @@ describe('eraFacts', () => {
     expect(counts('regal')).toEqual([15, 0, 1]);
     expect(counts('middle-republic')).toEqual([31, 9, 24]);
     expect(counts('late-republic')).toEqual([48, 25, 42]);
-    expect(counts('principate')).toEqual([52, 42, 58]);
-    expect(counts('collapse')).toEqual([18, 56, 24]);
-    expect(counts('epilogue')).toEqual([4, 24, 39]);
+    expect(counts('principate')).toEqual([52, 42, 59]);
+    expect(counts('collapse')).toEqual([18, 57, 25]);
+    expect(counts('epilogue')).toEqual([4, 25, 40]);
   });
 
   it("holds what a path's recap holds: not contested ground", () => {

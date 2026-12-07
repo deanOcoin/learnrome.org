@@ -2,16 +2,20 @@
 
 Same format as manifest A. Control deltas are FIXED.
 
-The Roman province called Mesopotamia (Severus's, with Nisibis and Singara, and the Tigris lands of 298) is the app's
-`assyria` region; the app's `mesopotamia` is Babylonia, from the middle Euphrates to the Gulf, which Rome sacked
-(Ctesiphon in 165, 198 and 283) but never held after Trajan.
+The Roman province called Mesopotamia (Severus's, 195 to 363) is two of the app's regions: `mesopotamia-north`,
+Nisibis, Singara, the Sinjar and the plain up to the Tigris at Bezabde, the land Jovian gave Persia in 363, and the
+east of `osroene` (Rhesaina, the Khabur, Dara's site, Amida, and Cepha on the Tigris with the north of the Tur Abdin),
+which stayed Roman. `corduene` is the land beyond the Tigris (Corduene, Zabdicene) that Rome held from 298 to 363;
+Arzanene and Moxoene lie in `armenia`. `middle-euphrates` is Dura and Circesium. `assyria` (Adiabene, Hatra, the
+steppe south of the Sinjar) was Roman only under Trajan. The app's `mesopotamia` is Babylonia, from below Dura to the
+Gulf, which Rome sacked (Ctesiphon in 165, 198 and 283) but never held after Trajan.
 
 ## File: src/data/events/crisis.ts — export CRISIS_EVENTS (era: 'crisis')
 Misconception quota: ≥4.
 
 - `commodus-180ce` | 180..192 | w1 | Commodus: gladiator-emperor, strangled in his bath | —
 - `five-emperors-193ce` | 193 | w2 | The Praetorians auction the empire from the ramparts | —
-- `severus-193ce` | 193..211 | w3 | Severus: enrich the soldiers, scorn the rest; the debasement lever first pulled | osroene: provincial, assyria: provincial
+- `severus-193ce` | 193..211 | w3 | Severus: enrich the soldiers, scorn the rest; the debasement lever first pulled | osroene: provincial, mesopotamia-north: provincial
 - `citizenship-212ce` | 212 | w2 | Constitutio Antoniniana: everyone a citizen, citizenship worth little | —
 - `debasement-215ce` | 215..270 | w3 | The debasement spiral: silver under 5%; what inflation did to ordinary people | —
 - `sassanids-224ce` | 224 | w2 | The Sassanids replace Parthia: an eastern rival that wants provinces, not loot | —
@@ -21,12 +25,12 @@ Misconception quota: ≥4.
 - `walls-cities-250ce` | 250..280 | w1 | Cities wall themselves for the first time in centuries — insecurity made stone | —
 - `abritus-251ce` | 251 | w1 | Decius killed by Goths at Abritus: first emperor to die to a foreign enemy | moesia: contested (marker: battle Abritus [26.53, 43.53])
 - `trade-strain-260ce` | c. 260 | w1 [T] | What the crisis did to trade, coin hoards, and the archaeology of fear | — (economic; spatialFocus gallia-lugdunensis, hispania-tarraconensis)
-- `valerian-260ce` | 260 | w2 | Valerian captured alive; carved kneeling into Persian rock | assyria: rival-parthia, osroene: rival-parthia, syria: contested (marker: political Edessa [38.79, 37.16])
+- `valerian-260ce` | 260 | w2 | Valerian captured alive; carved kneeling into Persian rock | mesopotamia-north: rival-parthia, osroene: contested, middle-euphrates: rival-parthia, syria: contested (marker: political Edessa [38.79, 37.16])
 - `gallic-empire-260ce` | 260..274 | w2 | The Gallic Empire: secession as self-defense | gallia-narbonensis: breakaway, gallia-aquitania: breakaway, gallia-lugdunensis: breakaway, gallia-belgica: breakaway, germania-inferior: breakaway, germania-superior: breakaway, britannia-south: breakaway, hispania-tarraconensis: breakaway, agri-decumates: lost
-- `palmyra-267ce` | 267..273 | w2 | Zenobia's Palmyra: the caravan city that took the Roman east | syria: breakaway, judaea: breakaway, arabia-petraea: breakaway, aegyptus: breakaway, cilicia: breakaway, cappadocia: breakaway, osroene: breakaway, assyria: breakaway
+- `palmyra-267ce` | 267..273 | w2 | Zenobia's Palmyra: the caravan city that took the Roman east | syria: breakaway, judaea: breakaway, arabia-petraea: breakaway, aegyptus: breakaway, cilicia: breakaway, cappadocia: breakaway, osroene: breakaway, mesopotamia-north: breakaway, middle-euphrates: breakaway
 - `claudius-ii-268ce` | 268..270 | w1 | Claudius Gothicus: the Goths broken at Naissus, Spain back from the Gallic Empire, dead of plague at Sirmium | hispania-tarraconensis: provincial, gallia-narbonensis: contested (marker: battle Naissus [21.9, 43.32])
 - `army-transformation-270ce` | c. 270 | w1 [T] | The army remade: cavalry, field armies, frontier troops — and soldier-emperors from the Danube | — (military, social; spatialFocus pannonia, moesia)
-- `aurelian-270ce` | 270..275 | w2 | Aurelian, restitutor orbis: Palmyra, then Gaul, then walls around Rome itself; Dacia quietly abandoned | gallia-narbonensis: provincial, gallia-aquitania: provincial, gallia-lugdunensis: provincial, gallia-belgica: provincial, germania-inferior: provincial, germania-superior: provincial, britannia-south: provincial, syria: provincial, judaea: provincial, arabia-petraea: provincial, aegyptus: provincial, cilicia: provincial, cappadocia: provincial, osroene: provincial, assyria: provincial, moesia: provincial, dacia: lost
+- `aurelian-270ce` | 270..275 | w2 | Aurelian, restitutor orbis: Palmyra, then Gaul, then walls around Rome itself; Dacia quietly abandoned | gallia-narbonensis: provincial, gallia-aquitania: provincial, gallia-lugdunensis: provincial, gallia-belgica: provincial, germania-inferior: provincial, germania-superior: provincial, britannia-south: provincial, syria: provincial, judaea: provincial, arabia-petraea: provincial, aegyptus: provincial, cilicia: provincial, cappadocia: provincial, osroene: provincial, mesopotamia-north: provincial, middle-euphrates: provincial, moesia: provincial, dacia: lost
 
 ## File: src/data/events/dominate-a.ts — export DOMINATE_A_EVENTS (era: 'dominate')
 Misconception quota: ≥3.
@@ -35,7 +39,7 @@ Misconception quota: ≥3.
 - `tetrarchy-293ce` | 293 | w2 | Four emperors by design: one man cannot be on the Rhine and the Euphrates at once | —
 - `provinces-dioceses-295ce` | 293..305 | w1 | Provinces doubled, dioceses invented, civil and military commands split | —
 - `dominus-court-290ce` | c. 290 (dateNote 'c. 290s') | w1 | Diadem, purple, prostration: the republican pretense formally abandoned | —
-- `galerius-mesopotamia-298ce` | 298 | w1 | Galerius humiliates Persia; Nisibis and the Tigris lands taken | assyria: provincial, osroene: provincial, armenia: client
+- `galerius-mesopotamia-298ce` | 298 | w1 | Galerius humiliates Persia; Nisibis and the Tigris lands taken | mesopotamia-north: provincial, osroene: provincial, armenia: client, corduene: client
 - `bureaucracy-tax-300ce` | c. 300 | w1 [T] | Taxation in kind: the census, the indiction, and the weight of the late state | — (economic, legal; spatialFocus aegyptus, syria, gallia-lugdunensis)
 - `prices-edict-301ce` | 301 | w1 | The Edict on Maximum Prices: price controls at sword-point, and their failure | —
 - `great-persecution-303ce` | 303 | w2 | The Great Persecution: the old religion's last offensive | —
@@ -54,7 +58,7 @@ Misconception quota: ≥4.
 - `bishops-elite-350ce` | c. 350 | w1 [T] | Bishops as the new urban elite: patronage, courts, food, and power | — (religious, social; spatialFocus africa-proconsularis, syria, asia)
 - `monasticism-360ce` | c. 360 | w1 [T] | The desert alternative: monks, Anthony's fame, and opting out of the ancient city | — (religious; spatialFocus aegyptus, syria)
 - `julian-361ce` | 361..363 | w2 | Julian: the last pagan emperor; dead in Persia at 31 | —
-- `jovian-cession-363ce` | 363 | w1 | Jovian buys the army's escape with Nisibis and the Tigris provinces | assyria: rival-parthia
+- `jovian-cession-363ce` | 363 | w1 | Jovian buys the army's escape with Nisibis and the Tigris provinces | mesopotamia-north: rival-parthia, corduene: rival-parthia
 - `valentinian-valens-364ce` | 364 | w1 | Valentinian and Valens: the working division before the permanent one | —
 - `goths-admitted-376ce` | 376 | w2 | The Danube opened: refugees admitted, then starved and abused by Roman officials | —
 - `adrianople-378ce` | 378 | w3 | Adrianople: an emperor and an army destroyed by a people already inside | thracia: contested, moesia: contested (marker: battle Adrianople [26.56, 41.67])

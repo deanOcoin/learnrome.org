@@ -36,7 +36,7 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
 - **The Greeks**, from the first Olympic games and the colonies in Italy that
   gave Rome its alphabet to Alexander, the kingdoms after him and what Rome took
   from them, with a path of their own through it all.
-- **The Roman world in detail.** 72 regions, each with a control status at
+- **The Roman world in detail.** 75 regions, each with a control status at
   every event (core, province, client, contested, breakaway, lost), folded from
   deltas so the picture at any year is exactly the sum of what came before.
   Click a region for everything that ever happened to it.
@@ -133,7 +133,7 @@ The territory model is the interesting part. The Roman regions are a fixed set
 of polygons cut from Natural Earth coastlines. Each event carries a *delta* of
 control changes, and `src/lib/resolveControl.ts` folds the deltas to get the
 state at any point. The manifests in `docs/content/` pin the expected state at
-fifteen checkpoint years and `src/data/events/validate.test.ts` holds the
+seventeen checkpoint years and `src/data/events/validate.test.ts` holds the
 corpus to them. The world layer around it (`src/data/world/`) is authored by
 region with the same discipline: each module asserts who held which point in
 which year, and `npm run build:world` fails if any of those stops holding.

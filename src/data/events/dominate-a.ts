@@ -167,10 +167,13 @@ All of this made the state much heavier. The Principate had run an empire of fif
     headline:
       'Beaten once near Carrhae, Galerius destroys the Persian king’s army in Armenia, captures his household, and dictates a peace on the Tigris that holds for forty years.',
     tags: ['military'],
+    // Nisibis and the Roman north held, and the five regions beyond the Tigris under Roman suzerainty:
+    // Corduene and Zabdicene are corduene; Arzanene and Moxoene lie in armenia, client with it
     control: {
-      assyria: 'provincial',
+      'mesopotamia-north': 'provincial',
       osroene: 'provincial',
       armenia: 'client',
+      corduene: 'client',
     },
     body: `In 296 or 297 the Persian king Narses attacked Roman Armenia and Mesopotamia. The Caesar Galerius was caught with too small a force and beaten in the open country between Carrhae and Callinicum, on the same ground where Crassus had been destroyed three and a half centuries earlier. There's a famous story that Diocletian received the defeated Caesar by making him walk a mile in his purple robes in front of the imperial carriage. It comes from later epitomes and may be embroidered, though the humiliation of the campaign was real enough. In 298 Galerius came back with an army of Danubian veterans, struck through the Armenian highlands and took Narses's camp by surprise. The royal treasury, the harem and the king's wives were all captured, and Narses himself fled wounded.
 
