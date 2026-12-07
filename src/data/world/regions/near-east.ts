@@ -1197,15 +1197,18 @@ export const polities: WorldPolity[] = [
     summary:
       'Cyrus the Great turned a small kingdom in Fars into the largest empire the world had yet seen, and Darius I organized it into provinces linked by royal roads. It reached from the Aegean and the Nile to the Indus and the Jaxartes, and it held together for two centuries largely by leaving local kings, priests and laws in place. Alexander took it apart between 334 and 330 BCE.',
     sources: ['Darius I, Bisitun inscription', 'Herodotus 3.89–97', 'Briant, From Cyrus to Alexander', 'Kuhrt, The Persian Empire: A Corpus of Sources from the Achaemenid Period', 'Arrian, Anabasis 1–3'],
+    // the computed centre of the empire falls in Sistan, where the eastern satrapies make the shape
+    // widest. the name sits over Persis and Media, the Persians' own country
     phases: [
       { from: -550, to: -547, rings: [R_ACH_1], outer: [OUT_MEDIAN_WEST], note: 'Cyrus defeats his Median overlord Astyages and takes Ecbatana.' },
-      { from: -546, to: -540, rings: [R_ACH_2], outer: [R_CHORASMIA_OUT], note: 'Lydia falls, and Cyrus campaigns east as far as the Jaxartes.' },
-      { from: -539, to: -526, rings: [R_ACH_3], outer: [R_CHORASMIA_OUT], note: 'Babylon opens its gates to Cyrus, and Syria and the Levant come with it.' },
-      { from: -525, to: -513, rings: [R_ACH_4, R_CYPRUS_K], outer: [R_CHORASMIA_OUT, R_CYRENE_OUT], note: 'Cambyses conquers Egypt, and Cyprus and Cyrene submit.' },
-      { from: -512, to: -480, rings: [R_ACH_5, R_CYPRUS_K], outer: [R_CHORASMIA_OUT, R_CYRENE_OUT, R_THRACE_OUT], note: 'Darius takes the Indus valley and crosses into Europe.' },
+      { from: -546, to: -540, label: [53.0, 32.0], rings: [R_ACH_2], outer: [R_CHORASMIA_OUT], note: 'Lydia falls, and Cyrus campaigns east as far as the Jaxartes.' },
+      { from: -539, to: -526, label: [53.0, 32.0], rings: [R_ACH_3], outer: [R_CHORASMIA_OUT], note: 'Babylon opens its gates to Cyrus, and Syria and the Levant come with it.' },
+      { from: -525, to: -513, label: [53.0, 32.0], rings: [R_ACH_4, R_CYPRUS_K], outer: [R_CHORASMIA_OUT, R_CYRENE_OUT], note: 'Cambyses conquers Egypt, and Cyprus and Cyrene submit.' },
+      { from: -512, to: -480, label: [53.0, 32.0], rings: [R_ACH_5, R_CYPRUS_K], outer: [R_CHORASMIA_OUT, R_CYRENE_OUT, R_THRACE_OUT], note: 'Darius takes the Indus valley and crosses into Europe.' },
       {
         from: -479,
         to: -405,
+        label: [53.0, 32.0],
         rings: [R_ACH_6, R_CYPRUS_K],
         outer: [R_CHORASMIA_OUT],
         note: "After Xerxes's defeat in Greece the European lands are lost, and the Greek cities of the Asian coast and the islands join Athens.",
@@ -1213,20 +1216,22 @@ export const polities: WorldPolity[] = [
       {
         from: -404,
         to: -392,
+        label: [53.0, 32.0],
         rings: [R_ACH_7, R_CYPRUS_K],
         note: "Egypt breaks free. The King claims the Greek cities of Asia back, but Sparta sends Thibron, Dercylidas and Agesilaus to fight for them, and they are firmly his only after the King's Peace of 386. The islands and the free cities of the Black Sea stay out of his hands.",
       },
-      { from: -391, to: -381, rings: [R_ACH_7], outer: [R_CYPRUS_K], note: 'Evagoras of Salamis takes most of Cyprus and holds it against the King, with help from Athens and Egypt.' },
+      { from: -391, to: -381, label: [53.0, 32.0], rings: [R_ACH_7], outer: [R_CYPRUS_K], note: 'Evagoras of Salamis takes most of Cyprus and holds it against the King, with help from Athens and Egypt.' },
       {
         from: -380,
         to: -344,
+        label: [53.0, 32.0],
         rings: [R_ACH_7, R_CYPRUS_K],
         note: "The peace of 380 BCE brings Cyprus back under Persian rule. From about 370 Sinope may answer to Persian dynasts: Datames attacked it, and its coins of those years carry his name.",
       },
-      { from: -343, to: -335, rings: [R_ACH_8, R_CYPRUS_K], note: 'Artaxerxes III wins Egypt back.' },
-      { from: -334, to: -333, rings: [R_ACH_9, R_CYPRUS_K], note: 'Alexander crosses into Asia and takes its western coast.' },
-      { from: -332, to: -332, rings: [R_ACH_10], note: 'After Issus, Asia Minor, Syria, Phoenicia and Egypt go over to Alexander.' },
-      { from: -331, to: -331, rings: [R_ACH_11], note: 'Defeat at Gaugamela costs Darius III Babylon and Susa.' },
+      { from: -343, to: -335, label: [53.0, 32.0], rings: [R_ACH_8, R_CYPRUS_K], note: 'Artaxerxes III wins Egypt back.' },
+      { from: -334, to: -333, label: [53.0, 32.0], rings: [R_ACH_9, R_CYPRUS_K], note: 'Alexander crosses into Asia and takes its western coast.' },
+      { from: -332, to: -332, label: [53.0, 32.0], rings: [R_ACH_10], note: 'After Issus, Asia Minor, Syria, Phoenicia and Egypt go over to Alexander.' },
+      { from: -331, to: -331, label: [53.0, 32.0], rings: [R_ACH_11], note: 'Defeat at Gaugamela costs Darius III Babylon and Susa.' },
       { from: -330, to: -330, rings: [R_ACH_12], note: 'Persepolis and Ecbatana fall, and Darius III is killed by his own officers.' },
     ],
   },
@@ -1254,25 +1259,31 @@ export const polities: WorldPolity[] = [
     summary:
       "Seleucus I, one of Alexander's generals, won the largest share of the empire, from Asia Minor to Bactria, and his heirs ruled it from Antioch and Seleucia on the Tigris. Over two centuries it came apart piece by piece: Bactria and Parthia broke away in the 240s, Rome stripped it of Asia Minor in 188 BCE, the Parthians took Iran and Babylonia in the 140s, and the last kings fought each other over Syria until Pompey annexed it.",
     sources: ['Polybius 5', 'Polybius 8.23', 'Appian, Syrian Wars', 'Strabo 11.14.15', 'Sherwin-White and Kuhrt, From Samarkhand to Sardis', 'Kosmin, The Land of the Elephant Kings'],
+    // the computed centre of the early kingdom falls in the Lut desert, where the eastern satrapies make
+    // the shape widest, and a reader took the Seleucids for a power of eastern Iran. the name sits in
+    // Babylonia while Antigonus holds Syria, then on the Euphrates at Dura, between Antioch and
+    // Seleucia on the Tigris
     phases: [
-      { from: -312, to: -302, rings: [R_SEL_1], note: 'Seleucus takes back Babylon and wins the eastern provinces.' },
-      { from: -301, to: -295, rings: [R_SEL_2N, R_IKAROS], note: "Victory at Ipsus brings northern Syria, where Seleucus founds Antioch. Cilicia goes to Cassander's brother Pleistarchus, and then to Demetrius." },
-      { from: -294, to: -282, rings: [R_SEL_2, R_IKAROS], note: 'Seleucus takes Cilicia from Demetrius.' },
-      { from: -281, to: -280, rings: [R_SEL_3, R_IKAROS], note: 'Victory over Lysimachus at Corupedium adds most of Asia Minor.' },
-      { from: -279, to: -259, rings: [R_SEL_3M, R_IKAROS], note: 'Miletus goes over to Ptolemy II.' },
+      { from: -312, to: -302, label: [44.7, 32.8], rings: [R_SEL_1], note: 'Seleucus takes back Babylon and wins the eastern provinces.' },
+      { from: -301, to: -295, label: [40.6, 34.8], rings: [R_SEL_2N, R_IKAROS], note: "Victory at Ipsus brings northern Syria, where Seleucus founds Antioch. Cilicia goes to Cassander's brother Pleistarchus, and then to Demetrius." },
+      { from: -294, to: -282, label: [40.6, 34.8], rings: [R_SEL_2, R_IKAROS], note: 'Seleucus takes Cilicia from Demetrius.' },
+      { from: -281, to: -280, label: [40.6, 34.8], rings: [R_SEL_3, R_IKAROS], note: 'Victory over Lysimachus at Corupedium adds most of Asia Minor.' },
+      { from: -279, to: -259, label: [40.6, 34.8], rings: [R_SEL_3M, R_IKAROS], note: 'Miletus goes over to Ptolemy II.' },
       {
         from: -258,
         to: -248,
+        label: [40.6, 34.8],
         rings: [R_SEL_3, R_IKAROS],
         note: 'Antiochus II takes Miletus from its tyrant Timarchus, and the grateful Milesians hail him as a god.',
       },
-      { from: -247, to: -246, rings: [R_SEL_3_PARNI, R_IKAROS], note: 'The Parni, a people of the Dahae, take Astauene, on the satrapy\'s northern edge.' },
-      { from: -245, to: -224, rings: [R_SEL_4, R_IKAROS], note: 'Ptolemy III invades, Bactria and Parthia break away, and Asia Minor goes its own way.' },
-      { from: -223, to: -221, rings: [R_SEL_5, R_IKAROS], outer: [R_ATROPATENE], note: 'Achaeus wins back Asia Minor for the young Antiochus III.' },
-      { from: -220, to: -213, rings: [R_SEL_4, R_IKAROS], outer: [R_ATROPATENE], note: 'Achaeus makes himself king of Asia Minor, and it takes Antiochus until 213 to catch him.' },
+      { from: -247, to: -246, label: [40.6, 34.8], rings: [R_SEL_3_PARNI, R_IKAROS], note: 'The Parni, a people of the Dahae, take Astauene, on the satrapy\'s northern edge.' },
+      { from: -245, to: -224, label: [40.6, 34.8], rings: [R_SEL_4, R_IKAROS], note: 'Ptolemy III invades, Bactria and Parthia break away, and Asia Minor goes its own way.' },
+      { from: -223, to: -221, label: [40.6, 34.8], rings: [R_SEL_5, R_IKAROS], outer: [R_ATROPATENE], note: 'Achaeus wins back Asia Minor for the young Antiochus III.' },
+      { from: -220, to: -213, label: [40.6, 34.8], rings: [R_SEL_4, R_IKAROS], outer: [R_ATROPATENE], note: 'Achaeus makes himself king of Asia Minor, and it takes Antiochus until 213 to catch him.' },
       {
         from: -212,
         to: -206,
+        label: [40.6, 34.8],
         rings: [R_SEL_5A, R_IKAROS],
         outer: [R_ATROPATENE, R_SEL_SOPHENE_OUT],
         note: 'Achaeus is dead. Antiochus III besieges Xerxes of Sophene in Arsamosata and makes him a vassal, then sets out on his long march to the east.',
@@ -1280,14 +1291,16 @@ export const polities: WorldPolity[] = [
       {
         from: -205,
         to: -203,
+        label: [40.6, 34.8],
         rings: [R_SEL_5A, R_IKAROS],
         outer: [R_ATROPATENE, R_SEL_SOPHENE_OUT, R_SEL_UPPER_OUT],
         note: 'Antiochus comes home through Arachosia and Drangiana, which acknowledge him again, though Arachosia may have gone to Demetrius of Bactria in the 190s.',
       },
-      { from: -202, to: -201, rings: [R_SEL_5, R_IKAROS], outer: [R_ATROPATENE, R_SEL_SOPHENE_OUT, R_SEL_UPPER_OUT], note: 'Antiochus takes Teos and the Ionian coast back from Attalus.' },
+      { from: -202, to: -201, label: [40.6, 34.8], rings: [R_SEL_5, R_IKAROS], outer: [R_ATROPATENE, R_SEL_SOPHENE_OUT, R_SEL_UPPER_OUT], note: 'Antiochus takes Teos and the Ionian coast back from Attalus.' },
       {
         from: -200,
         to: -197,
+        label: [40.6, 34.8],
         rings: [R_SEL_6, R_PTOL_ANATOLIA_192, R_IKAROS],
         outer: [R_ATROPATENE, R_PERSIS, R_SEL_UPPER_OUT, R_SEL_ARMENIA_OUT, R_SEL_SOPHENE_OUT],
         note: 'Victory over Egypt at Panium gives Antiochus III Coele-Syria, and in 197 he takes the Ptolemaic towns of the Anatolian coast. His generals Artaxias and Zariadris govern Armenia and Sophene for him.',
@@ -1295,19 +1308,22 @@ export const polities: WorldPolity[] = [
       {
         from: -196,
         to: -190,
+        label: [40.6, 34.8],
         rings: [R_SEL_6, R_PTOL_ANATOLIA_192, R_SEL_THRACE, R_IKAROS],
         outer: [R_ATROPATENE, R_PERSIS, R_SEL_UPPER_OUT, R_SEL_ARMENIA_OUT, R_SEL_SOPHENE_OUT],
         note: "Antiochus crosses into Europe, rebuilds Lysimachia and takes the Thracian coast, and Rome's demand that he leave Europe leads to war.",
       },
-      { from: -189, to: -181, rings: [R_SEL_7A, R_IKAROS], outer: [R_ATROPATENE, R_PERSIS, R_SEL_UPPER_OUT], note: 'Beaten by Rome at Magnesia, the kingdom gives up everything beyond the Taurus.' },
-      { from: -180, to: -164, rings: [R_SEL_7A, R_IKAROS], outer: [R_ATROPATENE, R_PERSIS], note: 'Arachosia is in the hands of the Greek kings from Bactria.' },
-      { from: -163, to: -149, rings: [R_SEL_7, R_IKAROS], outer: [R_ATROPATENE, R_PERSIS, R_COMMAGENE], note: 'Ptolemaeus, the governor of Commagene, breaks away and rules it as his own kingdom.' },
-      { from: -148, to: -148, rings: [R_SEL_8, R_IKAROS], note: 'The Parthians take Media.' },
-      { from: -147, to: -145, rings: [R_SEL_8E, R_IKAROS], note: 'Kamnaskires of Elymais takes Susa.' },
-      { from: -144, to: -142, rings: [R_SEL_8, R_IKAROS], note: 'Susa is Seleucid again.' },
-      { from: -141, to: -130, rings: [R_SEL_9], outer: [R_HAS_1], note: 'Babylonia falls to the Parthians, and Judea wins its independence.' },
-      { from: -129, to: -85, rings: [R_SEL_10], note: 'Antiochus VII dies fighting in Media, and the kingdom shrinks to Syria and Cilicia, without Tyre and Sidon, which go free.' },
-      { from: -69, to: -63, rings: [R_SEL_11], note: 'After fourteen years of Armenian rule, Lucullus restores Antiochus XIII until Pompey deposes him.' },
+      { from: -189, to: -181, label: [40.6, 34.8], rings: [R_SEL_7A, R_IKAROS], outer: [R_ATROPATENE, R_PERSIS, R_SEL_UPPER_OUT], note: 'Beaten by Rome at Magnesia, the kingdom gives up everything beyond the Taurus.' },
+      { from: -180, to: -164, label: [40.6, 34.8], rings: [R_SEL_7A, R_IKAROS], outer: [R_ATROPATENE, R_PERSIS], note: 'Arachosia is in the hands of the Greek kings from Bactria.' },
+      { from: -163, to: -149, label: [40.6, 34.8], rings: [R_SEL_7, R_IKAROS], outer: [R_ATROPATENE, R_PERSIS, R_COMMAGENE], note: 'Ptolemaeus, the governor of Commagene, breaks away and rules it as his own kingdom.' },
+      { from: -148, to: -148, label: [40.6, 34.8], rings: [R_SEL_8, R_IKAROS], note: 'The Parthians take Media.' },
+      { from: -147, to: -145, label: [40.6, 34.8], rings: [R_SEL_8E, R_IKAROS], note: 'Kamnaskires of Elymais takes Susa.' },
+      { from: -144, to: -142, label: [40.6, 34.8], rings: [R_SEL_8, R_IKAROS], note: 'Susa is Seleucid again.' },
+      // with Babylonia gone the Seleucids are kings of Syria and no longer an empire, the way Parthia
+      // is a kingdom before Mithridates I
+      { from: -141, to: -130, rings: [R_SEL_9], outer: [R_HAS_1], name: 'the Seleucid kingdom', note: 'Babylonia falls to the Parthians, and Judea wins its independence.' },
+      { from: -129, to: -85, rings: [R_SEL_10], name: 'the Seleucid kingdom', note: 'Antiochus VII dies fighting in Media, and the kingdom shrinks to Syria and Cilicia, without Tyre and Sidon, which go free.' },
+      { from: -69, to: -63, rings: [R_SEL_11], name: 'the Seleucid kingdom', note: 'After fourteen years of Armenian rule, Lucullus restores Antiochus XIII until Pompey deposes him.' },
     ],
   },
   {
@@ -1670,12 +1686,15 @@ export const polities: WorldPolity[] = [
     summary:
       'Ardashir I, king of Persis, overthrew the Parthians in 224 CE and founded a dynasty that ruled Iran for more than four centuries. Its kings saw themselves as heirs of ancient Persia, fought Rome for most of that time, and captured a Roman emperor, Valerian, in 260. The Arab conquests of the 630s and 640s brought it down.',
     sources: ['Shapur I, inscription on the Kaaba of Zoroaster (ŠKZ)', 'Ammianus Marcellinus 25.7', 'Procopius, Wars 1–2', 'Daryaee, Sasanian Persia', 'Rezakhani, ReOrienting the Sasanians'],
+    // the computed centre falls in the Lut desert, where the eastern provinces make the shape widest.
+    // the name sits over Persis by Istakhr, the dynasty's home, as the Achaemenids' does
     phases: [
-      { from: 224, to: 225, rings: [R_ARDASHIR, R_IKAROS], note: 'Ardashir defeats and kills Artabanus IV.' },
-      { from: 226, to: 240, rings: [R_SAS_2, R_IKAROS], note: 'Ardashir is crowned at Ctesiphon and takes over the Parthian lands.' },
+      { from: 224, to: 225, label: [53.0, 30.2], rings: [R_ARDASHIR, R_IKAROS], note: 'Ardashir defeats and kills Artabanus IV.' },
+      { from: 226, to: 240, label: [53.0, 30.2], rings: [R_SAS_2, R_IKAROS], note: 'Ardashir is crowned at Ctesiphon and takes over the Parthian lands.' },
       {
         from: 241,
         to: 362,
+        label: [53.0, 30.2],
         rings: [R_SAS_3],
         outer: [R_KUSHAN_OUT, R_SAS_TURAN_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
         note: 'Ardashir takes Bahrain, and Shapur I takes Hatra, beats Roman emperors three times and sets Persian princes over the Kushans.',
@@ -1683,6 +1702,7 @@ export const polities: WorldPolity[] = [
       {
         from: 363,
         to: 386,
+        label: [53.0, 30.2],
         rings: [R_SAS_4],
         outer: [R_SAS_TURAN_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
         note: 'After Julian dies in Persia, Jovian hands over Nisibis and the lands beyond the Tigris.',
@@ -1690,6 +1710,7 @@ export const polities: WorldPolity[] = [
       {
         from: 387,
         to: 460,
+        label: [53.0, 30.2],
         rings: [R_SAS_4],
         outer: [R_PERSARMENIA_OUT, R_SAS_TURAN_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
         note: 'Armenia is divided, and Persia takes the larger eastern share.',
@@ -1697,6 +1718,7 @@ export const polities: WorldPolity[] = [
       {
         from: 461,
         to: 486,
+        label: [53.0, 30.2],
         rings: [R_SAS_4, R_ALBANIA, R_UTIK],
         outer: [R_PERSARMENIA_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
         note: 'Albania has no king and is ruled by Persian governors, and in the east the lands beyond Sistan slip away to the Huns.',
@@ -1704,6 +1726,7 @@ export const polities: WorldPolity[] = [
       {
         from: 487,
         to: 510,
+        label: [53.0, 30.2],
         rings: [R_SAS_4],
         // Albania is left to its own king here, as europe-east draws it, though he answered to the Persian king
         outer: [R_PERSARMENIA_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
@@ -1712,14 +1735,16 @@ export const polities: WorldPolity[] = [
       {
         from: 511,
         to: 569,
+        label: [53.0, 30.2],
         rings: [R_SAS_4, R_ALBANIA, R_UTIK],
         outer: [R_PERSARMENIA_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
         note: 'The Albanian kings are set aside, and Persia walls the pass at Derbent.',
       },
-      { from: 570, to: 590, rings: [R_SAS_4, R_ALBANIA, R_UTIK], outer: [R_PERSARMENIA_OUT, R_YEMEN_OUT, R_HAJAR_OUT, R_MAZUN_OUT], note: "Khosrow I's army takes Yemen." },
+      { from: 570, to: 590, label: [53.0, 30.2], rings: [R_SAS_4, R_ALBANIA, R_UTIK], outer: [R_PERSARMENIA_OUT, R_YEMEN_OUT, R_HAJAR_OUT, R_MAZUN_OUT], note: "Khosrow I's army takes Yemen." },
       {
         from: 591,
         to: 602,
+        label: [53.0, 30.2],
         rings: [R_SAS_4, R_ALBANIA, R_UTIK],
         outer: [R_YEMEN_OUT, R_HAJAR_OUT, R_MAZUN_OUT],
         note: 'Khosrow II, restored with Roman help, gives most of Armenia to Rome.',

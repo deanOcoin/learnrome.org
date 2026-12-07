@@ -59,6 +59,18 @@ year 0 (1 BCE is -1, the next year is 1).
   those years. Use it for a real change of standing (a kingdom that became an
   empire, a league that became a kingdom), not for a change of dynasty or
   spelling.
+- **Where the name sits.** The build writes a phase's name at the centre of
+  the largest piece of its land, and readers take the name to mean the land
+  under it. When a state conquers more than its homeland, that centre can
+  leave home: in 326 BCE it wrote "Macedon" in Afghanistan, and from 237 to
+  206 "Carthage" in Andalusia. Either name the phase for what it became
+  ("Alexander's empire") or pin `label` on the land the name means.
+  `labels.test.ts` fails when a name sits off its own land or in the sea,
+  shares its point with another power, or ends up more than 900 km from the
+  power's first outline under the home name; peoples who moved and dynastic
+  empires are listed there as exceptions, each with its reason.
+  `.claude/handoff/world-audit/audit.mjs` checks every year against the
+  corpus as well.
 - **`knownFrom`** is the year the Mediterranean world first had concrete
   knowledge of this people: a named report, an embassy, trade it understood
   as trade with them. Omit it if that never happened in range.

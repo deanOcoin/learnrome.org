@@ -1415,7 +1415,24 @@ function phasesOf(id: string, notes: Record<number, string>, names: Record<numbe
  * a polity before its phases are worked out; notes are keyed by the year a phase starts, and
  * names (see phasesOf) by the year a phase name takes effect
  */
-type Entry = Omit<WorldPolity, 'phases'> & { notes?: Record<number, string>; names?: Record<number, string | null> };
+type Entry = Omit<WorldPolity, 'phases'> & { notes?: Record<number, string>; names?: Record<number, string | null>; labels?: PinnedLabel[] };
+
+/**
+ * where to write a polity's name for the phases inside [from, to], when the computed centre of
+ * its largest piece of land is far from the state the name means
+ */
+interface PinnedLabel {
+  from: number;
+  to: number;
+  at: Pt;
+}
+
+function pinLabels(phases: PolityPhase[], labels: PinnedLabel[] = []): PolityPhase[] {
+  return phases.map((ph) => {
+    const pin = labels.find((l) => ph.from >= l.from && ph.to <= l.to);
+    return pin ? { ...ph, label: pin.at } : ph;
+  });
+}
 
 const ZHOU_WORLD: Entry[] = [
   {
@@ -1654,6 +1671,9 @@ const ZHOU_WORLD: Entry[] = [
       [-284]: "a share of Song's land, as Qi collapses",
       [-241]: 'Qin takes Chaoge and the land north of the river',
     },
+    // the land west of the river, taken from Qin, is the biggest single piece of Wei from 408 to
+    // 331, and the computed centre wrote Wei's name in Qin's old country. it stays in the east
+    labels: [{ from: -408, to: -331, at: [114.45, 34.86] }],
   },
   {
     id: 'han-state',
@@ -2710,6 +2730,9 @@ const NORTH_AND_SOUTH: Entry[] = [
       'Lü Guang was a Former Qin general sent to conquer the oasis kingdoms of the Tarim, who came back in 385 with a long train of camels laden with treasure and the monk Kumarajiva, to find his master dead. He took Guzang and founded the Later Liang, but his state broke apart under him, and in 403 his nephew Lü Long surrendered to the Later Qin.',
     sources: ['Jinshu 122', 'Huijiao, Gaoseng zhuan'],
     notes: { [386]: 'Lü Guang takes Guzang', [397]: 'the Northern and Southern Liang break away' },
+    // in 397 the breakaways cut the kingdom in two and the Dunhuang end was the bigger piece: the
+    // name stays by Guzang, the capital
+    labels: [{ from: 397, to: 397, at: [102.2, 38.09] }],
   },
   {
     id: 'western-yan',
@@ -3013,7 +3036,7 @@ for (const id of RUNS.keys()) {
   if (!ENTRIES.some((e) => e.id === id)) throw new Error(`east-asia: ${id} holds land but has no entry`);
 }
 
-export const polities: WorldPolity[] = ENTRIES.map(({ notes, names, ...rest }) => ({ ...rest, phases: phasesOf(rest.id, notes ?? {}, names ?? {}) }));
+export const polities: WorldPolity[] = ENTRIES.map(({ notes, names, labels, ...rest }) => ({ ...rest, phases: pinLabels(phasesOf(rest.id, notes ?? {}, names ?? {}), labels) }));
 
 // ---------------------------------------------------------------- places
 

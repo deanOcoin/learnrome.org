@@ -9,6 +9,7 @@ export const READING_NAMES: readonly string[] = [
   "Alamanni",
   "Alans",
   "Alans Spain",
+  "Alexander's",
   "Antigonus One-Eyed",
   "Arab",
   "Armenia",

@@ -512,12 +512,16 @@ export const polities: WorldPolity[] = [
         to: -220,
         note: 'Hamilcar, Hasdrubal and Hannibal win an empire in Spain; Malta is still Carthaginian',
         rings: [AFRICA_CARTHAGE, BARCID_SPAIN, EBUSUS, MALTA],
+        // Barcid Spain is bigger than the African land, so the computed centre wrote "Carthage" in
+        // Andalusia and left the city's own country to be called Africa. the name stays at home
+        label: [9.61, 36.26],
       },
       {
         from: -219,
         to: -219,
         note: 'Hannibal takes Saguntum after an eight-month siege; the coast on to the Ebro is Carthage’s side of the line of 226',
         rings: [AFRICA_CARTHAGE, BARCID_SAGUNTUM, EBUSUS, MALTA],
+        label: [9.61, 36.26],
         outer: [EBRO_COAST],
       },
       {
@@ -525,6 +529,7 @@ export const polities: WorldPolity[] = [
         to: -212,
         note: 'Rome takes Malta in 218 as Hannibal marches on Italy; from 217 the Scipios raid south of the Ebro',
         rings: [AFRICA_CARTHAGE, BARCID_SAGUNTUM, EBUSUS],
+        label: [9.61, 36.26],
         outer: [EBRO_COAST],
       },
       {
@@ -532,6 +537,7 @@ export const polities: WorldPolity[] = [
         to: -206,
         note: 'Rome has Saguntum back by about 212, and wins the rest of Spain between 209 and 206',
         rings: [AFRICA_CARTHAGE, BARCID_SPAIN, EBUSUS],
+        label: [9.61, 36.26],
       },
       {
         from: -205,

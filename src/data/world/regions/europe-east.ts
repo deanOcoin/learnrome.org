@@ -1382,9 +1382,13 @@ export const polities: WorldPolity[] = [
         outer: [R_PAEONIA, R_GREECE],
         note: 'Philip is murdered. Alexander razes rebel Thebes and campaigns north to the Danube.',
       },
+      // from the crossing into Asia this is Alexander's empire, not the kingdom of Macedon: its
+      // name went where the land's centre was (in Egypt in 332, in Afghanistan by 329), and
+      // a reader took Macedon to be there. the empire's name sits in the middle of what he held
       {
         from: -334,
         to: -333,
+        name: "Alexander's empire",
         rings: [...R_MAC_ALEX, R_ALEX_334],
         outer: [R_PAEONIA, R_GREECE],
         note: 'Alexander crosses into Asia, wins at the Granicus and takes the west of Asia Minor.',
@@ -1392,6 +1396,9 @@ export const polities: WorldPolity[] = [
       {
         from: -332,
         to: -332,
+        name: "Alexander's empire",
+        // the computed centre is in Upper Egypt, his last conquest of the year. Syria is the middle
+        label: [37.2, 35.3],
         rings: [...R_MAC_ALEX, R_ALEX_ANATOLIA_S, R_ALEX_LEVANT, R_CYPRUS],
         outer: [R_PAEONIA, R_GREECE, R_PAPHLAGONIA],
         note: 'After Issus, Asia Minor, Syria, Phoenicia and Egypt fall to Alexander.',
@@ -1399,6 +1406,8 @@ export const polities: WorldPolity[] = [
       {
         from: -331,
         to: -331,
+        name: "Alexander's empire",
+        label: [37.2, 35.3],
         rings: [...R_MAC_ALEX, R_ALEX_ANATOLIA_S, R_ALEX_LEVANT, R_CYPRUS, R_ALEX_MESOPOTAMIA],
         outer: [R_PAEONIA, R_GREECE, R_PAPHLAGONIA],
         note: 'Victory at Gaugamela gives Alexander Babylon and Susa.',
@@ -1406,6 +1415,7 @@ export const polities: WorldPolity[] = [
       {
         from: -330,
         to: -330,
+        name: "Alexander's empire",
         rings: [...R_MAC_ALEX, R_ALEX_ANATOLIA_S, R_ALEX_LEVANT, R_CYPRUS, R_ALEX_MESOPOTAMIA, R_ALEX_IRAN],
         outer: [R_PAEONIA, R_GREECE, R_PAPHLAGONIA],
         note: 'Persepolis and Ecbatana fall, and Darius III is murdered by his own officers.',
@@ -1413,6 +1423,10 @@ export const polities: WorldPolity[] = [
       {
         from: -329,
         to: -327,
+        name: "Alexander's empire",
+        // the computed centre falls in Afghanistan, where the eastern provinces make the shape widest.
+        // central Iran is halfway between Pella and the Indus
+        label: [52.5, 32.8],
         rings: [...R_MAC_ALEX, R_ALEX_ANATOLIA_S, R_ALEX_LEVANT, R_CYPRUS, R_ALEX_MESOPOTAMIA, R_ALEX_IRAN, R_ALEX_EAST],
         outer: [R_PAEONIA, R_GREECE, R_PAPHLAGONIA],
         note: 'Alexander fights his way through Bactria and Sogdia to the Jaxartes.',
@@ -1420,6 +1434,8 @@ export const polities: WorldPolity[] = [
       {
         from: -326,
         to: -323,
+        name: "Alexander's empire",
+        label: [52.5, 32.8],
         rings: [...R_MAC_ALEX, R_ALEX_ANATOLIA_S, R_ALEX_LEVANT, R_CYPRUS, R_ALEX_MESOPOTAMIA, R_ALEX_IRAN, R_ALEX_EAST],
         outer: [R_PAEONIA, R_GREECE, R_PAPHLAGONIA, OUT_PUNJAB],
         note: 'Alexander beats Porus on the Hydaspes, but his army will go no further than the Hyphasis. He dies at Babylon in June 323 BCE.',
@@ -1510,15 +1526,18 @@ export const polities: WorldPolity[] = [
       "Antigonus, a one-eyed veteran of Philip's wars, was governor of Phrygia when Alexander died, and within a few years he had made himself master of nearly all of Asia; in 306 BCE he and his son Demetrius took the title of king, the first of Alexander's successors to do so. The others combined against him, and he died fighting them at Ipsus in Phrygia in 301 BCE, aged about eighty. Demetrius came out of the battle with the fleet, Cyprus and a string of ports and fortresses, and in 294 BCE he made himself king of Macedon.",
     sources: ['Diodorus 18–21', 'Plutarch, Eumenes and Demetrius', 'Polyaenus 5.19', 'Billows, Antigonos the One-Eyed and the Creation of the Hellenistic State'],
     phases: [
+      // the royal title came in 306 BCE (see the summary), so before that these are his lands, not a kingdom
       {
         from: -320,
         to: -317,
+        name: 'the lands of Antigonus the One-Eyed',
         rings: [R_ANTIG_1],
         note: 'After the settlement at Triparadisus, Antigonus holds Phrygia, Lycia and Pamphylia and leads the war against Eumenes.',
       },
       {
         from: -316,
         to: -313,
+        name: 'the lands of Antigonus the One-Eyed',
         rings: [R_ALEX_ANATOLIA, R_ARIARATHES, R_PAPHLAGONIA, R_ANTIG_LEVANT, R_ALEX_MESOPOTAMIA, R_ANTIG_IRAN],
         outer: [R_ALEX_EAST],
         note: 'Antigonus defeats Eumenes and becomes master of Asia from the Aegean to Iran, while the far eastern governors keep their places.',
@@ -1526,6 +1545,7 @@ export const polities: WorldPolity[] = [
       {
         from: -312,
         to: -307,
+        name: 'the lands of Antigonus the One-Eyed',
         rings: [R_ALEX_ANATOLIA, R_ARIARATHES, R_PAPHLAGONIA, R_ANTIG_LEVANT],
         note: "Seleucus wins back Babylon, and Antigonus's power now ends at the Euphrates.",
       },
@@ -1555,7 +1575,8 @@ export const polities: WorldPolity[] = [
       "Lysimachus, one of Alexander's bodyguards, was given Thrace in 323 BCE and spent years fighting the Thracian king Seuthes III for it. His share of the victory over Antigonus at Ipsus brought him western Asia Minor, and in 285 he drove Pyrrhus out of Macedon, ruling for a few years from Thessaly to the Taurus. He fell in battle against Seleucus at Corupedium in 281 BCE, and his kingdom fell apart.",
     sources: ['Diodorus 18–21', 'Pausanias 1.9–10', 'Plutarch, Demetrius and Pyrrhus', 'Lund, Lysimachus: A Study in Early Hellenistic Kingship'],
     phases: [
-      { from: -322, to: -307, rings: [R_THRACE_LYS], note: 'Lysimachus takes over Thrace and fights Seuthes III, who keeps his own kingdom in the Tundzha valley.' },
+      // he governs Thrace for the kings until he takes the title himself in 306
+      { from: -322, to: -307, rings: [R_THRACE_LYS], name: 'Thrace under Lysimachus', note: 'Lysimachus takes over Thrace and fights Seuthes III, who keeps his own kingdom in the Tundzha valley.' },
       {
         from: -306,
         to: -302,
