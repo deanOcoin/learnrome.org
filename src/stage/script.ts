@@ -310,8 +310,20 @@ export interface MarkSpec {
   readonly to?: number;
 }
 
+/**
+ * a land the story draws itself, where the app has no region or power of that shape (the Morea in
+ * 1449): a ring of lon, lat drawn loosely round it (the globe lights only the land inside, so it may
+ * run out to sea) and the stretches of its edge worth a line (a land border; a coast needs none).
+ * its id names one shape for the whole story
+ */
+export interface LitArea {
+  readonly id: string;
+  readonly ring: readonly Vec2[];
+  readonly border?: readonly (readonly Vec2[])[];
+}
+
 export interface LitSpec {
-  readonly target: { readonly polity: string } | { readonly region: string };
+  readonly target: { readonly polity: string } | { readonly region: string } | { readonly area: LitArea };
   readonly from: number;
   readonly to?: number;
   readonly ink?: GlobeInk;

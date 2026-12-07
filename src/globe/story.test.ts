@@ -192,6 +192,16 @@ describe('a frame applied', () => {
     expect(s.step({ ...frame, routes: {}, names: 'all' }, v).layers).toBe(true);
   });
 
+  it("a leaving beat's routes fading is a change; left out is the same as in full", () => {
+    const s = new FrameState();
+    const v = viewAt(0, 0, 1);
+    s.step(frame, v);
+    expect(s.step({ ...frame, routesO: 1 }, v).layers).toBe(false);
+    expect(s.step({ ...frame, routesO: 0.6 }, v).layers).toBe(true);
+    expect(s.step({ ...frame, routesO: 0.6 }, v).layers).toBe(false);
+    expect(s.step(frame, v).layers).toBe(true);
+  });
+
   it('after a reset everything is applied again', () => {
     const s = new FrameState();
     const v = viewAt(0, 0, 1);

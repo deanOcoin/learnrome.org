@@ -145,6 +145,15 @@ describe('what a globe beat asks of the globe beforehand', () => {
     ]);
   });
 
+  it("casts a land the story draws itself: its ring, and only the borders it asks a line for", () => {
+    const morea = { id: 'morea', ring: [[21, 38.4], [23.3, 38.2], [23.3, 36.2], [21, 36.2]] as const, border: [[[22.9, 37.95], [23.05, 37.9]]] as const };
+    const scene = globe('left', 6, { year: 1449, shots: [k(0, { at: [24, 39], d: 0.3 })], lit: [{ target: { area: morea }, from: 1, ink: 'rome' }, { target: { area: { id: 'city', ring: morea.ring } }, from: 1 }], captions: [], sources: ['x'] });
+    expect(globeCast(scene).lit).toEqual([
+      { id: 'lit-0', target: { kind: 'area', id: 'morea', ring: morea.ring, border: morea.border }, ink: 'rome' },
+      { id: 'lit-1', target: { kind: 'area', id: 'city', ring: morea.ring }, ink: 'accent' },
+    ]);
+  });
+
   it('lists its years and its views', () => {
     expect(globeYears(GAUL)).toEqual([-58, -52]);
     expect(globeViews(GAUL)).toHaveLength(4);
@@ -190,6 +199,12 @@ describe('one beat into the next', () => {
     const half = crossBeats('leaving', GAUL, 11.5, ROME, -0.5, 0.25, 11.5);
     expect(half.marks.rome).toBeCloseTo(full.marks.rome * 0.5, 6);
     expect(crossBeats('leaving', GAUL, 11.9, ROME, -0.1, 0.5, 11.5).marks.rome).toBeUndefined();
+  });
+  it('the leaving beat fades its routes with them; a beat on its own, and the one arriving, show theirs in full', () => {
+    expect(globeFrameAt(GAUL, 11.5).routesO).toBeUndefined();
+    expect(crossBeats('leaving', GAUL, 11.5, ROME, -0.5, 0.25, 11.5).routesO).toBeCloseTo(0.5, 6);
+    expect(crossBeats('leaving', GAUL, 11.9, ROME, -0.1, 0.5, 11.5).routesO).toBe(0);
+    expect(crossBeats('arriving', GAUL, 11.9, ROME, -0.1, 0.75, 11.5).routesO).toBeUndefined();
   });
   it('the camera flies all through the change, from where the leaving beat stood to where the next begins', () => {
     const start = crossBeats('leaving', GAUL, 11, ROME, -1, 0, 11);

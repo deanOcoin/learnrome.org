@@ -47,7 +47,12 @@ export function globeCast(scene: GlobeScene): GlobeCast {
     marks: (scene.marks ?? []).map((m) => ({ id: m.id, at: m.at, ...(m.text ? { text: m.text } : {}), ...(m.glyph ? { glyph: m.glyph } : {}) })),
     lit: (scene.lit ?? []).map((l, i) => ({
       id: litId(i),
-      target: 'polity' in l.target ? { kind: 'polity' as const, id: l.target.polity } : { kind: 'region' as const, id: l.target.region },
+      target:
+        'polity' in l.target
+          ? { kind: 'polity' as const, id: l.target.polity }
+          : 'region' in l.target
+            ? { kind: 'region' as const, id: l.target.region }
+            : { kind: 'area' as const, id: l.target.area.id, ring: l.target.area.ring, ...(l.target.area.border ? { border: l.target.area.border } : {}) },
       ink: inkOf(l.ink),
     })),
   };
@@ -169,7 +174,7 @@ export function globeFrameAt(scene: GlobeScene, u: number, o: FrameOpts = {}): G
  * one globe beat into the next, through the transition between them (p, 0 to 1). the globe has one
  * beat's cast at a time and changes beats half way, so a fade between two beats (the default, see
  * layout.ts) would show the first beat's marks vanish and the camera jump at that moment. instead
- * the first beat's marks and lit lands fade out as it leaves, and the camera flies all through the
+ * the first beat's marks, lit lands and routes fade out as it leaves, and the camera flies all through the
  * transition from where the first beat stood as it began (`leftAt`, its scene time then) to where
  * the next one begins
  */
@@ -181,7 +186,8 @@ export function crossBeats(side: 'leaving' | 'arriving', prev: GlobeScene, prevU
     for (const [id, v] of Object.entries(f.marks)) if (v * k > 0) marks[id] = v * k;
     const lit: Record<string, { o: number; pulse: number }> = {};
     for (const [id, v] of Object.entries(f.lit)) if (v.o * k > 0) lit[id] = { o: v.o * k, pulse: v.pulse };
-    f = { ...f, marks, lit };
+    // its routes go the same way: they used to stand whole until the casts changed half way, then vanish
+    f = { ...f, marks, lit, routesO: k };
   }
   if (o.reduced) return f;
   const a = viewAt(prev.shots, leftAt);

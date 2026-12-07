@@ -218,9 +218,11 @@ export class FrameState {
   private marks: GlobeFrame['marks'] | null = null;
   private lit: GlobeFrame['lit'] | null = null;
   private names: GlobeFrame['names'] | null = null;
+  private routesO = -1;
 
   /** forget everything: the next frame is applied whole */
   reset() {
+    this.routesO = -1;
     this.view = '';
     this.flightKey = '';
     this.flight = null;
@@ -270,6 +272,11 @@ export class FrameState {
     }
     if (!sameNumbers(f.routes, this.routes)) {
       this.routes = { ...f.routes };
+      d.layers = true;
+    }
+    const ro = f.routesO ?? 1;
+    if (Math.abs(ro - this.routesO) > 1e-5) {
+      this.routesO = ro;
       d.layers = true;
     }
     if (!sameNumbers(f.marks, this.marks)) {
@@ -554,9 +561,11 @@ export class StoryLayer {
 
   /** a frame's routes, marks, lit lands and names; the engine has already set the year */
   apply(f: GlobeFrame, year: number, labels: LabelLayer) {
+    // a beat on its way out fades its lines with its marks (crossBeats)
+    const ro = Math.min(1, Math.max(0, f.routesO ?? 1));
     for (const [id, r] of this.routes) {
       const p = f.routes[id];
-      if (p === undefined || p <= 0) {
+      if (p === undefined || p <= 0 || ro <= 0.002) {
         labels.alpha.set(`s>${id}`, 0);
         r.line.hold(0, 0);
         r.glow.hold(0, 0);
@@ -566,12 +575,12 @@ export class StoryLayer {
       }
       const prog = Math.min(1, p);
       // the arrowhead takes over from the head as the route arrives
-      labels.alpha.set(`s>${id}`, Math.min(1, Math.max(0, (prog - 0.996) / 0.004)));
-      r.line.hold(1, prog);
-      r.glow.hold(0.16, prog);
-      r.casing.hold(0.5, prog);
+      labels.alpha.set(`s>${id}`, ro * Math.min(1, Math.max(0, (prog - 0.996) / 0.004)));
+      r.line.hold(ro, prog);
+      r.glow.hold(0.16 * ro, prog);
+      r.casing.hold(0.5 * ro, prog);
       // the head shows where the army has got to; once it has arrived the line says it all
-      const headO = Math.min(1, (1 - prog) / 0.004);
+      const headO = ro * Math.min(1, (1 - prog) / 0.004);
       r.line.mat.uniforms.uTail.value = TAIL_PX * headO;
       r.head.visible = headO > 0.002;
       if (r.head.visible) {
@@ -648,8 +657,20 @@ export class StoryLayer {
     l.halo.hold(o * (0.14 + 0.16 * pulse));
   }
 
-  /** what a lit target shows in a year: the polity's phase standing then, or the region */
+  /** what a lit target shows in a year: the polity's phase standing then, the region, or the story's own area */
   private litKey(s: StoryLit, year: number): { key: string; make: () => LitShape } | null {
+    if (s.target.kind === 'area') {
+      // the story's own land: the ring is drawn loosely and the globe washes only the land in it
+      // (the fill is laid into the land, shaders.ts), so its edge is only what the story asks for
+      const a = s.target;
+      return {
+        key: `a:${a.id}`,
+        make: () => ({
+          geom: fillGeometry([[a.ring.map(([x, y]): LonLat => [x, y])]]),
+          outline: (a.border ?? []).map((b) => densify(b.map(([x, y]): LonLat => [x, y]), 0.5)),
+        }),
+      };
+    }
     if (s.target.kind === 'region') {
       const id = s.target.id;
       return {

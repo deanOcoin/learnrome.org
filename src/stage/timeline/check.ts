@@ -151,6 +151,13 @@ function checkGlobe(scene: GlobeScene, say: Say, o: CheckOpts, fx: Set<string>):
   for (const l of scene.lit ?? []) {
     if (l.to !== undefined && !(l.to > l.from)) say('a highlight goes before it comes');
     if (l.from < 0 || l.from > scene.dur) say('a highlight starts outside the scene');
+    if ('area' in l.target) {
+      const a = l.target.area;
+      if (!a.id) say('a lit area has no id');
+      if (a.ring.length < 3) say(`the lit area "${a.id}" needs a ring of three points or more`);
+      if (![...a.ring, ...(a.border ?? []).flat()].every((p) => lonLatOk(p))) say(`a point of the lit area "${a.id}" is not a longitude and latitude`);
+      if ((a.border ?? []).some((b) => b.length < 2)) say(`a border of the lit area "${a.id}" needs two points or more`);
+    }
   }
   if (scene.over) castsOk(scene.over, scene.dur, say, o);
   void fx;

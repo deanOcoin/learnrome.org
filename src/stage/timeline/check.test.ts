@@ -161,6 +161,26 @@ describe('checkStory', () => {
     expect(p.some((m) => m.includes('no effect called "confetti"'))).toBe(true);
   });
 
+  it("checks a land the story draws itself", () => {
+    const ring: [number, number][] = [[21, 38.4], [23.3, 38.2], [23.3, 36.2], [21, 36.2]];
+    expect(checkStory(story([stageScene(), globeScene({ lit: [{ target: { area: { id: 'morea', ring, border: [[[22.9, 37.95], [23.05, 37.9]]] } }, from: 1 }] })]), opts)).toEqual([]);
+    const p = checkStory(
+      story([
+        stageScene(),
+        globeScene({
+          lit: [
+            { target: { area: { id: 'two', ring: ring.slice(0, 2) } }, from: 1 },
+            { target: { area: { id: 'off', ring: [...ring, [400, 0]], border: [[[22.9, 37.95]]] } }, from: 1 },
+          ],
+        }),
+      ]),
+      opts,
+    );
+    expect(p.some((m) => m.includes('"two" needs a ring of three points'))).toBe(true);
+    expect(p.some((m) => m.includes('a point of the lit area "off"'))).toBe(true);
+    expect(p.some((m) => m.includes('a border of the lit area "off" needs two points'))).toBe(true);
+  });
+
   it('keeps the globe to real years and places', () => {
     const p = checkStory(
       story([

@@ -1,5 +1,5 @@
 import { army, fig, fx, globe, k, say, stage, title, view } from '../../../stage/dsl';
-import type { Scene, Vec2 } from '../../../stage/script';
+import type { LitArea, Scene, Vec2 } from '../../../stage/script';
 import { camp, EMPEROR, EYE, outerWall, parapet, people, WALK } from './look';
 
 /**
@@ -15,6 +15,24 @@ const EDIRNE: Vec2 = [26.56, 41.68];
 // the corpus keeps the east as it stood in 476 until its last event, so in a story of 1449 the
 // globe is cleared to the corpus's first, empty map and the story lights the lands itself
 export const CLEAR = 'iron-age-villages-1000bce';
+
+// the Morea of the despots in 1449. the app's one region there (achaea) takes in Athens and Thebes,
+// which were not the empire's, so the story draws the Peloponnese itself: loosely, since the globe
+// lights only the land inside. along the gulfs of Patras and Corinth, across the Isthmus, down the
+// Saronic side clear of Salamis and Aegina, round Maleas and Tainaron clear of Kythera, and up the
+// west coast clear of Zakynthos. the Venetian ports (Modon, Coron, Nauplia, Argos) are too small to
+// cut out at this height: the caption says 'most of'
+const MOREA: LitArea = {
+  id: 'morea',
+  ring: [
+    [21.06, 37.95], [21.25, 38.24], [21.6, 38.24], [21.775, 38.319], [21.86, 38.355], [22.0, 38.345], [22.2, 38.31], [22.5, 38.24],
+    [22.75, 38.1], [22.87, 37.985], [22.955, 37.95], [23.02, 37.905], [23.2, 37.8], [23.3, 37.69], [23.47, 37.64], [23.56, 37.5],
+    [23.68, 37.33], [23.4, 37.15], [23.25, 36.75], [23.25, 36.4], [22.95, 36.43], [22.6, 36.5], [22.48, 36.34], [22.2, 36.6],
+    [21.9, 36.66], [21.6, 36.72], [21.5, 37.0], [21.2, 37.5], [21.06, 37.7],
+  ],
+  // the Isthmus, where the Hexamilion wall ran
+  border: [[[22.955, 37.95], [23.02, 37.905]]],
+};
 
 const NIGHT_CAMP = camp(-330, 700, 22, 4, -240);
 /** campfires scattered over the plain where the hook looks, a fixed scatter */
@@ -102,17 +120,21 @@ export const OPENING: readonly Scene[] = [
       { id: 'mistra', at: MISTRA, text: 'Mistra', glyph: 'crown', from: 2.4 },
       { id: 'edirne', at: EDIRNE, text: 'Edirne', glyph: 'city', from: 8 },
     ],
-    // only a region that was the sultans' in 1449, all but a few towns the first caption names:
-    // Thrace. not macedonia (its western point runs into Albania, where Skanderbeg and the
-    // Arianiti held out), moesia (the Serbian despot still held its north-west), bithynia-pontus
-    // (Sinop was the Candarids' and Trebizond its own empire's until 1461) or asia (its shape
-    // takes in the city itself). the Peloponnese stays unlit: achaea, the one region that covers
-    // it, takes in Athens and Thebes. the caption says what the colour is
-    lit: [{ target: { region: 'thracia' }, from: 7.6, ink: 'rival' }],
+    // the empire's own land first, in Rome's colour: the Morea, as Mistra is named (the city is a
+    // mark; its few towns and islands are too small to light). then only a region that was the
+    // sultans' in 1449, all but a few towns the first caption names: Thrace. not macedonia (its
+    // western point runs into Albania, where Skanderbeg and the Arianiti held out), moesia (the
+    // Serbian despot still held its north-west), bithynia-pontus (Sinop was the Candarids' and
+    // Trebizond its own empire's until 1461) or asia (its shape takes in the city itself). the
+    // captions say what each colour is
+    lit: [
+      { target: { area: MOREA }, from: 2.4, ink: 'rome' },
+      { target: { region: 'thracia' }, from: 7.6, ink: 'rival' },
+    ],
     names: 'story',
     captions: [
-      say(0.8, 6.6, 'By 1449 the empire is a city, a few towns and islands, and most of the Peloponnese.'),
-      say(7.8, 6.2, 'Around it lie the lands of the Ottoman sultans, among them Thrace, lit here. They rule from Edirne.'),
+      say(0.8, 6.6, 'By 1449 the empire is a city, a few towns and islands, and most of the Peloponnese, lit here in gold.'),
+      say(7.8, 6.2, 'Around it lie the lands of the Ottoman sultans, among them Thrace, in blue. They rule from Edirne.'),
     ],
     sources: ['George Sphrantzes, Chronicle (1448-1449)', 'Donald M. Nicol, The Immortal Emperor (1992)', 'Halil Inalcik, The Ottoman Empire: The Classical Age 1300-1600 (1973)'],
   }),

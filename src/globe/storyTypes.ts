@@ -48,7 +48,15 @@ export interface StoryMark {
 
 export interface StoryLit {
   readonly id: string;
-  readonly target: { readonly kind: 'polity' | 'region'; readonly id: string };
+  /**
+   * a power of the world layer, a region of Rome's map, or a land the story draws itself where the
+   * app has neither in that shape (the Morea in 1449): a ring drawn loosely round it, of which the
+   * globe lights only the land (a ring may run out to sea), and the stretches of its edge worth a
+   * line (a land border; a coast needs none). an area's id names one shape for the whole story
+   */
+  readonly target:
+    | { readonly kind: 'polity' | 'region'; readonly id: string }
+    | { readonly kind: 'area'; readonly id: string; readonly ring: readonly LonLat[]; readonly border?: readonly (readonly LonLat[])[] };
   readonly ink: string;
 }
 
@@ -65,6 +73,8 @@ export interface GlobeFrame {
   readonly roman: string | null;
   /** route id to how much of it is drawn, 0 to 1; a route left out is hidden */
   readonly routes: Readonly<Record<string, number>>;
+  /** how strongly the routes show, 0 to 1 (left out: fully): a beat that is leaving fades its lines with its marks */
+  readonly routesO?: number;
   /** mark id to opacity */
   readonly marks: Readonly<Record<string, number>>;
   /** highlight id to opacity and a 0 to 1 pulse */
