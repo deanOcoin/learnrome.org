@@ -4,29 +4,40 @@ import type { Tour } from '../types';
 
 export const TOURS: Tour[] = [
   {
+    // the way in for a first visit ('Start at the beginning'): in time order, past the events that
+    // carry the best of the rulers' stories, and its first stops show how the app works as it goes
     id: 'whole-thing',
     title: 'The whole story in fifteen minutes',
-    pitch: 'The turning points, from the first huts on the Palatine to the fall of Constantinople. If you’re new, start here.',
+    pitch: 'From the first huts above the Tiber to the fall of Constantinople, in time order, with the rulers’ stories on the way. If you’re new, start here.',
     minutes: 15,
     eventIds: [
-      'rome-founding-753bce', 'expulsion-509bce', 'gallic-sack-390bce',
-      'cannae-216bce', 'latifundia-crisis-180bce', 'carthage-corinth-146bce',
-      'gracchus-tiberius-133bce', 'marius-reform-107bce', 'sulla-march-88bce',
-      'rubicon-49bce', 'assassination-44bce', 'actium-31bce',
-      'first-settlement-27bce', 'teutoburg-9ce', 'augustus-dies-14ce',
-      'four-emperors-69ce', 'trajan-parthia-114ce', 'antonine-plague-165ce',
-      'crisis-begins-235ce', 'diocletian-284ce', 'constantinople-330ce',
-      'adrianople-378ce', 'theodosius-division-395ce', 'rhine-crossing-406ce',
-      'vandals-africa-429ce', 'odoacer-476ce', 'east-continues-1453',
+      'iron-age-villages-1000bce', 'rome-founding-753bce', 'expulsion-509bce',
+      'gallic-sack-390bce', 'alexander-336bce', 'hydaspes-326bce', 'pyrrhus-280bce',
+      'cannae-216bce', 'carthage-corinth-146bce', 'gracchus-tiberius-133bce',
+      'sulla-march-88bce', 'rubicon-49bce', 'assassination-44bce', 'actium-31bce',
+      'first-settlement-27bce', 'fire-64ce', 'four-emperors-69ce', 'trajan-parthia-114ce',
+      'hadrian-117ce', 'antonine-plague-165ce', 'citizenship-212ce', 'crisis-begins-235ce',
+      'aurelian-270ce', 'diocletian-284ce', 'constantinople-330ce', 'adrianople-378ce',
+      'theodosius-division-395ce', 'alaric-sack-410ce', 'odoacer-476ce', 'east-continues-1453',
     ],
+    // one idea a stop, in the order a newcomer meets them
+    notes: {
+      'iron-age-villages-1000bce': 'The globe turns to each place in its year. Rome will be the gold, and every other colour is someone else.',
+      'rome-founding-753bce': 'Thirty-four rulers have an animated story. Watch one and the path waits for you here.',
+      'expulsion-509bce': 'Short or Full sets how much you read, and the small pill under the title says how sure we are of it.',
+      'gallic-sack-390bce': 'Drag the timeline, or use the arrows, to go anywhere in time. This bar brings you back.',
+      'alexander-336bce': 'The key says what each colour and line on the globe means.',
+      'hydaspes-326bce': 'The dim lands are the ones the Mediterranean world hadn’t heard of yet.',
+      'pyrrhus-280bce': 'Press any power on the globe to read its history.',
+    },
   },
   {
     id: 'taking-mediterranean',
     title: 'How Rome took the Mediterranean',
-    pitch: 'From 264 to 146 BCE, the years when the map changes most.',
+    pitch: 'From the fall of Tarentum in 272 to 146 BCE, the years when the map changes most.',
     minutes: 12,
     eventIds: [
-      'first-punic-264bce', 'sicilia-province-241bce', 'sardinia-seizure-238bce',
+      'tarentum-272bce', 'first-punic-264bce', 'sicilia-province-241bce', 'sardinia-seizure-238bce',
       'barcid-spain-237bce', 'hannibal-alps-218bce', 'trasimene-217bce',
       'cannae-216bce', 'capua-syracuse-215bce', 'scipio-spain-209bce',
       'zama-202bce', 'peace-201bce', 'cynoscephalae-197bce', 'magnesia-190bce',
@@ -56,7 +67,7 @@ export const TOURS: Tour[] = [
     pitch: 'Assemblies, magistrates, provinces and taxes: the machinery that ran the place.',
     minutes: 14,
     eventIds: [
-      'servius-tullius-578bce', 'expulsion-509bce', 'consuls-509bce',
+      'numa-religion-715bce', 'servius-tullius-578bce', 'expulsion-509bce', 'consuls-509bce',
       'plebs-secession-494bce', 'twelve-tables-451bce', 'state-cult-400bce',
       'licinio-sextian-367bce', 'alliance-system-300bce', 'lex-hortensia-287bce',
       'sicilia-province-241bce', 'publicani-140bce', 'catiline-63bce',
@@ -76,7 +87,7 @@ export const TOURS: Tour[] = [
       'household-slavery-80bce', 'games-politics-70bce', 'grain-dole-58bce',
       'cicero-thought-55bce', 'concrete-engineering-20bce', 'women-legal-18bce',
       'imperial-cult-12bce', 'annona-fleet-30ce', 'chariot-racing-50ce',
-      'freedmen-class-65ce', 'romanization-west-75ce', 'vesuvius-79ce',
+      'fire-64ce', 'freedmen-class-65ce', 'romanization-west-75ce', 'vesuvius-79ce',
       'baths-daily-life-80ce', 'provincial-elite-140ce', 'mystery-religions-150ce',
       'christian-growth-170ce',
     ],

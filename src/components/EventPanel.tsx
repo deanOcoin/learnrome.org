@@ -25,8 +25,14 @@ import { useNeighbours } from './Reader';
 import { lazyOr } from '../lib/lazyOr';
 import { eraPhrase } from './YearCaption';
 import { ON_THE_GLOBE_ID } from '../lib/globeCard';
-import { preloadPlayer, storyMinutes, useRulerIndex } from '../lib/rulers';
+import { loadStoryIndex, useRulerIndex } from '../lib/rulers';
 import type { StoryOffer } from '../lib/rulerIndex';
+import { STORY_EVENTS } from '../lib/storyEvents.gen';
+import { markWatched, useWatchLog } from '../lib/watchLog';
+import { EraStories, StoryCard, StoryCardRoom } from './StoryCard';
+
+// the quiet row lives with the card; the tour bar and a power's panel still take it from here
+export { WatchStory } from './StoryCard';
 
 // the recap only ever shows at a path's last stop, so it stays out of the first paint. it's
 // fetched once a path is running (EventPanel), well before the last stop. a chunk that won't
@@ -504,9 +510,14 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   const era = ERAS.find((e) => e.id === event.era);
   // everything above the body renders from the light index at once; the prose fills in
   const { prose, failed, retry } = useProse(event);
-  // an event in a featured ruler's story offers it, once the rulers' index is in (at idle)
+  // an event in a featured ruler's story offers it, once the rulers' index is in (at idle). the
+  // entry knows at first paint that it will (STORY_EVENTS), keeps the card's room, and asks for the
+  // index at once rather than leaving the room empty until idle
   const rulerIndex = useRulerIndex();
   const watch = rulerIndex?.forEvent(event.id, event.year) ?? null;
+  const storyIds = STORY_EVENTS.get(event.id);
+  const offersStory = !!storyIds;
+  const watchedLog = useWatchLog();
   const allParagraphs = useMemo(() => (prose?.body ?? '').split(/\n\s*\n/).filter(Boolean), [prose]);
   const brief = depth === 'brief';
   const paragraphs = brief ? allParagraphs.slice(0, 1) : allParagraphs;
@@ -544,6 +555,19 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   useEffect(() => {
     if (app.tour) loadRecap().catch(() => {});
   }, [app.tour]);
+
+  // the start of an era: its own first event, not a return to it (the epilogue interleaves)
+  const facts = era ? eraFacts(app.timeline, events, era.id) : null;
+  const eraStart = facts && facts.first === index ? facts : null;
+  const opensEra = !!eraStart;
+  useEffect(() => {
+    if (offersStory || opensEra) loadStoryIndex();
+  }, [offersStory, opensEra]);
+  // a story counts as watched once its player has opened on it, from here or anywhere else
+  const storyOn = app.story?.id;
+  useEffect(() => {
+    if (storyOn) markWatched(storyOn);
+  }, [storyOn]);
 
   const follow = (id: string, from: HTMLElement) => {
     keepFocus(from);
@@ -690,13 +714,31 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
     firstTextShown = true;
   }, [prose, failed, event.id, cadence]);
 
-  // the start of an era: its own first event, not a return to it (the epilogue interleaves)
-  const facts = era ? eraFacts(app.timeline, events, era.id) : null;
-  const eraStart = facts && facts.first === index ? facts : null;
   // where there's room it heads the entry, like a part title. on a phone or a landscape screen it
   // would fill the little the half sheet shows, so it follows the title and the headline there.
   // at the top of the side reader its first line keeps clear of the fold button
-  const band = eraStart && <EraBand facts={eraStart} index={index} events={events} first={index === 0} top={!compact} clearFold={!compact && !hideDepthToggle} onPick={follow} />;
+  const band = eraStart && (
+    <EraBand
+      facts={eraStart}
+      index={index}
+      events={events}
+      first={index === 0}
+      top={!compact}
+      clearFold={!compact && !hideDepthToggle}
+      onPick={follow}
+      stories={rulerIndex ? rulerIndex.within(eraStart.era.start, eraStart.era.end) : []}
+      watched={watchedLog}
+      onStory={(id) => app.playStory(id)}
+    />
+  );
+  // the story this entry offers, high in the reading: after the summary, before what changed on the
+  // globe. its room is kept from the first paint, so the card coming in moves nothing
+  const story = watch ? (
+    <StoryCard key={watch.id} offer={watch} watched={watchedLog.has(watch.id)} onPlay={() => app.playStory(watch.id)} className="mt-4" />
+  ) : offersStory && !rulerIndex ? (
+    // the row's room where every story the entry could offer has been watched
+    <StoryCardRoom watched={!!storyIds?.every((id) => watchedLog.has(id))} className="mt-4" />
+  ) : null;
 
   const keepReading = useMemo(() => {
     if (!brief || allParagraphs.length < 2) return 0;
@@ -832,6 +874,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 
       {compact && band}
 
+      {story}
+
       {/* what changed, straight from the control delta */}
       <section ref={cardRef} id={ON_THE_GLOBE_ID} className="surface mt-5 rounded-[14px] px-4 py-3" aria-label="On the globe">
         <div className="eyebrow">On the globe</div>
@@ -951,10 +995,6 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           </section>
         )}
 
-        {/* waits for the text like the lists below it, and comes below what is being read: the
-            rulers' index arrives at idle, and a row arriving above the text would move it */}
-        {prose && watch && <WatchStory offer={watch} onPlay={() => app.playStory(watch.id)} className="mt-4" />}
-
         {/* both lists wait for the text: drawn under its placeholder, they were pushed down when it
             arrived, which counts as the page shifting under the reader */}
         {!brief && prose && connects.length > 0 && (
@@ -991,36 +1031,6 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 }
 
 /**
- * one quiet row that plays a ruler's story: the play mark the dock's play button has, and the
- * words. the player's code is asked for as a pointer comes over it or a finger lands
- */
-export function WatchStory({ offer, onPlay, className = '' }: { offer: StoryOffer; onPlay: () => void; className?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onPlay}
-      onPointerEnter={preloadPlayer}
-      onPointerDown={preloadPlayer}
-      onFocus={preloadPlayer}
-      className={`group flex min-h-[44px] w-full items-center gap-3 rounded-xl text-left ${className}`}
-    >
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent transition-colors group-hover:border-accent/75 group-hover:bg-accent/20">
-        <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M3.4 1.6v8.8L10.4 6Z" fill="currentColor" />
-        </svg>
-      </span>
-      <span className="text-[14px] leading-snug text-ink underline-offset-[3px] group-hover:underline">
-        Watch {offer.name}’s story
-        <span className="tnum text-ink-dim" aria-hidden="true">
-          , {storyMinutes(offer.minutes)}
-        </span>
-        <span className="sr-only">, {offer.minutes === 1 ? 'a minute' : `${offer.minutes} minutes`}</span>
-      </span>
-    </button>
-  );
-}
-
-/**
  * a thin band over the first event of an era: what it is, how long, what Rome holds as it opens
  * and closes, and the turning points to come
  */
@@ -1032,6 +1042,9 @@ function EraBand({
   top,
   clearFold,
   onPick,
+  stories,
+  watched,
+  onStory,
 }: {
   facts: EraFacts;
   index: number;
@@ -1042,6 +1055,10 @@ function EraBand({
   /** the first line sits under the side reader's fold button */
   clearFold: boolean;
   onPick: (id: string, el: HTMLElement) => void;
+  /** the stories of the rulers whose reigns run into the era, once the rulers' index is in */
+  stories: readonly StoryOffer[];
+  watched: ReadonlySet<string>;
+  onStory: (id: string) => void;
 }) {
   const ahead = turningPointsAhead(facts, index);
   const regions = (n: number) => `${n} region${n === 1 ? '' : 's'}`;
@@ -1095,6 +1112,7 @@ function EraBand({
           ))}
         </div>
       )}
+      <EraStories offers={stories} watched={watched} onPlay={onStory} top={top} />
     </section>
   );
 }

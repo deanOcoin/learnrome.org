@@ -409,3 +409,82 @@
     linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 10%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent)) border-box;
   border: 1px solid transparent;
 }
+
+/* the rulers' stories in the reading (StoryCard.tsx). the coin is the site's own drawing of the
+   ruler's coin; where the picture won't come, a disc in the coin's gold stands in for it */
+.story-coin {
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-space) 55%, transparent);
+}
+.story-coin-lost {
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--color-accent) 70%, transparent), color-mix(in srgb, var(--color-accent) 25%, transparent));
+}
+/* the card: gold, as what matters is, and a soft glow under the pointer like the gold chips */
+.story-card {
+  transition:
+    box-shadow var(--dur-quick) ease,
+    transform var(--dur-tap) var(--ease-glide);
+}
+.story-card:active {
+  transform: scale(0.985);
+}
+.story-card-play {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 24%, transparent), color-mix(in srgb, var(--color-accent) 9%, transparent)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 70%, transparent), color-mix(in srgb, var(--color-accent) 22%, transparent)) border-box;
+  border: 1px solid transparent;
+  transition: box-shadow var(--dur-quick) ease;
+}
+@media (hover: hover) {
+  .story-card:hover {
+    box-shadow: 0 0 22px -8px color-mix(in srgb, var(--color-accent) 60%, transparent);
+  }
+  .story-card:hover .story-card-play {
+    box-shadow: 0 0 12px -3px color-mix(in srgb, var(--color-accent) 70%, transparent);
+  }
+}
+/* its room while the rulers' index is on its way: the same box, quieter */
+.story-card-room {
+  background: linear-gradient(110deg, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 70%);
+}
+/* the era's stories at its opening: a coin and a name, in the turning points' pills' quieter twin */
+.era-stories {
+  row-gap: 6px;
+}
+.era-stories-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  /* said, or the pills' reach would make it scroll up and down by a few pixels too */
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  /* the row runs on past the edge: its end fades, so the coins beyond read as more to come */
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  /* a finger's 44px reach (chip-hit) inside the scroller, which would clip it, without the row
+     taking more room than its pills: 8px over them as mt-2 gives, which this rule overrides. and
+     room at the end for the last coin to come clear of the fade */
+  padding-block: 11px;
+  margin-block: -3px -11px;
+  padding-inline-end: 28px;
+}
+.era-stories-row::-webkit-scrollbar {
+  display: none;
+}
+.era-story {
+  color: var(--color-ink);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 10%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 45%, transparent), color-mix(in srgb, var(--color-accent) 10%, transparent)) border-box;
+  border: 1px solid transparent;
+  transition:
+    box-shadow var(--dur-quick) ease,
+    transform var(--dur-tap) var(--ease-glide);
+}
+.era-story:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .era-story:hover {
+    box-shadow: 0 0 12px -4px color-mix(in srgb, var(--color-accent) 60%, transparent);
+  }
+}

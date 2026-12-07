@@ -7,6 +7,7 @@ import { localStore, stringList } from './localStore';
 import { forgetRecent } from './recent';
 import { removeStored } from './storage';
 import { forgetTours } from './tourMemory';
+import { forgetWatched } from './watchLog';
 
 // a fresh Set on every change, so a component can compare snapshots and memo on them
 const store = localStore<ReadonlySet<string>>(
@@ -39,6 +40,7 @@ export function forgetRead(): void {
  */
 export function forgetReading(): void {
   forgetRead();
+  forgetWatched();
   forgetRecent();
   forgetTours();
   removeStored('learnrome:last-event');

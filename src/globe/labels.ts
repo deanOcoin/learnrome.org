@@ -101,6 +101,8 @@ interface Live {
   /** the name's own span, and how far it is moved up or down off its point's line */
   t?: HTMLSpanElement;
   dy: number;
+  /** in the page's layout: a name enters it only once it is first in view (see update) */
+  laid: boolean;
 }
 
 export class LabelLayer {
@@ -125,7 +127,7 @@ export class LabelLayer {
   }
 
   private remeasure = () => {
-    for (const l of this.live.values()) if (!this.measure.includes(l)) this.measure.push(l);
+    for (const l of this.live.values()) if (l.laid && !this.measure.includes(l)) this.measure.push(l);
     this.onChange?.();
   };
 
@@ -160,24 +162,16 @@ export class LabelLayer {
         el.appendChild(t);
       }
       el.style.opacity = '0';
+      el.style.display = 'none';
       if (s.instant) el.style.transition = 'none';
       if (s.ink) el.style.setProperty('--color-ink', `var(${s.ink})`);
       this.root.appendChild(el);
-      const l: Live = { spec: s, el, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false, op: '0', tf: '', flip: false, t, dy: 0 };
+      const l: Live = { spec: s, el, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false, op: '0', tf: '', flip: false, t, dy: 0, laid: false };
       this.live.set(s.id, l);
-      this.measure.push(l);
     }
   }
 
   update(cam: GlobeCamera) {
-    // one layout read for everything new
-    if (this.measure.length) {
-      for (const l of this.measure) {
-        l.w = l.el.offsetWidth;
-        l.h = l.el.offsetHeight;
-      }
-      this.measure = [];
-    }
     const camPos = cam.position;
     const focal = cam.focalPx();
     const W = cam.width;
@@ -210,6 +204,24 @@ export class LabelLayer {
         continue;
       }
       cands.push({ l, x: p.x, y: p.y, fade: fade * own });
+    }
+    // a name enters the page's layout the first time it is in view. one on the far side or under
+    // the veil was laid out all the same, and its letters fetched the web font's other subsets: a
+    // name in Japan pulled 133 KB of extended Latin into a first visit that never showed it, and the
+    // font's arrival counted the opening card as painted again (12-07)
+    for (const c of cands) {
+      if (c.l.laid) continue;
+      c.l.laid = true;
+      c.l.el.style.display = '';
+      this.measure.push(c.l);
+    }
+    // one layout read for everything new
+    if (this.measure.length) {
+      for (const l of this.measure) {
+        l.w = l.el.offsetWidth;
+        l.h = l.el.offsetHeight;
+      }
+      this.measure = [];
     }
     cands.sort((a, b) => (b.l.spec.pinned ? 1e6 : 0) + b.l.spec.priority - ((a.l.spec.pinned ? 1e6 : 0) + a.l.spec.priority));
     // every pinned marker's point, and the spot its name would take, is held before any name is

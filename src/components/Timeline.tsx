@@ -21,6 +21,9 @@ import { useApp } from '../lib/useAppState';
 import { useReadLog } from '../lib/readLog';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { eraPhrase } from './YearCaption';
+import { preloadPlayer, useRulerIndex } from '../lib/rulers';
+import type { StoryOffer } from '../lib/rulerIndex';
+import { StoryCoin } from './StoryCard';
 
 const PAD = 18;
 const RULER_Y = 15; // century ruler baseline
@@ -86,6 +89,8 @@ const MAX_SHIFT = 14;
 // the readout chip: how far its top sits above the baseline, its height, and the extra line
 // that names the era when the era's own band is too narrow to
 const CHIP_RISE = 31;
+// a story's coin over its tick
+const COIN = 13;
 const CHIP_H = 14;
 const CHIP_ERA_H = 9;
 // a playhead move longer than this leaves a trail behind it
@@ -511,6 +516,42 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w, events, x, fx0, fx1, coarse, LABEL_ROWS.length, fontEpoch, close]);
+
+  // the rulers' stories in the stretch opened up: a small coin over the tick of the event that
+  // carries each there (the first of the ruler's events in the era opened that falls inside the
+  // reign, else the first there), a press plays it. none in the even view, where the coins would sit
+  // a pixel or two apart, and none on the folded stretches
+  const stories = useRulerIndex();
+  const coins = useMemo(() => {
+    if (whole || !stories || w === 0) return [];
+    const at = new Map(events.map((e, i) => [e.id, i]));
+    const era = opened.era;
+    const out: { offer: StoryOffer; i: number; tick: number; x: number }[] = [];
+    for (const offer of stories.within(-Infinity, Infinity)) {
+      const here = stories
+        .eventsOf(offer.id)
+        .map((id) => at.get(id))
+        .filter((i): i is number => i !== undefined && (era ? events[i].era === era : x(events[i].year) >= fx0 - 0.5 && x(events[i].year) <= fx1 + 0.5))
+        .sort((a, b) => a - b);
+      const i = here.find((k) => events[k].year >= offer.from && events[k].year <= offer.to) ?? here[0];
+      if (i === undefined) continue;
+      out.push({ offer, i, tick: x(events[i].year), x: 0 });
+    }
+    out.sort((a, b) => a.tick - b.tick);
+    // a coin closer to the one before than a coin's width steps aside, by no more than its width;
+    // one that would have to go further waits for a closer view (the stretch opened further)
+    const kept: typeof out = [];
+    let last = -Infinity;
+    for (const c of out) {
+      const cx = Math.max(c.tick, last + COIN + 3);
+      if (cx - c.tick > COIN) continue;
+      kept.push({ ...c, x: cx });
+      last = cx;
+    }
+    return kept;
+  }, [whole, stories, w, events, x, fx0, fx1, opened.era]);
+  // the coin under the pointer or the keyboard: named in a card over the strip, as an event is
+  const [coinTip, setCoinTip] = useState<{ offer: StoryOffer; x: number } | null>(null);
 
   // each era's band under its own stretch of the strip, and what it can say. the one opened up
   // says its dates as well: it has the room, and the dates mark it as the one being looked at
@@ -1464,6 +1505,41 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
         })}
       </div>
 
+      {/* the stories' coins, real buttons like the names, hidden with them while the strip moves.
+          never on the playhead's own chip: the reading there already offers its story */}
+      {coins.length > 0 && (
+        <div className="pointer-events-none absolute inset-0" style={{ opacity: animating ? 0 : 1, transition: `opacity ${DUR.quick}ms ease` }}>
+          {coins.map((c) => {
+            if (c.i === index || Math.abs(c.x - chipX) < chipW / 2 + COIN / 2 + 2) return null;
+            const top = TICK_BASE - tickHeight(events[c.i].weight) - COIN - 2;
+            return (
+              <button
+                key={c.offer.id}
+                type="button"
+                onClick={() => app.playStory(c.offer.id)}
+                onPointerDown={preloadPlayer}
+                onMouseEnter={() => {
+                  preloadPlayer();
+                  setHover(null);
+                  setCoinTip({ offer: c.offer, x: c.x });
+                }}
+                onMouseLeave={() => setCoinTip(null)}
+                onFocus={() => {
+                  preloadPlayer();
+                  setCoinTip({ offer: c.offer, x: c.x });
+                }}
+                onBlur={() => setCoinTip(null)}
+                aria-label={`Watch ${c.offer.name}’s story, ${c.offer.minutes} minutes`}
+                className={`tl-coin absolute flex -translate-x-1/2 items-center justify-center rounded-full ${animating ? 'pointer-events-none' : 'pointer-events-auto'}`}
+                style={{ left: c.x, top, width: COIN, height: COIN }}
+              >
+                <StoryCoin id={c.offer.id} size={COIN} />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* hover card. the dock clips whatever pokes out of it, so the card is drawn at the page's
           top level, over the globe, rather than inside the timeline */}
       {hovered &&
@@ -1487,6 +1563,27 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
               </div>
             )}
             {app.away && hover === app.place && <div className="mt-0.5 text-[10px] font-medium leading-tight text-accent/85">Where you were reading</div>}
+          </div>,
+          document.body
+        )}
+
+      {/* a coin's card: whose story, the reign, how long. drawn where the event's card is */}
+      {coinTip &&
+        !dragging &&
+        !animating &&
+        wrapRef.current &&
+        createPortal(
+          <div
+            className="glass-strong tl-tip pointer-events-none fixed left-0 top-0 z-40 -translate-x-1/2 -translate-y-full rounded-[10px] px-2.5 py-1.5"
+            style={{
+              transform: `translate(${wrapRef.current.getBoundingClientRect().left + Math.min(Math.max(coinTip.x, 130), w - 130)}px, ${wrapRef.current.getBoundingClientRect().top - 6}px)`,
+            }}
+          >
+            <div className="tnum text-[10px] font-medium leading-tight text-ink-dim">{formatSpan(coinTip.offer.from, coinTip.offer.to)}</div>
+            <div className="max-w-[240px] truncate text-[12px] font-semibold leading-tight tracking-[-0.005em] text-ink">{coinTip.offer.name}’s story</div>
+            <div className="mt-0.5 text-[10px] font-medium leading-tight text-accent/85">
+              {coinTip.offer.minutes} min, {coinTip.offer.told}
+            </div>
           </div>,
           document.body
         )}

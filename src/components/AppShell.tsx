@@ -6,7 +6,8 @@
 
 import { forwardRef, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { lazyOr } from '../lib/lazyOr';
-import { useApp } from '../lib/useAppState';
+import { AppProvider, useApp } from '../lib/useAppState';
+import { useRomeGrows } from '../lib/useRomeGrows';
 import { useTourMemory, type TourMark } from '../lib/tourMemory';
 import { TOURS } from '../data/tours';
 import { eventIndexById } from '../data/events';
@@ -60,6 +61,8 @@ const Globe = lazyOr(() => import('../globe/Globe'), GlobeUnavailable);
 const MapView = lazyOr(() => import('./MapView'), MapUnavailable);
 // the note, not nothing: a stand-in that never closes left the menu button dead for the visit
 const Menu = lazyOr(() => import('./Menu'), NotLoaded);
+// only when playback pauses at a story, so never in first paint
+const PlayStoryOffer = lazyOr(() => import('./PlayStoryOffer'), () => null);
 const MobileTimelineSheet = lazyOr(() => import('./MobileTimelineSheet'), NotLoaded);
 
 const GAP = 12;
@@ -167,7 +170,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     const t = window.setTimeout(() => setPlanetSeen(true), webgl && !glFailed ? 3500 : 400);
     return () => window.clearTimeout(t);
   }, [app.opening, planetSeen, webgl, glFailed]);
+  const [globeDrawn, setGlobeDrawn] = useState(false);
   const onGlobeReady = useCallback(() => {
+    setGlobeDrawn(true);
     window.setTimeout(() => setPlanetSeen(true), 1100);
   }, []);
   // under the planet as a rule. a phone held sideways (the side layout, but short) has no height
@@ -176,7 +181,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // buttons beside it ran under the card), and the globe frames itself beside it. its width is
   // known before the offer is, so nothing shifts when it arrives
   const openingAside = side && vp.h < 520;
-  const openingW = openingAside ? Math.min(340, Math.round(vp.w * 0.42)) : Math.min(460, vp.w - GAP * 2);
+  // wide enough on a desktop for its three ways in on one row
+  const openingW = openingAside ? Math.min(340, Math.round(vp.w * 0.42)) : Math.min(520, vp.w - GAP * 2);
   const openingUp = app.opening && openingH > 0;
   const openingRoomH = openingUp && !openingAside ? openingH + GAP : 0;
   const openingRoomW = app.opening && openingAside ? openingW + GAP * 2 : 0;
@@ -213,11 +219,15 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // tall. over a sheet it sits a row down, clear of the drift pill. on a short screen (a small phone
   // held sideways) that ran into the sheet's grab strip, so it rises to end above the sheet, never
   // into the top bar. half is as high as the sheet stands while it shows (a peek is never taller),
-  // so it holds still as the sheet moves between them
-  const tourH = 46;
-  const tourShown = !!(app.activeTour && app.tour) && !sheetTall;
+  // so it holds still as the sheet moves between them. a stop with a note or a story adds a line
+  // to the bar, and the row is as tall as the bar measures
+  const [barH, setBarH] = useState(0);
+  const tourH = Math.max(46, barH);
+  // playback paused at a story takes the row while it waits (the path bar steps aside for it)
+  const storyOfferShown = !!app.playOffer && !sheetTall;
+  const tourShown = !!(app.activeTour && app.tour) && !sheetTall && !storyOfferShown;
   const [offerShown, setOfferShown] = useState(false);
-  const rowShown = tourShown || offerShown;
+  const rowShown = tourShown || offerShown || storyOfferShown;
   const halfH = Math.max(sheetH, Math.round(vp.h * SNAP_FRACTION.half));
   const rowTopOverSheet = Math.max(topH + 4, Math.min(topH + 44, vp.h - halfH - tourH - GAP / 2));
 
@@ -338,6 +348,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // only seen, and a listener who followed a link would not know it had appeared
   const awayId = app.away?.id ?? null;
   const placeTitle = app.away ? app.events[app.place]?.title ?? '' : '';
+  const pausedFor = app.playOffer?.name ?? null;
   const saidAway = useRef(awayId);
   useEffect(() => {
     if (app.playing || spokenId.current === eventId) return;
@@ -348,23 +359,55 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       spokenEra.current = eventEra;
       const look = awayId && saidAway.current !== awayId ? `. You have stepped away from ${placeTitle}: the first button in the reading goes back to it` : '';
       saidAway.current = awayId;
-      setSpoken(`${fresh}${formatYear(eventYear)}: ${eventTitle}${look}`);
+      // playback stopped to offer a story (PlayStoryOffer): the offer is only seen, near the top,
+      // and play's own button says nothing of why it stopped
+      const paused = pausedFor ? `. Play has stopped to offer ${pausedFor}’s story. Watch it, or keep going, from the offer at the top of the page` : '';
+      setSpoken(`${fresh}${formatYear(eventYear)}: ${eventTitle}${look}${paused}`);
     }, 400);
     return () => clearTimeout(t);
-  }, [eventId, eventYear, eventTitle, eventEra, app.playing, awayId, placeTitle]);
+  }, [eventId, eventYear, eventTitle, eventEra, app.playing, awayId, placeTitle, pausedFor]);
+
+  // Rome growing behind the opening's card (useRomeGrows): the globe, the year and the key show
+  // another event for a while; the reading, the address and the timeline stay where they are
+  const openingShown = planetSeen && !app.showLanding && !app.showGlance && !app.showMisconceptions && !app.showAbout && !app.showPalette && !app.showHelp && !app.rulers && !app.story && !menu && !list;
+  const growing = useRomeGrows(app.opening && openingShown && globeDrawn && webgl && !glFailed && !sheetTall);
+  const shownEvent = growing == null ? app.event : app.events[growing];
+  const shownControl = useMemo(() => (growing == null ? app.control : app.timeline.stateAt(growing)), [growing, app.control, app.timeline]);
+  const shownLastChanged = useMemo(() => (growing == null ? app.lastChanged : app.timeline.lastChangedAt(growing)), [growing, app.lastChanged, app.timeline]);
+  // what changed since the moment before, for the globe's flash; the open event's own once it rests
+  const grewFrom = useRef<number | null>(null);
+  const grown = useMemo(() => {
+    if (growing == null) return null;
+    const was = app.timeline.stateAt(grewFrom.current ?? app.index);
+    const now = app.timeline.stateAt(growing);
+    return (Object.keys(now) as (keyof typeof now)[]).filter((r) => now[r] !== was[r]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [growing]);
+  const grew = useRef(false);
+  useEffect(() => {
+    grewFrom.current = growing;
+    if (growing != null) grew.current = true;
+    // the globe flies to what changed at each moment, and back to the open event at the end; the
+    // planet stays whole instead, as it opened
+    if (grew.current) globeRef.current?.home();
+  }, [growing]);
+  // the caption keys its count on the index: with the open event's it held still and the years
+  // jumped, so it is handed the moment's own, and counts back to rest when the run ends
+  const yearApp = useMemo(() => (growing == null ? app : { ...app, event: shownEvent, index: growing }), [app, growing, shownEvent]);
 
   const families = useMemo(() => {
     const s = new Set<string>();
-    if (world) for (const a of world.active(app.event.year)) s.add(a.polity.family);
+    if (world) for (const a of world.active(shownEvent.year)) s.add(a.polity.family);
     return s;
-  }, [world, app.event.year]);
-  const veiled = !!world?.hasZones && veil && world.knownZones(app.event.year).length < world.data.zones.length;
+  }, [world, shownEvent.year]);
+  const veiled = !!world?.hasZones && veil && world.knownZones(shownEvent.year).length < world.data.zones.length;
 
   const fixView = useCallback(() => {
     fixMobileView({ resettleSheet: () => sheetRef.current?.snapTo(snap) });
   }, [snap]);
 
-  const changed = useMemo(() => app.diff.map((d) => d.region), [app.diff]);
+  const changedHere = useMemo(() => app.diff.map((d) => d.region), [app.diff]);
+  const changed = grown ?? changedHere;
 
   const controlsBottom = side ? timelineH + GAP * 2 : Math.min(sheetH, vp.h * 0.62) + GAP + openingRoomH;
   // beside the offer when it stands at the right, as beside the open reader
@@ -550,10 +593,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       <Globe
         key={globeGen}
         ref={globeRef}
-        event={app.event}
+        event={shownEvent}
         events={app.events}
-        control={app.control}
-        lastChanged={app.lastChanged}
+        control={shownControl}
+        lastChanged={shownLastChanged}
         changed={changed}
         selectedRegion={app.selectedRegion}
         selectedPolity={app.selectedPolity}
@@ -614,15 +657,31 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       <TopBar compact={vp.compact || !side} wide={side && vp.w >= 1180} onMenu={() => setMenu(true)} pathsLit={app.opening && planetSeen} />
       {/* the offer to carry on a path sits where the path bar would, and comes straight after the
           top bar in the page, so the keyboard and a screen reader meet it near the top too */}
-      <OfferSlot place={tourPlace} hidden={sheetTall || tourShown} onShown={setOfferShown} onSay={setSpoken} />
+      <OfferSlot place={tourPlace} hidden={sheetTall || tourShown || storyOfferShown} onShown={setOfferShown} onSay={setSpoken} />
+      {storyOfferShown && app.playOffer && (
+        <div className="pointer-events-none absolute z-30 flex justify-center pl-[max(12px,env(safe-area-inset-left,0px))] pr-3" style={tourPlace}>
+          <div className="@container pointer-events-auto flex w-full max-w-2xl justify-center">
+            <Suspense fallback={null}>
+            <PlayStoryOffer
+              offer={app.playOffer}
+              onWatch={() => app.playOffer && app.playStory(app.playOffer.id)}
+              onKeepGoing={app.keepPlaying}
+              onClose={app.dismissPlayOffer}
+              onHeight={setBarH}
+            />
+            </Suspense>
+          </div>
+        </div>
+      )}
 
       {/* a first visit's offer of the paths, over the planet: early in the page, so the keyboard
           and a screen reader meet it straight after the top bar */}
       {app.opening && !sheetTall && (
           <Opening
-            shown={planetSeen && !app.showLanding && !app.showGlance && !app.showMisconceptions && !app.showAbout && !app.showPalette && !app.showHelp && !app.rulers && !app.story && !menu && !list}
+            shown={openingShown}
             place={openingPlace}
             onHeight={setOpeningH}
+            onBegin={() => app.startTour(TOURS[0].id)}
             onPaths={() => app.setShowLanding(true)}
             onExplore={app.endOpening}
             onSay={say}
@@ -631,7 +690,17 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
 
       {/* the year, set large over the globe, so time is the first thing you see. a phone's sheet
           already carries it, and the little globe there needs every pixel */}
-      {side && <YearCaption top={topH + 10} left={20} />}
+      {/* while Rome grows behind the opening it counts the years the globe shows. a phone has it
+          only then: its sheet and timeline stay with the reading at 1000 BCE, and a globe of 14 CE
+          under them with no year of its own said the wrong one */}
+      <AppProvider value={yearApp}>
+        {side && <YearCaption top={topH + 10} left={20} />}
+        {!side && growing != null && (
+          <div className="tour-arrive">
+            <YearCaption top={topH + 10} left={20} />
+          </div>
+        )}
+      </AppProvider>
 
       {ctlShown && (
         // offset from the notch by position rather than padding, so no dead margin sits on the globe
@@ -670,7 +739,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         // carries its own), so the shorter timeline is never a mystery
         <div ref={keyRef} className="pad-x-safe pointer-events-none absolute z-10 flex items-end gap-2" style={{ left: GAP, bottom: controlsBottom, transition: 'bottom 260ms cubic-bezier(0.2,0.7,0.3,1)' }}>
           <Legend
-            control={app.control}
+            control={shownControl}
             families={families}
             veiled={veiled}
             onAbout={() => app.setShowAbout(true)}
@@ -682,7 +751,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         </div>
       )}
 
-      {app.activeTour && app.tour && !sheetTall && (
+      {app.activeTour && app.tour && tourShown && (
         // over the globe only: never across the reader, and clear of the year when there's room.
         // a sheet at full height runs up under it, where a tap meant for the header's Next arrow
         // left the path; its header walks the path there, and the bar comes back at half
@@ -698,6 +767,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
               // says. only when the place is a stop: one adopted off the path is no way onto it
               onRejoin={app.away && app.tourSteps.includes(app.place) ? app.wayBack : undefined}
               onExit={() => app.setTour(null)}
+              onHeight={setBarH}
             />
           </div>
         </div>

@@ -5,6 +5,8 @@ import { useLayoutEffect, useRef } from 'react';
 import type { Tour } from '../types';
 import { useApp } from '../lib/useAppState';
 import { useStepCadence } from '../lib/motion';
+import { preloadPlayer, storyMinutes, useRulerIndex } from '../lib/rulers';
+import { coinSrc, storyAt, watchWords } from '../lib/pathStories';
 import { ArrowGlyph, CloseGlyph, RouteGlyph } from './ui';
 
 interface Props {
@@ -16,6 +18,8 @@ interface Props {
   /** off the path: the way back to the stop the reader left, when there is one to go back to */
   onRejoin?: () => void;
   onExit: () => void;
+  /** its height, which grows by a line at a stop with a note or a story */
+  onHeight?: (h: number) => void;
 }
 
 // the bar goes with the path, and focus would fall to the page. it waits on play (the side dock),
@@ -34,14 +38,33 @@ function keepFocus() {
 // grace only, so a bar that mounts later for some other reason never takes it
 let handOnAt = -Infinity;
 
-export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExit }: Props) {
+export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExit, onHeight }: Props) {
   const app = useApp();
   const nextRef = useRef<HTMLButtonElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (performance.now() - handOnAt > 500) return;
     handOnAt = -Infinity;
     nextRef.current?.focus({ preventScroll: true });
   }, []);
+  useLayoutEffect(() => {
+    const el = barRef.current;
+    if (!el || !onHeight) return;
+    const measure = () => onHeight(Math.round(el.offsetHeight));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      onHeight(0);
+    };
+  }, [onHeight]);
+  // at a stop: the path's line about it, and the story its event offers. the path waits while the
+  // story plays, and closing it comes back here (a story over the app leaves the reading alone)
+  const ix = useRulerIndex();
+  const here = step < 0 ? undefined : app.events[app.index];
+  const note = here ? tour.notes?.[here.id] : undefined;
+  const offer = storyAt(ix, here);
   // a held key runs through the stops; the bar keeps up rather than chasing them
   const cadence = useStepCadence(app.index);
   const offPath = step < 0;
@@ -52,7 +75,8 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
   return (
     // the count and the icon buttons share the bar's dim colour, set once here. it arrives rather
     // than blinks in (tour-arrive, shell.css)
-    <div className="glass path-bar tour-arrive z-20 flex w-full max-w-2xl items-center gap-2 rounded-full py-1.5 pl-4 pr-2 text-ink-dim @md:gap-3">
+    <div ref={barRef} className={`glass path-bar tour-arrive z-20 w-full max-w-2xl py-1.5 pl-4 pr-2 text-ink-dim ${note || offer ? 'rounded-[22px]' : 'rounded-full'}`}>
+      <div className="flex items-center gap-2 @md:gap-3">
       <span className="text-gold min-w-0 shrink truncate text-[12px] font-semibold">{tour.title}</span>
       {/* in a narrow bar the progress line goes first (off the path it reads zero anyway), and a
           spacer keeps the buttons at the right-hand end */}
@@ -127,6 +151,32 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
       >
         <CloseGlyph size={11} />
       </button>
+      </div>
+      {(note || offer) && (
+        // a second line, under the name: what to notice at this stop, then its story
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-0.5 pr-2 pt-1">
+          {note && <p className="min-w-0 flex-[1_1_16rem] text-pretty text-[12.5px] leading-snug text-ink">{note}</p>}
+          {offer && (
+            <button
+              type="button"
+              onClick={() => app.playStory(offer.id)}
+              onPointerEnter={preloadPlayer}
+              onPointerDown={preloadPlayer}
+              onFocus={preloadPlayer}
+              className="group tap ml-auto flex shrink-0 items-center gap-2 rounded-full py-0.5 text-left text-[12.5px] text-accent"
+            >
+              <img src={coinSrc(offer.id)} alt="" width={22} height={22} className="h-[22px] w-[22px] shrink-0 rounded-full" />
+              <span className="underline-offset-[3px] group-hover:underline">
+                {watchWords(offer)}
+                <span className="tnum text-ink-dim" aria-hidden="true">
+                  , {storyMinutes(offer.minutes)}
+                </span>
+                <span className="sr-only">, {offer.minutes} minutes</span>
+              </span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -57,6 +57,19 @@ function loadAtIdle() {
   window.setTimeout(() => (w.requestIdleCallback ? w.requestIdleCallback(go, { timeout: 4000 }) : go()), 2500);
 }
 
+/**
+ * the reading's index now rather than at idle: the open entry offers a story (STORY_EVENTS says so
+ * at first paint) and its card's room is waiting. still a chunk of its own, never first paint
+ */
+export function loadStoryIndex(): void {
+  if (small.get() || full.get()) return;
+  // a visit's first seconds belong to the globe's own files: asked for at once, the index and the
+  // era's coins raced them and the largest paint came 0.4 s later in the lab. then it waits for
+  // idle as it always did (the card's room is held from first paint all the same); after that, at once
+  if (performance.now() < 4000) return loadAtIdle();
+  void small.load().catch(() => undefined);
+}
+
 const subscribeBoth = (f: () => void) => {
   const a = small.subscribe(f);
   const b = full.subscribe(f);

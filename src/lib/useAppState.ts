@@ -36,7 +36,9 @@ import {
 } from './address';
 import type { CardTarget } from './globeCard';
 import type { GlobeStoryPort } from '../globe/storyTypes';
-import { loadRulerIndex } from './rulers';
+import { loadRulerIndex, useRulerIndex } from './rulers';
+import { markWatched } from './watchLog';
+import type { StoryOffer } from './rulerIndex';
 
 const LS_LAST = 'learnrome:last-event';
 const LS_DEPTH = 'learnrome:depth';
@@ -340,6 +342,8 @@ export function useAppState() {
     (id: string, o?: { chain?: boolean }) => {
       const ruler = resolveRulerId(id);
       if (!ruler) return;
+      // watched wherever it starts: the reading's card for it becomes 'Watch again'
+      markWatched(ruler);
       const now = layersRef.current;
       const bare = now.story ? now.story.bare : !now.rulers;
       moveLayers({ rulers: bare ? null : { ruler }, story: { id: ruler, chain: !!o?.chain, bare } });
@@ -570,6 +574,37 @@ export function useAppState() {
     return () => window.clearTimeout(t);
   }, [playing, index, playMs, step]);
   useEffect(() => () => reportNextStep(0), []);
+
+  // playback pauses at a story: the first time a play-through reaches an event that offers a ruler's
+  // story, it stops there and offers it (PlayStoryOffer.tsx), to watch or to keep going. a
+  // play-through runs from a press of play until play starts again somewhere else: picked up where
+  // an offer paused it (Keep going, or play after the story), it remembers whom it has offered
+  const stories = useRulerIndex();
+  const [playOffer, setPlayOffer] = useState<{ offer: StoryOffer; at: number } | null>(null);
+  const offered = useRef(new Set<string>());
+  const pausedAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (!playingRef.current || arrival.by !== 'play' || !stories) return;
+    const e = EVENTS[index];
+    const o = stories.forEvent(e.id, e.year);
+    if (!o || offered.current.has(o.id)) return;
+    offered.current.add(o.id);
+    pausedAt.current = index;
+    playingRef.current = false;
+    setPlaying(false);
+    setPlayOffer({ offer: o, at: index });
+  }, [index, arrival, stories]);
+  useEffect(() => {
+    if (!playing) return;
+    if (pausedAt.current !== indexRef.current) offered.current.clear();
+    pausedAt.current = null;
+    setPlayOffer(null);
+  }, [playing]);
+  const keepPlaying = useCallback(() => {
+    setPlayOffer(null);
+    setPlaying(true);
+  }, []);
+  const dismissPlayOffer = useCallback(() => setPlayOffer(null), []);
 
   // back/forward. an entry without ?e= (made before this page took charge of the address) falls
   // back the way a fresh load would, so the address and the reader never disagree
@@ -985,6 +1020,8 @@ export function useAppState() {
     // and playback didn't bring them (null otherwise): what changed on the way is worth saying
     // (nor the way back: what changed on the way out was said then)
     jumpFrom: arrival.by !== 'play' && arrival.by !== 'start' && arrival.by !== 'return' && arrival.from >= 0 && Math.abs(arrival.from - index) > 1 ? arrival.from : null,
+    // the story playback paused for, while the reader is still at its event (and no story plays)
+    playOffer: playOffer && playOffer.at === index && !layers.story ? playOffer.offer : null,
     // the reader's place while they look elsewhere (null when they are at it), and its index
     away: awayNow,
     place: awayNow ? eventIndexById(awayNow.id) : index,
@@ -1039,6 +1076,8 @@ export function useAppState() {
     closeRulers,
     playStory,
     closeStory,
+    keepPlaying,
+    dismissPlayOffer,
     storyGlobe,
     provideStoryGlobe,
   };

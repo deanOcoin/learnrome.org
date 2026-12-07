@@ -25,7 +25,7 @@ src/
     shaders.ts            every shader
     overlay.ts            territory fills into the offscreen target
     lines.ts, mesh.ts     screen-width lines and sphere-hugging fills
-    labels.ts             DOM labels, culled and packed each frame
+    labels.ts             DOM labels, culled and packed each frame (laid out once first in view)
     stars.ts              the catalogue, precessed to the year
     world.ts              the world layer, asked questions by year
     story.ts              a ruler's story driving the globe (storyTypes.ts: the port)
@@ -94,10 +94,20 @@ been in view four seconds or the reader has moved once.
 A first visit (or a link that names no event) starts with `opening` set. The
 globe opens on the whole planet rather than the event (`home(true)`), the
 reader is folded to its card or the sheet to a peek, and `Opening.tsx` (in the
-first bundle, so its room is made before the first paint) offers the paths over
-the planet once the globe has had a moment; the
+first bundle, so its room is made before the first paint) offers three ways in
+over the planet once the globe has had a moment: 'Start at the beginning' (the
+first path, `TOURS[0]`, from its first stop), 'Choose a path' and 'Explore on my
+own'; the
 shell keeps its height (or, on a short side layout, its width) clear in the
-globe's insets and in the globe card's room. The first choice ends it: a path,
+globe's insets and in the globe card's room. While the card is up and the globe
+has drawn, `useRomeGrows` (`src/lib/useRomeGrows.ts`; the run itself is
+`romeGrowsRun.ts`, a chunk fetched only then) steps an index through `GROWTH`
+and back to null. The shell hands that event to the globe, the key and the year
+caption in place of the open one (`shownEvent`, `shownControl`); the reading,
+the address, the timeline and the read log never see it. A pointerdown,
+touchstart, keydown or wheel anywhere stops it for good, as does the page being
+hidden part way; `motionOK()` false means it never starts. The first choice ends
+the opening: 'Start at the beginning', a path,
 'Explore on my own', Escape, play, any move to another event, a region or a
 power selected, a sentence chosen in search, or opening the reading by hand.
 The paths dialog (`Landing.tsx`) stays in the first bundle: a press on 'Choose
@@ -309,8 +319,20 @@ exactly as the app had it, year, lands, journeys, selection and view.
 
 Everything here is lazy: the sheet, the player, the stage and each story are
 their own chunks, and the stage reuses the `three` chunk the globe loaded. The
-reading's "Watch <Name>'s story" row reads `offers.gen.ts` (a few kilobytes) at
-idle, never the roster. Each ruler also has a static page, `/rulers/<id>/`,
+app finds the stories through `offers.gen.ts` (a few kilobytes, loaded at idle,
+never the roster; `src/lib/rulers.ts` `useRulerIndex`): the reading's story card
+and the era's coins (`StoryCard.tsx`), the timeline's coins, the path bar's offer
+at a stop, the chooser's coins and the recap (`src/lib/pathStories.ts`), and
+Play through history, which stops at the first event of each ruler's story it
+reaches (`playOffer` in `useAppState.ts`, offered by `PlayStoryOffer.tsx`). The
+reading knows at first paint which events offer a story from
+`src/lib/storyEvents.gen.ts` (written by `npm run build:rulers` with the index),
+keeps the card's room from the start and asks for the index at once
+(`loadStoryIndex`). A story counts as watched once its player opens on it
+(`src/lib/watchLog.ts`, localStorage, cleared by `forgetReading`), and its card
+becomes the quiet 'Watch again' row. A path's stop can carry a line for the bar
+(`Tour.notes`). The coins are the built `/rulers/<id>/coin-small.svg`, plain
+images, so none of this brings the stage. Each ruler also has a static page, `/rulers/<id>/`,
 built like the reading pages: no script, the story told as text, the questions
 and the measures with their sources.
 

@@ -120,15 +120,34 @@ Desktop Site" works. `?dock=side` or `?dock=bottom` pins it for testing.
 **The opening.** A first visit opens on the planet whole, from space, with the
 reading folded away (the side reader to its card, the sheet to a peek): the
 globe is the thing to see first, and the paths used to cover it. Once it has had
-the window to itself for a moment, one card rises under it ('Take a guided
-path', with 'Choose a path' lit gold and 'Explore on my own' beside it), and the
-top bar's Paths lights to match. On a phone held sideways the card takes the
+the window to itself for a moment, one card rises under it: 'The story of Rome,
+on a globe', a sentence on what the place is and that thirty-four rulers have an
+animated story on the way, and three ways in, 'Start at the beginning' lit gold
+(the first path from its first stop), 'Choose a path' and 'Explore on my own'.
+The top bar's Paths lights to match. On a phone held sideways the card takes the
 folded reader card's place at the top right while it is up, and the planet
-stands beside it. The paths are the
-same dialog as ever, and closing it goes back to the card. The first choice ends
-the opening and brings the reading back: a path, 'Explore on my own', Escape,
-play, any move to another event, a region or a power pressed, or the reading
-opened by hand.
+stands beside it. While the card waits, Rome grows behind it: the globe and the
+big year step through eight moments from the first consuls to 476, a few seconds
+each, and come back to rest on the year the app opened with (about thirty
+seconds in all). It is only a look. The address, the reading and what has been
+read never move, and the first press, touch, key or wheel stops it for good; it
+never runs for reduced motion or in a hidden page. A phone's year lives in its
+sheet, which stays with the reading, so while it runs the big year stands over
+the phone's globe too. The paths are the same dialog as ever, and closing it
+goes back to the card. The first choice ends the opening and brings the reading
+back: 'Start at the beginning', a path, 'Explore on my own', Escape, play, any
+move to another event, a region or a power pressed, or the reading opened by
+hand.
+
+**The paths.** The first path is the whole story in time order, thirty stops
+past the events that carry the best of the rulers' stories, and its first seven
+stops teach the app as they go: a path can give a stop one line (`notes` in
+`src/data/tours.ts`), shown in the bar under the path's name (the gold and the
+other colours, the stories, Short and Full, the timeline, the key, the dim lands,
+a power pressed). At a stop whose event offers a story the bar offers it,
+'Watch Romulus's story, 3.5 min'; the path waits while it plays, and closing it
+comes back to the same stop. The chooser shows each path's coins and how many
+stories it passes, and the recap names them and offers the ones not yet watched.
 
 The title is said once. In the side reader, a slim strip with the year and the
 title takes over at the top as the heading scrolls away, with a hairline that
@@ -244,6 +263,22 @@ figure wait below a divider, never ranked as nought. "Deaths in war" is the
 label, never "kill count": the figure is the ancient sources' claim, and the
 modern view stands beside it. The coins are drawn by the same code as the
 stories, from each ruler's features.
+
+The stories are found where the reader already is, not only behind the Rulers
+button (beside Paths on a desktop, named in words on a phone). An event that
+carries a story has a card high in the reading, after the summary and before
+'On the globe': the ruler's coin, 'Watch Trajan's story', its length and how it
+is told ('carved in marble relief'). Its room is kept from the first paint, so
+nothing under it moves when it comes, and once the story has been watched it is
+the quiet row 'Watch Trajan's story again'. The first event of an era lists the
+era's rulers' stories as coins with names (wrapped in the side reader, one row
+that scrolls sideways on a phone). On the timeline a small coin stands over the
+event that carries each story in an opened-up era or a path's stretch, named on
+hover or focus like an event, and none in the whole story, where they would sit
+a pixel apart. Play through history stops the first time it reaches each ruler's
+story and offers it in the path bar's place, 'Watch Julius Caesar's story, 6 min'
+or 'Keep going'. What has been watched stays in the browser with what has been
+read, and 'Forget what I've read' clears both.
 
 Each story wears a look from its ruler's own world and uses it as a device, not
 a filter: Trajan's story climbs his column, Augustus speaks as his own account

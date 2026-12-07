@@ -201,6 +201,7 @@ const KEYS = [
   'learnrome:resume', // the september build's last address, only ever removed
   'learnrome:timeline', // the timeline's frame, era or all
   'learnrome:visited', // whether this is a first visit
+  'learnrome:watched', // which rulers' stories have been watched
 ];
 const SESSION_KEYS = ['lr-reloaded-for-chunk']; // lazyOr: reload once for a missing chunk, not again
 // storage.ts reads and writes; localStore.ts only names localStorage to tell its own changes from

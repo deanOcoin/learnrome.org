@@ -33,6 +33,13 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   for Issus and the march on the globe itself. After each, the questions a
   reader asks about what came next. Silent, captioned, and stills for anyone
   who asks for less motion; every ruler also has a plain page of their own.
+  You meet the stories along the way, not only in the Rulers list: the first
+  path stops at them, the reading offers one wherever its ruler belongs, the
+  timeline marks them with coins, and Play through history pauses to offer each.
+- **A way in.** A first visit opens on the planet, with Rome growing across it
+  from the Republic to 476 while a card offers to start at the beginning, choose
+  one of eight paths, or explore alone. The first path walks the whole story in
+  time order, and its early stops show how the app works as you go.
 - **The Greeks**, from the first Olympic games and the colonies in Italy that
   gave Rome its alphabet to Alexander, the kingdoms after him and what Rome took
   from them, with a path of their own through it all.

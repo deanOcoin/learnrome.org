@@ -5,8 +5,14 @@ ruler's id in `src/rulers/roster.ts`. `index.ts` exports a `RulerStory` by
 default: the story (`src/stage/script.ts` is the contract) and five to seven
 questions. Chapter files sit beside it, each well under 20 KB. Nothing else
 needs to change for the app to find it: the stories are loaded by a glob, one
-chunk each. After writing one, run `npm run build:rulers` (the reading's
-"Watch <Name>'s story" row reads the index it writes) and `npm test`.
+chunk each. After writing one, run `npm run build:rulers` (the reading's story
+card, the era's and the timeline's coins, the paths and Play through history all
+find a story through the index it writes, and the reading keeps the card's room
+from `src/lib/storyEvents.gen.ts`, which it writes too) and `npm test`. The card
+says how a story is told from its look, in a few words (`TOLD` in
+`src/rulers/offers.ts`): a new look needs its phrase there. A story is offered
+at its ruler's events (`events` in the roster), so those decide where a reader
+meets it.
 
 ## The shape
 

@@ -55,9 +55,10 @@ describe('the crash screen', () => {
   });
 });
 
-// kept by Start fresh on purpose: what was read, and that this browser has been here before (the
-// welcome's wording). what older builds left (legacyKeys.ts) is removed here too, so it is not kept
-const KEPT = ['learnrome:read', 'learnrome:visited'];
+// kept by Start fresh on purpose: what was read and which stories were watched, and that this
+// browser has been here before (the welcome's wording). what older builds left (legacyKeys.ts) is
+// removed here too, so it is not kept
+const KEPT = ['learnrome:read', 'learnrome:visited', 'learnrome:watched'];
 
 // every 'learnrome:...' key named in the app's own source, tests aside
 async function storedKeys(): Promise<string[]> {

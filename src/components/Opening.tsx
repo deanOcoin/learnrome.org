@@ -1,10 +1,12 @@
-// a first visit's opening: the planet has the window to itself for a moment, then this offers
-// the paths over it. not a dialog: the globe stays live under it, to turn and to press. a path,
-// 'Explore on my own', Escape or any move to another event ends the opening (useAppState)
+// a first visit's opening: the planet has the window to itself for a moment, then this says what
+// the place is and offers three ways in: the first path from its first stop, the paths, or a look
+// of one's own. not a dialog: the globe stays live under it, to turn and to press (and while it
+// waits, Rome grows on it: useRomeGrows). a path, 'Explore on my own', Escape or any move to
+// another event ends the opening (useAppState)
 
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { TOURS } from '../data/tours';
-import { RouteGlyph, countWord } from './ui';
+import { STORY_COUNT_WORDS } from '../lib/pathStories';
+import { ArrowGlyph } from './ui';
 
 interface Props {
   /** up, or still waiting for the planet's moment (laid out and measured all the same) */
@@ -13,15 +15,19 @@ interface Props {
   place: React.CSSProperties;
   /** its height, so the globe can frame itself above it */
   onHeight: (h: number) => void;
+  /** the first path, from its first stop */
+  onBegin: () => void;
   onPaths: () => void;
   onExplore: () => void;
   /** words for the app's live region: the offer is said once as it comes up */
   onSay?: (text: string) => void;
 }
 
-const LEAD = `${countWord(TOURS.length, true)} paths walk you through the story stop by stop, and the globe turns to each place in its year.`;
+const TITLE = 'The story of Rome, on a globe';
+const WHERE = 'From the first huts above the Tiber to the end of the western empire, the globe turns to each place in its year.';
+const STORIES = `${STORY_COUNT_WORDS} rulers have an animated story along the way.`;
 
-export default function Opening({ shown, place, onHeight, onPaths, onExplore, onSay }: Props) {
+export default function Opening({ shown, place, onHeight, onBegin, onPaths, onExplore, onSay }: Props) {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -42,7 +48,7 @@ export default function Opening({ shown, place, onHeight, onPaths, onExplore, on
   useEffect(() => {
     if (!shown || said.current) return;
     said.current = true;
-    onSay?.(`Take a guided path. ${LEAD} Choose a path, or explore on your own.`);
+    onSay?.(`${TITLE}. ${WHERE} ${STORIES} Start at the beginning, choose a path, or explore on your own.`);
   }, [shown, onSay]);
 
   // Escape is a choice too: the reader would rather look around. only while it is up and Escape
@@ -76,20 +82,20 @@ export default function Opening({ shown, place, onHeight, onPaths, onExplore, on
       style={place}
     >
       <h2 id="opening-title" className="opening-title text-[19px] leading-tight text-ink">
-        Take a guided path
+        {TITLE}
       </h2>
-      {/* on a short screen the planet needs the room more than the second sentence, and on a
-          phone held sideways more than any: the title and the two buttons say enough */}
+      {/* on a short screen the planet needs the room more than where the story runs, and on a
+          phone held sideways more than either sentence: the title and the buttons say enough */}
       <p className="mt-1.5 text-[13px] leading-relaxed text-ink-dim [@media(max-height:480px)]:hidden">
-        {LEAD}
-        <span className="[@media(max-height:700px)]:hidden">
-          {' '}
-          The first goes from the huts on the Palatine to the fall of Constantinople.
-        </span>
+        <span className="[@media(max-height:700px)]:hidden">{WHERE} </span>
+        {STORIES}
       </p>
-      <div className="mt-3.5 flex flex-wrap items-center gap-2.5 text-[13px]">
-        <button type="button" onClick={onPaths} className="btn-accent tap inline-flex items-center gap-2 rounded-full border px-4 py-2 font-medium text-accent">
-          <RouteGlyph />
+      <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-3 text-[13px]">
+        <button type="button" onClick={onBegin} className="btn-accent tap inline-flex items-center gap-2 rounded-full border px-4 py-2 font-medium text-accent">
+          Start at the beginning
+          <ArrowGlyph dir="right" size={10} />
+        </button>
+        <button type="button" onClick={onPaths} className="dlg-btn tap rounded-full px-3.5 py-2">
           Choose a path
         </button>
         <button type="button" onClick={onExplore} className="dlg-btn tap rounded-full px-3.5 py-2">

@@ -179,6 +179,8 @@ export interface Tour {
   pitch: string;
   minutes: number;
   eventIds: string[];
+  /** a line for the bar at a stop, by its event id: what to notice there (the first path teaches the app with them) */
+  notes?: Readonly<Record<string, string>>;
 }
 
 // date formatting

@@ -9,6 +9,10 @@ import type { ControlTimeline } from '../lib/resolveControl';
 import { useReadLog } from '../lib/readLog';
 import { useTourMemory, type TourMark } from '../lib/tourMemory';
 import { DUR, EASE_GLIDE, play } from '../lib/motion';
+import { preloadPlayer, useRulerIndex } from '../lib/rulers';
+import { coinSrc, storiesOn } from '../lib/pathStories';
+import { useWatchLog } from '../lib/watchLog';
+import type { StoryOffer } from '../lib/rulerIndex';
 import { formatYear, type ControlStatus, type RomeEvent, type Tour } from '../types';
 import { ArrowGlyph } from './ui';
 import Inline from './Inline';
@@ -19,6 +23,18 @@ import Inline from './Inline';
 const HELD = new Set<ControlStatus>(['core', 'provincial', 'client', 'transient']);
 // stops listed before 'Show all'
 const SHOWN = 6;
+// stories offered by name before the rest are left to the rulers' list
+const STORIES_SHOWN = 6;
+
+/** 'You passed the stories of Romulus, Trajan and Justinian.' */
+function passedLine(passed: StoryOffer[]): string {
+  const names = passed.map((o) => o.name);
+  if (names.length === 1) return `You passed ${names[0]}’s story.`;
+  // the first path passes twenty-one: every name in one sentence was a wall, and the names are
+  // pressed just under it
+  if (names.length > 5) return `You passed the stories of ${names.slice(0, 3).join(', ')} and ${names.length - 3} more.`;
+  return `You passed the stories of ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}.`;
+}
 // a year in running text stays whole: never '753' at the end of a line and 'BCE' on the next
 const year = (y: number) => formatYear(y).replace(' ', '\u00A0');
 
@@ -37,6 +53,12 @@ export default function TourRecap() {
   const latest = useRef({ read, memory });
   latest.current = { read, memory };
   const next = useMemo(() => (atEnd && tour ? suggest(tour.id, latest.current.read, latest.current.memory) : null), [atEnd, tour]);
+
+  // the rulers' stories the path passed, and those not yet watched in this browser
+  const ix = useRulerIndex();
+  const watched = useWatchLog();
+  const passed = useMemo(() => (atEnd ? storiesOn(ix, steps.map((i) => events[i])) : []), [atEnd, ix, steps, events]);
+  const unwatched = passed.filter((o) => !watched.has(o.id));
 
   // the full list stays open for the path it was opened on
   const [allFor, setAllFor] = useState<string | null>(null);
@@ -142,6 +164,45 @@ export default function TourRecap() {
           Show all {steps.length}
           <ArrowGlyph dir="down" size={10} />
         </button>
+      )}
+
+      {passed.length > 0 && (
+        <div className="fade-rule mt-3 pt-3.5">
+          <div className="eyebrow">{passed.length === 1 ? 'A story on the way' : `${passed.length} stories on the way`}</div>
+          <p className="prose-body mt-1 text-pretty text-[13.5px] leading-[1.5] text-ink-dim">{passedLine(passed)}</p>
+          {unwatched.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-x-1 gap-y-0.5">
+              {unwatched.slice(0, STORIES_SHOWN).map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => app.playStory(o.id)}
+                  onPointerEnter={preloadPlayer}
+                  onPointerDown={preloadPlayer}
+                  onFocus={preloadPlayer}
+                  className="group -ml-1 flex min-h-[40px] items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] text-accent"
+                >
+                  <img src={coinSrc(o.id)} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full" />
+                  <span className="underline-offset-[3px] group-hover:underline">
+                    <span className="sr-only">Watch </span>
+                    {o.name}
+                    <span className="sr-only">’s story</span>
+                  </span>
+                </button>
+              ))}
+              {unwatched.length > STORIES_SHOWN && (
+                <button
+                  type="button"
+                  onClick={() => app.openRulers(null)}
+                  className="flex min-h-[40px] items-center gap-1.5 rounded-full px-2 text-[13px] text-ink-dim underline-offset-[3px] hover:text-ink hover:underline"
+                >
+                  {unwatched.length - STORIES_SHOWN} more in Rulers
+                  <ArrowGlyph dir="right" size={10} />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       {next && (

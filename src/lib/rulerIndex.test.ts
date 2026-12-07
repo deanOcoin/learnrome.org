@@ -3,8 +3,11 @@
 
 import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../rulers/roster';
-import { offersOf, storyIndexOf } from '../rulers/offers';
+import { TOLD, offersOf, storyIndexOf } from '../rulers/offers';
 import { OFFERS } from '../rulers/offers.gen';
+import { STORY_EVENTS } from './storyEvents.gen';
+import { STYLE_IDS } from '../stage/styles';
+import { ERAS } from '../types';
 import { hasStory } from '../rulers/stories';
 import { buildRulerIndex } from './rulerIndex';
 import { EVENTS } from '../data/events';
@@ -34,7 +37,7 @@ describe('the rulers’ index', () => {
       const o = ix.forEvent(id, e!.year);
       expect(o, id).not.toBeNull();
     }
-    expect(ix.forEvent('dacian-wars-101ce', 101)).toEqual({ id: 'trajan', name: 'Trajan', minutes: 5 });
+    expect(ix.forEvent('dacian-wars-101ce', 101)).toEqual({ id: 'trajan', name: 'Trajan', minutes: 5, look: 'relief', told: 'carved in marble relief', from: 98, to: 117 });
     expect(ix.forEvent('no-such-event', 101)).toBeNull();
     // nothing written, nothing offered
     expect(buildRulerIndex(ROSTER, () => false).forEvent('dacian-wars-101ce', 101)).toBeNull();
@@ -79,6 +82,53 @@ describe('the rulers’ index', () => {
     // or the stories changed since it was written: run npm run build:rulers (node
     // scripts/build-ruler-index.mjs) and keep the file it writes
     expect(OFFERS, 'src/rulers/offers.gen.ts is out of date: run npm run build:rulers').toEqual(offersOf(ROSTER, hasStory));
+  });
+
+  it('knows at first paint which events offer a story, so the reading keeps the card’s room', () => {
+    // src/lib/storyEvents.gen.ts is written with offers.gen.ts: npm run build:rulers
+    expect(Object.fromEntries(STORY_EVENTS), 'src/lib/storyEvents.gen.ts is out of date: run npm run build:rulers').toEqual(OFFERS.events);
+    const small = storyIndexOf(OFFERS);
+    for (const e of EVENTS) {
+      const o = small.forEvent(e.id, e.year);
+      expect(STORY_EVENTS.has(e.id), e.id).toBe(o !== null);
+      if (o) expect(STORY_EVENTS.get(e.id), e.id).toContain(o.id);
+    }
+  });
+
+  it('says how every look is told, in a few plain words', () => {
+    for (const s of STYLE_IDS) {
+      const t = TOLD[s];
+      expect(t, s).toMatch(/^[a-z][A-Za-z ,'-]+[a-z]$/);
+      expect(t.length, s).toBeLessThanOrEqual(42);
+    }
+    for (const r of ROSTER) if (r.story) expect(OFFERS.stories[r.id]?.[4] ?? r.story.style, r.id).toBe(r.story.style);
+  });
+
+  it('lists each era’s stories at its opening: the reigns that run into it, not those that only touch it', () => {
+    const ix = storyIndexOf(OFFERS);
+    const era = (id: string) => ERAS.find((e) => e.id === id)!;
+    const names = (id: string) => ix.within(era(id).start, era(id).end).map((o) => o.id);
+    // Caesar's reign ends in 44 as the Triumviral begins; Augustus's begins in 27 as it ends
+    expect(names('triumviral')).toEqual(['cleopatra']);
+    expect(names('late-republic')).toEqual(['sulla', 'cleopatra', 'julius-caesar']);
+    expect(names('principate')[0]).toBe('augustus');
+    expect(names('principate')).toContain('marcus-aurelius');
+    expect(names('crisis')).not.toContain('marcus-aurelius');
+    expect(names('crisis')[0]).toBe('commodus');
+    expect(names('collapse')).toContain('romulus-augustulus');
+    expect(names('epilogue')).toEqual(['justinian-i', 'constantine-xi']);
+    // every story has an era, and every era but the Middle Republic has a story
+    const all = new Set(ERAS.flatMap((e) => names(e.id)));
+    expect([...all].sort()).toEqual(Object.keys(OFFERS.stories).sort());
+    for (const e of ERAS) if (e.id !== 'middle-republic') expect(names(e.id).length, e.id).toBeGreaterThan(0);
+  });
+
+  it('gives each story its events, for the timeline’s coin', () => {
+    const ix = storyIndexOf(OFFERS);
+    expect(ix.eventsOf('trajan')).toEqual(['nerva-trajan-96ce', 'dacian-wars-101ce', 'trajan-parthia-114ce']);
+    for (const id of Object.keys(OFFERS.stories)) for (const e of ix.eventsOf(id)) expect(OFFERS.events[e], `${id} ${e}`).toContain(id);
+    expect(ix.eventsOf('napoleon')).toEqual([]);
+    expect(ix.eventsOf('__proto__')).toEqual([]);
   });
 
   it('answers the reading as the roster’s own index does, for every event and every power', () => {

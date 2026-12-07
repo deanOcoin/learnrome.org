@@ -62,11 +62,12 @@ export default function TopBar({ compact, wide, onMenu, pathsLit = false }: Prop
               {/* lit while a first visit's opening offers the paths: the same way in, up here */}
               <TextButton onClick={() => app.setShowLanding(true)} glyph={<RouteGlyph />} label="Paths" lit={pathsLit} />
               <span className="top-sep" aria-hidden="true" />
+              {/* the rulers beside the paths: the two ways through the story */}
+              <TextButton onClick={() => app.openRulers(null)} onIntent={preloadRulers} glyph={<RulersGlyph />} label="Rulers" />
+              <span className="top-sep" aria-hidden="true" />
               <TextButton onClick={() => app.setShowMisconceptions(true)} glyph={<ErrataGlyph />} label="Common mistakes" />
               <span className="top-sep" aria-hidden="true" />
               <TextButton onClick={() => app.setShowGlance(true)} glyph={<PlatesGlyph />} label="At a glance" />
-              <span className="top-sep" aria-hidden="true" />
-              <TextButton onClick={() => app.openRulers(null)} onIntent={preloadRulers} glyph={<RulersGlyph />} label="Rulers" />
             </div>
           )}
           {compact && (
@@ -75,7 +76,8 @@ export default function TopBar({ compact, wide, onMenu, pathsLit = false }: Prop
             </button>
           )}
           {/* the segments don't fit a narrower bar: the rulers keep a way in beside search, the
-              same glass as it. the others are a row each in the menu */}
+              same glass as it, named in words (an unnamed wreath was easy to miss). the others are
+              a row each in the menu. on the narrowest phones the wreath goes and the word stays */}
           {!wide && (
             <button
               type="button"
@@ -83,11 +85,13 @@ export default function TopBar({ compact, wide, onMenu, pathsLit = false }: Prop
               onPointerEnter={preloadRulers}
               onPointerDown={preloadRulers}
               onFocus={preloadRulers}
-              aria-label="Rulers"
               title="Rulers (R)"
-              className={`glass btn-glass top-pill flex items-center justify-center rounded-full text-ink ${compact ? 'h-11 w-11' : 'h-9 w-9'}`}
+              className={`glass btn-glass top-pill flex items-center justify-center gap-1.5 rounded-full text-[12.5px] text-ink ${compact ? 'h-11 px-3.5 max-[359px]:px-3' : 'h-9 px-3'}`}
             >
-              <RulersGlyph />
+              <span className="max-[359px]:hidden">
+                <RulersGlyph />
+              </span>
+              Rulers
             </button>
           )}
           {/* white like the other glass, not gold: only gold things turn gold. data-menu: where the

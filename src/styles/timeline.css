@@ -326,3 +326,26 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+/* a story's coin over its tick (Timeline.tsx), named in the strip's own card under the pointer or
+   the keyboard. lit like the playhead's ring rather than grown */
+.tl-coin::before {
+  /* a reach past the coin for a finger and a mouse, without the coin growing */
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+}
+.tl-coin img {
+  transition: box-shadow var(--dur-quick) ease;
+}
+.tl-coin:focus-visible img {
+  box-shadow: 0 0 0 1.5px var(--color-accent);
+}
+@media (hover: hover) {
+  .tl-coin:hover img {
+    box-shadow:
+      0 0 0 1.5px var(--color-accent),
+      0 0 10px -1px color-mix(in srgb, var(--color-accent) 70%, transparent);
+  }
+}

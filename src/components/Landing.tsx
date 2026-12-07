@@ -8,6 +8,9 @@ import { formatYear, type Tour } from '../types';
 import { useApp } from '../lib/useAppState';
 import { useExit, useHeld } from '../lib/useExit';
 import { useTourMemory } from '../lib/tourMemory';
+import { useRulerIndex } from '../lib/rulers';
+import { coinSrc, storiesOn } from '../lib/pathStories';
+import type { StoryOffer } from '../lib/rulerIndex';
 import { ArrowGlyph, Veil, SheetHeader, SpanBar, figure, countWord, AuthorLink } from './ui';
 
 interface Props {
@@ -31,6 +34,8 @@ interface Card extends Tour {
   at: number;
   partWay: boolean;
   walked: boolean;
+  /** the rulers' stories it passes, in its order (none until the reading's index is in) */
+  stories: StoryOffer[];
 }
 
 export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance, onMisconceptions, onExplore, onClose }: Props) {
@@ -42,14 +47,16 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
   // the sheet clears
   const leaveFor = (act: () => void) => exit.leaveWith(act, () => app.setShowLanding(true));
 
+  const ix = useRulerIndex();
   const paths = useMemo(
     () =>
       TOURS.map((t, n) => {
         const stops = t.eventIds.map(eventIndexById).filter((i) => i >= 0);
         const years = stops.map((i) => EVENTS[i]).flatMap((e) => [e.year, e.yearEnd ?? e.year]);
-        return { ...t, n, stops, from: Math.min(...years), to: Math.max(...years) };
+        const stories = storiesOn(ix, stops.map((i) => EVENTS[i]));
+        return { ...t, n, stops, from: Math.min(...years), to: Math.max(...years), stories };
       }),
-    []
+    [ix]
   );
 
   // part way means past the first stop and short of the last; a path once walked to its end
@@ -216,6 +223,7 @@ function PathCard({ card, wide, onStart }: { card: Card; wide: boolean; onStart:
           {title}
         </div>
         <p className="prose-body mt-1 text-[12.5px] leading-snug text-ink-dim">{pitch}</p>
+        {card.stories.length > 0 && <StoryCoins stories={card.stories} />}
         <div className="mt-auto w-full pt-3">
           {/* on the timeline's own scale, so the slice is visible before choosing; filled as far
               as the stop it was left at */}
@@ -241,6 +249,23 @@ function PathCard({ card, wide, onStart }: { card: Card; wide: boolean; onStart:
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+// the stories a path passes: the first few coins, overlapping like a short stack, and how many.
+// the coins are pictures of the names, so the words carry it for a screen reader
+const COINS = 7;
+function StoryCoins({ stories }: { stories: StoryOffer[] }) {
+  const n = stories.length;
+  return (
+    <div className="mt-2.5 flex items-center gap-2" title={stories.map((s) => s.name).join(', ')}>
+      <span className="flex shrink-0 -space-x-1.5" aria-hidden="true">
+        {stories.slice(0, COINS).map((s) => (
+          <img key={s.id} src={coinSrc(s.id)} alt="" width={20} height={20} loading="lazy" className="h-5 w-5 rounded-full ring-[1.5px] ring-panel" />
+        ))}
+      </span>
+      <span className="tnum text-[11.5px] leading-snug text-ink-dim">{n === 1 ? `${stories[0].name}’s story on the way` : `${n} rulers’ stories on the way`}</span>
     </div>
   );
 }

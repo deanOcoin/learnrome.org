@@ -1,0 +1,124 @@
+import { useState } from 'react';
+import { preloadPlayer, storyMinutes } from '../lib/rulers';
+import type { StoryOffer } from '../lib/rulerIndex';
+
+// the ways from the reading to a ruler's story: the card high in an entry that offers one, the
+// quiet row it becomes once the story has been watched, and the coins at the start of an era. the
+// coin is the picture the site already strikes for each ruler (/rulers/<id>/coin-small.svg, built
+// with the reading pages), an <img>, so nothing of the roster or the stage comes with it
+
+const minutesSaid = (m: number) => (m === 1 ? 'a minute' : `${m} minutes`);
+
+/** a ruler's coin; a plain disc where the picture won't come (an old cache, no connection) */
+export function StoryCoin({ id, size, className = '' }: { id: string; size: number; className?: string }) {
+  const [lost, setLost] = useState(false);
+  return lost ? (
+    <span aria-hidden="true" className={`story-coin-lost inline-block shrink-0 rounded-full ${className}`} style={{ width: size, height: size }} />
+  ) : (
+    <img
+      src={`/rulers/${id}/coin-small.svg`}
+      alt=""
+      width={size}
+      height={size}
+      decoding="async"
+      // after the page's own files: a coin is never what a reader is waiting for
+      fetchPriority="low"
+      draggable={false}
+      onError={() => setLost(true)}
+      className={`story-coin shrink-0 rounded-full ${className}`}
+    />
+  );
+}
+
+// a press anywhere on the way in asks for the player's code first, so it lands on code already here
+const warm = { onPointerEnter: preloadPlayer, onPointerDown: preloadPlayer, onFocus: preloadPlayer };
+
+/**
+ * one quiet row that plays a ruler's story: the play mark the dock's play button has, and the
+ * words. 'again' once the story has been watched, where the card stood
+ */
+export function WatchStory({ offer, onPlay, className = '', again = false }: { offer: StoryOffer; onPlay: () => void; className?: string; again?: boolean }) {
+  return (
+    <button type="button" onClick={onPlay} {...warm} className={`group flex min-h-[44px] w-full items-center gap-3 rounded-xl text-left ${className}`}>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent transition-colors group-hover:border-accent/75 group-hover:bg-accent/20">
+        <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M3.4 1.6v8.8L10.4 6Z" fill="currentColor" />
+        </svg>
+      </span>
+      <span className="text-[14px] leading-snug text-ink underline-offset-[3px] group-hover:underline">
+        Watch {offer.name}’s story{again ? ' again' : ''}
+        <span className="tnum text-ink-dim" aria-hidden="true">
+          , {storyMinutes(offer.minutes)}
+        </span>
+        <span className="sr-only">, {minutesSaid(offer.minutes)}</span>
+      </span>
+    </button>
+  );
+}
+
+// the card's height, kept while the rulers' index is on its way so nothing under it moves when it
+// comes; the watched row's is the quiet row's own
+export const CARD_H = 64;
+export const ROW_H = 44;
+
+/**
+ * the story an entry offers, high in the reading: the ruler's coin, what pressing does, how long it
+ * takes and how it is told. once watched it is the quiet row, 'Watch Trajan's story again'
+ */
+export function StoryCard({ offer, watched, onPlay, className = '' }: { offer: StoryOffer; watched: boolean; onPlay: () => void; className?: string }) {
+  if (watched) return <WatchStory offer={offer} onPlay={onPlay} again className={className} />;
+  return (
+    <button
+      type="button"
+      onClick={onPlay}
+      {...warm}
+      className={`story-card surface-accent group flex w-full items-center gap-3 rounded-[14px] pl-2.5 pr-3 text-left ${className}`}
+      style={{ height: CARD_H }}
+    >
+      <StoryCoin id={offer.id} size={42} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-semibold leading-snug tracking-[-0.006em] text-ink">Watch {offer.name}’s story</span>
+        <span className="mt-0.5 block truncate text-[12.5px] leading-snug text-ink-dim">
+          <span className="tnum" aria-hidden="true">
+            {storyMinutes(offer.minutes)}
+          </span>
+          <span className="sr-only">, {minutesSaid(offer.minutes)}</span>
+          {offer.told && `, ${offer.told}`}
+        </span>
+      </span>
+      <span aria-hidden="true" className="story-card-play flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-accent">
+        <svg width="11" height="11" viewBox="0 0 12 12">
+          <path d="M3.4 1.6v8.8L10.4 6Z" fill="currentColor" />
+        </svg>
+      </span>
+    </button>
+  );
+}
+
+/** the card's room while the index is on its way: the same box, empty and quiet */
+export function StoryCardRoom({ watched, className = '' }: { watched: boolean; className?: string }) {
+  return <div aria-hidden="true" className={`${watched ? '' : 'story-card-room rounded-[14px]'} ${className}`} style={{ height: watched ? ROW_H : CARD_H }} />;
+}
+
+/**
+ * the era's rulers who have a story, at its opening: a coin and a name each, a press plays it. on a
+ * phone one row that scrolls sideways, so the band stays the height it was
+ */
+export function EraStories({ offers, watched, onPlay, top }: { offers: readonly StoryOffer[]; watched: ReadonlySet<string>; onPlay: (id: string) => void; top: boolean }) {
+  if (!offers.length) return null;
+  return (
+    <div className={`era-stories mt-2 flex items-center gap-x-1.5 ${top ? 'flex-wrap' : 'era-stories-row'}`}>
+      <span className="mr-0.5 shrink-0">{offers.length === 1 ? 'A ruler’s story' : 'Rulers’ stories'}</span>
+      {offers.map((o) => (
+        <button key={o.id} type="button" onClick={() => onPlay(o.id)} {...warm} className="chip-hit era-story inline-flex shrink-0 items-center gap-1.5 rounded-full py-px pl-px pr-2 text-[11.5px] font-medium">
+          <StoryCoin id={o.id} size={18} />
+          <span className="whitespace-nowrap">{o.name}</span>
+          <span className="sr-only">
+            : watch the story, {minutesSaid(o.minutes)}
+            {watched.has(o.id) ? ', watched' : ''}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
