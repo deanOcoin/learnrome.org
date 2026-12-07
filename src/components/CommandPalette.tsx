@@ -15,7 +15,7 @@ import { eventIndexById } from '../data/events';
 import { fuzzyFind, SUBSEQUENCE_MAX, type FuzzyHit } from '../lib/fuzzy';
 import { REGION_META } from '../data/regionMeta';
 import { regionName } from '../data/regionNames';
-import { formatEventDate, formatEventNote, formatEventRange, formatYear, type RegionId, type Tag } from '../types';
+import { formatEventDate, formatEventNote, formatEventRange, formatSpan, formatYear, type RegionId, type Tag } from '../types';
 import { plain } from './Inline';
 import { countWord } from './ui';
 import { clearSearchSeed, peekSearchSeed } from '../lib/searchSeed';
@@ -24,6 +24,7 @@ import { findTargetOf } from '../lib/findHit';
 import { useReadingSearch } from '../lib/useReadingSearch';
 import { readingLabel, readingLine, type ReadingHit } from '../lib/readingSearch';
 import { heardOf } from '../lib/horizonWords';
+import { preloadRulers, useRulerIndex } from '../lib/rulers';
 
 interface Place {
   id: string;
@@ -41,9 +42,22 @@ interface Place {
 // a region's frame follows its size: the ones labelled from far out are the big ones
 const REGION_DISTANCE: Record<number, number> = { 1: 0.55, 2: 0.4, 3: 0.3 };
 
+/** a ruler, found by name: their page in the rulers opens */
+interface RulerRow {
+  id: string;
+  name: string;
+  full?: string;
+  hint: string;
+}
+
 // an event row may carry the name of its own group ('Recently visited'); otherwise it is one of the 'Events'
 // a reading row is a sentence from an entry's text (useReadingSearch), always last
-type Row = { kind: 'cmd'; cmd: Action } | { kind: 'event'; hit: SearchHit; group?: string } | { kind: 'place'; place: Place } | { kind: 'read'; hit: ReadingHit };
+type Row =
+  | { kind: 'cmd'; cmd: Action }
+  | { kind: 'event'; hit: SearchHit; group?: string }
+  | { kind: 'place'; place: Place }
+  | { kind: 'ruler'; ruler: RulerRow }
+  | { kind: 'read'; hit: ReadingHit };
 
 // letters that only turn up in order, scattered through a name, are not a match: with
 // nothing better the reader should see that nothing matched ("romulus" is in no title)
@@ -97,6 +111,14 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       { id: 'tours', label: 'Paths', hint: `${countWord(TOURS.length, true)} paths through the story`, aka: 'tours guided', group: 'Go', run: close(() => app.setShowLanding(true)) },
       { id: 'errata', label: 'Common mistakes', hint: 'Eighty-two corrections', aka: 'what you probably had wrong misconceptions', group: 'Go', run: close(() => app.setShowMisconceptions(true)) },
       { id: 'glance', label: 'Rome at a glance', hint: '264 BCE, 117 CE and 400 CE side by side', group: 'Go', run: close(() => app.setShowGlance(true)) },
+      {
+        id: 'rulers',
+        label: 'Rulers',
+        hint: 'Every ruler of Rome, with their stories',
+        aka: 'emperors kings queens alexander caesar augustus stories reigns',
+        group: 'Go',
+        run: close(() => app.openRulers(null)),
+      },
       { id: 'world', label: 'Show the whole world', group: 'Go', run: close(() => app.requestGlobe({ home: true })) },
       { id: 'about', label: 'How to read the globe', hint: 'And what no map of antiquity can tell you', group: 'Go', run: close(() => app.setShowAbout(true)) },
       { id: 'keys', label: 'Keyboard shortcuts', group: 'Go', run: close(() => app.setShowHelp(true)) },
@@ -212,10 +234,36 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   );
   const placeHits = useMemo(() => placeFound.map((m) => m.item), [placeFound]);
 
+  // the rulers, by name, once the roster is in: asked for as search opens, and on its way while the
+  // first letters are typed. a row opens the ruler's page
+  const rulerIndex = useRulerIndex(true);
+  const rulerList = useMemo<RulerRow[]>(
+    () =>
+      rulerIndex
+        ? rulerIndex.all.map((r) => ({
+            id: r.id,
+            name: r.name,
+            full: r.full,
+            hint: `${r.role.charAt(0).toUpperCase()}${r.role.slice(1)}, ${formatSpan(r.from, r.to)}`,
+          }))
+        : [],
+    [rulerIndex]
+  );
+  const rulerFound = useMemo(
+    () => (q.trim().length < 3 ? [] : real(fuzzyFind(rulerList, (r) => (r.full ? [r.name, r.full, r.hint] : [r.name, r.hint]), q, 4, 1))),
+    [rulerList, q]
+  );
+  // a ruler in the list is a press away from the rulers: their code comes now
+  const rulersListed = rulerFound.length > 0;
+  useEffect(() => {
+    if (rulersListed) preloadRulers();
+  }, [rulersListed]);
+
   const { events: eventHits, commands, ambiguous, eventsBest, commandsBest } = useMemo(() => {
     const r = search(app.events, q, 8);
     const found = q.trim() === '' ? [] : real(fuzzyFind(actions, (a) => [a.label, a.hint ?? '', a.group, a.aka ?? ''], q, 6, 1));
-    const cmds = q.trim() === '' ? actions.filter((a) => a.group !== 'Filter').slice(0, 8) : found.map((m) => m.item);
+    // nine with nothing typed: the rulers joined the places to go, and Play stays on the list
+    const cmds = q.trim() === '' ? actions.filter((a) => a.group !== 'Filter').slice(0, 9) : found.map((m) => m.item);
     return {
       events: r.kind === 'hits' ? r.hits.slice(0, 8) : [],
       commands: cmds,
@@ -260,15 +308,17 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     const read: Row[] = reading.hits.map((h) => ({ kind: 'read', hit: h }));
     const evs: Row[] = eventHits.map((h) => ({ kind: 'event', hit: h }));
     const places: Row[] = placeHits.map((p) => ({ kind: 'place', place: p }));
+    const rulers: Row[] = rulerFound.map((m) => ({ kind: 'ruler', ruler: m.item }));
     const groups = [
       { best: eventsBest * 1.1, rows: evs },
       { best: placeFound[0]?.score ?? 0, rows: places },
+      { best: rulerFound[0]?.score ?? 0, rows: rulers },
       { best: commandsBest, rows: cmds },
     ];
     // with nothing typed the way back comes first, then the commands in their own order
     if (!q.trim()) return [...memoryRows, ...cmds];
     return [...groups.sort((x, y) => y.best - x.best).flatMap((g) => g.rows), ...read];
-  }, [q, memoryRows, commands, eventHits, placeHits, eventsBest, commandsBest, placeFound, reading.hits]);
+  }, [q, memoryRows, commands, eventHits, placeHits, eventsBest, commandsBest, placeFound, rulerFound, reading.hits]);
   // what's drawn holds still while the sheet leaves: opening an event takes it out of the recent
   // rows, and the list reshuffled under the fade with the highlight on another row
   const shown = useHeld(flat, exit.leaving);
@@ -282,7 +332,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const runs = useMemo(() => {
     const out: { group: string; start: number; rows: typeof shown }[] = [];
     shown.forEach((row, i) => {
-      const g = row.kind === 'cmd' ? row.cmd.group : row.kind === 'place' ? 'On the globe' : row.kind === 'read' ? 'In the reading' : (row.group ?? 'Events');
+      const g =
+        row.kind === 'cmd' ? row.cmd.group : row.kind === 'place' ? 'On the globe' : row.kind === 'ruler' ? 'Rulers' : row.kind === 'read' ? 'In the reading' : (row.group ?? 'Events');
       const last = out[out.length - 1];
       if (last && last.group === g) last.rows.push(row);
       else out.push({ group: g, start: i, rows: [row] });
@@ -303,12 +354,13 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     return [
       n(eventHits.length, 'event', 'events'),
       n(placeHits.length, 'on the globe', 'on the globe'),
+      n(rulerFound.length, 'ruler', 'rulers'),
       n(reading.hits.length, 'in the reading', 'in the reading'),
       n(commands.length, 'other result', 'other results'),
     ]
       .filter(Boolean)
       .join(', ');
-  }, [q, ambiguous, flat.length, eventHits.length, placeHits.length, reading.hits.length, commands.length, looking]);
+  }, [q, ambiguous, flat.length, eventHits.length, placeHits.length, rulerFound.length, reading.hits.length, commands.length, looking]);
   const [announced, setAnnounced] = useState('');
   useEffect(() => {
     const t = window.setTimeout(() => setAnnounced(count), 600);
@@ -326,7 +378,10 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     const row = flat[i];
     if (!row) return;
     if (row.kind === 'cmd') row.cmd.run();
-    else if (row.kind === 'place') {
+    else if (row.kind === 'ruler') {
+      const id = row.ruler.id;
+      leaveWith(() => app.openRulers(id));
+    } else if (row.kind === 'place') {
       const p = row.place;
       leaveWith(() => {
         if (p.kind === 'polity') app.setSelectedPolity(p.id.slice('polity:'.length));
@@ -467,7 +522,15 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                   const i = run.start + j;
                   const active = i === cursor;
                   const key =
-                    row.kind === 'cmd' ? row.cmd.id : row.kind === 'place' ? row.place.id : row.kind === 'read' ? `read:${app.events[row.hit.index].id}` : row.hit.event.id;
+                    row.kind === 'cmd'
+                      ? row.cmd.id
+                      : row.kind === 'place'
+                        ? row.place.id
+                        : row.kind === 'ruler'
+                          ? `ruler:${row.ruler.id}`
+                          : row.kind === 'read'
+                            ? `read:${app.events[row.hit.index].id}`
+                            : row.hit.event.id;
                   // an event's date is set in two lines (the year, then its qualifier); said as one.
                   // a sentence from the reading is said with the line that says where it is from
                   const named =
@@ -475,7 +538,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                       ? `${formatEventDate(row.hit.event)}, ${row.hit.event.title}${row.hit.note ? `. ${row.hit.note}` : ''}`
                       : row.kind === 'read'
                         ? readingLabel(row.hit, app.events[row.hit.index])
-                        : undefined;
+                        : row.kind === 'ruler'
+                          ? `${row.ruler.name}, ${row.ruler.hint}`
+                          : undefined;
                   return (
                     // not a button: the field keeps focus and points at the row, so a row is no
                     // tab stop, and a focusable one would end the dialog's Tab loop out of reach.
@@ -518,6 +583,11 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                         <span className="min-w-0 flex-1">
                           <span className={`block truncate text-[13.5px] ${active ? 'text-accent' : 'text-ink'}`}>{row.place.name}</span>
                           <span className="block truncate text-[11px] text-ink-dim">{row.place.hint}</span>
+                        </span>
+                      ) : row.kind === 'ruler' ? (
+                        <span className="min-w-0 flex-1">
+                          <span className={`block truncate text-[13.5px] ${active ? 'text-accent' : 'text-ink'}`}>{row.ruler.name}</span>
+                          <span className="tnum block truncate text-[11px] text-ink-dim">{row.ruler.hint}</span>
                         </span>
                       ) : row.kind === 'event' ? (
                         <>

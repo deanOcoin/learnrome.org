@@ -8,13 +8,15 @@
 // what it refuses, and why:
 //  - a page whose policy is not index.html's, or that runs inline script: the policy is the
 //    site's one wall, and a page that drifts from it is the page an injection would pick
-//  - the globe's test hook or the dev-only audit view in a script: a debug build (one made with
-//    VITE_GLOBE_DEBUG=1, an .env.local, or the dev mode) must never be the one that goes out
+//  - the globe's or a story's test hook (__globe, __story, __stage) or the dev-only audit view in
+//    a script: a debug build (one made with VITE_GLOBE_DEBUG=1, an .env.local, or the dev mode)
+//    must never be the one that goes out
 //  - source maps, regular-expression lookbehind (a syntax error in the browsers just under the
 //    build target, which takes the whole chunk down), an address on another host. that last is
 //    a string check and cannot be complete: a host put together at run time, or encoded, passes
 //    it. it is a first line only; the policy pinned in section 1 is what stops the request
-//  - three.js or the prose in what index.html loads before anything is asked for
+//  - three.js, the prose, or the rulers (their sheet, the story player, the roster, the stage) in
+//    what index.html loads before anything is asked for
 //  - a file nobody wrote, or a missing one: what is in the folder is public/, what vite wrote
 //    and index.html, a chunk or a stylesheet refers to, and the reading pages
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
@@ -97,6 +99,8 @@ for (const f of assets) if (/AuditView/.test(f) || /\.map$/.test(f)) bad(`${f}: 
 for (const f of [...scripts, ...sheets]) {
   const s = text(f);
   if (s.includes('__globe')) bad(`${f}: the globe's test hook is in this build (made with VITE_GLOBE_DEBUG=1, or an .env file?)`);
+  // the story player's and the stage lab's hooks, gated the same way as the globe's
+  for (const hook of ['__story', '__stage']) if (s.includes(hook)) bad(`${f}: a story's test hook (${hook}) is in this build (made with VITE_GLOBE_DEBUG=1, or an .env file?)`);
   if (s.includes('dev=audit') || s.includes('AuditView')) bad(`${f}: the dev-only audit view is in this build`);
   if (s.includes('sourceMappingURL')) bad(`${f}: points at a source map`);
   if (/\(\?<[=!]/.test(s)) bad(`${f}: a regular-expression lookbehind`);
@@ -150,8 +154,14 @@ else {
     }
   }
   for (const p of first) {
-    if (/^assets\/(three|Globe|prose|world\.gen|regions-globe)[-.]/.test(p)) bad(`first paint loads ${p}`);
+    // by name: the globe's chunks, and the rulers' (the sheet, the player, the index that brings
+    // the roster, the stage and its lab), each a chunk of its own that only a press should fetch
+    if (/^assets\/(three|Globe|prose|world\.gen|regions-globe|RulersSheet|StoryPlayer|rulerIndex|roster|Stage|stage|DevLab)[-.]/.test(p)) bad(`first paint loads ${p}`);
     else if (has.has(p) && /WebGLRenderer|\bTHREE\b/.test(text(p))) bad(`first paint loads three.js, in ${p}`);
+    // and by what is in them, for a chunk named after something else (a shared one is named after
+    // its first module): the looks a story can take are named in the roster, the stage's styles
+    // and every story, and nowhere a first paint needs them
+    else if (has.has(p) && /\bgold-mosaic\b|\bvase-black\b/.test(text(p))) bad(`first paint loads the rulers' roster, the stage or a story, in ${p}`);
   }
   const bytes = [...first].filter((p) => has.has(p)).reduce((n, p) => n + statSync(join(dist, p)).size, 0);
   console.log(`first paint: ${first.size} scripts, ${bytes} bytes`);

@@ -1,2 +1,1107 @@
 /* the rulers sheet: the list, its sorts and filters, a ruler's page and its questions.
-   tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. the sheet builder owns this file */
+   tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. the sheet builder owns this file.
+   rome is warm and the greeks cool, as on the map: data-side on a row or a page says which */
+
+/* ---------------------------------------------------------------------------
+   The frame. Wide, the list and a page sit side by side and scroll apart, under a header that
+   stays. Narrow or short, the whole sheet scrolls as one: the header goes up and away, the sort
+   and the filter stay at the top, and a page stands in place of the list.
+   --------------------------------------------------------------------------- */
+.rl-sheet {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  --rl-side: var(--color-accent);
+  --rl-controls-h: 0px;
+}
+.rl-sheet:not([data-split]) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+@media (min-width: 40rem) {
+  .rl-sheet {
+    height: auto;
+    max-height: 94dvh;
+  }
+  .rl-sheet[data-split] {
+    height: min(94dvh, 980px);
+  }
+}
+.rl-body {
+  position: relative;
+}
+.rl-sheet[data-split] .rl-body {
+  display: grid;
+  grid-template-columns: minmax(360px, 30.5rem) minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.rl-listpane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.rl-sheet[data-split] .rl-listpane {
+  border-right: 1px solid transparent;
+  border-image: linear-gradient(180deg, transparent, color-mix(in srgb, var(--color-line-bright) 70%, transparent) 12%, color-mix(in srgb, var(--color-line-bright) 50%, transparent) 88%, transparent) 1;
+}
+.rl-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 20px 10px;
+}
+@media (min-width: 40rem) {
+  .rl-controls {
+    padding-inline: 28px 22px;
+  }
+}
+/* narrow or short: the controls ride at the top of the one scroll, the list fading in under them.
+   solid, not nearly so: under a fill a few points short of opaque the rows' words showed through
+   plainly as they ran beneath */
+.rl-sheet:not([data-split]) .rl-controls {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--color-panel);
+}
+.rl-sheet:not([data-split]) .rl-controls::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 14px;
+  background: linear-gradient(180deg, var(--color-panel), transparent);
+  pointer-events: none;
+}
+.rl-listscroll {
+  /* positioned, so what is set absolute inside it (a screen reader's words) scrolls with it and
+     never stretches the veil from where it would sit unclipped */
+  position: relative;
+  min-height: 0;
+  padding: 0 20px 28px;
+}
+@media (min-width: 40rem) {
+  .rl-listscroll {
+    padding-inline: 28px 22px;
+  }
+}
+.rl-sheet[data-split] .rl-listscroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* the list runs up under the controls and fades there, rather than meeting a hard edge */
+.rl-sheet[data-split] .rl-listscroll::before {
+  content: '';
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: block;
+  height: 12px;
+  margin-bottom: -12px;
+  background: linear-gradient(180deg, var(--color-panel), transparent);
+  pointer-events: none;
+}
+.rl-pagepane {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ---------------------------------------------------------------------------
+   The sort and the filter. The sort is the reader's depth switch at a larger size; the filter is
+   one row of chips that runs off the edge and scrolls sideways, fading where it is cut.
+   --------------------------------------------------------------------------- */
+.rl-seg {
+  display: flex;
+  align-self: flex-start;
+  max-width: 100%;
+  border-radius: 999px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.rl-seg::-webkit-scrollbar {
+  display: none;
+}
+.rl-seg-btn {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 560;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .rl-seg-btn {
+    height: 36px;
+  }
+}
+.rl-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline: -20px;
+  padding: 2px 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding-inline: 20px;
+}
+/* a row cut by its edge fades there, on the side that has more (data-more, set as it scrolls) */
+.rl-seg[data-more='right'],
+.rl-chips[data-more='right'] {
+  mask-image: linear-gradient(90deg, black calc(100% - 30px), transparent);
+}
+.rl-seg[data-more='left'],
+.rl-chips[data-more='left'] {
+  mask-image: linear-gradient(90deg, transparent, black 30px);
+}
+.rl-seg[data-more='left right'],
+.rl-chips[data-more='left right'] {
+  mask-image: linear-gradient(90deg, transparent, black 30px, black calc(100% - 30px), transparent);
+}
+.rl-chips::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 40rem) {
+  .rl-chips {
+    margin-inline: -28px -22px;
+    padding-inline: 28px 22px;
+  }
+}
+.rl-chips-label {
+  flex: 0 0 auto;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+.rl-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  height: 28px;
+  align-items: center;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 520;
+  white-space: nowrap;
+  color: var(--color-ink-dim);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 7%, transparent), color-mix(in srgb, var(--color-ink) 2%, transparent)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 18%, transparent), color-mix(in srgb, var(--color-ink) 5%, transparent)) border-box;
+  transition:
+    color var(--dur-quick) ease,
+    box-shadow var(--dur-quick) ease,
+    transform var(--dur-tap) var(--ease-glide);
+}
+.rl-chip-n {
+  font-size: 11px;
+  color: color-mix(in srgb, var(--color-ink-dim) 75%, transparent);
+}
+.rl-chip:active {
+  transform: scale(0.97);
+}
+.rl-chip-on {
+  color: var(--color-accent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 20%, transparent), color-mix(in srgb, var(--color-accent) 6%, transparent)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 60%, transparent), color-mix(in srgb, var(--color-accent) 18%, transparent)) border-box;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-ink) 9%, transparent),
+    0 0 14px -5px color-mix(in srgb, var(--color-accent) 60%, transparent);
+}
+.rl-chip-on .rl-chip-n {
+  color: color-mix(in srgb, var(--color-accent) 75%, var(--color-ink-dim));
+}
+@media (pointer: coarse) {
+  .rl-chip {
+    height: 34px;
+  }
+}
+@media (hover: hover) {
+  .rl-chip:hover:not(.rl-chip-on) {
+    color: var(--color-ink);
+  }
+}
+.rl-note {
+  margin: 8px 0 4px;
+  max-width: 62ch;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-dim);
+  text-wrap: pretty;
+}
+
+/* ---------------------------------------------------------------------------
+   The list in time order: eras under sticky headings, the rulers with a story on cards that
+   ask to be pressed, the rest quiet rows between them.
+   --------------------------------------------------------------------------- */
+.rl-era {
+  scroll-margin-top: var(--rl-controls-h);
+}
+/* solid for the same reason as the controls (.dlg-sticky is a few points short of opaque) */
+.rl-era-head.dlg-sticky {
+  background: var(--color-panel);
+}
+.rl-era-head.dlg-sticky::after {
+  background: linear-gradient(180deg, var(--color-panel), transparent);
+}
+/* the heading's band runs the list's full width, edge to edge, so it reads as a strip the rows
+   pass under rather than a box floating among them */
+.rl-era-head {
+  position: sticky;
+  top: var(--rl-controls-h);
+  z-index: 10;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 -20px;
+  padding: 12px 20px 8px;
+}
+@media (min-width: 40rem) {
+  .rl-era-head {
+    margin: 0 -22px 0 -28px;
+    padding: 12px 22px 8px 28px;
+  }
+}
+.rl-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+.rl-rows > li {
+  list-style: none;
+}
+
+/* a ruler with a story: a card lit from its top-left corner, the coin standing on it */
+.rl-feature {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 4px 0;
+  padding: 12px 14px 12px 12px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  text-align: left;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 62%, transparent), color-mix(in srgb, var(--color-panel-2) 30%, transparent)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 13%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent)) border-box;
+  box-shadow: 0 14px 30px -22px color-mix(in srgb, var(--color-space) 95%, transparent);
+  transition:
+    box-shadow var(--dur-turn) ease,
+    transform var(--dur-tap) var(--ease-glide);
+}
+.rl-feature::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(90% 140% at 0% 50%, color-mix(in srgb, var(--rl-side) 14%, transparent), transparent 60%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-turn) ease;
+}
+.rl-feature[data-side='greek'],
+.rl-rank[data-side='greek'],
+.rl-page[data-side='greek'] {
+  --rl-side: var(--color-rival-hellenistic);
+}
+.rl-feature:active {
+  transform: scale(0.99);
+}
+.rl-feature:focus-visible::after,
+.rl-feature[aria-current='true']::after {
+  opacity: 1;
+}
+/* the page that's open, beside the list: gold, the current thing */
+.rl-feature[aria-current='true'] {
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--color-accent) 11%, var(--color-panel-2)), color-mix(in srgb, var(--color-accent) 3%, var(--color-panel-2)) 60%, color-mix(in srgb, var(--color-panel-2) 70%, transparent)) padding-box,
+    linear-gradient(110deg, color-mix(in srgb, var(--color-accent) 62%, transparent), color-mix(in srgb, var(--color-accent) 14%, transparent) 50%, color-mix(in srgb, var(--color-ink) 4%, transparent)) border-box;
+  box-shadow: 0 16px 36px -22px color-mix(in srgb, var(--color-accent) 50%, transparent);
+}
+.rl-feature[aria-current='true']::after {
+  background: radial-gradient(90% 140% at 0% 50%, color-mix(in srgb, var(--color-accent) 12%, transparent), transparent 60%);
+}
+@media (hover: hover) {
+  .rl-feature:hover::after {
+    opacity: 1;
+  }
+  .rl-feature:hover {
+    box-shadow: 0 18px 38px -22px color-mix(in srgb, var(--rl-side) 45%, transparent);
+  }
+  .rl-feature:hover .rl-feature-coin {
+    transform: translateY(-1px) rotate(-4deg);
+  }
+}
+.rl-feature-coin {
+  display: flex;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  transition: transform var(--dur-move) var(--ease-glide);
+}
+.rl-coin {
+  display: block;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--color-space) 75%, transparent));
+}
+.rl-name {
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+.rl-story {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 560;
+  color: color-mix(in srgb, var(--color-accent) 88%, var(--color-ink));
+  white-space: nowrap;
+}
+.rl-meta {
+  margin-top: 1px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-ink-dim);
+}
+.rl-line {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--color-ink) 74%, var(--color-ink-dim));
+  text-wrap: pretty;
+}
+
+/* a ruler in grey: a quiet row, dim but readable, that opens its card in place */
+.rl-grey {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 4px 8px 8px;
+  text-align: left;
+}
+.rl-grey .rl-coin {
+  margin-top: 1px;
+  filter: none;
+  opacity: 0.9;
+}
+.rl-grey-name {
+  font-size: 13.5px;
+  font-weight: 560;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--color-ink) 62%, var(--color-ink-dim));
+}
+.rl-grey-years {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--color-ink-dim);
+}
+.rl-grey-line {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-ink-dim);
+  text-wrap: pretty;
+}
+@media (hover: hover) {
+  .rl-grey:hover .rl-grey-name {
+    color: var(--color-ink);
+  }
+}
+.rl-grey[aria-expanded='true'] .rl-grey-name {
+  color: var(--color-ink);
+}
+
+/* ---------------------------------------------------------------------------
+   A ranked list: the place, the coin, the figure and a hairline bar to scale. Rome's bars warm,
+   the Greeks' cool; a death figure's bar is quieter than land's.
+   --------------------------------------------------------------------------- */
+.rl-rank {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 6px 10px 2px;
+  border-radius: 12px;
+  text-align: left;
+  isolation: isolate;
+}
+.rl-rank::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -8px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 75%, transparent), color-mix(in srgb, var(--color-panel-2) 30%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-ink) 8%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur-quick) ease;
+  pointer-events: none;
+}
+.rl-rank[aria-current='true']::before {
+  opacity: 1;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--color-accent) 15%, transparent), color-mix(in srgb, var(--color-accent) 3%, transparent) 60%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 34%, transparent);
+}
+@media (hover: hover) {
+  .rl-rank:hover::before {
+    opacity: 1;
+  }
+}
+.rl-rank-n {
+  flex: 0 0 22px;
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink-dim));
+}
+.rl-grey .rl-rank-n {
+  margin-top: 9px;
+  color: var(--color-ink-dim);
+  font-weight: 500;
+}
+.rl-has-story {
+  display: inline-flex;
+  margin-left: 7px;
+  vertical-align: 1px;
+  color: color-mix(in srgb, var(--color-accent) 80%, transparent);
+}
+.rl-fig {
+  font-size: 13.5px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+.rl-fig-grey {
+  font-weight: 560;
+  color: color-mix(in srgb, var(--color-ink) 62%, var(--color-ink-dim));
+}
+.rl-by {
+  font-size: 11.5px;
+  color: var(--color-ink-dim);
+  white-space: nowrap;
+}
+.rl-bar {
+  position: relative;
+  display: block;
+  height: 3px;
+  margin-top: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  overflow: hidden;
+}
+.rl-bar > span {
+  transform-origin: left center;
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rl-side) 45%, transparent), var(--rl-side));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--rl-side) 45%, transparent);
+  transition: width var(--dur-move) var(--ease-glide);
+}
+.rl-list[data-measure='deaths'] .rl-bar > span {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-ink-dim) 35%, transparent), color-mix(in srgb, var(--color-ink) 70%, var(--color-ink-dim)));
+  box-shadow: none;
+}
+.rl-bar-grey > span {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-ink-dim) 30%, transparent), color-mix(in srgb, var(--color-ink-dim) 80%, transparent));
+  box-shadow: none;
+}
+.rl-grey-ranked {
+  align-items: flex-start;
+}
+
+/* the row the keyboard is on: the row's soft fill comes up, ringed in gold, inside its own rounded
+   reach. the page's square outline round a row that has no corners of its own read as a box */
+.rl-sheet .rc-row:focus-visible,
+.rl-sheet .rl-rank:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.rl-sheet .rc-row:focus-visible::before,
+.rl-sheet .rl-rank:focus-visible::before {
+  opacity: 1;
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--color-accent) 85%, transparent),
+    0 0 22px -6px color-mix(in srgb, var(--color-accent) 50%, transparent);
+}
+
+/* the groups under a ranked list: a divider that opens */
+.rl-fold {
+  margin-top: 14px;
+}
+.rl-fold-row {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-line-bright) 95%, transparent), color-mix(in srgb, var(--color-line-bright) 35%, transparent) 55%, transparent) top left / 100% 1px no-repeat;
+  padding-top: 10px;
+}
+.rl-tail {
+  margin-top: 2px;
+}
+
+/* a grey ruler's card, open in place */
+.rl-card-facts {
+  display: grid;
+  gap: 8px;
+}
+.rl-card-facts dt {
+  line-height: 1.4;
+}
+.rl-card-facts dd {
+  margin: 1px 0 0;
+  text-wrap: pretty;
+}
+.rl-go-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  color: var(--color-accent);
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--color-accent) 18%, transparent), color-mix(in srgb, var(--color-accent) 5%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+.rl-go-what,
+.rl-go-year {
+  font-weight: 450;
+  color: color-mix(in srgb, var(--color-accent) 70%, var(--color-ink-dim));
+}
+
+/* ---------------------------------------------------------------------------
+   A ruler's page: the coin in its own light, the name, the reign on the timeline's scale, the
+   story to play, how they came and went, the measures with their evidence, the questions.
+   --------------------------------------------------------------------------- */
+.rl-page {
+  position: relative;
+  min-width: 0;
+}
+.rl-page-back {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px 8px 20px;
+  background: var(--color-panel);
+}
+/* the name, once the page's own has gone up under the bar */
+.rl-page-bar-name {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: calc(100% - 200px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + 4px));
+  transition:
+    opacity var(--dur-quick) ease,
+    transform var(--dur-turn) var(--ease-glide);
+  pointer-events: none;
+}
+.rl-page-bar-name[data-on] {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+.rl-page-back::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 16px;
+  background: linear-gradient(180deg, var(--color-panel), transparent);
+  pointer-events: none;
+}
+.rl-page-body {
+  padding: 10px 20px 36px;
+}
+@media (min-width: 40rem) {
+  .rl-page-body {
+    padding: 20px 30px 40px;
+  }
+  .rl-page-back {
+    padding-inline: 30px;
+  }
+}
+.rl-sheet[data-split] .rl-page-body {
+  padding-top: 26px;
+}
+/* the coin lights the head of its page in its own metal, the way a record's sleeve colours the
+   screen it plays on: gold warm, silver cool and pale, bronze a deeper warm. a wash that fades out
+   long before the words below it */
+.rl-page {
+  --rl-metal: var(--color-accent);
+}
+.rl-page[data-metal='silver'] {
+  --rl-metal: color-mix(in srgb, var(--color-ink) 70%, var(--color-rival-hellenistic));
+}
+.rl-page[data-metal='bronze'] {
+  --rl-metal: var(--color-status-provincial);
+}
+.rl-page-body {
+  position: relative;
+  isolation: isolate;
+}
+.rl-page-body::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  /* inside the body's own width: past it, the pane it scrolls in would scroll sideways too */
+  left: 0;
+  right: 0;
+  top: -40px;
+  height: 360px;
+  background:
+    radial-gradient(60% 70% at 18% 30%, color-mix(in srgb, var(--rl-metal) 13%, transparent), transparent 70%),
+    radial-gradient(40% 50% at 12% 28%, color-mix(in srgb, var(--rl-metal) 9%, transparent), transparent 75%);
+  pointer-events: none;
+}
+
+/* the coin under a soft light of its own metal, as in a museum case */
+.rl-hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.rl-hero-coin {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  isolation: isolate;
+}
+.rl-hero-coin::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -40px;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--rl-metal) 30%, transparent), color-mix(in srgb, var(--rl-metal) 10%, transparent) 52%, transparent);
+  pointer-events: none;
+}
+.rl-hero-coin .rl-coin {
+  filter: drop-shadow(0 10px 14px color-mix(in srgb, var(--color-space) 80%, transparent)) drop-shadow(0 2px 2px color-mix(in srgb, var(--color-space) 60%, transparent));
+}
+.rl-page-name {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.026em;
+  line-height: 1.08;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+@media (min-width: 40rem) {
+  .rl-page-name {
+    font-size: 34px;
+  }
+}
+.rl-page-full {
+  margin-top: 5px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--color-ink) 70%, var(--color-ink-dim));
+  text-wrap: balance;
+}
+.rl-page-role {
+  margin-top: 7px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--color-ink) 62%, var(--color-ink-dim));
+}
+.rl-page-span {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--color-ink-dim);
+  text-wrap: balance;
+}
+/* a phone stacks the head: the coin over the name, so a long name has the width to itself */
+@media (max-width: 479px) {
+  .rl-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .rl-hero-coin {
+    margin-top: 4px;
+  }
+}
+.rl-page-when {
+  margin-top: 18px;
+}
+.rl-page-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 10px;
+  color: color-mix(in srgb, var(--color-ink-dim) 80%, transparent);
+}
+.rl-page-line {
+  margin-top: 16px;
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 450;
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+.rl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.rl-play {
+  height: 40px;
+}
+.rl-play-len {
+  margin-left: 2px;
+  padding-left: 9px;
+  border-left: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  font-weight: 500;
+  color: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
+}
+.rl-actions .dlg-btn {
+  height: 40px;
+}
+.rl-look {
+  margin-top: 9px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-ink-dim);
+}
+.rl-play-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.rl-chain-top {
+  display: inline-flex;
+}
+.rl-chain-under {
+  display: none;
+}
+@media (max-width: 379px) {
+  .rl-chain-top {
+    display: none;
+  }
+  .rl-chain-under {
+    display: block;
+    margin-top: 12px;
+  }
+}
+.rl-chain[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+.rl-section {
+  margin-top: 26px;
+}
+.rl-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+.rl-text {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--color-ink) 88%, var(--color-ink-dim));
+  text-wrap: pretty;
+}
+.rl-with {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--color-ink-dim);
+}
+/* how it ended, as a quiet pill: a kind of ending, not the current thing */
+.rl-ending {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 11.5px;
+  font-weight: 540;
+  color: color-mix(in srgb, var(--color-ink) 60%, var(--color-ink-dim));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 9%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 22%, transparent), color-mix(in srgb, var(--color-ink) 6%, transparent)) border-box;
+}
+.rl-estimate {
+  font-size: 11.5px;
+  color: var(--color-ink-dim);
+}
+.rl-measures {
+  display: grid;
+  gap: 10px;
+}
+.rl-measure {
+  border-radius: 14px;
+  padding: 13px 15px 14px;
+}
+.rl-measures[data-first='land'] > [data-key='land'],
+.rl-measures[data-first='deaths'] > [data-key='deaths'],
+.rl-measures[data-first='years'] > [data-key='years'] {
+  order: -1;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 62%, transparent), color-mix(in srgb, var(--color-panel-2) 30%, transparent)) padding-box,
+    linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 58%, transparent), color-mix(in srgb, var(--color-accent) 10%, transparent) 40%, color-mix(in srgb, var(--color-ink) 5%, transparent)) border-box;
+  box-shadow: 0 14px 30px -24px color-mix(in srgb, var(--color-accent) 60%, transparent);
+}
+.rl-measure-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rl-when {
+  font-size: 11.5px;
+  color: var(--color-ink-dim);
+  text-align: right;
+}
+.rl-measure-fig {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--color-ink);
+}
+.rl-measure-by {
+  margin-left: 9px;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-ink-dim);
+}
+.rl-measure-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--color-ink-dim);
+}
+.rl-measure-text {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--color-ink) 82%, var(--color-ink-dim));
+  text-wrap: pretty;
+}
+.rl-measure-basis {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-dim);
+  text-wrap: pretty;
+}
+.rl-claim {
+  display: flex;
+  gap: 10px;
+  margin-top: 11px;
+}
+.rl-rule {
+  flex: 0 0 3px;
+  margin-top: 3px;
+  border-radius: 999px;
+}
+.rl-mini {
+  font-size: 11.5px;
+}
+.rl-claim .rl-measure-text {
+  margin-top: 2px;
+}
+.rl-cite {
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--color-ink-dim);
+}
+.rl-qa {
+  margin-top: 2px;
+}
+.rl-qa > li {
+  list-style: none;
+}
+.rl-q {
+  font-size: 14.5px;
+  font-weight: 540;
+  line-height: 1.4;
+  letter-spacing: -0.006em;
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+.rl-near {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 32px;
+}
+.rl-near-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  text-align: left;
+}
+.rl-near-next {
+  text-align: right;
+}
+.rl-near-next .rl-coin {
+  order: 2;
+}
+.rl-near-next > span:first-of-type {
+  order: 1;
+}
+.rl-near-next .rc-lean-right {
+  order: 3;
+}
+
+/* ---------------------------------------------------------------------------
+   The tray: before a ruler is chosen, a wide sheet shows every ruler with a story as coins
+   laid out by era.
+   --------------------------------------------------------------------------- */
+.rl-cabinet {
+  padding: 24px 30px 36px;
+}
+.rl-cabinet-lead {
+  max-width: 52ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--color-ink) 78%, var(--color-ink-dim));
+}
+.rl-tray {
+  margin-top: 22px;
+}
+.rl-tray-title {
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-line-bright) 90%, transparent), transparent 70%) bottom left / 100% 1px no-repeat;
+}
+.rl-tray-coins {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 4px 6px;
+}
+.rl-tray-coins > li {
+  list-style: none;
+}
+.rl-tray-coin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 10px 4px 8px;
+  border-radius: 14px;
+  transition:
+    background-color var(--dur-quick) ease,
+    transform var(--dur-tap) var(--ease-glide);
+}
+.rl-tray-face {
+  position: relative;
+  display: flex;
+  border-radius: 999px;
+  transition: transform var(--dur-move) var(--ease-glide);
+}
+.rl-tray-face::before {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  z-index: -1;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent);
+  opacity: 0;
+  transition: opacity var(--dur-turn) ease;
+}
+.rl-tray-name {
+  max-width: 100%;
+  font-size: 11.5px;
+  font-weight: 540;
+  line-height: 1.25;
+  text-align: center;
+  color: color-mix(in srgb, var(--color-ink) 78%, var(--color-ink-dim));
+  text-wrap: balance;
+}
+.rl-tray-coin:active {
+  transform: scale(0.97);
+}
+.rl-tray-coin:focus-visible .rl-tray-face::before {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .rl-tray-coin:hover {
+    background-color: color-mix(in srgb, var(--color-ink) 4%, transparent);
+  }
+  .rl-tray-coin:hover .rl-tray-face {
+    transform: translateY(-2px) rotate(-5deg);
+  }
+  .rl-tray-coin:hover .rl-tray-face::before {
+    opacity: 1;
+  }
+  .rl-tray-coin:hover .rl-tray-name {
+    color: var(--color-ink);
+  }
+}
+
+/* nothing turns or lifts for a reader who has asked for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .rl-feature-coin,
+  .rl-tray-face {
+    transition: none;
+  }
+  .rl-feature:hover .rl-feature-coin,
+  .rl-tray-coin:hover .rl-tray-face {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .rl-chip-on,
+  .rl-seg-btn[aria-pressed='true'],
+  .rl-feature[aria-current='true'],
+  .rl-rank[aria-current='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .rl-bar > span {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

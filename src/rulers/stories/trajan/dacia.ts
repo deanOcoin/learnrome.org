@@ -1,0 +1,233 @@
+import { army, card, fig, fx, globe, k, lines, ride, stage } from '../../../stage/dsl';
+import type { Scene, SetSpec } from '../../../stage/script';
+import { AT, climb, climbPath } from './column';
+
+/**
+ * the two Dacian wars, told as the Column tells them: the camera climbs the band where each
+ * episode is carved, the globe shows where the armies went, and twice the frieze comes alive:
+ * Apollodorus's bridge at Drobeta, and the ride after Decebalus.
+ */
+
+const ROMAN = { dress: 'cuirass', crown: 'laurel' } as const;
+
+// the column seen up close: the background is the city's skyline, carved shallow behind it
+const onColumn = (more: Partial<SetSpec> = {}): SetSpec => ({
+  sky: { preset: 'morning' },
+  ground: { kind: 'none' },
+  fog: { density: 0.1 },
+  far: [{ kind: 'city', z: -300, seed: 3, h: 40 }],
+  light: { from: 'left' },
+  ...more,
+});
+
+// places, lon and lat
+const VIMINACIUM: readonly [number, number] = [21.21, 44.74];
+const LEDERATA: readonly [number, number] = [21.47, 44.78];
+const TIBISCUM: readonly [number, number] = [22.18, 45.46];
+const TAPAE: readonly [number, number] = [22.62, 45.49];
+const SARMIZEGETUSA: readonly [number, number] = [23.31, 45.62];
+const DROBETA: readonly [number, number] = [22.66, 44.63];
+const BOSTRA: readonly [number, number] = [36.48, 32.52];
+
+export const DACIA: readonly Scene[] = [
+  // the band begins at the foot, on the Danube: the river god lets the army over
+  stage('danube', 15.5, {
+    chapter: 'The first war',
+    into: { kind: 'fade', dur: 1 },
+    set: onColumn(),
+    camera: climb({ w0: -0.12, w1: 0.8, t1: 15.5, dist: [4.8, 3.7], rise: -0.4, lookUp: 0.3, keep: [5, 2.6] }),
+    // the climbs are seen from the libraries' galleries: one of their columns frames the picture
+    cast: [fig('gallery-column', [-0.8, -3.15, -1.4], { on: 'camera', h: 3.6 })],
+    fx: [fx('trajan-column', AT)],
+    captions: lines(
+      0.6,
+      'A band of carving winds up the column twenty-three times. It starts on the Danube, in 101.',
+      'Then the river itself rises from the water, a bearded god, as the legions cross on a bridge of boats.',
+    ),
+    sources: ["Trajan's Column, scenes I to IV (Lepper and Frere's numbering)", 'Cassius Dio 68.6'],
+  }),
+
+  // where the first war went: over the river, up into the mountains, Tapae
+  globe('first-war', 15, {
+    into: { kind: 'dip' },
+    year: 101,
+    roman: 'nerva-trajan-96ce',
+    shots: [k(0, { at: [22.4, 44.6], d: 0.3 }), k(9, { at: [22.4, 45.2], d: 0.16 }, 'inOut'), k(15, { at: [22.7, 45.35], d: 0.14 }, 'inOut')],
+    routes: [{ id: 'march-101', path: [VIMINACIUM, LEDERATA, [21.62, 45.05], TIBISCUM, TAPAE], from: 1.5, to: 10, ink: 'rome' }],
+    marks: [
+      { id: 'danube', at: [21.9, 44.55], text: 'Danube', glyph: 'dot', from: 0.6 },
+      { id: 'tapae', at: TAPAE, text: 'Tapae', glyph: 'battle', from: 9.5 },
+      { id: 'sarmizegetusa', at: SARMIZEGETUSA, text: 'Sarmizegetusa', glyph: 'city', from: 4 },
+    ],
+    lit: [{ target: { polity: 'dacians' }, from: 1, to: 15, ink: 'rival' }],
+    names: 'story',
+    captions: lines(
+      0.6,
+      "Domitian's peace pays the Dacian king Decebalus every year. Trajan means to end it.",
+      'The legions march on his capital, Sarmizegetusa. At Tapae they win a bloody battle.',
+    ),
+    sources: ['Cassius Dio 68.6-8', "Trajan's Column, scenes XXIV to XXV"],
+  }),
+
+  // Tapae on the Column: the war from one side
+  stage('tapae', 14.5, {
+    into: { kind: 'dip' },
+    set: onColumn(),
+    camera: climb({ w0: 2.32, w1: 3.5, t1: 14.5, dist: 3.7, rise: -0.7, lookUp: 0.35, keep: [5, 2.6] }),
+    cast: [fig('gallery-column', [-0.8, -3.15, -1.4], { on: 'camera', h: 3.6 })],
+    fx: [fx('trajan-column', AT)],
+    still: 5,
+    captions: lines(
+      0.6,
+      'The Column shows the war from one side. No Roman on it is ever shown losing.',
+      'That winter the Dacians strike back across the Danube, and are beaten off at heavy cost.',
+    ),
+    sources: ["Trajan's Column, scenes XXIV to XLVII", 'Cassius Dio 68.8-9'],
+  }),
+
+  // 102: the Dacians kneel; then the Victory between the wars; and on up the band to the
+  // sacrifice before the bridge, where the next scene takes the carving to life
+  stage('submission', 15.5, {
+    into: { kind: 'fade', dur: 1 },
+    set: onColumn(),
+    camera: climbPath({ points: [[0, 10.32], [9.6, 11.3], [15.5, 12.3]], dist: 3.7, rise: -0.7, lookUp: 0.35, keep: [5, 2.6] }),
+    cast: [fig('gallery-column', [0.8, -3.15, -1.4], { on: 'camera', h: 3.6, face: -1 })],
+    fx: [fx('trajan-column', AT)],
+    still: 3.8,
+    captions: lines(
+      0.6,
+      "In 102 Decebalus gives in. He keeps his throne as Rome's client, and starts to rearm at once.",
+      'Halfway up, a Victory writes on a shield between two trophies. The first war ends here.',
+    ),
+    sources: ["Trajan's Column, scenes LXXV to LXXVIII", 'Cassius Dio 68.9-10'],
+  }),
+
+  // 103 to 105: the bridge at Drobeta, the frieze come to life
+  stage('bridge', 20, {
+    chapter: 'The second war',
+    into: { kind: 'wipe' },
+    set: {
+      sky: { preset: 'morning', clouds: 0.25 },
+      ground: { kind: 'water' },
+      fog: { density: 0.25 },
+      far: [
+        { kind: 'hills', z: -420, seed: 7, h: 60 },
+        { kind: 'mountains', z: -1500, seed: 3 },
+      ],
+      light: { from: 'left' },
+    },
+    camera: {
+      keys: [
+        k(0, { pos: [-2.4, 1.7, 17.5], look: [-2.6, 2.1, 10], fov: 40 }),
+        k(4.5, { pos: [-2.2, 1.9, 19.5], look: [-2.2, 2.6, 6], fov: 40 }, 'inOut'),
+        k(20, { pos: [5, 4.2, 31], look: [3, 7, -36], fov: 44 }, 'inOut'),
+      ],
+      keep: [9, 5],
+    },
+    cast: [
+      fig({ kit: 'bridge', v: { kind: 'danube' } }, [-30, 0, -46], { h: 17 }),
+      fig({ kit: 'bridge', v: { kind: 'danube' } }, [38, 0, -46], { h: 17 }),
+      fig({ kit: 'bridge', v: { kind: 'danube' } }, [120, 0, -150], { h: 17 }),
+      army('legionary', [-52, 13.6, -45], 44, { shape: 'column', rows: 2, speed: 1.3, dir: [1, 0, 0], seed: 12, h: 2.6 }),
+      fig('boat', [8, 0, -26], { pose: 'row', motion: { kind: 'row', speed: 0.5 } }),
+      fig('boat', [-16, 0, -32], { pose: 'row', face: -1, motion: { kind: 'row', speed: 0.45 } }),
+      fig({ kit: 'emperor', v: ROMAN }, [-4.6, 0, 11], { pose: 'raise' }),
+      fig('altar', [-3, 0, 11.3], { pose: 'burn' }),
+      fig('priest', [-1.6, 0, 11], { face: -1 }),
+      fig('musician', [-0.4, 0, 10.4], { face: -1 }),
+      army('legionary', [-11.5, 0, 9], 10, { kind: 'stand', pose: 'stand', rows: 2, seed: 15 }),
+    ],
+    fx: [fx('smoke', [-3, 1.6, 11.3], { size: 0.8, height: 16, amount: 0.4, wind: 0.4 }), fx('ripples', [8, 0, -26], { size: 5 })],
+    captions: lines(
+      0.6,
+      'Drobeta, 105 CE. Trajan sacrifices before his new bridge, as the Column shows him.',
+      'Apollodorus of Damascus has carried it over the Danube on twenty stone piers, arched in timber.',
+      'Nobody builds a longer bridge for a thousand years.',
+    ),
+    sources: ['Cassius Dio 68.13', 'Procopius, Buildings 4.6', "Trajan's Column, scenes XCVIII to XCIX"],
+  }),
+
+  // 105 to 106: the second war on the globe, and Dacia made a province (Arabia the same year)
+  globe('second-war', 20, {
+    into: { kind: 'dip' },
+    year: [k(0, 105), k(11, 106)],
+    roman: [k(0, 'nerva-trajan-96ce'), k(11.5, 'dacian-wars-101ce')],
+    shots: [k(0, { at: [22.9, 45.0], d: 0.18 }), k(10, { at: [23.0, 45.3], d: 0.15 }, 'inOut'), k(13.5, { at: [28, 40], d: 0.55 }, 'inOut'), k(20, { at: [31, 38], d: 0.62 }, 'inOut')],
+    routes: [
+      { id: 'over-the-bridge', path: [DROBETA, [23.0, 44.95], [23.3, 45.2], SARMIZEGETUSA], from: 1, to: 8.5, ink: 'rome' },
+      { id: 'from-the-west', path: [LEDERATA, TIBISCUM, TAPAE, SARMIZEGETUSA], from: 2, to: 9.5, ink: 'rome', dashed: true },
+    ],
+    marks: [
+      { id: 'drobeta', at: DROBETA, text: 'Drobeta', glyph: 'dot', from: 0.6 },
+      { id: 'sarmizegetusa', at: SARMIZEGETUSA, text: 'Sarmizegetusa', glyph: 'siege', from: 6 },
+      { id: 'bostra', at: BOSTRA, text: 'Bostra', glyph: 'city', from: 14 },
+    ],
+    lit: [
+      { target: { region: 'dacia' }, from: 11.5, ink: 'rome', pulse: true },
+      { target: { region: 'arabia-petraea' }, from: 14.5, ink: 'rome', pulse: true },
+    ],
+    names: 'story',
+    captions: lines(
+      0.6,
+      "In 105 Decebalus breaks the peace. Trajan's armies climb into the mountains after him.",
+      'In 106 Sarmizegetusa falls, and Dacia becomes a province.',
+      'The same year Nabataea becomes the province of Arabia, taken with far less trouble.',
+    ),
+    sources: ['Cassius Dio 68.10-14', 'Ammianus Marcellinus 14.8.13'],
+  }),
+
+  // first person: a trooper of the patrol that ran Decebalus down
+  stage('pursuit', 15, {
+    into: { kind: 'dip' },
+    set: {
+      sky: { preset: 'afternoon', clouds: 0.3 },
+      ground: { kind: 'grass' },
+      fog: { density: 0.4 },
+      far: [
+        { kind: 'forest', z: -170, seed: 2 },
+        { kind: 'mountains', z: -1300, seed: 8 },
+      ],
+      weather: { kind: 'leaves', amount: 0.35 },
+      light: { from: 'left' },
+    },
+    camera: ride({ path: [[0, 0, 44], [1, 0, 8], [-1, 0, -34]], t1: 15, rig: 'gallop', hold: [{ kit: 'hold-reins', pose: 'gallop' }], eye: 2.4, ahead: 40 }),
+    cast: [
+      fig('cavalry', [-3.6, 0, 30], { pose: 'gallop', motion: { kind: 'gallop', speed: 5.2, dir: [0, 0, -1] } }),
+      fig('cavalry', [4.2, 0, 24], { pose: 'gallop', face: -1, motion: { kind: 'gallop', speed: 5.0, dir: [0, 0, -1] } }),
+      fig('tree-oak', [-8, 0, 20], { h: 13 }),
+      fig('tree-oak', [9, 0, 6], { h: 15, face: -1 }),
+      fig('tree-oak', [-10, 0, -10], { h: 14 }),
+      fig('tree-oak', [11, 0, -26], { h: 13, face: -1 }),
+      fig('tree-oak', [-7, 0, -44], { h: 12 }),
+      fig('forest', [-26, 0, -60], { h: 18 }),
+      fig('forest', [28, 0, -44], { h: 20, face: -1 }),
+      fig('dacian', [-2, 0, -20], { pose: 'run', motion: { kind: 'run', speed: 3.2, dir: [0.1, 0, -1] } }),
+      fig('dacian', [3, 0, -26], { pose: 'run', motion: { kind: 'run', speed: 3.4, dir: [-0.05, 0, -1] } }),
+      fig('tree-oak', [5.5, 0, -66], { h: 13, face: -1 }),
+      fig('dacian', [3.4, 0, -63], { pose: 'kneel', face: -1 }),
+    ],
+    captions: lines(
+      0.6,
+      'A trooper named Tiberius Claudius Maximus rides with the patrol hunting the king.',
+      'Decebalus kills himself before they reach him. Maximus carries his head to Trajan.',
+    ),
+    sources: ['The tombstone of Tiberius Claudius Maximus, from Philippi (AE 1969/70, 583)', 'Cassius Dio 68.14', "Trajan's Column, scene CXLV"],
+  }),
+
+  // the treasure, and what it paid for
+  card('treasure', 15, {
+    into: { kind: 'fade', dur: 1 },
+    set: { sky: { preset: 'morning' }, ground: { kind: 'none' }, fog: { density: 0.1 } },
+    card: {
+      title: "Dacia's gold",
+      figure: { value: '123 days', label: 'of games for the victory, as Dio counts them', note: 'He adds 11,000 animals killed and 10,000 gladiators.' },
+      emblem: { kit: 'coin-pile' },
+    },
+    captions: lines(
+      0.6,
+      "A Dacian noble shows the Romans the king's treasure, hidden under a river turned aside.",
+      'It pays for games of 123 days, Dio says, and for a new forum with this column in it.',
+    ),
+    sources: ['Cassius Dio 68.14-15', 'Cassius Dio 68.16.3'],
+  }),
+];

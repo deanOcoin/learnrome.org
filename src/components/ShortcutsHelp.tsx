@@ -35,6 +35,7 @@ const GROUPS: { name: string; rows: Row[] }[] = [
     rows: [
       { keys: ['/'], say: 'Slash', action: 'Search for an event, a place or a year' },
       { keys: ['B'], action: 'Switch between Short and Full' },
+      { keys: ['R'], action: 'The rulers, and their stories' },
       // one at a time: help over the welcome closes to the welcome
       { keys: ['Esc'], say: 'Escape', action: 'Close what’s on top, or go back to where you were reading' },
       { keys: ['?'], say: 'Question mark', action: 'This list' },

@@ -67,6 +67,8 @@ export default defineConfig({
   // pre-bundled modules under a running page
   cacheDir: (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.VITE_CACHE_DIR || 'node_modules/.vite',
   server: {
+    // builds and screenshots written into .cache and .claude must not reload every open dev page
+    watch: { ignored: ['**/.cache/**', '**/.claude/**'] },
     fs: {
       // vite's own list first: setting deny replaces it rather than adding to it
       deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', `${here}*.md`, `${here}{.cache,.claude,.wrangler,deploy,failover}/**`],

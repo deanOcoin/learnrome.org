@@ -14,8 +14,29 @@ import { pushRecent } from './recent';
 import { noteTourStop, restartTour, tourFurthest } from './tourMemory';
 import { landingTime, reportNextStep } from './landing';
 import { readingTop } from './readingPlace';
-import { entryAway, entryOf, entryTop, entryTour, resolveEventId, writeEntry, type Away, type EntryState } from './address';
+import {
+  NO_LAYERS,
+  PAGE,
+  addressFor,
+  entryAway,
+  entryOf,
+  entryTop,
+  entryTour,
+  layersOf,
+  planLayers,
+  resolveEventId,
+  resolveRulerId,
+  rulersAddressed,
+  sameLayers,
+  stepBack,
+  writeEntry,
+  type Away,
+  type EntryState,
+  type Layers,
+} from './address';
 import type { CardTarget } from './globeCard';
+import type { GlobeStoryPort } from '../globe/storyTypes';
+import { loadRulerIndex } from './rulers';
 
 const LS_LAST = 'learnrome:last-event';
 const LS_DEPTH = 'learnrome:depth';
@@ -90,6 +111,49 @@ export function initialIndex(): number {
   return i >= 0 ? i : 0;
 }
 
+/**
+ * whether a page opens on the first visit's opening: not for a link that names something, an
+ * event the corpus has or the rulers (a shared ruler's link is someone's choice of where to
+ * start); a link to an event that isn't there opens it, as a first visit does
+ */
+export function opensOnOpening(search: string, visited: boolean): boolean {
+  if (rulersAddressed(search)) return false;
+  const id = new URLSearchParams(search).get('e');
+  if (id) return resolveEventId(id) < 0;
+  return !visited;
+}
+
+/** whether the event a page opens on is the reader's place from the start (a link, or a returning visitor) */
+export function settledAtStart(search: string, visited: boolean): boolean {
+  return !!new URLSearchParams(search).get('e') || rulersAddressed(search) || visited;
+}
+
+// the rulers' sheet or a story's player playing its exit (useExit marks it): the topmost one is
+// the one a move came from
+function layerLeaving(): boolean {
+  if (typeof document === 'undefined') return false;
+  const named = [...document.querySelectorAll('[role="dialog"][aria-label]')];
+  const top = named.find((d) => /story$/.test(d.getAttribute('aria-label') ?? '')) ?? named.find((d) => d.getAttribute('aria-label') === 'Rulers');
+  return !!top?.hasAttribute('data-leaving');
+}
+
+/** what covers the reading: while any of it is up, playback stops, nothing is marked read and the way back waits */
+export interface Overlays {
+  opening: boolean;
+  showLanding: boolean;
+  showMisconceptions: boolean;
+  showGlance: boolean;
+  showAbout: boolean;
+  showPalette: boolean;
+  showHelp: boolean;
+  rulers: unknown;
+  story: unknown;
+}
+
+export function isCovered(o: Overlays): boolean {
+  return o.opening || o.showLanding || o.showMisconceptions || o.showGlance || o.showAbout || o.showPalette || o.showHelp || !!o.rulers || !!o.story;
+}
+
 export function useAppState() {
   const [index, setIndexRaw] = useState(initialIndex);
   const [depth, setDepthRaw] = useState<ReadingDepth>(() => {
@@ -129,7 +193,7 @@ export function useAppState() {
   // first moments isn't a look from anywhere ('Back to Iron Age Villages' on a newcomer's first
   // press would be noise). it counts once it has been in view a few seconds (below, where the
   // welcome covering it is known), and so does every event after it
-  const settled = useRef(!!new URLSearchParams(window.location.search).get('e') || !!readStored(LS_VISITED));
+  const settled = useRef(settledAtStart(window.location.search, !!readStored(LS_VISITED)));
   const openedOn = useRef(index);
   if (index !== openedOn.current) settled.current = true;
   // the stops of the path being walked, for setIndex, which is made before the path is known
@@ -160,11 +224,7 @@ export function useAppState() {
   // cover it. a link that names no event we can find opens the same way, rather than dropping
   // you silently on whatever you read last. the opening ends with the reader's first choice: a
   // path, a look of their own, or any move to another event
-  const [opening, setOpening] = useState(() => {
-    const id = new URLSearchParams(window.location.search).get('e');
-    if (id) return resolveEventId(id) < 0;
-    return !readStored(LS_VISITED);
-  });
+  const [opening, setOpening] = useState(() => opensOnOpening(window.location.search, !!readStored(LS_VISITED)));
   const endOpening = useCallback(() => setOpening(false), []);
   const [showLanding, setShowLanding] = useState(false);
   const [showMisconceptions, setShowMisconceptions] = useState(false);
@@ -173,6 +233,28 @@ export function useAppState() {
   const [showPalette, setShowPalette] = useState(false);
   const paletteOpen = useRef(false);
   paletteOpen.current = showPalette;
+  // the rulers (the list, or a ruler's page) and a story playing over them: what the address says
+  // (?r=, &play), so a link, a reload and the phone's Back all agree with the screen. a story opened
+  // from the reading has nothing of the rulers under it (bare)
+  const [layers, setLayersRaw] = useState<Layers>(() => layersOf(window.location.search, window.history.state));
+  // what the address has open, which is what is drawn, except for a sheet or a player playing its
+  // exit after a move away from it: drawn until it has gone, and no longer in the address
+  const layersRef = useRef(layers);
+  const drawn = useRef(layers);
+  const show = useCallback((l: Layers) => {
+    if (drawn.current === l) return;
+    drawn.current = l;
+    setLayersRaw(l);
+  }, []);
+  // a Back this page asked the browser for (a layer closed by a button) that hasn't landed yet,
+  // and what the reader has chosen meanwhile, written from where it lands
+  const going = useRef<{ want: Layers; timer: number } | null>(null);
+  // the globe's story port, from the shell, which holds the globe (storyGlobe)
+  const globeSource = useRef<(() => GlobeStoryPort | null) | null>(null);
+  // a link to a ruler that names no event, on a browser with no event of its own to open: the
+  // reading under the rulers opens in that ruler's time once the roster is in, rather than at
+  // 1000 BCE, which is where the reader would be on closing them
+  const rulerTime = useRef(!new URLSearchParams(window.location.search).get('e') && !readStored(LS_LAST) && !!(layers.story?.id ?? layers.rulers?.ruler));
   // a request for the globe to look somewhere, from anywhere in the app (search, panels)
   const [globeRequest, setGlobeRequest] = useState<GlobeRequest | null>(null);
   const requestGlobe = useCallback((r: Omit<GlobeRequest, 'nonce'>) => setGlobeRequest({ ...r, nonce: Date.now() }), []);
@@ -192,9 +274,125 @@ export function useAppState() {
     // back to it next time, not to the beginning. stored before the history write, here and
     // below: the write can be refused, and the next visit should still open where this one was
     writeStored(LS_LAST, EVENTS[index].id);
-    writeEntry('replace', window.history.state, url);
+    // the rulers as the app reads them: an r that can't be an id becomes the list, a play with
+    // no ruler goes
+    writeEntry('replace', window.history.state, addressFor(url.href, layersRef.current));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ---------------------------------------------------------------- the rulers and their stories
+
+  // the history write for a change of layers (planLayers). Back is asked for, not waited on: the
+  // screen changes at once, and the address follows when the browser lands (onPop)
+  const writeLayers = useCallback((from: Layers, to: Layers, force = false) => {
+    const entry = entryOf(window.history.state);
+    const step = planLayers(from, to, entry, window.location.href, PAGE, force);
+    if (!step) return;
+    if (step.how === 'go') {
+      // a browser that never lands (a step it won't take) has the entry written over instead
+      const timer = window.setTimeout(() => {
+        const g = going.current;
+        going.current = null;
+        if (g) writeLayers(layersOf(window.location.search, window.history.state), g.want, true);
+      }, 1500);
+      going.current = { want: to, timer };
+      stepBack(step.delta);
+      return;
+    }
+    if (step.how === 'push') {
+      // the entry being left remembers how far down its reading the reader was, as a move does
+      writeEntry('replace', { ...entry, top: readingTop(EVENTS[indexRef.current].id) });
+    }
+    writeEntry(step.how, step.state, step.url);
+  }, []);
+
+  const moveLayers = useCallback(
+    (to: Layers, force = false) => {
+      const from = layersRef.current;
+      // nothing to write; a layer that was left for a move and has played its exit goes now
+      if (sameLayers(from, to)) return show(from);
+      layersRef.current = to;
+      show(to);
+      if (to.rulers || to.story) {
+        // a choice, as a path is: the opening gives way, and the app's own playback stops
+        setOpening(false);
+        playingRef.current = false;
+        setPlaying(false);
+      }
+      // a Back on its way: what is chosen meanwhile is written once it lands
+      if (going.current) going.current.want = to;
+      else writeLayers(from, to, force);
+    },
+    [writeLayers, show]
+  );
+
+  /** the rulers: the list, or a ruler's page. from a story, the story closes */
+  const openRulers = useCallback(
+    (ruler?: string | null) => moveLayers({ rulers: { ruler: ruler == null ? null : resolveRulerId(ruler) }, story: null }),
+    [moveLayers]
+  );
+  const closeRulers = useCallback(() => moveLayers(NO_LAYERS), [moveLayers]);
+  /**
+   * a ruler's story, over their page; from the reading (nothing of the rulers open), over the app.
+   * a story that plays on into the next keeps what was under it
+   */
+  const playStory = useCallback(
+    (id: string, o?: { chain?: boolean }) => {
+      const ruler = resolveRulerId(id);
+      if (!ruler) return;
+      const now = layersRef.current;
+      const bare = now.story ? now.story.bare : !now.rulers;
+      moveLayers({ rulers: bare ? null : { ruler }, story: { id: ruler, chain: !!o?.chain, bare } });
+    },
+    [moveLayers]
+  );
+  /** a story closes to the page of its ruler, or to the app it was opened over */
+  const closeStory = useCallback(() => {
+    const s = layersRef.current.story;
+    // already gone from the address (left for a move): only the drawing goes
+    if (!s) return moveLayers(layersRef.current);
+    moveLayers(s.bare ? NO_LAYERS : { rulers: { ruler: s.id }, story: null });
+  }, [moveLayers]);
+  /** the globe's story port, once the globe is up; null before, and where there is no globe */
+  const storyGlobe = useCallback((): GlobeStoryPort | null => globeSource.current?.() ?? null, []);
+  const provideStoryGlobe = useCallback((source: (() => GlobeStoryPort | null) | null) => {
+    globeSource.current = source;
+  }, []);
+
+  // an id the roster doesn't know opens the list, and a ruler with no story written opens their
+  // page: put right once the roster is in, over the entry, so Back doesn't return to it
+  useEffect(() => {
+    const ruler = layers.story?.id ?? layers.rulers?.ruler ?? null;
+    if (!ruler) return;
+    let live = true;
+    loadRulerIndex()
+      .then((ix) => {
+        if (!live || layersRef.current !== layers) return;
+        if (rulerTime.current) {
+          rulerTime.current = false;
+          const first = (ix.byId(ruler)?.events ?? []).map(eventIndexById).find((i) => i >= 0);
+          // only while the reader is still where the page opened
+          if (first !== undefined && indexRef.current === openedOn.current && first !== indexRef.current) {
+            indexRef.current = first;
+            openedOn.current = first;
+            setIndexRaw(first);
+            writeStored(LS_LAST, EVENTS[first].id);
+            const url = new URL(window.location.href);
+            url.searchParams.set('e', EVENTS[first].id);
+            writeEntry('replace', window.history.state, addressFor(url.href, layersRef.current));
+          }
+        }
+        if (layers.story && !ix.playable(layers.story.id)) {
+          moveLayers({ rulers: { ruler: ix.known(layers.story.id) ? layers.story.id : null }, story: null }, true);
+        } else if (!layers.story && layers.rulers?.ruler && !ix.known(layers.rulers.ruler)) {
+          moveLayers({ rulers: { ruler: null }, story: null }, true);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [layers, moveLayers]);
 
   const timeline = useMemo(() => buildControlTimeline(EVENTS), []);
   const event = EVENTS[index];
@@ -280,7 +478,15 @@ export function useAppState() {
     const home = by === 'scrub' ? dragAnchor.current : was;
     setRestore(by !== 'play' && home && home.id === id && home.top > 0 ? { id, top: home.top } : null);
     setAway(next);
-    const url = new URL(window.location.href);
+    // the rulers and a story close for a move (search over them, an event they link to): r and
+    // play never ride along on it, and Back returns to the entry that had them open. one already
+    // on its way out for this move (the sheet's Open on the globe, a link in a story's questions)
+    // plays its exit and closes itself, and finds the address done
+    if (layersRef.current.rulers || layersRef.current.story) {
+      layersRef.current = NO_LAYERS;
+      if (!layerLeaving()) show(NO_LAYERS);
+    }
+    const url = addressFor(window.location.href, NO_LAYERS);
     url.searchParams.set('e', id);
     // the entry says what it is: a look (never one 'away' from the event it shows, which a scrub
     // resting on its own place would otherwise write), and part of a path
@@ -389,10 +595,23 @@ export function useAppState() {
       // the path began used to keep it whenever that event happened to be one of its stops
       const tid = entryTour(window.history.state);
       setTour((t) => (tid ? (t?.tourId === tid ? t : { tourId: tid }) : null));
+      // the rulers and a story are what the entry says: a phone's Back closes the story, then the
+      // page, then the list. a Back this page asked for has landed: what the reader chose while it
+      // was on its way is written from here, and the screen already shows it
+      const landed = layersOf(window.location.search, window.history.state);
+      const g = going.current;
+      if (g) {
+        going.current = null;
+        window.clearTimeout(g.timer);
+        if (!sameLayers(landed, g.want)) writeLayers(landed, g.want);
+        return;
+      }
+      if (!sameLayers(landed, layersRef.current)) layersRef.current = landed;
+      show(layersRef.current);
     }
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  }, [writeLayers]);
 
   // the way back to the reader's place, from however many looks away: the text where it was left,
   // and the globe with it (a new event is a new flight). a new entry rather than a walk back
@@ -412,7 +631,7 @@ export function useAppState() {
     setIndexRaw(i);
     setRestore(a.top > 0 ? { id: a.id, top: a.top } : null);
     setAway(null);
-    const url = new URL(window.location.href);
+    const url = addressFor(window.location.href, NO_LAYERS);
     url.searchParams.set('e', a.id);
     writeStored(LS_LAST, a.id);
     writeEntry('replace', { ...entryState(), top: readingTop(EVENTS[from].id) });
@@ -571,7 +790,8 @@ export function useAppState() {
   // the welcome isn't time spent reading the event under it). it joins the recent list sooner,
   // after 4 s, but not from playback and not from under a sheet
   // the opening counts as covered too: the reading is folded away under it
-  const covered = opening || showLanding || showMisconceptions || showGlance || showAbout || showPalette || showHelp;
+  // and the rulers and a story, which cover the whole app
+  const covered = isCovered({ opening, showLanding, showMisconceptions, showGlance, showAbout, showPalette, showHelp, rulers: layers.rulers, story: layers.story });
   const coveredRef = useRef(covered);
   coveredRef.current = covered;
   // the story doesn't play on behind a sheet: it used to step through events under an open search
@@ -625,9 +845,11 @@ export function useAppState() {
     setShowGlance(false);
     setShowAbout(false);
     setShowPalette(false);
+    // the address too: r and play go with them
+    moveLayers(NO_LAYERS);
     setSelectedRegion(null);
     setPlaying(false);
-  }, []);
+  }, [moveLayers]);
 
   // whether the keyboard, rather than a click, put focus where it is. Space presses a button you
   // tabbed to; otherwise it plays and pauses as it always has. read at focus time, because
@@ -732,11 +954,16 @@ export function useAppState() {
         case '?':
           setShowHelp((s) => !s);
           break;
+        case 'r':
+        case 'R':
+          // a held key opens it once
+          if (!e.repeat) openRulers(null);
+          break;
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [depth, jumpEra, setDepth, setIndex, step, tour, tourPos, tourStep, closeAllOverlays, requestGlobe, wayBack]);
+  }, [depth, jumpEra, setDepth, setIndex, step, tour, tourPos, tourStep, closeAllOverlays, requestGlobe, wayBack, openRulers]);
 
   return {
     // data
@@ -775,6 +1002,10 @@ export function useAppState() {
     showAbout,
     showPalette,
     globeRequest,
+    // the rulers: null closed, ruler null the list, an id that ruler's page
+    rulers: layers.rulers,
+    // the story playing, over the rulers or (bare) over the app
+    story: layers.story,
     // actions
     setIndex,
     setSelectedRegion,
@@ -804,6 +1035,12 @@ export function useAppState() {
     closeAllOverlays,
     endOpening,
     isFirstVisit,
+    openRulers,
+    closeRulers,
+    playStory,
+    closeStory,
+    storyGlobe,
+    provideStoryGlobe,
   };
 }
 

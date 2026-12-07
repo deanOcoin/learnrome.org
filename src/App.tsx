@@ -1,9 +1,10 @@
-import { lazy, Suspense, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { lazyOr } from './lib/lazyOr';
 import NotLoaded from './components/NotLoaded';
 import { WorldContext } from './lib/worldContext';
 import type { World } from './globe/world';
 import { useAppState, AppProvider, useApp } from './lib/useAppState';
+import { loadRulersSheet, loadStoryPlayer, preloadPlayer } from './lib/rulers';
 import AppShell from './components/AppShell';
 // the paths: a press away from the opening's offer and the top bar. in the first bundle (about
 // 4 KB), not a chunk of their own: lazy, the first press showed nothing for a moment while the
@@ -18,6 +19,11 @@ const GlanceView = lazyOr(() => import('./components/GlanceView'), NotLoaded);
 const AboutMap = lazyOr(() => import('./components/AboutMap'), NotLoaded);
 const loadPalette = () => import('./components/CommandPalette');
 const CommandPalette = lazyOr(loadPalette, NotLoaded);
+// the rulers and a ruler's story: each a chunk of its own, never in first paint (the roster, the
+// stage and three.js come with them). fetched ahead on intent (rulers.ts)
+const RulersSheet = lazyOr(loadRulersSheet, NotLoaded);
+const StoryPlayer = lazyOr(loadStoryPlayer, NotLoaded);
+const UNDER_STORY: React.CSSProperties = { visibility: 'hidden' };
 // search is the first thing many people open, and its chunk took a second to arrive on WebKit;
 // fetch it once the page has settled (about 4.5 KB) so the field is there when they ask. help too:
 // a first '?' showed nothing for a second while its code arrived
@@ -68,10 +74,15 @@ function Shells() {
   const app = useApp();
   // the world layer arrives with the globe chunk and is shared with search and the panels
   const [world, setWorld] = useState<World | null>(null);
+  // the player has arrived and covers the window: the shell hides its chrome from then on
+  const [storyUp, setStoryUp] = useState(false);
+  // and the rulers under it: a story's globe scenes leave the player clear for the globe, and the
+  // sheet stood between them. kept mounted (its page, its place in the list), hidden and inert
+  const storyShown = !!app.story && storyUp;
 
   return (
     <WorldContext.Provider value={world}>
-      <AppShell onWorld={setWorld} />
+      <AppShell onWorld={setWorld} storyUp={storyUp} />
       {/* static, so outside the boundary: a lazy dialog loading over it doesn't hide it */}
       {app.showLanding && (
         <Landing
@@ -111,9 +122,83 @@ function Shells() {
       </Suspense>
       <Suspense fallback={null}>{app.showAbout && <AboutMap onClose={() => app.setShowAbout(false)} />}</Suspense>
       <Suspense fallback={null}>{app.showPalette && <CommandPalette onClose={() => app.setShowPalette(false)} />}</Suspense>
+      {/* a z-50 sheet like the others, before help, so ? from inside it shows help on top */}
+      <div className="contents" inert={storyShown} style={storyShown ? UNDER_STORY : undefined}>
+        <Suspense fallback={null}>
+          {app.rulers && (
+            <RulersSheet
+              ruler={app.rulers.ruler}
+              onRuler={(id) => app.openRulers(id)}
+              onPlay={(id, chain) => app.playStory(id, { chain: !!chain })}
+              onOpenEvent={(id) => app.jumpToEventId(id)}
+              onClose={app.closeRulers}
+            />
+          )}
+        </Suspense>
+      </div>
       {/* last of the z-50 dialogs, so ? from inside any of them shows help on top; a boundary of
           its own, so its chunk loading doesn't hide the dialog under it */}
       <Suspense fallback={null}>{app.showHelp && <ShortcutsHelp onClose={() => app.setShowHelp(false)} />}</Suspense>
+      {/* over the sheet and under search (z-55). a story that throws closes itself, never the app:
+          one bad story would otherwise take the reader's page with it, and a link to it would
+          bring the crash back on every reload */}
+      {app.story && (
+        // not keyed on the story: a chain plays on in the same player, on the same stage
+        <StoryBoundary onError={app.closeStory}>
+          <Suspense fallback={null}>
+            <StoryPlayer
+              id={app.story.id}
+              chain={app.story.chain}
+              globe={app.storyGlobe}
+              onNext={(id) => app.playStory(id, { chain: true })}
+              onOpenRuler={(id) => app.openRulers(id)}
+              onOpenEvent={(id) => app.jumpToEventId(id)}
+              onClose={app.closeStory}
+            />
+            {/* commits with the player, never before its code is here */}
+            <Arrived onChange={setStoryUp} />
+          </Suspense>
+        </StoryBoundary>
+      )}
+      <WarmPlayer />
     </WorldContext.Provider>
   );
+}
+
+function Arrived({ onChange }: { onChange: (up: boolean) => void }) {
+  useEffect(() => {
+    onChange(true);
+    return () => onChange(false);
+  }, [onChange]);
+  return null;
+}
+
+// the player's code (the stage, three.js) is fetched once the rulers are open, so Play lands on it
+function WarmPlayer() {
+  const app = useApp();
+  const open = !!app.rulers;
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(preloadPlayer, 1200);
+    return () => window.clearTimeout(t);
+  }, [open]);
+  return null;
+}
+
+class StoryBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    // no analytics endpoint: the console is all a developer will have
+    console.error('LearnRome: a story stopped and was closed:', error, info.componentStack);
+    this.props.onError();
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }

@@ -30,8 +30,10 @@ async function loadStory(id: string | null): Promise<Story> {
   if (id) {
     const key = Object.keys(STORIES).find((k) => k.includes(`/stories/${id}/`));
     if (key) {
-      const m = (await STORIES[key]()) as { story?: Story; default?: Story };
-      const s = m.story ?? m.default;
+      // a story module's default is a RulerStory ({ story, qa }); a bare Story is taken too
+      const m = (await STORIES[key]()) as { story?: Story; default?: Story | { story: Story } };
+      const d = m.default;
+      const s = m.story ?? (d && 'scenes' in d ? d : d?.story);
       if (s) return s;
     }
   }

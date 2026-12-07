@@ -2,6 +2,7 @@
 // space with a fade under it rather than sitting in a bar, so the globe runs to the edge
 
 import { useApp } from '../lib/useAppState';
+import { preloadRulers } from '../lib/rulers';
 import { RouteGlyph, ErrataGlyph, PlatesGlyph } from './ui';
 
 interface Props {
@@ -64,11 +65,29 @@ export default function TopBar({ compact, wide, onMenu, pathsLit = false }: Prop
               <TextButton onClick={() => app.setShowMisconceptions(true)} glyph={<ErrataGlyph />} label="Common mistakes" />
               <span className="top-sep" aria-hidden="true" />
               <TextButton onClick={() => app.setShowGlance(true)} glyph={<PlatesGlyph />} label="At a glance" />
+              <span className="top-sep" aria-hidden="true" />
+              <TextButton onClick={() => app.openRulers(null)} onIntent={preloadRulers} glyph={<RulersGlyph />} label="Rulers" />
             </div>
           )}
           {compact && (
             <button type="button" onClick={() => app.setShowPalette(true)} aria-label="Search" className="glass btn-glass top-pill flex h-11 w-11 items-center justify-center rounded-full text-ink">
               <SearchGlyph />
+            </button>
+          )}
+          {/* the segments don't fit a narrower bar: the rulers keep a way in beside search, the
+              same glass as it. the others are a row each in the menu */}
+          {!wide && (
+            <button
+              type="button"
+              onClick={() => app.openRulers(null)}
+              onPointerEnter={preloadRulers}
+              onPointerDown={preloadRulers}
+              onFocus={preloadRulers}
+              aria-label="Rulers"
+              title="Rulers (R)"
+              className={`glass btn-glass top-pill flex items-center justify-center rounded-full text-ink ${compact ? 'h-11 w-11' : 'h-9 w-9'}`}
+            >
+              <RulersGlyph />
             </button>
           )}
           {/* white like the other glass, not gold: only gold things turn gold. data-menu: where the
@@ -90,12 +109,15 @@ export default function TopBar({ compact, wide, onMenu, pathsLit = false }: Prop
   );
 }
 
-function TextButton({ onClick, glyph, label, lit = false }: { onClick: () => void; glyph: React.ReactNode; label: string; lit?: boolean }) {
+function TextButton({ onClick, onIntent, glyph, label, lit = false }: { onClick: () => void; onIntent?: () => void; glyph: React.ReactNode; label: string; lit?: boolean }) {
   return (
     // the label a step brighter than its glyph, both to full ink on hover (top-pill, shell.css)
     <button
       type="button"
       onClick={onClick}
+      onPointerEnter={onIntent}
+      onPointerDown={onIntent}
+      onFocus={onIntent}
       className={`top-seg top-pill tap flex h-full items-center gap-1.5 rounded-full px-3 text-[12px] text-ink-dim ${lit ? 'top-pill-lit' : ''}`}
     >
       {glyph}
@@ -109,6 +131,21 @@ export function SearchGlyph() {
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <circle cx="7" cy="7" r="4.6" stroke="currentColor" strokeWidth="1.4" />
       <path d="M10.6 10.6 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/**
+ * the rulers: a laurel wreath, four leaves a side, open at the top. filled, as the key's swatch
+ * and the path's stops are: drawn as strokes at 14px the leaves read as a ring of ticks
+ */
+export function RulersGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path
+        d="M5.9 12.5Q5.9 9.9 3.3 9.4Q3.3 12 5.9 12.5ZM8.1 12.5Q10.7 12 10.7 9.4Q8.1 9.9 8.1 12.5ZM3.1 10.9Q4.6 8.8 2.8 6.9Q1.3 9.1 3.1 10.9ZM10.9 10.9Q12.7 9.1 11.2 6.9Q9.4 8.8 10.9 10.9ZM1.8 8Q4.2 7.1 3.8 4.6Q1.4 5.5 1.8 8ZM12.2 8Q12.6 5.5 10.2 4.6Q9.8 7.1 12.2 8ZM2.3 4.9Q4.9 5.6 6 3.2Q3.5 2.6 2.3 4.9ZM11.7 4.9Q10.5 2.6 8 3.2Q9.1 5.6 11.7 4.9Z"
+        fill="currentColor"
+      />
     </svg>
   );
 }

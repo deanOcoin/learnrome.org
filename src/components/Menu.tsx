@@ -9,6 +9,8 @@ import { forgetReading } from '../lib/readLog';
 import { dropLegacyKeys } from '../lib/legacyKeys';
 import { TOURS } from '../data/tours';
 import { RouteGlyph, ErrataGlyph, PlatesGlyph, KeycapGlyph, ListGlyph, GlobeGlyph, KeyGlyph, RecentreGlyph, EraseGlyph, AuthorLink, countWord } from './ui';
+import { RulersGlyph } from './TopBar';
+import { preloadRulers } from '../lib/rulers';
 import type { Tag } from '../types';
 
 interface Props {
@@ -22,8 +24,9 @@ interface Props {
 }
 
 // every row has its glyph, so the column reads as one list rather than some rows and some extras.
-// 44px, a finger's height, the label set snug: at 50 the menu ran past the foot of a 720px window
-const ROW = 'flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left';
+// 44px, a finger's height, the label set snug: at 50 the menu ran past the foot of a 720px window.
+// 40 under a mouse, where the row for the rulers would otherwise tip that window into scrolling
+const ROW = 'flex min-h-[44px] pointer-fine:min-h-[40px] w-full items-center gap-3 rounded-xl px-3 text-left';
 
 function Row({
   icon,
@@ -32,6 +35,7 @@ function Row({
   onClick,
   ref,
   done = false,
+  onIntent,
 }: {
   icon: ReactNode;
   label: string;
@@ -40,12 +44,16 @@ function Row({
   ref?: Ref<HTMLButtonElement>;
   /** it has done its one thing: no hover or press that would invite another (not disabled, which drops focus) */
   done?: boolean;
+  /** a pointer over it or a finger on it: what it opens can be fetched now */
+  onIntent?: () => void;
 }) {
   return (
     <button
       ref={ref}
       type="button"
       onClick={onClick}
+      onPointerEnter={onIntent}
+      onPointerDown={onIntent}
       aria-disabled={done || undefined}
       // the hover is a wash that fades to the right, and the keyboard's row glows (.dlg-row)
       className={`${ROW} dlg-row ${done ? 'cursor-default' : ''}`}
@@ -156,6 +164,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
       <Row icon={<RouteGlyph />} label="Paths" hint={`${countWord(TOURS.length, true)}, from fifteen minutes to an evening`} onClick={go(() => app.setShowLanding(true))} />
       <Row icon={<ErrataGlyph />} label="Common mistakes" hint="Eighty-two corrections, gently made" onClick={go(() => app.setShowMisconceptions(true))} />
       <Row icon={<PlatesGlyph />} label="Rome at a glance" hint="264 BCE, 117 CE and 400 CE side by side" onClick={go(() => app.setShowGlance(true))} />
+      <Row icon={<RulersGlyph />} label="Rulers" hint="Every ruler of Rome, with their stories" onClick={go(() => app.openRulers(null))} onIntent={preloadRulers} />
       <Row icon={<ListGlyph />} label="Every event, in order" hint="The whole timeline as a list you can search" onClick={go(onBrowseAll)} />
       <Row icon={<GlobeGlyph />} label="Show the whole world" onClick={go(onWholeWorld)} />
       <Row icon={<KeyGlyph />} label="How to read the globe" hint="And what no map of antiquity can tell you" onClick={go(() => app.setShowAbout(true))} />
@@ -164,7 +173,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
       <ForgetRow />
 
       {/* the captions set solid (a 10px line stood in a 15px box) and the gaps a little closer */}
-      <div className="dlg-hair-t mt-1 space-y-2.5 border-t px-3 pb-0.5 pt-2.5">
+      <div className="dlg-hair-t mt-1 space-y-2.5 border-t px-3 pb-0.5 pt-2.5 pointer-fine:space-y-2">
         <label className="block">
           <span className="eyebrow block leading-[14px]">Only show events about</span>
           <select

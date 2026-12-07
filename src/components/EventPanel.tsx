@@ -25,6 +25,8 @@ import { useNeighbours } from './Reader';
 import { lazyOr } from '../lib/lazyOr';
 import { eraPhrase } from './YearCaption';
 import { ON_THE_GLOBE_ID } from '../lib/globeCard';
+import { preloadPlayer, storyMinutes, useRulerIndex } from '../lib/rulers';
+import type { StoryOffer } from '../lib/rulerIndex';
 
 // the recap only ever shows at a path's last stop, so it stays out of the first paint. it's
 // fetched once a path is running (EventPanel), well before the last stop. a chunk that won't
@@ -502,6 +504,9 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   const era = ERAS.find((e) => e.id === event.era);
   // everything above the body renders from the light index at once; the prose fills in
   const { prose, failed, retry } = useProse(event);
+  // an event in a featured ruler's story offers it, once the rulers' index is in (at idle)
+  const rulerIndex = useRulerIndex();
+  const watch = rulerIndex?.forEvent(event.id, event.year) ?? null;
   const allParagraphs = useMemo(() => (prose?.body ?? '').split(/\n\s*\n/).filter(Boolean), [prose]);
   const brief = depth === 'brief';
   const paragraphs = brief ? allParagraphs.slice(0, 1) : allParagraphs;
@@ -946,6 +951,10 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           </section>
         )}
 
+        {/* waits for the text like the lists below it, and comes below what is being read: the
+            rulers' index arrives at idle, and a row arriving above the text would move it */}
+        {prose && watch && <WatchStory offer={watch} onPlay={() => app.playStory(watch.id)} className="mt-4" />}
+
         {/* both lists wait for the text: drawn under its placeholder, they were pushed down when it
             arrived, which counts as the page shifting under the reader */}
         {!brief && prose && connects.length > 0 && (
@@ -978,6 +987,36 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         )}
       </div>
     </article>
+  );
+}
+
+/**
+ * one quiet row that plays a ruler's story: the play mark the dock's play button has, and the
+ * words. the player's code is asked for as a pointer comes over it or a finger lands
+ */
+export function WatchStory({ offer, onPlay, className = '' }: { offer: StoryOffer; onPlay: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onPlay}
+      onPointerEnter={preloadPlayer}
+      onPointerDown={preloadPlayer}
+      onFocus={preloadPlayer}
+      className={`group flex min-h-[44px] w-full items-center gap-3 rounded-xl text-left ${className}`}
+    >
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent transition-colors group-hover:border-accent/75 group-hover:bg-accent/20">
+        <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M3.4 1.6v8.8L10.4 6Z" fill="currentColor" />
+        </svg>
+      </span>
+      <span className="text-[14px] leading-snug text-ink underline-offset-[3px] group-hover:underline">
+        Watch {offer.name}’s story
+        <span className="tnum text-ink-dim" aria-hidden="true">
+          , {storyMinutes(offer.minutes)}
+        </span>
+        <span className="sr-only">, {offer.minutes === 1 ? 'a minute' : `${offer.minutes} minutes`}</span>
+      </span>
+    </button>
   );
 }
 

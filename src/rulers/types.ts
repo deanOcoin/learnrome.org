@@ -47,6 +47,7 @@ export interface Land {
 export interface Deaths {
   /** the headline figure used to sort; null when the sources give none */
   readonly figure: number | null;
+  /** the lowest and highest figures the sources or historians give for the same count, when they differ */
   readonly low?: number;
   readonly high?: number;
   /** what is counted: "the enemy dead in his Gallic war", "a massacre he ordered" */

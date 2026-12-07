@@ -23,6 +23,8 @@ async function sources(): Promise<Map<string, string>> {
 }
 
 const DIRECT = /\b(pushState|replaceState)\b/;
+// stepping through history: the layers over the app close by going Back (planLayers, stepBack)
+const STEPS = /\bhistory\.(go|back|forward)\s*\(/;
 
 describe('history writes', () => {
   it('useAppState makes every one through writeEntry', async () => {
@@ -39,5 +41,33 @@ describe('history writes', () => {
       text.split('\n').forEach((l, i) => DIRECT.test(l) && found.push(`${file}:${i + 1}: ${l.trim()}`));
     }
     expect(found).toEqual([]);
+  });
+
+  it('only address.ts steps through history, for a layer closed by a button', async () => {
+    const found: string[] = [];
+    for (const [file, text] of await sources()) {
+      if (file === 'lib/address.ts') continue;
+      text.split('\n').forEach((l, i) => STEPS.test(l) && found.push(`${file}:${i + 1}: ${l.trim()}`));
+    }
+    expect(found).toEqual([]);
+    expect((await sources()).get('lib/address.ts')).toMatch(STEPS);
+  });
+
+  it('the rulers and their stories open and close through the planner, which writes through writeEntry', async () => {
+    const text = (await sources()).get('lib/useAppState.ts')!;
+    // every change of layers goes through moveLayers, and moveLayers through planLayers
+    expect(text).toContain('planLayers(');
+    expect(text).toContain('stepBack(');
+    // the hook's own declarations, each up to the next
+    const decls = text.split('\n  const ');
+    for (const name of ['openRulers', 'closeRulers', 'playStory', 'closeStory', 'moveLayers']) {
+      const body = decls.find((d) => d.startsWith(`${name} = useCallback(`));
+      expect(body, name).toBeDefined();
+      expect(body, name).toContain(name === 'moveLayers' ? 'writeLayers(' : 'moveLayers(');
+    }
+    const write = decls.find((d) => d.startsWith('writeLayers = useCallback('));
+    expect(write).toContain('planLayers(');
+    expect(write).toContain('writeEntry(');
+    expect(write).not.toMatch(DIRECT);
   });
 });

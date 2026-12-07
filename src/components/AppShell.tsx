@@ -63,8 +63,13 @@ const Menu = lazyOr(() => import('./Menu'), NotLoaded);
 const MobileTimelineSheet = lazyOr(() => import('./MobileTimelineSheet'), NotLoaded);
 
 const GAP = 12;
+const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
+const NO_AVOID: { x: number; y: number; w: number; h: number }[] = [];
+// hidden, not display: none: the chrome keeps its size and place (the sheet's height is written
+// straight to it, the key and the buttons are measured), and a screen reader and Tab pass it by
+const CHROME_HIDDEN: React.CSSProperties = { visibility: 'hidden' };
 
-export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
+export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: World) => void; storyUp?: boolean }) {
   const app = useApp();
   const nb = useNeighbours();
   const world = useWorld();
@@ -92,6 +97,18 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
   useEffect(() => {
     if (menu || list) setPlaying(false);
   }, [menu, list, setPlaying]);
+  // a ruler's story has the window: the globe is its to drive (through the port), and everything
+  // that floats over the globe steps aside. kept mounted, hidden and inert: the reader's place,
+  // the sheet's height and the timeline's frame live in them, and come back as they were. from
+  // the moment the player is up (storyUp): while its code is still arriving the app stays as it
+  // was, rather than standing bare. and off in the same render as the story closes, so the globe
+  // is handed back with the app's own room around it
+  const storyMode = !!app.story && storyUp;
+  useEffect(() => {
+    if (!storyMode) return;
+    setMenu(false);
+    setList(false);
+  }, [storyMode]);
   const [veil, setVeil] = useState(true);
   const [webgl] = useState(() => webgl2Available());
   const [glFailed, setGlFailed] = useState(false);
@@ -123,6 +140,13 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
     if (!webgl || glFailed || !globeGo) return;
     return watchGlobe(() => setGlFailed(true));
   }, [webgl, glFailed, globeGo, globeGen]);
+  // the story player asks for the globe's port each time it wants it: a lost context makes a new
+  // globe and a new port, and the flat map has none
+  const { provideStoryGlobe } = app;
+  useEffect(() => {
+    provideStoryGlobe(() => (webgl && !glFailed ? (globeRef.current?.story() ?? null) : null));
+    return () => provideStoryGlobe(null);
+  }, [provideStoryGlobe, webgl, glFailed]);
   const displaced = useViewDisplaced();
   // the globe has been turned away from the event (by hand, or to a place the reader asked to
   // see): its 'Back to this event' button lights up as the way back (GlobeControls reads it from
@@ -512,7 +536,12 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
 
   // where the globe will sit, for the planet drawn while it loads (here, and on the globe's own
   // curtain until its first frame)
-  const spot = useMemo(() => globeSpot(insets, vp.w, vp.h), [insets, vp.w, vp.h]);
+  // in a story the globe has the whole window and nothing over it to keep its names clear of (the
+  // player tells it of its own chrome through the port). the globe holds these while the story has
+  // it and takes the app's own back at the hand-back, from the props as they are by then
+  const globeInsets = storyMode ? NO_INSETS : insets;
+  const globeAvoid = storyMode ? NO_AVOID : avoid;
+  const spot = useMemo(() => globeSpot(globeInsets, vp.w, vp.h), [globeInsets, vp.w, vp.h]);
   const stage = webgl && !glFailed ? (
     !globeGo ? (
       <GlobePlaceholder />
@@ -528,9 +557,9 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
         changed={changed}
         selectedRegion={app.selectedRegion}
         selectedPolity={app.selectedPolity}
-        insets={insets}
+        insets={globeInsets}
         veil={veil}
-        avoid={avoid}
+        avoid={globeAvoid}
         onSelectRegion={app.setSelectedRegion}
         onSelectPolity={app.setSelectedPolity}
         onExplore={() => reportWandered(true)}
@@ -579,6 +608,9 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
         {stage}
       </div>
 
+      {/* everything over the globe, as one: in a story it is hidden and inert, never unmounted
+          (a box of its own would take the globe's presses; this one has none) */}
+      <div className="contents" inert={storyMode} style={storyMode ? CHROME_HIDDEN : undefined}>
       <TopBar compact={vp.compact || !side} wide={side && vp.w >= 1180} onMenu={() => setMenu(true)} pathsLit={app.opening && planetSeen} />
       {/* the offer to carry on a path sits where the path bar would, and comes straight after the
           top bar in the page, so the keyboard and a screen reader meet it near the top too */}
@@ -588,7 +620,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
           and a screen reader meet it straight after the top bar */}
       {app.opening && !sheetTall && (
           <Opening
-            shown={planetSeen && !app.showLanding && !app.showGlance && !app.showMisconceptions && !app.showAbout && !app.showPalette && !app.showHelp && !menu && !list}
+            shown={planetSeen && !app.showLanding && !app.showGlance && !app.showMisconceptions && !app.showAbout && !app.showPalette && !app.showHelp && !app.rulers && !app.story && !menu && !list}
             place={openingPlace}
             onHeight={setOpeningH}
             onPaths={() => app.setShowLanding(true)}
@@ -737,6 +769,7 @@ export default function AppShell({ onWorld }: { onWorld: (w: World) => void }) {
           </div>
         </BottomSheet>
       )}
+      </div>
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {spoken}
@@ -789,20 +822,21 @@ function partWayPath(memory: Readonly<Record<string, TourMark>>, open: number): 
 
 // a returning visitor who left a path part way gets it offered back, in the path bar's place: the
 // welcome, which says the same under Carry on, only greets a first visit. only on the bare address
-// (a link to an event is someone's choice of where to start), so it is read as the page opens,
+// (a link to an event or to the rulers is someone's choice of where to start), so it is read as the page opens,
 // before the address gains its ?e=. it goes for good on a close, any move, play, a path starting
 // or the welcome. a component of its own, so following the paths' progress (it changes at every
 // new stop) re-renders this and not the shell
 function OfferSlot({ place, hidden, onShown, onSay }: { place: React.CSSProperties; hidden: boolean; onShown: (shown: boolean) => void; onSay: (text: string) => void }) {
   const app = useApp();
   const memory = useTourMemory();
-  const [offer, setOffer] = useState<Offer | null>(() =>
-    !new URLSearchParams(window.location.search).get('e') && !app.isFirstVisit && !app.tour && !app.showLanding ? partWayPath(memory, app.index) : null
-  );
+  const [offer, setOffer] = useState<Offer | null>(() => {
+    const at = new URLSearchParams(window.location.search);
+    return !at.get('e') && !at.has('r') && !app.isFirstVisit && !app.tour && !app.showLanding ? partWayPath(memory, app.index) : null;
+  });
   const from = useRef(app.index);
   useEffect(() => {
-    if (offer && (app.index !== from.current || app.tour || app.playing || app.showLanding)) setOffer(null);
-  }, [offer, app.index, app.tour, app.playing, app.showLanding]);
+    if (offer && (app.index !== from.current || app.tour || app.playing || app.showLanding || app.rulers || app.story)) setOffer(null);
+  }, [offer, app.index, app.tour, app.playing, app.showLanding, app.rulers, app.story]);
   // said once, a moment after the page opens, so it isn't lost under the page being read out
   useEffect(() => {
     if (!offer) return;

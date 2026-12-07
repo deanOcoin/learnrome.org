@@ -434,7 +434,7 @@ export const ROSTER: readonly Ruler[] = [
       'assassination-44bce',
     ],
     coin: { beard: 'none', hair: 'short', crown: 'laurel', nose: 'hooked', age: 'old', face: 'lean', metal: 'silver' },
-    story: story(5, 'cinema'),
+    story: story(6, 'cinema'),
   },
 
   /* ------------------------------------------------------------------ the early empire */
@@ -549,7 +549,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['caligula-37ce'],
     coin: { beard: 'none', hair: 'short', crown: 'none', age: 'young', face: 'lean', metal: 'bronze' },
-    story: story(3.5, 'theatre'),
+    story: story(4, 'theatre'),
   },
   {
     id: 'claudius',
@@ -820,7 +820,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['nerva-trajan-96ce', 'dacian-wars-101ce', 'trajan-parthia-114ce'],
     coin: { beard: 'none', hair: 'short', crown: 'laurel', nose: 'straight', age: 'grown', face: 'round', metal: 'silver' },
-    story: story(4, 'relief'),
+    story: story(5, 'relief'),
   },
   {
     id: 'hadrian',

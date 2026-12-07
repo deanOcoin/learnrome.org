@@ -7,7 +7,26 @@ import { EVENTS, eventIndexById } from '../data/events';
 import { MOVED } from '../data/events/moved';
 import { TOURS } from '../data/tours';
 import { snapToEvent } from './dateParser';
-import { entryAway, entryOf, entryTop, entryTour, resolveEventId, trailingYear, writeEntry } from './address';
+import {
+  NO_LAYERS,
+  addressFor,
+  entryAway,
+  entryOf,
+  entryOver,
+  entryTop,
+  entryTour,
+  layerCode,
+  layersOf,
+  planLayers,
+  resolveEventId,
+  resolveRulerId,
+  rulersAddressed,
+  trailingYear,
+  writeEntry,
+  type EntryState,
+  type Layers,
+} from './address';
+import { ROSTER } from '../rulers/roster';
 
 const CANNAE = 'cannae-216bce';
 const PROTO_NAMES = ['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty', '__defineGetter__'];
@@ -432,5 +451,269 @@ describe('writeEntry', () => {
     vi.advanceTimersByTime(1_000);
     expect(b.href).toBe(to('b').href);
     expect(b.state).toBeNull();
+  });
+});
+
+describe('a ruler in the address', () => {
+  // ids someone could put after ?r=: markup, paths, other scripts, prototype names, padding
+  const HOSTILE = [
+    '<script>',
+    '"onload=x',
+    '../trajan',
+    'trajan/',
+    'trajan.html',
+    'tra jan',
+    ' trajan',
+    'trajan ',
+    'trajan\n',
+    'trajan%00',
+    'trajan\u0000',
+    'tra_jan',
+    'trajan#',
+    'trajan?x',
+    'tr\u0430jan', // a Cyrillic a
+    '\uff54\uff52\uff41\uff4a\uff41\uff4e', // fullwidth letters
+    '-trajan',
+    'trajan-',
+    'tra--jan',
+    '-',
+    '--',
+    'javascript:alert(1)',
+  ];
+
+  it('takes every ruler by their own id, and a typed one in capitals', () => {
+    for (const r of ROSTER) expect(resolveRulerId(r.id), r.id).toBe(r.id);
+    expect(resolveRulerId('Trajan')).toBe('trajan');
+    expect(resolveRulerId('JULIUS-CAESAR')).toBe('julius-caesar');
+  });
+
+  it('is nothing for an id no ruler could have', () => {
+    for (const id of [...HOSTILE, ...NOT_STRINGS, null, '', 'a'.repeat(97), 'a'.repeat(5_000_000)]) {
+      expect(resolveRulerId(id), JSON.stringify(String(id)).slice(0, 40)).toBeNull();
+    }
+    // prototype names are shaped like ids: the roster decides (they are not in it), not the address
+    expect(resolveRulerId('constructor')).toBe('constructor');
+    expect(resolveRulerId('a'.repeat(96))).toBe('a'.repeat(96));
+  });
+
+  it('is quick on a very long id', () => {
+    for (const id of ['a-'.repeat(2_000_000), 'a'.repeat(5_000_000), `${'a-'.repeat(47)}!`]) {
+      const { out, ms } = timed(() => resolveRulerId(id));
+      expect(out).toBeNull();
+      expect(ms).toBeLessThan(50);
+    }
+  });
+
+  it('counts as an address of its own only when it is the list or shaped like an id', () => {
+    expect(rulersAddressed('?r=')).toBe(true);
+    expect(rulersAddressed('?r')).toBe(true);
+    expect(rulersAddressed('?r=trajan')).toBe(true);
+    expect(rulersAddressed('?e=cannae-216bce&r=trajan&play')).toBe(true);
+    expect(rulersAddressed('?r=no-such-ruler')).toBe(true);
+    for (const id of HOSTILE) expect(rulersAddressed(`?r=${encodeURIComponent(id)}`), id).toBe(false);
+    expect(rulersAddressed('')).toBe(false);
+    expect(rulersAddressed('?e=cannae-216bce')).toBe(false);
+    expect(rulersAddressed('?R=trajan')).toBe(false);
+    expect(rulersAddressed('?play')).toBe(false);
+  });
+
+  it('opens the list, a page, or a story over a page', () => {
+    expect(layersOf('', null)).toEqual(NO_LAYERS);
+    expect(layersOf('?e=cannae-216bce', null)).toEqual(NO_LAYERS);
+    expect(layersOf('?r=', null)).toEqual({ rulers: { ruler: null }, story: null });
+    expect(layersOf('?r=trajan', null)).toEqual({ rulers: { ruler: 'trajan' }, story: null });
+    expect(layersOf('?r=Trajan', null)).toEqual({ rulers: { ruler: 'trajan' }, story: null });
+    expect(layersOf('?r=trajan&play', null)).toEqual({ rulers: { ruler: 'trajan' }, story: { id: 'trajan', chain: false, bare: false } });
+    expect(layersOf('?r=trajan&play=', null)).toEqual(layersOf('?r=trajan&play', null));
+    // the entry says how it was opened: from the reading (nothing of the rulers under it), in a chain
+    expect(layersOf('?r=trajan&play', { over: { page: 'x', trail: [], bare: true, chain: true } })).toEqual({
+      rulers: null,
+      story: { id: 'trajan', chain: true, bare: true },
+    });
+  });
+
+  it('opens the list for an r that cannot be an id, and plays nothing without a ruler', () => {
+    for (const id of HOSTILE) {
+      expect(layersOf(`?r=${encodeURIComponent(id)}&play`, null), id).toEqual({ rulers: { ruler: null }, story: null });
+    }
+    expect(layersOf('?play', null)).toEqual(NO_LAYERS);
+    expect(layersOf('?r=&play', null)).toEqual({ rulers: { ruler: null }, story: null });
+    expect(layersOf(`?r=${'a'.repeat(200)}`, null)).toEqual({ rulers: { ruler: null }, story: null });
+  });
+
+  it('reads an entry’s over only when every part of it is the right kind', () => {
+    expect(entryOver({ over: { page: 'p', trail: ['', 'r'] } })).toEqual({ page: 'p', trail: ['', 'r'] });
+    expect(entryOver({ over: { page: 'p', trail: ['', 'r'], chain: true, bare: true } })).toEqual({ page: 'p', trail: ['', 'r'], chain: true, bare: true });
+    for (const over of [null, undefined, 0, 'p', true, [], ['p'], { trail: [] }, { page: '' }, { page: 1 }, { page: 'x'.repeat(33) }, { page: ['p'] }, () => 'p']) {
+      expect(entryOver({ over }), JSON.stringify(over) ?? String(over)).toBeNull();
+    }
+    for (const s of [null, undefined, 0, 'over', [], Symbol('s')]) expect(entryOver(s)).toBeNull();
+    // a trail of the wrong kind is no trail; flags are true or nothing
+    for (const trail of ['r', [1], [null], ['x'.repeat(101)], ['', '', '', '', ''], { 0: '' }]) {
+      expect(entryOver({ over: { page: 'p', trail } })?.trail, JSON.stringify(trail)).toEqual([]);
+    }
+    expect(entryOver({ over: { page: 'p', trail: [], chain: 'yes', bare: 1 } })).toEqual({ page: 'p', trail: [] });
+    // nothing else is copied out
+    const o = entryOver(JSON.parse('{"over":{"page":"p","trail":[],"html":"<img>","__proto__":{"chain":true}}}'));
+    expect(o).toEqual({ page: 'p', trail: [] });
+    expect(Object.getPrototypeOf(o)).toBe(Object.prototype);
+  });
+
+  it('writes r and play after the rest of the address, and takes them out again', () => {
+    const at = 'https://learnrome.org/?e=cannae-216bce&dock=side';
+    expect(addressFor(at, { rulers: { ruler: null }, story: null }).search).toBe('?e=cannae-216bce&dock=side&r=');
+    expect(addressFor(at, { rulers: { ruler: 'trajan' }, story: null }).search).toBe('?e=cannae-216bce&dock=side&r=trajan');
+    expect(addressFor(at, { rulers: { ruler: 'trajan' }, story: { id: 'trajan', chain: false, bare: false } }).search).toBe('?e=cannae-216bce&dock=side&r=trajan&play');
+    expect(addressFor(`${at}&r=nero&play`, NO_LAYERS).search).toBe('?e=cannae-216bce&dock=side');
+    expect(addressFor('https://learnrome.org/?r=x&play', NO_LAYERS).href).toBe('https://learnrome.org/');
+    // what it writes reads back as what was asked
+    const story: Layers = { rulers: null, story: { id: 'trajan', chain: true, bare: true } };
+    expect(layersOf(addressFor(at, story).search, { over: { page: 'p', trail: [], chain: true, bare: true } })).toEqual(story);
+  });
+});
+
+describe('the history a ruler’s layers write', () => {
+  const PAGE = 'this-load';
+  const HREF = 'https://learnrome.org/?e=cannae-216bce';
+  const list: Layers = { rulers: { ruler: null }, story: null };
+  const page = (ruler: string): Layers => ({ rulers: { ruler }, story: null });
+  const story = (id: string, o: { chain?: boolean; bare?: boolean } = {}): Layers => ({ rulers: o.bare ? null : { ruler: id }, story: { id, chain: !!o.chain, bare: !!o.bare } });
+
+  // a browser's history, driven only by what planLayers says: push, replace, or Back by some steps
+  function walk(start: EntryState | null = null) {
+    const entries: { state: EntryState | null; href: string }[] = [{ state: start, href: HREF }];
+    let at = 0;
+    let layers: Layers = NO_LAYERS;
+    return {
+      get layers() {
+        return layers;
+      },
+      get at() {
+        return at;
+      },
+      entries,
+      to(next: Layers, page = PAGE) {
+        const step = planLayers(layers, next, entries[at].state ?? {}, entries[at].href, page);
+        layers = next;
+        if (!step) return 'none';
+        if (step.how === 'go') {
+          at += step.delta;
+          expect(at, 'Back past the first entry').toBeGreaterThanOrEqual(0);
+          // where it lands has to show what was asked for
+          expect(layersOf(new URL(entries[at].href).search, entries[at].state)).toEqual(next);
+          return `back ${-step.delta}`;
+        }
+        if (step.how === 'push') {
+          entries.splice(at + 1);
+          entries.push({ state: step.state, href: step.url.href });
+          at++;
+        } else entries[at] = { state: step.state, href: step.url.href };
+        expect(layersOf(new URL(entries[at].href).search, entries[at].state)).toEqual(next);
+        return step.how;
+      },
+      back() {
+        at--;
+        layers = layersOf(new URL(entries[at].href).search, entries[at].state);
+      },
+    };
+  }
+
+  it('makes an entry for each layer going in, so Back closes the story, then the page, then the list', () => {
+    const w = walk();
+    expect(w.to(list)).toBe('push');
+    expect(w.to(page('trajan'))).toBe('push');
+    expect(w.to(story('trajan'))).toBe('push');
+    expect(w.entries.map((e) => new URL(e.href).search)).toEqual(['?e=cannae-216bce', '?e=cannae-216bce&r=', '?e=cannae-216bce&r=trajan', '?e=cannae-216bce&r=trajan&play']);
+    w.back();
+    expect(w.layers).toEqual(page('trajan'));
+    w.back();
+    expect(w.layers).toEqual(list);
+    w.back();
+    expect(w.layers).toEqual(NO_LAYERS);
+  });
+
+  it('goes Back to the entry a close returns to, when this page load made it', () => {
+    const w = walk();
+    w.to(list);
+    w.to(page('trajan'));
+    w.to(story('trajan'));
+    expect(w.to(page('trajan'))).toBe('back 1');
+    expect(w.to(list)).toBe('back 1');
+    expect(w.to(NO_LAYERS)).toBe('back 1');
+    expect(w.at).toBe(0);
+  });
+
+  it('goes Back as far as it must to close everything', () => {
+    const w = walk();
+    w.to(list);
+    w.to(page('trajan'));
+    expect(w.to(NO_LAYERS)).toBe('back 2');
+    expect(w.at).toBe(0);
+  });
+
+  it('writes over the entry for a move sideways: the next page, a story playing on', () => {
+    const w = walk();
+    w.to(list);
+    w.to(page('trajan'));
+    expect(w.to(page('hadrian'))).toBe('replace');
+    expect(w.to(story('hadrian', { chain: true }))).toBe('push');
+    expect(w.to(story('antoninus-pius', { chain: true }))).toBe('replace');
+    // the story played on past the page under it: closing writes the page it ended on over the
+    // story's entry, and Back still leads through the page it began from, the list, and out
+    expect(w.to(page('antoninus-pius'))).toBe('replace');
+    expect(w.entries).toHaveLength(4);
+    w.back();
+    expect(w.layers).toEqual(page('hadrian'));
+    w.back();
+    expect(w.layers).toEqual(list);
+    w.back();
+    expect(w.layers).toEqual(NO_LAYERS);
+  });
+
+  it('a story from the reading has nothing under it, and closes back to the app', () => {
+    const w = walk();
+    expect(w.to(story('trajan', { bare: true }))).toBe('push');
+    expect(layersOf(new URL(w.entries[1].href).search, w.entries[1].state)).toEqual(story('trajan', { bare: true }));
+    expect(w.to(NO_LAYERS)).toBe('back 1');
+  });
+
+  it('writes over the entry when the entry under it is not this page load’s', () => {
+    // a reload, or a shared link: the entry is another load's, and Back into it loads the page again
+    const w = walk({ over: { page: 'an-earlier-load', trail: ['', 'r'] } });
+    expect(w.to(page('trajan'), 'an-earlier-load')).toBe('push');
+    expect(w.to(NO_LAYERS, 'this-load')).toBe('replace');
+    expect(w.entries[w.at].state).toBeNull();
+    expect(new URL(w.entries[w.at].href).search).toBe('?e=cannae-216bce');
+  });
+
+  it('starts a trail on the entry it is on, which a reload makes this load’s', () => {
+    const w = walk({ over: { page: 'an-earlier-load', trail: ['', 'r'] }, tour: 'x' });
+    expect(w.to(list)).toBe('push');
+    expect(w.entries[1].state?.over?.trail).toEqual(['']);
+    // the path and the look carry over to the entry above; how far down the text was does not
+    expect(w.entries[1].state?.tour).toBe('x');
+    expect(w.to(NO_LAYERS)).toBe('back 1');
+  });
+
+  it('keeps what else the entry says when it closes the layers over it', () => {
+    const away = { id: CANNAE, top: 40, mark: 1 };
+    const step = planLayers(page('trajan'), NO_LAYERS, { over: { page: 'old', trail: [] }, away, tour: 't', top: 9 }, `${HREF}&r=trajan`, PAGE);
+    expect(step).toEqual({ how: 'replace', state: { away, tour: 't', top: 9 }, url: new URL(HREF) });
+  });
+
+  it('puts an unknown ruler right over the entry, never by going Back', () => {
+    const w = walk();
+    w.to(list);
+    w.to(page('no-such-ruler'));
+    const step = planLayers(page('no-such-ruler'), list, w.entries[w.at].state ?? {}, w.entries[w.at].href, PAGE, true);
+    expect(step?.how).toBe('replace');
+  });
+
+  it('writes nothing when nothing changes', () => {
+    for (const l of [NO_LAYERS, list, page('trajan'), story('trajan'), story('trajan', { bare: true })]) {
+      expect(planLayers(l, l, {}, HREF, PAGE), layerCode(l)).toBeNull();
+    }
+    // a chain starting where a story already plays is a change
+    expect(planLayers(story('trajan'), story('trajan', { chain: true }), {}, HREF, PAGE)?.how).toBe('replace');
   });
 });

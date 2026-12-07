@@ -9,6 +9,8 @@ import { READING_NAMES } from '../data/readingNames';
 import { useWorldNotes } from '../lib/worldNotes';
 import { formatYear } from '../types';
 import { SpanBar } from './ui';
+import { useRulerIndex } from '../lib/rulers';
+import { WatchStory } from './EventPanel';
 
 interface Props {
   id: string;
@@ -22,6 +24,9 @@ export default function PolityPanel({ id, year }: Props) {
   // the words (the summary, the notes, the sources) are a file of their own, asked for here if
   // nothing has yet; the name, the dates and the shape of its life are already in hand
   const notes = useWorldNotes(world);
+  // Macedon, Epirus and the Ptolemies lead to their rulers' stories (Alexander, Pyrrhus,
+  // Cleopatra), once the rulers' index is in
+  const watch = useRulerIndex()?.forPolity(id, year) ?? null;
   const p = world?.data.polities.find((x) => x.id === id);
   if (!p) {
     return (
@@ -105,6 +110,7 @@ export default function PolityPanel({ id, year }: Props) {
           <span aria-hidden="true">→</span>
         </button>
       )}
+      {watch && <WatchStory offer={watch} onPlay={() => app.playStory(watch.id)} className="mt-1.5" />}
       {p.phases.length > 1 && (
         <>
           <div className="eyebrow mt-6">How its shape changed</div>

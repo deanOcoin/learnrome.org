@@ -24,8 +24,9 @@ const SHAPES: Record<Exclude<GlyphName, 'dot'>, { tag: 'path' | 'circle'; attrs:
   ],
   disaster: [{ tag: 'path', attrs: { d: 'M 0 -5 V 5 M -4.3 -2.5 L 4.3 2.5 M -4.3 2.5 L 4.3 -2.5' } }],
   arrow: [{ tag: 'path', attrs: { d: 'M -4 -4 L 4 0 L -4 4 Z' }, fill: true }],
-  // the stories' marks. a death is a sword held point down (a cross would say something else)
-  death: [{ tag: 'path', attrs: { d: 'M 0 -5.6 V -2.2 M -3.3 -2.2 H 3.3 M -1.2 -2.2 L 0 5.4 L 1.2 -2.2' } }],
+  // the stories' marks. a death is a sun setting on a horizon: a sword point down read as a
+  // cross, which says a creed the dead often didn't hold, and a ring is the founding's mark
+  death: [{ tag: 'path', attrs: { d: 'M -5.4 2.4 H 5.4 M -3.6 2.4 A 3.6 3.6 0 0 1 3.6 2.4 M 0 -3.6 V -5.4 M -3.4 -2.2 L -4.6 -3.4 M 3.4 -2.2 L 4.6 -3.4' } }],
   crown: [{ tag: 'path', attrs: { d: 'M -4.6 3.6 L -5 -2.6 L -2.4 0.4 L 0 -4.4 L 2.4 0.4 L 5 -2.6 L 4.6 3.6 Z' } }],
   // a galley: hull, mast and a square sail
   ship: [

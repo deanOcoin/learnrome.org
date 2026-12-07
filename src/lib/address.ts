@@ -31,7 +31,39 @@ export interface EntryState {
   away?: Away;
   /** the path that was running when this entry was made, on a stop of it or a look away from one */
   tour?: string;
+  /** this entry opened something over the app (the rulers, a ruler's page, a story) */
+  over?: Over;
 }
+
+/**
+ * an entry that opened the rulers, a ruler's page or a story. a close by a button goes Back to
+ * the entry it came from when this page load made both (Back into an entry an earlier load made
+ * loads the whole page again), and writes over this one otherwise
+ */
+export interface Over {
+  /** the page load that made it (PAGE) */
+  page: string;
+  /** what the entries under it showed (layerCode), the nearest last, down to the app's own */
+  trail: string[];
+  /** a story playing on into the next ruler's */
+  chain?: boolean;
+  /** a story opened from the reading, with nothing of the rulers under it */
+  bare?: boolean;
+}
+
+/**
+ * what is open over the app, as the address says it: the rulers (ruler null for the list, an id
+ * for that ruler's page) and a story playing over them
+ */
+export interface Layers {
+  readonly rulers: { readonly ruler: string | null } | null;
+  readonly story: { readonly id: string; readonly chain: boolean; readonly bare: boolean } | null;
+}
+
+export const NO_LAYERS: Layers = { rulers: null, story: null };
+
+/** this page load, told apart from the one before a reload, which made entries Back can't simply return to */
+export const PAGE = Math.random().toString(36).slice(2, 12) || 'page';
 
 // the longest id the site has served is under 40 characters
 const MAX_ID = 96;
@@ -102,6 +134,145 @@ export function entryAway(state: unknown, open: string): Away | null {
 export function entryTop(state: unknown): number {
   const top = entryOf(state).top;
   return typeof top === 'number' && top > 0 ? top : 0;
+}
+
+/* ------------------------------------------------------------------ the rulers in the address */
+
+// a ruler's id is kebab-case, as the roster writes them (and /rulers/<id>/ will): no hyphen at
+// either end or two together. read after plainId, so it never meets more than 96 characters
+const RULER_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** a ruler's id from the address, in lower case, or null if it can't be one. whether the roster knows it is asked later, once the roster is in */
+export function resolveRulerId(id: unknown): string | null {
+  if (typeof id !== 'string' || !id) return null;
+  const plain = plainId(id);
+  return plain !== null && RULER_ID.test(plain) ? plain : null;
+}
+
+/**
+ * the address opens the rulers in a way the app takes at its word: ?r= alone (the list) or ?r=
+ * with an id shaped like one. such a link is someone's choice of where to start, as ?e= is, so a
+ * first visit's opening stays away
+ */
+export function rulersAddressed(search: string): boolean {
+  const p = new URLSearchParams(search);
+  if (!p.has('r')) return false;
+  const r = p.get('r') ?? '';
+  return r === '' || resolveRulerId(r) !== null;
+}
+
+/** an entry's `over`, if it is one: only its own fields, each of the right kind */
+export function entryOver(state: unknown): Over | null {
+  const o = entryOf(state).over as unknown;
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const { page, trail, chain, bare } = o as Record<string, unknown>;
+  if (typeof page !== 'string' || !page || page.length > 32) return null;
+  // the deepest a trail goes is the app, the list and a page under a story
+  const steps = Array.isArray(trail) && trail.length <= 4 && trail.every((s) => typeof s === 'string' && s.length <= 100) ? (trail as string[]).slice() : [];
+  const out: Over = { page, trail: steps };
+  if (chain === true) out.chain = true;
+  if (bare === true) out.bare = true;
+  return out;
+}
+
+/**
+ * what the address and its entry have open over the app. ?r= with nothing, or with anything
+ * that can't be an id, is the list (whatever someone meant, it was the rulers); an id is that
+ * ruler's page; &play with an id plays the story over the page, or over the app when the entry
+ * says it was opened from the reading
+ */
+export function layersOf(search: string, state: unknown): Layers {
+  const p = new URLSearchParams(search);
+  if (!p.has('r')) return NO_LAYERS;
+  const id = resolveRulerId(p.get('r'));
+  if (!id) return { rulers: { ruler: null }, story: null };
+  if (!p.has('play')) return { rulers: { ruler: id }, story: null };
+  const o = entryOver(state);
+  const bare = !!o?.bare;
+  return { rulers: bare ? null : { ruler: id }, story: { id, chain: !!o?.chain, bare } };
+}
+
+/** the layers in a word, to tell entries apart: '' nothing, 'r' the list, 'r:<id>' a page, 's:<id>' a story ('b:' with nothing under it) */
+export function layerCode(l: Layers): string {
+  if (l.story) return `${l.story.bare ? 'b' : 's'}:${l.story.id}`;
+  if (l.rulers) return l.rulers.ruler ? `r:${l.rulers.ruler}` : 'r';
+  return '';
+}
+
+/** how deep the layers go: nothing, the list, a page, a story */
+export function layerDepth(l: Layers): number {
+  return l.story ? 3 : l.rulers ? (l.rulers.ruler ? 2 : 1) : 0;
+}
+
+export function sameLayers(a: Layers, b: Layers): boolean {
+  return layerCode(a) === layerCode(b) && !!a.story?.chain === !!b.story?.chain;
+}
+
+/** the address with these layers in it: r and play after everything else, or neither */
+export function addressFor(href: string, l: Layers): URL {
+  const url = new URL(href);
+  url.searchParams.delete('r');
+  url.searchParams.delete('play');
+  const r = l.story ? l.story.id : l.rulers ? (l.rulers.ruler ?? '') : null;
+  if (r !== null) url.searchParams.set('r', r);
+  // a bare word, as the address is written: ?r=trajan&play
+  url.search = url.searchParams.toString() + (l.story ? '&play' : '');
+  return url;
+}
+
+/** what a change of layers writes to the history */
+export type LayerStep =
+  | { how: 'push' | 'replace'; state: EntryState | null; url: URL }
+  /** Back through entries this page load made, as far as the one that showed the layers asked for */
+  | { how: 'go'; delta: number };
+
+/**
+ * the history write that takes the address from one set of layers to another. going deeper (the
+ * list, then a page, then a story) is a new entry, so a phone's Back steps out one layer at a
+ * time. going to one this page load already has an entry for, under this one, is Back to it.
+ * anything else (a page to the next, a story on to the next, a close from a shared link or after a
+ * reload) writes over the entry. `entry` is the one the browser is on; force: write over it
+ * whatever the rest says (an id the roster doesn't know, put right)
+ */
+export function planLayers(from: Layers, to: Layers, entry: EntryState, href: string, page: string, force = false): LayerStep | null {
+  if (sameLayers(from, to)) return null;
+  const over = entryOver(entry);
+  const ours = over?.page === page;
+  const url = addressFor(href, to);
+  const keep: EntryState = {};
+  if (entry.away) keep.away = entry.away;
+  if (typeof entry.tour === 'string') keep.tour = entry.tour;
+  const marks = (base: Over | null): Over => {
+    const o: Over = { page, trail: base ? base.trail : [] };
+    if (to.story?.chain) o.chain = true;
+    if (to.story?.bare) o.bare = true;
+    return o;
+  };
+  if (!force && layerDepth(to) > layerDepth(from)) {
+    // the trail goes back only through entries of this page load: the one the browser is on is
+    // always one (a reload makes it this load's), the ones under it only if it was ours already
+    const trail = [...(ours ? over.trail : []), layerCode(from)].slice(-4);
+    return { how: 'push', state: { ...keep, over: { ...marks(null), trail } }, url };
+  }
+  if (!force && ours) {
+    const at = over.trail.lastIndexOf(layerCode(to));
+    if (at >= 0) return { how: 'go', delta: at - over.trail.length };
+  }
+  if (!to.rulers && !to.story) {
+    // nothing over the app: an entry of its own again, whatever else it carries
+    const rest: EntryState = { ...entry };
+    delete rest.over;
+    return { how: 'replace', state: Object.keys(rest).length ? rest : null, url };
+  }
+  return { how: 'replace', state: { ...entry, over: marks(ours ? over : null) }, url };
+}
+
+/**
+ * Back through the history, for a layer closed by a button (planLayers). the one place the app
+ * steps through history itself; every write goes through writeEntry
+ */
+export function stepBack(delta: number) {
+  window.history.go(delta);
 }
 
 type How = 'push' | 'replace';
