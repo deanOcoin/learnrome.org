@@ -143,6 +143,21 @@ export function voids(pen: Pen, p: Path2D, a = 0.9, bx?: Box): void {
   pen.part(p, 'dark', { alpha: a });
 }
 
+/**
+ * in a silhouette, cut a shape partly out of what is drawn so the sky (or what stands behind)
+ * shows through, as light through cut paper: the tiers of a theatre, the gaps of a colonnade.
+ * nothing in the other paints, which show those things by colour
+ */
+export function lightThrough(pen: Pen, p: Path2D, a: number): void {
+  if (pen.paint.mode !== 'silhouette') return;
+  const ctx = pen.ctx;
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.globalAlpha *= a;
+  ctx.fill(p);
+  ctx.restore();
+}
+
 /** the dark behind a colonnade: solid in the colour paints, a little sky through it in a silhouette so the columns read */
 export function porch(pen: Pen, p: Path2D): void {
   pen.part(p, 'dark', { alpha: pen.paint.mode === 'silhouette' ? 0.72 : 1 });

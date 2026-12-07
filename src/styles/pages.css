@@ -160,6 +160,365 @@
   gap: 8px 24px;
 }
 
+/* a ruler's page (/rulers/<id>/): the reading page's column, with the story in words, its
+   questions and the reign's figures. the coin stands beside the name as it does on the app's own
+   page, and the full name sits under the name as a subtitle */
+.lr-page-hero {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-bottom: 20px;
+}
+.lr-page-coin {
+  display: block;
+  flex: none;
+}
+.lr-page-title {
+  min-width: 0;
+}
+.lr-page-main .lr-page-title > :last-child {
+  margin-bottom: 0;
+}
+.lr-page-main .lr-page-full {
+  margin: -8px 0 12px;
+  font-size: 15px;
+  color: var(--color-ink-dim);
+}
+@media (max-width: 560px) {
+  .lr-page-hero {
+    gap: 16px;
+  }
+  .lr-page-hero .lr-page-coin {
+    width: 84px;
+    height: 84px;
+  }
+}
+.lr-page-main .lr-page-watch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: -6px 0 26px;
+  font-size: 14px;
+  color: var(--color-ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+/* the one gold button on the page: the story is what the app has and the page hasn't */
+.lr-page-main .lr-page-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 70%, transparent);
+  border-radius: 999px;
+  padding: 9px 17px 9px 15px;
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration-line: none;
+}
+/* a play mark drawn with borders, not typed */
+.lr-page-play::before {
+  content: '';
+  border-left: 9px solid currentColor;
+  border-top: 5.5px solid transparent;
+  border-bottom: 5.5px solid transparent;
+}
+.lr-page-main .lr-page-play:hover {
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  border-color: var(--color-accent);
+}
+/* how it ended, in the list's word, before the sentence that tells it */
+.lr-page-tag {
+  display: inline-block;
+  margin-right: 6px;
+  border: 1px solid var(--color-line-bright);
+  border-radius: 999px;
+  padding: 0 9px;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.lr-page-main .lr-page-note {
+  margin: -2px 0 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-ink-dim);
+}
+/* a chapter of the story, a question, a measure */
+.lr-page-main h3 {
+  margin: 30px 0 8px;
+  font-size: 19px;
+  font-weight: 640;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+/* the first under its section's name follows it closely */
+.lr-page-main h2 + h3,
+.lr-page-main .lr-page-note + h3 {
+  margin-top: 16px;
+}
+/* the place and the date a scene opens on, as a dateline over its paragraph */
+.lr-page-main .lr-page-place {
+  margin-top: 1.3em;
+  font-size: 14px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--color-ink) 70%, var(--color-ink-dim));
+}
+.lr-page-main h3 + .lr-page-place {
+  margin-top: 0;
+}
+.lr-page-main .lr-page-place + p {
+  margin-top: 2px;
+}
+.lr-page-quote {
+  margin: 1.1em 0;
+  border-left: 2px solid color-mix(in srgb, var(--color-accent) 75%, transparent);
+  padding-left: 18px;
+}
+.lr-page-quote p:first-child {
+  font-size: 18px;
+  line-height: 1.55;
+}
+.lr-page-main .lr-page-who {
+  margin-top: 4px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--color-ink-dim);
+}
+/* a note on the evidence: what the film says in its small line under the picture */
+.lr-page-main .lr-page-aside {
+  border-left: 2px solid var(--color-line-bright);
+  padding-left: 18px;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--color-ink) 72%, var(--color-ink-dim));
+}
+.lr-page-main .lr-page-card {
+  margin-top: 1.4em;
+  font-weight: 650;
+}
+.lr-page-main .lr-page-card + p {
+  margin-top: 2px;
+}
+.lr-page-tally strong {
+  color: var(--color-accent);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+/* the entries an answer touches */
+.lr-page-main .lr-page-more {
+  margin-top: 8px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--color-ink-dim);
+}
+/* the figures, each in a box of its own as the sheet sets them: the measure, the figure, then
+   what is counted and who says so, and what historians make of it under the patina's rule */
+.lr-page-measures {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.lr-page-measure {
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  padding: 14px 18px 16px;
+  background: color-mix(in srgb, var(--color-panel-2) 60%, transparent);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.lr-page-main .lr-page-measure h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--color-ink-dim);
+}
+.lr-page-measure h3 span {
+  font-weight: 450;
+}
+.lr-page-main .lr-page-measure p + p {
+  margin-top: 8px;
+}
+.lr-page-main .lr-page-figure {
+  margin-top: 2px;
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.lr-page-figure small {
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-ink-dim);
+}
+.lr-page-main .lr-page-basis {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-ink-dim);
+}
+.lr-page-main .lr-page-measure .lr-page-figure + .lr-page-basis {
+  margin-top: 0;
+}
+.lr-page-claim,
+.lr-page-modern {
+  border-left: 3px solid var(--color-line-bright);
+  border-radius: 1px;
+  padding-left: 13px;
+}
+.lr-page-modern {
+  border-left-color: var(--color-patina);
+}
+.lr-page-claim span,
+.lr-page-modern span {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink-dim);
+}
+.lr-page-modern span {
+  color: var(--color-patina);
+}
+.lr-page-main .lr-page-claim + .lr-page-basis {
+  margin-top: 4px;
+  padding-left: 16px;
+}
+
+/* every ruler (/rulers/): their years, their coin, and the name over the line and how it ended. a
+   ruler with a story is set in the ink, the rest a step quieter and their coins in grey, as the
+   sheet sets its grey rows */
+/* the eras' names at the head of the list, each a way down to its own */
+.lr-page-main .lr-page-eras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -6px 0 4px;
+}
+.lr-page-main .lr-page-eras a {
+  border: 1px solid var(--color-line-bright);
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-decoration-line: none;
+}
+.lr-page-main .lr-page-eras a:hover {
+  border-color: var(--color-accent);
+}
+.lr-page-main h2[id] {
+  scroll-margin-top: 20px;
+}
+.lr-page-main h2 span {
+  margin-left: 8px;
+  font-weight: 450;
+  color: var(--color-ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+.lr-page-main .lr-page-rulers {
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--color-ink) 80%, var(--color-ink-dim));
+}
+.lr-page-rulers li {
+  display: grid;
+  grid-template-columns: 7.5rem 44px 1fr;
+  grid-template-areas: 'date coin text';
+  gap: 0 16px;
+}
+.lr-page-rulers > li > .lr-page-coin {
+  grid-area: coin;
+  margin-top: 1px;
+}
+.lr-page-rulers > li > p {
+  grid-area: text;
+  min-width: 0;
+}
+.lr-page-main .lr-page-rulers li + li {
+  margin-top: 14px;
+}
+.lr-page-rulers > li > span {
+  grid-area: date;
+  padding-top: 1px;
+  color: var(--color-ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+.lr-page-main .lr-page-rulers a {
+  display: block;
+  width: fit-content;
+  font-size: 16.5px;
+  font-weight: 620;
+  color: var(--color-ink);
+  text-decoration-line: none;
+}
+.lr-page-main .lr-page-rulers a:hover {
+  text-decoration-line: underline;
+}
+.lr-page-rulers small {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+  color: var(--color-ink-dim);
+}
+/* a story to watch, marked as the sheet marks it: the gold and a play mark drawn with borders */
+.lr-page-story {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+.lr-page-story::before {
+  content: '';
+  border-left: 6px solid currentColor;
+  border-top: 3.5px solid transparent;
+  border-bottom: 3.5px solid transparent;
+}
+.lr-page-main .lr-page-grey {
+  color: var(--color-ink-dim);
+}
+.lr-page-main .lr-page-grey a {
+  font-size: 16px;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--color-ink) 82%, var(--color-ink-dim));
+}
+/* on a phone the years go over the name beside the coin, so the line has the rest of the width,
+   and the eras' names are set smaller, so they take three rows and not five */
+@media (max-width: 560px) {
+  .lr-page-main .lr-page-eras {
+    gap: 6px;
+  }
+  .lr-page-main .lr-page-eras a {
+    padding: 2px 10px;
+    font-size: 13px;
+  }
+  .lr-page-rulers li {
+    grid-template-columns: 44px 1fr;
+    grid-template-areas: 'coin date' 'coin text';
+    gap: 0 14px;
+  }
+  .lr-page-rulers > li > span {
+    padding-top: 0;
+    font-size: 13.5px;
+  }
+  .lr-page-rulers > li > .lr-page-coin {
+    margin-top: 4px;
+  }
+}
+
 /* on paper: the app's pale ink is made for a dark ground a printer leaves out, so the text is
    set dark on white. the mark stays; what only works on a screen (the way to the globe, before
    and next, the foot) is left out, and a link reads as the words it is */
@@ -180,14 +539,40 @@
   .lr-page-mark span,
   .lr-page-date,
   .lr-page-main h2,
+  .lr-page-main h2 span,
   .lr-page-main ul,
-  .lr-page-list span {
+  .lr-page-list span,
+  .lr-page-main .lr-page-full,
+  .lr-page-main .lr-page-note,
+  .lr-page-main .lr-page-place,
+  .lr-page-main .lr-page-who,
+  .lr-page-main .lr-page-aside,
+  .lr-page-main .lr-page-more,
+  .lr-page-tally strong,
+  .lr-page-main .lr-page-measure h3,
+  .lr-page-figure small,
+  .lr-page-main .lr-page-basis,
+  .lr-page-claim span,
+  .lr-page-modern span,
+  .lr-page-main .lr-page-rulers,
+  .lr-page-main .lr-page-rulers a,
+  .lr-page-rulers small,
+  .lr-page-rulers > li > span {
     color: black;
   }
   .lr-page-open,
+  .lr-page-main .lr-page-watch,
+  .lr-page-main .lr-page-eras,
   .lr-page-turn,
   .lr-page-foot {
     display: none;
+  }
+  .lr-page-measure {
+    background: none;
+    break-inside: avoid;
+  }
+  .lr-page-main h3 {
+    break-after: avoid;
   }
   .lr-page-top,
   .lr-page-main {

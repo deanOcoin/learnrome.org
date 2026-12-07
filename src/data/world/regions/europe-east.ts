@@ -1328,7 +1328,7 @@ export const polities: WorldPolity[] = [
     rank: 1,
     knownFrom: -700,
     summary:
-      'Macedon began as a small kingdom of horse-breeding hill country round Aegae, whose Argead kings claimed descent from Heracles; Herodotus says Alexander I had to prove he was Greek before he could run at Olympia. Philip II made it the strongest power in the Balkans between 359 and 336 BCE, and his son Alexander led its army through the whole Persian empire to the Indus in eleven years of campaigning. Alexander died at Babylon in 323 BCE, and his generals divided what he had won.',
+      'Macedon began as a small kingdom of horse-breeding hill country round Aigai, whose Argead kings claimed descent from Heracles; Herodotus says Alexander I had to prove he was Greek before he could run at Olympia. Philip II made it the strongest power in the Balkans between 359 and 336 BCE, and his son Alexander led its army through the whole Persian empire to the Indus in eleven years of campaigning. Alexander died at Babylon in 323 BCE, and his generals divided what he had won.',
     sources: [
       'Hesiod, Catalogue of Women',
       'Herodotus 5.17–22, 8.137–139',
@@ -1338,7 +1338,7 @@ export const polities: WorldPolity[] = [
       'Bosworth, Conquest and Empire: The Reign of Alexander the Great',
     ],
     phases: [
-      { from: -700, to: -480, rings: [R_MAC_EARLY], note: 'Argead kings rule the coastal plain and the hills round Aegae, and from about 510 BCE they answer to Persia.' },
+      { from: -700, to: -480, rings: [R_MAC_EARLY], note: 'Argead kings rule the coastal plain and the hills round Aigai, and from about 510 BCE they answer to Persia.' },
       {
         from: -479,
         to: -360,

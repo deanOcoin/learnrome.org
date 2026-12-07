@@ -265,7 +265,7 @@ It was one of a family of such statements, along with the oak palisade in German
     misconception: {
       claim: "Hadrian's Wall marks the border between England and Scotland, built to keep the Scots out.",
       correction:
-        "The Wall lies entirely within England, in places seventy miles south of the modern border, and it's centuries older than either England or Scotland. It worked as a customs and movement-control line, with gates every mile, on a frontier Rome patrolled far to its north, so the picture of a desperate defense against invading hordes doesn't really fit.",
+        "The Wall lies entirely within England, some forty miles south of the modern border at its eastern end, and it's centuries older than either England or Scotland. It worked as a customs and movement-control line, with gates every mile, on a frontier Rome patrolled far to its north, so the picture of a desperate defense against invading hordes doesn't really fit.",
     },
     control: {},
     markers: [{ type: 'founding', label: "Hadrian's Wall", at: [-2.5, 55.0] }],

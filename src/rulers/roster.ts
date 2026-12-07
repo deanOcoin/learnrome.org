@@ -67,7 +67,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['rome-founding-753bce'],
     coin: { beard: 'full', hair: 'curls', crown: 'helmet', age: 'grown', face: 'lean', metal: 'bronze' },
-    story: story(3, 'shadow'),
+    story: story(3.5, 'shadow'),
     with: ['Titus Tatius'],
   },
   {
@@ -101,7 +101,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['numa-religion-715bce', 'augury-priesthoods-650bce'],
     coin: { beard: 'full', hair: 'long', crown: 'diadem', age: 'old', face: 'lean', metal: 'silver' },
-    story: story(2.5, 'relief'),
+    story: story(3, 'relief'),
   },
   {
     id: 'tullus-hostilius',
@@ -213,7 +213,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['expulsion-509bce', 'consuls-509bce'],
     coin: { beard: 'full', hair: 'long', crown: 'diadem', nose: 'hooked', age: 'grown', face: 'heavy', metal: 'gold' },
-    story: story(3, 'fresco'),
+    story: story(3.5, 'fresco'),
   },
 
   /* ------------------------------------------------------------------ the Greeks, and the Republic's men who ruled alone */
@@ -230,7 +230,7 @@ export const ROSTER: readonly Ruler[] = [
     came: 'His brother Perdiccas III died fighting the Illyrians with more than 4,000 Macedonians, and Philip, at 23, took over a beaten kingdom.',
     ended: {
       how: 'murdered',
-      line: "One of his own bodyguards, Pausanias, stabbed him in the theatre at Aegae in 336, on the day of his daughter's wedding.",
+      line: "One of his own bodyguards, Pausanias, stabbed him in the theatre at Aigai in 336, on the day of his daughter's wedding.",
     },
     line: "Made a beaten kingdom the master of Greece, and built the army Alexander led",
     land: {
@@ -248,7 +248,7 @@ export const ROSTER: readonly Ruler[] = [
     events: ['chaeronea-338bce'],
     polity: 'argead-macedon',
     coin: { beard: 'full', hair: 'short', crown: 'diadem', nose: 'straight', age: 'grown', face: 'round', metal: 'gold' },
-    story: story(3, 'coin'),
+    story: story(3.5, 'coin'),
   },
   {
     id: 'alexander',
@@ -282,7 +282,7 @@ export const ROSTER: readonly Ruler[] = [
     events: ['alexander-336bce', 'issus-333bce', 'alexandria-331bce', 'gaugamela-331bce', 'hydaspes-326bce', 'alexander-death-323bce'],
     polity: 'argead-macedon',
     coin: { beard: 'none', hair: 'long', crown: 'elephant', nose: 'straight', age: 'young', face: 'lean', metal: 'silver' },
-    story: story(10, 'vase-red'),
+    story: story(11.5, 'vase-red'),
   },
   {
     id: 'pyrrhus',
@@ -318,7 +318,7 @@ export const ROSTER: readonly Ruler[] = [
     events: ['pyrrhus-280bce', 'tarentum-272bce'],
     polity: 'epirus',
     coin: { beard: 'short', hair: 'curls', crown: 'helmet', nose: 'hooked', age: 'grown', face: 'lean', metal: 'silver' },
-    story: story(3.5, 'vase-black'),
+    story: story(4, 'vase-black'),
   },
   {
     id: 'sulla',
@@ -350,7 +350,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['sulla-march-88bce', 'mithridates-88bce', 'sulla-athens-86bce', 'sulla-returns-83bce', 'sulla-dictator-82bce', 'sulla-resigns-79bce'],
     coin: { beard: 'none', hair: 'short', crown: 'none', nose: 'straight', age: 'old', face: 'lean', metal: 'silver' },
-    story: story(3, 'woodcut'),
+    story: story(3.5, 'woodcut'),
   },
   {
     id: 'cleopatra',
@@ -383,7 +383,7 @@ export const ROSTER: readonly Ruler[] = [
     events: ['alexandrian-war-48bce', 'donations-34bce', 'will-seized-32bce', 'actium-31bce', 'deaths-30bce', 'egypt-annexed-30bce'],
     polity: 'ptolemaic',
     coin: { beard: 'none', hair: 'bun', crown: 'diadem', nose: 'hooked', age: 'grown', face: 'lean', woman: true, metal: 'silver' },
-    story: story(4, 'papyrus'),
+    story: story(4.5, 'papyrus'),
     with: ['Ptolemy XIII', 'Ptolemy XIV', 'Caesarion'],
   },
   {
@@ -488,7 +488,7 @@ export const ROSTER: readonly Ruler[] = [
       'augustus-dies-14ce',
     ],
     coin: { beard: 'none', hair: 'short', crown: 'laurel', nose: 'straight', age: 'young', face: 'lean', metal: 'gold' },
-    story: story(4.5, 'stone'),
+    story: story(5, 'stone'),
   },
   {
     id: 'tiberius',
@@ -520,7 +520,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['tiberius-14ce'],
     coin: { beard: 'none', hair: 'short', crown: 'laurel', nose: 'straight', age: 'old', face: 'lean', metal: 'silver' },
-    story: story(3, 'shadow'),
+    story: story(3.5, 'shadow'),
   },
   {
     id: 'caligula',
@@ -582,7 +582,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['claudius-41ce', 'britain-43ce'],
     coin: { beard: 'none', hair: 'short', crown: 'laurel', nose: 'straight', age: 'old', face: 'round', metal: 'gold' },
-    story: story(3.5, 'ink'),
+    story: story(4, 'ink'),
   },
   {
     id: 'nero',
@@ -615,7 +615,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['boudica-60ce', 'fire-64ce', 'jewish-revolt-66ce', 'nero-greece-66ce', 'nero-death-68ce'],
     coin: { beard: 'stubble', hair: 'curls', crown: 'radiate', age: 'young', face: 'heavy', metal: 'bronze' },
-    story: story(4, 'fresco'),
+    story: story(4.5, 'fresco'),
   },
   {
     id: 'galba',
@@ -710,7 +710,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['jewish-revolt-66ce', 'nero-greece-66ce', 'four-emperors-69ce', 'jerusalem-70ce'],
     coin: { beard: 'none', hair: 'bald', crown: 'laurel', nose: 'hooked', age: 'old', face: 'round', metal: 'bronze' },
-    story: story(3, 'coin'),
+    story: story(3.5, 'coin'),
   },
   {
     id: 'titus',
@@ -738,7 +738,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['jerusalem-70ce', 'vesuvius-79ce'],
     coin: { beard: 'none', hair: 'short', crown: 'laurel', nose: 'straight', age: 'grown', face: 'round', metal: 'bronze' },
-    story: story(3, 'cinema'),
+    story: story(3.5, 'cinema'),
   },
   {
     id: 'domitian',
@@ -770,7 +770,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['domitian-81ce', 'agri-decumates-85ce'],
     coin: { beard: 'none', hair: 'short', crown: 'laurel', nose: 'hooked', age: 'grown', face: 'lean', metal: 'gold' },
-    story: story(3, 'woodcut'),
+    story: story(3.5, 'woodcut'),
   },
   {
     id: 'nerva',
@@ -854,7 +854,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['hadrian-117ce', 'hadrians-wall-122ce', 'praetor-edict-130ce', 'panhellenion-131ce', 'bar-kokhba-132ce'],
     coin: { beard: 'full', hair: 'curls', crown: 'laurel', nose: 'straight', age: 'grown', face: 'round', metal: 'gold' },
-    story: story(3.5, 'blueprint'),
+    story: story(4, 'blueprint'),
   },
   {
     id: 'antoninus-pius',
@@ -909,7 +909,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['parthian-war-161ce', 'antonine-plague-165ce', 'marcomannic-166ce', 'marcus-death-180ce'],
     coin: { beard: 'philosopher', hair: 'curls', crown: 'laurel', nose: 'straight', age: 'old', face: 'lean', metal: 'silver' },
-    story: story(3.5, 'ink'),
+    story: story(4, 'ink'),
   },
   {
     id: 'lucius-verus',
@@ -960,7 +960,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['marcus-death-180ce', 'commodus-180ce'],
     coin: { beard: 'short', hair: 'curls', crown: 'lion', age: 'young', face: 'round', metal: 'bronze' },
-    story: story(3.5, 'mosaic'),
+    story: story(4, 'mosaic'),
   },
   {
     id: 'pertinax',

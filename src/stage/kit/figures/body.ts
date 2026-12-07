@@ -1512,6 +1512,23 @@ function held(c: C, arm: ArmJ, which: 'near' | 'far'): void {
     case 'standard':
       standard(c, F, a);
       break;
+    case 'fasces': {
+      // the bundle of elm rods bound with red thongs, the axe-head standing out at the top
+      shaft(c, F, a, -34 * s, 80 * s, 6.4, 'wood');
+      const rods = new Path2D();
+      for (const k of [-1.6, 0, 1.6]) curve([at(at(F, a, -32 * s), a + 90, k * s), at(at(F, a, 78 * s), a + 90, k * s)], rods);
+      detail(c, rods, 0.3, 0.5);
+      for (const t of [-20, 4, 28, 52]) {
+        const m = at(F, a, t * s);
+        const band = strip([at(m, a + 90, -3.6 * s), at(at(m, a, 6 * s), a + 90, 3.6 * s)], [thick(c, 1.6), thick(c, 1.6)], undefined, false);
+        fill(c, band, 'accent', { edge: 0.3 });
+      }
+      // the blade on the side away from the face
+      const head = at(F, a, 70 * s);
+      const axe = poly([at(head, a - 90, 2.6 * s), at(at(head, a, 6 * s), a - 90, 2.6 * s), at(at(head, a, 8.5 * s), a - 90, 12 * s), [...at(at(head, a, -2.5 * s), a - 90, 12 * s), 1] as Q]);
+      fill(c, axe, 'metal', { edge: 0.6 });
+      break;
+    }
     case 'sceptre':
       shaft(c, F, a, -24 * s, 84 * s, 2.2, 'pale');
       fill(c, circle(...at(F, a, 86 * s), 3.6 * s), 'gold', { edge: 0.6 });
@@ -1847,7 +1864,7 @@ export function drawFigure(pen: Pen, b: Body, L: Look, px: number, part: 'all' |
     shield(c, torsoPt(b, 15, -34));
   }
   if (L.kit.near === 'lyre' && L.kit.far !== 'lyre') held(c, near, 'near');
-  if (near.item !== null && (L.kit.near === 'pike' || L.kit.near === 'lance' || L.kit.near === 'standard' || L.kit.near === 'staff' || L.kit.near === 'cross' || L.kit.near === 'trident')) {
+  if (near.item !== null && (L.kit.near === 'pike' || L.kit.near === 'lance' || L.kit.near === 'standard' || L.kit.near === 'staff' || L.kit.near === 'cross' || L.kit.near === 'trident' || L.kit.near === 'fasces')) {
     // a long shaft passes behind the near arm's hand but in front of the body
     held(c, near, 'near');
     armPart(c, near, false);

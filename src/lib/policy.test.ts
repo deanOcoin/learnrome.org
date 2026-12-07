@@ -7,7 +7,13 @@
 import { describe, expect, it } from 'vitest';
 import page from '../../index.html?raw';
 import buildPages from '../../scripts/build-pages.mjs?raw';
+import { coinSvg } from '../../scripts/lib/coin-svg.mjs';
 import { renderSite, type PageEvent } from '../../scripts/lib/pages.mjs';
+import { ENDINGS, ERA_TITLES } from '../rulers/order';
+import type { RulerStory } from '../rulers/stories/types';
+import type { Ruler } from '../rulers/types';
+import * as words from '../rulers/view/model';
+import { drawCoinPortrait } from '../stage/kit/figures/coin';
 import { ERAS, formatEventDate, formatEventRange } from '../types';
 
 const POLICY =
@@ -72,7 +78,7 @@ describe('index.html', () => {
   });
 });
 
-describe('the reading pages', () => {
+describe('the reading pages and the rulers’ pages', () => {
   const event = (id: string, year: number): PageEvent => ({
     id,
     year,
@@ -84,6 +90,37 @@ describe('the reading pages', () => {
     whyItMatters: 'A reason.',
     sources: [],
   });
+  // a ruler with a story and one without, so every part a ruler's page can have is written
+  const ruler = (id: string, tier: Ruler['tier']): Ruler => ({
+    id,
+    name: 'A name',
+    role: 'emperor',
+    realm: 'Rome',
+    era: 'principate',
+    from: 1,
+    to: 2,
+    came: 'Came.',
+    ended: { how: 'natural', line: 'Ended.' },
+    tier,
+    line: 'A line',
+    land: { gained: 10, note: 'A note.', basis: 'A basis.' },
+    deaths: { figure: 10, counts: 'Counts.', source: 'A source', modern: 'A view.', when: 'reign' },
+    events: ['one-1ce'],
+    coin: { beard: 'none', hair: 'short', crown: 'none' },
+    ...(tier === 'featured' ? { story: { minutes: 3, style: 'relief' as const } } : { card: 'A card.' }),
+  });
+  const story: RulerStory = {
+    story: {
+      id: 'told',
+      style: 'relief',
+      sources: ['A source'],
+      scenes: [
+        { kind: 'card', id: 'a', dur: 6, captions: [{ at: 0, dur: 4, text: 'Said.' }, { at: 1, dur: 4, text: 'Here.', kind: 'title' }], sources: [], card: { title: 'A card', figure: { value: '1', label: 'a figure' } } },
+        { kind: 'card', id: 'b', dur: 6, chapter: 'A chapter', captions: [{ at: 0, dur: 4, text: 'Quoted.', kind: 'quote', who: 'Someone' }, { at: 2, dur: 4, text: 'Aside.', kind: 'aside' }], sources: [], card: {} },
+      ],
+    },
+    qa: [{ q: 'A question?', a: 'An answer.', events: ['two-2ce'] }],
+  };
   const files = renderSite({
     events: [event('one-1ce', 1), event('two-2ce', 2)],
     moved: { 'old-1ce': 'one-1ce' },
@@ -94,11 +131,30 @@ describe('the reading pages', () => {
     sheet: '/assets/index-abc123.css',
     // what build-pages.mjs reads from the built index.html
     policy: policies(page)[0]!,
+    rulers: {
+      roster: [ruler('told', 'featured'), ruler('untold', 'featured'), ruler('grey', 'grey')],
+      stories: { told: story },
+      eras: ERA_TITLES,
+      endings: ENDINGS,
+      words,
+      coin: (r, px) => coinSvg(drawCoinPortrait, r.coin, px, r.tier === 'grey'),
+    },
   });
   const html = [...files].filter(([path]) => path.endsWith('.html'));
+  const svg = [...files].filter(([path]) => path.endsWith('.svg'));
 
   it('are every kind the build writes', () => {
-    expect(html.map(([path]) => path).sort()).toEqual(['404.html', 'events/index.html', 'events/old-1ce/index.html', 'events/one-1ce/index.html', 'events/two-2ce/index.html']);
+    expect(html.map(([path]) => path).sort()).toEqual([
+      '404.html',
+      'events/index.html',
+      'events/old-1ce/index.html',
+      'events/one-1ce/index.html',
+      'events/two-2ce/index.html',
+      'rulers/grey/index.html',
+      'rulers/index.html',
+      'rulers/told/index.html',
+      'rulers/untold/index.html',
+    ]);
   });
 
   it("carry the app's policy and send no referrer", () => {
@@ -106,6 +162,19 @@ describe('the reading pages', () => {
       expect(policies(text), path).toEqual([POLICY]);
       expect(referrers(text), path).toEqual(['no-referrer']);
       expect(text, path).not.toMatch(/<script|<style|\sstyle=|\son[a-z]+=/i);
+    }
+  });
+
+  it("show each ruler's coin as a file of the site's own, which runs nothing and names nothing", () => {
+    expect(svg.map(([path]) => path).sort()).toEqual(
+      ['grey', 'told', 'untold'].flatMap((id) => [`rulers/${id}/coin-small.svg`, `rulers/${id}/coin.svg`]).sort()
+    );
+    for (const [path, text] of html) for (const m of text.matchAll(/<img\b[^>]*\ssrc="([^"]*)"/g)) expect(files.has(m[1].slice(1)), `${path}: ${m[1]}`).toBe(true);
+    for (const [path, text] of svg) {
+      expect(text, path).not.toMatch(/<script|<style|<foreignObject|<image|\sstyle=|\son[a-z]+=/i);
+      // the namespace is a name, not a request; every reference stays inside the file
+      expect(text.replace(' xmlns="http://www.w3.org/2000/svg"', ''), path).not.toMatch(/:\/\/|\/\/|javascript:|data:/i);
+      for (const m of text.matchAll(/\shref="([^"]*)"/g)) expect(m[1], path).toMatch(/^#p\d+$/);
     }
   });
 

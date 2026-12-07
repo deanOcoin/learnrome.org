@@ -267,6 +267,31 @@ const DEFS: readonly PersonDef[] = [
     },
   },
   {
+    id: 'lictor',
+    about:
+      "a lictor, one of the attendants who walked ahead of a magistrate, the fasces on his shoulder (a consul had twelve, a dictator twenty-four): the toga in the city, the red cloak on campaign or in a triumph",
+    h: 2.2,
+    poses: CIVIL_POSES,
+    options: { dress: ['toga', 'cloak'] },
+    look(v, r) {
+      const cloak = v.dress === 'cloak';
+      return plain(r, {
+        build: build(r, { broad: 1.04 }),
+        top: 'tunic',
+        topRole: cloak ? 'cloth' : 'pale',
+        hem: cloak ? 0.9 : 1.15,
+        belt: cloak ? 'plain' : undefined,
+        drape: cloak ? 'none' : 'toga',
+        drapeRole: 'pale',
+        cloak: cloak ? { kind: 'back', role: 'accent', len: 40 } : undefined,
+        hair: pick(r, ['short', 'curls'] as const),
+        beard: pick(r, ['none', 'stubble', 'short'] as const),
+        feet: cloak ? 'sandal' : 'shoe',
+        kit: { near: 'fasces', far: cloak ? 'none' : 'toga' },
+      });
+    },
+  },
+  {
     id: 'citizen',
     about: 'a citizen of Rome in a tunic, or a woman in stola and palla; the seed changes cloth, hair and build',
     h: 2.2,
@@ -773,10 +798,11 @@ const DEFS: readonly PersonDef[] = [
   },
   {
     id: 'worker',
-    about: 'a labourer in the one-shouldered tunic, with a pick; work swings it',
+    about: 'a labourer in the one-shouldered tunic, with a pick; work swings it; tool none leaves his hands free (a porter, a litter-bearer)',
     h: 2.2,
     poses: { ...CIVIL_POSES, work: 4 },
-    look(_v, r) {
+    options: { tool: ['pick', 'none'] },
+    look(v, r) {
       return plain(r, {
         build: build(r, { broad: 1.08 }),
         top: 'exomis',
@@ -787,7 +813,7 @@ const DEFS: readonly PersonDef[] = [
         beltRole: 'rope',
         feet: pick(r, ['bare', 'sandal'] as const),
         beard: pick(r, ['stubble', 'short', 'none'] as const),
-        kit: { near: 'pick', far: 'none' },
+        kit: { near: v.tool === 'none' ? 'none' : 'pick', far: 'none' },
       });
     },
   },

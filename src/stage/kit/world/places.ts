@@ -1,7 +1,9 @@
 import type { KitArt, Pen } from '../types';
-import { P, TAU, arch, blob, boxed, circle, detail, ell, glow, opt, poly, porch, rng, seg, shade, voids } from './g';
+import { P, TAU, arch, blob, boxed, circle, detail, ell, glow, lightThrough, opt, poly, porch, rng, seg, shade, voids } from './g';
+import { strip } from '../figures/geom';
 import { column, entablature } from './orders';
 import { ashlar, merlons, roundShade } from './rome';
+import { crane, cypress, mast, pine, rooflineStatues, statueOf } from './skyline';
 
 /**
  * houses, camps, bridges and the wonders beyond Rome: Egypt, Persia, Babylon, Constantinople.
@@ -43,6 +45,9 @@ const palace: KitArt = {
   about: 'an imperial palace on its height: arched substructures, a long colonnaded front, halls with tiled roofs',
   draw(pen, o) {
     const W = 220;
+    // umbrella pines in the gardens behind, over the roofs: the Palatine's skyline
+    pine(pen, 17, 64, 60, 1);
+    pine(pen, 203, 64, 56, -1);
     const sub = P();
     sub.rect(6, 62, W - 12, 38);
     pen.part(sub, 'earth');
@@ -68,6 +73,27 @@ const palace: KitArt = {
     const bal = P();
     bal.rect(8, 60, W - 16, 2.6);
     pen.part(bal, 'marble');
+    // the hall's pediment over its middle, a figure on its peak; statues at the colonnade's ends;
+    // a belvedere tower with an open loggia
+    const ped = P();
+    ped.rect(W / 2 - 26, 20, 52, 3);
+    ped.moveTo(W / 2 - 27, 20.4);
+    ped.lineTo(W / 2, 7.5);
+    ped.lineTo(W / 2 + 27, 20.4);
+    ped.closePath();
+    pen.part(ped, 'marble');
+    const pl = P();
+    poly(pl, [W / 2 - 21, 19, W / 2, 9.6, W / 2 + 21, 19], true);
+    pen.line(pl, { w: 0.35, alpha: 0.6 });
+    rooflineStatues(pen, [W / 2], 7.6, 8, o);
+    rooflineStatues(pen, [14, 22, W - 22, W - 14], 36.8, 8, o);
+    const tw = P();
+    tw.rect(38, 4, 18, 19);
+    poly(tw, [36.5, 4.4, 47, -0.2 + 0.5, 57.5, 4.4]);
+    pen.part(tw, 'marble');
+    const twl = P();
+    for (const x of [40.5, 47, 53.5]) arch(twl, x - 2.2, 4.4, 9.4, 16);
+    voids(pen, twl, pen.paint.mode === 'silhouette' ? 0.45 : 0.9);
     // a domed hall to one side
     const dx = W * 0.72;
     const d = P();
@@ -81,6 +107,14 @@ const palace: KitArt = {
     pen.ctx.clip(d);
     shade(pen, dsh, [dx - 16, 6, dx + 16, 23], 0.25);
     pen.ctx.restore();
+    if (pen.paint.mode === 'silhouette') {
+      // in one colour the long front is a wall: let light between the columns and under the
+      // arches of the substructure, as the basilica's arcades do, so the colonnade reads
+      const cut = P();
+      for (let i = 0; i < axes.length - 1; i++) cut.rect(axes[i] + 2.2, 47, axes[i + 1] - axes[i] - 4.4, 12.4);
+      for (let i = 0; i < 12; i++) arch(cut, 12 + i * 17.3 + 1.6, 5.8, 80, 97);
+      lightThrough(pen, cut, 0.55);
+    }
   },
 };
 
@@ -597,14 +631,9 @@ const pharos: KitArt = {
     dome.moveTo(cx - 4.8, 9.2);
     dome.quadraticCurveTo(cx, 5.2, cx + 4.8, 9.2);
     dome.closePath();
-    // Zeus the saviour on top
-    dome.moveTo(cx - 0.9, 6.4);
-    dome.lineTo(cx - 0.7, 2.6);
-    dome.arc(cx, 2.1, 0.6, Math.PI, TAU * 1.5);
-    dome.lineTo(cx + 0.9, 6.4);
-    dome.closePath();
-    dome.rect(cx + 1.1, 0.6, 0.3, 5.6);
     pen.part(dome, 'metal', { pigment: 'bronze' });
+    // Zeus the saviour on top, bearded, his sceptre in his hand, cast in bronze
+    statueOf(pen, 'philosopher', { x: cx, y: 6.6, h: 7.6, pose: 'stand', seed: 2 }, o, 'metal', 'bronze');
     const s = P();
     poly(s, o.light > 0 ? [cx - 15, 90, cx - 12, 40, cx - 5, 40, cx - 6, 90] : [cx + 15, 90, cx + 12, 40, cx + 5, 40, cx + 6, 90]);
     shade(pen, s, [cx - 15, 40, cx + 15, 90], 0.25);
@@ -1111,69 +1140,15 @@ const statue: KitArt = {
       ctx.rotate(ang);
       ctx.translate(-(px + 11), -53);
     }
-    const f = P();
+    // the figure is the kit's own, cast: an emperor in armour with his arm raised, a bearded god
+    // with his sceptre and eagle, or the Capitoline horseman in bronze
     const by = 53;
-    if (kind === 'horseman') {
-      // Marcus Aurelius: the horse lifts a foreleg, the rider stretches out his hand
-      f.moveTo(px - 15, by - 13);
-      f.quadraticCurveTo(px - 4, by - 17, px + 9, by - 15);
-      f.lineTo(px + 14, by - 25);
-      f.lineTo(px + 18, by - 22);
-      f.lineTo(px + 14.5, by - 13);
-      f.lineTo(px + 12, by - 8);
-      f.lineTo(px + 15, by - 4);
-      f.lineTo(px + 13, by - 3);
-      f.lineTo(px + 9, by - 9);
-      f.lineTo(px + 8, by);
-      f.lineTo(px + 6, by);
-      f.lineTo(px + 5.5, by - 8);
-      f.lineTo(px - 9, by - 8);
-      f.lineTo(px - 10, by);
-      f.lineTo(px - 12, by);
-      f.lineTo(px - 13, by - 9);
-      f.quadraticCurveTo(px - 19, by - 10, px - 18, by - 3);
-      f.quadraticCurveTo(px - 20, by - 11, px - 15, by - 13);
-      f.closePath();
-      f.moveTo(px - 4, by - 16);
-      f.lineTo(px - 3.5, by - 27);
-      f.lineTo(px + 6, by - 24);
-      f.lineTo(px + 6, by - 22.5);
-      f.lineTo(px - 1, by - 24);
-      f.lineTo(px + 2, by - 16);
-      f.closePath();
-      circle(f, px - 2, by - 29.5, 2.4);
-    } else {
-      // a standing figure in contrapposto
-      f.moveTo(px - 6, by);
-      f.lineTo(px - 5, by - 18);
-      f.lineTo(px - 7, by - 30);
-      f.lineTo(px - 5.5, by - 37);
-      f.lineTo(px + 5.5, by - 37);
-      f.lineTo(px + 6.5, by - 30);
-      f.lineTo(px + 5.5, by - 18);
-      f.lineTo(px + 6, by);
-      f.closePath();
-      circle(f, px, by - 40.5, 3.4);
-      if (kind === 'emperor') {
-        // the arm raised to speak to the troops, the cloak over the other
-        poly(f, [px + 5, by - 36, px + 14, by - 46, px + 15.5, by - 44.5, px + 7, by - 33]);
-        poly(f, [px - 5.5, by - 36, px - 9.5, by - 24, px - 7, by - 20, px - 4.5, by - 30]);
-      } else {
-        // the sceptre and, at his feet, the eagle
-        f.rect(px + 8, by - 52, 1.4, 52);
-        poly(f, [px + 5, by - 35, px + 8.5, by - 44, px + 9.5, by - 43, px + 7, by - 32]);
-        poly(f, [px - 12, by, px - 11, by - 6, px - 9, by - 8, px - 7.5, by - 6, px - 8, by]);
-      }
+    if (kind === 'horseman') statueOf(pen, 'rider-emperor', { x: px + 1, y: by, h: 38, pose: 'walk', frame: 2, seed: 1 }, o, role, pig);
+    else if (kind === 'emperor') statueOf(pen, 'emperor', { x: px, y: by, h: 58, v: { dress: 'cuirass', crown: 'laurel' }, pose: 'raise', seed: 1 }, o, role);
+    else {
+      statueOf(pen, 'philosopher', { x: px + 1, y: by, h: 58, pose: 'stand', seed: 5 }, o, role);
+      statueOf(pen, 'eagle', { x: px - 8.5, y: by, h: 11, pose: 'perch' }, o, role);
     }
-    pen.part(f, role, { pigment: pig });
-    const fl = P();
-    if (kind !== 'horseman') {
-      seg(fl, px - 4.5, by - 30, px + 4.5, by - 30);
-      seg(fl, px - 3, by - 18, px - 1.5, by - 3);
-      seg(fl, px + 1, by - 18, px + 2.5, by - 3);
-      if (k === 3) seg(fl, px - 7, by - 22, px + 7, by - 24);
-    }
-    detail(pen, fl, 3, 0.3, 0.7);
     ctx.restore();
     if (k === 3) {
       // the head has rolled away
@@ -1321,18 +1296,65 @@ const library: KitArt = {
   aspect: 2.2,
   anchor: [0.5, 1],
   poses: { still: 1 },
-  about: 'a wall of the library at Alexandria: niches of shelves stacked with scrolls, their tags hanging, between columns',
+  about:
+    'a wall of the library at Alexandria: niches of shelves stacked with scrolls, their tags hanging, between columns; in the silhouette looks, busts and a pediment over the cornice and the goddess in a lit niche give it a skyline',
   draw(pen, o) {
     const W = 220;
+    const bays = 5;
+    const bw = W / bays;
+    // only a silhouette needs a skyline: the other paints show the shelves by colour and keep the
+    // wall whole to the top of the box, as the stories that frame it (Claudius's study, Trajan's
+    // libraries by his column) were made with. in relief and ink the busts read as keyholes
+    const sil = pen.paint.mode === 'silhouette';
+    if (sil) {
+      // over the cornice, portraits of the authors on their pedestals, and a pediment over the
+      // middle bay, where the goddess of wisdom stands in her niche: a library's skyline
+      const busts = P();
+      for (let i = 0; i <= bays; i++) {
+        if (i === 2 || i === 3) continue;
+        const bx = Math.min(W - 6, Math.max(6, i * bw));
+        busts.rect(bx - 2.6, 9, 5.2, 7.2);
+        busts.moveTo(bx - 4.4, 9.2);
+        busts.quadraticCurveTo(bx - 4.2, 4.6, bx, 4.4);
+        busts.quadraticCurveTo(bx + 4.2, 4.6, bx + 4.4, 9.2);
+        busts.closePath();
+        busts.moveTo(bx + 2.3, 2.6);
+        busts.arc(bx, 2.6, 2.3, 0, TAU);
+      }
+      pen.part(busts, 'marble');
+      const pd = P();
+      pd.moveTo(2 * bw - 3, 16.4);
+      pd.lineTo(2.5 * bw, 1);
+      pd.lineTo(3 * bw + 3, 16.4);
+      pd.closePath();
+      pen.part(pd, 'marble');
+      const pdl = P();
+      poly(pdl, [2 * bw + 3, 14.6, 2.5 * bw, 4.4, 3 * bw - 3, 14.6]);
+      pen.line(pdl, { w: 0.35, alpha: 0.6 });
+      // the shelves and columns beneath, as they were, in the lower part of the box
+      pen.ctx.save();
+      pen.ctx.translate(0, 16);
+      pen.ctx.scale(1, 0.84);
+    }
     const wall = P();
     wall.rect(0, 6, W, 94);
     pen.part(wall, 'marble');
     const r = rng(o.seed, 2);
-    const bays = 5;
-    const bw = W / bays;
     for (let i = 0; i < bays; i++) {
       const x0 = i * bw + 9;
       const x1 = (i + 1) * bw - 9;
+      if (sil && i === 2) {
+        const ni = P();
+        arch(ni, x0 + 4, x1 - x0 - 8, 30, 90);
+        voids(pen, ni, 0.9);
+        // in a silhouette the goddess stands dark against a lit niche
+        lightThrough(pen, ni, 0.6);
+        pen.ctx.save();
+        pen.ctx.scale(1, 1 / 0.84);
+        statueOf(pen, 'woman', { x: (x0 + x1) / 2, y: 90 * 0.84, h: 62, pose: 'raise', seed: 4 }, o, 'marble');
+        pen.ctx.restore();
+        continue;
+      }
       const niche = P();
       niche.rect(x0, 18, x1 - x0, 72);
       pen.part(niche, 'wood');
@@ -1358,6 +1380,8 @@ const library: KitArt = {
       pen.part(ends, 'pale');
       detail(pen, ends, 2, 0.25, 0.6);
       detail(pen, tags, 2, 0.4, 0.8);
+      // and the ends of the rolls catch the light in a honeycomb
+      lightThrough(pen, ends, 0.32);
     }
     for (let i = 0; i <= bays; i++) column(pen, { x: Math.min(W - 3.5, Math.max(3.5, i * bw)), foot: 100, top: 8, d: 6.4, order: 'ionic', light: o.light });
     const ent = P();
@@ -1367,6 +1391,7 @@ const library: KitArt = {
     seg(el, 0, 3, W, 3);
     seg(el, 0, 5.6, W, 5.6);
     pen.line(el, { w: 0.35, alpha: 0.7 });
+    if (sil) pen.ctx.restore();
   },
 };
 
@@ -1389,6 +1414,16 @@ const theatreGreek: KitArt = {
     hill.lineTo(W, 100);
     hill.closePath();
     pen.part(hill, 'plant');
+    // cypresses along the hill's brow: what tells a theatre's hill from any other
+    for (const [x, foot, h] of [
+      [9, 40, 30],
+      [24, 31, 28],
+      [W - 24, 31, 27],
+      [W - 9, 40, 31],
+      [36, 25, 22],
+      [W - 37, 25, 20],
+    ] as const)
+      cypress(pen, x, foot, h);
     // the cavea: a fan of stone rows seen from in front and above
     const cav = P();
     cav.moveTo(cx - 106, 86);
@@ -1415,6 +1450,27 @@ const theatreGreek: KitArt = {
     pen.ctx.clip(cav);
     shade(pen, sh, [cx - 106, 10, cx + 106, 90], 0.15);
     pen.ctx.restore();
+    if (pen.paint.mode === 'silhouette') {
+      // in one colour the rows of seats vanish and the fan reads as a dome: cut the two walkways
+      // and the stairs through it, so light shows in lines across the fan as through cut paper
+      const cut = P();
+      const quad = (a: readonly [number, number], c: readonly [number, number], b: readonly [number, number]) => {
+        const out: [number, number][] = [];
+        for (let i = 0; i <= 12; i++) {
+          const t = i / 12;
+          out.push([(1 - t) * (1 - t) * a[0] + 2 * t * (1 - t) * c[0] + t * t * b[0], (1 - t) * (1 - t) * a[1] + 2 * t * (1 - t) * c[1] + t * t * b[1]]);
+        }
+        return out;
+      };
+      for (const t of [0.3, 0.62]) {
+        const hw = 104 - t * 78;
+        const top = 10 + t * 64;
+        const pts = [...quad([cx - hw, 86 - t * 4], [cx - hw * 0.95, top], [cx, top]), ...quad([cx, top], [cx + hw * 0.95, top], [cx + hw, 86 - t * 4]).slice(1)];
+        strip(pts, pts.map(() => 1.5), cut);
+      }
+      for (let k = -4; k <= 4; k++) strip([[cx + k * 22, 13 + Math.abs(k) * 5], [cx + k * 6, 74]], [1.2, 0.7], cut);
+      lightThrough(pen, cut, 0.62);
+    }
     // the orchestra and the stage building with its colonnaded front
     const orch = P();
     ell(orch, cx, 82, 26, 5);
@@ -1430,6 +1486,14 @@ const theatreGreek: KitArt = {
     sl.rect(cx - 60, 84, 120, 2);
     sl.rect(cx - 62, 96, 124, 4);
     pen.part(sl, 'stone');
+    // the stage building's upper storey in the middle, its three doors and a low pediment
+    const up = P();
+    up.rect(cx - 26, 74, 52, 10.4);
+    poly(up, [cx - 28, 74.4, cx, 66.4, cx + 28, 74.4]);
+    pen.part(up, 'stone');
+    const dr = P();
+    for (const x of [cx - 15, cx, cx + 15]) dr.rect(x - 3.4, 76.4, 6.8, 8);
+    voids(pen, dr, pen.paint.mode === 'silhouette' ? 0.5 : 0.9);
   },
 };
 
@@ -1443,6 +1507,10 @@ const harbour: KitArt = {
   about: 'a harbour front: the quay of big stones with its mooring rings and steps to the water, warehouses with arched doors behind, a heap of jars',
   draw(pen) {
     const W = 300;
+    // masts of the ships moored beyond, over the roofs
+    mast(pen, 92, 40, 39, 1);
+    mast(pen, 126, 40, 33, 4);
+    mast(pen, 196, 40, 36, 2);
     const wh = P();
     wh.rect(10, 34, 280, 46);
     pen.part(wh, 'earth');
@@ -1490,6 +1558,23 @@ const harbour: KitArt = {
     const s = P();
     s.rect(10, 34, 280, 6);
     shade(pen, s, [10, 34, 290, 40], 0.2);
+    // the warehouses' gable ends over the long roof, and a treadwheel crane on the quay
+    const gb = P();
+    for (const gx of [40, 160, 268]) poly(gb, [gx - 18, 35, gx, 15, gx + 18, 35]);
+    pen.part(gb, 'earth');
+    const gl = P();
+    for (const gx of [40, 160, 268]) {
+      seg(gl, gx - 14, 33, gx + 14, 33);
+      gl.moveTo(gx + 2, 25);
+      gl.arc(gx, 25, 2, 0, TAU);
+    }
+    pen.line(gl, { w: 0.35, alpha: 0.6 });
+    // in a silhouette the warehouses are one wall: let a little light through their doors, as
+    // through the basilica's arcades, so the row of arches along the quay reads
+    const lit = P();
+    for (let x = 22; x < 280; x += 26) arch(lit, x + 1.6, 9.8, 60, 78.6);
+    lightThrough(pen, lit, 0.45);
+    crane(pen, 226, 80, 72, 1);
   },
 };
 

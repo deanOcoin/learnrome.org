@@ -156,8 +156,16 @@ export function drawLeg(pen: Pen, l: LegDef, j: [P, P, P, P], role: Role, footRo
   } else {
     f = smooth(place([[-r3, -r3 * 0.6], [r3 * 1.8, -r3 * 0.3], [r3 * 2.4, r3 * 0.6, 1], [-r3 * 1.2, r3 * 0.7, 1]], foot, 0));
   }
-  // a pad is the same skin as the leg; a hoof or a paw's nails are darker
-  pen.part(f, l.foot === 'pad' ? role : footRole, l.foot === 'pad' ? o : undefined);
+  // a pad or a paw is the same skin as the leg (a dark paw reads as a shoe); a hoof is darker
+  const soft = l.foot === 'pad' || l.foot === 'paw';
+  pen.part(f, soft ? role : footRole, soft ? o : undefined);
+  if (l.foot === 'paw') {
+    // the toes, and the claws just showing
+    const toes = new Path2D();
+    for (const k of [0.35, 0.9]) curve([[foot[0] + r3 * k * 1.6, foot[1] - r3 * 0.5], [foot[0] + r3 * k * 1.7, foot[1] + r3 * 0.5]], toes);
+    pen.line(toes, { w: 0.7 * scale, alpha: 0.55 });
+    pen.part(oval(foot[0] + r3 * 2.3, foot[1] + r3 * 0.45, r3 * 0.32, r3 * 0.2), footRole, { alpha: 0.8 });
+  }
   if (far && (pen.paint.mode === 'flat' || pen.paint.mode === 'painted')) {
     pen.part(p, 'dark', { alpha: 0.24 });
     pen.part(pastern, 'dark', { alpha: 0.24 });

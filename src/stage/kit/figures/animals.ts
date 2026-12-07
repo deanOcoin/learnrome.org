@@ -11,7 +11,9 @@ import {
   type Gait,
   type HorseLook,
 } from './beasts';
-import { at, circle, curve, mix, oval, poly, smooth, strip, tp, type P, type Q } from './geom';
+import { BULL_ART, GOAT_ART, LION_ART, OSTRICH_ART } from './arena';
+import { DONKEY_ART, MULE_ART } from './donkey';
+import { at, circle, curve, mix, oval, poly, smooth, strip, type P, type Q } from './geom';
 
 /**
  * the animals: the horse on its own (Incitatus among them), the elephant, the camel, and the
@@ -284,42 +286,6 @@ function wolfDef(s: number): BeastDef {
   };
 }
 
-const LION: BeastDef = {
-  body: smallBody(1, { hipY: 56, shY: 60, len: 150, upper: 32, lower: 28, pastern: 8, r: [14, 6, 4.4, 6], foot: 'paw' }),
-  outline: [[58, -100], [20, -94], [-30, -94], [-66, -92], [-80, -76], [-74, -56], [-50, -48], [0, -50], [40, -52], [62, -64], [70, -84]],
-  neckPivot: [56, -86],
-  neck: [[-14, -14], [8, -26], [22, -24], [26, -6], [18, 14], [-8, 16]],
-  poll: [20, -26],
-  head: [[-6, -2], [8, -8], [22, -4], [34, 6], [34, 16], [24, 22], [8, 20], [-4, 12]],
-  role: 'beast2',
-  tail: { root: [-78, -88], len: 80, w: [6, 5, 4, 3], up: 20, tuft: true },
-  eye: [16, 2],
-};
-
-const BULL: BeastDef = {
-  body: smallBody(1, { hipY: 80, shY: 84, len: 170, upper: 36, lower: 32, pastern: 12, r: [20, 7, 5, 7], foot: 'cloven' }),
-  outline: [[70, -150], [30, -146], [-20, -140], [-68, -142], [-84, -126], [-82, -96], [-70, -78], [-30, -74], [20, -74], [56, -80], [74, -100], [80, -128]],
-  neckPivot: [68, -126],
-  neck: [[-14, -20], [10, -24], [26, -12], [30, 8], [22, 30], [0, 34], [-10, 20]],
-  poll: [26, -16],
-  head: [[-6, -4], [10, -6], [22, 6], [30, 24], [30, 34], [20, 38], [8, 30], [-2, 16]],
-  role: 'beast',
-  tail: { root: [-82, -134], len: 70, w: [5, 4, 3], up: -60, tuft: true },
-  eye: [12, 6],
-};
-
-const GOAT: BeastDef = {
-  body: smallBody(1, { hipY: 44, shY: 46, len: 80, upper: 22, lower: 20, pastern: 7, r: [9, 3.2, 2.4, 3], foot: 'cloven' }),
-  outline: [[34, -76], [10, -72], [-20, -72], [-38, -70], [-42, -56], [-34, -44], [0, -42], [26, -44], [38, -54], [40, -68]],
-  neckPivot: [32, -66],
-  neck: [[-8, -10], [6, -22], [16, -24], [18, -12], [10, 6], [-6, 6]],
-  poll: [14, -24],
-  head: [[-4, -2], [6, -4], [14, 2], [20, 10], [16, 14], [8, 12], [0, 8]],
-  role: 'beast2',
-  tail: { root: [-40, -70], len: 10, w: [4, 2], up: 80 },
-  eye: [6, 2],
-};
-
 const SHEEP: BeastDef = {
   body: smallBody(1, { hipY: 42, shY: 42, len: 84, upper: 20, lower: 18, pastern: 6, r: [8, 3, 2.2, 2.8], foot: 'cloven' }),
   outline: (() => {
@@ -366,7 +332,7 @@ function beastArt(id: string, about: string, D: BeastDef, h: number, aspect: num
 
 const ear = (pen: Pen, headXf: (p: Q) => P, role: Role, pts: readonly Q[]) => pen.part(smooth(pts.map((q) => headXf(q))), role);
 
-const DOG_ART = beastArt('dog', 'a hound, trotting or running', DOG, 0.9, 1.3, TROT, (pen, _xf, headXf) => ear(pen, headXf, 'leather', [[-3, -4], [1, -15], [5, -5]]), undefined, { stand: 1, walk: 8, run: 8 });
+const DOG_ART = beastArt('dog', 'a hound, trotting or running', DOG, 0.9, 1.7, TROT, (pen, _xf, headXf) => ear(pen, headXf, 'leather', [[-3, -4], [1, -15], [5, -5]]), undefined, { stand: 1, walk: 8, run: 8 });
 
 const WOLF = wolfDef(1.1);
 const WOLF_ART: KitArt = {
@@ -424,57 +390,6 @@ function twin(pen: Pen, base: P, faceDir: 1 | -1, wiggle: number): void {
     pen.line(legs, { w: 0.6, alpha: 0.5 });
   }
 }
-
-const LION_ART = beastArt(
-  'lion',
-  'a lion with his mane; roar lifts the head',
-  LION,
-  1.6,
-  1.8,
-  { duty: 0.6, stride: 70, lift: 14, offsets: [0, 0.25, 0.5, 0.75], bob: 2, pitch: 1 },
-  (pen, _xf, headXf, o) => {
-    const mane: Q[] = [];
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      const rr = 26 + (i % 2 ? 7 : 0);
-      mane.push([6 + Math.cos(a) * rr * 0.8, 10 + Math.sin(a) * rr]);
-    }
-    pen.part(smooth(mane.map((q) => headXf(q))), 'hair');
-    pen.part(smooth(LION.head.map((q) => headXf(q))), 'beast2');
-    pen.part(circle(...headXf([16, 2]), 1.8), 'dark');
-    if (o.pose === 'roar') pen.part(smooth([headXf([24, 12]), headXf([34, 16]), headXf([22, 22])]), 'dark');
-    else pen.line(curve([headXf([26, 15]), headXf([34, 16])]), { w: 1, alpha: 0.6 });
-  },
-  undefined,
-  { stand: 1, walk: 8, roar: 1 },
-);
-
-const BULL_ART = beastArt(
-  'bull',
-  'a bull, horned and heavy; for sacrifice and for the arena',
-  BULL,
-  2,
-  1.6,
-  { duty: 0.64, stride: 70, lift: 12, offsets: [0, 0.25, 0.5, 0.75], bob: 2, pitch: 1 },
-  (pen, _xf, headXf) => {
-    pen.part(strip([headXf([2, -2]), headXf([-6, -14]), headXf([6, -24])], [6, 4, 1.4]), 'pale');
-    ear(pen, headXf, 'beast', [[-2, 4], [-14, 4], [-4, 10]]);
-  },
-);
-
-const GOAT_ART = beastArt(
-  'goat',
-  'a goat, horns swept back, bearded',
-  GOAT,
-  1.1,
-  1.3,
-  TROT,
-  (pen, _xf, headXf) => {
-    pen.part(strip([headXf([0, -2]), headXf([-6, -14]), headXf([-14, -16])], [4, 3, 1]), 'dark');
-    pen.part(strip([headXf([12, 12]), headXf([12, 20])], [3, 1]), 'dark');
-    ear(pen, headXf, 'beast2', [[-2, 2], [-10, 6], [-2, 6]]);
-  },
-);
 
 const SHEEP_ART = beastArt('sheep', 'a sheep in its fleece', SHEEP, 1, 1.3, TROT, (pen, _xf, headXf) => {
   pen.part(smooth(SHEEP.head.map((q) => headXf(q))), 'dark');
@@ -586,62 +501,6 @@ const HEN_ART: KitArt = {
       const w = smooth([[-12, -30 - bob], [2, -26 - bob], [8, -20 - bob], [-6, -18 - bob]]);
       pen.part(w, 'beast2');
       pen.line(w, { w: 0.8, alpha: 0.6 });
-    });
-  },
-};
-
-const OSTRICH_ART: KitArt = {
-  id: 'ostrich',
-  kind: 'animal',
-  h: 2.7,
-  aspect: 1,
-  anchor: [0.5, 1],
-  poses: { stand: 1, walk: 8, run: 8 },
-  about: "an ostrich, as Commodus shot them in the arena (Cassius Dio 73.21)",
-  draw(pen, o) {
-    inBox(pen, 2.7, 1, [0.5, 1], () => {
-      const ph = o.frames > 0 ? o.frame / o.frames : 0;
-      const run = o.pose === 'run';
-      const amp = o.pose === 'stand' ? 0 : run ? 34 : 18;
-      const lean = run ? 18 : 6;
-      const bob = Math.abs(Math.sin(ph * Math.PI * 2)) * (run ? 8 : 3);
-      const hip: P = [0, -104 - bob];
-      for (const [i, far] of [
-        [0.5, true],
-        [0, false],
-      ] as const) {
-        const a = Math.sin((ph + i) * Math.PI * 2) * amp;
-        const lift = Math.max(0, -Math.cos((ph + i) * Math.PI * 2)) * (run ? 50 : 26);
-        const knee = at(hip, a + 30, 40);
-        const foot: P = [hip[0] + Math.sin((a * Math.PI) / 180) * 70, -lift * 0.5];
-        const p = strip([hip, knee, [foot[0] - 4, foot[1] - 8], foot], [12, 6, 4, 4]);
-        pen.part(p, 'skin');
-        if (far && (pen.paint.mode === 'flat' || pen.paint.mode === 'painted')) pen.part(p, 'dark', { alpha: 0.25 });
-        pen.part(strip([foot, [foot[0] + 12, foot[1]]], [5, 3]), 'skin');
-      }
-      const body = smooth(
-        (
-          [
-            [34, -146],
-            [10, -150],
-            [-30, -140],
-            [-58, -128],
-            [-66, -112],
-            [-50, -100],
-            [-10, -94],
-            [24, -104],
-            [36, -124],
-          ] as Q[]
-        ).map((q) => tp([0, -120], lean * 0.3, 1, q[0], q[1] + 120 - bob)),
-      );
-      pen.part(body, 'dark');
-      pen.part(smooth([[-60, -126 - bob], [-80, -132 - bob], [-74, -114 - bob], [-58, -108 - bob]]), 'pale');
-      const neckBase: P = [28, -140 - bob];
-      const head = at(neckBase, 160 + lean, 96);
-      pen.part(strip([neckBase, mix(neckBase, head, 0.5), head], [12, 7, 6]), 'skin');
-      pen.part(oval(head[0] + 3, head[1], 7, 5), 'skin');
-      pen.part(poly([[head[0] + 8, head[1] - 2], [head[0] + 18, head[1] + 1], [head[0] + 8, head[1] + 3]]), 'skin');
-      pen.part(circle(head[0] + 4, head[1] - 1.6, 1.4), 'dark');
     });
   },
 };
@@ -777,6 +636,8 @@ export const ANIMALS: readonly KitArt[] = [
   BULL_ART,
   GOAT_ART,
   SHEEP_ART,
+  DONKEY_ART,
+  MULE_ART,
   SNAKE_ART,
   GEESE_ART,
   BIRDS_ART,

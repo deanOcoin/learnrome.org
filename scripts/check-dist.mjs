@@ -17,8 +17,11 @@
 //    it. it is a first line only; the policy pinned in section 1 is what stops the request
 //  - three.js, the prose, or the rulers (their sheet, the story player, the roster, the stage) in
 //    what index.html loads before anything is asked for
+//  - a ruler's coin that is anything but shapes and colours: the build draws them from numbers
+//    (scripts/lib/coin-svg.mjs), and an svg can carry a script, a handler or an address
 //  - a file nobody wrote, or a missing one: what is in the folder is public/, what vite wrote
-//    and index.html, a chunk or a stylesheet refers to, and the reading pages
+//    and index.html, a chunk or a stylesheet refers to, the reading pages and the rulers' pages
+//    with their coins, each one the sitemap lists, and no other html
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -91,6 +94,30 @@ for (const f of html) {
   for (const m of h.matchAll(/content="((?:[a-z][a-z0-9+.-]*:)?\/\/[^"]*)"/gi)) {
     if (!m[1].startsWith('https://learnrome.org/')) bad(`${f}: names another host: ${m[1]}`);
   }
+}
+
+// 1b. the rulers' coins: an svg the build drew, so nothing but the tags and attributes the coin
+// drawer writes (scripts/lib/coin-svg.mjs), every value plain numbers, a colour or a name, a
+// paint or a shape taken only from the file itself. no text, no style, no script, no address
+const COIN_TAGS = new Set(['svg', 'defs', 'g', 'path', 'circle', 'use', 'radialGradient', 'linearGradient', 'stop']);
+const COIN_ATTRS = new Set(['xmlns', 'width', 'height', 'viewBox', 'id', 'd', 'transform', 'fill', 'fill-rule', 'stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'opacity', 'cx', 'cy', 'r', 'fx', 'fy', 'fr', 'x1', 'y1', 'x2', 'y2', 'gradientUnits', 'offset', 'stop-color', 'href']);
+function coinProblem(svg) {
+  if (!svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" ')) return 'not a coin the build drew';
+  const tag = /<(\/?)([a-zA-Z]+)((?:\s+[a-zA-Z][a-zA-Z0-9-]*="[^"<>]*")*)\s*(\/?)>/g;
+  const rest = svg.replace(tag, (whole, close, name, attrs) => {
+    if (!COIN_TAGS.has(name)) return `<${name}>`;
+    for (const [, k, v] of attrs.matchAll(/\s+([a-zA-Z][a-zA-Z0-9-]*)="([^"]*)"/g)) {
+      if (!COIN_ATTRS.has(k)) return `<${name} ${k}>`;
+      if (k === 'xmlns' ? v !== 'http://www.w3.org/2000/svg' : k === 'href' ? !/^#p\d+$/.test(v) : !/^[a-zA-Z0-9 .,#()-]*$/.test(v) || /url\((?!#g\d+\))/.test(v)) return `<${name} ${k}="${v.slice(0, 40)}">`;
+    }
+    return '';
+  });
+  return rest.trim() ? `holds what no coin does: ${rest.trim().slice(0, 80)}` : null;
+}
+const coins = files.filter((f) => f.startsWith('rulers/') && f.endsWith('.svg'));
+for (const f of coins) {
+  const why = coinProblem(text(f));
+  if (why) bad(`${f}: ${why}`);
 }
 
 // 2. scripts and stylesheets: nothing from a debug build, no source map, no lookbehind, no host
@@ -169,11 +196,11 @@ else {
 
 // 4. every file accounted for. public/ is copied as it is; under assets/, every file is one a
 // page, a chunk or a stylesheet refers to; the reading pages are one per id in the sitemap,
-// plus the moved addresses, which say where they went
+// plus the moved addresses, which say where they went; the rulers' pages one per ruler in it
 const publicDir = join(root, 'public');
 // for another commit's build, whatever is outside assets/ and the pages is taken to be public/'s
 const fromPublic = otherCommit
-  ? files.filter((f) => !f.startsWith('assets/') && !f.endsWith('.html') && f !== 'sitemap.xml' && !ADDED_BY_DEPLOY.has(f))
+  ? files.filter((f) => !f.startsWith('assets/') && !f.startsWith('rulers/') && !f.endsWith('.html') && f !== 'sitemap.xml' && !ADDED_BY_DEPLOY.has(f))
   : existsSync(publicDir)
     ? walk(publicDir)
     : [];
@@ -207,16 +234,43 @@ for (const f of pages) {
 }
 for (const id of listed) if (!has.has(`events/${id}/index.html`)) bad(`events/${id}/: in the sitemap, no page`);
 if (listed.size < 200) bad(`only ${listed.size} reading pages`);
-const own = new Set([...fromPublic, ...assets, ...pages, 'index.html', '404.html', 'events/index.html', 'sitemap.xml']);
+// the rulers' pages: one per id in the sitemap with its two coins, a list over them, and nothing
+// else under rulers/. a ruler's id never moves, so there is no page that sends its reader on. a
+// build of another commit from before the rulers has none of them, and is let be
+const listedRulers = new Set([...sitemap.matchAll(/\/rulers\/([a-z0-9-]+)\/</g)].map((m) => m[1]));
+const rulerPages = html.filter((f) => f.startsWith('rulers/') && f !== 'rulers/index.html');
+const rulersHere = !otherCommit || listedRulers.size > 0 || has.has('rulers/index.html') || rulerPages.length > 0;
+const COIN_FILES = ['coin.svg', 'coin-small.svg'];
+for (const f of rulerPages) {
+  const id = /^rulers\/([a-z0-9]+(?:-[a-z0-9]+)*)\/index\.html$/.exec(f)?.[1];
+  if (!id) bad(`${f}: html where none belongs`);
+  else if (!listedRulers.has(id)) bad(`${f}: a ruler's page the sitemap does not list`);
+}
+for (const id of listedRulers) {
+  if (!has.has(`rulers/${id}/index.html`)) bad(`rulers/${id}/: in the sitemap, no page`);
+  for (const c of COIN_FILES) if (!has.has(`rulers/${id}/${c}`)) bad(`rulers/${id}/${c}: missing`);
+}
+// a coin belongs to a ruler the sitemap lists, under one of its two names
+const rulerCoins = coins.filter((f) => {
+  const m = /^rulers\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([a-z-]+\.svg)$/.exec(f);
+  return m && listedRulers.has(m[1]) && COIN_FILES.includes(m[2]);
+});
+// and a page shows only what is in the build
+for (const f of [...rulerPages, 'rulers/index.html'].filter((p) => has.has(p))) {
+  for (const m of text(f).matchAll(/\ssrc="\/(rulers\/[^"]*)"/g)) if (!has.has(m[1])) bad(`${f}: shows ${m[1]}, which is not in the build`);
+}
+if (rulersHere && listedRulers.size < 90) bad(`only ${listedRulers.size} rulers' pages`);
+if (!rulersHere) console.log("no rulers' pages: a build from before them");
+const own = new Set([...fromPublic, ...assets, ...pages, ...rulerPages, ...rulerCoins, 'index.html', '404.html', 'events/index.html', 'rulers/index.html', 'sitemap.xml']);
 for (const f of files) {
   if (own.has(f)) continue;
   if (ADDED_BY_DEPLOY.has(f)) console.log(`${f}: added by the deploy, not the build`);
   else bad(`${f}: a file the build did not write`);
 }
-for (const f of ['404.html', 'events/index.html']) if (!has.has(f)) bad(`${f}: missing`);
+for (const f of ['404.html', 'events/index.html', ...(rulersHere ? ['rulers/index.html'] : [])]) if (!has.has(f)) bad(`${f}: missing`);
 
 console.log(
-  `${files.length} files: ${fromPublic.length} from public/, ${assets.length} under assets/, ${pages.length} reading pages (${listed.size} entries, ${moved} moved), ${html.length} html in all`
+  `${files.length} files: ${fromPublic.length} from public/, ${assets.length} under assets/, ${pages.length} reading pages (${listed.size} entries, ${moved} moved), ${rulerPages.length} rulers' pages and ${rulerCoins.length} coins, ${html.length} html in all`
 );
 if (problems.length) {
   console.error(problems.slice(0, 40).join('\n'));

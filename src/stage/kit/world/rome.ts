@@ -1,6 +1,7 @@
 import type { KitArt, Pen, Role } from '../types';
-import { P, TAU, arch, boxed, detail, opt, poly, porch, rng, seg, shade, voids } from './g';
+import { P, TAU, arch, boxed, detail, lightThrough, opt, poly, porch, rng, seg, shade, voids } from './g';
 import { column, entablature, pediment, steps, type Order } from './orders';
+import { battlemented, rooflineStatues, statueOf } from './skyline';
 
 /**
  * the city of Rome's own buildings, drawn as elevations true to the real ones: temples, the
@@ -266,12 +267,18 @@ const basilica: KitArt = {
     poly(lean, [x0 - 1, 52, x0 + 18, 46, x1 - 18, 46, x1 + 1, 52]);
     pen.part(lean, 'earth');
     // two storeys of arcades framed by engaged columns
-    arcade(pen, { x0, x1, top: 52, bottom: 74, bays: 11, open: 0.6, spring: 0.45, role: 'marble', light: o.light, parapet: true, see: 0.9 });
+    // in a silhouette the arcades let some sky through, so the two storeys of arches read
+    const sil = pen.paint.mode === 'silhouette';
+    arcade(pen, { x0, x1, top: 52, bottom: 74, bays: 11, open: 0.6, spring: 0.45, role: 'marble', light: o.light, parapet: true, see: sil ? 0.55 : 0.9 });
     entablature(pen, { x0, x1, y: 75.5, h: 3.5, order: 'ionic', role: 'marble' });
-    arcade(pen, { x0, x1, top: 75.5, bottom: g1, bays: 11, open: 0.62, spring: 0.38, role: 'marble', light: o.light, see: 0.94 });
+    arcade(pen, { x0, x1, top: 75.5, bottom: g1, bays: 11, open: 0.62, spring: 0.38, role: 'marble', light: o.light, see: sil ? 0.6 : 0.94 });
     const top = P();
     top.rect(x0 - 1.5, 50.5, x1 - x0 + 3, 2.4);
     pen.part(top, 'marble');
+    // statues along the parapet where the clerestory doesn't hide them, and on the roof's ends
+    // and middle: the line of figures a basilica on the Forum carried against the sky
+    rooflineStatues(pen, [x0 + 3, x0 + 11, x1 - 11, x1 - 3], 50.5, 9, o);
+    rooflineStatues(pen, [x0 + 24, W / 2, x1 - 24], 9.4, 8.5, o);
   },
 };
 
@@ -461,6 +468,23 @@ const circus: KitArt = {
     const roof = P();
     poly(roof, [-1, 10.5, 4, 6, W - 4, 6, W + 1, 10.5]);
     pen.part(roof, 'earth');
+    // the skyline: the starting gates' towers at one end, statues along the roof, the emperor's
+    // box (the pulvinar) like a temple front, and the triple arch at the curved end
+    battlemented(pen, 2, 20, 2.4, 22);
+    battlemented(pen, 34, 48, 4, 22);
+    const pul = P();
+    pul.rect(140, 9, 30, 13);
+    poly(pul, [138, 9.4, 155, 1.2, 172, 9.4]);
+    pen.part(pul, 'marble');
+    const pc = P();
+    for (let x = 143; x < 169; x += 5) pc.rect(x, 10, 1.6, 12);
+    voids(pen, pc, 0.5);
+    rooflineStatues(pen, [70, 100, 200, 290, 330, 370, 410, 450], 6, 7.5, o);
+    const ar = P();
+    ar.rect(506, 9, 38, 13);
+    ar.rect(504.5, 7.6, 41, 1.8);
+    pen.part(ar, 'marble');
+    statueOf(pen, 'chariot', { x: 525, y: 7.6, h: 7.4, v: { kind: 'triumph' }, pose: 'stand' }, o, 'metal', 'bronze');
     const wall = P();
     wall.rect(0, 70, W, 30);
     pen.part(wall, 'stone');
@@ -477,12 +501,13 @@ const circus: KitArt = {
     seg(spl, 40, 93, 470, 93);
     detail(pen, spl, 4, 0.3, 0.7);
     // the obelisk Augustus brought from Heliopolis
+    // it stands taller than the stands, so it shows over the far roof
     const ob = P();
-    poly(ob, [244, 92, 245.5, 22, 247, 19, 248.5, 22, 250, 92]);
-    ob.rect(241, 86, 12, 6);
+    poly(ob, [243.6, 92, 245.4, 4, 247, 0.6, 248.6, 4, 250.4, 92]);
+    ob.rect(240.5, 85, 13, 7);
     pen.part(ob, 'stone');
     const hl = P();
-    for (let y = 26; y < 84; y += 3.2) seg(hl, 247, y, 247, y + 1.6);
+    for (let y = 8; y < 84; y += 3.2) seg(hl, 247, y, 247, y + 1.6);
     detail(pen, hl, 3, 0.3, 0.6);
     // the seven eggs and the seven dolphins
     for (const [fx, kind] of [
@@ -524,6 +549,20 @@ const circus: KitArt = {
     for (const mx of [474.5, 483, 491.5]) poly(meta, [mx - 3, 88, mx, 64, mx + 3, 88]);
     pen.part(meta, 'gold');
     shade(pen, meta, [470, 64, 496, 100], 0.15);
+    // in a silhouette the stands are one dark bank: let light through the walkways between their
+    // tiers, and between the stands' wall and the spina, so the rake, the spina's monuments and the
+    // turning post stand out (the obelisk and the emperor's box are left whole)
+    const cut = P();
+    for (const y of [34, 47, 60]) {
+      cut.rect(0, y, 236, 1.3);
+      cut.rect(258, y, W - 258, 1.3);
+    }
+    for (const [x0, x1] of [
+      [0, 240],
+      [254, 470],
+    ] as const)
+      cut.rect(x0, 70.6, x1 - x0, 1.4);
+    lightThrough(pen, cut, 0.6);
   },
 };
 
@@ -1002,37 +1041,9 @@ const triumphal: KitArt = {
       for (let x = cx - iw + 0.8 * m; x < cx + iw - 0.8 * m; x += 0.7 * m) if ((x * 7 + r * 3) % 5 > 0.7) seg(lt, x, ly - 0.35 * m, x, ly + 0.35 * m);
     }
     detail(pen, lt, 0.7 * m, 0.4, 0.9);
-    // the bronze four-horse chariot
-    const q = P();
+    // the bronze four-horse chariot: the kit's triumphal chariot, its general and team cast in bronze
     const qy = atticTop - 0.6 * m;
-    const qs = 6.2 * m;
-    q.rect(cx - qs * 0.55, qy - qs * 0.12, qs * 1.1, qs * 0.12);
-    for (let k = 0; k < 4; k++) {
-      const hx = cx - qs * 0.42 + k * qs * 0.17;
-      const hy = qy - qs * 0.12;
-      // a horse rearing: body, neck and head, two legs down, two up
-      q.moveTo(hx - qs * 0.2, hy);
-      q.lineTo(hx - qs * 0.18, hy - qs * 0.28);
-      q.quadraticCurveTo(hx - qs * 0.05, hy - qs * 0.42, hx + qs * 0.12, hy - qs * 0.42);
-      q.lineTo(hx + qs * 0.2, hy - qs * 0.62);
-      q.lineTo(hx + qs * 0.3, hy - qs * 0.58);
-      q.lineTo(hx + qs * 0.22, hy - qs * 0.38);
-      q.lineTo(hx + qs * 0.3, hy - qs * 0.3);
-      q.lineTo(hx + qs * 0.18, hy - qs * 0.24);
-      q.lineTo(hx + qs * 0.05, hy - qs * 0.2);
-      q.lineTo(hx, hy);
-      q.closePath();
-    }
-    // the chariot and its driver
-    q.rect(cx - qs * 0.36, qy - qs * 0.36, qs * 0.22, qs * 0.24);
-    q.moveTo(cx - qs * 0.3, qy - qs * 0.36);
-    q.lineTo(cx - qs * 0.28, qy - qs * 0.72);
-    q.arc(cx - qs * 0.25, qy - qs * 0.78, qs * 0.06, Math.PI, TAU * 1.5);
-    q.lineTo(cx - qs * 0.2, qy - qs * 0.36);
-    q.closePath();
-    q.moveTo(cx - qs * 0.06, qy - qs * 0.2);
-    q.arc(cx - qs * 0.18, qy - qs * 0.2, qs * 0.12, 0, TAU);
-    pen.part(q, 'metal', { pigment: 'bronze' });
+    statueOf(pen, 'chariot', { x: cx, y: qy, h: 6.4 * m, v: { kind: 'triumph' }, pose: 'stand', seed: 3 }, o, 'metal', 'bronze');
     shade(pen, b, [cx - hw, bodyTop, cx + hw, 100], 0.05);
   },
 };

@@ -271,7 +271,8 @@ export type Carry =
   | 'cross'
   | 'vine'
   | 'oar'
-  | 'lance';
+  | 'lance'
+  | 'fasces';
 
 export type FarCarry = 'none' | 'shield' | 'toga' | 'bow' | 'net' | 'scroll' | 'lyre' | 'hip' | 'book';
 
@@ -467,9 +468,10 @@ export function posed(name: string, frame: number, frames: number, kit: Kit, sta
     case 'spear':
     case 'standard':
     case 'staff':
-    case 'cross': {
+    case 'cross':
+    case 'fasces': {
       grips = ['fist', grips[1]];
-      if (name === 'fight' && kit.near !== 'staff' && kit.near !== 'cross' && kit.near !== 'standard') {
+      if (name === 'fight' && kit.near !== 'staff' && kit.near !== 'cross' && kit.near !== 'standard' && kit.near !== 'fasces') {
         // overhand, from above the shoulder
         const to: P[] = [
           [-4, -62],
@@ -479,12 +481,17 @@ export function posed(name: string, frame: number, frames: number, kit: Kit, sta
         ];
         near = { to: to[f], c: 200, bend: -1 };
         items = [[100, 104, 98, 100][f], items[1]];
-      } else if (name === 'run' && kit.near !== 'standard' && kit.near !== 'cross') {
+      } else if (name === 'run' && kit.near !== 'standard' && kit.near !== 'cross' && kit.near !== 'fasces') {
         near = { to: [16, -34], c: 100 };
         items = [112, items[1]];
       } else if (name === 'raise' && kit.near === 'standard') {
         near = { to: [16, -64], c: 170 };
         items = [176, items[1]];
+      } else if (kit.near === 'fasces') {
+        // the lictor's rods ride against the shoulder, the hand at the chest, leaning back
+        const bob = moving ? Math.sin(ph * Math.PI * 2) * 1.5 : 0;
+        near = { to: [3 + bob, -40], c: 120 };
+        items = [203, items[1]];
       } else {
         const bob = moving ? Math.sin(ph * Math.PI * 2) * 2 : 0;
         near = { to: [(kit.far === 'shield' ? 9 : 16) + bob, kit.near === 'staff' || kit.near === 'cross' ? -30 : -22], c: 90 };

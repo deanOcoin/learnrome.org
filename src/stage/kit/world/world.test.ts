@@ -137,6 +137,12 @@ function stubPen(paint: Paint, u: number, b: Bounds): Pen {
       const k = box(p);
       clip = clip ? { x0: Math.max(clip.x0, k.x0), y0: Math.max(clip.y0, k.y0), x1: Math.min(clip.x1, k.x1), y1: Math.min(clip.y1, k.y1) } : k;
     },
+    // a cut through what is drawn (light through a silhouette): it must stay finite, and it adds nothing
+    fill: (p: Path2D) => {
+      box(p);
+    },
+    globalAlpha: 1,
+    globalCompositeOperation: 'source-over',
   } as unknown as CanvasRenderingContext2D;
   return {
     ctx,
@@ -200,6 +206,23 @@ describe('the world kit', () => {
     }
   });
 
+  it('has the general drawings made from what the first stories drew for themselves', () => {
+    const art = (id: string) => WORLD.find((a) => a.id === id);
+    expect(art('moon')?.options?.phase).toEqual(['full', 'crescent', 'half']);
+    expect(art('stars')?.poses).toEqual({ still: 1, twinkle: 4 });
+    expect(art('ground-strip')?.options?.edge).toEqual(['grass', 'reeds', 'rock', 'paving', 'sand', 'water']);
+    expect(art('ground-strip')?.anchor).toEqual([0.5, 0.07]);
+    // a door opens by switching poses
+    expect(art('door')?.poses).toEqual({ shut: 1, ajar: 1, open: 1 });
+    expect(art('bier')?.options).toEqual({ body: [true, false], poles: [false, true] });
+    expect(art('litter')?.poses).toEqual({ still: 1, walk: 8 });
+    expect(art('tribunal')?.options?.kind).toEqual(['stone', 'turf', 'timber']);
+    expect(art('books')?.options?.kind).toEqual(['capsa', 'heap']);
+    expect(art('inscription')?.options?.kind).toEqual(['stone', 'bronze', 'board']);
+    expect(art('temple-round')?.options).toEqual({ roof: ['cone', 'dome'], podium: ['high', 'steps'] });
+    expect(art('puppet-rod')?.anchor).toEqual([0.5, 0]);
+  });
+
   for (const art of WORLD) {
     it(`${art.id} draws in every pose, frame, option and paint, inside its box and on its ground`, () => {
       const W = art.aspect * 100;
@@ -221,7 +244,8 @@ describe('the world kit', () => {
                   expect(b.y0, where).toBeGreaterThanOrEqual(-3);
                   expect(b.x1, where).toBeLessThanOrEqual(W + 3);
                   expect(b.y1, where).toBeLessThanOrEqual(101);
-                  if (art.kind !== 'emblem') expect(b.y1, `${where} stands on its ground`).toBeGreaterThanOrEqual(97);
+                  // what hangs in the sky (the moon, the stars) is placed by its middle, not its foot
+                  if (art.kind !== 'emblem' && art.anchor[1] > 0.9) expect(b.y1, `${where} stands on its ground`).toBeGreaterThanOrEqual(97);
                 }
               }
             }
