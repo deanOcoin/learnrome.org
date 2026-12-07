@@ -32,6 +32,8 @@ export interface Sprite {
   ax: number;
   ay: number;
   bytes: number;
+  /** what it will take on the gpu, before it is built */
+  readonly est: number;
   readonly users: Set<number>;
   // building
   next: number;
@@ -53,10 +55,21 @@ export interface SpriteReq {
   /** the drawing box's height wanted on screen, drawing-buffer pixels */
   readonly px: number;
   readonly wide?: boolean;
+  /** bytes this one sprite may take on the gpu, when less than the cache's own limit (a held drawing's frames) */
+  readonly budget?: number;
+}
+
+/** what a request would become: its key, the height it is drawn at, and its bytes on the gpu */
+export interface SpritePlan {
+  readonly key: string;
+  readonly pose: string;
+  readonly px: number;
+  readonly frames: number;
+  readonly bytes: number;
 }
 
 // the last three only for far layers, which may be drawn up to 2048 across
-const BUCKETS = [32, 48, 64, 96, 128, 160, 192, 256, 320, 384, 448, 512, 640, 768, 896, 1024, 1280, 1536, 2048];
+export const BUCKETS = [32, 48, 64, 96, 128, 160, 192, 256, 320, 384, 448, 512, 640, 768, 896, 1024, 1280, 1536, 2048];
 const GUTTER = 4;
 
 /** the size a texture is drawn at: the smallest step at or above what the screen needs */
@@ -100,25 +113,37 @@ export class Sprites {
     private budget = 64e6,
   ) {}
 
-  /** the sprite for a request, held by `user` (a scene index); built later by pump() */
-  get(req: SpriteReq, user: number): Sprite {
+  /**
+   * what a request would become, without making it: the size it steps down to so its atlas fits
+   * the gpu and its budget, and the bytes it would take there. a scene sums these to keep inside
+   * its own budget before it asks for anything (build.ts)
+   */
+  plan(req: SpriteReq): SpritePlan {
     const pose = poseOf(req.art, req.pose);
     let px = bucket(req.px, req.wide ? 2048 : 1024);
     const frames = req.wide ? 1 : framesOf(req.art, pose);
+    const budget = Math.min(this.budget, req.budget ?? Infinity);
+    let bytes = 0;
     // keep the atlas inside what the gpu takes: a long walk cycle at a big size steps down
     for (;;) {
       const c = cellOf(req.art, req.paint, px);
       if (req.wide) {
+        bytes = c.boxW * c.cellH * 4 * 1.33;
         if (c.boxW <= this.maxWide || px <= 32) break;
       } else {
         const cols = Math.max(1, Math.min(frames, Math.floor((this.maxSize + GUTTER) / (c.cellW + GUTTER))));
         const rows = Math.ceil(frames / cols);
-        const bytes = cols * (c.cellW + GUTTER) * rows * (c.cellH + GUTTER) * 4 * 1.33;
-        if ((rows * (c.cellH + GUTTER) <= this.maxSize && c.cellW <= this.maxSize && bytes <= this.budget) || px <= 32) break;
+        bytes = cols * (c.cellW + GUTTER) * rows * (c.cellH + GUTTER) * 4 * 1.33;
+        if ((rows * (c.cellH + GUTTER) <= this.maxSize && c.cellW <= this.maxSize && bytes <= budget) || px <= 32) break;
       }
       px = Math.max(32, Math.floor(px * 0.8));
     }
-    const key = keyOf(req, pose, px);
+    return { key: keyOf(req, pose, px), pose, px, frames, bytes };
+  }
+
+  /** the sprite for a request, held by `user` (a scene's own number); built later by pump() */
+  get(req: SpriteReq, user: number): Sprite {
+    const { key, pose, px, frames, bytes } = this.plan(req);
     let s = this.map.get(key);
     if (!s) {
       s = {
@@ -141,6 +166,7 @@ export class Sprites {
         ax: req.art.anchor[0],
         ay: 1 - req.art.anchor[1],
         bytes: 0,
+        est: Math.round(bytes),
         users: new Set(),
         next: 0,
         canvas: null,
@@ -161,6 +187,13 @@ export class Sprites {
       if (!s.users.delete(user) || s.users.size) continue;
       this.free(key, s);
     }
+  }
+
+  /** bytes on the gpu of every sprite a scene holds, those still being built at what they will take */
+  bytesOf(user: number): number {
+    let n = 0;
+    for (const s of this.map.values()) if (s.users.has(user)) n += s.ready ? s.bytes : s.est;
+    return n;
   }
 
   /** how far a scene's sprites are built: done and total slices */

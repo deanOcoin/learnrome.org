@@ -74,6 +74,8 @@ varying float vT;
 #endif
 varying vec2 vUv;
 varying vec3 vWorld;
+// where in its quad a fragment is, 0 to 1 across and up: what the viewer holds fades at its box's edges
+varying vec2 vQuad;
 
 const float TAU = 6.2831853;
 
@@ -126,6 +128,7 @@ void main() {
   float row = floor(fr / uGrid.x);
   float flip = uFlip * aMisc.x;
   vec2 uv = position.xy;
+  vQuad = position.xy;
   if (flip < 0.0) uv.x = 1.0 - uv.x;
   vUv = vec2(col * uCell.z + uv.x * uCell.x, 1.0 - row * uCell.w - uCell.y + uv.y * uCell.y);
   vec2 anchor = vec2(flip < 0.0 ? 1.0 - uAnchor.x : uAnchor.x, uAnchor.y);
@@ -154,6 +157,11 @@ uniform float uOpacity;
 uniform vec3 uAmbient;
 uniform float uAmbientK;
 uniform float uFogOn;
+// what the viewer holds (first person): 1, and the brightness its light is kept under (above 1: none)
+uniform float uHeld;
+uniform float uHeldKnee;
+uniform float uHeldGlow;
+varying vec2 vQuad;
 #ifdef SHADOW
 uniform vec3 uShadowCol;
 uniform float uShadowK;
@@ -172,7 +180,28 @@ void main() {
   // premultiplied (the texture was premultiplied as it went up), so soft edges stay clean
   vec4 c = texture2D(uMap, vUv) * uOpacity;
   if (c.a < 0.004) discard;
-  c.rgb *= mix(vec3(1.0), uAmbient, uAmbientK);
+  vec3 amb = mix(vec3(1.0), uAmbient, uAmbientK);
+  if (uHeld > 0.5) {
+    // a held drawing is the whole 16:9 frame: where its own light (a torch's glow) runs off the
+    // box it would be cut square, so the box fades out at its top and sides
+    c *= smoothstep(0.0, 0.1, 1.0 - vQuad.y) * smoothstep(0.0, 0.035, vQuad.x) * smoothstep(0.0, 0.035, 1.0 - vQuad.x);
+    float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(c.a, 0.001);
+    // what gives light (the flame, its glow, the lit edge) keeps its own colour; the scene's light
+    // falls on the rest
+    // (a held drawing in a silhouette look's held paint stands a little in shadow, nearer the
+    // dark of everything round it)
+    amb = mix(amb * mix(1.0, 0.8, uHeldGlow), vec3(1.0), smoothstep(0.5, 0.75, l));
+    // a glow's wide, faint skirt (bright but thin) is halved: near the lens it hazed half the frame
+    c *= 1.0 - 0.5 * (1.0 - smoothstep(0.25, 0.75, c.a)) * smoothstep(0.45, 0.75, l) * uHeldGlow;
+    // and it thins out well before the box's sides: a torch held right of centre on a wide screen
+    // still lit the sky there, and the box's own short fade cut that light in a soft upright line
+    c *= 1.0 - (1.0 - smoothstep(0.0, 0.22, min(vQuad.x, 1.0 - vQuad.x))) * (1.0 - smoothstep(0.25, 0.75, c.a)) * smoothstep(0.45, 0.75, l);
+    // and it is near and lit, not a lamp: its light is held under the glow's knee, so a torch lights
+    // the hand that holds it without blooming over half the picture
+    if (l > uHeldKnee) c.rgb *= (uHeldKnee + (l - uHeldKnee) * 0.3) / l;
+    if (c.a < 0.004) discard;
+  }
+  c.rgb *= amb;
   if (uFogOn > 0.5) c = fogged(c, vWorld);
   gl_FragColor = c;
 }

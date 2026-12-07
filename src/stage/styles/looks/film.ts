@@ -1,6 +1,47 @@
 import type { StyleDef } from '../types';
 import { allRoles, makePaint, NATURAL, rgb, withRoles } from '../paint';
 
+// what the viewer holds in a film at dusk: close to the lens and lit by the low sun or a fire, so
+// not black: deep browns that keep the mane from the neck, the reins from the mane and the hands
+// from the reins, a warm lit edge on the sunward side and a dark one away from it. the scene's own
+// light falls on it too (build.ts), so at night it goes blue and dim with everything else
+const CINEMA_HELD = makePaint({
+  mode: 'painted',
+  roles: withRoles(allRoles('umber'), {
+    skin: 'skin-dark',
+    hair: 'hair',
+    cloth: 'umber',
+    cloth2: 'mud',
+    cloak: 'wine',
+    metal: 'iron',
+    gold: 'gold-dark',
+    leather: 'leather',
+    wood: 'bronze-dark',
+    stone: 'ash',
+    marble: 'marble-deep',
+    plant: 'cypress',
+    water: 'sea-dark',
+    fire: 'flame',
+    dark: 'horse-black',
+    pale: 'horse-light',
+    accent: 'wine',
+    beast: 'horse',
+    beast2: 'horse-black',
+    sail: 'wool',
+    rope: 'leather',
+    earth: 'mud',
+  }),
+  body: 'silhouette',
+  ink: 'silhouette',
+  incise: 'umber',
+  incision: 0,
+  rim: 'rim-light',
+  rimWidth: 1.5,
+  shade: 'silhouette',
+  paper: 'parchment',
+  outline: 0,
+});
+
 /**
  * the lit looks: a film, a stage, a shadow play. each is light falling on something: the low
  * sun on silhouettes, footlights on painted flats, a lamp behind a cloth.
@@ -58,14 +99,16 @@ vec4 post(vec2 uv) {
   // the projector's breath: the exposure moves by a hair from frame to frame
   c *= 1.0 + (hash12(vec2(mod(floor(uTime * 24.0), 241.0), 7.0)) - 0.5) * 0.014;
   // the bars of a wide film on a wide screen; a tall screen keeps all its picture
+  float bar = 0.0;
   if (uAspect > 1.2) {
     float vis = min(1.0, uAspect / 2.2);
     float e = (1.0 - vis) * 0.5;
     float m = min(uv.y, 1.0 - uv.y);
-    float bar = 1.0 - smoothstep(e - 0.6 / uRes.y, e + 0.6 / uRes.y, m);
+    bar = 1.0 - smoothstep(e - 0.6 / uRes.y, e + 0.6 / uRes.y, m);
     c = mix(c, uBar, bar);
   }
-  return vec4(c, 1.0);
+  // the picture is what the bars leave (the glow stays off them)
+  return vec4(c, 1.0 - bar);
 }
 `;
 
@@ -87,6 +130,7 @@ export const CINEMA: StyleDef = {
     paper: 'parchment',
     outline: 0,
   }),
+  held: CINEMA_HELD,
   world: { sky: 'natural', fog: true, ground: 'natural' },
   post: {
     frag: CINEMA_FRAG,
@@ -174,7 +218,8 @@ vec4 post(vec2 uv) {
   board = mix(board, uFoot * 1.2, lamp);
   c = mix(c, board, inLip);
   c += uFoot * halo * 0.45 * (1.0 - inCurtain);
-  return vec4(c, 1.0);
+  // the picture is the stage between the curtains, under the valance, above the lip
+  return vec4(c, (1.0 - inCurtain) * (1.0 - inVal) * (1.0 - inLip));
 }
 `;
 
@@ -278,9 +323,44 @@ vec4 post(vec2 uv) {
   wood *= 0.75 + 0.5 * bevel * (c0.y > 0.0 ? 0.6 : 1.0);
   wood *= 0.8 + 0.2 * (1.0 - smoothstep(0.0, fw, d));
   col = mix(col, wood, inFrame);
-  return vec4(col, 1.0);
+  // the picture is the cloth inside the wooden surround
+  return vec4(col, 1.0 - inFrame);
 }
 `;
+
+// what the viewer holds in a shadow play is a puppet too, but a near one, cut from dyed hide thin
+// enough for the lamp to shine through it, as the puppets of China and Turkey are: its parts show
+// their colours and its cut lines, where the style's black leather would be one shape
+const SHADOW_HELD = makePaint({
+  mode: 'flat',
+  roles: withRoles(allRoles('dilute-glaze'), {
+    skin: 'sienna',
+    hair: 'puppet',
+    cloth: 'wine',
+    cloth2: 'clay-wash',
+    cloak: 'curtain-red',
+    metal: 'glaze-sheen',
+    gold: 'ochre',
+    leather: 'bronze-dark',
+    wood: 'frame-wood',
+    fire: 'screen-hot',
+    dark: 'puppet',
+    pale: 'screen-hot',
+    accent: 'curtain-red',
+    beast: 'dilute-glaze',
+    beast2: 'puppet',
+    rope: 'bronze-dark',
+  }),
+  body: 'puppet',
+  ink: 'puppet',
+  incise: 'screen-hot',
+  incision: 0,
+  rim: '',
+  rimWidth: 0,
+  shade: 'puppet',
+  paper: 'screen',
+  outline: 0.6,
+});
 
 export const SHADOW: StyleDef = {
   id: 'shadow',
@@ -298,6 +378,7 @@ export const SHADOW: StyleDef = {
     paper: 'screen',
     outline: 0,
   }),
+  held: SHADOW_HELD,
   world: { sky: 'flat', field: 'screen', fog: false, ground: 'none' },
   post: {
     frag: SHADOW_FRAG,

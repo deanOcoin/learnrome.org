@@ -310,7 +310,7 @@ The massacre was deliberate policy, because sharing the guilt for an atrocity bo
 Mithridates' armies crossed to Greece, where Athens declared for him. Rome's answer was Sulla's five legions, and at that moment they were marching on Rome itself.`,
     whyItMatters: `The Vespers made the eastern command the most valuable prize in Roman politics, with wealth, glory and vengeance in one package, and in that same year Sulla and Marius were willing to break the state to hold it. The massacre is also the clearest measure of what Roman provincial government had become. The first great revolt against the empire was aimed at Roman businessmen more than Roman armies, and it found a hundred thousand willing hands. Rome eventually punished Asia savagely, and changed almost nothing about the way it was taxed.`,
     control: { 'bithynia-pontus': 'rival-hellenistic', asia: 'contested' },
-    connects: ['pergamon-133bce', 'publicani-140bce'],
+    connects: ['pergamon-133bce', 'publicani-140bce', 'delos-166bce'],
     sources: [
       { author: 'Appian', work: 'Mithridatic Wars', note: 'The death tolls, 80,000 in one tradition and 150,000 in another, are ancient guesses. No census of the victims ever existed.' },
       { author: 'Adrienne Mayor', work: 'The Poison King', note: 'A sympathetic modern portrait of Mithridates, and useful for exactly that reason, since she reads the massacre from the provincial side.' },
@@ -367,6 +367,48 @@ Marius entered his seventh consulship in January 86, fulfilling an old prophecy 
     ],
   },
   {
+    id: 'sulla-athens-86bce',
+    year: -86,
+    era: 'late-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'Athens Falls to Sulla',
+    headline:
+      "Athens sides with Mithridates, and Sulla starves it, storms it by night, spares what is left for the sake of its dead, and carries Aristotle's books off to Rome.",
+    tags: ['military', 'culture'],
+    body: `When Mithridates' armies crossed into Greece in 88 BCE, Athens went over to him, led by Aristion, a philosopher who made himself tyrant of the city with the king's soldiers behind him. Sulla landed in Greece the next year with five legions and besieged Athens and its harbor, the Piraeus, through the winter of 87 to 86. He needed timber for his siege engines, and cut down the groves of the Academy and the Lyceum, where Plato and Aristotle had taught. He needed money, and took the treasures of Delphi, Olympia and Epidaurus. When the man he sent to Delphi wrote back that he had heard the god's lyre playing in the shrine, Plutarch says, Sulla replied that music was a sign of joy, not anger, and told him to take the treasure with confidence.
+
+Inside the walls people boiled leather and ate the weeds that grew on the Acropolis, while Aristion, Plutarch says, feasted and jeered at Sulla from the walls. On the night of 1 March 86 the Romans broke in where the wall was low, between the Piraeus Gate and the Sacred Gate, and the killing in the streets went on until Athenian exiles and Roman senators in Sulla's camp begged him to stop it. He did, saying that he forgave the few for the sake of the many, the living for the sake of the dead. Aristion held out on the Acropolis until thirst made him surrender, and the Piraeus fell soon after.
+
+Sulla then beat Mithridates' army at Chaeronea, on the plain where Philip II had beaten Athens and Thebes 252 years before. On his way home in 84 he was initiated into the Mysteries at Eleusis, and he took the library of a collector called Apellicon, which held most of the treatises Aristotle wrote for his own school. Strabo tells how the books had lain for generations in a damp cellar in Asia Minor, hidden from the kings of Pergamon, who were hunting books for their library. At Rome Greek scholars sorted them, and Andronicus of Rhodes edited them. The story of the cellar may be too good to be true, but the edition was real, and nearly every word of Aristotle we read goes back to it.`,
+    whyItMatters: `The sack of Athens shows both sides of Rome's dealings with Greece in a single season. Sulla cut down Plato's trees, emptied Apollo's treasury and turned his soldiers loose on the city every educated Roman revered, then spared it for the sake of its famous dead and took its books home. That was the pattern for centuries, as Greek art, libraries and teachers went to Rome as spoils of war and became the furniture of a Roman education. Athens never counted as a power again, and it went on as the place where Romans finished their schooling: Cicero studied there seven years later. Sulla also took columns from the unfinished temple of Olympian Zeus for Jupiter's temple on the Capitol, and the Athenian temple had to wait two more centuries for Hadrian to finish it.`,
+    control: {},
+    spatialFocus: ['achaea'],
+    markers: [
+      { type: 'siege', label: 'Athens', at: [23.73, 37.97] },
+      { type: 'battle', label: 'Chaeronea', at: [22.85, 38.5] },
+    ],
+    sources: [
+      {
+        author: 'Plutarch',
+        work: 'Life of Sulla 12–14, 26',
+        note: "He drew on Sulla's own memoirs, so the jokes and the act of mercy reach us the way Sulla wanted them told.",
+      },
+      { author: 'Appian', work: 'Mithridatic Wars 28–41' },
+      {
+        author: 'Strabo',
+        work: 'Geography 13.1.54',
+        note: "The tale of Aristotle's books in the cellar at Scepsis. Modern scholars think it exaggerates how lost they ever were.",
+      },
+      {
+        author: 'Pliny the Elder',
+        work: 'Natural History 36.45',
+        note: "Sulla's columns from the temple of Olympian Zeus.",
+      },
+    ],
+    connects: ['mithridates-88bce', 'sulla-march-88bce', 'socrates-399bce', 'chaeronea-338bce'],
+  },
+  {
     id: 'sulla-returns-83bce',
     year: -83,
     yearEnd: -82,
@@ -386,7 +428,7 @@ Then Sulla invented proscription. Lists posted in the Forum named citizens whom 
     markers: [
       { type: 'battle', label: 'Colline Gate, 82 BCE', at: [12.5, 41.92] },
     ],
-    connects: ['sulla-march-88bce', 'marius-cinna-87bce', 'mithridates-88bce'],
+    connects: ['sulla-march-88bce', 'marius-cinna-87bce', 'mithridates-88bce', 'sulla-athens-86bce'],
     sources: [
       { author: 'Plutarch', work: 'Life of Sulla', note: 'He leans heavily on Sulla’s own memoirs, so the drama at the Colline Gate and the famous one-liners reach us through Sulla’s portrait of himself.' },
       { author: 'Appian', work: 'Civil Wars I', note: 'He gives the fullest account of the proscriptions. His casualty figures differ from other sources, and none of them can be checked.' },
@@ -471,6 +513,42 @@ In the end it was his own side that killed him. In 73 his lieutenant Perperna, a
       { author: 'Plutarch', work: 'Life of Sertorius', note: 'Our only full narrative, and openly romantic, with Sertorius cast as the last honest Roman. The fawn, the scruples and the pathos belong to Plutarch’s portrait.' },
       { author: 'Sallust', work: 'Histories (fragments)', note: 'A contemporary account, but only scraps of it survive.' },
     ],
+  },
+  {
+    id: 'archimedes-tomb-75bce',
+    year: -75,
+    era: 'late-republic',
+    weight: 1,
+    reliability: 'well-attested',
+    title: 'Cicero Finds the Tomb of Archimedes',
+    headline:
+      'A young Roman official in Sicily goes looking for the grave the Syracusans have forgotten, and finds it under the brambles by a sphere and a cylinder carved on a column.',
+    tags: ['culture'],
+    body: `In 75 BCE Cicero, thirty-one and serving as quaestor in western Sicily, went looking for a grave. Archimedes, the mathematician who had held the Roman army off from Syracuse for two years, was killed when the city fell in 212, and the Syracusans had let his tomb disappear; they told Cicero it no longer existed. Cicero knew some verses said to be carved on it, which mentioned a sphere and a cylinder, the shapes of the proof Archimedes was proudest of, that a sphere holds two thirds of the volume of the cylinder that just encloses it. Outside the Agrigentine Gate, in a thicket of brambles, he spotted a small column with the two shapes on it. He had men clear it with sickles, and found the inscription, with the second half of every line worn away.
+
+Cicero was very pleased with himself. One of the noblest cities of Greece, he wrote, would never have known the tomb of its cleverest citizen if a man from Arpinum had not shown it to them. Archimedes had already given Rome something else. When Marcellus took Syracuse, Cicero says elsewhere, the only thing he kept for his own house out of all the plunder was a sphere Archimedes had made, which showed the sun, the moon and the planets moving in their courses.`,
+    whyItMatters: `The scene is small, and Cicero tells it to show himself off, but it catches something true about Rome and Greece in his day. Romans had killed Archimedes, carried off his sphere and sacked his city, and a hundred and thirty-seven years later it was a Roman official who cared enough to find his grave, while the Greeks of Syracuse had forgotten where it was. Roman reverence for Greek learning was real, and it was the reverence of the people who now owned it. The tomb has been lost again since, and has never been found.`,
+    control: {},
+    spatialFocus: ['sicilia'],
+    markers: [{ type: 'political', label: 'Syracuse', at: [15.29, 37.06] }],
+    sources: [
+      {
+        author: 'Cicero',
+        work: 'Tusculan Disputations 5.64–66',
+        note: 'His own account, written thirty years later, and he is not modest about it.',
+      },
+      {
+        author: 'Cicero',
+        work: 'On the Republic 1.21–22',
+        note: "Marcellus and Archimedes' sphere, told in a dialogue Cicero set in 129 BCE.",
+      },
+      {
+        author: 'Plutarch',
+        work: 'Life of Marcellus 14–19',
+        note: "Archimedes' machines, the different stories of his death, and his wish for a sphere and a cylinder on his grave.",
+      },
+    ],
+    connects: ['capua-syracuse-215bce', 'syracuse-733bce', 'greek-absorption-160bce'],
   },
   {
     id: 'spartacus-73bce',
@@ -568,7 +646,7 @@ In 67 the tribune Gabinius proposed a command shaped like the problem: one comma
 Rome drew the obvious conclusion, the one it could least afford, that concentrated power worked.`,
     whyItMatters: `The pirate war made the case for one-man rule as a live demonstration. The Republic's committee of annual amateurs had failed for a generation, and a single commander with wide powers and a long clock fixed the problem in a season. The next year the same coalition handed Pompey the whole eastern war on the same logic, and the Principate, when it came, was institutionally the Gabinian formula made permanent. What worried the Senate was that the command would succeed, and about that they were exactly right.`,
     control: { creta: 'provincial', cilicia: 'provincial' },
-    connects: ['pompey-crassus-70bce', 'mithridates-88bce', 'slavery-captives-195bce'],
+    connects: ['pompey-crassus-70bce', 'mithridates-88bce', 'slavery-captives-195bce', 'delos-166bce'],
     sources: [
       { author: 'Plutarch', work: 'Life of Pompey', note: 'The instant fall in grain prices is the kind of perfect detail that improves with every retelling.' },
       { author: 'Cicero', work: 'On the Command of Gnaeus Pompeius', note: 'A campaign speech for extending Pompey’s powers, so it is contemporary evidence and open advocacy in the same document.' },

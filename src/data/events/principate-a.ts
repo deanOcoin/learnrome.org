@@ -381,7 +381,57 @@ Little of this was imposed. Cities competed for the honor of a temple as they co
         note: 'Preserves the policy of no temples to himself except jointly with Roma, and none at all in Rome.',
       },
     ],
-    connects: ['state-cult-400bce', 'first-settlement-27bce', 'virgil-program-38bce'],
+    connects: ['state-cult-400bce', 'first-settlement-27bce', 'virgil-program-38bce', 'freedom-greeks-196bce'],
+  },
+  {
+    id: 'horace-augustus-12bce',
+    year: -12,
+    dateNote: 'c.',
+    era: 'principate',
+    weight: 1,
+    reliability: 'well-attested',
+    title: "Horace's Letter to the Emperor",
+    headline:
+      "Augustus complains that Horace never writes to him, and the poem Horace sends back holds Rome's most famous line about the Greeks.",
+    tags: ['culture'],
+    body: `Around 12 BCE Augustus wrote to Horace with a complaint, and Suetonius quotes it: was the poet afraid it would hurt him with posterity to be seen as the emperor's friend, that he wrote so many verse letters to other people and none to him? Horace answered with a long poem in the form of a letter to Augustus, about Roman poetry and what it owed. In the middle of it come the lines generations of schoolchildren learned by heart, *Graecia capta ferum victorem cepit et artes intulit agresti Latio*: captive Greece took her rough conqueror captive, and brought the arts into rustic Latium. Rome, he goes on, came late to Greek books, and only at peace after the Punic wars did a Roman begin to ask what Sophocles and Aeschylus had to offer.
+
+Horace knew his Greeks at first hand. His father, a freedman, had sent him to study at Athens, and he was there in 44 when Brutus came recruiting. Back in Italy after Philippi, with his farm confiscated, he made his name with satires, and then in his *Odes* did in Latin what Alcaeus and Sappho had done in Greek six hundred years before. His proudest boast was that he was the first to bring their songs into Italian measures. The city around him was dressing itself in Greek too. Augustus's statue from Prima Porta copies the pose and proportions of a famous Greek bronze, the Spear-bearer of Polyclitus, and Greek scholars came to Rome to write. Dionysius of Halicarnassus, who arrived in 30, spent twenty-two years learning Latin and writing a history meant to show Greeks that the Romans had been Greeks all along.`,
+    whyItMatters: `Horace's line is quoted so often because it puts the whole relationship into one paradox, and because it was written to the emperor himself, as the view from the top. By now the argument Cato had lost was over. An educated Roman read Greek, quoted Greek and built in Greek forms, and the new regime presented itself as the heir of both. The epic of Rome's beginnings was an answer to Homer, and Rome's early history was being written for Greek readers by a Greek. That double inheritance, Greek and Latin read together, is what the empire's east and west shared for centuries, and what later Europe meant by the classics.`,
+    misconception: {
+      claim: 'The Romans simply copied Greek culture because they had little of their own.',
+      correction:
+        'They borrowed openly and said so, but they changed what they took. Roman law owed the Greeks little, concrete and the arch let Romans build what no Greek had, and Quintilian could claim satire as wholly Roman. Even Virgil, who follows Homer closely, wrote a different kind of poem.',
+    },
+    control: {},
+    spatialFocus: ['latium', 'achaea'],
+    markers: [
+      { type: 'political', label: 'Rome', at: [12.48, 41.89] },
+      { type: 'political', label: 'Athens', at: [23.73, 37.97] },
+    ],
+    sources: [
+      {
+        author: 'Horace',
+        work: 'Epistles 2.1 and Odes 3.30',
+        note: 'The letter to Augustus (the lines on captive Greece are 156 to 163) and his boast about Greek song.',
+      },
+      {
+        author: 'Suetonius',
+        work: 'Life of Horace',
+        note: "Quotes Augustus's letters to the poet, including the complaint that prompted this one.",
+      },
+      {
+        author: 'Dionysius of Halicarnassus',
+        work: 'Roman Antiquities 1.4–7',
+        note: 'Explains why a Greek spent twenty-two years in Rome writing its early history.',
+      },
+      {
+        author: 'Paul Zanker',
+        work: 'The Power of Images in the Age of Augustus',
+        note: 'On how Augustan Rome dressed itself in classical Greek forms, from the Prima Porta statue down.',
+      },
+    ],
+    connects: ['virgil-program-38bce', 'greek-absorption-160bce', 'livius-andronicus-240bce'],
   },
 
   {

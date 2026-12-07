@@ -38,6 +38,93 @@ The archaeology shows a slow process with no single moment in it: separate hamle
   },
 
   {
+    id: 'olympic-games-776bce',
+    year: -776,
+    dateNote: 'traditional',
+    era: 'regal',
+    weight: 1,
+    reliability: 'contested',
+    title: 'The First Olympic Games',
+    headline:
+      'By tradition the Greeks hold their first games at Olympia, a single footrace that becomes the clock Greek historians, and in time Roman ones, count the years by.',
+    tags: ['spectacle', 'religious'],
+    body: `By the reckoning the Greeks used for a thousand years, the first Olympic games were held in 776 BCE at Olympia, a sanctuary of Zeus in the western Peloponnese. There was a single event, a sprint of one length of the track, the *stadion*, about 190 meters, and the first name on the list of winners is Koroibos, a man of nearby Elis. The list was drawn up around 400 BCE by the scholar Hippias of Elis, nearly four centuries later, and historians handle its early entries with care. The finds at Olympia suggest a festival that grew slowly through the eighth century, so the date may be a little early, or the first games a local affair.
+
+Over the next century and a half the festival grew. Wrestling, boxing, the pentathlon and the chariot race joined the sprint, and a sacred truce let athletes and spectators travel through cities at war. The games came round every fourth summer. Every Greek city kept its own calendar, so when historians of the third century BCE wanted a count of years all Greeks could share, they took that interval, the Olympiad. A historian could then date an event to the third year of the seventy-fifth Olympiad and be understood in Syracuse and in Miletus alike.
+
+Rome's own beginnings were set on the same clock. When Greek writers came to date the founding of Rome, they counted in Olympiads, and Dionysius of Halicarnassus puts it in the first year of the seventh.`,
+    whyItMatters: `The Olympiads gave the Mediterranean its first shared timeline, and Roman scholars fitted their own kings and consuls against it. That's part of how a city with no written records from its first centuries came to have exact-looking dates at all. Rome's dealings with the festival also follow the whole arc of its dealings with Greece. In 80 BCE Sulla called the athletes to Rome to celebrate his victories, and at Olympia that year only the boys' sprint was run. Tiberius and Germanicus both won the chariot race with their teams, and in 67 CE Nero had the games moved so he could compete, fell out of his ten-horse chariot and was crowned anyway, Suetonius says. The games outlived all of them and ended some time around 400 CE, under Christian emperors who had banned the sacrifices at their heart.`,
+    misconception: {
+      claim: 'Ancient Olympic athletes were amateurs who competed for nothing but an olive wreath.',
+      correction:
+        "The wreath was the only prize at Olympia itself, but a winner's city rewarded him handsomely once he got home, with money, statues and, at Athens, free meals for life in the town hall. The amateur Greek athlete is an ideal of the nineteenth century, read back onto the Greeks by the founders of the modern games.",
+    },
+    control: {},
+    spatialFocus: ['achaea'],
+    markers: [{ type: 'founding', label: 'Olympia', at: [21.63, 37.64] }],
+    sources: [
+      {
+        author: 'Plutarch',
+        work: 'Life of Numa 1',
+        note: 'Warns that the list of Olympic victors, published late by Hippias of Elis, rests on nothing that makes it trustworthy, which is still the fair verdict on its first entries.',
+      },
+      {
+        author: 'Pausanias',
+        work: 'Description of Greece, Books 5–6',
+        note: 'A traveler of the second century CE who walked the sanctuary and copied its inscriptions, and who takes the traditions of Elis on trust.',
+      },
+      {
+        author: 'David C. Young',
+        work: 'The Olympic Myth of Greek Amateur Athletics',
+        note: 'Shows how the founders of the modern games invented the amateur Greek athlete.',
+      },
+    ],
+  },
+
+  {
+    id: 'pithekoussai-770bce',
+    year: -770,
+    yearEnd: -740,
+    dateNote: 'c.',
+    era: 'regal',
+    weight: 2,
+    reliability: 'reconstructed',
+    title: 'Greeks on the Bay of Naples',
+    headline:
+      'Traders from Euboea settle on the island of Ischia and then at Cumae, the first Greek towns in the west, a short voyage down the coast from the Tiber.',
+    tags: ['economic', 'culture'],
+    body: `Around 770 BCE Greeks from Chalcis and Eretria, two cities on the island of Euboea, settled at Pithekoussai, on the island we call Ischia in the Bay of Naples. No Greeks had yet made a home so far west, and what drew them was metal. The Etruscans, to the north, had iron on Elba and in the hills behind Populonia, and the Euboeans came to trade for it. Pithekoussai was a market town with a mixed population. Its graves hold pottery from Corinth and Rhodes, jars marked in Phoenician and Aramaic letters, and Egyptian scarabs, one of them carrying the name of the pharaoh Bocchoris, and there were workshops beside the houses where smiths worked iron from Elban ore.
+
+A generation or so later the Euboeans crossed to the mainland and founded Cumae, on a headland at the northern end of the bay. Livy gives the order of events: the settlers came from Chalcis, landed first on the islands, and then dared to move their homes to the mainland. Cumae was the first Greek city on the Italian mainland, and for the next three centuries it was the nearest Greek city to Rome, less than two hundred kilometers up the coast.
+
+Through Cumae the Greek world reached the peoples of central Italy, first the Etruscans and the Campanians, then the Latins. It also gave them a name for the Greeks. One theory derives the Latin *Graeci* from the Graioi, a people of the coast opposite Euboea who may have been among the settlers, so that the whole nation came to be called after a few of its first emigrants.`,
+    whyItMatters: `This is where Rome's long education in Greek begins, and it begins as trade. Rome never had to cross the sea to meet the Greeks, because a Greek city stood on its own coast for its whole early history, and most of what reached archaic Rome from Greece (writing, the hoplite's armor, wine-drinking at the banquet, the stories of the gods) came along routes that started here, often through Etruscan hands. Cumae also gave Rome its most sacred books. The Sibylline books, Greek oracles in verse that a college of priests consulted in times of crisis for centuries, came, the Romans said, from the Sibyl of Cumae, and when Virgil wanted to send Aeneas down to the underworld to see the future of Rome, he sent him in at Cumae.`,
+    control: {},
+    spatialFocus: ['campania'],
+    markers: [
+      { type: 'founding', label: 'Pithekoussai', at: [13.89, 40.75] },
+      { type: 'founding', label: 'Cumae', at: [14.05, 40.85] },
+    ],
+    sources: [
+      {
+        author: 'Livy',
+        work: 'Ab Urbe Condita 8.22',
+        note: 'Gives the order of settlement in one sentence, first the islands and then the mainland, which the excavations bear out.',
+      },
+      {
+        author: 'Strabo',
+        work: 'Geography 5.4',
+        note: 'Writing under Augustus, he calls Cumae the oldest of the Greek cities in Italy and Sicily and names its founders, from stories centuries after the fact.',
+      },
+      {
+        author: 'David Ridgway',
+        work: 'The First Western Greeks',
+        note: 'The standard account of Pithekoussai, its graves, its workshops and its mixed population, by a scholar who worked on the excavation.',
+      },
+    ],
+  },
+
+  {
     id: 'rome-founding-753bce',
     year: -753,
     dateNote: 'traditional',
@@ -86,6 +173,102 @@ Archaeology does give the legend an odd half-vindication. Excavation at the foot
   },
 
   {
+    id: 'homer-750bce',
+    year: -750,
+    yearEnd: -700,
+    dateNote: 'c.',
+    era: 'regal',
+    weight: 2,
+    reliability: 'contested',
+    title: 'The Iliad and the Odyssey',
+    headline:
+      'The *Iliad* and the *Odyssey* take shape among the Greeks of the eastern Aegean, and five centuries later Latin literature begins as a translation of one of them.',
+    tags: ['culture'],
+    body: `Sometime in the second half of the eighth century, or early in the seventh, two enormous poems took something like the shape we know. The *Iliad*, nearly sixteen thousand lines long, tells a few weeks in the tenth year of the Greek siege of Troy, and the anger of Achilles. The *Odyssey* follows Odysseus home from the war over ten years of wandering. Both are in a dialect nobody ever spoke, an artificial mixture built up by generations of poets who sang without writing, most of them from the Ionian Greek cities on the Aegean coast of what is now Turkey. The Greeks credited both poems to one blind poet called Homer. Seven cities claimed to be his birthplace, and we know nothing about him for certain, not even whether one person made both poems.
+
+They survived because someone wrote them down. The Greeks had recently adapted the Phoenician alphabet and added letters for vowels, and the long verse line of epic was among the first things they wrote down. One of the oldest pieces of Greek verse anywhere was found in Italy, on a clay cup buried with a boy at Pithekoussai around 720 BCE. The lines scratched on it say, roughly, that Nestor's cup was good to drink from, but whoever drinks from this one will at once be seized by desire for Aphrodite. It's a drinking joke, and it only works if the drinkers knew the great cup of old Nestor that the *Iliad* describes.
+
+When and how the poems were fixed in writing is one of the oldest arguments in classical scholarship. Some think a poet dictated them in the eighth century, others that they stayed fluid until Athens settled an official text in the sixth. Either way, the Greeks treated them as schoolbook and scripture at once. Children learned to read on Homer, and philosophers argued with him.`,
+    whyItMatters: `Rome took Homer whole. Latin literature starts in the third century BCE with Livius Andronicus, a Greek from Tarentum, putting the *Odyssey* into Latin verse, and Roman boys learned their letters from his translation for two centuries afterwards. Horace remembered having it beaten into him by a schoolmaster called Orbilius. Rome also found its own beginning in Homer. In the *Iliad* the god Poseidon saves the Trojan Aeneas from death because his line is fated to rule the Trojans in time to come, and on that one prophecy the Romans built the claim that they were Trojans themselves. Virgil made it into the *Aeneid*, which is an *Odyssey* in its first six books and an *Iliad* in its last six. A people that thought of itself as the Greeks' conqueror told its own origin as a chapter of a Greek poem.`,
+    misconception: {
+      claim: 'The Trojan War is pure myth, and Troy never existed.',
+      correction:
+        'There was a real city at Hisarlik in north-west Turkey, and one of its levels burned around 1180 BCE, close to the date the Greeks gave the war. Hittite letters of the thirteenth century name a city in that corner of Anatolia, Wilusa, that is very likely Ilios. Whether a Greek army burned it, and how much of Homer remembers anything real, nobody can prove.',
+    },
+    control: {},
+    spatialFocus: ['asia'],
+    markers: [
+      { type: 'political', label: 'Troy', at: [26.24, 39.96] },
+      { type: 'political', label: 'Pithekoussai', at: [13.89, 40.75] },
+    ],
+    connects: ['pithekoussai-770bce'],
+    sources: [
+      {
+        author: 'Homer',
+        work: 'Iliad 11 and 20',
+        note: "Nestor's great cup is in Book 11, and Poseidon's prophecy that Aeneas's line will rule the Trojans in Book 20, the thread the Romans hung their own origins on.",
+      },
+      {
+        author: 'Horace',
+        work: 'Epistles 2.1',
+        note: 'Remembers having Livius Andronicus dictated to him at school, two centuries after the translation was made.',
+      },
+      {
+        author: 'Robin Lane Fox',
+        work: 'Travelling Heroes',
+        note: "On the Euboeans in the west and the cup from Pithekoussai, and on how far the Greek stories traveled with the traders.",
+      },
+    ],
+  },
+
+  {
+    id: 'syracuse-733bce',
+    year: -733,
+    yearEnd: -706,
+    dateNote: 'traditional',
+    era: 'regal',
+    weight: 1,
+    reliability: 'reconstructed',
+    title: 'Corinth Founds Syracuse',
+    headline:
+      'Corinthian settlers take an island in a great harbor on the east coast of Sicily, and within a generation Greek cities ring the south of Italy, the land Romans will call Great Greece.',
+    tags: ['social', 'economic'],
+    body: `In 733 BCE, by the reckoning historians draw from Thucydides, a Corinthian nobleman named Archias led settlers to Ortygia, a small island off the east coast of Sicily with a spring of fresh water and one of the best harbors in the Mediterranean behind it. His men first drove out the Sicels who lived there. The year before, Chalcidians from Euboea had founded Naxos a little way up the coast, and over the next thirty years the Greeks came west in numbers. Achaeans settled Sybaris and Croton on the Gulf of Taranto, Chalcidians took Rhegium on the strait, and in 706 Spartans founded Taras, the city the Romans would call Tarentum. Most of the settlers were men looking for land, and they took it from the peoples already there.
+
+Syracuse grew into the greatest city of the Greek west. Its rulers beat Carthage at Himera in 480, destroyed the armada Athens sent to conquer it in 413, and under Dionysius I, around 400, held most of Greek Sicily and the toe of Italy, and ringed Syracuse with walls more than twenty kilometers long. The Greeks of the south became so many, and so rich, that the region was called Great Greece, *Megale Hellas*, *Magna Graecia* in Latin. Pythagoras taught at Croton, and Archimedes was born at Syracuse.`,
+    whyItMatters: `These were the Greeks Rome actually grew up with. Long before any Roman saw Athens, the Greeks Romans knew were the Greeks of southern Italy and Sicily: Tarentum, whose call to Pyrrhus brought Rome its first war with a Hellenistic king, and Syracuse, whose king Hiero was Rome's ally against Carthage and whose fall to Marcellus in 212, with Archimedes killed in the sack, filled Rome with Greek statues and paintings for the first time. Rome's first province overseas was the island of Sicily, half Greek and half Punic. For generations, when Romans talked about Greeks, they meant these neighbors.`,
+    misconception: {
+      claim: 'A Greek colony was ruled by the city that founded it, like a modern colony.',
+      correction:
+        'A Greek colony was, as a rule, an independent city from its first day. Syracuse owed Corinth respect and religious ties, never obedience or taxes, and it soon grew far greater than the city that founded it.',
+    },
+    control: {},
+    spatialFocus: ['sicilia', 'magna-graecia'],
+    markers: [
+      { type: 'founding', label: 'Syracuse', at: [15.29, 37.06] },
+      { type: 'founding', label: 'Taras', at: [17.24, 40.47] },
+    ],
+    connects: ['pithekoussai-770bce'],
+    sources: [
+      {
+        author: 'Thucydides',
+        work: 'History of the Peloponnesian War 6.3–5',
+        note: 'Gives the founding dates of the Sicilian colonies one after another, as he found them in local tradition. Most historians accept them to within a few decades, and the pottery broadly agrees.',
+      },
+      {
+        author: 'Strabo',
+        work: 'Geography 6.2',
+        note: 'Tells the story of Archias and the founding of Syracuse as it was told in his day, with the legends left in.',
+      },
+      {
+        author: 'Robin Osborne',
+        work: 'Greece in the Making, 1200–479 BC',
+        note: 'Argues that the settling of the west was messier than the founding stories, with private ventures and mixed settlers before any official foundation.',
+      },
+    ],
+  },
+
+  {
     id: 'numa-religion-715bce',
     year: -715,
     yearEnd: -673,
@@ -120,6 +303,56 @@ The whole scheme is too neat to be memory. Livy's kings alternate as if they cam
         author: 'Beard, North & Price',
         work: 'Religions of Rome',
         note: 'Shows the priestly colleges growing up gradually and only later being credited to a founder, so what was invented is the attribution, while the institutions themselves are real.',
+      },
+    ],
+  },
+
+  {
+    id: 'alphabet-700bce',
+    year: -700,
+    yearEnd: -600,
+    dateNote: 'c.',
+    era: 'regal',
+    weight: 2,
+    reliability: 'reconstructed',
+    title: 'The Alphabet Reaches Rome',
+    headline:
+      'The Etruscans learn to write from the Greeks of Cumae and pass the letters on to the Latins, the start of the alphabet you are reading now.',
+    tags: ['culture'],
+    body: `The Greeks had taken their letters from the Phoenicians, probably in the eighth century, and added vowels. The alphabet the Euboeans brought to Pithekoussai and Cumae was a western one, a little different from the one Athens used: its X stood for the sound ks, its L stood on its foot the way ours does, and it kept an old letter shaped like F, which the Greeks called digamma. Through the seventh century the Etruscans, who traded with Cumae, made it their own. Their earliest inscriptions date from around 700 BCE, and an ivory writing tablet found at Marsiliana in Etruria, from about 650, has the whole Greek alphabet scratched along its edge as a model to copy.
+
+The Latins learned it from the Etruscans, and perhaps from Greeks directly too. The oldest writing in Latium is older than any of that: a few Greek letters scratched on a pot buried around 770 near Gabii, though that may be the work of a Greek trader. The Etruscan route left fingerprints all over the Latin alphabet. Etruscan had no g sound, so its speakers used the Greek third letter, gamma, for k, and that is why Romans wrote C for both sounds for centuries, and why the names Gaius and Gnaeus were still abbreviated C. and Cn. at the end of antiquity. In the third century BCE the Romans made a new letter, G, by putting a bar on C (Plutarch credits a freedman schoolmaster, Spurius Carvilius). The digamma, a w sound in Greek, became Latin F by way of the Etruscans, who wrote their f as FH.
+
+By the sixth century Rome itself was writing. The oldest Latin public inscription, on a stone post under the Black Stone in the Forum, is a sacred law that mentions a king, and it runs back and forth like an ox plowing a field, an early Greek habit. Much later the Romans added Y and Z straight from the Greek alphabet to spell Greek words, which is why those two still come last.`,
+    whyItMatters: `Of everything the Greeks gave Rome, this did the most work. Writing let Rome publish its laws, keep the lists of consuls that give the Republic its chronology, and run an empire by letter. And because the Roman alphabet was a Greek one, Greek literature came into Latin without strain: a Roman boy learning Greek already knew half the letters. The script then spread with Rome across western Europe, and from Europe across much of the world. The letters came from Phoenicia first, but the shapes of A, B, E, K, M, N, O and T reached us through a Euboean trading post on the Bay of Naples and the hands of Etruscan scribes.`,
+    misconception: {
+      claim: 'The Romans invented the Latin alphabet.',
+      correction:
+        'They adapted it. The letters came from a western Greek alphabet by way of the Etruscans, and the Greeks had them from the Phoenicians. Rome added very little of its own: a G made out of C, and later Y and Z, borrowed again from Greek.',
+    },
+    control: {},
+    spatialFocus: ['etruria', 'latium', 'campania'],
+    markers: [
+      { type: 'political', label: 'Cumae', at: [14.05, 40.85] },
+      { type: 'political', label: 'Marsiliana', at: [11.37, 42.54] },
+      { type: 'political', label: 'Rome', at: [12.48, 41.89] },
+    ],
+    connects: ['pithekoussai-770bce', 'iron-age-villages-1000bce'],
+    sources: [
+      {
+        author: 'Tacitus',
+        work: 'Annals 11.14',
+        note: 'Gives the Roman tradition that the Etruscans learned their letters from a Corinthian exile, and notes that the oldest Latin letters have the shapes of the oldest Greek ones, which is right.',
+      },
+      {
+        author: 'Plutarch',
+        work: 'Roman Questions 54 and 59',
+        note: 'Credits the letter G to Spurius Carvilius, and calls him the first man to open a school at Rome, among other scraps of Roman antiquarian lore of uneven worth.',
+      },
+      {
+        author: 'Giuliano Bonfante and Larissa Bonfante',
+        work: 'The Etruscan Language: An Introduction',
+        note: 'On the model alphabets, the letters the Etruscans dropped, and the C for k and g that Latin inherited.',
       },
     ],
   },
@@ -256,7 +489,7 @@ The engineering made the deepest change of all. Draining the Forum valley turned
     whyItMatters: `There are two arguments hiding in this reign. The first is that Rome's iconography of power, from the fasces and the triumph to the augural handbooks and the very alphabet its laws would be written in, was imported, and imported without the least embarrassment. That willingness to adopt whatever worked, from anyone, was in place generations before the Republic existed, and it never went away. It's the same reflex that later swallowed Greek philosophy and copied Carthaginian warship design. The second, less obvious argument is that infrastructure comes before politics. Rome couldn't have a Forum-centered public life of assemblies, funerals, trials, and riots until an Etruscan-style drain made the Forum dry land. The sewer is older than the constitution, and in a real sense the constitution was built on top of it.`,
     control: {},
     spatialFocus: ['etruria', 'latium'],
-    connects: ['ancus-ostia-642bce', 'rome-founding-753bce'],
+    connects: ['ancus-ostia-642bce', 'rome-founding-753bce', 'alphabet-700bce'],
     sources: [
       {
         author: 'Livy',
@@ -267,6 +500,55 @@ The engineering made the deepest change of all. Draining the Forum valley turned
         author: 'T. J. Cornell',
         work: 'The Beginnings of Rome',
         note: 'Takes apart the old "Etruscan domination" model and explains an Etruscan on Rome\'s throne by elite mobility instead of conquest.',
+      },
+    ],
+  },
+
+  {
+    id: 'solon-594bce',
+    year: -594,
+    dateNote: 'traditional',
+    era: 'regal',
+    weight: 1,
+    reliability: 'reconstructed',
+    title: "Solon's Laws",
+    headline:
+      'An Athenian poet cancels the debts that are turning farmers into slaves and writes laws for everyone to read, and Romans later claim to have copied them.',
+    tags: ['legal', 'economic'],
+    body: `Early in the sixth century Athens was close to civil war. Poor farmers who had borrowed against their land, or against their own bodies, were falling into debt bondage, and some had been sold abroad as slaves. In 594 the Athenians gave a nobleman and poet named Solon full power to make peace between rich and poor. His first act was the *seisachtheia*, the shaking off of burdens. Debts secured on land or on persons were canceled, the stones that marked mortgaged fields were pulled up, and enslaving a citizen for debt was banned for good. Solon brought home Athenians who had been sold overseas, and boasted of it in his own poems, which survive in fragments.
+
+He then wrote a new code on revolving wooden tablets, the *axones*, set up where anyone could read them, and sorted the citizens into four classes by what their land produced, so that office went by wealth instead of birth. Neither the rich nor the poor were satisfied. Solon left Athens for ten years so that no one could make him change his laws, and within a generation the city had a tyrant anyway.
+
+The Romans remembered him. Livy says that in 454 Rome sent three envoys to Athens to copy the laws of Solon before writing its own Twelve Tables. Historians doubt the embassy, but Roman lawyers thought the borrowing real. Cicero says the Tables' limits on lavish funerals were taken from Solon in almost the same words, and Gaius, a lawyer of the second century CE, traces a rule about boundaries to him.`,
+    whyItMatters: `Solon faced Rome's problem first. Debt bondage was the crisis of early Rome too: the plebs walked out over it in 494, and Rome only abolished its own bondage for debt, *nexum*, late in the fourth century. Athens dealt with it in one stroke, where Rome needed a century and a half of strikes and bargains. The comparison matters because the Romans made it themselves. For a Roman lawyer, written law began with a Greek lawgiver, and the story of the embassy to Athens, true or not, is Rome claiming a place in that line. Solon's classes by wealth also have a close cousin in the census the Romans credited to their king Servius Tullius a few decades later.`,
+    misconception: {
+      claim: 'Solon made Athens a democracy.',
+      correction:
+        "Later Athenians liked to say so, but Solon's Athens was still run by its landowners, with the highest offices kept for the richest classes. He ended debt slavery and gave the poorest citizens a voice in the assembly and the courts. The democracy came eighty-six years later, with Cleisthenes.",
+    },
+    control: {},
+    spatialFocus: ['achaea'],
+    markers: [{ type: 'political', label: 'Athens', at: [23.73, 37.97] }],
+    sources: [
+      {
+        author: 'Aristotle (attributed)',
+        work: 'The Athenian Constitution 5–12',
+        note: "Written in Aristotle's school in the 320s, more than two centuries later, but it quotes Solon's own poems at length, and they are the nearest thing we have to a first-hand account.",
+      },
+      {
+        author: 'Plutarch',
+        work: 'Life of Solon',
+        note: 'Full of good stories, among them a meeting with King Croesus that the dates make nearly impossible, which Plutarch knew, but it preserves the wording of several laws.',
+      },
+      {
+        author: 'Livy',
+        work: 'Ab Urbe Condita 3.31',
+        note: 'Tells of the embassy sent to Athens in 454 to copy the laws of Solon, which most modern historians doubt.',
+      },
+      {
+        author: 'Cicero',
+        work: 'De Legibus 2',
+        note: "Says the decemvirs put Solon's law on funerals into the Twelve Tables in almost the same words.",
       },
     ],
   },

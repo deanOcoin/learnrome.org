@@ -1747,6 +1747,17 @@ export const places: WorldPlace[] = [
     note: "Old Sakala of the Madras, and later the royal city of the Greek king Menander, who in the Milindapanha questions the monk Nagasena here. Ptolemy calls it Sagala and gives a second name that his manuscripts spell Euthymedia.",
   },
   {
+    id: 'bucephala',
+    at: [73.73, 32.93],
+    names: [{ name: 'Bucephala' }],
+    spans: [[-326, null]],
+    rank: 3,
+    kind: 'city',
+    modern: 'probably near Jhelum, Punjab, Pakistan',
+    knownFrom: -326,
+    note: 'The city Alexander founded on the Hydaspes after beating Porus in 326 BCE, named for his horse Bucephalas, who died there. Its site, at Jhelum or downstream at Jalalpur, has never been found.',
+  },
+  {
     id: 'vatapi',
     at: [75.68, 15.92],
     names: [{ name: 'Vatapi' }],

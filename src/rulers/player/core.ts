@@ -60,6 +60,8 @@ export interface CoreOpts {
   readonly reduced: boolean;
   readonly small: boolean;
   readonly globe: () => GlobeStoryPort | null;
+  /** the workbench's look for every scene (dev and debug builds); unknown names are ignored */
+  readonly look?: string | null;
   readonly romanFor: (year: number) => string | null;
   readonly onFrame: (f: FrameInfo) => void;
   /** the stage stopped for good: a frame threw, or the context went and didn't come back */
@@ -73,6 +75,12 @@ interface GlobeHold {
   driving: boolean;
   suspended: boolean;
   chrome: string;
+  /**
+   * the globe has drawn one of the story's frames since it last woke. only then does the layer go
+   * clear: a globe that isn't drawing (none at all, its code still coming, its context gone, the
+   * flat map in its place) leaves the layer night, with the beat's cut-outs and words on it
+   */
+  drew: boolean;
 }
 
 type Styles = typeof import('../../stage/styles');
@@ -82,6 +90,7 @@ export class PlayerCore {
   stage: Stage | null = null;
   story: Story | null = null;
   private styles: Styles | null = null;
+  private look: StyleId | null = null;
   private raf = 0;
   /** the reader wants it playing */
   private want = false;
@@ -96,7 +105,7 @@ export class PlayerCore {
   private warmed = new Set<number>();
   private lastAhead = 0;
   private lastLook = 0;
-  private g: GlobeHold = { port: null, began: -1, driving: false, suspended: false, chrome: '' };
+  private g: GlobeHold = { port: null, began: -1, driving: false, suspended: false, chrome: '', drew: false };
   private chromeArgs: { insets: Insets; avoid: { x: number; y: number; w: number; h: number }[] } = { insets: { top: 0, right: 0, bottom: 0, left: 0 }, avoid: [] };
   private chromeKey = '';
   private clear = false;
@@ -112,6 +121,8 @@ export class PlayerCore {
       const [engine, styles] = await Promise.all([import('../../stage/engine'), import('../../stage/styles')]);
       if (this.dead) return false;
       this.styles = styles;
+      const look = this.o.look;
+      if (look && Object.prototype.hasOwnProperty.call(styles.STYLES, look)) this.look = look as StyleId;
       this.stage = new engine.Stage({
         canvas: this.o.canvas,
         small: this.o.small,
@@ -144,6 +155,7 @@ export class PlayerCore {
     this.endGlobe();
     this.story = story;
     stage.load(story);
+    if (this.look) stage.setStyle(this.look);
     this.asking.clear();
     this.warmed.clear();
     this.lastScene = -1;
@@ -298,6 +310,8 @@ export class PlayerCore {
     const L = stage.layout;
     if (!L.scenes.length) return;
     const reduced = this.o.reduced;
+    // the stage has a newer picture of the same moment (a scene built again at a new size)
+    if (stage.stale) this.dirty = true;
     // paused with nothing to draw or wait for: the same picture as the frame before, so a look a
     // few times a second is enough (the player still hears what is laid over it)
     if (!this.clock.playing && !this.dirty && !this.holdSince && this.clock.now(now) === this.lastT && now - this.lastLook < 250) return;
@@ -372,7 +386,7 @@ export class PlayerCore {
       const o = cardWordsAt(u, span.end - span.start, out, reduced);
       if (o > 0) card = { scene: cardScene, o };
     }
-    const style = scene.style ?? story.style;
+    const style = this.look ?? scene.style ?? story.style;
     const words = this.styles?.styleOf(style).words ?? 'plain';
     // a globe beat has no frame of its own: the style's border is dropped where nothing is drawn
     const frame = scene.kind === 'globe' ? { top: 0, right: 0, bottom: 0, left: 0 } : frameInsets(style, this.size.w, this.size.h);
@@ -403,7 +417,7 @@ export class PlayerCore {
     const port = this.o.globe();
     if (port !== this.g.port) {
       // a new globe (a lost context makes one) or none: whatever the old one had is gone with it
-      this.g = { port, began: -1, driving: false, suspended: false, chrome: '' };
+      this.g = { port, began: -1, driving: false, suspended: false, chrome: '', drew: false };
     }
     const g = this.g;
     const usable = !!port && port.ready;
@@ -424,7 +438,7 @@ export class PlayerCore {
       showing = fromG || toG;
     }
     if (want < 0 && kind(at.index + 1) === 'globe' && showsFrom(L, at.index + 1) - t <= LEAD) want = at.index + 1;
-    this.setClear(showing && usable);
+    this.setClear(showing && usable && g.drew);
     if (!port || !usable) return;
     try {
       if (want >= 0) {
@@ -453,6 +467,7 @@ export class PlayerCore {
         if (!g.suspended) {
           port.suspend();
           g.suspended = true;
+          g.drew = false;
         }
       }
       // the next beat's imagery and years, a few seconds ahead, while the stage covers the globe
@@ -484,7 +499,13 @@ export class PlayerCore {
     if (!scene || scene.kind !== 'globe' || !span) return null;
     const t = Math.min(stage.layout.length, Math.max(0, this.clock.now(performance.now())));
     const u = this.o.reduced ? stillTime(scene) : t - span.start;
-    return globeFrameAt(scene, u, { reduced: this.o.reduced, romanFor: this.o.romanFor });
+    const frame = globeFrameAt(scene, u, { reduced: this.o.reduced, romanFor: this.o.romanFor });
+    // the globe is drawing the story: the layer may go clear over it from the next frame
+    if (!this.g.drew) {
+      this.g.drew = true;
+      this.dirty = true;
+    }
+    return frame;
   };
 
   private setClear(on: boolean): void {
@@ -496,7 +517,7 @@ export class PlayerCore {
   private endGlobe(): void {
     const g = this.g;
     const port = g.port;
-    this.g = { port: null, began: -1, driving: false, suspended: false, chrome: '' };
+    this.g = { port: null, began: -1, driving: false, suspended: false, chrome: '', drew: false };
     this.setClear(false);
     if (!port) return;
     try {

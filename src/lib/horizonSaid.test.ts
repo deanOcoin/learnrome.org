@@ -3,18 +3,21 @@ import { HORIZON_HEARD, horizonNames } from './horizonSaid';
 import { HORIZON_EVENTS } from '../data/world/generated/horizon-events.gen';
 
 describe('the names the box gives for the horizon', () => {
-  it('names three and a count of the rest for the Via Appia', () => {
-    const names = HORIZON_EVENTS['via-appia-312bce'];
-    expect(names.length).toBe(8);
-    expect(horizonNames(names, false)).toEqual({ shown: ['the Hyphasis', 'Britannia', 'Hibernia'], more: 5 });
+  it("names three and a count of the rest for Alexander's death", () => {
+    const names = HORIZON_EVENTS['alexander-death-323bce'];
+    expect(names.length).toBe(7);
+    expect(horizonNames(names, false)).toEqual({ shown: ['Britannia', 'Hibernia', 'Thule'], more: 4 });
   });
 
-  it('names all four for Tullus and Alba, the one with its own "and" first', () => {
-    const r = horizonNames(HORIZON_EVENTS['tullus-alba-673bce'], false);
+  it('names all of three for the alphabet, the one with its own "and" first, and all of four', () => {
+    const r = horizonNames(HORIZON_EVENTS['alphabet-700bce'], false);
     expect(r.more).toBe(0);
-    expect(r.shown.length).toBe(4);
+    expect(r.shown.length).toBe(3);
     expect(r.shown[0]).toBe('Thrace and Illyria');
-    expect([...r.shown].sort()).toEqual([...HORIZON_EVENTS['tullus-alba-673bce']].sort());
+    expect([...r.shown].sort()).toEqual([...HORIZON_EVENTS['alphabet-700bce']].sort());
+    const four = horizonNames(HORIZON_EVENTS['chariot-racing-50ce'], false);
+    expect(four).toEqual({ shown: [...HORIZON_EVENTS['chariot-racing-50ce']], more: 0 });
+    expect(four.shown.length).toBe(4);
   });
 
   it('puts Numidia and Mauretania first for patria potestas', () => {

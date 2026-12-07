@@ -13,7 +13,8 @@ const hitWords = (h: ReadingHit) => h.pieces.filter((p) => p.hit).map((p) => p.t
 describe('reading search', () => {
   it('holds every sentence of the reading', () => {
     expect(index.sentences.length).toBeGreaterThanOrEqual(4800);
-    expect(index.sentences.length).toBeLessThanOrEqual(5400);
+    // about 5,000 sentences before the Greek events came in, which add some twenty-five each
+    expect(index.sentences.length).toBeLessThanOrEqual(6000);
   });
 
   it('is asked only from the third letter, never for a year or question words alone', () => {

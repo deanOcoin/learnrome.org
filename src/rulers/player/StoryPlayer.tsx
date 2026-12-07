@@ -2,6 +2,8 @@
 // paint once moved the largest paint (LESSONS.md). latin only is asked for by the text itself
 import '@fontsource-variable/fraunces/index.css';
 import '@fontsource-variable/literata/index.css';
+// and its styles, for the same reason: vite links the sheet before this chunk's code runs
+import '../../styles/player.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { GlobeStoryPort } from '../../globe/storyTypes';
 import { CloseButton, KeycapGlyph } from '../../components/ui';
@@ -37,8 +39,13 @@ export interface StoryPlayerProps {
 const DEBUG = import.meta.env.DEV || (import.meta.env.VITE_GLOBE_DEBUG === '1' && new URLSearchParams(location.search).getAll('debug').includes('story'));
 
 // the looks whose pictures are light where the captions fall (marble, plaster, papyrus, a coin,
-// a lit screen): the captions get a deeper fall of night under them
-const LIGHT: ReadonlySet<string> = new Set(['relief', 'coin', 'stone', 'papyrus', 'ink', 'fresco', 'woodcut', 'shadow', 'gold-mosaic', 'vase-black', 'mosaic']);
+// a lit screen, a blueprint's white lines): the captions get a deeper fall of night under them, each
+// look its own (player.css, data-look)
+const LIGHT: ReadonlySet<string> = new Set(['relief', 'coin', 'stone', 'papyrus', 'ink', 'fresco', 'woodcut', 'blueprint', 'shadow', 'gold-mosaic', 'vase-black', 'mosaic']);
+
+// the workbench's way to see a story in another look (?dev=player&story=trajan&look=papyrus):
+// development and debug builds only, as the test hook is
+const LOOK = DEBUG ? new URLSearchParams(location.search).get('look') : null;
 
 /** seconds still, while playing, before the controls step aside */
 const CHROME_MS = 2500;
@@ -247,6 +254,10 @@ export default function StoryPlayer(props: StoryPlayerProps) {
 
   const exit = useExit(() => propsRef.current.onClose());
   useModalFocus(exit.ref, 'heading');
+  // an event a question names opens on the globe as the player fades, the way the sheet's do: the
+  // exit first, the move a frame later (the shell leaves a layer on its way out to close itself)
+  const { leaveWith } = exit;
+  const openEvent = useCallback((eventId: string) => leaveWith(() => propsRef.current.onOpenEvent(eventId)), [leaveWith]);
   const setRoot = useCallback(
     (el: HTMLDivElement | null) => {
       rootRef.current = el;
@@ -272,10 +283,15 @@ export default function StoryPlayer(props: StoryPlayerProps) {
   }, []);
 
   const writeFades = (f: FrameInfo) => {
+    // the cloud under the words comes and goes with them (player.css, --pl-cap-o): left on its
+    // own it stayed whole as the words faded, then shrank to a dark blot and faded after them
+    let words = 0;
     for (const c of f.caps) {
       const el = capEls.current.get(c.key);
       if (el) el.style.opacity = String(c.o);
+      if (c.caption.kind !== 'title') words = Math.max(words, c.o);
     }
+    rootRef.current?.style.setProperty('--pl-cap-o', String(Math.round(words * 1000) / 1000));
     if (f.title && titleEl.current) titleEl.current.style.opacity = String(f.title.o);
     if (f.card && cardEl.current) cardEl.current.style.opacity = String(f.card.o);
     scrubApi.current?.set(f.t);
@@ -292,6 +308,8 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       // captions there, clear of the picture, as subtitles sit
       root.toggleAttribute('data-bar', (f.style === 'cinema' || f.style === 'coin') && f.frame.bottom >= 72);
       root.toggleAttribute('data-light', LIGHT.has(f.style) && f.kind !== 'globe');
+      if (f.kind === 'globe') delete root.dataset.look;
+      else root.dataset.look = f.style;
       root.style.setProperty('--pl-ft', `${Math.round(f.frame.top)}px`);
       root.style.setProperty('--pl-fr', `${Math.round(f.frame.right)}px`);
       root.style.setProperty('--pl-fb', `${Math.round(f.frame.bottom)}px`);
@@ -342,6 +360,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       reduced,
       small,
       globe: () => propsRef.current.globe(),
+      look: LOOK,
       romanFor,
       onFrame,
       onFail: (why) => {
@@ -699,7 +718,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
             setStarted(true);
             showChrome();
           }}
-          onOpenEvent={(e) => propsRef.current.onOpenEvent(e)}
+          onOpenEvent={openEvent}
         />
       )}
 
@@ -714,7 +733,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
           onClose={exit.close}
           onNext={(to) => propsRef.current.onNext(to)}
           onBack={() => propsRef.current.onOpenRuler(id)}
-          onOpenEvent={(e) => propsRef.current.onOpenEvent(e)}
+          onOpenEvent={openEvent}
         />
       )}
     </div>

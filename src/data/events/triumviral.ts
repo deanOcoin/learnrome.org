@@ -203,7 +203,7 @@ You can feel the era inside the poems. The first Eclogue is a conversation betwe
         note: 'Reads the poets as instruments in an organization of opinion. Most Virgil scholars find more independence in the verse than Syme allowed, and more grief.',
       },
     ],
-    connects: ['perusine-brundisium-41bce', 'philippi-42bce', 'cicero-thought-55bce'],
+    connects: ['perusine-brundisium-41bce', 'philippi-42bce', 'cicero-thought-55bce', 'homer-750bce'],
   },
 
   {

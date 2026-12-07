@@ -1,6 +1,7 @@
 /* the rulers sheet: the list, its sorts and filters, a ruler's page and its questions.
    tokens only (var(--color-...), var(--ease-...), var(--dur-...)), no hex. the sheet builder owns this file.
-   rome is warm and the greeks cool, as on the map: data-side on a row or a page says which */
+   rome is warm and the greeks cool, as on the map: data-side on a row or a page says which.
+   imported by the sheet's own chunk (RulersSheet.tsx), never by index.css: not in first paint */
 
 /* ---------------------------------------------------------------------------
    The frame. Wide, the list and a page sit side by side and scroll apart, under a header that

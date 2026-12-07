@@ -107,7 +107,8 @@ vec4 post(vec2 uv) {
   float grout = 1.0 - smoothstep(0.02, 0.07, v.x);
   vec3 mortar = uGrout * (0.75 + 0.3 * vnoise(p * cells * 6.0));
   vec3 col = mix(stone, mortar, grout);
-  return vec4(col, 1.0);
+  // the picture is what the wave border frames
+  return vec4(col, step(bw, d));
 }
 `;
 
@@ -238,7 +239,8 @@ vec4 post(vec2 uv) {
   // gold is set tight; coloured glass leaves a little more mortar
   float grout = 1.0 - smoothstep(mix(0.04, 0.025, g), mix(0.1, 0.065, g), v.x);
   col = mix(col, uGroutDark * (0.8 + 0.3 * vnoise(p * cells * 5.0)), grout);
-  return vec4(col, 1.0);
+  // the picture is what the jewelled border frames (the glow stays off the border's gold)
+  return vec4(col, step(bw, d));
 }
 `;
 

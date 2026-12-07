@@ -1,4 +1,5 @@
 import {
+  AlwaysDepth,
   BackSide,
   CylinderGeometry,
   DoubleSide,
@@ -15,6 +16,7 @@ import {
 import { fxDef, type FxCtx, type FxInstance, type Shared } from '../fx/registry';
 import type { KitArt, Paint } from '../kit/types';
 import type { ArtRef, CameraSpec, CardScene, CastSpec, FarSpec, GlobeScene, Scene as StoryScene, SetSpec, StageScene, StyleId, Vec3 } from '../script';
+import { frameInsets } from '../styles/frame';
 import type { StyleDef } from '../styles/types';
 import { isKeyed, numberAt, stringAt, stringsOf, vec3At } from '../timeline/tracks';
 import { hashString } from '../timeline/noise';
@@ -26,7 +28,7 @@ import { FOG_GLSL } from './glsl';
 import { GROUND_FRAG, GROUND_VERT, GROUNDS } from './ground';
 import { premultiplied, unitQuad } from './particles';
 import { SKY_FRAG, SKY_VERT, skyOf } from './skies';
-import type { Sprite, Sprites } from './sprites';
+import type { Sprite, SpriteReq, Sprites } from './sprites';
 import { Weather } from './weather';
 
 /**
@@ -38,6 +40,12 @@ import { Weather } from './weather';
 
 export interface Env {
   readonly sprites: Sprites;
+  /** this rig's own number with the sprite cache (a scene can have two rigs while one is rebuilt) */
+  readonly user: number;
+  /** bytes of texture one scene may take: its drawings are drawn smaller, the biggest first, to fit */
+  readonly budget: number;
+  /** bytes one held drawing's frames may take */
+  readonly holdBudget: number;
   readonly small: boolean;
   readonly reduced: boolean;
   readonly renderer: import('three').WebGLRenderer;
@@ -53,6 +61,12 @@ const DEG = Math.PI / 180;
 const RIG_HZ: Partial<Record<string, number>> = { stand: 0.2, kneel: 0.18, walk: 1.85, run: 2.7, ride: 1.05, gallop: 2.05, boat: 0.15 };
 // how dark a sky's shadows fall
 const SHADOW_K: Partial<Record<string, number>> = { dawn: 0.42, morning: 0.45, noon: 0.5, afternoon: 0.48, dusk: 0.4, night: 0.12, moonlit: 0.3, storm: 0.15, overcast: 0.18, fire: 0.3, eclipse: 0.12, gold: 0.3, interior: 0.25 };
+// what the viewer holds, in a silhouette look's held paint: how much of the scene's light falls on it,
+// and the brightness its own light (a torch) is kept under, below the glow's knee (post.ts, 0.8)
+const HELD_AMBIENT = 0.6;
+// the smallest height a scene's budget may draw its textures at: below it a figure stops reading
+const MIN_CAP = 96;
+const HELD_KNEE = 0.72;
 // how far a silhouette look darkens each ground toward its body colour: snow and water keep light
 const DARK: Partial<Record<string, number>> = { snow: 0.3, water: 0.42, marble: 0.5, sand: 0.58 };
 const DEFAULT_CAMERA: CameraSpec = { keys: [{ t: 0, v: { pos: [0, 1.7, 12], look: [0, 1.7, 0], fov: 40 } }] };
@@ -79,7 +93,25 @@ interface CastEntry {
 interface FarEntry {
   readonly mesh: Mesh;
   readonly mat: ShaderMaterial;
-  readonly sprite: Sprite;
+  /** set once the scene's textures are sized (settle) */
+  sprite: Sprite | null;
+}
+
+/** a texture the scene wants, and where the sprite goes once the scene's budget has sized it */
+interface Want {
+  readonly req: SpriteReq;
+  readonly put: (s: Sprite) => void;
+}
+
+// a sprite an effect holds from the moment it asks, before the scene has sized its textures: it
+// reads as not ready until then, and as the real one after
+const UNSIZED: Partial<Sprite> = { ready: false, tex: null, frames: 1, cols: 1, rows: 1, cellU: 1, cellV: 1, strideU: 1, strideV: 1, rw: 1, rh: 1, ax: 0.5, ay: 0, bytes: 0 };
+function lateSprite(): { sprite: Sprite; put: (s: Sprite) => void } {
+  let real: Sprite | null = null;
+  const sprite = new Proxy({} as Sprite, {
+    get: (_t, k) => (real ? real[k as keyof Sprite] : UNSIZED[k as keyof Sprite]),
+  });
+  return { sprite, put: (s) => (real = s) };
 }
 
 interface FxEntry {
@@ -144,9 +176,12 @@ export class SceneRig {
   private lastView: View | null = null;
   private disposed = false;
   private calm = false;
+  private wants: Want[] = [];
+  /** the side of the largest frame the scene's budget left its textures, pixels (Infinity: none needed) */
+  cap = Infinity;
 
   constructor(
-    private env: Env,
+    readonly env: Env,
     readonly spec: StoryScene,
     readonly index: number,
     styleId: StyleId,
@@ -179,6 +214,45 @@ export class SceneRig {
     if (spec.kind === 'stage') this.buildStage(spec);
     else if (spec.kind === 'globe') this.buildGlobe(spec);
     else this.buildCard(spec);
+    this.settle();
+  }
+
+  /* ------------------------------------------------------------ the scene's textures, sized */
+
+  private want(req: SpriteReq, put: (s: Sprite) => void): void {
+    this.wants.push({ req, put });
+  }
+
+  // every texture the scene asked for, sized to its budget, then asked of the cache. what a scene
+  // needs is summed first; past the budget the biggest frames are drawn smaller, step by step (each
+  // frame's area capped, so a wide drawing, a bridge of boats, gives as much as a tall one), until
+  // it fits: what is large on screen gives a little sharpness and nothing small loses any. a held
+  // drawing's frames have a budget of their own besides (Stage.ts)
+  private settle(): void {
+    const sprites = this.env.sprites;
+    const sized = (w: Want, area: number): SpriteReq => ({ ...w.req, px: Math.min(w.req.px, Math.sqrt(area / Math.max(0.05, w.req.art.aspect))) });
+    const total = (area: number): number => {
+      const seen = new Set<string>();
+      let sum = 0;
+      for (const w of this.wants) {
+        const p = sprites.plan(sized(w, area));
+        if (seen.has(p.key)) continue;
+        seen.add(p.key);
+        sum += p.bytes;
+      }
+      return sum;
+    };
+    let area = Infinity;
+    if (total(area) > this.env.budget) {
+      // the largest frame (as a square, a side of `side` pixels) that fits, never below one that
+      // still reads
+      let side = 2048;
+      while (side > MIN_CAP && total(side * side) > this.env.budget) side = Math.max(MIN_CAP, Math.floor(side * 0.9));
+      area = side * side;
+    }
+    this.cap = Number.isFinite(area) ? Math.round(Math.sqrt(area)) : Infinity;
+    for (const w of this.wants) w.put(sprites.get(sized(w, area), this.env.user));
+    this.wants = [];
   }
 
   /* ------------------------------------------------------------ building */
@@ -366,10 +440,6 @@ export class SceneRig {
     const R = Math.max(40, cam0[2] - f.z);
     // the layer's height on screen: what the texture needs
     const need = this.needFar(h, R);
-    const sprite = this.env.sprites.get(
-      { art, v: f.v, seed: f.seed ?? i + 1, paint: this.paint, paintId: this.style.id, light: this.light, px: need, wide: true },
-      this.index,
-    );
     const mat = premultiplied({
       vertexShader: FAR_VERT,
       fragmentShader: FAR_FRAG,
@@ -392,7 +462,9 @@ export class SceneRig {
     m.frustumCulled = false;
     m.visible = false;
     m.userData = { h, R };
-    this.far.push({ mesh: m, mat, sprite });
+    const entry: FarEntry = { mesh: m, mat, sprite: null };
+    this.want({ art, v: f.v, seed: f.seed ?? i + 1, paint: this.paint, paintId: this.style.id, light: this.light, px: need, wide: true }, (s) => (entry.sprite = s));
+    this.far.push(entry);
     this.scene.add(m);
   }
 
@@ -408,6 +480,14 @@ export class SceneRig {
     const art = artFor(c.art.kit);
     const h = c.h ?? art.h;
     const onCamera = c.on === 'camera';
+    // what the viewer holds in first person: drawn in the style's held paint where it has one (a
+    // silhouette look's would make it one dark shape), lit by the scene, faded at its box's edges
+    const held = onCamera && art.kind === 'hold';
+    const heldPaint = held ? this.style.held : undefined;
+    const paint = heldPaint ?? this.paint;
+    const paintId = heldPaint ? `${this.style.id}:held` : this.style.id;
+    // a held drawing's frames are each a whole frame of the picture: they get a budget of their own
+    const budget = held ? this.env.holdBudget : undefined;
     const face = c.face ?? 1;
     const light = (this.light * face) as -1 | 1;
     // a cast that marches, walks, runs, gallops, cheers, rows or falls takes the pose of that
@@ -431,7 +511,7 @@ export class SceneRig {
         const vh = c.h ?? va.h;
         const sprites = new Map<string, Sprite>();
         for (const p of poses) {
-          sprites.set(p, this.env.sprites.get({ art: va, pose: p || ref.pose, v: ref.v, seed: ref.seed, paint: this.paint, paintId: this.style.id, light, px: need * (vh / h) }, this.index));
+          this.want({ art: va, pose: p || ref.pose, v: ref.v, seed: ref.seed, paint, paintId, light, px: need * (vh / h), budget }, (s) => sprites.set(p, s));
         }
         const geo = unitQuad();
         const spot = new Float32Array(mine.length * 4);
@@ -443,31 +523,40 @@ export class SceneRig {
         geo.setAttribute('aSpot', new InstancedBufferAttribute(spot, 4));
         geo.setAttribute('aMisc', new InstancedBufferAttribute(misc, 4));
         geo.instanceCount = mine.length;
-        parts.push(this.part(geo, sprites, va, onCamera, vh, grounded));
+        parts.push(this.part(geo, sprites, va, onCamera, vh, grounded, held));
       });
     } else {
       const sprites = new Map<string, Sprite>();
       for (const p of poses) {
-        sprites.set(p, this.env.sprites.get({ art, pose: p || c.art.pose, v: c.art.v, seed: c.art.seed, paint: this.paint, paintId: this.style.id, light, px: need }, this.index));
+        this.want({ art, pose: p || c.art.pose, v: c.art.v, seed: c.art.seed, paint, paintId, light, px: need, budget }, (s) => sprites.set(p, s));
       }
       const geo = unitQuad();
       geo.setAttribute('aSpot', new InstancedBufferAttribute(new Float32Array([0, 0, 1, 0]), 4));
       geo.setAttribute('aMisc', new InstancedBufferAttribute(new Float32Array([1, 0, 0.5, 0]), 4));
       geo.instanceCount = 1;
-      parts.push(this.part(geo, sprites, art, onCamera, h, grounded));
+      parts.push(this.part(geo, sprites, art, onCamera, h, grounded, held));
     }
     for (const p of parts) {
       if (onCamera) {
         p.mesh.renderOrder = 1000 + holdIndex + (hold ? 0 : 100);
-        p.mat.depthTest = false;
-        p.mat.depthWrite = false;
+        // over everything whatever its depth, but its own depth written: the looks' passes read
+        // what is near from depth (a film's long lens softens what stands far back, a relief raises
+        // what is near, a shadow play sharpens what is pressed to the cloth), and a held drawing
+        // that wrote none was taken for the far sky behind it and drawn soft and doubled. a test
+        // that always passes, since a test turned off writes no depth either
+        p.mat.depthTest = true;
+        p.mat.depthFunc = AlwaysDepth;
+        p.mat.depthWrite = true;
       }
       this.scene.add(p.mesh);
     }
     this.casts.push({ spec: c, parts, onCamera, hold, h, order: holdIndex });
   }
 
-  private part(geo: InstancedBufferGeometry, sprites: Map<string, Sprite>, art: KitArt, onCamera: boolean, h: number, grounded = true): Part {
+  private part(geo: InstancedBufferGeometry, sprites: Map<string, Sprite>, art: KitArt, onCamera: boolean, h: number, grounded = true, held = false): Part {
+    // a held drawing in its own paint (a silhouette look's) takes some of the scene's light, as the
+    // near things of a lit diorama do; and only there is its light kept under the glow's knee
+    const lit = held && !!this.style.held;
     const mat = premultiplied({
       vertexShader: CAST_VERT,
       fragmentShader: CAST_FRAG,
@@ -475,8 +564,11 @@ export class SceneRig {
         ...this.shared,
         uMap: { value: null },
         uOpacity: { value: 1 },
-        uAmbientK: { value: onCamera ? this.ambientK() * 0.8 : this.ambientK() },
+        uAmbientK: { value: lit ? HELD_AMBIENT : onCamera ? this.ambientK() * 0.8 : this.ambientK() },
         uFogOn: { value: onCamera ? 0 : 1 },
+        uHeld: { value: held ? 1 : 0 },
+        uHeldKnee: { value: lit ? HELD_KNEE : 9 },
+        uHeldGlow: { value: lit ? 1 : 0 },
         uAt: { value: new Vector3() },
         uSize: { value: [1, 1] },
         uAnchor: { value: [0.5, 0] },
@@ -525,7 +617,11 @@ export class SceneRig {
       paint: this.paint,
       small: this.env.small,
       seed: this.env.seed + this.index * 97 + this.fx.length * 7,
-      sprite: (art, px, o) => this.env.sprites.get({ art, pose: o?.pose, v: o?.v, seed: o?.seed, paint: this.paint, paintId: this.style.id, light: this.light, px }, this.index),
+      sprite: (art, px, o) => {
+        const late = lateSprite();
+        this.want({ art, pose: o?.pose, v: o?.v, seed: o?.seed, paint: this.paint, paintId: this.style.id, light: this.light, px }, late.put);
+        return late.sprite;
+      },
       art: artFor,
     };
     const inst = def.create(f, ctx);
@@ -599,7 +695,11 @@ export class SceneRig {
     const d = Math.max(0.2, -at[2]);
     const tv = Math.tan((v.vfov * DEG) / 2);
     // a kit's held drawing is the 16:9 frame (see poseCast): its height on screen follows the view
-    if (artFor(c.art.kit).kind === 'hold' && c.on === 'camera') return clampPx((Math.pow(v.holdScale, 0.35) * Math.tan((v.baseFov * DEG) / 2) * this.env.pxH) / tv);
+    // and the picture the look's frame leaves
+    if (artFor(c.art.kit).kind === 'hold' && c.on === 'camera') {
+      const pic = pictureOf(frameInsets(this.style.id, this.env.aspect, 1));
+      return clampPx((Math.pow(v.holdScale, 0.35) * Math.tan((v.baseFov * DEG) / 2) * this.env.pxH * pic) / tv);
+    }
     const px = (h * v.holdScale) / (2 * tv * d) * this.env.pxH;
     return clampPx(px);
   }
@@ -622,7 +722,7 @@ export class SceneRig {
 
   ready(): boolean {
     for (const c of this.casts) for (const p of c.parts) for (const s of p.sprites.values()) if (!s.ready) return false;
-    for (const f of this.far) if (!f.sprite.ready) return false;
+    for (const f of this.far) if (f.sprite && !f.sprite.ready) return false;
     for (const f of this.fx) if (f.inst.ready && !f.inst.ready()) return false;
     return true;
   }
@@ -647,8 +747,8 @@ export class SceneRig {
     }
     for (const f of this.far) {
       const s = f.sprite;
-      f.mesh.visible = s.ready;
-      if (!s.ready || !s.tex) continue;
+      f.mesh.visible = !!s?.ready;
+      if (!s?.ready || !s.tex) continue;
       const { h, R } = f.mesh.userData as { h: number; R: number };
       const quadH = s.rh * h;
       f.mesh.scale.set(1, quadH, 1);
@@ -717,16 +817,22 @@ export class SceneRig {
       const d = Math.max(0.2, -at[2]);
       sizeK = view.holdScale;
       let y = at[1];
+      // the picture inside the look's own frame (a film's black bars, a border, the stage's
+      // valance and lip), as shares of the view's height
+      const ins = frameInsets(this.style.id, this.camera.aspect, 1);
       if (c.hold && p0(c).kind === 'hold') {
         // the kit's held drawings are the whole 16:9 frame, anchored at its bottom centre: drawn
-        // as tall as the view at 16:9
+        // as tall as the picture at 16:9, so the hands on the reins stand clear of a film's bar and
+        // a torch's flame stays under the top one
         // on a narrow screen it shrinks less than the screen does: the sides of the box (hands,
         // reins) may go, the head and what is held stay large
-        sizeK = (Math.pow(view.holdScale, 0.35) * 2 * d * Math.tan((view.baseFov * DEG) / 2)) / Math.max(0.01, c.h);
+        sizeK = (Math.pow(view.holdScale, 0.35) * 2 * d * Math.tan((view.baseFov * DEG) / 2) * pictureOf(ins)) / Math.max(0.01, c.h);
       }
       if (c.hold) {
-        // the bottom edge of the view, where the lens has slid it on an upright phone
-        y = -Math.tan((view.vfov * DEG) / 2) * d * (1 - lensShift(this.camera.aspect)) - 0.015 * d + view.holdY;
+        // the bottom edge of the picture, where the lens has slid it on an upright phone: above
+        // the look's own frame there
+        const tv = Math.tan((view.vfov * DEG) / 2) * d;
+        y = -tv * (1 - lensShift(this.camera.aspect)) + 2 * tv * ins.bottom - 0.015 * d + view.holdY;
         roll += view.holdRoll;
       }
       const w = this.v3.set(at[0], y, at[2]).applyMatrix4(this.camera.matrixWorld);
@@ -811,12 +917,17 @@ export class SceneRig {
     });
     for (const f of this.fx) f.inst.dispose();
     this.weather?.dispose();
-    this.env.sprites.release(this.index);
+    this.env.sprites.release(this.env.user);
     this.scene.clear();
   }
 }
 
 /* ------------------------------------------------------------------ helpers */
+
+// how much of the view's height the look's frame leaves to the picture (insets in shares of it)
+function pictureOf(ins: { readonly top: number; readonly bottom: number }): number {
+  return Math.max(0.5, 1 - ins.top - ins.bottom);
+}
 
 // the drawing of a cast's first part (its own art, or its first variant)
 function p0(c: CastEntry): KitArt {

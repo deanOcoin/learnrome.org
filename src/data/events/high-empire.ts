@@ -35,6 +35,46 @@ Later, in his Panegyricus, Pliny retold the episode as wisdom, the best man in t
     ],
     connects: ['domitian-81ce', 'four-emperors-69ce', 'augustus-dies-14ce'],
   },
+  {
+    id: 'plutarch-lives-100ce',
+    year: 100,
+    dateNote: 'c.',
+    era: 'principate',
+    weight: 1,
+    reliability: 'well-attested',
+    title: "Plutarch's Parallel Lives",
+    headline:
+      'A Greek priest of Apollo in a small Boeotian town writes the great men of Greece and Rome in pairs, and gives later Europe most of its picture of both.',
+    tags: ['culture'],
+    body: `Plutarch lived nearly all his life in Chaeronea, the small Boeotian town beside the battlefield where Philip II had beaten Athens and Thebes, and he said he stayed so that it would not become any smaller. He had studied at Athens and lectured at Rome, he held Roman citizenship as Lucius Mestrius Plutarchus, and for many years he was one of the two priests of Apollo at Delphi. Around 100 CE, in his fifties, he began a series of lives in pairs, a Greek beside a Roman, for his friend Sosius Senecio, a consul and a companion of Trajan: Theseus with Romulus, Lycurgus with Numa, Pericles with Fabius Maximus, Demosthenes with Cicero, Alexander with Caesar. Twenty-three pairs survive, most with a short comparison at the end weighing the two men against each other.
+
+He was writing lives, he warned his readers, not histories, and a joke or a chance remark often shows a man's character better than battles where thousands die. So he collected the stories: Caesar quoting a Greek comedy at the Rubicon, Pyrrhus and the victory that ruined him, Cleopatra carried in to Caesar in a laundry sack. Many of the stories in this app come to us through him. He read Latin late and slowly, and says he understood Roman affairs from the events more than from the words.`,
+    whyItMatters: `The *Parallel Lives* take for granted something that would have startled Cato, that Greeks and Romans belonged to one civilization with two histories, and that a Greek statesman and a Roman one could be measured on the same scale. That was the settlement between Rome and Greece in Trajan's day, and Plutarch wrote it down. Thomas North's English translation of 1579 was Shakespeare's source for *Julius Caesar*, *Antony and Cleopatra* and *Coriolanus*, and whole speeches pass with few changes from North's prose into Shakespeare's verse. For centuries educated Europeans met their Greek and Roman heroes in Plutarch first.`,
+    control: {},
+    spatialFocus: ['achaea'],
+    markers: [
+      { type: 'political', label: 'Chaeronea', at: [22.85, 38.5] },
+      { type: 'political', label: 'Delphi', at: [22.5, 38.48] },
+    ],
+    sources: [
+      {
+        author: 'Plutarch',
+        work: 'Lives of Alexander 1 and Demosthenes 2',
+        note: 'His own words on writing lives instead of histories, on staying in Chaeronea, and on coming to Latin late.',
+      },
+      {
+        author: 'C. P. Jones',
+        work: 'Plutarch and Rome',
+        note: "Shows how at home he was among Trajan's senators, and how Greek he stayed.",
+      },
+      {
+        author: 'Thomas North',
+        work: 'The Lives of the Noble Grecians and Romanes',
+        note: "The English translation of 1579, made from Amyot's French, that Shakespeare read.",
+      },
+    ],
+    connects: ['nero-greece-66ce', 'chaeronea-338bce', 'alexander-336bce'],
+  },
 
   {
     id: 'dacian-wars-101ce',
@@ -277,6 +317,55 @@ Rome didn't have a comprehensive code until the very end. What it had was a meth
       },
     ],
     connects: ['twelve-tables-451bce', 'hadrian-117ce'],
+  },
+  {
+    id: 'panhellenion-131ce',
+    year: 131,
+    yearEnd: 132,
+    era: 'principate',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'Athens and the Panhellenion',
+    headline:
+      'Hadrian finishes the temple of Olympian Zeus at Athens more than six centuries after it was begun, and makes the city the seat of a league of all the Greeks.',
+    tags: ['culture', 'religious'],
+    body: `No emperor gave Greece as much as Hadrian did. As a boy he was so devoted to Greek studies that people called him Graeculus, the little Greek. Before he became emperor he served as archon of Athens, its chief magistrate, and he was the first emperor to wear a full beard, a Greek philosopher's beard to most eyes, though his biographer says it hid blemishes on his face. As emperor he came back to Athens again and again, was initiated into the Mysteries at Eleusis, and built in the city on a scale it had not seen since Pericles: a library with a hundred columns, an aqueduct, a whole new quarter. An arch marked where the new quarter began, inscribed on one side "This is Athens, the old city of Theseus" and on the other "This is the city of Hadrian, and not of Theseus."
+
+In the winter of 131 to 132 he dedicated the temple of Olympian Zeus. The tyrant Peisistratus and his sons had begun it in the sixth century BCE, a Seleucid king had paid a Roman architect to carry it on, and Sulla had taken some of its columns to Rome. Hadrian finished it, more than six hundred years after it was started, with a gold and ivory Zeus inside and statues of himself all around. At the same time he founded the Panhellenion, a league of the Greek cities of the empire with its seat at Athens. To join, a city had to prove it was Greek by descent, from Athens, Sparta or another old city, and cities from Crete, Cyrene and the coast of Asia Minor sent delegates to meet there, honor the emperor as Zeus of all the Greeks, and hold games.
+
+It was the high point of the Greek revival under Rome. A generation later the Athenian millionaire Herodes Atticus, a consul at Rome and a tutor of the young Marcus Aurelius, gave the city a marble stadium and the concert hall below the Acropolis where plays are still staged, and Marcus paid salaries from the imperial treasury to professors of philosophy at Athens.`,
+    whyItMatters: `Under Rome, being Greek had come to mean a pedigree that a city could document and an emperor could reward, and the Panhellenion shows the cities competing hard to prove theirs. It also shows how Rome now ruled the east, as a Greek-speaking empire that honored the classical past and paid for it. Hadrian's Athens is a step on the road to Constantinople. Two centuries later the capital moved to a Greek city, and the eastern half of the empire went on, in Greek, for nearly a thousand years after the west was lost.`,
+    misconception: {
+      claim: 'Under Roman rule Greek culture faded away.',
+      correction:
+        'Old Greece itself was poorer and emptier than in its great days, as Strabo and Pausanias noticed, but the Greek world was not. The cities of Asia Minor and Alexandria grew rich under the emperors, Greek was the language of the whole eastern half of the empire, and Plutarch, Epictetus, Galen and Lucian all wrote under Roman rule.',
+    },
+    control: {},
+    spatialFocus: ['achaea', 'asia'],
+    markers: [{ type: 'founding', label: 'Athens', at: [23.73, 37.97] }],
+    sources: [
+      {
+        author: 'Cassius Dio',
+        work: 'Roman History 69.16',
+        note: 'Survives in a Byzantine summary, and its one sentence on the Panhellenion is nearly all any ancient historian says about it.',
+      },
+      {
+        author: 'Pausanias',
+        work: 'Description of Greece 1.18',
+        note: "Saw the finished temple and Hadrian's buildings a generation later.",
+      },
+      {
+        author: 'Historia Augusta',
+        work: 'Life of Hadrian 1, 13, 19, 26',
+        note: 'The nickname, the archonship and the beard. A late and unreliable collection, though this life is one of its soberer ones.',
+      },
+      {
+        author: 'A. J. Spawforth and S. Walker',
+        work: 'The World of the Panhellenion (Journal of Roman Studies, 1985 and 1986)',
+        note: 'Pieced the league together from inscriptions, since the historians barely mention it.',
+      },
+    ],
+    connects: ['hadrian-117ce', 'sulla-athens-86bce', 'plutarch-lives-100ce'],
   },
 
   {

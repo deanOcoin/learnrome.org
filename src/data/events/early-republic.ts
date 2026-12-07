@@ -48,6 +48,48 @@ Collegiality (sharing power) and annuality (limiting it to a year) did the work 
     connects: ['expulsion-509bce', 'servius-tullius-578bce'],
   },
   {
+    id: 'cleisthenes-508bce',
+    year: -508,
+    era: 'early-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'Athens Becomes a Democracy',
+    headline:
+      'A year after Rome drives out its last king, Athens answers its own tyranny by putting power in the hands of every citizen who comes to the assembly.',
+    tags: ['constitutional'],
+    body: `In 510 the Athenians, with the help of a Spartan army, drove out Hippias, the last of the family of tyrants who had ruled them on and off for half a century. Two aristocrats then fought over what came next. When one of them, Isagoras, called in the Spartan king Cleomenes and tried to hand the city to three hundred of his friends, the ordinary Athenians rose, shut the Spartans up on the Acropolis for two days and sent them home. The winner was Isagoras's rival Cleisthenes, who, in Herodotus's phrase, had taken the people into his party.
+
+His reform of 508 redrew Athens from the ground up. Every citizen was registered in his village or city ward, his deme, and the demes were grouped into ten new tribes, each with a share of the coast, the city and the inland country, so that no family or district could dominate one. A Council of Five Hundred, fifty from each tribe and new every year, prepared business for the assembly, where every adult male citizen could speak and vote. Athens also had ostracism, first used in 487, a vote to send one over-mighty man into exile for ten years, and by the middle of the fifth century it was paying citizens to sit on juries and choosing most officials by lot.
+
+They came to call it *demokratia*, the power of the people, and they meant it literally. Citizen men decided war and peace by a show of hands, in person, often several thousand at a time on the hill called the Pnyx. Women, slaves and the many foreigners who lived in Athens had no vote at all.`,
+    whyItMatters: `Rome and Athens threw off one-man rule within a year or two of each other and then built very different things. Athens gave power to the assembled citizens, chose officials by lot and paid the poor to take part. Rome kept power with elected magistrates and a Senate of former office-holders, and its assemblies voted in blocks, the most important of them weighted by wealth, without debate. Romans knew the difference and preferred their own. Polybius, a Greek who lived among them, admired Rome's mixed constitution and compared the Athenian people to a ship with no captain, and Cicero told a Roman jury that the Greek states had been ruined by the rashness of assemblies that sat down to vote. Two thousand years later the men who wrote the American constitution reached for the same two models, and mostly chose Rome's.`,
+    misconception: {
+      claim: 'Athenian democracy was government by elected representatives, like ours.',
+      correction:
+        'It was direct. The citizens themselves voted on laws and wars in the assembly, and most officials were chosen by lot, which Athenians thought fairer than elections because elections favor the rich and the famous. Only the generals and a few experts were elected.',
+    },
+    control: {},
+    markers: [{ type: 'political', label: 'Athens', at: [23.73, 37.97] }],
+    sources: [
+      {
+        author: 'Herodotus',
+        work: 'Histories 5.66–78',
+        note: 'Written about two generations later; the fullest account of how Cleisthenes came to power, though it says more about the struggle than about how the new system worked.',
+      },
+      {
+        author: 'Aristotle (attributed)',
+        work: 'The Athenian Constitution 20–22',
+        note: 'Gives the details of the tribes, the demes and the council as Athenians of the 320s understood them.',
+      },
+      {
+        author: 'Polybius',
+        work: 'Histories VI',
+        note: "A Greek admirer of the Roman constitution, who sets it against Athens to Athens's cost.",
+      },
+    ],
+    connects: ['solon-594bce'],
+  },
+  {
     id: 'plebs-secession-494bce',
     year: -494,
     dateNote: 'traditional',
@@ -83,6 +125,103 @@ The details of the story are late and embroidered. The fable of the belly and th
       },
     ],
     connects: ['consuls-509bce', 'servius-tullius-578bce'],
+  },
+  {
+    id: 'persian-wars-490bce',
+    year: -490,
+    yearEnd: -479,
+    era: 'early-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'Marathon, Thermopylae and Salamis',
+    headline:
+      "The Greek cities beat back two Persian invasions, and Herodotus's telling of it, free citizens against a king's subjects, becomes a story Rome borrows for its own wars in the East.",
+    tags: ['military'],
+    body: `In 490 Darius, king of Persia, sent a fleet across the Aegean to punish Athens and Eretria for helping the Greek cities of Ionia in their revolt against him. Eretria fell. At Marathon, on the coast north-east of Athens, the Athenian army, with a small force from Plataea, charged a larger Persian force across the plain and drove it to its ships. Herodotus counts 6,400 Persian dead and 192 Athenians, who were buried under the mound that still stands on the plain. His famous runner, Pheidippides, ran from Athens to Sparta before the battle to ask for help; the run from Marathon to Athens is a later story.
+
+Ten years later Darius's son Xerxes came himself, with an army that crossed the Hellespont on two bridges of boats and a fleet to shadow it down the coast. Herodotus's figure for it, more than five million with the camp followers, is impossible, and modern guesses run from about a hundred thousand to a few hundred thousand. At the pass of Thermopylae a Greek force under the Spartan king Leonidas held the road for two days, until a local man showed the Persians a mountain path round it. On the third day Leonidas sent most of the army away and stayed to die with his three hundred Spartans and the Thespians and Thebans who remained. Athens was evacuated and burned. Then, in the narrow strait between the island of Salamis and the mainland, the Greek fleet, nearly half of it Athenian, caught the Persian ships in water too tight to maneuver and wrecked them while Xerxes watched from the shore. In 479 the Greeks won on land at Plataea, and Persia never invaded Greece again.
+
+Nearly everything we know comes from Herodotus, who wrote in the next generation and talked to men who had fought. He set out to explain why Greeks and barbarians went to war, and in doing it he invented history as a kind of writing. Cicero called him the father of history, and in the same sentence pointed out how many tall stories he told.`,
+    whyItMatters: `The Persian Wars gave the Greeks, and through them the Romans, a picture of the world in which free citizens of the West stand against the subjects of an eastern king. Rome stepped into the Greek part whenever it fought in the East. When a Roman army beat the Seleucid king Antiochus III at Thermopylae in 191, Cato the Elder won the battle by leading a column round by the mountain paths, as the Persians had done. In 2 BCE Augustus flooded a basin across the Tiber and staged a sea battle in which the two fleets were dressed as Athenians and Persians, and the Athenians won again. Roman wars against Parthia, and later against Sasanian Persia, were often told in the same frame, and the habit of casting a war in the East as Marathon over again outlived Rome by a very long way.`,
+    misconception: {
+      claim: 'Three hundred Spartans held off the whole Persian army alone at Thermopylae.',
+      correction:
+        'The Greek force at the pass was several thousand strong for the first two days. On the last day the three hundred Spartans fought beside about seven hundred Thespians and four hundred Thebans, and the Thespians, who chose to stay and die, are the ones the story usually forgets.',
+    },
+    control: {},
+    spatialFocus: ['achaea', 'asia'],
+    markers: [
+      { type: 'battle', label: 'Marathon', at: [23.98, 38.12] },
+      { type: 'battle', label: 'Thermopylae', at: [22.56, 38.8] },
+      { type: 'battle', label: 'Salamis', at: [23.55, 37.95] },
+      { type: 'battle', label: 'Plataea', at: [23.27, 38.22] },
+    ],
+    sources: [
+      {
+        author: 'Herodotus',
+        work: 'Histories 6–9',
+        note: 'Wrote within living memory and talked to veterans, but his numbers for the Persian army are impossible and his speeches are his own.',
+      },
+      {
+        author: 'Aeschylus',
+        work: 'The Persians',
+        note: 'A play staged in 472 by a man who had fought at Marathon and probably at Salamis, and the only eyewitness account of the sea battle we have, told from the Persian side.',
+      },
+      {
+        author: 'Cicero',
+        work: 'De Legibus 1',
+        note: 'Calls Herodotus the father of history, and adds that his book is full of fables.',
+      },
+      {
+        author: 'Peter Green',
+        work: 'The Greco-Persian Wars',
+        note: 'A modern narrative that weighs Herodotus against the ground and the numbers.',
+      },
+    ],
+    connects: ['cleisthenes-508bce'],
+  },
+  {
+    id: 'cumae-474bce',
+    year: -474,
+    era: 'early-republic',
+    weight: 1,
+    reliability: 'well-attested',
+    title: 'The Sea Battle off Cumae',
+    headline:
+      "Syracuse's fleet answers Cumae's call and destroys an Etruscan navy in the bay, and the Etruscan hold on Campania begins to fail just as Rome is finding its feet.",
+    tags: ['military'],
+    body: `Cumae, the old Euboean city on the Bay of Naples, spent its first centuries beside the strongest power in Italy. The Etruscans held the cities of inland Campania, Capua among them, and their fleets worked the sea that still carries the Greeks' name for them, the Tyrrhenian. In 524 Cumae had beaten off an Etruscan army, and the hero of that fight, Aristodemus, later made himself tyrant. He was the man who took in Tarquin the Proud after Rome threw him out, and the last king of Rome died at Cumae in 495 as the tyrant's guest.
+
+In 474 an Etruscan fleet came against Cumae, and the city called on Hiero, tyrant of Syracuse. His ships met the Etruscans off Cumae and destroyed them. Hiero sent bronze Etruscan helmets from the spoils to Olympia, inscribed as a gift from Hiero son of Deinomenes and the Syracusans to Zeus, Etruscan spoils from Cumae. At least two survive, one in the British Museum and one at Olympia. Pindar wrote Hiero a victory ode that sets the battle beside Salamis and Plataea, with the lord of Syracuse hurling the Etruscans' young men from their ships into the sea.
+
+Etruscan power in the south never recovered. Some fifty years later Samnites from the mountains took Capua and then Cumae itself, and the Etruscan cities of the north were left to face Rome without their southern partners.`,
+    whyItMatters: `Rome grew up between the Etruscans and the Greeks, and off Cumae the balance between them tipped. The battle didn't make Rome, but it weakened the Etruscan cities just as Rome was beginning to fight them for the Tiber valley, and Veii fell a generation after Capua. Cumae shows up in the early Roman story in other ways too. When famine struck in 492, Rome sent to Cumae for grain, and Aristodemus, Tarquin's host and heir, seized the ships. For the Republic's first century, until the Samnites took it, the Greek city on the bay was Rome's nearest window on the Greek world, and sometimes a refuge for its enemies.`,
+    control: {},
+    spatialFocus: ['campania'],
+    markers: [{ type: 'battle', label: 'Cumae', at: [14.0, 40.83] }],
+    sources: [
+      {
+        author: 'Diodorus Siculus',
+        work: 'Library of History 11.51',
+        note: 'A short notice by a Sicilian writer of the first century BCE, drawing on earlier Sicilian historians.',
+      },
+      {
+        author: 'Pindar',
+        work: 'Pythian 1',
+        note: 'A victory ode for Hiero written within a few years of the battle, and the nearest thing to a contemporary account.',
+      },
+      {
+        author: 'Dionysius of Halicarnassus',
+        work: 'Roman Antiquities 7',
+        note: "Tells the rise and fall of Aristodemus at length, with a historian's taste for a tyrant's story.",
+      },
+      {
+        author: 'Livy',
+        work: 'Ab Urbe Condita 2.21 and 2.34',
+        note: "Records that Tarquin died at Cumae in 495, and that Aristodemus seized Roman grain ships as the Tarquins' heir.",
+      },
+    ],
+    connects: ['pithekoussai-770bce', 'syracuse-733bce', 'expulsion-509bce'],
   },
   {
     id: 'client-patron-460bce',
@@ -152,7 +291,51 @@ Roman tradition wraps the code in drama. There's an embassy sent to study the la
         note: 'Doubts the Athenian embassy, but treats the code itself as authentic and datable.',
       },
     ],
-    connects: ['plebs-secession-494bce', 'consuls-509bce'],
+    connects: ['plebs-secession-494bce', 'consuls-509bce', 'solon-594bce'],
+  },
+  {
+    id: 'parthenon-447bce',
+    year: -447,
+    yearEnd: -432,
+    era: 'early-republic',
+    weight: 1,
+    reliability: 'well-attested',
+    title: 'The Parthenon',
+    headline:
+      "Athens spends its allies' money on a marble temple for Athena, and under Roman rule the Athenians build a small temple to the goddess Roma right in front of it.",
+    tags: ['culture', 'religious'],
+    body: `In 447 Athens began a new temple to Athena on the Acropolis, on the site of one the Persians had burned in 480. The building took nine years, the sculpture six more, and the money came, in part at least, from the tribute Athens collected from the cities of the Delian League, the alliance against Persia that Athens had turned into an empire. Pericles, the leading politician of the day, drove the program, and his enemies said he was decking the city out like a vain woman in jewels paid for by the allies.
+
+The architects were Ictinus and Callicrates, and the sculptor Phidias oversaw the carving and made the statue inside, Athena in gold and ivory, about twelve meters high. The building is a marvel of small adjustments. Its floor rises gently toward the middle, its columns lean slightly inward and swell very slightly partway up, and hardly a line in it is quite straight, which is why it doesn't look stiff from below. Its sculptures were painted, and a frieze of riders, worshippers and gods ran round the walls inside the colonnade.
+
+Phidias later made the gold and ivory Zeus at Olympia, one of the Seven Wonders. Nearly five hundred years later the emperor Caligula wanted it shipped to Rome and its head replaced with his own. Suetonius says the statue burst out laughing when the workmen came for it, and they ran.`,
+    whyItMatters: `The Parthenon is where Greek architecture became a standard, and Rome measured itself against it for the rest of its history. Roman temples were built on Greek forms, the column orders above all, and Roman generals and emperors shipped Greek sculpture home by the boatload. The Romans also put themselves into the picture. Around 20 BCE Athens built a small round temple to Roma and Augustus on the Acropolis a few steps from the Parthenon's front, and in 61 CE bronze letters praising Nero were fixed across the Parthenon's own east front. The building outlived the gods and the empire it was made for: it became a church, then a mosque, and was wrecked by a Venetian shell in 1687.`,
+    misconception: {
+      claim: 'Greek temples and statues were plain white marble.',
+      correction:
+        'They were painted. Traces of red, blue and gold survive on the Parthenon sculptures and on many others, and ancient writers took the color for granted. The white ideal came from later admirers who only ever saw the weathered stone.',
+    },
+    control: {},
+    spatialFocus: ['achaea'],
+    markers: [{ type: 'founding', label: 'Athens', at: [23.73, 37.97] }],
+    sources: [
+      {
+        author: 'Plutarch',
+        work: 'Life of Pericles 12–14',
+        note: "Written five centuries later; he preserves the quarrel over spending the allies' money, though the speeches are his own.",
+      },
+      {
+        author: 'Suetonius',
+        work: 'Caligula 22, 57',
+        note: "Tells the story of the laughing Zeus among a list of omens before Caligula's death, without vouching for it.",
+      },
+      {
+        author: 'Mary Beard',
+        work: 'The Parthenon',
+        note: 'A short history of the building from its making to the arguments over its marbles.',
+      },
+    ],
+    connects: ['persian-wars-490bce', 'cleisthenes-508bce'],
   },
   {
     id: 'lex-canuleia-445bce',
@@ -208,6 +391,48 @@ Marriage came in two forms. In the old one a wife passed into her husband's powe
     connects: ['twelve-tables-451bce', 'client-patron-460bce'],
   },
   {
+    id: 'peloponnesian-war-431bce',
+    year: -431,
+    yearEnd: -404,
+    era: 'early-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'The Peloponnesian War',
+    headline:
+      'Athens and Sparta fight for twenty-seven years, and an exiled Athenian general writes the war down in a way Roman historians spend centuries trying to match.',
+    tags: ['military'],
+    body: `From 431 to 404 the two great powers of Greece fought each other, with one uneasy truce in the middle. Sparta, with the best infantry in Greece, led the cities of the Peloponnese. Athens, with its fleet and its empire of tribute-paying allies, ruled the sea. Thucydides, an Athenian who commanded in the war and was exiled for losing a town to the enemy, gave its cause in one line: the growth of Athenian power, and the fear it caused in Sparta.
+
+Pericles's plan was to bring the people of Attica inside the city walls, let the Spartans burn the countryside, and raid theirs by sea. Then in 430 plague broke out in the crowded city and killed perhaps a quarter of the people, Pericles among them. Thucydides caught it and lived, and his description of the sickness and of how people behaved when no law or god seemed to matter any more is one of the most famous passages in ancient prose. In 416 Athens besieged the neutral island of Melos and killed or enslaved its people, and Thucydides gives the Athenian envoys the bleakest words in his book, that the strong do what they can and the weak suffer what they must. In 415 Athens sent a great armada to conquer Syracuse. Two years later it was destroyed, and the prisoners were penned in the city's stone quarries, where many of them died.
+
+Sparta built a fleet with Persian money, won at sea at Aegospotami in 405, and starved Athens into surrender in 404. Xenophon says the walls of Athens were pulled down to the music of flute girls, by allies who thought that day the beginning of freedom for Greece.`,
+    whyItMatters: `Rome learned from this war twice over, once from its historian and once from its empire. Thucydides set the standard for history as analysis, with speeches and with causes behind causes, and Roman historians wrote in his shadow. Sallust copied his clipped style, and Lucretius ended his long poem on the nature of things with the plague of Athens, turned from Thucydides into Latin verse. The second lesson was political. In 48 CE the emperor Claudius asked the Senate what had ruined Sparta and Athens, strong as they were in war, if not that they kept the people they conquered apart as foreigners, while Rome's founder had made enemies into citizens on the same day. I think it's still the best short answer to why Rome's empire outlasted theirs.`,
+    control: {},
+    spatialFocus: ['achaea'],
+    markers: [
+      { type: 'siege', label: 'Syracuse', at: [15.29, 37.06] },
+      { type: 'political', label: 'Athens', at: [23.73, 37.97] },
+    ],
+    sources: [
+      {
+        author: 'Thucydides',
+        work: 'History of the Peloponnesian War',
+        note: 'A participant and the model of the critical historian, though the speeches are his own reconstructions and his account breaks off in 411.',
+      },
+      {
+        author: 'Xenophon',
+        work: 'Hellenica',
+        note: 'Takes the story on from where Thucydides stops, through the surrender of Athens and beyond.',
+      },
+      {
+        author: 'Tacitus',
+        work: 'Annals 11.24',
+        note: "Gives Claudius's speech in Tacitus's own words; a bronze tablet found at Lyon preserves part of the original, which rambles more.",
+      },
+    ],
+    connects: ['parthenon-447bce', 'persian-wars-490bce'],
+  },
+  {
     id: 'state-cult-400bce',
     year: -400,
     dateNote: 'c.',
@@ -234,6 +459,48 @@ Before any public act, whether an assembly, an election or a battle, the auspice
       { author: 'Mary Beard, John North & Simon Price', work: 'Religions of Rome' },
     ],
     connects: ['numa-religion-715bce', 'augury-priesthoods-650bce', 'consuls-509bce'],
+  },
+  {
+    id: 'socrates-399bce',
+    year: -399,
+    yearEnd: -387,
+    era: 'early-republic',
+    weight: 1,
+    reliability: 'well-attested',
+    title: 'Socrates Dies, and Plato Opens the Academy',
+    headline:
+      'Athens puts its most famous talker to death for impiety, and his pupil Plato opens a school in a grove outside the walls that gives the world the word academy.',
+    tags: ['culture', 'religious'],
+    body: `In 399, five years after the war was lost, a jury of five hundred Athenian citizens tried Socrates for impiety: for not recognizing the city's gods, for bringing in new divine powers, and for corrupting the young. He was seventy. He had written nothing, kept out of politics as far as a citizen could, and spent his life in the streets and exercise grounds asking people what they meant by justice or courage until they found they didn't know. Behind the charge lay politics. His followers had included Alcibiades, who went over to Sparta in the war, and Critias, the most violent of the Thirty, the oligarchs who ruled Athens after the surrender. He was convicted narrowly, proposed as his penalty that the city give him free meals for life, and was sentenced to death by a wider margin. A month later he drank the hemlock in prison.
+
+His pupil Plato, a young aristocrat who was at the trial, spent the rest of his life writing dialogues in which Socrates goes on talking. Around 387, back from a visit to Syracuse that went badly (one story says the tyrant Dionysius had him sold as a slave), he began teaching by the grove of the hero Akademos outside the city wall. The Academy was less a university than a community of people doing philosophy, mathematics and astronomy together, and it outlived him. Aristotle studied there for twenty years, and later went to Macedon to teach the young Alexander.`,
+    whyItMatters: `Rome took its philosophy from Athens, and much of it from this school and the ones that grew beside it. In 155 BCE the head of the Academy, Carneades, came to Rome as an envoy and set the young men of Rome arguing about justice. Cicero heard the Academy's head, Philo, in Rome and studied at Athens in 79, called himself an Academic all his life, and wrote philosophy in Latin in its manner, arguing both sides. Sulla, besieging Athens in 86, cut down the Academy's trees to build his siege engines. And Socrates' death became the pattern for a Roman who would not bend to an emperor: when Nero ordered Seneca to die, Tacitus says, Seneca asked for the poison Athens had given its condemned. The philosophy schools of Athens went on teaching until 529 CE.`,
+    misconception: {
+      claim: 'Socrates was executed simply for teaching people to think for themselves.',
+      correction:
+        'The charge was impiety, and behind it lay politics: Athens had just lost a war and lived through a bloody oligarchy led partly by men who had been his followers. He could also have escaped. Plato says his friends arranged it, and he refused.',
+    },
+    control: {},
+    spatialFocus: ['achaea'],
+    markers: [{ type: 'founding', label: "Plato's Academy", at: [23.71, 37.99] }],
+    sources: [
+      {
+        author: 'Plato',
+        work: 'Apology, Crito and Phaedo',
+        note: 'By a devoted pupil who was at the trial, and the Socrates in them speaks for Plato as much as for himself.',
+      },
+      {
+        author: 'Xenophon',
+        work: 'Memorabilia',
+        note: "A second pupil's account, plainer and more practical, which shows how much of Plato's Socrates is Plato.",
+      },
+      {
+        author: 'Tacitus',
+        work: 'Annals 15.64',
+        note: 'Has Seneca, ordered to die by Nero, ask for the poison Athens gave those its courts condemned.',
+      },
+    ],
+    connects: ['peloponnesian-war-431bce'],
   },
   {
     id: 'veii-396bce',
@@ -417,6 +684,319 @@ All of this reaches us through difficult sources. Livy is our only continuous ac
     connects: ['veii-396bce', 'gallic-sack-390bce', 'farming-soldier-350bce'],
   },
   {
+    id: 'chaeronea-338bce',
+    year: -338,
+    era: 'early-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'Chaeronea: Philip Masters Greece',
+    headline:
+      'Philip II of Macedon beats Athens and Thebes in one battle, and the free cities of Greece become the followers of a king, whose army Rome will one day have to break.',
+    tags: ['military'],
+    body: `When Philip II became king of Macedon in 359, his kingdom was a poor country on the northern edge of the Greek world, just beaten by the Illyrians. In twenty years he made it the strongest power in the Aegean. He had spent part of his youth as a hostage in Thebes, then the leading military power in Greece, and he built a new army: farmers drilled into a phalanx sixteen deep with the *sarissa*, a pike five meters long or more, and a heavy cavalry of noble Companions to strike where the pikes had pinned the enemy down. He paid for it with the gold of Mount Pangaeum, where he refounded the mining town of Crenides and named it Philippi after himself. His diplomacy ran on the same gold. Cicero quotes his saying that no fortress was too strong to take if a donkey loaded with gold could climb up to it.
+
+Athens watched him take its allies in the north one by one. The orator Demosthenes spent a decade warning the Athenians in speeches against him, the *Philippics*, and in 339 he finally brought Athens and its old enemy Thebes into one alliance. They met Philip at Chaeronea in Boeotia in the late summer of 338. Philip's eighteen-year-old son Alexander led the left wing and broke the Thebans, whose Sacred Band of three hundred died where they stood; their stone lion still marks the grave. More than a thousand Athenians were killed and two thousand taken prisoner. Demosthenes, who fought in the line, ran with the rest.
+
+Philip treated Athens gently and Thebes harshly, and called the Greek cities to Corinth, where they swore to keep the peace and follow him as leader of a war against Persia. They kept their own laws and their own quarrels, and lost the right to make war on Macedon.`,
+    whyItMatters: `Chaeronea is where the age of the independent city-state ended in practice and the age of kings began. The Greece Rome met a century later was a world of Macedonian-style monarchies and of cities that had learned to live under them, and the phalanx, Philip's creation, was the army Rome had to break at Cynoscephalae in 197 and Pydna in 168. The town Philip named for himself, Philippi, is where Antony and Octavian beat Caesar's murderers in 42. Rome also took Demosthenes as the model of the orator against a tyrant. When Cicero attacked Mark Antony in a series of speeches in 44 and 43, he and his friend Brutus took to calling them, half in fun, his *Philippics*, and they cost him his life. And the Celts of Gaul struck their first gold coins as copies of Philip's gold staters, so that the laureled Apollo and the two-horse chariot of his coins, stranger with every copy, traveled as far as Britain.`,
+    control: {},
+    spatialFocus: ['achaea', 'macedonia'],
+    markers: [{ type: 'battle', label: 'Chaeronea', at: [22.85, 38.5] }],
+    sources: [
+      {
+        author: 'Diodorus Siculus',
+        work: 'Library of History 16',
+        note: 'The only connected account of the battle that survives, written three centuries later and thin on tactics.',
+      },
+      {
+        author: 'Demosthenes',
+        work: 'Philippics',
+        note: "The speeches of Philip's fiercest enemy: vivid on Athenian politics, and partisan on Philip.",
+      },
+      {
+        author: 'Plutarch',
+        work: 'Lives of Demosthenes and Pelopidas',
+        note: "Tells of Demosthenes running from the field, and of the Sacred Band dying in its ranks.",
+      },
+      {
+        author: 'Cicero',
+        work: 'Letters to Atticus 1.16',
+        note: "Quotes Philip's saying about the donkey loaded with gold.",
+      },
+    ],
+    connects: ['peloponnesian-war-431bce'],
+  },
+  {
+    id: 'alexander-336bce',
+    year: -336,
+    yearEnd: -334,
+    era: 'early-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'Alexander Becomes King',
+    headline:
+      'Philip is murdered at a wedding, his son Alexander becomes king at twenty and crosses into Asia, and in the same years another Alexander, his uncle, lands in Italy and makes peace with Rome.',
+    tags: ['succession', 'military'],
+    body: `In 336 Philip held a great festival at Aigai, the old royal seat of Macedon, for the wedding of his daughter. As he walked into the theater one of his own bodyguards, Pausanias, stabbed him to death. Aristotle gives the motive as a private grievance; suspicion fell, then and since, on Alexander's mother Olympias, whom Philip had set aside, and even on Alexander. The army acclaimed Alexander king. He was twenty, had been taught for three years by Aristotle, and had commanded the left wing at Chaeronea.
+
+He moved fast and had his rivals at court killed. When Thebes rebelled on a false report of his death, he took it in 335, killed six thousand, sold the rest into slavery and razed the city, sparing only the temples and the house of the poet Pindar. In the spring of 334 he crossed the Hellespont with about thirty-five thousand men, threw a spear into the soil of Asia as his ship came in, and visited Troy to honor Achilles, his hero and, through his mother's family, his ancestor. That May, at the river Granicus, he charged across into the Persian cavalry, had his helmet split by a sword, was saved by his officer Cleitus, and won.
+
+In the same years another Alexander crossed the other way. Alexander of Epirus, Olympias's brother and so the new king's uncle, and since the wedding at Aigai his brother-in-law too, landed in Italy in 334 to fight for Tarentum against the Lucanians and Bruttians. He won battles up and down the south and, Livy and Justin say, made peace with Rome. He was killed in 331, crossing a river the oracle at Dodona had warned him about. The story goes that he said he was going against the Romans as if into the men's rooms of a house, while his nephew had gone against the Persians as if into the women's.`,
+    whyItMatters: `Alexander reached Rome long before any Roman reached the places he conquered. Roman generals wanted to be him. Pompey carried the name Magnus, the Great, and liked to be compared with him. Caesar, Suetonius says, groaned at a statue of Alexander in Spain because at the age Alexander had conquered the world he had done nothing memorable. Caracalla raised a phalanx of sixteen thousand men armed like Macedonians. Livy, writing under Augustus, broke off his history to ask whether Alexander could have beaten Rome had he turned west, and decided at length that he could not. And the Romans who did meet the world Alexander made, in Pyrrhus's battles and in the kingdoms of the East, met armies, courts and cities built in his image.`,
+    control: {},
+    spatialFocus: ['macedonia', 'asia'],
+    markers: [
+      { type: 'political', label: 'Aigai', at: [22.32, 40.48] },
+      { type: 'battle', label: 'Granicus', at: [27.25, 40.23] },
+    ],
+    sources: [
+      {
+        author: 'Arrian',
+        work: 'Anabasis of Alexander 1',
+        note: 'Written under Hadrian from the memoirs of Ptolemy and Aristobulus, who served with Alexander: the soberest account, and an admiring one.',
+      },
+      {
+        author: 'Plutarch',
+        work: 'Life of Alexander',
+        note: 'More interested in character than in campaigns, and generous with anecdotes of uneven worth.',
+      },
+      {
+        author: 'Livy',
+        work: 'Ab Urbe Condita VIII–IX',
+        note: 'Tells of Alexander of Epirus in Italy and his peace with Rome, and in Book 9 stops to argue that Alexander the Great would have lost to Rome.',
+      },
+      {
+        author: 'Aulus Gellius',
+        work: 'Attic Nights 17.21',
+        note: "A collector of learning in the second century CE, who passes on the uncle's remark about the men's rooms and the women's as a saying.",
+      },
+      {
+        author: 'Justin',
+        work: 'Epitome of Pompeius Trogus 12.2',
+        note: "A late summary of a lost history, careless with dates, which agrees with Livy that the uncle made a treaty with Rome.",
+      },
+    ],
+    connects: ['chaeronea-338bce', 'socrates-399bce'],
+  },
+  {
+    id: 'issus-333bce',
+    year: -333,
+    dateNote: 'November',
+    era: 'early-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'Issus',
+    headline:
+      "Alexander meets Darius III himself at Issus, where Asia Minor turns into Syria, and the Persian king runs, leaving his mother, his wife and his children in the conqueror's camp.",
+    tags: ['military'],
+    body: `After the Granicus Alexander spent a year taking the coast of Asia Minor city by city. Sardis surrendered, Miletus and Halicarnassus were stormed, and at Gordion, the story goes, he cut through the knot that only the future master of Asia could untie. Darius III came west to meet him with the royal army. In November 333 they met on the narrow plain at Issus, between the mountains and the sea in the corner of the Mediterranean, at a little river called the Pinarus.
+
+The narrow ground suited the smaller army. Alexander led his Companion cavalry straight at the part of the line where Darius stood in his chariot, and Darius fled, and his army broke after him. Arrian says a hundred thousand Persians died, which is not believable: the plain is too small for the armies the ancient writers describe. In the Persian camp Alexander found Darius's mother Sisygambis, his wife and his children, and treated them with a courtesy the ancient writers never tire of praising.
+
+He went on south down the coast and took the island city of Tyre after a siege of seven months, by building a causeway out to it. While he was there Darius offered him all the land west of the Euphrates and a daughter in marriage. His general Parmenion said that if he were Alexander he would accept, and Alexander answered that so would he, if he were Parmenion. He took Gaza next, and walked into Egypt without a fight.`,
+    whyItMatters: `The most famous picture of the ancient world probably shows this battle. The Alexander Mosaic, found in 1831 in the House of the Faun at Pompeii, is a floor of more than a million tiny stones laid around 100 BCE, copying a Greek painting made within a generation or so of Alexander's death. It shows Alexander bareheaded on his horse, and Darius turning in his chariot to look back as his driver whips the horses away. A rich family in an Italian town two centuries later chose to put it on the floor of their house, which tells you how completely Alexander had become a hero for Italians too. Issus also opened the road south to Egypt, and to the city that would one day be the second of the Roman empire.`,
+    control: {},
+    spatialFocus: ['cilicia', 'syria'],
+    markers: [{ type: 'battle', label: 'Issus', at: [36.21, 36.83] }],
+    sources: [
+      {
+        author: 'Arrian',
+        work: 'Anabasis of Alexander 2',
+        note: 'Clear on the ground and the order of battle; the Persian casualty figure is the kind his sources liked.',
+      },
+      {
+        author: 'Quintus Curtius Rufus',
+        work: 'History of Alexander 3',
+        note: 'The earliest surviving history of Alexander in Latin, by a Roman of the first century CE: colorful and moralizing.',
+      },
+      {
+        author: 'Plutarch',
+        work: 'Life of Alexander 20–21',
+        note: 'For the captured queens, and the courtesy shown them.',
+      },
+    ],
+    connects: ['alexander-336bce', 'persian-wars-490bce'],
+  },
+  {
+    id: 'alexandria-331bce',
+    year: -331,
+    dateNote: 'or late 332 BCE',
+    era: 'early-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'Alexander Founds Alexandria',
+    headline:
+      'On a strip of coast west of the Nile delta Alexander marks out a city that becomes the largest Greek city in the world, the seat of the Ptolemies and Cleopatra, and the second city of the Roman empire.',
+    tags: ['infrastructure', 'culture'],
+    body: `Egypt had hated its Persian masters, and it took Alexander as a liberator. In the winter of 332 to 331 he chose a site on the coast west of the Nile delta, between the sea and Lake Mareotis, beside an Egyptian village called Rhakotis and opposite the island of Pharos. The story goes that when the builders ran out of chalk to mark the lines of the walls, they used barley meal, and birds came and ate it, which the seers read as a sign that the city would feed many peoples. His architect, Deinocrates of Rhodes, laid out a grid of streets round two great avenues.
+
+Alexander then went into the desert to the oracle of the god Amun at Siwa, where the priest greeted him, by the official account, as the god's son. He left Egypt in the spring and never saw his city built, though in the end he came back to it. After his death his general Ptolemy hijacked his body on its way home to Macedon and buried it in Egypt, first at Memphis and then at Alexandria, where his tomb became a place of pilgrimage.
+
+Under Ptolemy and his heirs Alexandria grew into the greatest city of the Greek world, with perhaps half a million people by Roman times, a lighthouse on Pharos that was one of the Seven Wonders, and the Museum and Library, where scholars set out to collect every Greek book there was and edited the text of Homer line by line. Livy, who rarely looks east, notes the city's founding in the same breath as the death of Alexander's uncle in Italy, which he puts in the same year.`,
+    whyItMatters: `Rome's story runs through this city again and again. Alexandria is where Caesar was besieged and met Cleopatra, where Antony and Cleopatra died, and where Octavian, having taken it in 30 BCE, went to see Alexander's body. Suetonius says he laid a gold crown on it and, asked whether he would like to see the Ptolemies too, said he had come to see a king, not corpses. Dio adds the story that he touched the face and broke off a piece of the nose. Under Rome the city sent the grain fleets that fed the capital, enough for four months of every year, Josephus says, and it stayed the empire's second city until Constantinople rose. It was also the model for what Alexander's successors did everywhere: a Greek city planted in a conquered land with a king's money behind it, repeated dozens of times from Syria to Afghanistan.`,
+    control: {},
+    spatialFocus: ['aegyptus'],
+    markers: [
+      { type: 'founding', label: 'Alexandria', at: [29.92, 31.2] },
+      { type: 'political', label: 'Siwa', at: [25.55, 29.2] },
+    ],
+    sources: [
+      {
+        author: 'Arrian',
+        work: 'Anabasis of Alexander 3',
+        note: 'Puts the founding before the journey to Siwa; other writers put it after, which is why the date wobbles between late 332 and the spring of 331.',
+      },
+      {
+        author: 'Plutarch',
+        work: 'Life of Alexander 26–27',
+        note: 'Tells the omen of the barley meal and the greeting at Siwa, both as stories.',
+      },
+      {
+        author: 'Suetonius',
+        work: 'Augustus 18',
+        note: "Octavian at Alexander's tomb, and his remark about the Ptolemies.",
+      },
+      {
+        author: 'Strabo',
+        work: 'Geography 17.1',
+        note: 'Saw Alexandria under Augustus and describes its harbors, its streets and the Museum.',
+      },
+    ],
+    connects: ['issus-333bce'],
+  },
+  {
+    id: 'gaugamela-331bce',
+    year: -331,
+    dateNote: 'October 1',
+    era: 'early-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'Gaugamela and the Fall of Persia',
+    headline:
+      'On a plain beyond the Tigris Alexander beats Darius a second time, and within a year Babylon, Susa and Persepolis are his, and Darius is dead at the hands of his own men.',
+    tags: ['military'],
+    body: `Darius spent two years raising the army of the whole east, from Bactria to the Persian Gulf, and this time he chose his ground: a wide plain at Gaugamela, east of the Tigris, leveled so that his scythed chariots could run. Eleven nights before the battle the moon went into eclipse, which lets us date it to 1 October 331. Babylonian astronomers watched that eclipse too, and their diary for the month, on a clay tablet now in the British Museum, records the battle and the panic in the Persian king's army.
+
+Alexander, heavily outnumbered, led his line off to the right, stretching the Persian line after him until a gap opened near its center, and drove into it with the Companions toward Darius. Darius fled again. Arrian puts the Persian dead at three hundred thousand, which nobody believes, and Curtius gives forty thousand. Babylon opened its gates. Susa surrendered with its treasury. At Persepolis, the ceremonial capital, the army looted the city, and in the spring of 330 the palace burned, whether as revenge for the burning of Athens in 480 or, as one story has it, at a drunken party where an Athenian courtesan named Thais urged the king to set it alight. Darius fled east, and that summer his own nobles, led by Bessus, the satrap of Bactria, stabbed him and left him by the road for Alexander to find.`,
+    whyItMatters: `Gaugamela ended the Persian empire, the great power of the world for two centuries, and put Macedonians and Greeks in charge of its lands from Egypt to the mountains of Afghanistan. Rome inherited the two halves of that world very differently. The western half came to Rome when it beat Alexander's successors. The eastern half never did: two centuries after Gaugamela the Parthians, an Iranian people from the edge of the steppe, took Mesopotamia from the Macedonian kings and became Rome's great rival in the East. In 53 BCE they destroyed the army of Crassus at Carrhae, some four hundred kilometers west of the field where Darius had drawn up his.`,
+    control: {},
+    spatialFocus: ['assyria', 'mesopotamia', 'persis'],
+    markers: [
+      { type: 'battle', label: 'Gaugamela', at: [43.43, 36.55] },
+      { type: 'disaster', label: 'Persepolis', at: [52.89, 29.94] },
+    ],
+    sources: [
+      {
+        author: 'Arrian',
+        work: 'Anabasis of Alexander 3',
+        note: 'The fullest account of the battle, from Ptolemy and Aristobulus; he believes the palace was burned on purpose, and says it was unwise.',
+      },
+      {
+        author: 'Quintus Curtius Rufus',
+        work: 'History of Alexander 4–5',
+        note: 'Gives the lower casualty figure, and tells the burning of Persepolis as a drunken act.',
+      },
+      {
+        author: 'A. J. Sachs and H. Hunger',
+        work: 'Astronomical Diaries and Related Texts from Babylonia, Vol. 1',
+        note: 'The Babylonian diary for 331, which records the eclipse, the battle and the flight of the Persian army.',
+      },
+    ],
+    connects: ['issus-333bce', 'alexander-336bce'],
+  },
+  {
+    id: 'hydaspes-326bce',
+    year: -326,
+    era: 'early-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'The Hydaspes and the Turn Back',
+    headline:
+      'Alexander beats the Indian king Porus and his elephants on the Hydaspes, and that summer, three rivers farther east, his army refuses to go any further.',
+    tags: ['military'],
+    body: `After Darius's death Alexander spent three years in the hard country of Bactria and Sogdiana, now Afghanistan and Uzbekistan, fighting a war of raids and sieges against the local lords. He killed his friend Cleitus, the man who had saved him at the Granicus, in a drunken quarrel at Maracanda, and married a Sogdian noblewoman, Roxane. In 327 he crossed the mountains into India, the land along the Indus that Persian kings had once claimed. The king of Taxila joined him. Porus, the king beyond the river Hydaspes, did not.
+
+In 326, with the river swollen by rain and snowmelt, Porus held the far bank with an army and, Arrian says, two hundred elephants. Alexander spent nights making feints at different crossings until Porus's men stopped answering them, then crossed upstream in a thunderstorm and attacked. The elephants trampled men on both sides before they were driven back into their own lines. Porus, wounded, a huge man on a huge elephant, was brought to Alexander, who asked how he wished to be treated. Like a king, Porus said, and Alexander gave him back his kingdom and more. Alexander's old horse Bucephalas died after the battle, and he named a city on the river for him, Bucephala.
+
+He marched on east to the Hyphasis, the modern Beas, and there the army stopped. The men had been marching for eight years, they had heard of the kingdoms of the Ganges plain beyond with their thousands of elephants, and the rain had not stopped for seventy days. They would not go on. Alexander shut himself in his tent for three days, then had the omens taken, found them against crossing, and turned back. He set up twelve great altars on the bank to mark the end of the march.`,
+    whyItMatters: `The Hyphasis was the eastern edge of Alexander's empire, and no Roman army ever came within two thousand kilometers of it. What his men brought home was knowledge. They gave the Greeks a far fuller picture of India than they had ever had, and with it of the world beyond Persia, the rivers of the Punjab and, from the voyage of his admiral Nearchus back along the coast, the shores of the Persian Gulf. For Roman generals the turn back became a measure: Trajan, at the head of the Gulf in 116, said he would have gone on to India if he were young. Romans did get there in the end, by sea. By the first century CE ships from Egypt were riding the monsoon to India every year, and Roman coins turn up by the thousand in the south of the subcontinent.`,
+    control: {},
+    markers: [
+      { type: 'battle', label: 'Hydaspes', at: [73.73, 32.93] },
+      { type: 'political', label: 'Hyphasis', at: [75.1, 31.4] },
+    ],
+    sources: [
+      {
+        author: 'Arrian',
+        work: 'Anabasis of Alexander 5',
+        note: "The best account of the battle, from Ptolemy, who was there; the speeches at the Hyphasis are Arrian's own.",
+      },
+      {
+        author: 'Plutarch',
+        work: 'Life of Alexander 60–62',
+        note: 'Quotes a letter of Alexander about the crossing that may or may not be genuine.',
+      },
+      {
+        author: 'Diodorus Siculus',
+        work: 'Library of History 17',
+        note: "Gives the seventy days of rain that broke the army's will.",
+      },
+    ],
+    connects: ['gaugamela-331bce'],
+  },
+  {
+    id: 'alexander-death-323bce',
+    year: -323,
+    yearEnd: -301,
+    era: 'early-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'Alexander Dies, and His Generals Divide the World',
+    headline:
+      "Alexander dies in Babylon at thirty-two with no grown heir, and after twenty years of war his generals' battle at Ipsus leaves the kingdoms Rome will spend two centuries conquering.",
+    tags: ['succession', 'military'],
+    body: `Alexander came back west by a terrible road. He sent part of the army home by sea under his admiral Nearchus and led the rest through the Gedrosian desert, where thousands died of thirst. At Susa in 324 he and some eighty of his officers married Persian noblewomen in a single ceremony. He was planning an expedition round Arabia when, in Babylon, after a long night of drinking, he fell ill, and he died about ten days later, on 10 or 11 June 323, at the age of thirty-two. Poison was rumored at once. Arrian and Plutarch report the rumors and reject them, and a fever, perhaps malaria, is the likeliest cause.
+
+He left no plan for the succession. Asked on his deathbed who should have the kingdom, he is said to have answered, the strongest. His heirs were a half-brother unfit to rule and a son born to Roxane after his death, and both were murdered within fourteen years. His generals, the Successors, fought over the empire for twenty years. Ptolemy took Egypt, and Alexander's body with it. Seleucus won Babylon and the east. Antigonus the One-Eyed, the strongest of them, tried to hold everything, and in 301, at Ipsus in Phrygia, the others combined against him. Seleucus brought nearly five hundred war elephants, which he had from the Indian king Chandragupta in exchange for the easternmost provinces of Alexander's empire, and Antigonus, past eighty, died on the field. Fighting on the losing side was a teenage prince of Epirus named Pyrrhus.
+
+What came out of Ipsus was, broadly, the map Rome would meet: the Ptolemies in Egypt, the Seleucids from Syria to Iran, and soon the descendants of Antigonus in Macedon, with Greek cities, leagues and smaller kingdoms such as Pergamon between them.`,
+    whyItMatters: `This is the Greek world Rome actually conquered: three great dynasties and their neighbors, all descended from Alexander's officers, ruling Greek cities and other peoples by the methods he had improvised. Pyrrhus, the boy at Ipsus, was the first of their kind to fight Rome. Rome abolished the Macedonian kingdom in 168, and in 30 BCE, when Cleopatra, the last of Ptolemy's line, died at Alexandria, the last of the Successor kingdoms ended with her. Some of Alexander's historians even claimed that a Roman embassy reached him at Babylon in his last year and that he foresaw Rome's greatness. Arrian reports it, notes that no Roman writer mentions any such embassy, and leaves it there.`,
+    misconception: {
+      claim: 'Alexander was poisoned.',
+      correction:
+        'The rumor went round at once, and it suited several of the men fighting over his empire, but Arrian and Plutarch both reject it. The ten days of fever they describe fit an illness, perhaps malaria or typhoid, much better than any poison known at the time.',
+    },
+    control: {},
+    spatialFocus: ['mesopotamia', 'aegyptus', 'syria', 'galatia'],
+    markers: [
+      { type: 'political', label: 'Babylon', at: [44.42, 32.54] },
+      { type: 'battle', label: 'Ipsus', at: [30.53, 38.85] },
+    ],
+    sources: [
+      {
+        author: 'Arrian',
+        work: 'Anabasis of Alexander 7',
+        note: 'Reports the Roman embassy from two lesser historians of Alexander, adding that no Roman writer mentions it.',
+      },
+      {
+        author: 'Plutarch',
+        work: 'Lives of Alexander, Demetrius and Pyrrhus',
+        note: "Tell the death, the battle of Ipsus, and the young Pyrrhus's part in it.",
+      },
+      {
+        author: 'Diodorus Siculus',
+        work: 'Library of History 18–21',
+        note: "The fullest account of the Successors' wars, drawing on Hieronymus of Cardia, who served three of them; the books on Ipsus survive only in fragments.",
+      },
+      {
+        author: 'Peter Green',
+        work: 'Alexander to Actium',
+        note: "A sharp modern history of the world between Alexander's death and Cleopatra's.",
+      },
+    ],
+    connects: ['hydaspes-326bce', 'alexandria-331bce'],
+  },
+  {
     id: 'via-appia-312bce',
     year: -312,
     era: 'early-republic',
@@ -519,6 +1099,55 @@ Historians take 287 as the conventional end of the Conflict of the Orders, and i
     connects: ['plebs-secession-494bce', 'licinio-sextian-367bce', 'twelve-tables-451bce'],
   },
   {
+    id: 'library-alexandria-285bce',
+    year: -285,
+    dateNote: 'c.',
+    era: 'early-republic',
+    weight: 2,
+    reliability: 'reconstructed',
+    title: 'The Library of Alexandria',
+    headline:
+      "Egypt's new Greek kings set out to own every book in Greek and pay scholars to study them, and Rome will build its own libraries and learning on their model.",
+    tags: ['culture'],
+    body: `Some time around 285 BCE, in the palace quarter of Alexandria, the Ptolemies founded a shrine of the Muses, the Museum, and beside it a library. Ptolemy I, Alexander's general and now king of Egypt, probably began it on the advice of Demetrius of Phalerum, a pupil of Aristotle's school who had governed Athens for ten years before exile took him to Egypt. His son Ptolemy II, who shared the throne from 285, made it great. The scholars of the Museum were paid by the king, ate together in a common hall and paid no taxes, and a satirical poet of the day, Timon, called the place a birdcage of the Muses, where bookish scribblers were fed to quarrel without end.
+
+The kings wanted every book there was in Greek. Galen, writing four centuries later, says that ships putting in at Alexandria had their books taken off and copied, and the owners were handed the copies, not the originals. He also says that Ptolemy III borrowed Athens's official texts of Aeschylus, Sophocles and Euripides against a deposit of fifteen talents, then kept the originals and let the deposit go. Ancient figures for the collection run from forty thousand rolls to seven hundred thousand, and none of them can be trusted. The Jewish Law was put into Greek in the city in these years, the translation called the Septuagint, though the story of seventy-two elders finishing it in seventy-two days is a legend.
+
+What made the place matter was what the scholars did with the books. Zenodotus, the first librarian, compared the copies of Homer and marked the lines he thought were not genuine. Callimachus, a poet, cataloged the collection by subject and author in 120 books, the *Pinakes*. Eratosthenes, librarian later in the century, worked out the size of the Earth from the angle of the noon sun at Syene and at Alexandria. Euclid taught geometry in the city, and its doctors were the first we know of to study the inside of the human body by dissection.`,
+    whyItMatters: `Rome's libraries and Rome's scholarship were built on this model. Julius Caesar planned Rome's first public library and chose the scholar Varro to stock it; Asinius Pollio opened one after Caesar's death, and Augustus added two more, each with a Greek room and a Latin one, the pattern Rome's great libraries kept. Roman schoolmasters taught grammar as Alexandria had worked it out, and Roman poets wanted to be what the Alexandrian poets were, short, learned and polished. Catullus translated a poem of Callimachus, and Virgil's first book imitates Theocritus, who had written for Ptolemy II. The city's fame drew Rome in as well. Caesar fought a war in its streets, and a fire in that war burned books in the warehouses by the harbor.`,
+    misconception: {
+      claim: 'The Library of Alexandria burned down in one great fire, and most of ancient learning went with it.',
+      correction:
+        "It faded over centuries. Caesar's fire of 48 BCE burned books stored near the harbor, but Strabo found the Museum at work twenty years later, and emperors went on appointing its scholars. The palace quarter was wrecked in the fighting of the 270s CE, the Serapeum, which had held a daughter library, was destroyed in 391, and the story of Arab conquerors burning the books in 642 first appears some six hundred years after it was supposed to have happened.",
+    },
+    control: {},
+    spatialFocus: ['aegyptus'],
+    markers: [{ type: 'founding', label: 'Alexandria', at: [29.92, 31.2] }],
+    sources: [
+      {
+        author: 'Strabo',
+        work: 'Geography 17.1.8',
+        note: 'Saw the Museum under Augustus: the covered walk, the hall where the scholars ate together, and the priest in charge, by then appointed by the emperor.',
+      },
+      {
+        author: 'Galen',
+        work: 'Commentary on Hippocrates, Epidemics 3',
+        note: "Tells of the books taken from ships and of Athens's texts kept against a forfeited deposit, four centuries after the fact. Good stories, and possibly no more than that.",
+      },
+      {
+        author: 'Athenaeus',
+        work: 'Deipnosophists 1.22',
+        note: "Quotes Timon's jibe about the birdcage of the Muses.",
+      },
+      {
+        author: 'Lionel Casson',
+        work: 'Libraries in the Ancient World',
+        note: 'A short, careful history that keeps apart what the ancient writers say and what later ones added.',
+      },
+    ],
+    connects: ['alexandria-331bce', 'alexander-death-323bce', 'homer-750bce'],
+  },
+  {
     id: 'pyrrhus-280bce',
     year: -280,
     yearEnd: -275,
@@ -562,7 +1191,7 @@ Pyrrhus then spent three years in Sicily fighting Carthage. He nearly conquered 
       },
       { author: 'Mary Beard', work: 'SPQR' },
     ],
-    connects: ['samnite-wars-343bce', 'alliance-system-300bce', 'via-appia-312bce'],
+    connects: ['samnite-wars-343bce', 'alliance-system-300bce', 'via-appia-312bce', 'alexander-death-323bce'],
   },
   {
     id: 'tarentum-272bce',
@@ -601,6 +1230,6 @@ What Rome had become had no precedent and no name, and none of the usual labels 
         note: 'Good on the census figures, and on the shape of the Roman commonwealth by 264, which had no precedent and fits no standard category.',
       },
     ],
-    connects: ['pyrrhus-280bce', 'samnite-wars-343bce', 'alliance-system-300bce'],
+    connects: ['pyrrhus-280bce', 'samnite-wars-343bce', 'alliance-system-300bce', 'syracuse-733bce'],
   },
 ];

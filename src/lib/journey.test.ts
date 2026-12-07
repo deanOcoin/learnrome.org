@@ -189,10 +189,13 @@ describe('eraFacts', () => {
       const f = eraFacts(timeline, EVENTS, id)!;
       return [f.count, f.heldAtStart, f.heldAtEnd];
     };
-    expect(counts('regal')).toEqual([9, 0, 1]);
-    expect(counts('middle-republic')).toEqual([25, 9, 24]);
-    expect(counts('late-republic')).toEqual([46, 25, 42]);
-    expect(counts('principate')).toEqual([48, 42, 58]);
+    // the regal era holds six Greek events beside Rome's own nine, and none of them moves Rome's map.
+    // so do the Greek events later on: six in the middle republic, two in the late, four in the
+    // principate, all with the map as it was
+    expect(counts('regal')).toEqual([15, 0, 1]);
+    expect(counts('middle-republic')).toEqual([31, 9, 24]);
+    expect(counts('late-republic')).toEqual([48, 25, 42]);
+    expect(counts('principate')).toEqual([52, 42, 58]);
     expect(counts('collapse')).toEqual([18, 56, 24]);
     expect(counts('epilogue')).toEqual([4, 24, 39]);
   });

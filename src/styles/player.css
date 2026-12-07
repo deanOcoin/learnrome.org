@@ -5,7 +5,8 @@
    set by the player's loop). its words sit clear of the look's own frame (--pl-ft/-fr/-fb/-fl, the
    style's frameInsets in css pixels) and above the controls while they show (--pl-bar). the
    captions take the look's way with words (data-words: plain, serif, carved, hand): the story's
-   faces come with the player's chunk, never with the page */
+   faces come with the player's chunk, never with the page, and so does this sheet (StoryPlayer.tsx
+   imports it; index.css does not) */
 
 .player {
   --pl-ft: 0px;
@@ -62,14 +63,74 @@
 .player[data-ended] .player-over {
   opacity: 0;
 }
-/* a fall of night under the captions, as strong as the look needs: a light look (marble, plaster,
-   papyrus, a coin) gets more, a film already dark at its foot less, and none where the words sit
-   in the film's own black bar */
+/* a fall of night under the captions, as strong as the look needs: a film already dark at its foot
+   little, and none where the words sit in the film's own black bar. on the light looks (marble,
+   a coin, stone, papyrus, plaster, paper, a print, a blueprint's white lines) the words need much
+   more, and each look its own (data-look, set by the player): a pale field a deeper, wider fall, a
+   field busy with lines a softer shoulder. most of it sits where the words do, as a cloud that
+   follows them (.player-caps-in::before); the fall across the picture's foot stays gentle, so the
+   picture never gets a dark band or a box */
 .player {
   --pl-scrim: 0.42;
+  /* the cloud under the words: its middle, its shoulder, how far it reaches past them */
+  --pl-fall: 66%;
+  --pl-fall-mid: 34%;
+  --pl-fall-x: 2.2em;
+  --pl-fall-y: 0.9em;
+  /* the glow of night round each letter */
+  --pl-halo: 60%;
 }
 .player[data-light] {
-  --pl-scrim: 0.86;
+  --pl-scrim: 0.62;
+  --pl-fall: 80%;
+  --pl-fall-mid: 52%;
+  --pl-fall-x: 3.1em;
+  --pl-fall-y: 1.35em;
+  --pl-halo: 74%;
+}
+/* marble and limestone: the palest fields, lit from above */
+.player[data-look='relief'],
+.player[data-look='stone'] {
+  --pl-fall: 86%;
+  --pl-fall-mid: 60%;
+  --pl-fall-x: 3.4em;
+  --pl-fall-y: 1.5em;
+  --pl-halo: 82%;
+}
+/* a silver or gold coin's face under the words, where the velvet below it is too short to hold them */
+.player[data-look='coin'] {
+  --pl-fall: 86%;
+  --pl-fall-mid: 58%;
+  --pl-fall-x: 3em;
+  --pl-fall-y: 1.4em;
+  --pl-halo: 82%;
+}
+/* papyrus, a scholar's ink on parchment, a woodcut's paper: warm and pale, lines through them */
+.player[data-look='papyrus'],
+.player[data-look='ink'],
+.player[data-look='woodcut'] {
+  --pl-fall: 82%;
+  --pl-fall-mid: 54%;
+  --pl-fall-x: 3.3em;
+  --pl-fall-y: 1.45em;
+  --pl-halo: 78%;
+}
+/* plaster with colour on it: a little less */
+.player[data-look='fresco'] {
+  --pl-fall: 78%;
+  --pl-fall-mid: 48%;
+  --pl-fall-x: 3em;
+  --pl-fall-y: 1.3em;
+  --pl-halo: 74%;
+}
+/* a blueprint is dark, but its lines are as white as the words: a wide soft fall hides them */
+.player[data-look='blueprint'] {
+  --pl-scrim: 0.5;
+  --pl-fall: 72%;
+  --pl-fall-mid: 50%;
+  --pl-fall-x: 3.6em;
+  --pl-fall-y: 1.5em;
+  --pl-halo: 70%;
 }
 .player-scrim {
   position: absolute;
@@ -127,15 +188,16 @@
 .player-caps-in::before {
   content: '';
   position: absolute;
-  inset: -0.9em -2.2em;
+  inset: calc(-1 * var(--pl-fall-y)) calc(-1 * var(--pl-fall-x));
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-space) 66%, transparent), color-mix(in srgb, var(--color-space) 34%, transparent) 62%, transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-space) var(--pl-fall), transparent), color-mix(in srgb, var(--color-space) var(--pl-fall-mid), transparent) 60%, transparent);
   opacity: 0;
-  transition: opacity 400ms ease;
 }
+/* as strong as the words over it: the player writes their opacity every frame (--pl-cap-o), so the
+   cloud fades with them and is gone before the box it sits round empties */
 .player-caps-in:has(.player-cap)::before {
-  opacity: 1;
+  opacity: var(--pl-cap-o, 1);
 }
 .player[data-bar] .player-caps-in::before {
   display: none;
@@ -147,7 +209,7 @@
   text-wrap: balance;
   text-shadow:
     0 1px 2px var(--pl-shade),
-    0 0 14px color-mix(in srgb, var(--color-space) 60%, transparent);
+    0 0 14px color-mix(in srgb, var(--color-space) var(--pl-halo), transparent);
 }
 .player-cap[data-kind='aside'] {
   font-size: 0.72em;
@@ -198,7 +260,22 @@
   text-shadow:
     0 -1px 0 var(--pl-shade),
     0 1px 0 color-mix(in srgb, var(--color-ink) 16%, transparent),
-    0 0 14px color-mix(in srgb, var(--color-space) 62%, transparent);
+    0 0 14px color-mix(in srgb, var(--color-space) var(--pl-halo), transparent);
+}
+/* on a light look each letter also gets a close edge of night, so a word that crosses a pale stroke
+   of the picture keeps its shape */
+.player[data-light] .player-cap {
+  text-shadow:
+    0 1px 2px var(--pl-shade),
+    0 0 4px color-mix(in srgb, var(--color-space) var(--pl-halo), transparent),
+    0 0 16px color-mix(in srgb, var(--color-space) var(--pl-halo), transparent);
+}
+.player[data-light][data-words='carved'] .player-cap {
+  text-shadow:
+    0 -1px 0 var(--pl-shade),
+    0 1px 2px var(--pl-shade),
+    0 0 4px color-mix(in srgb, var(--color-space) var(--pl-halo), transparent),
+    0 0 16px color-mix(in srgb, var(--color-space) var(--pl-halo), transparent);
 }
 .player[data-words='hand'] .player-cap,
 .player[data-words='hand'] .player-chapter-text,

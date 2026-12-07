@@ -109,4 +109,22 @@ export const TOURS: Tour[] = [
       'east-continues-1453', 'nepos-480ce', 'why-west-fell-565ce',
     ],
   },
+  {
+    id: 'greece-and-rome',
+    title: 'Greece and Rome',
+    pitch: 'From the first Greeks on Italy’s coast to a Roman capital in a Greek city: what Rome took from the Greeks, and what it did to them.',
+    minutes: 19,
+    eventIds: [
+      'pithekoussai-770bce', 'homer-750bce', 'syracuse-733bce',
+      'alphabet-700bce', 'cleisthenes-508bce', 'parthenon-447bce',
+      'socrates-399bce', 'chaeronea-338bce', 'alexander-336bce',
+      'alexandria-331bce', 'alexander-death-323bce',
+      'library-alexandria-285bce', 'pyrrhus-280bce', 'livius-andronicus-240bce',
+      'capua-syracuse-215bce', 'cynoscephalae-197bce', 'freedom-greeks-196bce',
+      'pydna-168bce', 'polybius-167bce', 'greek-absorption-160bce',
+      'philosophers-155bce', 'carthage-corinth-146bce', 'sulla-athens-86bce',
+      'actium-31bce', 'horace-augustus-12bce', 'nero-greece-66ce',
+      'panhellenion-131ce', 'constantinople-330ce',
+    ],
+  },
 ];

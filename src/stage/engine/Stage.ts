@@ -68,8 +68,14 @@ export interface StageStats {
   readonly triangles: number;
   readonly textures: number;
   readonly programs: number;
-  /** estimated texture memory of the cut-outs */
+  /** estimated texture memory of the cut-outs, every scene the stage holds */
   readonly textureMB: number;
+  /** the part of it the scene on screen holds (its budget: about 150 MB, 80 on a phone) */
+  readonly sceneMB: number;
+  /** the side of the largest frame the scene's budget left its drawings, pixels (0: none needed) */
+  readonly cap: number;
+  /** scenes being drawn again at a new size, after a large resize */
+  readonly renewing: number;
   readonly sprites: number;
   /** sprites still being drawn */
   readonly pending: number;
@@ -92,6 +98,31 @@ interface Waiter {
 
 const BLACK = new Color(0, 0, 0);
 
+/**
+ * texture budgets, bytes. a scene's drawings are sized to fit its own (the biggest drawn smaller
+ * first, build.ts), so a scene stays near it whatever it asks for: Trajan's column, a hundred
+ * carvings, measured 110 to 320 MB before; a held drawing's frames have one of their own. a phone
+ * gets about half
+ */
+const SCENE_BUDGET = 150e6;
+const SCENE_BUDGET_SMALL = 80e6;
+const HOLD_BUDGET = 40e6;
+const HOLD_BUDGET_SMALL = 18e6;
+const SPRITE_BUDGET = 64e6;
+const SPRITE_BUDGET_SMALL = 24e6;
+
+// a resize this large (a phone turned, a window halved) draws the scene's textures again at the new
+// size: in the meantime the old ones keep drawing, so nothing blinks. judged on the canvas's css
+// size, never the pixel ratio: the frame rate steps that down a quarter at a time on a slow device,
+// and a rebuild then (the scene's drawings again, its neighbours dropped) is the last thing it needs
+interface Size {
+  readonly h: number;
+  readonly aspect: number;
+}
+function large(from: Size, to: Size): boolean {
+  return Math.abs(Math.log(to.h / from.h)) > Math.log(1.3) || Math.abs(Math.log(to.aspect / from.aspect)) > Math.log(1.35);
+}
+
 export class Stage {
   private renderer: WebGLRenderer;
   private canvas: HTMLCanvasElement;
@@ -101,7 +132,17 @@ export class Stage {
   private layoutCache: Layout | null = null;
   private override: StyleId | undefined;
   private rigs = new Map<number, SceneRig>();
+  // a scene drawn again at a new size, building while the old rig keeps drawing; it takes over
+  // once its textures are ready
+  private fresh = new Map<number, SceneRig>();
+  // the css size each rig was made at (large(), renew())
+  private madeAt = new WeakMap<SceneRig, Size>();
+  // each rig's number with the sprite cache, and the scene it draws (for ranking what to build)
+  private users = new Map<number, number>();
+  private nextUser = 1;
   private sprites: Sprites;
+  /** bytes of texture one scene may take */
+  private budget: number;
   private adaptive: Adapt;
   private current = 0;
   private waiters: Waiter[] = [];
@@ -138,6 +179,7 @@ export class Stage {
   private lastMs = 0;
   private fpsEma = 0;
   private uploading = false;
+  private redraw = false;
 
   constructor(private o: StageOpts) {
     this.canvas = o.canvas;
@@ -167,7 +209,8 @@ export class Stage {
     };
     this.floatDepth = this.renderer.extensions.has('EXT_color_buffer_float');
     const max = Math.min(4096, this.renderer.capabilities.maxTextureSize);
-    this.sprites = new Sprites(this.renderer, max, Math.min(2048, max), this.small ? 24e6 : 64e6);
+    this.sprites = new Sprites(this.renderer, max, Math.min(2048, max), this.small ? SPRITE_BUDGET_SMALL : SPRITE_BUDGET);
+    this.budget = this.small ? SCENE_BUDGET_SMALL : SCENE_BUDGET;
     const device = window.devicePixelRatio || 1;
     this.adaptive = new Adapt(device, this.small ? 1.5 : 2, 1, performance.now());
 
@@ -254,8 +297,10 @@ export class Stage {
 
   /** 0 to 1: how much of a scene's textures is built */
   progress(i: number): number {
-    const p = this.sprites.progress(i);
-    return p.total ? p.done / p.total : this.rigs.has(i) ? 1 : 0;
+    const r = this.rigs.get(i);
+    if (!r) return 0;
+    const p = this.sprites.progress(r.env.user);
+    return p.total ? p.done / p.total : 1;
   }
 
   /* ------------------------------------------------------------ drawing */
@@ -286,6 +331,7 @@ export class Stage {
 
   private frame(t: number, still: boolean): void {
     const story = this.story!;
+    this.redraw = false;
     const at = sceneAt(this.layout, t);
     if (at.index < 0) return;
     if (at.index !== this.current) {
@@ -293,7 +339,18 @@ export class Stage {
       this.keepNear(at.index);
     }
     this.renderer.info.reset();
+    this.renew(at.index);
     const into = !still && at.into ? at.into : null;
+    // the stage as a whole: past a quarter again a scene's budget, the scene before this one goes
+    // once this one has arrived (it comes back if a seek goes back to it). the next, being built
+    // for what comes, stays
+    if (!at.into && this.sprites.bytes > this.budget * 1.25) {
+      const prev = this.rigs.get(at.index - 1);
+      if (prev) {
+        this.drop(prev);
+        this.rigs.delete(at.index - 1);
+      }
+    }
     const a = this.rig(at.index);
     // the next scene starts building as soon as this one shows
     if (at.index + 1 < story.scenes.length) this.rig(at.index + 1);
@@ -411,9 +468,21 @@ export class Stage {
   private rig(i: number): SceneRig {
     let r = this.rigs.get(i);
     if (r) return r;
+    r = this.make(i);
+    this.rigs.set(i, r);
+    return r;
+  }
+
+  // a scene made into a rig at the size of the moment, its textures asked for
+  private make(i: number): SceneRig {
     const story = this.story!;
+    const user = this.nextUser++;
+    this.users.set(user, i);
     const env: Env = {
       sprites: this.sprites,
+      user,
+      budget: this.budget,
+      holdBudget: this.small ? HOLD_BUDGET_SMALL : HOLD_BUDGET,
       small: this.small,
       reduced: this.reduced,
       renderer: this.renderer,
@@ -422,19 +491,79 @@ export class Stage {
       seed: this.seed,
       style: (id) => styleOf(id),
     };
-    r = new SceneRig(env, story.scenes[i], i, styleOfScene(story.scenes[i], story.style, this.override));
-    this.rigs.set(i, r);
+    const r = new SceneRig(env, story.scenes[i], i, styleOfScene(story.scenes[i], story.style, this.override));
+    this.madeAt.set(r, { h: this.h, aspect: this.w / this.h });
     this.schedule();
     return r;
   }
 
   // keep the scene on screen and its neighbours; everything further goes, textures and all
   private keepNear(i: number): void {
-    for (const [k, r] of [...this.rigs]) {
-      if (Math.abs(k - i) <= 1) continue;
-      r.dispose();
-      this.rigs.delete(k);
+    for (const map of [this.rigs, this.fresh]) {
+      for (const [k, r] of [...map]) {
+        if (Math.abs(k - i) <= 1) continue;
+        this.drop(r);
+        map.delete(k);
+      }
     }
+  }
+
+  private drop(r: SceneRig): void {
+    r.dispose();
+    this.users.delete(r.env.user);
+  }
+
+  // after a large resize: the scene on screen is built again at the new size behind the one
+  // drawing, and takes over when its textures are in; its neighbours go, and come back at the new
+  // size when they are wanted. a rig built at the size of the moment is left as it is
+  private renew(i: number): void {
+    const now: Size = { h: this.h, aspect: this.w / this.h };
+    const moved = (r: SceneRig) => large(this.madeAt.get(r) ?? now, now);
+    for (const [k, r] of [...this.rigs]) {
+      if (!moved(r)) continue;
+      if (k !== i) {
+        const f = this.fresh.get(k);
+        if (f) {
+          this.drop(f);
+          this.fresh.delete(k);
+        }
+        this.drop(r);
+        this.rigs.delete(k);
+        continue;
+      }
+      let f = this.fresh.get(k);
+      if (f && moved(f)) {
+        this.drop(f);
+        this.fresh.delete(k);
+        f = undefined;
+      }
+      if (!f) {
+        f = this.make(k);
+        this.fresh.set(k, f);
+      }
+    }
+    this.swap();
+  }
+
+  // a scene built again at the new size takes over from the old one once its textures are in
+  private swap(): void {
+    for (const [k, f] of [...this.fresh]) {
+      if (!f.ready()) continue;
+      const old = this.rigs.get(k);
+      if (old) this.drop(old);
+      this.rigs.set(k, f);
+      this.fresh.delete(k);
+      void this.compile(f);
+      this.redraw = true;
+    }
+  }
+
+  /**
+   * the picture last drawn is out of date though the time has not moved (a scene built again at a
+   * new size has taken over): whoever owns the clock draws once more, even paused
+   */
+  get stale(): boolean {
+    return this.redraw;
   }
 
   private async compile(rig: SceneRig): Promise<void> {
@@ -461,7 +590,10 @@ export class Stage {
     try {
       left = this.sprites.pump(this.small ? 5 : 7, (s) => {
         let best = Infinity;
-        for (const u of s.users) best = Math.min(best, Math.abs(u - current) * 2 + (wanted.has(u) ? 0 : 1));
+        for (const u of s.users) {
+          const i = this.users.get(u);
+          if (i !== undefined) best = Math.min(best, Math.abs(i - current) * 2 + (wanted.has(i) ? 0 : 1));
+        }
         return best;
       });
     } catch (e) {
@@ -470,10 +602,11 @@ export class Stage {
       left = this.sprites.pending > 0;
     }
     if (this.sprites.pending !== before) this.uploading = true;
+    if (this.fresh.size) this.swap();
     for (const w of [...this.waiters]) {
-      const p = this.sprites.progress(w.i);
-      this.o.onProgress?.(w.i, p.done, p.total);
       const rig = this.rigs.get(w.i);
+      const p = rig ? this.sprites.progress(rig.env.user) : { done: 0, total: 0 };
+      this.o.onProgress?.(w.i, p.done, p.total);
       if (!rig || rig.ready()) {
         this.waiters.splice(this.waiters.indexOf(w), 1);
         w.resolve();
@@ -484,7 +617,10 @@ export class Stage {
 
   private dropAll(): void {
     for (const r of this.rigs.values()) r.dispose();
+    for (const r of this.fresh.values()) r.dispose();
     this.rigs.clear();
+    this.fresh.clear();
+    this.users.clear();
     for (const w of this.waiters) w.resolve();
     this.waiters = [];
   }
@@ -581,6 +717,15 @@ export class Stage {
       textures: info.memory.textures,
       programs: info.programs?.length ?? 0,
       textureMB: Math.round(this.sprites.bytes / 1e5) / 10,
+      sceneMB: (() => {
+        const r = this.rigs.get(this.current);
+        return r ? Math.round(this.sprites.bytesOf(r.env.user) / 1e5) / 10 : 0;
+      })(),
+      cap: (() => {
+        const c = this.rigs.get(this.current)?.cap ?? Infinity;
+        return Number.isFinite(c) ? c : 0;
+      })(),
+      renewing: this.fresh.size,
       sprites: this.sprites.size,
       pending: this.sprites.pending,
       scene: this.current,

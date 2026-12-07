@@ -17,7 +17,7 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   an atmosphere that glows at the limb, a terminator across the far side, a
   sun glint on open water and the real stars, turned back to where they stood
   in the year on screen. Spin it, fly anywhere, tilt down to the horizon.
-- **224 events** across ten eras, around 105,000 words, written the way a
+- **256 events** across ten eras, around 120,000 words, written the way a
   kind and very well-read history professor would tell it to you: plainly,
   warmly, and honest about how much we actually know. Each has a short and a
   full reading, its sources with notes on how far to trust them, and a flag
@@ -29,15 +29,15 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
 - **The rest of the world, more lightly.** 412 polities, from the Etruscans,
   the Achaemenids and Han China to the Maurya and the Guptas, Kush, Aksum,
   the Xiongnu, the Maya and the peoples of the north, each changing shape over
-  time; 591 cities that are founded, renamed and destroyed (Byzantium becomes
+  time; 602 cities that are founded, renamed and destroyed (Byzantium becomes
   Constantinople, Carthage goes dark in 146 BCE); and the edge of the known
   world, 95 zones dated by who first brought word home, from Scylax and
   Pytheas to the Periplus and Ptolemy.
-- **82 corrections** to things almost everyone gets wrong about Rome, gently
+- **96 corrections** to things almost everyone gets wrong about Rome, gently
   made, with an index of their own.
 - **A timeline** that opens up the era you are reading and keeps the rest of
   the story folded either side of it. Scrub it, play it, or type a year in.
-  **Seven guided tours**, from fifteen minutes to an evening.
+  **Eight guided tours**, from fifteen minutes to an evening.
 - **One place in the story.** Follow a link, press the timeline or open a
   region's history, and a single row at the top of the reading takes you back
   to where you were, the text and the globe both.
@@ -52,7 +52,7 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   the word, starting with the one where the story explains it; choose
   "Chang'an" and the globe flies there.
 - **Rome's extent at a glance**: how much of the map Rome held at every one of
-  the 224 events, as one curve, with the third century's breakaway states drawn
+  the 256 events, as one curve, with the third century's breakaway states drawn
   as a split rather than a loss.
 - **One layout for every screen.** The reader docks beside the globe when
   there's room and becomes a sheet underneath it when there isn't; nothing

@@ -6,7 +6,9 @@ import type { Pigment, StyleId, TransitionKind } from '../script';
  *
  * `frag` is GLSL (written GLSL 1 style, compiled by three as GLSL ES 3) that defines
  *   vec4 post(vec2 uv)
- * and returns the colour for the screen. the engine supplies, before it:
+ * and returns the colour for the screen, its alpha saying where the picture is (1 inside, 0 on
+ * the look's own frame: bars, curtains, a border), which keeps the engine's glow off the frame.
+ * the engine supplies, before it:
  *   uniform sampler2D tScene;   // the frame as drawn, display colour, premultiplied alpha
  *   uniform sampler2D tDepth;   // its depth, 0 near to 1 far, linearised
  *   uniform vec2 uRes;          // drawing-buffer size in pixels
@@ -33,6 +35,12 @@ export interface StyleDef {
   readonly about: string;
   /** what the kit draws with in this style */
   readonly paint: Paint;
+  /**
+   * what the viewer holds in first person (a 'hold' drawing on the camera: reins, a torch, a
+   * sword) is drawn with this instead, where the style's own paint would make it one dark shape: a
+   * silhouette look's hands, mane and reins must read. lit by the scene's light (Stage, build.ts)
+   */
+  readonly held?: Paint;
   readonly world: {
     /** natural: the sky presets; flat: one field of colour (a vase's clay, a relief's marble) */
     readonly sky: 'natural' | 'flat';

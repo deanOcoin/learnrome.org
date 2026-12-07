@@ -366,6 +366,63 @@ Nero gave the command to Titus Flavius Vespasianus, a capable, unglamorous gener
     ],
     connects: ['judaea-province-6ce', 'pompey-east-66bce'],
   },
+  {
+    id: 'nero-greece-66ce',
+    year: 66,
+    yearEnd: 67,
+    era: 'principate',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'The Emperor at the Greek Games',
+    headline:
+      'Nero spends more than a year singing and racing at the Greek games, comes home with 1,808 crowns, and declares the whole province of Achaea free.',
+    tags: ['spectacle', 'culture'],
+    body: `In the autumn of 66 CE Nero sailed for Greece with his court, a claque of trained applauders and a plan to win at every great festival the Greeks had. The festivals fell in different years, so the Greeks rearranged them: the Olympic, Pythian, Isthmian and Nemean games were all held while he was there, the Olympics two years late and with a contest for singers that Olympia had never had before. He competed as a singer to the lyre, a tragic actor, a herald and a charioteer. At Olympia he drove a team of ten horses, fell out of the chariot, was helped back in, failed to finish, and was crowned anyway. Cassius Dio puts his haul at 1,808 crowns.
+
+Suetonius, who enjoys this part, says no one was allowed to leave a theater while the emperor sang, so that women gave birth in their seats and men pretended to die to be carried out. Vespasian, a senator in the entourage, fell asleep during a recital and lost Nero's favor, and early in 67 he was sent off to put down the revolt in Judaea, a command that took him in the end to the throne.
+
+At the Isthmian Games on 28 November 67, where Flamininus had declared the Greeks free, Nero did it again on a larger scale. He freed the whole province of Achaea from Roman governors and from tribute, and his speech survives on a stone from the Boeotian town of Akraiphia: other rulers had freed cities, he said, but Nero alone a province. He also began a canal through the Isthmus, breaking the ground himself with a golden tool, and Josephus says six thousand prisoners from the war in Judaea were sent to dig it. The work stopped when he died, and the Corinth Canal, opened in 1893, runs close to his line. His freedman Helius, left in charge at Rome, begged him to come home, and early in 68 he did, to a triumph for his crowns. Within six months he was dead.`,
+    whyItMatters: `The tour is usually told as farce, and Suetonius tells it that way, but the Greeks took it seriously. An emperor who sang in Greek and competed under Greek rules was telling the eastern half of the empire that it counted, and the freedom he gave was real until Vespasian took it back a few years later, saying, Pausanias reports, that the Greeks had forgotten how to be free. The Greek east remembered Nero kindly. Plutarch, who was a student at Delphi when Nero came through, later imagined Nero's soul in the underworld about to be turned into a viper and changed at the last moment into a creature that sings in marshes and ponds, a frog perhaps, because the gods owed him something for freeing Greece. In Rome the Senate saw an emperor making himself a Greek entertainer, and held it against him for good.`,
+    misconception: {
+      claim: 'Everyone was glad to see the end of Nero.',
+      correction:
+        'The Senate was, and so were the Roman writers whose books survive. But Suetonius says people decorated his tomb with flowers for years, and in the east at least three men claiming to be Nero found followers in the twenty years after his death.',
+    },
+    control: {},
+    spatialFocus: ['achaea'],
+    markers: [
+      { type: 'political', label: 'Isthmia', at: [22.99, 37.92] },
+      { type: 'political', label: 'Olympia', at: [21.63, 37.64] },
+    ],
+    sources: [
+      {
+        author: 'Suetonius',
+        work: 'Nero 19–25, 57',
+        note: 'Our fullest account, told for laughs. The stories of the theater are his.',
+      },
+      {
+        author: 'Cassius Dio',
+        work: 'Roman History 63.8–21',
+        note: 'Survives here only in a Byzantine summary. The count of 1,808 crowns is his.',
+      },
+      {
+        author: 'Anonymous',
+        work: 'Inscription from Akraiphia (IG VII 2713)',
+        note: "Nero's speech freeing Achaea, cut in stone by a Boeotian town that was grateful for it.",
+      },
+      {
+        author: 'Pausanias',
+        work: 'Description of Greece 7.17',
+        note: 'Vespasian takes the freedom back, and Pausanias gives his own verdict on Nero.',
+      },
+      {
+        author: 'Plutarch',
+        work: 'On the Delays of Divine Vengeance 32',
+        note: "Nero's soul spared the viper for the sake of Greece.",
+      },
+    ],
+    connects: ['fire-64ce', 'jewish-revolt-66ce', 'freedom-greeks-196bce', 'olympic-games-776bce'],
+  },
 
   {
     id: 'nero-death-68ce',
@@ -399,7 +456,7 @@ He was thirty, and the last of his line. A century of marriage politics and murd
         note: 'She traces the fall to fiscal collapse and alienated elites rather than madness. Above all, the tyrant of the sources was insolvent.',
       },
     ],
-    connects: ['fire-64ce', 'augustus-dies-14ce'],
+    connects: ['fire-64ce', 'augustus-dies-14ce', 'nero-greece-66ce'],
   },
 
   {

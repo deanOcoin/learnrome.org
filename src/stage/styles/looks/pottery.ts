@@ -117,6 +117,22 @@ export const VASE_BLACK: StyleDef = {
     paper: 'attic-clay',
     outline: 0,
   }),
+  // what the viewer holds: black glaze still, but every line of it incised to the clay and the
+  // harness and sleeves in added red, as the painters marked a bridle, so the reins, the mane's
+  // locks and the fingers read on a figure as big as the picture
+  held: makePaint({
+    mode: 'flat',
+    roles: allRoles('black-glaze', { fire: 'added-red', pale: 'added-white', accent: 'added-red', leather: 'added-red', rope: 'added-red', cloth2: 'added-red', gold: 'added-white' }),
+    body: 'black-glaze',
+    ink: 'attic-clay-light',
+    incise: 'attic-clay-light',
+    incision: 0,
+    rim: '',
+    rimWidth: 0,
+    shade: 'black-glaze',
+    paper: 'attic-clay',
+    outline: 0,
+  }),
   world: { sky: 'flat', field: 'attic-clay', fog: false, ground: 'line' },
   post: {
     frag: VASE_BLACK_FRAG,

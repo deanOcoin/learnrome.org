@@ -61,7 +61,8 @@ vec4 post(vec2 uv) {
   col += vec3(0.06) * spec;
   // weathering: a faint grey bloom over the surface, heavier low down
   col = mix(col, col * 0.9, (1.0 - uv.y) * 0.18 * fbm3(q * 6.0));
-  return vec4(col, 1.0);
+  // the picture is what the moulding frames
+  return vec4(col, step(0.052, edgeDist(centred(uv))));
 }
 `;
 

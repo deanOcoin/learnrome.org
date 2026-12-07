@@ -116,11 +116,15 @@ describe('world layer', () => {
     it('has its keys in corpus order', () => {
       const order = FULL_EVENTS.map((e) => e.id).filter((id) => id in HORIZON_EVENTS);
       expect(Object.keys(HORIZON_EVENTS)).toEqual(order);
-      expect(order.length).toBe(28);
-      expect(order[0]).toBe('rome-founding-753bce');
-      expect(HORIZON_EVENTS['rome-founding-753bce']).toEqual(['Africa', 'Tartessos', 'the Ocean beyond the Pillars']);
-      expect(HORIZON_EVENTS['via-appia-312bce'].slice(0, 4)).toEqual(['the Hyphasis', 'Britannia', 'Hibernia', 'Thule']);
-      expect(HORIZON_EVENTS['via-appia-312bce']).toHaveLength(8);
+      expect(order.length).toBe(33);
+      expect(order[0]).toBe('olympic-games-776bce');
+      expect(HORIZON_EVENTS['olympic-games-776bce']).toEqual(['Africa', 'Tartessos', 'the Ocean beyond the Pillars']);
+      // what Alexander's men and Pytheas brought back lands on Alexander's own entries, no longer
+      // on the Via Appia, the next event after them before the Greek ones came in
+      expect(HORIZON_EVENTS['hydaspes-326bce']).toEqual(['the Hyphasis']);
+      expect(HORIZON_EVENTS['alexander-death-323bce'].slice(0, 3)).toEqual(['Britannia', 'Hibernia', 'Thule']);
+      expect(HORIZON_EVENTS['alexander-death-323bce']).toHaveLength(7);
+      expect(HORIZON_EVENTS['via-appia-312bce']).toBeUndefined();
     });
 
     it('is small enough for first paint', () => {

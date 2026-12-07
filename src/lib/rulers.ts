@@ -1,61 +1,85 @@
-// the way into the rulers from the rest of the app, without the rulers in first paint: the index
-// (rulerIndex.ts, which brings the roster) arrives by import() at idle, or at once when something
-// asks for it (search, a link to a ruler); the sheet and the player are fetched ahead on intent.
-// nothing here imports the roster, the stage or a story
+// the way into the rulers from the rest of the app, without the rulers in first paint. two indexes,
+// both fetched by import(): the reading's (src/rulers/offers.gen.ts, a few kilobytes: which story an
+// event or a power leads to), at idle; and the whole roster's (rulerIndex.ts, about 120 KB), only when
+// something needs every ruler (search, a link to a ruler). the sheet and the player are fetched ahead
+// on intent. nothing here imports the roster, the stage or a story
 
 import { useEffect, useSyncExternalStore } from 'react';
-import type { RulerIndex } from './rulerIndex';
+import type { RulerIndex, StoryIndex } from './rulerIndex';
 
-let index: RulerIndex | null = null;
-let loading: Promise<RulerIndex> | null = null;
-const listeners = new Set<() => void>();
-
-/** the index, fetched once; a failure lets the next ask try again */
-export function loadRulerIndex(): Promise<RulerIndex> {
-  if (index) return Promise.resolve(index);
-  if (!loading) {
-    loading = import('./rulerIndex')
-      .then((m) => {
-        index = m.buildRulerIndex();
-        listeners.forEach((f) => f());
-        return index;
-      })
-      .catch((e: unknown) => {
-        loading = null;
-        throw e;
-      });
-  }
-  return loading;
+/** an index fetched once, its readers told when it comes; a failure lets the next ask try again */
+function lazyIndex<T>(load: () => Promise<T>) {
+  let value: T | null = null;
+  let loading: Promise<T> | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    load(): Promise<T> {
+      if (value) return Promise.resolve(value);
+      loading ??= load().then(
+        (v) => {
+          value = v;
+          listeners.forEach((f) => f());
+          return v;
+        },
+        (e: unknown) => {
+          loading = null;
+          throw e;
+        }
+      );
+      return loading;
+    },
+    subscribe(f: () => void) {
+      listeners.add(f);
+      return () => {
+        listeners.delete(f);
+      };
+    },
+  };
 }
 
-const subscribe = (f: () => void) => {
-  listeners.add(f);
-  return () => {
-    listeners.delete(f);
-  };
-};
-const snapshot = () => index;
+const full = lazyIndex(() => import('./rulerIndex').then((m) => m.buildRulerIndex()));
+const small = lazyIndex(() => Promise.all([import('../rulers/offers'), import('../rulers/offers.gen')]).then(([m, d]) => m.storyIndexOf(d.OFFERS)));
+
+/** every ruler: the roster's index, fetched once */
+export function loadRulerIndex(): Promise<RulerIndex> {
+  return full.load();
+}
 
 let idleAsked = false;
 // at idle, after the page has painted and the globe has started: nothing waits on it, and the
 // rows it adds come in below what is being read
 function loadAtIdle() {
-  if (idleAsked || index) return;
+  if (idleAsked || small.get() || full.get()) return;
   idleAsked = true;
-  const go = () => void loadRulerIndex().catch(() => undefined);
+  const go = () => void small.load().catch(() => undefined);
   const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
   window.setTimeout(() => (w.requestIdleCallback ? w.requestIdleCallback(go, { timeout: 4000 }) : go()), 2500);
 }
 
+const subscribeBoth = (f: () => void) => {
+  const a = small.subscribe(f);
+  const b = full.subscribe(f);
+  return () => {
+    a();
+    b();
+  };
+};
+// the roster's index answers the reading's questions too, once it is here
+const readingSnapshot = (): StoryIndex | null => full.get() ?? small.get();
+const fullSnapshot = (): RulerIndex | null => full.get();
+
 /**
- * the index once it is in, null until then. `now` asks for it at once (search, which lists the
- * rulers as it opens); otherwise it is fetched at idle
+ * the reading's index (which story an event or a power leads to), fetched at idle, null until then.
+ * `true` asks for every ruler at once instead (search lists them as it opens)
  */
-export function useRulerIndex(now = false): RulerIndex | null {
-  const ix = useSyncExternalStore(subscribe, snapshot, snapshot);
+export function useRulerIndex(now: true): RulerIndex | null;
+export function useRulerIndex(now?: false): StoryIndex | null;
+export function useRulerIndex(now = false): StoryIndex | null {
+  const ix = useSyncExternalStore(subscribeBoth, now ? fullSnapshot : readingSnapshot, now ? fullSnapshot : readingSnapshot);
   useEffect(() => {
     if (ix) return;
-    if (now) void loadRulerIndex().catch(() => undefined);
+    if (now) void full.load().catch(() => undefined);
     else loadAtIdle();
   }, [ix, now]);
   return ix;
@@ -66,15 +90,28 @@ export function storyMinutes(minutes: number): string {
   return `${Number.isInteger(minutes) ? minutes : minutes.toFixed(1)} min`;
 }
 
+// one promise for every caller, a failure letting the next ask try again. each chunk brings its
+// stylesheet, and vite's loader waits for a stylesheet only the first time it is asked for: a
+// second ask while the sheet was still on its way (a press soon after the pointer came over the way
+// in) got the code at once and drew the player before its styles
+function once<T>(load: () => Promise<T>): () => Promise<T> {
+  let p: Promise<T> | null = null;
+  return () =>
+    (p ??= load().catch((e: unknown) => {
+      p = null;
+      throw e;
+    }));
+}
+
 // the sheet's and the player's code, fetched ahead when a reader looks like opening them (a pointer
 // over the way in, a finger on it, the sheet opening), so the press lands on code already here.
-// the same import() as App.tsx's, so the browser fetches each once
-export const loadRulersSheet = () => import('../rulers/view/RulersSheet');
-export const loadStoryPlayer = () => import('../rulers/player/StoryPlayer');
+// App.tsx mounts them through these same two, so the browser fetches each once
+export const loadRulersSheet = once(() => import('../rulers/view/RulersSheet'));
+export const loadStoryPlayer = once(() => import('../rulers/player/StoryPlayer'));
 
 export function preloadRulers() {
   void loadRulersSheet().catch(() => undefined);
-  void loadRulerIndex().catch(() => undefined);
+  void full.load().catch(() => undefined);
 }
 
 export function preloadPlayer() {

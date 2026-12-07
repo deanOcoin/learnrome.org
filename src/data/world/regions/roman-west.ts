@@ -67,6 +67,15 @@ export const places: WorldPlace[] = [
     note: 'A Latin hill town with a vast terraced sanctuary of Fortuna, whose oracle answered with lots of oak, drawn by a boy from a chest of olive wood.',
   },
   {
+    id: 'gabii',
+    at: [12.72, 41.89],
+    names: [{ name: 'Gabii' }],
+    rank: 3,
+    kind: 'city',
+    modern: 'Castiglione, east of Rome, Italy',
+    note: 'A Latin city twelve miles east of Rome. A pot buried nearby around 770 BCE carries the oldest writing yet found in Latium, and the Romans told how Tarquin the Proud took the city by a trick.',
+  },
+  {
     id: 'antium',
     at: [12.63, 41.45],
     names: [{ name: 'Antium' }],

@@ -18,7 +18,9 @@ import type { StyleDef } from './types';
  *
  * after the style's own post(uv) the pass adds what the style's PostSpec asks: a glow round bright
  * things (bloom, from the frame as drawn), a vignette and film grain. the amounts are written into
- * the shader as constants, so they cost nothing when nought.
+ * the shader as constants, so they cost nothing when nought. post(uv)'s alpha says where the picture
+ * is: 1 inside it, 0 on the look's own frame (a film's bars, the theatre's curtains, a border). the
+ * glow is the picture's and is kept to it, so a bright sky never lights the bars or the curtain.
  *
  * opts.bloom false leaves the glow out (small screens). opts.overlay keeps the frame's own
  * transparency, for cut-outs drawn over the globe: whatever the style adds where nothing was
@@ -118,7 +120,8 @@ vec3 lrBloom(vec2 uv) {
 void main() {
   vec4 c = post(vUv);
   vec3 col = c.rgb;
-  if (LR_BLOOM > 0.0) col += lrBloom(vUv) * LR_BLOOM;
+  // the glow lights the picture, never the frame the look draws round it
+  if (LR_BLOOM > 0.0) col += lrBloom(vUv) * LR_BLOOM * clamp(c.a, 0.0, 1.0);
   if (LR_VIGNETTE > 0.0) col *= 1.0 - LR_VIGNETTE * vignetteOf(vUv);
   if (LR_GRAIN > 0.0) {
     // grain shows most in the mids, as on film

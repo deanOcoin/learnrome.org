@@ -11,7 +11,10 @@ import { Adapt } from './adapt';
 import { lensShift, viewAt } from './camera';
 import { crowdGap, layoutCrowd } from './cast';
 import { css, mix, pig } from './colour';
-import { bucket } from './sprites';
+import { bucket, Sprites } from './sprites';
+import { SceneRig, type Env } from './build';
+import type { WebGLRenderer } from 'three';
+import type { StageScene } from '../script';
 
 const DEG = Math.PI / 180;
 
@@ -178,3 +181,58 @@ describe('the demo', () => {
     expect(story.scenes.some((s) => s.kind === 'stage' && !!s.camera.rig)).toBe(true);
   });
 });
+
+describe('texture budgets', () => {
+  // planning and asking need no gpu: only building a texture does
+  const renderer = { capabilities: { getMaxAnisotropy: () => 1 }, initTexture: () => undefined } as unknown as WebGLRenderer;
+  const gallop = (): StageScene => {
+    const s = demoStory().scenes.find((x): x is StageScene => x.kind === 'stage' && !!x.camera.rig?.hold?.length);
+    if (!s) throw new Error('the demo has no first-person scene');
+    return s;
+  };
+  const rig = (sprites: Sprites, budget: number, pxH: number, user = 1) => {
+    const env: Env = { sprites, user, budget, holdBudget: 40e6, small: false, reduced: false, renderer, pxH, aspect: 16 / 9, seed: 7, style: (id) => STYLES[id] };
+    return new SceneRig(env, gallop(), 3, 'cinema');
+  };
+
+  it('sizes a request without making it, and keeps a held drawing inside its own budget', () => {
+    const sprites = new Sprites(renderer, 4096, 2048, 64e6);
+    const art = KIT.get('hold-reins');
+    if (!art) return;
+    const req = { art, pose: 'gallop', paint: STYLES.cinema.held ?? STYLES.cinema.paint, paintId: 'cinema:held', light: 1 as const, px: 1000 };
+    const free = sprites.plan(req);
+    const held = sprites.plan({ ...req, budget: 18e6 });
+    expect(free.bytes).toBeLessThanOrEqual(64e6);
+    expect(held.bytes).toBeLessThanOrEqual(18e6);
+    expect(held.px).toBeLessThan(free.px);
+    expect(sprites.size).toBe(0);
+  });
+
+  it('draws a scene’s textures smaller, the biggest first, until they fit its budget', () => {
+    const roomy = new Sprites(renderer, 4096, 2048, 64e6);
+    const a = rig(roomy, 1e12, 2160);
+    const need = roomy.bytesOf(1);
+    expect(a.cap).toBe(Infinity);
+    const tight = new Sprites(renderer, 4096, 2048, 64e6);
+    const budget = need / 3;
+    const b = rig(tight, budget, 2160);
+    expect(b.cap).toBeLessThan(2048);
+    expect(tight.bytesOf(1)).toBeLessThanOrEqual(budget);
+    // nothing is dropped, only drawn smaller
+    expect(tight.size).toBe(roomy.size);
+    a.dispose();
+    b.dispose();
+    expect(roomy.size + tight.size).toBe(0);
+  });
+
+  it('gives a held drawing a lit paint in the silhouette looks, so its hands and reins read', () => {
+    for (const id of ['cinema', 'shadow', 'vase-black'] as const) {
+      const held = STYLES[id].held;
+      expect(held, id).toBeDefined();
+      expect(held!.mode, id).not.toBe('silhouette');
+      // the reins, the mane and the hands are told apart
+      expect(new Set([held!.roles.leather, held!.roles.dark, held!.roles.skin]).size, id).toBeGreaterThan(1);
+    }
+  });
+});
+

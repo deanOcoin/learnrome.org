@@ -64,6 +64,52 @@ That difference is the thing to hold on to. Allies gave men and fought Rome's wa
     ],
   },
   {
+    id: 'livius-andronicus-240bce',
+    year: -240,
+    era: 'middle-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'Latin Literature Begins',
+    headline:
+      'A year after the first war with Carthage ends, a Greek from Tarentum stages the first play in Latin at the Roman Games, and puts the *Odyssey* into Latin verse.',
+    tags: ['culture'],
+    body: `At the Roman Games of 240 BCE, the year after the First Punic War ended, the Romans watched something new, a play in Latin with a plot. Cicero took care to fix the date, in the consulship of Gaius Claudius and Marcus Tuditanus, against a later poet who had put it decades too late. The author was Lucius Livius Andronicus, a Greek from Tarentum who seems to have come to Rome as a slave in the family whose name he took, and to have taught its sons. He turned Greek tragedies and comedies into Latin for the Roman stage, and acted in them himself. Livy says that when his voice gave out from too many encores, he had a boy sing the songs while he acted them, and that Roman actors kept the custom.
+
+His other great work lasted longer. He put the *Odyssey* into Latin, in the old native verse called the Saturnian, and a few dozen lines of it survive. The first shows how he worked: *Virum mihi, Camena, insece versutum*, "Tell me, Camena, of the man of many turns." Homer had called on the Muse. Livius called instead on a Camena, one of the water goddesses whose spring lay just outside Rome's Porta Capena, so that a Greek poem began on Roman ground.
+
+In 207, in the worst years of the war with Hannibal, the priests asked him for a hymn to be sung through the city by twenty-seven girls, and afterwards the writers and actors of Rome were given the temple of Minerva on the Aventine as a place to meet. Others followed him quickly. Naevius, a Campanian who had fought in the first war with Carthage, wrote its epic. Ennius, from the heel of Italy, said he had three hearts because he spoke Greek, Oscan and Latin, and wrote Rome's history in Homer's meter, claiming that Homer's soul had passed into him. Plautus filled the stage with Greek comedies set in Greek towns, full of Roman jokes.`,
+    whyItMatters: `Latin literature began as translation, and it never stopped measuring itself against Greek. The Romans never pretended otherwise: their first books were a Greek's Homer and his versions of the Athenian stage. Denis Feeney has argued that this is close to unique, because no other ancient people set out to make a literature of its own by translating someone else's. It set the terms for everything after. Naevius and Ennius told Roman history in forms they borrowed from the Greeks, Cicero wrote philosophy so that Rome would have in Latin what Greece had, Virgil wrote an epic that answers Homer book by book, and Horace boasted that he was the first to bring Greek lyric into Italian measures. The aim was always to take the Greek form and make it say something Roman, as Livius did with his Camena.`,
+    control: {},
+    spatialFocus: ['latium', 'magna-graecia'],
+    markers: [
+      { type: 'political', label: 'Rome', at: [12.48, 41.89] },
+      { type: 'political', label: 'Tarentum', at: [17.24, 40.47] },
+    ],
+    sources: [
+      {
+        author: 'Cicero',
+        work: 'Brutus 72–73',
+        note: 'Fixes the date of the first play against the poet Accius, who had put it more than forty years later.',
+      },
+      {
+        author: 'Livy',
+        work: 'Ab Urbe Condita 7.2 and 27.37',
+        note: "The boy who sang for him, and the hymn of 207. Livy's early history of the Roman stage is a reconstruction, and scholars doubt parts of it.",
+      },
+      {
+        author: 'Aulus Gellius',
+        work: 'Attic Nights 17.17 and 17.21',
+        note: 'Ennius on his three hearts, and a table of dates that puts the first play in 240.',
+      },
+      {
+        author: 'Denis Feeney',
+        work: 'Beyond Greek: The Beginnings of Latin Literature',
+        note: 'Asks why the Romans did what no other ancient people did, and built a literature by translating another.',
+      },
+    ],
+    connects: ['homer-750bce', 'tarentum-272bce', 'first-punic-264bce'],
+  },
+  {
     id: 'sardinia-seizure-238bce',
     year: -238,
     era: 'middle-republic',
@@ -150,6 +196,48 @@ That's why, on a map, the network looks like a diagram of control more than a pi
       { author: 'Livy', work: 'Ab Urbe Condita', note: 'Brief notices of censors building roads, scattered through the books and very terse.' },
       { author: 'Ray Laurence', work: 'The Roads of Roman Italy' },
     ],
+  },
+  {
+    id: 'greek-doctors-219bce',
+    year: -219,
+    era: 'middle-republic',
+    weight: 1,
+    reliability: 'well-attested',
+    title: 'Greek Doctors Come to Rome',
+    headline:
+      'Rome gives its first Greek doctor citizenship and a surgery at public expense, and soon nicknames him the butcher.',
+    tags: ['daily-life', 'culture'],
+    body: `For centuries Romans treated their sick at home, with herbs, charms and prayers, and with a god borrowed from Greece. In 291 BCE, after a plague, they fetched the healing god Asclepius from his sanctuary at Epidaurus, and the story goes that his sacred snake slipped off the ship and swam to the island in the Tiber, where his temple stood ever after. The first Greek doctor came seventy years later. Pliny the Elder, quoting an early Roman annalist, says that in 219 a man from the Peloponnese called Archagathus arrived, was given citizenship and a shop at the Acilian crossroads bought for him by the state, and was welcomed as a healer of wounds. His enthusiasm for cutting and burning soon earned him a new name, the butcher, and Pliny says it put Romans off doctors altogether.
+
+Cato the Elder thought Greek doctors were a conspiracy. He told his son that they had sworn to kill all barbarians with their medicine, and that they counted Romans as barbarians, and he treated his own household from a notebook of home remedies in which cabbage did a great deal of the work. It made no difference. Rich houses kept Greek doctors among their slaves and freedmen, Asclepiades of Bithynia made his name in Rome around 90 BCE with gentle cures of wine, diet and massage, and Julius Caesar gave Roman citizenship to every doctor practicing in the city, to make them want to stay. Pliny, grumbling in the 70s CE, admits that even Romans who knew no Greek would not trust a doctor who spoke to them in Latin.`,
+    whyItMatters: `Medicine is the clearest case of Rome taking a Greek art and leaving it Greek. Romans made Latin versions of Greek rhetoric, philosophy and poetry, but medicine stayed a Greek-speaking profession, staffed largely by Greeks, many of them slaves or freed slaves, for the whole life of the empire. The greatest of them, Galen of Pergamon, came to Rome in 162 CE and served Marcus Aurelius, and his Greek books on the body were the foundation of medicine in Europe and the Islamic world for well over a thousand years. On this one, Cato lost completely.`,
+    control: {},
+    nonTerritorial: true,
+    spatialFocus: ['latium'],
+    markers: [
+      { type: 'political', label: 'Rome', at: [12.48, 41.89] },
+      { type: 'political', label: 'Epidaurus', at: [23.07, 37.6] },
+    ],
+    sources: [
+      {
+        author: 'Pliny the Elder',
+        work: 'Natural History 29.12–17',
+        note: 'Our only account of Archagathus, taken from the lost annals of Cassius Hemina, inside a long and very hostile digression on Greek doctors.',
+      },
+      {
+        author: 'Livy',
+        work: 'Periochae 11',
+        note: 'A late summary of the lost book that told how Asclepius came to Rome as a snake.',
+      },
+      { author: 'Cato the Elder', work: 'On Agriculture 156–157', note: 'Cabbage as a cure for nearly everything.' },
+      { author: 'Suetonius', work: 'Julius 42', note: 'Caesar gives citizenship to doctors and teachers.' },
+      {
+        author: 'Vivian Nutton',
+        work: 'Ancient Medicine',
+        note: 'The standard modern history, good on how Greek doctors made a living in Rome.',
+      },
+    ],
+    connects: ['state-cult-400bce', 'tarentum-272bce'],
   },
   {
     id: 'hannibal-alps-218bce',
@@ -269,7 +357,7 @@ Capua was strangled inside a double ring of siege works. In 211 Hannibal tried t
     whyItMatters: `Hannibal's strategy died in these sieges more than in any battle. His whole theory depended on defection being safe, on his being able to protect the allies he pulled away. Capua and Syracuse showed the opposite as publicly as anything could. Rome would spend years and whole armies to destroy a city that defected, and Hannibal, unbeatable in the field, couldn't save either one. After 211 the line of would-be defectors melted away, and Hannibal spent a decade in Italy undefeated and strategically beside the point.`,
     control: { sicilia: 'contested' },
     markers: [{ type: 'siege', label: 'Syracuse', at: [15.29, 37.06] }],
-    connects: ['cannae-216bce', 'alliance-system-300bce', 'sicilia-province-241bce'],
+    connects: ['cannae-216bce', 'alliance-system-300bce', 'sicilia-province-241bce', 'syracuse-733bce'],
     sources: [
       { author: 'Livy', work: 'Ab Urbe Condita, Books 25–26' },
       {
@@ -460,7 +548,7 @@ At the Isthmian Games of 196 Flamininus proclaimed the freedom of the Greeks, to
     whyItMatters: `The tactical lesson, that flexibility beats mass, mattered less than the strategic one. Two years after the most exhausting war in its history, Rome could send decisive force across the Adriatic, something no Hellenistic monarchy could have done and survived. The settlement also set Rome's method in the east for the next half-century, which was to win, dictate, proclaim liberty and leave, and to run its dominance on obligation and gratitude instead of garrisons. Greeks heard the proclamation as liberation. It worked like the bond between a Roman patron and his clients, scaled up to whole nations, and the patron's word was now law across the eastern Mediterranean.`,
     control: {},
     markers: [{ type: 'battle', label: 'Cynoscephalae', at: [22.57, 39.42] }],
-    connects: ['zama-202bce', 'pyrrhus-280bce'],
+    connects: ['zama-202bce', 'pyrrhus-280bce', 'chaeronea-338bce'],
     sources: [
       {
         author: 'Polybius',
@@ -469,6 +557,43 @@ At the Isthmian Games of 196 Flamininus proclaimed the freedom of the Greeks, to
       },
       { author: 'Plutarch', work: 'Life of Flamininus' },
     ],
+  },
+  {
+    id: 'freedom-greeks-196bce',
+    year: -196,
+    era: 'middle-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'The Freedom of the Greeks',
+    headline:
+      'At the Isthmian Games a herald declares the Greeks free, the crowd makes him read it twice, and Greek cities begin to honor Rome and its general as gods.',
+    tags: ['military', 'religious'],
+    body: `In 196 BCE, a year after Cynoscephalae, crowds from all over Greece gathered at the Isthmus of Corinth for the Isthmian Games, waiting to hear what Rome would do with the cities it had taken from Philip V. Philip had called three of his fortresses, Demetrias, Chalcis and Corinth, the fetters of Greece, and most people expected Rome simply to keep them. A trumpet called for silence, and a herald read out that the Roman Senate and the general Titus Quinctius Flamininus left the Corinthians, Phocians, Locrians, Euboeans, Magnesians, Thessalians and the rest free, without a garrison and without tribute, under their own laws. Polybius says the crowd could not believe it and made the herald read it again, and that the shout which followed was louder than anyone who wasn't there could imagine. Plutarch adds that ravens flying over the stadium fell out of the sky. Flamininus, who was about thirty and spoke good Greek, was nearly crushed by people trying to take his hand.
+
+The cities had reason to wonder. Rome kept its garrisons in the three fortresses for two more years, until Flamininus took the last of them home in 194. The Greeks answered in the language they had for a benefactor this powerful, the one they had used for their kings. Chalcis gave Flamininus a priest, sacrifices and a hymn, still sung in Plutarch's day three centuries later, to Zeus, to Rome, to Titus and to the good faith of the Romans. Smyrna built a temple to the goddess Roma in 195, by its own later boast the first anywhere. And gold coins were struck in Greece with Flamininus's own face on them, the first living Roman to appear on a coin.`,
+    whyItMatters: `This was Rome's way with the Greek east for the next fifty years, and the freedom was real for as long as it was used the way Rome wished. The Greeks found the limits quickly. The Aetolians, who had fought beside Rome and felt cheated of their reward, invited Antiochus III into Greece within four years, and the legions came back. The honors lasted longer than the freedom. Greek cities had worshipped kings since Alexander, and now they turned the same rites on Rome, on its generals and in time on its emperors, so that the imperial cult grew out of a Greek habit, offered to Rome long before any Roman asked for it. Nero chose the same games, two and a half centuries later, to set Greece free all over again.`,
+    control: {},
+    spatialFocus: ['achaea', 'macedonia'],
+    markers: [{ type: 'political', label: 'Isthmia', at: [22.99, 37.92] }],
+    sources: [
+      {
+        author: 'Polybius',
+        work: 'Histories 18.44–46',
+        note: 'Nearly contemporary, and he knew men who were there. The scene at the games is the center of his account of the peace.',
+      },
+      { author: 'Livy', work: 'Ab Urbe Condita 33.30–33 and 34.48–52' },
+      {
+        author: 'Plutarch',
+        work: 'Life of Flamininus 10–12, 16',
+        note: 'Adds the falling ravens, which he tries to explain, and the hymn still sung to Titus at Chalcis in his own time.',
+      },
+      {
+        author: 'Tacitus',
+        work: 'Annals 4.56',
+        note: "Smyrna's claim, put to the Senate in 26 CE, to have built the first temple to Rome, in 195 BCE.",
+      },
+    ],
+    connects: ['cynoscephalae-197bce', 'chaeronea-338bce'],
   },
   {
     id: 'magnesia-190bce',
@@ -494,7 +619,7 @@ Then Rome did something strange, and kept nothing for itself. The legions sailed
       galatia: 'rival-celtic',
     },
     markers: [{ type: 'battle', label: 'Magnesia', at: [27.43, 38.62] }],
-    connects: ['cynoscephalae-197bce', 'zama-202bce', 'peace-201bce'],
+    connects: ['cynoscephalae-197bce', 'zama-202bce', 'peace-201bce', 'freedom-greeks-196bce'],
     sources: [
       { author: 'Polybius', work: 'Histories, Book 21' },
       {
@@ -527,7 +652,7 @@ The Senate's ugliest order came on the march home in 167, when Paullus's army sa
       'illyricum-north': 'client',
     },
     markers: [{ type: 'battle', label: 'Pydna', at: [22.61, 40.37] }],
-    connects: ['cynoscephalae-197bce', 'magnesia-190bce'],
+    connects: ['cynoscephalae-197bce', 'magnesia-190bce', 'alexander-death-323bce'],
     sources: [
       {
         author: 'Polybius',
@@ -568,6 +693,89 @@ Polybius built his whole history around the question of how Rome came to master 
     ],
   },
   {
+    id: 'polybius-167bce',
+    year: -167,
+    era: 'middle-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'Polybius, Hostage and Historian',
+    headline:
+      'A thousand Achaean leaders are shipped to Italy without trial, and one of them, a cavalry commander called Polybius, befriends his captors and writes the history of how they conquered the world.',
+    tags: ['culture'],
+    body: `After Pydna the Romans went through the Greek cities looking for anyone who had hoped Perseus would win. In the Achaean League, which by then took in the whole Peloponnese, a pro-Roman politician named Callicrates gave them a list, and in 167 BCE a thousand of the league's leading men were shipped to Italy to answer charges that were never brought. They were scattered among the towns of Etruria and kept there for seventeen years. One of them was Polybius of Megalopolis, then in his thirties, the son of one of the league's generals and lately its cavalry commander, who as a young man had carried the ashes of the great Achaean general Philopoemen at his funeral. He was luckier than the rest. Aemilius Paullus's two sons had taken to him over borrowed books, and they got him leave to stay in Rome.
+
+He tells how the friendship began himself. One day the younger son, Scipio, eighteen and blushing, asked why Polybius always talked to his brother and never to him. Did he too think Scipio idle and un-Roman, as people said, because he didn't care to plead in the courts? Polybius promised to help him become worthy of his family, and the young man took his hand in both of his. Scipio Aemilianus grew up to destroy Carthage, with Polybius beside him as it burned.
+
+When the Senate at last debated sending the hostages home, in 150, about three hundred were still alive. Cato the Elder settled it, Plutarch says, by asking whether the Senate had nothing better to do than sit all day deciding whether some old Greeks should be buried by Italian undertakers or Achaean ones. When Polybius wanted to go back and ask for their old honors as well, Cato told him, smiling, that he was like Odysseus going back into the Cyclops' cave for the cap and belt he had left behind.
+
+Polybius spent the rest of a long life on his *Histories*, forty books on how nearly the whole inhabited world had fallen under Roman rule in less than fifty-three years. He walked over the Alps to check Hannibal's route, and sailed down the Atlantic coast of Africa in ships Scipio lent him. After Corinth was sacked in 146 he was sent back to help settle Greece, and the cities of his homeland put up statues to him.`,
+    whyItMatters: `Most of what we know about how Rome took the Mediterranean comes from this man, and he wrote it as a Greek who had lost, living among the families who had won. That makes him useful and careful at once. He explained Rome to Greeks, and in his sixth book he explained Rome to itself. Its constitution was strong, he argued, because it mixed the power of one (the consuls), of the few (the Senate) and of the many (the people's assemblies), each holding the others in check. Cicero took the idea up, and so, many centuries later, did the men who wrote modern constitutions. John Adams quotes Polybius's sixth book at length in his defense of the American ones.`,
+    control: {},
+    spatialFocus: ['achaea', 'latium'],
+    markers: [
+      { type: 'political', label: 'Megalopolis', at: [22.13, 37.4] },
+      { type: 'political', label: 'Rome', at: [12.48, 41.89] },
+    ],
+    sources: [
+      {
+        author: 'Polybius',
+        work: 'Histories 31.23–25 and Book 6',
+        note: 'His own account of how he met Scipio, written with every reason to tell it warmly, and his analysis of the Roman constitution.',
+      },
+      {
+        author: 'Pausanias',
+        work: 'Description of Greece 7.10',
+        note: 'Tells the deportation from the Achaean side, three centuries later, with Callicrates as the villain.',
+      },
+      {
+        author: 'Plutarch',
+        work: 'Life of Cato the Elder 9',
+        note: "The undertakers and the Cyclops' cave, a story Polybius himself also told.",
+      },
+      {
+        author: 'F. W. Walbank',
+        work: 'Polybius',
+        note: 'The great modern authority on him, and on how his years in Rome shaped what he wrote.',
+      },
+    ],
+    connects: ['pydna-168bce', 'eleusis-168bce', 'cynoscephalae-197bce'],
+  },
+  {
+    id: 'delos-166bce',
+    year: -166,
+    era: 'middle-republic',
+    weight: 1,
+    reliability: 'well-attested',
+    title: 'Delos, the Free Port',
+    headline:
+      "Rome hands Apollo's sacred island to Athens as a port without harbor dues, ruins Rhodes with a single decision, and gives the Aegean its greatest slave market.",
+    tags: ['economic', 'slavery'],
+    body: `After the war with Perseus the Senate punished Rhodes, which had offered to mediate, and it hardly needed an army to do it. It took away the Rhodians' lands on the mainland, and in 166 BCE it gave the small island of Delos, the birthplace of Apollo and one of the holiest places in Greece, to Athens, on condition that its harbor charge no dues. The Delians were moved out, settlers from Athens moved in, and the shipping of the Aegean followed the savings. Rhodian envoys soon told the Senate that their own harbor dues had fallen from a million drachmas a year to a hundred and fifty thousand. When Corinth was destroyed in 146, its merchants moved to Delos too.
+
+The island became the great slave market of the eastern Mediterranean. Strabo says it could take in and ship out tens of thousands of slaves in a single day, and that the dealers had a saying for it: merchant, sail in and unload, everything's sold. Many of those slaves were captives of the pirates of Cilicia, and Strabo thought the Romans looked the other way because the pirates kept the market supplied. Italian traders settled on Delos in such numbers that they formed their own guilds and put up the largest building on the island, a colonnaded square that archaeologists call the Agora of the Italians.
+
+The boom ended in 88. When Mithridates turned on the Romans, his fleet fell on Delos, and Appian says twenty thousand men were killed on the island and in the strongholds near it, most of them Italians. Pirates sacked it again in 69. It never recovered, and by the second century CE, Pausanias says, the island would have been empty if Athens had stopped sending a garrison.`,
+    whyItMatters: `Delos shows Roman power reshaping the Greek economy without a soldier in sight. A decision in the Senate moved the trade of the Aegean from one island to another and broke an ally that had done nothing worse than offer advice. It also shows the machinery behind the slave estates of Italy: a market on Greek soil, run largely by Italian businessmen, stocked by war and by pirates. Once the pirates grew strong enough to threaten Rome's own grain, the Romans gave Pompey the whole sea in 67, and he swept them from it in a single summer.`,
+    control: {},
+    spatialFocus: ['rhodes-aegean', 'achaea'],
+    markers: [{ type: 'political', label: 'Delos', at: [25.27, 37.4] }],
+    sources: [
+      {
+        author: 'Polybius',
+        work: 'Histories 30.31',
+        note: 'The Rhodian envoys and their figures for the harbor dues, from a man who was in Rome at the time.',
+      },
+      {
+        author: 'Strabo',
+        work: 'Geography 10.5.4 and 14.5.2',
+        note: 'Delos after Corinth, the slave market and the pirates. His numbers are a proverb as much as a count.',
+      },
+      { author: 'Appian', work: 'Mithridatic Wars 28', note: 'The massacre of 88; the figure of twenty thousand cannot be checked.' },
+      { author: 'Pausanias', work: 'Description of Greece 8.33' },
+    ],
+    connects: ['eleusis-168bce', 'pydna-168bce', 'slavery-captives-195bce'],
+  },
+  {
     id: 'greek-absorption-160bce',
     year: -160,
     dateNote: 'c.',
@@ -587,7 +795,7 @@ Horace later put it in a famous line: captive Greece took her rough conqueror ca
     control: {},
     nonTerritorial: true,
     spatialFocus: ['latium', 'achaea'],
-    connects: ['pydna-168bce', 'cynoscephalae-197bce', 'capua-syracuse-215bce'],
+    connects: ['pydna-168bce', 'cynoscephalae-197bce', 'capua-syracuse-215bce', 'socrates-399bce', 'livius-andronicus-240bce'],
     sources: [
       {
         author: 'Plutarch',
@@ -597,6 +805,48 @@ Horace later put it in a famous line: captive Greece took her rough conqueror ca
       { author: 'Horace', work: 'Epistles 2.1' },
       { author: 'Erich Gruen', work: 'Culture and National Identity in Republican Rome' },
     ],
+  },
+  {
+    id: 'philosophers-155bce',
+    year: -155,
+    era: 'middle-republic',
+    weight: 2,
+    reliability: 'well-attested',
+    title: 'Three Philosophers in Rome',
+    headline:
+      'Athens sends the heads of three schools of philosophy to talk down a fine, and Cato hurries the Senate to send them home before the young men listen any longer.',
+    tags: ['culture'],
+    body: `In 156 BCE Athens raided Oropus, a small town on its border, and the case was sent to another Greek city to judge, which fined Athens five hundred talents. Athens appealed to Rome, and in 155 it sent the most persuasive men it had, the heads of three of its schools of philosophy: Carneades of the Academy, Plato's old school; Diogenes of Babylon, of the Stoics; and Critolaus, of Aristotle's school. A senator, Gaius Acilius, interpreted for them before the Senate, and the fine came down to a hundred talents.
+
+While they waited, they lectured, and the young men of Rome came in crowds. Carneades, the story goes, spoke one day in praise of justice and the next day against it, and the second speech was the one people remembered: if the Romans wanted to be truly just, he said, they would give back everything they had taken from other peoples and go back to living in huts. Cato, nearly eighty, had heard enough. Plutarch says he urged the Senate to settle the business at once, so that the philosophers could go home and teach the sons of Greeks, and the young men of Rome could listen to their laws and magistrates as before.
+
+The Senate had already tried banning philosophers, six years earlier, and the ban had done nothing. Within a decade the Stoic Panaetius of Rhodes was living with Scipio Aemilianus, and Stoicism, with its stress on duty and self-command, became the working philosophy of Rome's governing class. Cato told his son that Rome would lose its empire once it was infected with Greek learning. Plutarch, writing when Rome stood at its height and its leading men all read Greek, remarks that time had shown the prophecy to be empty.`,
+    whyItMatters: `This was the moment Rome's leaders saw what Greek philosophy could do to a Roman argument, and they reacted as they would for two centuries, first trying to keep it out and then taking it in. Carneades had put his finger on the question an empire least likes to hear, whether conquest can ever be just, and Romans kept answering it. Cicero rebuilt the debate a century later in his *Republic*, giving Carneades' case to one speaker and a Roman reply to another. By then a senator was expected to know his philosophy as well as his law, and the Stoicism that came in with Panaetius runs through Seneca and Epictetus to an emperor, Marcus Aurelius, writing his private notes in Greek.`,
+    control: {},
+    spatialFocus: ['achaea', 'latium'],
+    markers: [
+      { type: 'political', label: 'Athens', at: [23.73, 37.97] },
+      { type: 'political', label: 'Rome', at: [12.48, 41.89] },
+    ],
+    sources: [
+      {
+        author: 'Plutarch',
+        work: 'Life of Cato the Elder 22–23',
+        note: "Cato's alarm and his prophecy, told by a Greek who enjoyed proving him wrong.",
+      },
+      {
+        author: 'Lactantius',
+        work: 'Divine Institutes 5.14–16',
+        note: "Our summary of Carneades' two speeches, taken from the lost part of Cicero's Republic by a Christian writer happy to use a pagan skeptic against Rome.",
+      },
+      { author: 'Pausanias', work: 'Description of Greece 7.11', note: 'The raid on Oropus and the size of the fine.' },
+      {
+        author: 'Aulus Gellius',
+        work: 'Attic Nights 6.14 and 15.11',
+        note: "How each of the three spoke, and the Senate's decree of 161 against philosophers and teachers of rhetoric.",
+      },
+    ],
+    connects: ['greek-absorption-160bce', 'socrates-399bce', 'polybius-167bce'],
   },
   {
     id: 'viriathus-147bce',
@@ -751,7 +1001,7 @@ Sallust, writing amid the wreckage of the next century, put Rome's moral break e
       { type: 'siege', label: 'Carthage', at: [10.32, 36.85] },
       { type: 'siege', label: 'Corinth', at: [22.93, 37.94] },
     ],
-    connects: ['third-punic-149bce', 'pydna-168bce', 'eleusis-168bce'],
+    connects: ['third-punic-149bce', 'pydna-168bce', 'eleusis-168bce', 'polybius-167bce'],
     sources: [
       {
         author: 'Appian',

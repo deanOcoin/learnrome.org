@@ -3,6 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../rulers/roster';
+import { offersOf, storyIndexOf } from '../rulers/offers';
+import { OFFERS } from '../rulers/offers.gen';
+import { hasStory } from '../rulers/stories';
 import { buildRulerIndex } from './rulerIndex';
 import { EVENTS } from '../data/events';
 import { storyMinutes } from './rulers';
@@ -69,5 +72,40 @@ describe('the rulers’ index', () => {
     expect(storyMinutes(4)).toBe('4 min');
     expect(storyMinutes(3.5)).toBe('3.5 min');
     expect(storyMinutes(10)).toBe('10 min');
+  });
+
+  it('has the reading’s small index in step with the roster and the stories written', () => {
+    // the reading loads src/rulers/offers.gen.ts instead of the roster. when this fails the roster
+    // or the stories changed since it was written: run npm run build:rulers (node
+    // scripts/build-ruler-index.mjs) and keep the file it writes
+    expect(OFFERS, 'src/rulers/offers.gen.ts is out of date: run npm run build:rulers').toEqual(offersOf(ROSTER, hasStory));
+  });
+
+  it('answers the reading as the roster’s own index does, for every event and every power', () => {
+    const small = storyIndexOf(offersOf(ROSTER, () => true));
+    const whole = buildRulerIndex(ROSTER, () => true);
+    for (const e of EVENTS) expect(small.forEvent(e.id, e.year), e.id).toEqual(whole.forEvent(e.id, e.year));
+    const powers = [...new Set(ROSTER.map((r) => r.polity).filter((p): p is string => !!p)), 'nowhere'];
+    for (const p of powers) for (const y of [-600, -350, -330, -280, -200, -40, 0, 300]) expect(small.forPolity(p, y), `${p} ${y}`).toEqual(whole.forPolity(p, y));
+    for (const r of ROSTER) {
+      expect(small.known(r.id), r.id).toBe(true);
+      expect(small.playable(r.id), r.id).toBe(whole.playable(r.id));
+    }
+    for (const id of ['napoleon', 'constructor', '__proto__', 'toString']) {
+      expect(small.known(id), id).toBe(false);
+      expect(small.playable(id), id).toBe(false);
+      expect(small.forEvent(id, 0), id).toBeNull();
+      expect(small.forPolity(id, 0), id).toBeNull();
+    }
+  });
+
+  it('keeps the reading’s index small: a few kilobytes, not the roster', async () => {
+    const [fs, url] = ['node:fs', 'node:url'];
+    const { readFileSync } = (await import(/* @vite-ignore */ fs)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const { fileURLToPath } = (await import(/* @vite-ignore */ url)) as { fileURLToPath: (u: URL) => string };
+    const text = readFileSync(fileURLToPath(new URL('../rulers/offers.gen.ts', import.meta.url)), 'utf8');
+    // every story written (34 or so) with its events and powers stays well under this
+    expect(text.length).toBeLessThan(16_000);
+    expect(text).not.toMatch(/^import (?!type )/m);
   });
 });

@@ -203,4 +203,17 @@ describe('paint helpers', () => {
     expect(rgb('ink').every((x) => x >= 0 && x <= 1)).toBe(true);
     expect(rgbList(['ink', 'gold'])).toHaveLength(6);
   });
+
+  it('keeps the glow off every frame: a look with a glow and a frame marks its picture in alpha', () => {
+    for (const id of STYLE_IDS) {
+      const def = STYLES[id];
+      if (!(def.post.bloom ?? 0) || def.frame === 'none') continue;
+      // post() is the frag's last function, so its return is the last one
+      const returns = [...def.post.frag.matchAll(/return vec4\(([^;]*)\);/g)].map((m) => m[1]);
+      expect(returns.at(-1), `${id}: post() should return its picture (1) and frame (0) in alpha`).not.toMatch(/,\s*1\.0\s*$/);
+    }
+    // and the pass uses it
+    const frag = buildPostShader(STYLES.cinema).fragmentShader;
+    expect(frag).toMatch(/lrBloom\(vUv\) \* LR_BLOOM \* clamp\(c\.a, 0\.0, 1\.0\)/);
+  });
 });

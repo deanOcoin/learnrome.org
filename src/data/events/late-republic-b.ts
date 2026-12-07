@@ -160,7 +160,7 @@ He did this quite deliberately. Greek philosophy had been in Rome for a century,
       { author: 'Cicero', work: 'De Oratore; De Re Publica', note: "The self-portrait is part of what's being sold. Cicero was always his own best publicist." },
       { author: 'Plutarch', work: 'Life of Cicero', note: 'Fond of anecdotes and of moral lessons, and writing two centuries later.' },
     ],
-    connects: ['greek-absorption-160bce', 'catiline-63bce', 'triumvirate-60bce'],
+    connects: ['greek-absorption-160bce', 'catiline-63bce', 'triumvirate-60bce', 'philosophers-155bce'],
   },
   {
     id: 'julia-dies-54bce',
@@ -381,7 +381,7 @@ Egypt was pointedly left unannexed. It was the richest prize in the Mediterranea
       { author: 'Plutarch', work: 'Life of Caesar', note: "The smuggling story is irresistible, and there's no way to check it." },
       { author: 'Unknown officer', work: 'Bellum Alexandrinum', note: "A continuation of Caesar's commentaries by someone on his staff. It's partisan, but it is an eyewitness record of the war." },
     ],
-    connects: ['pharsalus-48bce', 'pompey-east-66bce'],
+    connects: ['pharsalus-48bce', 'pompey-east-66bce', 'alexandria-331bce', 'library-alexandria-285bce'],
   },
   {
     id: 'zela-47bce',
