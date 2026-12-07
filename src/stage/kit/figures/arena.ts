@@ -5,8 +5,8 @@ import { circle, curve, mix, oval, poly, smooth, strip, type P, type Q } from '.
 /**
  * the beasts of the sacrifice and the arena, drawn for their silhouettes: the lion's mane over
  * his shoulders and his heavy forequarters, the bull's hump and dewlap and forward horns, the
- * goat's arched horns and beard, and Commodus's ostrich, which runs (Cassius Dio 73.21 says he
- * shot their heads off with crescent-headed arrows and they ran on; beheaded draws that, cleanly).
+ * goat's arched horns and beard, and Commodus's ostrich, which runs (Herodian 1.15.5 says he shot
+ * their heads off with crescent-headed arrows and they ran on; beheaded draws that, cleanly).
  */
 
 /**
@@ -448,7 +448,7 @@ export const OSTRICH_ART: KitArt = {
   poses: { stand: 1, walk: 8, run: 8 },
   options: { beheaded: [false, true] },
   about:
-    "an ostrich, as Commodus shot them in the arena (Cassius Dio 73.21): the black plumes and white wing and tail plumes, the long bare neck and legs; run sprints, neck out and wings spread; beheaded drops the head cleanly, as Dio says they ran on without one",
+    "an ostrich, as Commodus shot them in the arena (Herodian 1.15.5; Cassius Dio 73.21 saw him wave one's head at the senators): the black plumes and white wing and tail plumes, the long bare neck and legs; run sprints, neck out and wings spread; beheaded drops the head cleanly, as Herodian says they ran on without one",
   draw(pen, o) {
     inBox(pen, 2.7, 1, () => {
       const ph = o.frames > 0 ? o.frame / o.frames : 0;
@@ -518,7 +518,7 @@ export const OSTRICH_ART: KitArt = {
         pen.line(pl, { w: 0.8, alpha: 0.5 });
       }
       if (headless) {
-        // cut clean a third of the way up, as Dio tells it; nothing more is drawn
+        // cut clean a third of the way up, as Herodian tells it; nothing more is drawn
         const end = mix(base, mid, 0.85);
         pen.part(strip([base, mix(base, end, 0.5), end], [15, 10, 8.6], undefined, false), 'skin');
       } else {

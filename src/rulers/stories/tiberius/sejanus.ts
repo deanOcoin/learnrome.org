@@ -62,7 +62,8 @@ export const SEJANUS_SCENES: readonly Scene[] = [
     camera: drift([-1.2, 1.6, -2], [0.4, 1.7, -2], 14),
     cast: [
       // across the water, far off, Rome, and over it the shadow
-      fig({ kit: 'far-city', v: { city: 'rome' }, seed: 4 }, [70, -40, -330], { h: 64 }),
+      // the city before the amphitheatre, the column and the dome (the skyline's republic)
+      fig({ kit: 'far-city', v: { city: 'rome', era: 'republic' }, seed: 4 }, [70, -40, -330], { h: 64 }),
       shadowOf(60, { h: 330, foot: -175, z: -330 }),
       // turned this way the lighthouse would stand cut in half at the frame's edge: it is left out here
       capri([-3.6, 0, -2], 5.4, { face: 1, tower: 'none' }),

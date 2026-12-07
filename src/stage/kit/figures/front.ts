@@ -1,4 +1,4 @@
-import type { KitArt, Pen, Role } from '../types';
+import type { KitArt, Paint, Pen, Role } from '../types';
 import { circle, curve, mix, oval, poly, rng, smooth, strip, type P, type Q } from './geom';
 
 /**
@@ -984,6 +984,57 @@ function drawFront(pen: Pen, F: Front, pose: string, phase: number, h: number, a
   ctx.scale(s, s * (1 + (pose === 'sway' ? Math.cos(phase * Math.PI * 4) * 0.004 : 0)));
   const c: C = { pen, F, px: 1 / (pen.u * k * s), ceil: -(h * 100) / s };
   const a = armsOf(pose === 'sway' ? 'stand' : pose, F);
+  // drawn small on a gold ground the vault's tesserae swamp a figure: its gold (the nimbus, a crown,
+  // the hems) goes into the ground and a white robe into a pale floor. so the whole figure is first
+  // laid on a dark contour a few pixels wide, as the mosaicists outlined theirs with a row of dark
+  // tesserae, and then drawn over it
+  const cw = goldGround(pen.paint) ? contourPx(pen.u * 100) : 0;
+  if (cw > 0) figure({ ...c, pen: contourPen(pen, cw * c.px * 2) }, F, a, pose, sway);
+  figure(c, F, a, pose, sway);
+  ctx.restore();
+}
+
+/** a gold ground: the paint's own field is its gold (the gold mosaic), so gold parts sink into it */
+function goldGround(paint: Paint): boolean {
+  return paint.mode !== 'silhouette' && paint.mode !== 'line' && paint.paper === paint.roles.gold;
+}
+
+/**
+ * the contour's width in pixels for a box this tall: none from 448 px up, where the vault's own
+ * outlines hold a figure, and in full from 320 px down: about a twentieth of the figure's height
+ * (8 px at most), enough for the row of stones along its edge to fall on it and no more, or a
+ * close-packed court runs together into one dark band
+ */
+function contourPx(boxPx: number): number {
+  const k = Math.min(1, Math.max(0, (448 - boxPx) / 128));
+  return Math.min(8, boxPx * 0.035) * k;
+}
+
+/** a pen that lays each part down as the paint's ink, grown by half of w all round */
+function contourPen(pen: Pen, w: number): Pen {
+  return {
+    ...pen,
+    part(path, role, o) {
+      // light and faint washes have no edge worth keeping
+      if (role === 'fire' || (o?.alpha !== undefined && o.alpha < 0.9)) return;
+      const ctx = pen.ctx;
+      ctx.save();
+      ctx.fillStyle = pen.paint.ink;
+      ctx.strokeStyle = pen.paint.ink;
+      ctx.lineWidth = w;
+      ctx.lineJoin = 'round';
+      ctx.fill(path);
+      ctx.stroke(path);
+      ctx.restore();
+    },
+    line() {},
+    glow() {},
+  };
+}
+
+/** the figure itself, in the order it overlaps */
+function figure(c: C, F: Front, a: { r: Arm; l: Arm }, pose: string, sway: number): void {
+  const { pen } = c;
   if (F.nimbus && !F.back) nimbus(c, -165);
   if (F.back) {
     // from behind: what is held and the raised hands are beyond the body
@@ -993,7 +1044,6 @@ function drawFront(pen: Pen, F: Front, pose: string, phase: number, h: number, a
     armBack(c, a);
     dress(c, a);
     head(c, -sway * 1.2);
-    ctx.restore();
     return;
   }
   cloakBack(c);
@@ -1014,7 +1064,6 @@ function drawFront(pen: Pen, F: Front, pose: string, phase: number, h: number, a
     shield(c);
     hand(c, { ...a.l, ha: [16 * F.broad - 18, -104] }, 1);
   }
-  ctx.restore();
 }
 
 function armBack(c: C, a: { r: Arm; l: Arm }): void {
@@ -1118,11 +1167,11 @@ const DEFS: readonly FrontDef[] = [
   },
   {
     id: 'courtier-front',
-    about: 'a courtier or official face on, as they stand beside Justinian and Theodora: the white chlamys with its purple tablion, the brooch, the tunic to the ankles; the seed varies face and hair',
+    about: 'a courtier or official face on, as they stand beside Justinian and Theodora: the white chlamys with its purple tablion, the brooch, the tunic to the ankles; tablion false leaves the panel off, for a court before the Byzantine one; the seed varies face and hair',
     h: 2.3,
     aspect: 0.6,
     poses: POSES,
-    options: { woman: [false, true], beard: ['none', 'short', 'full'], holding: ['none', 'codex', 'scroll'] },
+    options: { woman: [false, true], beard: ['none', 'short', 'full'], holding: ['none', 'codex', 'scroll'], tablion: [true, false] },
     look(v, r) {
       const woman = opt(v, 'woman', [false, true] as const);
       const holding = opt(v, 'holding', ['none', 'codex', 'scroll'] as const);
@@ -1151,7 +1200,8 @@ const DEFS: readonly FrontDef[] = [
         clavi: 'dark',
         dress: 'chlamys',
         dressRole: 'cloth',
-        tablion: 'cloak',
+        // the tablion is the dress of Justinian's court: a Flavian one goes without (Domitian's walls)
+        tablion: opt(v, 'tablion', [true, false] as const) ? 'cloak' : undefined,
         shoes: 'dark',
         held: holding,
         heldRole: holding === 'scroll' ? 'pale' : 'leather',
@@ -1218,11 +1268,13 @@ const DEFS: readonly FrontDef[] = [
     h: 2.4,
     aspect: 0.66,
     poses: POSES,
-    options: { helmet: ['ridge', 'pannonian', 'none'], carry: ['spear', 'standard', 'sword', 'none'], shield: [true, false] },
+    options: { helmet: ['ridge', 'pannonian', 'none'], carry: ['spear', 'standard', 'sword', 'none'], shield: [true, false], chi: [true, false] },
     look(v, r) {
       const helmet = opt(v, 'helmet', ['ridge', 'pannonian', 'none'] as const);
       const carry = opt(v, 'carry', ['spear', 'standard', 'sword', 'none'] as const);
       const shield = opt(v, 'shield', [true, false] as const) && carry !== 'sword';
+      // chi false for the Tetrarchs' men: the monogram on shields comes in with Constantine
+      const chi = opt(v, 'chi', [true, false] as const);
       return base(r, {
         broad: 1.06,
         hair: 'short',
@@ -1240,7 +1292,7 @@ const DEFS: readonly FrontDef[] = [
         dressRole: 'cloak',
         held: carry,
         heldRole: 'gold',
-        shield: shield ? { role: 'accent', chi: true } : undefined,
+        shield: shield ? { role: 'accent', chi } : undefined,
       });
     },
   },

@@ -223,6 +223,17 @@ describe('the world kit', () => {
     expect(art('puppet-rod')?.anchor).toEqual([0.5, 0]);
   });
 
+  it('dates Rome\'s skyline, keeping the whole of it by default', () => {
+    const city = WORLD.find((a) => a.id === 'far-city');
+    // the Colosseum, the Flavian palace, Trajan's Column and the dome are wrong before their time
+    expect(city?.options?.era).toEqual(['all', 'flavian', 'republic', 'early']);
+    expect(city?.options?.city?.[0]).toBe('generic');
+  });
+
+  it('lets a quinquereme leave the corvus off, keeping it by default', () => {
+    expect(WORLD.find((a) => a.id === 'quinquereme')?.options).toEqual({ sail: [false, true], corvus: [true, false] });
+  });
+
   for (const art of WORLD) {
     it(`${art.id} draws in every pose, frame, option and paint, inside its box and on its ground`, () => {
       const W = art.aspect * 100;

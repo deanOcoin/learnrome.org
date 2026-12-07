@@ -46,6 +46,33 @@ the story's id when they belong to it), an effect in
 `src/stage/fx/special/<kind>.ts` with its `<kind>.doc.ts`: both are found by
 glob.
 
+## What the engine does for you, and what to watch
+
+- **Walkers**: a cast with a walking motion moved by keys steps as fast as its keys
+  carry it. Key its path `'linear'` for a steady pace: the default ease starts slow
+  and speeds up mid-walk. A walker whose keys hold stops walking.
+- **Rivers**: `river.wobble` (0 to 2, default 0.35) is how far the banks wander; 0.02
+  gives a straight shore.
+- **The keep box** is kept inside the look's frame (the stone frame takes about a
+  quarter of an upright phone's width), so never widen it to make up for the frame.
+  Without one, the middle 60% of the 16:9 picture is kept.
+- **First person on an upright screen**: what is held stands on a dark floor at the
+  foot of the picture, and the captions sit in it. The floor grows with the scene's
+  longest caption, so the hands keep still through a scene. In the film look the
+  floor is its letterbox black.
+- **A drawing fixed to the camera** (`on: 'camera'`) that is not a held art shrinks on
+  a phone but keeps its height on screen: pin it by its middle, not its foot, or it
+  drops out of an upright phone's view.
+- **Chapter titles**: a chapter whose first caption is a `title` (a place and a date)
+  sets its title over that line at the top left, and the two come and go together.
+  Otherwise the title stands over the middle of the picture for a moment, except in
+  the coin and shadow looks, where it goes to the top left.
+- **Coins**: `into: { kind: 'turn' }` from a coin to a coin turns it over on its milled
+  edge; a turn into a coin from another look uses the coin's metal. A coin scene has
+  no lens slide on an upright screen, so aim at the subject's middle.
+- **Glow on phones** is cheaper (one ring of taps, not two): a fire that must read
+  on a phone is safer drawn as well as glowing.
+
 ## Looks
 
 Each story wears one of fifteen looks (`StyleId`), set by its roster entry and
@@ -54,7 +81,8 @@ mosaic, fresco, coin, papyrus, ink, theatre, shadow puppets, blueprint, stone,
 woodcut and cinema. A scene may wear another look where the story needs it
 (Alexander's Issus is the Alexander Mosaic; his first-person scenes are film).
 No two neighbours in time share a primary look. `Story.tune` sets a look's own
-values for one story (Vespasian's coins are bronze).
+values for one story (Vespasian's coins are bronze; the gold mosaic's stones are
+`uCells`, 60 across the field, and `uCellsBusy`, 140 where something is drawn).
 
 The art takes its colours only from the pigments in
 `src/stage/paint/pigments.ts`, by name; a drawing names roles (skin, cloth,

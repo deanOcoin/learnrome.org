@@ -568,7 +568,9 @@ const campfire = fireProp('campfire', 'a campfire: crossed logs, flames that lic
   for (let k = 0; k < 7; k++) ell(st, 14 + k * 17, 97, 8, 3.4);
   pen.part(st, 'stone');
   flame(pen, 65, 94, 34, 70, f);
-  glow(pen, 65, 70, 60, 0.45);
+  // the light stays inside the box: a glow wider than it was cut off square at the box's edges,
+  // a pale box round the fire on a dark ground
+  glow(pen, 65, 64, 35, 0.5);
 });
 
 const torch = fireProp('torch', 'a torch on its pole: pitch-soaked wrapping and a flame that streams in burn', 1.9, 0.4, (pen, o) => {
@@ -596,8 +598,10 @@ const brazier = fireProp('brazier', 'a bronze brazier on three lion legs, coals 
   const coal = P();
   for (let k = 0; k < 6; k++) circle(coal, cx - 22 + k * 9, 38, 4);
   pen.part(coal, 'fire', { pigment: 'ember' });
-  flame(pen, cx, 38, 30, 32, f);
-  glow(pen, cx, 30, 34, 0.5);
+  // flames and light kept inside the box: a tongue past its top was cut flat, and its outline
+  // drew a dark line over the fire
+  flame(pen, cx, 38, 30, 26, f);
+  glow(pen, cx, 34, 32, 0.5);
 });
 
 const cabbage: KitArt = {

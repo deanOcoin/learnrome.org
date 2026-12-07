@@ -187,8 +187,8 @@ const PHILIP = personArt({
   id: 'alexander-philip',
   h: 2.3,
   about:
-    'Philip II of Macedon: a broad, bearded man in his forties with the diadem, his right eye shut and scarred by the arrow at Methone (354 BCE), the cloak of a king; seat puts a throne under him for sit, carry a sceptre or a sword',
-  options: { seat: ['none', 'throne'], carry: ['none', 'sceptre', 'sword', 'scroll'] },
+    'Philip II of Macedon: a broad, bearded man in his forties with the diadem, his right eye shut and scarred by the arrow at Methone (354 BCE), the cloak of a king; eye whole gives him both eyes, as before Methone; seat puts a throne under him for sit, carry a sceptre or a sword',
+  options: { eye: ['lost', 'whole'], seat: ['none', 'throne'], carry: ['none', 'sceptre', 'sword', 'scroll'] },
   look(v) {
     const carry = pickOf(v, 'carry', ['none', 'sceptre', 'sword', 'scroll'] as const);
     return base({
@@ -207,7 +207,9 @@ const PHILIP = personArt({
       kit: { near: carry, far: 'none' },
     });
   },
-  after(pen, b) {
+  after(pen, b, v) {
+    // before 354 (Pella, the summer of Alexander's birth) he still has both
+    if (v.eye === 'whole') return;
     // the lost right eye, toward us in profile: the lid shut, the arrow's scar across brow and cheek
     const H = (x: number, y: number): Pt => headPt(b, x, y);
     pen.part(circle(...H(8.4, -9.1), 0.95), 'skin');
@@ -711,7 +713,7 @@ const PORUS: KitArt = {
   poses: { stand: 1, walk: 8 },
   options: { wounded: [false, true], coat: ['grey', 'vase'], king: [true, false] },
   about:
-    "Porus, the Indian king beyond the Hydaspes, on his war elephant: a huge man (over five cubits, Arrian 5.19.1) in a scale corslet and a turban, a javelin in his hand, his mahout on the neck; wounded shows the arrow in his right shoulder, the one place the corslet left open (Arrian 5.18.5); coat vase leaves the elephant in the clay for vase-red (the kit's elephants are grey in every look); king false is one of his other elephants, the mahout alone",
+    "Porus, the Indian king beyond the Hydaspes, on his war elephant: a huge man (over five cubits, Arrian 5.19.1) in a scale corslet and a turban, a javelin in his hand, his mahout on the neck; wounded shows the arrow in his right shoulder, the one place the corslet left open (Arrian 5.18.5); coat vase leaves the elephant in the clay for vase-red (the five looks with a palette of their own already turn the kit's grey elephant into their colours; the rest keep it grey); king false is one of his other elephants, the mahout alone",
   draw(pen, o) {
     const r = frng(o.seed * 59 + 13);
     inCm(pen, 5.8, 1.05, [0.48, 1], (px) => {

@@ -1,5 +1,5 @@
 import type { Scene, Story } from '../../stage/script';
-import type { Layout } from '../../stage/timeline/layout';
+import type { CaptionAt, Layout } from '../../stage/timeline/layout';
 import type { Ruler } from '../types';
 
 /**
@@ -83,6 +83,32 @@ export function chapterTitleAt(layout: Layout, t: number, reduced = false): { in
     return o > 0 ? { index: c.index, title: c.title, o: Math.min(1, o) } : null;
   }
   return null;
+}
+
+/**
+ * the chapter's title at t, and where it goes. a chapter that opens on a place and a date (a title
+ * caption in its first seconds) sets its title over that line, at the top of the picture, and the
+ * two come and go together: drawn across the middle of the picture as well, the chapter's title
+ * covered what the scene was about while the place sat apart in its corner. otherwise it shows
+ * over the picture for its few seconds, as before
+ */
+export function chapterTitleFor(
+  story: Story,
+  layout: Layout,
+  t: number,
+  caps: readonly CaptionAt[],
+  reduced = false
+): { index: number; title: string; o: number; place: boolean } | null {
+  const own = chapterTitleAt(layout, t, reduced);
+  let c = null as Layout['chapters'][number] | null;
+  for (const x of layout.chapters) if (x.start <= t + 1e-9) c = x;
+  const scene = c ? story.scenes[c.scene] : undefined;
+  const opens = (cap: { kind?: string; at: number }) => cap.kind === 'title' && cap.at < CHAPTER_TITLE_SECONDS;
+  if (!c?.title || !scene?.captions.some(opens)) return own ? { ...own, place: false } : null;
+  let place = 0;
+  for (const x of caps) if (x.scene === c.scene && opens(x.caption)) place = Math.max(place, x.o);
+  const o = Math.max(own && own.index === c.index ? own.o : 0, place);
+  return o > 0 ? { index: c.index, title: c.title, o: Math.min(1, o), place: true } : null;
 }
 
 /**

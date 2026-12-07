@@ -941,8 +941,10 @@ const church: KitArt = {
   aspect: 2.1,
   anchor: [0.5, 1],
   poses: { still: 1 },
-  about: 'an early church from the side: the tall nave with its clerestory windows, a lower aisle, the round apse at the east end, a cross on the gable',
+  options: { cross: [true, false] },
+  about: 'an early church from the side: the tall nave with its clerestory windows, a lower aisle, the round apse at the east end, a cross on the gable; cross false for a church before Constantine',
   draw(pen, o) {
+    const cross = opt(o, 'cross', [true, false]);
     const nave = P();
     nave.rect(26, 20, 150, 80);
     pen.part(nave, 'earth');
@@ -976,10 +978,13 @@ const church: KitArt = {
     for (const x of [7, 17]) arch(na, x, 7, 74, 100);
     voids(pen, na, 0.9);
     roof(pen, 3, 31, 56, 62.5, 0);
-    const cr = P();
-    cr.rect(17.4, -0.5 + 1, 1.4, 9);
-    cr.rect(14.6, 2.4, 7, 1.4);
-    pen.part(cr, 'gold');
+    // the cross on the gable only once the church may show one: a church of 303 had none
+    if (cross) {
+      const cr = P();
+      cr.rect(17.4, -0.5 + 1, 1.4, 9);
+      cr.rect(14.6, 2.4, 7, 1.4);
+      pen.part(cr, 'gold');
+    }
     const br = P();
     for (let y = 22; y < 100; y += 2) seg(br, 26, y, 176, y);
     detail(pen, br, 2, 0.2, 0.3);

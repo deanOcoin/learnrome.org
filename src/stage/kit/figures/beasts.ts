@@ -1,4 +1,5 @@
-import type { Pen, Role } from '../types';
+import type { Paint, Pen, Role } from '../types';
+import { coatsOf } from './coats';
 import { angleTo, at, circle, clamp, curve, dist, limb, mix, oval, place, poly, smooth, strip, tp, type Bone, type P, type Q } from './geom';
 
 /**
@@ -253,6 +254,8 @@ export interface HorseLook {
   readonly coatPig?: string;
   readonly points: Role;
   readonly pointsPig?: string;
+  /** a coat in nature's fixed colours, which a look with a palette of its own redraws (coats.ts) */
+  readonly fixed?: 'black' | 'white' | 'grey';
   /** a white star on the forehead (Bucephalus) */
   readonly star?: boolean;
   /** tack: a saddle cloth and a bridle */
@@ -276,7 +279,8 @@ export interface HorseDrawn {
 }
 
 /** the parts of a horse the rider sits between: draw the far side, the body, then the near side */
-export function drawHorse(pen: Pen, pose: BeastPose, H: HorseLook, layer: 'far' | 'body' | 'near', s = 1): HorseDrawn {
+export function drawHorse(pen: Pen, pose: BeastPose, look: HorseLook, layer: 'far' | 'body' | 'near', s = 1): HorseDrawn {
+  const H = inPaint(pen.paint, look);
   const B = HORSE;
   const xf0 = bodyXf(B, pose);
   const xf = (p: P): P => {
@@ -418,6 +422,12 @@ export function drawHorse(pen: Pen, pose: BeastPose, H: HorseLook, layer: 'far' 
   }
   for (const i of [0, 1]) drawLeg(pen, B.legs[i], legJ(i), H.coat, 'dark', false, s, H.coatPig);
   return { xf, bit, withers, seat };
+}
+
+/** a fixed coat in the paint's own colours, where the look has a palette of its own */
+function inPaint(paint: Paint, H: HorseLook): HorseLook {
+  const own = H.fixed ? coatsOf(paint)?.[H.fixed] : undefined;
+  return own ? { ...H, coat: own.coat, coatPig: undefined, points: own.points, pointsPig: undefined } : H;
 }
 
 function mixQ(a: P, b: P, t: number): Q {

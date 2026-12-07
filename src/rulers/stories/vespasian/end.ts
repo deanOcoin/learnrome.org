@@ -13,9 +13,9 @@ const HELPER_2: ArtRef = { kit: 'citizen', seed: 41 };
 // he rises from the couch as the caption says he must
 const RISE = 8.4;
 
-/** the god's coin: the head set a little high for a phone's lens, as the heads of 69 are */
+/** the god's coin: the head in the middle of its field, as the heads of 69 are */
 function struck(dur: number): CameraSpec {
-  return { ...pushIn({ pos: [0, -0.3, 10], look: [0, -0.3, 0], t1: dur, by: 0.06, fov: 30 }), keep: [5.4, 5.4] };
+  return { ...pushIn({ pos: [0, 0, 10], look: [0, 0, 0], t1: dur, by: 0.06, fov: 30 }), keep: [5.4, 5.4] };
 }
 
 export const END: readonly Scene[] = [

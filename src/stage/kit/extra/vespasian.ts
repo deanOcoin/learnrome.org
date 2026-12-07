@@ -229,6 +229,62 @@ const HEADS: Readonly<Record<string, Coin>> = {
   vitellius: { beard: 'none', hair: 'short', crown: 'laurel', nose: 'straight', age: 'grown', face: 'heavy', metal: 'bronze' },
 };
 
+/**
+ * Galba as his own coins strike him, so he is not taken for Vespasian (the shared shapes give the
+ * two old, bald, laurelled men nearly one profile): the great hooked nose (Suetonius, Galba 21)
+ * hanging over the lip, the chin thrust out, the old man's scrawny neck with its cords and its
+ * Adam's apple, the hollow cheek and the lined eye. in the shapes' own frame (coin.ts: a head unit
+ * is 1.52 of the box's, the pivot at 47.4, 54), raised where they fill and struck where they line
+ */
+function galbaShapes(): { fill: Path2D; edge: Path2D; lines: Path2D } {
+  const H = (x: number, y: number): Pt => [47.4 + x * 1.52, 54 + y * 1.52];
+  const at = (pts: readonly Pt[]): Pt[] => pts.map(([x, y]) => H(x, y));
+  const fill = new Path2D();
+  const edge = new Path2D();
+  const lines = new Path2D();
+  // the nose: from the root of the brow out over a high bridge to a tip that hooks down past the
+  // lip line; it covers the shared nose and its outline entirely
+  const nose: Pt[] = [
+    [10.5, -10.6],
+    [12.9, -9.5],
+    [14.9, -7],
+    [15.7, -4.7],
+    [14.9, -3.1],
+    [13.4, -3.2],
+    [12.1, -3.4],
+  ];
+  smooth(at([...nose, [10.9, -4.6], [10.2, -7.4]]), true, fill);
+  smooth(at(nose), false, edge);
+  smooth(at([[13.8, -3.9], [13, -4.7], [12.3, -4.2]]), false, lines);
+  // the chin, thrust forward and down from under the lip
+  const chin: Pt[] = [
+    [10.7, -0.3],
+    [12, 1.4],
+    [12, 3.3],
+    [10.6, 4.7],
+    [8.5, 5.3],
+  ];
+  smooth(at([...chin, [7.5, 4], [8.8, 0.5]]), true, fill);
+  smooth(at(chin), false, edge);
+  // the Adam's apple on the throat
+  const apple: Pt[] = [
+    [5.3, 6.2],
+    [6.9, 7.2],
+    [7.1, 8.7],
+    [5.7, 9.9],
+  ];
+  smooth(at([...apple, [4.4, 8.8], [4.4, 7.2]]), true, fill);
+  smooth(at(apple), false, edge);
+  // the cords of the neck under the jaw (the shared lines already hollow his cheek), a bag under
+  // the eye, lines at its corner
+  smooth(at([[2.2, 8.6], [3, 11.4], [4.4, 14.8]]), false, lines);
+  smooth(at([[4.3, 9.6], [4.8, 11.6]]), false, lines);
+  smooth(at([[6.8, -8.1], [8.1, -7.4], [9.5, -7.9]]), false, lines);
+  smooth(at([[5.9, -10], [4.7, -10.5]]), false, lines);
+  smooth(at([[5.9, -9.1], [4.6, -8.7]]), false, lines);
+  return { fill, edge, lines };
+}
+
 const head: KitArt = {
   id: 'vespasian-head',
   kind: 'emblem',
@@ -243,6 +299,7 @@ const head: KitArt = {
     const asked = String(o.v.who);
     const who = asked in HEADS ? asked : 'vespasian';
     const sh = coinShapes(HEADS[who]);
+    const own = who === 'galba' ? galbaShapes() : null;
     const ctx = pen.ctx;
     ctx.save();
     // the list's head fills its field; here it fills what the ring of letters leaves, as a
@@ -251,11 +308,18 @@ const head: KitArt = {
     ctx.save();
     ctx.translate(1.2, 1.4);
     pen.part(sh.relief, 'dark', { alpha: 0.3 });
+    if (own) pen.part(own.fill, 'dark', { alpha: 0.3 });
     ctx.restore();
     pen.part(sh.relief, 'gold');
     if (sh.hair) pen.part(sh.hair, 'dark', { alpha: 0.18 });
     if (sh.beard) pen.part(sh.beard, 'dark', { alpha: 0.18 });
     pen.line(sh.face, { w: 0.9, alpha: 0.9 });
+    if (own) {
+      // raised over the shared profile, hiding its nose and chin, then outlined as it is
+      pen.part(own.fill, 'gold');
+      pen.line(own.edge, { w: 0.9, alpha: 0.9 });
+      pen.line(own.lines, { w: 0.7, alpha: 0.75 });
+    }
     if (sh.hair) pen.line(sh.hair, { w: 0.8, alpha: 0.8 });
     if (sh.beard) pen.line(sh.beard, { w: 0.8, alpha: 0.8 });
     if (sh.crown) pen.line(sh.crown, { w: 0.8, alpha: 0.85 });

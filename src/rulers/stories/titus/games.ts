@@ -57,7 +57,7 @@ export const GAMES: readonly Scene[] = [
       fog: { density: 0.38 },
       weather: { kind: 'embers', amount: 0.7 },
       far: [
-        { kind: 'city', z: -520, h: 60, v: { city: 'rome' }, seed: 7 },
+        { kind: 'city', z: -520, h: 60, v: { city: 'rome', era: 'flavian' }, seed: 7 },
         { kind: 'hills', z: -1400, h: 150, seed: 3 },
       ],
       light: { from: 'right', strength: 1.1 },

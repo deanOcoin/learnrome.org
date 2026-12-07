@@ -29,7 +29,7 @@ export const MASTER: readonly Scene[] = [
       sky: { preset: 'morning', sun: { az: -40, el: 18 }, clouds: 0.3 },
       ground: { kind: 'stone' },
       fog: { density: 0.25 },
-      far: [{ kind: 'city', z: -700, h: 60, v: { city: 'rome' }, seed: 7 }],
+      far: [{ kind: 'city', z: -700, h: 60, v: { city: 'rome', era: 'flavian' }, seed: 7 }],
       light: { from: 'left' },
     },
     camera: { keys: [k(0, view([-2, 1.7, 10], [-4, 6, -60], 40)), k(14, view([1, 1.8, 9], [3, 7, -60], 40), 'inOut')], keep: [40, 22] },

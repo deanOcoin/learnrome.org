@@ -22,7 +22,7 @@ export const GOLD: readonly Scene[] = [
     set: land({ far: [{ kind: 'hills', z: -160, h: 22, seed: 12 }, { kind: 'mountains', z: -1800, h: 520, seed: 6 }] }),
     // a coin's type: the donkey alone in the field, its panniers heaped with gold, plodding on
     // toward a strong place's gate behind
-    camera: { ...pushIn({ pos: [0.2, 1.2, 1.8], look: [0.4, 1.4, -6.4], t1: 12.4, by: 0.08, fov: 40 }), shake: JOLT, keep: [6.4, 6.4] },
+    camera: { ...pushIn({ pos: [0.2, 1.2, 1.8], look: [0.4, 1.78, -6.4], t1: 12.4, by: 0.08, fov: 40 }), shake: JOLT, keep: [6.4, 6.4] },
     cast: [
       // the walls of a strong place, the gate standing open
       fig({ kit: 'wall', v: { kind: 'greek' } }, [-12.4, 0, -22.4], { h: 7, flat: true }),
@@ -49,7 +49,7 @@ export const GOLD: readonly Scene[] = [
     set: land({ far: [{ kind: 'walls', z: -90, h: 9, seed: 4 }, { kind: 'sea', z: -500, seed: 2 }] }),
     // a wider field than the riders alone need, so the king at the end of the line keeps inside the
     // coin on a phone (at 8 m his shoulder and feet ran into the rim)
-    camera: { ...pushIn({ pos: [-0.4, 1.5, 5], look: [-0.8, 1.5, -6], t1: 16.4, by: 0.08, fov: 40 }), shake: JOLT, keep: [9.2, 9.2] },
+    camera: { ...pushIn({ pos: [-0.4, 1.5, 5], look: [-0.8, 2.05, -6], t1: 16.4, by: 0.08, fov: 40 }), shake: JOLT, keep: [9.2, 9.2] },
     cast: [
       // his tent behind him, back far enough that it stays a tent and not a house over him
       fig({ kit: 'tent', v: { kind: 'command' } }, [4.2, 0, -20], { pose: 'flap' }),

@@ -27,9 +27,9 @@ export const MONEY: readonly Scene[] = [
       ...[-66, -60, -54, -48, -42].map((z, i) =>
         fig({ kit: 'wave', seed: 3 + i }, [(i % 2) * 5.5 - 2.75, 0.2, z], { h: 4.2, flat: true, pose: 'roll', show: [k(0, 1), ...fadeOut(RISE + 1.4, 1.8)], crowd: { n: 14, shape: 'line', gap: [11, 0], jitter: 0, seed: 4 + i } }),
       ),
-      // set a little above the bed, so on a phone held upright, where the lens slides the picture
-      // down, its lowest arcade stays inside the beads
-      fig('vespasian-amphitheatre', [0.6, 3, -44], { h: 24.5, grow: [k(0, 0.9), k(RISE - 0.6, 0.9), k(RISE + 2.4, 1, 'out')], show: [k(0, 0), ...fadeIn(RISE - 0.6, 2.2)] }),
+      // standing a little above the bed, its middle where the camera looks, so its rim and its
+      // lowest arcade keep the same distance from the beads
+      fig('vespasian-amphitheatre', [0.6, 1.25, -44], { h: 24.5, grow: [k(0, 0.9), k(RISE - 0.6, 0.9), k(RISE + 2.4, 1, 'out')], show: [k(0, 0), ...fadeIn(RISE - 0.6, 2.2)] }),
     ],
     captions: [
       say(0.6, 6.8, 'Nero’s Golden House took a great stretch of the city, with a lake of its own. Vespasian drains it.'),
@@ -41,7 +41,8 @@ export const MONEY: readonly Scene[] = [
   }),
 
   stage('urine', 19, {
-    set: land({ ground: { kind: 'none' }, far: [{ kind: 'city', z: -260, h: 26, v: { city: 'rome' }, seed: 3 }] }, true),
+    // rome before the amphitheatre opens (80) and Domitian's palace (92): the skyline's republic
+    set: land({ ground: { kind: 'none' }, far: [{ kind: 'city', z: -260, h: 26, v: { city: 'rome', era: 'republic' }, seed: 3 }] }, true),
     // the joke's beat: the two of them, then in close on the two heads and the coin between them
     camera: {
       keys: [

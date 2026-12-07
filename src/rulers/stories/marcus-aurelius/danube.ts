@@ -187,8 +187,13 @@ export const DANUBE: readonly Scene[] = [
       fig({ kit: 'marcus-aurelius-rain-god', pose: 'pour' }, [0.2, 0, -8.5], { flat: true }),
       // the soldiers under the rain, shields up, and the drowned enemy at the god's other hand
       ...([-4.4, -3.3, -2.2, -1.1, 0] as const).map((x, i): CastSpec => fig({ ...LEGION, seed: 81 + i }, [x, 0, -8.3 + (i % 2) * 0.05], { flat: true, h: 2.9, pose: i % 2 ? 'raise' : 'kneel' })),
-      fig({ kit: 'german', seed: 3 }, [2.2, 0, -8.3], { flat: true, h: 2.9, pose: 'fall', face: -1 }),
-      fig({ kit: 'german', seed: 5 }, [3.9, 0, -8.28], { flat: true, h: 2.9, pose: 'lie' }),
+      // he falls once as the ink settles, then lies by the other, as the column carves its drowned:
+      // a falling pose loops, so the fall gets a cast of its own
+      fig({ kit: 'german', seed: 3 }, [2.2, 0, -8.3], { flat: true, h: 2.9, pose: 'fight', face: -1, to: 1.8 }),
+      fig({ kit: 'german', seed: 3 }, [2.2, 0, -8.3], { flat: true, h: 2.9, pose: 'fall', face: -1, from: 1.8, to: 3 }),
+      fig({ kit: 'german', seed: 3 }, [2.2, 0, -8.3], { flat: true, h: 2.9, pose: 'lie', face: -1, from: 2.9 }),
+      // lying the same way as the one who falls, so the two never lie head to head
+      fig({ kit: 'german', seed: 5 }, [3.9, 0, -8.28], { flat: true, h: 2.9, pose: 'lie', face: -1 }),
       // the band above, the march goes on: the emperor on horseback at the head of his men
       fig({ kit: 'rider-emperor', v: { beard: 'full', crown: 'none' }, seed: 61 }, [3.4, 5.36, -8.3], { flat: true, h: 3.2 }),
       ...([-4.8, -3.7, -2.6, -1.5, -0.4, 0.7] as const).map((x, i): CastSpec => fig({ ...LEGION, seed: 91 + i }, [x, 5.36, -8.3], { flat: true, h: 2.6 })),

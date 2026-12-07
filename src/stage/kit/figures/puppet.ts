@@ -385,6 +385,9 @@ function base(pose: string, ph: number, f: number, stance: number): Base {
 }
 
 const HANG: ArmSpec = { a: 4, b: 12 };
+// lying on his back, the arms along his sides
+const LIE_NEAR: ArmSpec = { a: -1, b: 3 };
+const LIE_FAR: ArmSpec = { a: 2, b: 6 };
 
 /** a free arm swinging in a gait: the near arm swings against the near leg */
 function swing(pose: string, ph: number, near: boolean): ArmSpec {
@@ -540,8 +543,13 @@ export function posed(name: string, frame: number, frames: number, kit: Kit, sta
           items = [[204, 236, 118, 40][f], items[1]];
         }
       } else if (name === 'raise') {
-        near = { to: [12, -76], c: 175 };
-        items = [178, items[1]];
+        // high and forward, the hilt above the brow: held before the face, a short blade was lost
+        // against the helmet and over the rim of a shield on the far arm (Commodus as a secutor).
+        // the blade leans back over the head: straight up from there its point ran out of the top
+        // of the box and the raster cut it off, and leaning forward it ran along whatever the other
+        // hand raises (the ostrich's head)
+        near = { a: 104, b: 158, c: 196 };
+        items = [206, items[1]];
       } else if (name === 'run') {
         near = { to: [14, -30], c: 110 };
         items = [130, items[1]];
@@ -704,20 +712,25 @@ export function posed(name: string, frame: number, frames: number, kit: Kit, sta
     if (kit.far === 'none' || kit.far === 'hip') far = { to: [26, -30], c: 130 };
   }
   if (name === 'fall') {
+    // the last frame lands as lie lies, so the cut from fall to lie doesn't move an arm
     const flail: ArmSpec[] = [
       { a: 130, b: 160 },
       { a: 110, b: 150 },
       { a: -40, b: -10 },
-      { a: -100, b: -120 },
+      LIE_NEAR,
     ];
-    near = flail[Math.min(3, Math.round(f))];
-    far = { a: [60, 40, 10, 95][Math.min(3, Math.round(f))], b: [90, 60, 40, 100][Math.min(3, Math.round(f))] };
+    const i = Math.min(3, Math.round(f));
+    near = flail[i];
+    far = i === 3 ? LIE_FAR : { a: [60, 40, 10][i], b: [90, 60, 40][i] };
     grips = ['open', 'open'];
     items = [null, null];
   }
   if (name === 'lie') {
-    near = { a: -104, b: -122 };
-    far = { a: 96, b: 102 };
+    // arms are given as if he stood, turning with the torso, so about nought lays them along his
+    // sides toward his feet. the far arm thrown straight up read as a wave over the dead, and the
+    // near one sank under the ground line
+    near = LIE_NEAR;
+    far = LIE_FAR;
     grips = ['open', 'open'];
     items = [null, null];
   }

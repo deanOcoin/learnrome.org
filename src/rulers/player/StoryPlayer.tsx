@@ -286,12 +286,15 @@ export default function StoryPlayer(props: StoryPlayerProps) {
     // the cloud under the words comes and goes with them (player.css, --pl-cap-o): left on its
     // own it stayed whole as the words faded, then shrank to a dark blot and faded after them
     let words = 0;
+    let place = f.title?.place ? f.title.o : 0;
     for (const c of f.caps) {
       const el = capEls.current.get(c.key);
       if (el) el.style.opacity = String(c.o);
       if (c.caption.kind !== 'title') words = Math.max(words, c.o);
+      else place = Math.max(place, c.o);
     }
     rootRef.current?.style.setProperty('--pl-cap-o', String(Math.round(words * 1000) / 1000));
+    rootRef.current?.style.setProperty('--pl-place-o', String(Math.round(place * 1000) / 1000));
     if (f.title && titleEl.current) titleEl.current.style.opacity = String(f.title.o);
     if (f.card && cardEl.current) cardEl.current.style.opacity = String(f.card.o);
     scrubApi.current?.set(f.t);
@@ -301,12 +304,15 @@ export default function StoryPlayer(props: StoryPlayerProps) {
   // render when something that changes now and then has changed
   const report = (f: FrameInfo) => {
     const root = rootRef.current;
-    const fk = `${f.style}|${f.kind}|${f.frame.top}|${f.frame.right}|${f.frame.bottom}|${f.frame.left}`;
+    const fk = `${f.style}|${f.kind}|${f.held}|${f.under}|${f.frame.top}|${f.frame.right}|${f.frame.bottom}|${f.frame.left}`;
     if (root && fk !== frameKey.current) {
       frameKey.current = fk;
-      // a film's black bar, or the velvet under a coin, tall enough for two lines holds the
-      // captions there, clear of the picture, as subtitles sit
-      root.toggleAttribute('data-bar', (f.style === 'cinema' || f.style === 'coin') && f.frame.bottom >= 72);
+      // a film's black bar, the velvet under a coin, or the floor first person stands on upright,
+      // tall enough for two lines, holds the captions there, clear of the picture, as subtitles sit
+      root.toggleAttribute('data-bar', (f.style === 'cinema' || f.style === 'coin' || f.held) && f.frame.bottom >= 72);
+      // the velvet over a coin on an upright screen holds the chapter's title and the place, off
+      // the coin's face (on a wide one they go in the velvet beside it, player.css)
+      root.toggleAttribute('data-head', f.style === 'coin' && f.kind !== 'globe' && f.frame.top >= 100 && f.frame.top >= f.frame.left);
       root.toggleAttribute('data-light', LIGHT.has(f.style) && f.kind !== 'globe');
       if (f.kind === 'globe') delete root.dataset.look;
       else root.dataset.look = f.style;
@@ -314,6 +320,8 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       root.style.setProperty('--pl-fr', `${Math.round(f.frame.right)}px`);
       root.style.setProperty('--pl-fb', `${Math.round(f.frame.bottom)}px`);
       root.style.setProperty('--pl-fl', `${Math.round(f.frame.left)}px`);
+      // the floor's own foot: the look's frame under it, which the captions keep above
+      root.style.setProperty('--pl-fu', `${Math.round(f.under)}px`);
     }
     // something laid over the player (search, help) pauses it; it goes on when that goes
     const now = performance.now();
@@ -450,6 +458,11 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       core?.setChrome({ top, right: 0, bottom: bar + band, left: 0 }, [
         { x: 0, y: 0, w: r.width, h: top },
         { x: 0, y: r.height - bar - band, w: r.width, h: bar + band },
+        // and the window's sides: a mark's name moved off another (to the left of its point, or a
+        // line up or down) takes a place the edge does not cut, where there is one. named east to
+        // west (story.ts, markOrder), a western name on a phone was put out past the left edge
+        { x: -480, y: 0, w: 480, h: r.height },
+        { x: r.width, y: 0, w: 480, h: r.height },
       ]);
       core?.resize();
     };
@@ -614,9 +627,9 @@ export default function StoryPlayer(props: StoryPlayerProps) {
 
       <div className="player-over" aria-hidden={panel === 'read' || ended ? true : undefined}>
         <div className="player-scrim" />
-        {f?.title && <ChapterTitle key={f.title.index} title={f.title.title} o={f.title.o} titleRef={titleEl} />}
+        {f?.title && !f.title.place && <ChapterTitle key={f.title.index} title={f.title.title} o={f.title.o} titleRef={titleEl} />}
         {cardScene?.kind === 'card' && f?.card && <CardWords key={f.card.scene} card={cardScene.card} o={f.card.o} cardRef={cardEl} />}
-        {f && mode === 'play' && <Captions caps={f.caps} capRef={capRef} />}
+        {f && mode === 'play' && <Captions caps={f.caps} capRef={capRef} chapter={f.title?.place ? f.title : null} chapterRef={titleEl} />}
       </div>
 
       {(mode === 'loading' || (mode === 'play' && !introGone)) && (

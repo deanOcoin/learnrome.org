@@ -135,7 +135,10 @@ export const ACT4: readonly Scene[] = [
       ...[-9, -2.4, 4.6, 11].map((x, i) => fig('house-greek', [x, 0, -24 - (i % 2) * 3], { h: 5, face: i % 2 ? -1 : 1, from: 3 })),
       ...[-5.6, -3.2, -1, 1.4, 3.6, 5.8].map((x, i) => fig({ kit: 'archer', seed: 61 + i }, [x, 0, -12 - (i % 3) * 1.6], { face: x < 0 ? 1 : -1, pose: 'fight', from: 3 })),
       fig({ kit: 'persian', seed: 67 }, [-2.2, 0, -8.4], { face: 1, pose: 'fight', from: 3 }),
-      fig({ kit: 'persian', seed: 68 }, [2.6, 0, -9.2], { face: -1, pose: keys([0, 'fight'], [10.4, 'fall']), from: 3 }),
+      // he falls once and lies where he fell (a falling pose loops, so it gets a cast of its own)
+      fig({ kit: 'persian', seed: 68 }, [2.6, 0, -9.2], { face: -1, pose: 'fight', from: 3, to: 10.4 }),
+      fig({ kit: 'persian', seed: 68 }, [2.6, 0, -9.2], { face: -1, pose: 'fall', from: 10.4, to: 11.6 }),
+      fig({ kit: 'persian', seed: 68 }, [2.6, 0, -9.2], { face: -1, pose: 'lie', from: 11.5 }),
       // Peucestas, over you with the shield from Troy
       fig({ kit: 'hoplite', v: { shield: 'painted', device: 'star' }, seed: 71 }, keys([12.2, [-3.2, 0, -5.2]], [13.6, [-0.5, 0, -4.8], 'out']), { face: 1, pose: keys([12.2, 'run'], [13.6, 'fight']), motion: { kind: 'run', speed: 1.7 }, from: 12.2, show: fadeIn(12.2, 0.4) }),
     ],

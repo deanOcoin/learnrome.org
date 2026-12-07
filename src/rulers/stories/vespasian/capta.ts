@@ -12,8 +12,10 @@ const ALEXANDRIA: Vec2 = [29.92, 31.2];
 const CAESAREA: Vec2 = [34.89, 32.5];
 const JERUSALEM: Vec2 = [35.23, 31.78];
 
-// the reverse of 71 is struck high in its field, as the phone's lens slides it down
+// the reverse of 71: its legend's arc runs round MID, and the camera looks a little lower, at the
+// middle of everything struck from the legend's top to the SC under the ground line
 const MID = 1.85;
+const AIM = MID - 0.3;
 
 export const CAPTA: readonly Scene[] = [
   globe('jerusalem', 14.2, {
@@ -38,7 +40,7 @@ export const CAPTA: readonly Scene[] = [
     into: { kind: 'turn', dur: 1.3 },
     set: FIELD,
     // the sestertius of 71: the emperor in armour, the palm, and Judaea mourning beneath it
-    camera: { ...pushIn({ pos: [0, MID - 0.35, 0.9], look: [0, MID - 0.35, -6.2], t1: 13.8, by: 0.05, fov: 40 }), shake: JOLT, keep: [5.4, 5.4] },
+    camera: { ...pushIn({ pos: [0, AIM, 0.9], look: [0, AIM, -6.2], t1: 13.8, by: 0.05, fov: 40 }), shake: JOLT, keep: [5.4, 5.4] },
     cast: [
       // the die's figures as large as its field allows: the emperor nearly as tall as the palm,
       // Judaea under its fronds

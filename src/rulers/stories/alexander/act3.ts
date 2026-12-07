@@ -127,8 +127,11 @@ export const ACT3: readonly Scene[] = [
       // the Persian line ahead, the gap in it
       army(IMMORTAL, [-9.6, 0, CHARGE_LINE], 9, { kind: 'stand', shape: 'line', gap: [1.15, 0], pose: 'fight', seed: 71 }),
       army(PERSIAN, [9.6, 0, CHARGE_LINE], 9, { kind: 'stand', shape: 'line', gap: [1.15, 0], pose: 'fight', face: -1, seed: 72 }),
-      // one who stands in the gap, and falls as you reach him
-      fig({ ...PERSIAN, seed: 73 }, [-1.9, 0, CHARGE_LINE - 1], { face: 1, pose: keys([0, 'fight'], [9, 'fall']) }),
+      // one who stands in the gap, and falls as you reach him: a falling pose loops, so it plays
+      // once from its own start and he lies where he fell
+      fig({ ...PERSIAN, seed: 73 }, [-1.9, 0, CHARGE_LINE - 1], { face: 1, pose: 'fight', to: 9 }),
+      fig({ ...PERSIAN, seed: 73 }, [-1.9, 0, CHARGE_LINE - 1], { face: 1, pose: 'fall', from: 9, to: 10.2 }),
+      fig({ ...PERSIAN, seed: 73 }, [-1.9, 0, CHARGE_LINE - 1], { face: 1, pose: 'lie', from: 10.1 }),
       // the ground going by
       ...([[5, 30, 0.8], [-6, 12, 1.1], [4.4, -24, 0.9], [-2.6, 24, 0.6], [2.2, -16, 0.7], [-3.8, -34, 0.8]] as const).map(([x, z, h], i) => fig('rock', [x, 0, z], { h, face: i % 2 ? -1 : 1 })),
       ...([[-4.4, 38], [6.5, 18], [-5.5, -2], [3.2, -30], [-7, -40]] as const).map(([x, z], i) => fig('bush', [x, 0, z], { h: 1.1, face: i % 2 ? -1 : 1 })),

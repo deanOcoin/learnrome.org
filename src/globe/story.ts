@@ -288,6 +288,17 @@ export class FrameState {
   }
 }
 
+/**
+ * the order a beat's marks are named in, first to last: east to west, the order they were given
+ * where two share a meridian. a mark's name runs right of its point, and the label layer moves a
+ * name off whatever was placed before it, so naming the eastern ones first keeps every name clear
+ * of the points east of it as well as of their names (Alexandria's name lay over Pelusium's
+ * point). the layer moves only names, never points: a point named first is never covered
+ */
+export function markOrder(marks: readonly { readonly at: StoryLonLat }[]): number[] {
+  return marks.map((_, i) => i).sort((a, b) => marks[b].at[0] - marks[a].at[0] || a - b);
+}
+
 /* ------------------------------------------------------------------ handing the globe back */
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -523,6 +534,7 @@ export class StoryLayer {
       if (r.along.pts.length < 2) continue;
       arrows.push({ id: `s>${id}`, at: r.end, text: '', kind: 'arrow', priority: 2900, pinned: true, instant: true, glyph: 'arrow', angleFrom: r.before, ink: r.ink });
     }
+    const rank = new Map(markOrder(this.marks).map((i, r) => [i, r]));
     const marks = this.marks.map((m, i): LabelSpec => {
       const glyph = m.glyph && isGlyph(m.glyph) ? m.glyph : 'dot';
       return {
@@ -530,7 +542,7 @@ export class StoryLayer {
         at: [m.at[0], m.at[1]] as LonLat,
         text: m.text ?? '',
         kind: 'marker',
-        priority: 3000 + (this.marks.length - i),
+        priority: 3000 + (this.marks.length - (rank.get(i) ?? i)),
         pinned: true,
         instant: true,
         glyph,

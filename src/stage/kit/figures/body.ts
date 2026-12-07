@@ -53,6 +53,8 @@ export interface Look {
   readonly crest: Crest;
   readonly crestRole: Role;
   readonly crown: Crown;
+  /** the cross on top of the closed crown: Byzantine, so left off for an empress of Rome */
+  readonly crownCross?: boolean;
   /** how the helmet sits, degrees */
   readonly tilt: number;
   readonly top: Top;
@@ -1300,8 +1302,10 @@ function headgear(c: C): void {
     const pend = new Path2D();
     for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) circle(...H(-1 - i * 2.2, -11.6 + k * 2.6), 0.85, pend);
     fill(c, pend, 'pale');
-    fill(c, strip([H(1, -20.4), H(1, -25.8)], [1.6, 1.6], undefined, false), 'gold');
-    fill(c, strip([H(-1.6, -24), H(3.6, -24)], [1.6, 1.6], undefined, false), 'gold');
+    if (L.crownCross !== false) {
+      fill(c, strip([H(1, -20.4), H(1, -25.8)], [1.6, 1.6], undefined, false), 'gold');
+      fill(c, strip([H(-1.6, -24), H(3.6, -24)], [1.6, 1.6], undefined, false), 'gold');
+    }
   } else if (crown === 'hathor' || crown === 'uraeus') {
     // the queen's uraeus at the brow; Hathor's horns and the sun's disc above
     const band = strip([H(10.4, -15.4), H(2, -18), H(-10, -15.4)], [2.2, 2.4, 2.2], undefined, false);

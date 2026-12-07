@@ -2,10 +2,11 @@ import type { Stage } from '../../stage/engine/Stage';
 import type { GlobeScene, Scene, Story, StyleId } from '../../stage/script';
 import type { StyleDef } from '../../stage/styles/types';
 import { frameInsets, type Insets } from '../../stage/styles/frame';
+import { heldFloor, holdsSomething } from '../../stage/timeline/held';
 import { captionsAt, chapterAt, sceneAt, stillAt, stillTime, type CaptionAt, type ChapterSpan, type Layout, type SceneAt } from '../../stage/timeline/layout';
 import type { GlobeStoryPort } from '../../globe/storyTypes';
-import { globeCast, globeFrameAt, globeViews, globeYears } from './globeFrame';
-import { cardWordsAt, chapterTitleAt, Clock, showsFrom } from './model';
+import { crossBeats, globeCast, globeFrameAt, globeViews, globeYears } from './globeFrame';
+import { cardWordsAt, chapterTitleFor, Clock, showsFrom } from './model';
 
 /**
  * the player's engine room: one stage for the player's life, the clock, the one frame loop, the
@@ -35,8 +36,11 @@ export interface FrameInfo {
   /** captions with their opacity, oldest first */
   readonly caps: readonly CaptionAt[];
   readonly chapter: ChapterSpan | null;
-  /** a chapter's title over the picture as the chapter starts */
-  readonly title: { readonly index: number; readonly title: string; readonly o: number } | null;
+  /**
+   * a chapter's title as the chapter starts: over the picture, or (place) over the chapter's own
+   * place-and-date line at the top
+   */
+  readonly title: { readonly index: number; readonly title: string; readonly o: number; readonly place: boolean } | null;
   /** a card's words: which scene and how much they show */
   readonly card: { readonly scene: number; readonly o: number } | null;
   readonly ended: boolean;
@@ -48,8 +52,15 @@ export interface FrameInfo {
   readonly drawn: boolean;
   readonly style: StyleId;
   readonly words: StyleDef['words'];
-  /** how much of the picture the style's frame covers, css pixels */
+  /**
+   * how much of the picture the style's frame covers, css pixels; in first person on an upright
+   * screen its foot is the floor what is held stands on (held.ts)
+   */
   readonly frame: Insets;
+  /** the scene's held drawing stands on that floor, and the captions sit in it */
+  readonly held: boolean;
+  /** under the floor, the foot of the look's own frame (css pixels): the captions sit above it */
+  readonly under: number;
   /** the globe shows through the layer */
   readonly clear: boolean;
 }
@@ -389,7 +400,9 @@ export class PlayerCore {
     const style = this.look ?? scene.style ?? story.style;
     const words = this.styles?.styleOf(style).words ?? 'plain';
     // a globe beat has no frame of its own: the style's border is dropped where nothing is drawn
-    const frame = scene.kind === 'globe' ? { top: 0, right: 0, bottom: 0, left: 0 } : frameInsets(style, this.size.w, this.size.h);
+    const own = scene.kind === 'globe' ? { top: 0, right: 0, bottom: 0, left: 0 } : frameInsets(style, this.size.w, this.size.h);
+    const floor = holdsSomething(scene) ? heldFloor(this.size.w, this.size.h, scene, own) : 0;
+    const frame = floor > own.bottom ? { ...own, bottom: floor } : own;
     return {
       t,
       length: L.length,
@@ -397,7 +410,7 @@ export class PlayerCore {
       kind: scene.kind,
       caps,
       chapter: chapterAt(L, t),
-      title: chapterTitleAt(L, t, reduced),
+      title: chapterTitleFor(story, L, t, caps, reduced),
       card,
       ended,
       holding,
@@ -406,6 +419,8 @@ export class PlayerCore {
       style,
       words,
       frame,
+      held: floor > 0,
+      under: floor > 0 ? own.bottom : 0,
       clear: this.clear,
     };
   }
@@ -499,7 +514,18 @@ export class PlayerCore {
     if (!scene || scene.kind !== 'globe' || !span) return null;
     const t = Math.min(stage.layout.length, Math.max(0, this.clock.now(performance.now())));
     const u = this.o.reduced ? stillTime(scene) : t - span.start;
-    const frame = globeFrameAt(scene, u, { reduced: this.o.reduced, romanFor: this.o.romanFor });
+    const opts = { reduced: this.o.reduced, romanFor: this.o.romanFor };
+    // two beats back to back: the first fades its marks as it goes, the next flies on from where it
+    // stood (crossBeats)
+    const at = sceneAt(stage.layout, t);
+    const prev = at.into ? story.scenes[at.into.from] : undefined;
+    const next = story.scenes[at.index];
+    const into = stage.layout.scenes[at.index]?.into;
+    let frame;
+    if (!this.o.reduced && at.into && into && prev?.kind === 'globe' && next?.kind === 'globe' && (i === at.into.from || i === at.index)) {
+      const leftAt = stage.layout.scenes[at.index].start - into.dur - stage.layout.scenes[at.into.from].start;
+      frame = crossBeats(i === at.into.from ? 'leaving' : 'arriving', prev, at.into.fromU, next, at.u, at.into.p, leftAt, opts);
+    } else frame = globeFrameAt(scene, u, opts);
     // the globe is drawing the story: the layer may go clear over it from the next frame
     if (!this.g.drew) {
       this.g.drew = true;

@@ -96,7 +96,9 @@ export const GAMES: readonly Scene[] = [
     camera: {
       keys: [k(0, { pos: SEAT, look: [-2.6, 5.4, PASSAGE], fov: 48 }), k(STOP, { pos: SEAT, look: [0.3, 5.5, PASSAGE], fov: 48 }, 'inOut'), k(22, { pos: [0.1, 5.5, 9.2], look: [0.5, 5.8, PASSAGE], fov: 46 }, 'inOut')],
       rig: { kind: 'stand', amount: 0.5 },
-      keep: [2.8, 2.6],
+      // wide enough that a phone held upright still has Dio's hand at its edge (a wide screen
+      // shows more than this anyway)
+      keep: [3.2, 2.6],
     },
     cast: [
       // the far side in the awning's shade, so he and the head stand out against it
@@ -109,8 +111,9 @@ export const GAMES: readonly Scene[] = [
       // the senator in the row in front of Dio, shaking with what he mustn't let out; he frames the
       // view's left once the emperor has stopped
       fig({ kit: 'senator', v: { age: 'old' }, seed: 8 }, [-0.6, PODIUM, 7.6], { pose: 'sit', face: 1, motion: { kind: 'tremble', speed: 3.2, amount: 0.012 } }),
-      // Dio's own hand, bringing up the laurel from his garland
-      fig({ kit: 'commodus-laurel-hand', pose: 'chew' }, keys<Vec3>([0, [0.62, -1.3, -1]], [14.4, [0.62, -1.3, -1]], [16.4, [0.6, -0.66, -1], 'out']), { on: 'camera' }),
+      // Dio's own hand, bringing up the laurel from his garland: far enough in that the fingers on
+      // the stem stay inside the frame's border, the sprig reaching in beside the emperor
+      fig({ kit: 'commodus-laurel-hand', pose: 'chew' }, keys<Vec3>([0, [0.47, -1.5, -1]], [14.4, [0.47, -1.5, -1]], [16.4, [0.45, -0.8, -1], 'out']), { on: 'camera' }),
     ],
     captions: [
       say(0.6, 6.6, "He kills an ostrich, cuts off its head, and comes up to the senators' seats with it and his sword."),

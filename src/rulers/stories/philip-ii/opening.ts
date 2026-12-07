@@ -21,7 +21,7 @@ export const OPENING: readonly Scene[] = [
     chapter: 'Of Philip',
     set: FIELD,
     camera: {
-      keys: [k(0, { pos: [0, 0.9, 13], look: [0, 0.65, 0], fov: 32 }), k(13, { pos: [0, 0.95, 12.2], look: [0, 0.7, 0], fov: 32 }, 'inOut')],
+      keys: [k(0, { pos: [0, 0.9, 13], look: [0, 1.09, 0], fov: 32 }), k(13, { pos: [0, 0.95, 12.2], look: [0, 1.14, 0], fov: 32 }, 'inOut')],
       shake: [...OBVERSE.shake.slice(0, -1), k(TURN - 0.05, 0), k(TURN + 0.06, 0.6), k(TURN + 0.6, 0, 'out')],
       keep: [7.4, 7.4],
     },
@@ -29,7 +29,7 @@ export const OPENING: readonly Scene[] = [
       // the face: Apollo in his laurel, spun onto the anvil and struck at 0.9 s; at the turn it
       // spins again and is gone as the other face is struck (the pose's turns run at the
       // flicker's pace; its amount is nought, so it only sets the pace)
-      fig(APOLLO, [0, 0.9, 0], {
+      fig(APOLLO, [0, 1.1, 0], {
         h: 7.6,
         flat: true,
         pose: keys([0, 'spin'], [0.9, 'still'], [TURN - 0.7, 'spin']),
@@ -57,7 +57,7 @@ export const OPENING: readonly Scene[] = [
     set: land({ far: [{ kind: 'city', z: -200, h: 46, v: { city: 'generic' }, seed: 5 }, { kind: 'hills', z: -1400, h: 160, seed: 3 }] }),
     // the drill ground as a die would cut it: the files going by behind their general, and near
     // us the boy watching, the one face turned to them
-    camera: { ...pushIn({ pos: [0.2, 1.3, 3.6], look: [-0.4, 1.0, -8], t1: 13.6, by: 0.08, fov: 40 }), shake: JOLT, keep: [8, 8] },
+    camera: { ...pushIn({ pos: [0.2, 1.3, 3.6], look: [-0.4, 1.48, -8], t1: 13.6, by: 0.08, fov: 40 }), shake: JOLT, keep: [8, 8] },
     cast: [
       // the Thebans, file behind file, crossing the field at the step
       army(THEBAN, [-6.2, 0, FILE_Z], 15, {

@@ -11,22 +11,36 @@ import { flame } from './body';
 
 const W = 178;
 
-/** a fist seen from behind, holding something across it */
-function fist(pen: Pen, c: P, s: number, turn: number, sleeve: 'cloth' | 'metal' | 'skin' = 'cloth'): void {
-  const S = (x: number, y: number): P => {
-    const ca = Math.cos(turn);
-    const sa = Math.sin(turn);
-    return [c[0] + (x * ca - y * sa) * s, c[1] + (x * sa + y * ca) * s];
-  };
+/**
+ * a fist seen from behind, round something held across it: the back of the hand, the four fingers
+ * rolled over the grip as four rounded ends in a row, the thumb along the side nearer the middle.
+ * thumb 1 puts it on the fist's right (a left hand), -1 on its left (a right hand). no short
+ * strokes on a round shape: two ticks and a curve under them read as a smiling face. exported so a
+ * story's own held drawings can take the same hand
+ */
+export function fist(pen: Pen, c: P, s: number, turn: number, sleeve: 'cloth' | 'metal' | 'skin' = 'cloth', thumb: 1 | -1 = -1): void {
+  const ca = Math.cos(turn);
+  const sa = Math.sin(turn);
+  const S = (x: number, y: number): P => [c[0] + (x * ca - y * sa) * s, c[1] + (x * sa + y * ca) * s];
+  // x toward the thumb's side
+  const T = (x: number, y: number): P => S(x * thumb, y);
   // the forearm from below the frame
   pen.part(strip([S(0, 40), S(0, 4)], [16 * s, 12 * s], undefined, false), sleeve === 'skin' ? 'skin' : sleeve === 'metal' ? 'metal' : 'cloth2');
-  const p = smooth([S(-7, 2), S(-8, -6), S(-4, -10), S(4, -10.4), S(8, -6), S(7.6, 2), S(0, 4)]);
-  pen.part(p, 'skin');
-  const k = new Path2D();
-  for (let i = 0; i < 3; i++) curve([S(-6 + i * 4, -9.6), S(-5 + i * 4, -6.6)], k);
-  curve([S(-7, -2), S(-2, 0), S(4, -2)], k);
-  pen.line(k, { w: 0.5, alpha: 0.6 });
-  if (pen.paint.mode !== 'line') pen.line(p, { w: 0.5, alpha: 0.5 });
+  // the fingers over the grip, little finger to index, each its own rounded end past the knuckles
+  const fingers = new Path2D();
+  const xs = [-5.6, -1.9, 1.9, 5.5];
+  const ends = [-10.4, -12, -12.2, -11.4];
+  for (let i = 0; i < 4; i++) strip([T(xs[i], -3), T(xs[i] + 0.15 * thumb, ends[i])], [3.9 * s, 3.6 * s], fingers);
+  pen.part(fingers, 'skin');
+  pen.line(fingers, { w: 0.5, alpha: 0.6 });
+  // the back of the hand over their roots, wrist to knuckles
+  const back = smooth([T(-6.4, 4.6), T(-7.8, -0.6), T(-7.4, -5.4), T(-3.6, -7), T(0, -7.4), T(3.8, -7.1), T(7.3, -5.6), T(7.6, -0.6), T(6.4, 4.6), T(0, 5.6)]);
+  pen.part(back, 'skin');
+  pen.line(back, { w: 0.5, alpha: 0.55 });
+  // the thumb, from the heel of the hand up the side and over the first finger
+  const th = strip([T(6.6, 3), T(8.4, -2.4), T(6.8, -7.2), T(3.6, -9.4)], [4.6 * s, 4.4 * s, 3.8 * s, 3.2 * s]);
+  pen.part(th, 'skin');
+  pen.line(th, { w: 0.5, alpha: 0.65 });
 }
 
 const HOLD_REINS: KitArt = {
@@ -133,8 +147,8 @@ const HOLD_REINS: KitArt = {
       const sag: P = [top[0] + side * 24, top[1] + 34 + nod];
       pen.part(strip([bit, sag, hand], [1.4, 2, 2.4]), 'leather');
     }
-    fist(pen, hl, 1, 0.25, 'cloth');
-    fist(pen, hr, 1, -0.25, 'cloth');
+    fist(pen, hl, 1, 0.25, 'cloth', 1);
+    fist(pen, hr, 1, -0.25, 'cloth', -1);
   },
 };
 
@@ -222,21 +236,29 @@ const HOLD_PEN: KitArt = {
     const nib: P = [46 - (y - 46) * 0.37 + 6 + (138 + (y - 46) * 0.44 - 12 - (46 - (y - 46) * 0.37 + 6)) * (writing ? 0.25 + ph * 0.5 : 0.5), y - 1 + (writing ? Math.sin(ph * Math.PI * 16) * 0.8 : 0)];
     const penTop: P = [nib[0] + 20, nib[1] - 30];
     pen.part(strip([nib, penTop], [1.2, 2]), 'wood');
-    // the hand from the right: wrist and sleeve, the fingers pinched round the pen, the thumb
+    // the hand from the right, over its own shadow on the page (a pale hand on a pale page was a
+    // blank blob in the print looks): the sleeve, the last two fingers curled under, the back of the
+    // hand, then the three that hold the reed, the middle under it, the index along it, the thumb
     const H = (x: number, y: number): P => [nib[0] + x, nib[1] + y];
+    pen.part(smooth([H(8, 3), H(22, -1), H(38, 9), H(42, 24), H(30, 28), H(14, 19)]), 'dark', { alpha: 0.16 });
     pen.part(strip([H(24, 14), H(46, 104 - nib[1])], [16, 22], undefined, false), 'cloth2');
-    const palm = smooth([H(8, -6), H(14, -12), H(22, -10), H(30, 0), H(31, 12), H(24, 20), H(14, 16), H(9, 8)]);
-    pen.part(palm, 'skin');
-    const fingers = new Path2D();
-    strip([H(12, -9), H(6, -5), H(3, -2)], [4, 3.4, 2.8], fingers);
-    strip([H(15, -5), H(9, -1), H(6, 1.6)], [3.8, 3.2, 2.6], fingers);
-    strip([H(17, -1), H(12, 3), H(10, 5)], [3.4, 3, 2.4], fingers);
-    pen.part(fingers, 'skin');
-    pen.part(strip([H(14, -12), H(9, -12), H(5, -8)], [4, 3.4, 2.8]), 'skin');
-    if (pen.paint.mode !== 'line') {
-      pen.line(palm, { w: 0.5, alpha: 0.5 });
-      pen.line(fingers, { w: 0.4, alpha: 0.45 });
-    }
+    const curled = new Path2D();
+    strip([H(23, 8), H(17, 11), H(12.5, 8.5)], [5.2, 4.8, 4.2], curled);
+    strip([H(27, 12), H(21.5, 15.5), H(17, 13.5)], [4.8, 4.4, 3.8], curled);
+    pen.part(curled, 'skin');
+    pen.line(curled, { w: 0.6, alpha: 0.75 });
+    const back = smooth([H(10, -6), H(16, -12.5), H(25, -11), H(31.5, -2), H(32, 10), H(26, 15.5), H(18, 9), H(12, 2)]);
+    pen.part(back, 'skin');
+    pen.line(back, { w: 0.6, alpha: 0.75 });
+    const middle = strip([H(14, -1.5), H(8.5, 1.2), H(4.6, 1)], [4.2, 3.8, 3.2]);
+    pen.part(middle, 'skin');
+    pen.line(middle, { w: 0.55, alpha: 0.75 });
+    const index = strip([H(17, -10.5), H(10, -7), H(5.4, -3.2)], [4.4, 3.8, 3.2]);
+    pen.part(index, 'skin');
+    pen.line(index, { w: 0.55, alpha: 0.75 });
+    const thumb = strip([H(13, -15), H(7.6, -13), H(3.4, -8.6)], [5, 4.2, 3.4]);
+    pen.part(thumb, 'skin');
+    pen.line(thumb, { w: 0.55, alpha: 0.75 });
   },
 };
 
@@ -284,7 +306,7 @@ const HOLD_SCROLL: KitArt = {
       pen.line(roll, { w: 0.5, alpha: 0.6 });
       pen.part(oval(p[0], p[1] - 31, 3, 2), 'wood');
       pen.part(oval(p[0], p[1] + 27, 3, 2), 'wood');
-      fist(pen, [p[0] + side * 2, p[1] + 14], 1.15, side * 0.2, 'cloth');
+      fist(pen, [p[0] + side * 2, p[1] + 14], 1.15, side * 0.2, 'cloth', side === -1 ? 1 : -1);
     }
   },
 };
@@ -337,7 +359,7 @@ const HOLD_SHIELD: KitArt = {
     // the grip across the back of the boss, and the left fist on it, the forearm up from below
     const grip: P = [x * 0.55, 60 + bob];
     pen.part(strip([[grip[0] - 12, grip[1]], [grip[0] + 12, grip[1]]], [5, 5], undefined, false), 'leather');
-    fist(pen, [grip[0] + 2, grip[1] + 4], 1.25, 0.35, 'metal');
+    fist(pen, [grip[0] + 2, grip[1] + 4], 1.25, 0.35, 'metal', 1);
     pen.part(circle(x - 4, 10 + bob, 2), 'metal');
     pen.part(circle(x + 2, 90, 2), 'metal');
   },

@@ -13,6 +13,7 @@
   --pl-fr: 0px;
   --pl-fb: 0px;
   --pl-fl: 0px;
+  --pl-fu: 0px;
   --pl-bar: 104px;
   --pl-side: max(5%, calc(env(safe-area-inset-left, 0px) + 16px));
   --pl-cap: clamp(17.5px, 0.9vw + 12.5px, 27px);
@@ -174,6 +175,12 @@
   bottom: calc(var(--pl-bar) + 10px);
   min-height: 0;
 }
+/* the floor first person stands on stops at the look's own frame: the words keep above it, and the
+   floor is as tall as the scene's longest caption needs (held.ts) */
+.player[data-bar]:not([data-chrome='on']) .player-caps {
+  bottom: var(--pl-fu);
+  min-height: calc(var(--pl-fb) - var(--pl-fu));
+}
 .player-caps-in {
   position: relative;
   isolation: isolate;
@@ -306,6 +313,46 @@
     0 1px 2px var(--pl-shade),
     0 0 16px color-mix(in srgb, var(--color-space) 70%, transparent);
 }
+/* a chapter that opens on a place and a date: its title over that line, the two read as one */
+.player-place .player-place-chapter {
+  max-width: 14em;
+  margin: 0 0 0.16em;
+  font-size: clamp(25px, 1.25vw + 15px, 40px);
+  line-height: 1.08;
+  text-align: inherit;
+  text-shadow:
+    0 2px 3px var(--pl-shade),
+    0 0 24px color-mix(in srgb, var(--color-space) 74%, transparent);
+}
+/* on the light looks a soft cloud of night under the title and the place, as under the captions,
+   as strong as the words over it (--pl-place-o, written every frame) */
+.player-place {
+  isolation: isolate;
+}
+.player[data-light] .player-place::before {
+  content: '';
+  position: absolute;
+  inset: -0.9em -2.2em -0.9em -2.6em;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-space) var(--pl-fall), transparent), color-mix(in srgb, var(--color-space) var(--pl-fall-mid), transparent) 62%, transparent);
+  opacity: var(--pl-place-o, 0);
+}
+/* a coin on an upright screen: the title and the place in the velvet over the coin, off its face */
+.player[data-head] .player-place {
+  top: auto;
+  bottom: calc(100% - var(--pl-ft) + 14px);
+  left: var(--pl-side);
+  right: var(--pl-side);
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.player[data-head] .player-place::before {
+  display: none;
+}
 
 /* a chapter's title, for a moment as the chapter starts */
 .player-chapter-title {
@@ -333,6 +380,65 @@
   font-weight: 650;
   letter-spacing: -0.026em;
 }
+/* on the light looks the title gets the captions' cloud of night under it: a pale serif over
+   marble, a coin's face or plaster had little to stand on */
+.player[data-light] .player-chapter-title .player-chapter-text {
+  position: relative;
+  isolation: isolate;
+}
+.player[data-light] .player-chapter-title .player-chapter-text::before {
+  content: '';
+  position: absolute;
+  inset: -0.85em -1.6em;
+  z-index: -1;
+  border-radius: 50%;
+  /* wider and softer than the captions' cloud: a shadow the big letters stand in, not a band */
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-space) var(--pl-fall-mid), transparent), color-mix(in srgb, var(--color-space) calc(var(--pl-fall-mid) * 0.5), transparent) 55%, transparent);
+}
+/* and over a coin on an upright screen, in the velvet above it */
+.player[data-head] .player-chapter-title {
+  top: auto;
+  bottom: calc(100% - var(--pl-ft) + 10px);
+}
+.player[data-head] .player-chapter-title .player-chapter-text::before {
+  display: none;
+}
+/* a coin on a wide screen fills the height: its titles go in the velvet at its left, as a medal's
+   label sits beside it in a case, never across the face */
+.player[data-look='coin']:not([data-head]) .player-chapter-title,
+.player[data-look='coin']:not([data-head]) .player-place {
+  top: calc(env(safe-area-inset-top, 0px) + clamp(64px, 10vh, 96px));
+  left: var(--pl-side);
+  right: auto;
+  max-width: max(13em, calc(var(--pl-fl) + 24px));
+}
+.player[data-look='coin']:not([data-head]) .player-chapter-title {
+  justify-content: flex-start;
+  padding: 0;
+}
+.player[data-look='coin']:not([data-head]) .player-chapter-text {
+  font-size: clamp(25px, 1.25vw + 15px, 40px);
+  text-align: left;
+}
+.player[data-look='coin'] .player-chapter-title .player-chapter-text::before,
+.player[data-look='coin'] .player-place::before {
+  display: none;
+}
+
+/* a shadow play's figures stand high on its screen, where a title across the middle covered
+   them (the diadem, the hut): its chapter titles go to the top left, where its places go */
+.player[data-look='shadow'] .player-chapter-title {
+  top: calc(var(--pl-ft) + env(safe-area-inset-top, 0px) + clamp(64px, 10vh, 96px));
+  left: calc(var(--pl-fl) + var(--pl-side));
+  right: calc(var(--pl-fr) + var(--pl-side));
+  justify-content: flex-start;
+  padding: 0;
+}
+.player[data-look='shadow'] .player-chapter-title .player-chapter-text {
+  max-width: 14em;
+  font-size: clamp(25px, 1.25vw + 15px, 40px);
+  text-align: left;
+}
 
 /* a card: its words in the page, under the emblem the stage hangs above them */
 .player-card {
@@ -343,9 +449,11 @@
   justify-content: center;
   padding: calc(var(--pl-ft) + env(safe-area-inset-top, 0px) + 72px) calc(var(--pl-fr) + var(--pl-side)) calc(var(--pl-fb) + 150px) calc(var(--pl-fl) + var(--pl-side));
 }
+/* the stage keeps the emblem's box between about a fifth and 45% of the height on every screen
+   (build.ts, the card's camera): the words start under it */
 .player-card[data-emblem] {
   align-items: flex-start;
-  padding-top: 53vh;
+  padding-top: 50vh;
 }
 .player-card-in {
   position: relative;

@@ -199,7 +199,11 @@ export function ground(kind: GroundSpec['kind'], more: Partial<Omit<GroundSpec, 
 type ArtLike = string | ArtRef;
 const ref = (a: ArtLike, pose?: string): ArtRef => (typeof a === 'string' ? { kit: a, ...(pose ? { pose } : {}) } : pose && !a.pose ? { ...a, pose } : a);
 
-/** one figure, building or thing */
+/**
+ * one figure, building or thing. a walker moved by keys steps as fast as its keys carry it (its feet
+ * never slide), and keys ease in and out unless told: name 'linear' on a walker's keys for a
+ * steady pace, as a man keeps in a march
+ */
 export function fig(art: ArtLike, at: Track<Vec3>, more: Partial<Omit<CastSpec, 'art' | 'at'>> & { pose?: Track<string> } = {}): CastSpec {
   return { art: ref(art), at, ...more };
 }

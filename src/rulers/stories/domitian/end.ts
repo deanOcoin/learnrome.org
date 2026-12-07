@@ -31,8 +31,8 @@ const behind = (back: number, dx: number, close: readonly (readonly [number, num
 // you, and over your shoulders a man close at your back who gains on you and falls back, and
 // another further off
 const MIRROR_CAST: CastSpec[] = [
-  fig({ kit: 'courtier-front', seed: 22 }, behind(3.4, 1.5), { motion: { kind: 'bob', speed: 0.92, amount: 0.02 } }),
-  fig({ kit: 'courtier-front', seed: 14 }, behind(1.5, -0.75, [[12, 0.7], [16, 0.2]]), { motion: { kind: 'bob', speed: 0.92, amount: 0.02 } }),
+  fig({ kit: 'courtier-front', v: { tablion: false }, seed: 22 }, behind(3.4, 1.5), { motion: { kind: 'bob', speed: 0.92, amount: 0.02 } }),
+  fig({ kit: 'courtier-front', v: { tablion: false }, seed: 14 }, behind(1.5, -0.75, [[12, 0.7], [16, 0.2]]), { motion: { kind: 'bob', speed: 0.92, amount: 0.02 } }),
   fig({ kit: 'emperor-front', v: { dress: 'toga', crown: 'laurel', nimbus: false, holding: 'none', beard: 'none' }, seed: 3 }, behind(0, 0.45), { motion: { kind: 'bob', speed: 0.92, amount: 0.02 } }),
 ];
 

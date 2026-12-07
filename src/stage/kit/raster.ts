@@ -15,6 +15,8 @@ export interface Raster {
   readonly boxW: number;
   readonly boxH: number;
   readonly pad: number;
+  /** rows from the cell's top to the box's top: the pad, and the headroom when it was asked for */
+  readonly top: number;
 }
 
 export interface RasterOpts {
@@ -29,6 +31,51 @@ export interface RasterOpts {
   readonly frame?: number;
   /** draw into this canvas (resized) rather than a new one */
   readonly into?: HTMLCanvasElement;
+  /**
+   * leave the pose's headroom above the box, so a spear raised overhead keeps its point. the cell
+   * grows upward only: whoever places the cell must anchor by `top`, not `pad`
+   */
+  readonly headroom?: boolean;
+}
+
+// how far each figure's raise reaches above its box, in box units: spears, standards, sceptres,
+// the club, long swords. measured over every option in the cinema paint with a little to spare,
+// and more for the face-on figures, for the gold mosaic's contour. the rest stay inside the box
+export const RAISED: Readonly<Record<string, number>> = {
+  'tarquin-the-proud-man': 33,
+  'pyrrhus-king': 26,
+  alexander: 25,
+  'alexander-philip': 21,
+  'persian-king': 14,
+  gaul: 14,
+  legionary: 13,
+  german: 12,
+  dacian: 11,
+  'commodus-emperor': 10,
+  emperor: 10,
+  gladiator: 5,
+  lictor: 5,
+  'soldier-front': 9,
+  'emperor-front': 9,
+  janissary: 3,
+  'guard-front': 7,
+  worker: 2,
+};
+
+/** units of a 100-unit box a pose reaches above the box's top */
+export function headroomOf(art: KitArt, pose?: string): number {
+  const p = poseOf(art, pose);
+  return Math.max(0, art.headroom?.[p] ?? (p === 'raise' ? (RAISED[art.id] ?? 0) : 0));
+}
+
+/** the cell rasterize() makes for a box this tall, so a caller can lay out or budget it first */
+export function cellFor(art: KitArt, paint: Paint, px: number, pose?: string, headroom = false): { boxW: number; boxH: number; pad: number; top: number; cellW: number; cellH: number } {
+  const boxH = Math.max(4, Math.round(px));
+  const boxW = Math.max(4, Math.round(boxH * art.aspect));
+  const u = boxH / 100;
+  const pad = Math.ceil(Math.max(paint.rimWidth, paint.outline) * u + 2);
+  const top = pad + (headroom ? Math.ceil(headroomOf(art, pose) * u) : 0);
+  return { boxW, boxH, pad, top, cellW: boxW + pad * 2, cellH: boxH + pad + top };
 }
 
 /** the pose asked for if the art has it, else its first */
@@ -46,14 +93,10 @@ export function rasterize(art: KitArt, o: RasterOpts): Raster {
   const total = framesOf(art, pose);
   const only = o.frame === undefined ? -1 : Math.min(Math.max(0, Math.floor(o.frame)), total - 1);
   const frames = only >= 0 ? 1 : total;
-  const boxH = Math.max(4, Math.round(o.px));
-  const boxW = Math.max(4, Math.round(boxH * art.aspect));
-  const u = boxH / 100;
   const paint = o.paint;
   const light = o.light ?? 1;
-  const pad = Math.ceil(Math.max(paint.rimWidth, paint.outline) * u + 2);
-  const cellW = boxW + pad * 2;
-  const cellH = boxH + pad * 2;
+  const { boxW, boxH, pad, top, cellW, cellH } = cellFor(art, paint, o.px, pose, o.headroom === true);
+  const u = boxH / 100;
 
   const sheet = o.into ?? document.createElement('canvas');
   sheet.width = cellW * frames;
@@ -80,8 +123,8 @@ export function rasterize(art: KitArt, o: RasterOpts): Raster {
     cctx.clearRect(0, 0, cellW, cellH);
     gctx.setTransform(1, 0, 0, 1, 0, 0);
     gctx.clearRect(0, 0, cellW, cellH);
-    cctx.setTransform(u, 0, 0, u, pad, pad);
-    gctx.setTransform(u, 0, 0, u, pad, pad);
+    cctx.setTransform(u, 0, 0, u, pad, top);
+    gctx.setTransform(u, 0, 0, u, pad, top);
     art.draw(makePen(cctx, paint, u, gctx), { pose, frame, frames: total, v: o.v ?? {}, seed: o.seed ?? 0, light });
     cctx.setTransform(1, 0, 0, 1, 0, 0);
     gctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -92,7 +135,7 @@ export function rasterize(art: KitArt, o: RasterOpts): Raster {
     cctx.restore();
     sctx.drawImage(cell, i * cellW, 0);
   }
-  return { canvas: sheet, frames, cellW, cellH, boxW, boxH, pad };
+  return { canvas: sheet, frames, cellW, cellH, boxW, boxH, pad, top };
 }
 
 function context(c: HTMLCanvasElement): CanvasRenderingContext2D {

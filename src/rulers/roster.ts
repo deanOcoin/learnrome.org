@@ -1036,7 +1036,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['five-emperors-193ce', 'severus-193ce'],
     coin: { beard: 'philosopher', hair: 'curls', crown: 'laurel', nose: 'straight', age: 'grown', face: 'lean', metal: 'silver' },
-    story: story(3, 'fresco'),
+    story: story(3.5, 'fresco'),
   },
   {
     id: 'caracalla',
@@ -1064,7 +1064,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['citizenship-212ce', 'debasement-215ce'],
     coin: { beard: 'stubble', hair: 'short', crown: 'radiate', nose: 'straight', age: 'grown', face: 'heavy', metal: 'silver' },
-    story: story(3, 'stone'),
+    story: story(3.5, 'stone'),
     with: ['Geta'],
   },
   {
@@ -1116,7 +1116,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: [],
     coin: { beard: 'none', hair: 'short', crown: 'laurel', age: 'young', face: 'round', metal: 'silver' },
-    story: story(3, 'theatre'),
+    story: story(3.5, 'theatre'),
   },
   {
     id: 'severus-alexander',
@@ -1341,14 +1341,14 @@ export const ROSTER: readonly Ruler[] = [
     },
     deaths: {
       figure: null,
-      counts: "No Roman figure. Shapur's inscription says Valerian came with an army of 70,000 and boasts that the king took him with his own hand; it counts the captured, not the dead.",
+      counts: "No Roman figure. Shapur's inscription says Valerian came with an army of 70,000 and boasts that the king took him with his own hand; it gives the size of his army, not the dead.",
       source: 'Shapur I, inscription on the Kaaba of Zoroaster at Naqsh-e Rustam',
       modern: 'Persian propaganda, but the capture is certain. His persecution of 257 and 258 killed Cyprian of Carthage and Pope Sixtus II among others, with no total.',
       when: 'reign',
     },
     events: ['valerian-260ce'],
     coin: { beard: 'short', hair: 'short', crown: 'radiate', nose: 'straight', age: 'old', face: 'heavy', metal: 'silver' },
-    story: story(2.5, 'relief'),
+    story: story(3, 'relief'),
   },
   {
     id: 'gallienus',
@@ -1455,7 +1455,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['palmyra-267ce', 'aurelian-270ce'],
     coin: { beard: 'stubble', hair: 'short', crown: 'radiate', nose: 'straight', age: 'grown', face: 'lean', metal: 'bronze' },
-    story: story(3.5, 'coin'),
+    story: story(4, 'coin'),
   },
   {
     id: 'tacitus',
@@ -1606,7 +1606,7 @@ export const ROSTER: readonly Ruler[] = [
       'abdication-305ce',
     ],
     coin: { beard: 'stubble', hair: 'short', crown: 'laurel', nose: 'straight', age: 'old', face: 'heavy', metal: 'bronze' },
-    story: story(3.5, 'blueprint'),
+    story: story(4, 'blueprint'),
   },
   {
     id: 'maximian',
@@ -1711,7 +1711,7 @@ export const ROSTER: readonly Ruler[] = [
       'constantine-sons-337ce',
     ],
     coin: { beard: 'none', hair: 'short', crown: 'diadem', nose: 'hooked', age: 'grown', face: 'heavy', metal: 'gold' },
-    story: story(4.5, 'cinema'),
+    story: story(5, 'cinema'),
   },
   {
     id: 'severus-ii',
@@ -1887,7 +1887,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['julian-361ce', 'jovian-cession-363ce'],
     coin: { beard: 'philosopher', hair: 'short', crown: 'pearls', nose: 'straight', age: 'grown', face: 'lean', metal: 'bronze' },
-    story: story(3, 'papyrus'),
+    story: story(3.5, 'papyrus'),
   },
   {
     id: 'jovian',
@@ -2031,7 +2031,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['thessalonica-380ce', 'foederati-382ce', 'pagan-ban-392ce', 'theodosius-division-395ce'],
     coin: late({ age: 'grown', face: 'round' }),
-    story: story(3, 'stone'),
+    story: story(3.5, 'stone'),
   },
 
   /* ------------------------------------------------------------------ the West, and Constantinople, after 395 */
@@ -2089,7 +2089,7 @@ export const ROSTER: readonly Ruler[] = [
       'visigoth-settlement-418ce',
     ],
     coin: late({ age: 'young', face: 'round' }),
-    story: story(3, 'woodcut'),
+    story: story(3.5, 'woodcut'),
   },
   {
     id: 'theodosius-ii',
@@ -2463,7 +2463,7 @@ export const ROSTER: readonly Ruler[] = [
     },
     events: ['east-continues-1453', 'justinian-527ce'],
     coin: { beard: 'none', hair: 'short', crown: 'crown', nose: 'straight', age: 'grown', face: 'round', metal: 'gold' },
-    story: story(4, 'gold-mosaic'),
+    story: story(4.5, 'gold-mosaic'),
   },
   {
     id: 'constantine-xi',

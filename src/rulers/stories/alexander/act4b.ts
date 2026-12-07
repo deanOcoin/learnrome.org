@@ -70,7 +70,7 @@ export const ACT4B: readonly Scene[] = [
 
   stage('magnus', 12.6, {
     style: 'mosaic',
-    set: { sky: { preset: 'morning', sun: { az: -30, el: 20 } }, ground: { kind: 'stone' }, fog: { density: 0.3 }, far: [{ kind: 'city', z: -600, h: 60, v: { city: 'rome' }, seed: 3 }], light: { from: 'left' } },
+    set: { sky: { preset: 'morning', sun: { az: -30, el: 20 } }, ground: { kind: 'stone' }, fog: { density: 0.3 }, far: [{ kind: 'city', z: -600, h: 60, v: { city: 'rome', era: 'republic' }, seed: 3 }], light: { from: 'left' } },
     camera: { ...dolly({ from: [-1.4, 1.9, 8.6], to: [0.8, 1.9, 8.4], look: [[-1.2, 1.7, 0], [0.8, 1.7, 0]], t1: 12.6, fov: 36 }), keep: [6.6, 4.4] },
     cast: [
       // Pompey in his triumph, and a few of the crowd

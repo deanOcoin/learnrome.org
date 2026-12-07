@@ -9,7 +9,7 @@ import { isKeyed } from '../../stage/timeline/tracks';
  *
  * shots are flights between keys at the later key's ease; the year and Rome's lands hold at their
  * keys (there is no year 0); routes grow from their `from` to their `to`; marks and lit lands fade
- * in and out over a moment. under reduced motion the camera cuts to the key in force and nothing
+ * in and out over a moment. under reduced motion the camera cuts to the key nearest and nothing
  * fades or pulses.
  */
 
@@ -106,8 +106,10 @@ export function viewAt(shots: readonly Key<Shot>[], u: number, reduced = false):
   while (i + 1 < n && shots[i + 1].t <= u) i++;
   const a = shots[i];
   const b = shots[i + 1];
-  // under reduced motion the camera stands at the key in force and cuts at the next
-  if (reduced) return viewOf(a.v);
+  // under reduced motion the camera stands at the key nearest the moment: a scene is shown at its
+  // still, and a still a second before the last key showed the view before it (Valerian's east,
+  // its marks cut off at the top), not the one the flight arrives at
+  if (reduced) return viewOf(b.t - u < u - a.t ? b.v : a.v);
   const span = b.t - a.t;
   if (span <= 0 || sameShot(a.v, b.v)) return viewOf(a.v);
   const e = clamp01(ease(b.ease, (u - a.t) / span));
@@ -161,6 +163,34 @@ export function globeFrameAt(scene: GlobeScene, u: number, o: FrameOpts = {}): G
     lit[litId(i)] = { o: v, pulse };
   });
   return { view: viewAt(scene.shots, u, reduced), year, roman, routes, marks, lit, names: scene.names ?? 'all' };
+}
+
+/**
+ * one globe beat into the next, through the transition between them (p, 0 to 1). the globe has one
+ * beat's cast at a time and changes beats half way, so a fade between two beats (the default, see
+ * layout.ts) would show the first beat's marks vanish and the camera jump at that moment. instead
+ * the first beat's marks and lit lands fade out as it leaves, and the camera flies all through the
+ * transition from where the first beat stood as it began (`leftAt`, its scene time then) to where
+ * the next one begins
+ */
+export function crossBeats(side: 'leaving' | 'arriving', prev: GlobeScene, prevU: number, next: GlobeScene, nextU: number, p: number, leftAt: number, o: FrameOpts = {}): GlobeFrame {
+  let f = globeFrameAt(side === 'leaving' ? prev : next, side === 'leaving' ? prevU : nextU, o);
+  if (side === 'leaving') {
+    const k = clamp01(1 - p * 2);
+    const marks: Record<string, number> = {};
+    for (const [id, v] of Object.entries(f.marks)) if (v * k > 0) marks[id] = v * k;
+    const lit: Record<string, { o: number; pulse: number }> = {};
+    for (const [id, v] of Object.entries(f.lit)) if (v.o * k > 0) lit[id] = { o: v.o * k, pulse: v.pulse };
+    f = { ...f, marks, lit };
+  }
+  if (o.reduced) return f;
+  const a = viewAt(prev.shots, leftAt);
+  const b = viewAt(next.shots, 0);
+  const from = 'at' in a ? a : a.to;
+  const to = 'at' in b ? b : b.from;
+  if (from.at[0] === to.at[0] && from.at[1] === to.at[1] && from.d === to.d && (from.heading ?? 0) === (to.heading ?? 0) && (from.tilt ?? 0) === (to.tilt ?? 0)) return f;
+  const u = clamp01(ease('inOut', p));
+  return { ...f, view: u <= 0 ? from : u >= 1 ? to : { from, to, u } };
 }
 
 // the side of zero a scene's years lie on, for the rare 0 that slips through

@@ -24,7 +24,9 @@ interface Rhythm {
   readonly pitch: number;
 }
 
-const RIGS: Readonly<Record<NonNullable<CameraSpec['rig']>['kind'], Rhythm>> = {
+type RigKind = NonNullable<CameraSpec['rig']>['kind'];
+
+const RIGS: Readonly<Record<RigKind, Rhythm>> = {
   stand: { hz: 0.2, bob: 0.006, sway: 0.006, roll: 0.15, pitch: 0.12 },
   kneel: { hz: 0.18, bob: 0.005, sway: 0.004, roll: 0.1, pitch: 0.1 },
   walk: { hz: 1.85, bob: 0.032, sway: 0.022, roll: 0.55, pitch: 0.3 },
@@ -59,6 +61,11 @@ export interface ViewOpts {
   readonly aspect: number;
   /** no shake and no rig motion: reduced motion and stills */
   readonly calm: boolean;
+  /**
+   * the share of the screen's width the look's own frame covers, both sides together: a keep box
+   * must show inside the frame, not under it
+   */
+  readonly side?: number;
 }
 
 export function viewAt(spec: CameraSpec, u: number, o: ViewOpts): View {
@@ -74,8 +81,13 @@ export function viewAt(spec: CameraSpec, u: number, o: ViewOpts): View {
   const keepW = spec.keep ? spec.keep[0] : 0.6 * 2 * d * tb * (16 / 9);
   const keepH = spec.keep ? spec.keep[1] : 0;
   const aspect = Math.max(0.2, o.aspect);
+  // a box the story gave is kept inside the look's frame: a stone frame covers about a quarter of
+  // an upright phone's width, and the guards at a keep box's edges stood under it. the default
+  // box is only the middle of the picture, so it is left as it was, and so is the height (a
+  // tall screen has height to spare; on a wide one keep heights were set against the film's bars)
+  const side = spec.keep ? Math.min(0.5, Math.max(0, o.side ?? 0)) : 0;
   let tv = tb;
-  tv = Math.max(tv, keepW / (2 * d * aspect));
+  tv = Math.max(tv, keepW / (2 * d * aspect * (1 - side)));
   tv = Math.max(tv, keepH / (2 * d));
   // past a wide lens the picture bends at its edges: the camera steps back instead, along its
   // line of sight, until the box fits
@@ -90,63 +102,13 @@ export function viewAt(spec: CameraSpec, u: number, o: ViewOpts): View {
   // held drawings keep their share of the screen's width, so a phone sees the whole horse's head
   const holdScale = Math.min(1, (Math.tan((vfov * DEG) / 2) * aspect) / (tb * (16 / 9)));
 
-  let ox = 0;
-  let oy = 0;
   let roll = k.roll * DEG;
-  let pitch = 0;
-  let yaw = 0;
-  let holdY = 0;
-  let holdRoll = 0;
+  let { ox, oy, pitch, yaw, holdY, holdRoll } = STILL_RIG;
   const rig = spec.rig;
   if (rig && !o.calm) {
-    const r = RIGS[rig.kind] ?? RIGS.stand;
-    const a = rig.amount ?? 1;
-    const w = Math.PI * 2 * r.hz;
-    const t = u;
-    switch (rig.kind) {
-      case 'walk':
-      case 'run': {
-        // the head dips at each footfall (a cusp) and rises mid-stride; it sways once in two steps
-        const s = Math.abs(Math.sin((w * t) / 2));
-        oy = (s - 0.64) * r.bob * a;
-        ox = Math.sin((w * t) / 2) * r.sway * a;
-        roll += Math.sin((w * t) / 2) * r.roll * DEG * a;
-        pitch = Math.sin(w * t) * r.pitch * DEG * a * 0.5;
-        holdY = -oy * 0.6;
-        holdRoll = -Math.sin((w * t) / 2) * r.roll * DEG * a * 0.5;
-        break;
-      }
-      case 'ride':
-      case 'gallop': {
-        // a horse's gait: a stride with a second beat inside it, the rider pitching with it
-        const g = Math.sin(w * t) * 0.65 + Math.sin(w * t * 2 + 0.8) * 0.35;
-        oy = g * r.bob * a;
-        ox = Math.sin(w * t * 0.5) * r.sway * a;
-        pitch = Math.sin(w * t + 0.6) * r.pitch * DEG * a * 0.5;
-        roll += Math.sin(w * t * 0.5) * r.roll * DEG * a;
-        // the horse's head nods against the rider's view
-        holdY = Math.sin(w * t + 1.9) * r.bob * a * 0.55 - oy * 0.35;
-        holdRoll = Math.sin(w * t * 0.5 + 0.4) * r.roll * DEG * a * 0.4;
-        break;
-      }
-      case 'boat': {
-        oy = (Math.sin(w * t) + 0.4 * Math.sin(w * t * 1.7 + 1)) * r.bob * a;
-        ox = Math.sin(w * t * 0.6 + 0.3) * r.sway * a;
-        roll += Math.sin(w * t * 0.8 + 0.5) * r.roll * DEG * a;
-        pitch = Math.sin(w * t * 1.3) * r.pitch * DEG * a;
-        holdY = -oy * 0.15;
-        holdRoll = 0;
-        break;
-      }
-      default: {
-        // standing or kneeling: breath, and the small drift of a held head
-        oy = Math.sin(w * t) * r.bob * a;
-        ox = fbm1(t * 0.3, 5) * r.sway * a;
-        roll += fbm1(t * 0.25, 9) * r.roll * DEG * a;
-        pitch = Math.sin(w * t + 1) * r.pitch * DEG * a;
-        holdY = Math.sin(w * t + 0.5) * r.bob * a * 0.8;
-      }
-    }
+    const m = rigMotion(rig.kind, rig.amount ?? 1, u);
+    ({ ox, oy, pitch, yaw, holdY, holdRoll } = m);
+    roll += m.roll;
   }
   const shake = o.calm ? 0 : numberAt(spec.shake, u, 0);
   if (shake > 0) {
@@ -160,8 +122,105 @@ export function viewAt(spec: CameraSpec, u: number, o: ViewOpts): View {
   return { pos, look: k.look, vfov, baseFov: base, roll, pitch, yaw, ox, oy, holdY, holdRoll, holdScale };
 }
 
-/** put a three.js camera where the view says */
-export function applyView(cam: PerspectiveCamera, v: View, aspect: number): void {
+interface RigMotion {
+  readonly ox: number;
+  readonly oy: number;
+  readonly roll: number;
+  readonly pitch: number;
+  readonly yaw: number;
+  readonly holdY: number;
+  readonly holdRoll: number;
+}
+
+const STILL_RIG: RigMotion = { ox: 0, oy: 0, roll: 0, pitch: 0, yaw: 0, holdY: 0, holdRoll: 0 };
+
+/** what a rig does to the view at scene time t: the walker's or rider's or boat's rhythm */
+function rigMotion(kind: RigKind, a: number, t: number): RigMotion {
+  const r = RIGS[kind] ?? RIGS.stand;
+  const w = Math.PI * 2 * r.hz;
+  switch (kind) {
+    case 'walk':
+    case 'run': {
+      // the head dips at each footfall (a cusp) and rises mid-stride; it sways once in two steps
+      const s = Math.abs(Math.sin((w * t) / 2));
+      const oy = (s - 0.64) * r.bob * a;
+      return {
+        ox: Math.sin((w * t) / 2) * r.sway * a,
+        oy,
+        roll: Math.sin((w * t) / 2) * r.roll * DEG * a,
+        pitch: Math.sin(w * t) * r.pitch * DEG * a * 0.5,
+        yaw: 0,
+        holdY: -oy * 0.6,
+        holdRoll: -Math.sin((w * t) / 2) * r.roll * DEG * a * 0.5,
+      };
+    }
+    case 'ride':
+    case 'gallop': {
+      // a horse's gait: a stride with a second beat inside it, the rider pitching with it
+      const g = Math.sin(w * t) * 0.65 + Math.sin(w * t * 2 + 0.8) * 0.35;
+      const oy = g * r.bob * a;
+      return {
+        ox: Math.sin(w * t * 0.5) * r.sway * a,
+        oy,
+        pitch: Math.sin(w * t + 0.6) * r.pitch * DEG * a * 0.5,
+        roll: Math.sin(w * t * 0.5) * r.roll * DEG * a,
+        yaw: 0,
+        // the horse's head nods against the rider's view
+        holdY: Math.sin(w * t + 1.9) * r.bob * a * 0.55 - oy * 0.35,
+        holdRoll: Math.sin(w * t * 0.5 + 0.4) * r.roll * DEG * a * 0.4,
+      };
+    }
+    case 'boat': {
+      const oy = (Math.sin(w * t) + 0.4 * Math.sin(w * t * 1.7 + 1)) * r.bob * a;
+      return {
+        ox: Math.sin(w * t * 0.6 + 0.3) * r.sway * a,
+        oy,
+        roll: Math.sin(w * t * 0.8 + 0.5) * r.roll * DEG * a,
+        pitch: Math.sin(w * t * 1.3) * r.pitch * DEG * a,
+        yaw: 0,
+        holdY: -oy * 0.15,
+        holdRoll: 0,
+      };
+    }
+    default: {
+      // standing or kneeling: breath, and the small drift of a held head
+      return {
+        ox: fbm1(t * 0.3, 5) * r.sway * a,
+        oy: Math.sin(w * t) * r.bob * a,
+        roll: fbm1(t * 0.25, 9) * r.roll * DEG * a,
+        pitch: Math.sin(w * t + 1) * r.pitch * DEG * a,
+        yaw: 0,
+        holdY: Math.sin(w * t + 0.5) * r.bob * a * 0.8,
+        holdRoll: 0,
+      };
+    }
+  }
+}
+
+const lifts = new Map<RigKind, number>();
+
+/**
+ * the most a rig lifts what the viewer holds above where it rests (metres at a metre away, for an
+ * amount of 1): the room a held drawing needs under its edge, so its rise never opens a gap
+ * between it and the bottom of the picture (a boat's swell lifted the deck clear of it)
+ */
+export function holdLift(kind: RigKind, amount = 1): number {
+  let k = lifts.get(kind);
+  if (k === undefined) {
+    // sampled over long enough for the boat's two swells to line up
+    k = 0;
+    for (let i = 0; i <= 6000; i++) k = Math.max(k, rigMotion(kind, 1, i * 0.01).holdY);
+    lifts.set(kind, k);
+  }
+  return k * Math.max(0, amount);
+}
+
+/**
+ * put a three.js camera where the view says. `shift` is the lens's slide on an upright screen
+ * (lensShift), unless the scene wants none: a coin's round field is centred on the screen, and a
+ * card's emblem is placed for the words under it
+ */
+export function applyView(cam: PerspectiveCamera, v: View, aspect: number, shift = lensShift(aspect)): void {
   cam.position.set(v.pos[0], v.pos[1], v.pos[2]);
   cam.up.set(0, 1, 0);
   cam.lookAt(v.look[0], v.look[1], v.look[2]);
@@ -176,7 +235,6 @@ export function applyView(cam: PerspectiveCamera, v: View, aspect: number): void
   cam.fov = v.vfov;
   cam.aspect = aspect;
   cam.updateProjectionMatrix();
-  const shift = lensShift(aspect);
   if (shift) {
     // an upright phone has height to spare: the lens slides so the look point sits a little
     // below the middle and the spare height goes more to the sky than to bare ground

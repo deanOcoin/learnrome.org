@@ -75,7 +75,7 @@ export const GREECE: readonly Scene[] = [
     set: land({ sky: { preset: 'afternoon', sun: { az: 40, el: 20 } }, weather: { kind: 'dust', amount: 0.3 }, far: [{ kind: 'hills', z: -260, h: 50, seed: 15 }, { kind: 'mountains', z: -2200, h: 700, seed: 7 }], light: { from: 'right' } }),
     // side on and low, as a die cuts a horseman: the Theban shields on the left, the charge
     // coming in from the right
-    camera: { ...pushIn({ pos: [0.2, 1.25, 0.6], look: [-0.9, 1.05, -9], t1: 12.6, by: 0.06, fov: 40 }), shake: JOLT, keep: [6.6, 6.6] },
+    camera: { ...pushIn({ pos: [0.2, 1.25, 0.6], look: [-0.9, 1.45, -9], t1: 12.6, by: 0.06, fov: 40 }), shake: JOLT, keep: [6.6, 6.6] },
     cast: [
       // the Thebans, shields locked, facing the charge
       army(THEBAN, [LINE_X, 0, -9.6], 10, { kind: 'stand', pose: 'fight', rows: 2, gap: [1.0, 1.2], face: 1, seed: 71, variants: [THEBAN, { kit: 'hoplite', v: { device: 'none' }, seed: 9 }, ATHENIAN] }),
@@ -108,11 +108,11 @@ export const GREECE: readonly Scene[] = [
     // and up as the lion rises where they lay
     camera: {
       keys: [
-        k(0, { pos: [0.1, 1.8, 1.6], look: [-0.9, 0.45, -6.4] }),
-        k(LION - 0.8, { pos: [0, 1.75, 0.9], look: [-0.9, 0.5, -6.4] }, 'inOut'),
+        k(0, { pos: [0.1, 1.8, 1.6], look: [-0.9, 0.82, -6.4] }),
+        k(LION - 0.8, { pos: [0, 1.75, 0.9], look: [-0.9, 0.87, -6.4] }, 'inOut'),
         // back and up as the dead go and the lion comes, so it arrives whole
-        k(LION + 2.2, { pos: [0, 2.5, 5.8], look: [-0.6, 3.0, -5] }, 'inOut'),
-        k(15.8, { pos: [0, 2.6, 6.6], look: [-0.6, 3.2, -5] }, 'inOut'),
+        k(LION + 2.2, { pos: [0, 2.5, 5.8], look: [-0.6, 3.37, -5] }, 'inOut'),
+        k(15.8, { pos: [0, 2.6, 6.6], look: [-0.6, 3.57, -5] }, 'inOut'),
       ],
       keep: [6.2, 6.2],
     },

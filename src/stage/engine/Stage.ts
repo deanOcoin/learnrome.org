@@ -25,7 +25,9 @@ import { buildPostShader } from '../styles/post';
 import { rgb } from '../styles/paint';
 import { styleOf } from '../styles';
 import type { StyleDef } from '../styles/types';
+import { heldFloor } from '../timeline/held';
 import { layoutStory, sceneAt, type Layout } from '../timeline/layout';
+import { frameInsets } from '../styles/frame';
 import { Adapt } from './adapt';
 import { SceneRig, seedOf, styleOfScene, type Env } from './build';
 import { lighten, pig } from './colour';
@@ -238,6 +240,10 @@ export class Stage {
         uSeed: { value: 0 },
         uHole: { value: 0 },
         uFade: { value: 0 },
+        uRound: { value: 0 },
+        uFloor: { value: 0 },
+        uFloorBase: { value: 0 },
+        uFloorCol: { value: new Vector3(...pig('black-glaze')) },
       },
       depthTest: false,
       depthWrite: false,
@@ -356,11 +362,14 @@ export class Stage {
     if (at.index + 1 < story.scenes.length) this.rig(at.index + 1);
     if (this.sprites.pending) this.schedule();
     const calm = this.reduced || still;
-    this.drawScene(a, at.u, t, calm, this.rtA);
+    // first person on an upright screen: what is held stands on a floor at the picture's foot,
+    // as tall as the scene's captions need (held.ts, which the player reads too)
+    const fa = this.floorOf(a);
+    this.drawScene(a, at.u, t, calm, this.rtA, fa);
     let b: SceneRig | null = null;
     if (into) {
       b = this.rig(into.from);
-      this.drawScene(b, into.fromU, t, calm, this.rtB);
+      this.drawScene(b, into.fromU, t, calm, this.rtB, this.floorOf(b));
     }
     const u = this.compMat.uniforms;
     u.tA.value = this.rtA.texture;
@@ -369,6 +378,20 @@ export class Stage {
     u.uP.value = into ? into.p : 1;
     const dip = into?.colour ? pig(into.colour) : into?.kind === 'flash' ? lighten(pig('flame'), 0.75) : into?.kind === 'ink' ? pig('ink') : pig('black-glaze');
     (u.uDip.value as Vector3).set(dip[0], dip[1], dip[2]);
+    // a page turned is parchment, or the colour the story names; in a coin's look it is the coin's
+    // own metal, and a coin into a coin turns over on its axis instead
+    const page = into?.kind === 'turn' ? (into.colour ? pig(into.colour) : this.metalOf(a) ?? pig('parchment')) : pig('parchment');
+    (u.uPaper.value as Vector3).set(page[0], page[1], page[2]);
+    const coins = !!b && into?.kind === 'turn' && a.style.frame === 'roundel' && b.style.frame === 'roundel';
+    // the coin's radius as the look draws its round field (frame.ts), in screen heights
+    u.uRound.value = coins ? (this.h / 2 - frameInsets('coin', this.w, this.h).top) / this.h : 0;
+    const fb = b ? this.floorOf(b) : 0;
+    u.uFloor.value = b ? fb + (fa - fb) * (into?.p ?? 1) : fa;
+    u.uFloorBase.value = u.uFloor.value > 0 ? frameInsets(a.style.id, this.w, this.h).bottom / this.h : 0;
+    if (u.uFloor.value > 0) {
+      const fc = floorColour(b && !a.floored ? b : a);
+      (u.uFloorCol.value as Vector3).set(fc[0], fc[1], fc[2]);
+    }
     u.uAspect.value = this.w / this.h;
     u.uSeed.value = (this.seed % 97) * 0.37;
     u.uHole.value = b ? b.hole + (a.hole - b.hole) * (into?.p ?? 1) : a.hole;
@@ -376,9 +399,15 @@ export class Stage {
     this.pass(this.compMat, null);
   }
 
-  private drawScene(rig: SceneRig, u: number, t: number, calm: boolean, target: WebGLRenderTarget): void {
+  // the share of the height the floor a scene's held drawing stands on takes; 0 for most scenes
+  private floorOf(rig: SceneRig): number {
+    if (!rig.floored || !(this.h > 0)) return 0;
+    return heldFloor(this.w, this.h, rig.spec, frameInsets(rig.style.id, this.w, this.h)) / this.h;
+  }
+
+  private drawScene(rig: SceneRig, u: number, t: number, calm: boolean, target: WebGLRenderTarget, floor = 0): void {
     const r = this.renderer;
-    rig.update(u, { aspect: this.w / this.h, calm });
+    rig.update(u, { aspect: this.w / this.h, calm, floor });
     r.setRenderTarget(this.rtScene);
     r.setClearColor(BLACK, 0);
     r.clear(true, true, false);
@@ -416,7 +445,8 @@ export class Stage {
     let m = this.postMats.get(key);
     if (!m) {
       try {
-        const s = buildPostShader(def, { bloom: !this.small, overlay });
+        // a phone gets the cheap glow: with none its fires and lamps barely showed
+        const s = buildPostShader(def, { bloom: this.small ? 'cheap' : true, overlay });
         m = new ShaderMaterial({ vertexShader: s.vertexShader, fragmentShader: s.fragmentShader, uniforms: s.uniforms, depthTest: false, depthWrite: false });
       } catch (e) {
         if (import.meta.env.DEV) console.warn(`stage: the ${def.id} pass could not be built`, e);
@@ -449,6 +479,17 @@ export class Stage {
         u.value = typeof want === 'number' ? want : [...want];
       }
     }
+  }
+
+  // the metal of a coin look's pass (as the story tuned it), a little into its shadow: the colour a
+  // coin's turn shows. null for a look that is not a coin
+  private metalOf(rig: SceneRig): [number, number, number] | null {
+    if (rig.style.frame !== 'roundel') return null;
+    const u = this.postMats.get(`${rig.style.id}|`)?.uniforms;
+    const m = u?.uMetal?.value as number[] | undefined;
+    const d = u?.uMetalDark?.value as number[] | undefined;
+    if (!m || !d || m.length < 3 || d.length < 3) return null;
+    return [m[0] * 0.55 + d[0] * 0.45, m[1] * 0.55 + d[1] * 0.45, m[2] * 0.55 + d[2] * 0.45];
   }
 
   // a pass whose program failed to link draws nothing: use the frame as drawn from then on
@@ -758,6 +799,18 @@ export class Stage {
     this.canvas.removeEventListener('webglcontextlost', this.onLost, false);
     this.canvas.removeEventListener('webglcontextrestored', this.onRestored, false);
   }
+}
+
+// the floor first person stands on upright: the look's own ground colour at its deepest (a
+// blueprint's navy, a pot's dark clay), or the glaze's black where the look has none. a film's is
+// its own bar, the black its subtitles sit in on a wide screen: the glaze's warm brown stood out
+// as a lighter band under a night scene (the Rubicon, the Hydaspes)
+function floorColour(rig: SceneRig): readonly [number, number, number] {
+  if (rig.style.frame === 'letterbox') return pig('letterbox');
+  const field = rig.style.world.field;
+  if (!field) return pig('black-glaze');
+  const f = pig(field);
+  return [f[0] * 0.16, f[1] * 0.16, f[2] * 0.16];
 }
 
 // whether a style's pass reads depth (an outline, a relief), so the depth pass can be skipped

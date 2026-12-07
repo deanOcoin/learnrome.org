@@ -212,7 +212,20 @@ export class LabelLayer {
       cands.push({ l, x: p.x, y: p.y, fade: fade * own });
     }
     cands.sort((a, b) => (b.l.spec.pinned ? 1e6 : 0) + b.l.spec.priority - ((a.l.spec.pinned ? 1e6 : 0) + a.l.spec.priority));
-    const placed: { r: [number, number, number, number]; k: string }[] = this.avoid.map((r) => ({ r, k: 'avoid' }));
+    // every pinned marker's point, and the spot its name would take, is held before any name is
+    // placed: a name never lies on a mark placed after it (Taxila over the Hindu Kush), and a name
+    // moved aside never takes a later mark's spot (Bactra's onto the one "Darius dies" needed). a
+    // marker's own name may still start at its own point
+    const marks = cands.filter((c) => c.l.spec.pinned && c.l.spec.kind === 'marker');
+    const points = marks.map((c) => ({ r: [c.x - 7, c.y - 7, c.x + 7, c.y + 7] as [number, number, number, number], k: 'point', id: c.l.spec.id }));
+    const claims = marks.map((c) => ({ r: [c.x - 5, c.y - c.l.h / 2, c.x + c.l.w, c.y + c.l.h / 2] as [number, number, number, number], k: 'claim', id: c.l.spec.id }));
+    // a route's name never moves (it is drawn where it falls), so it is held too: with Rome's point
+    // held, the Allia's name went up a line onto "Brennus to Rome" (390 BCE). stories have no routes
+    // named this way, so their layouts are unchanged
+    const routes = cands
+      .filter((c) => c.l.spec.pinned && c.l.spec.kind === 'movement' && c.l.spec.text)
+      .map((c) => ({ r: [c.x - c.l.w / 2, c.y - c.l.h / 2, c.x + c.l.w / 2, c.y + c.l.h / 2] as [number, number, number, number], k: 'claim', id: c.l.spec.id }));
+    const placed: { r: [number, number, number, number]; k: string; id?: string }[] = [...this.avoid.map((r) => ({ r, k: 'avoid' })), ...points, ...claims, ...routes];
     this.drawn = [];
     const pad = 3;
     for (const c of cands) {
@@ -228,8 +241,11 @@ export class LabelLayer {
       // a city's dot already separates it, so cities keep the tight spacing (a wider gap there
       // hid Rome beside the Cannae marker)
       const wide = s.kind === 'polity' || s.kind === 'region';
-      const hits = (q: [number, number, number, number]) =>
-        placed.some(({ r, k }) => {
+      // names: true counts only what has a name (a point under a name still reads; a name over a
+      // name does not)
+      const hits = (q: [number, number, number, number], names = false) =>
+        placed.some(({ r, k, id }) => {
+          if (id === s.id || (names && k === 'point')) return false;
           const gx = wide && (k === 'polity' || k === 'region') ? 12 : pad;
           return q[0] - gx < r[2] && q[2] + gx > r[0] && q[1] - pad < r[3] && q[3] + pad > r[1];
         });
@@ -241,14 +257,17 @@ export class LabelLayer {
         // line above or below, while its mark stays on the place
         if (s.pinned && hits(rect)) {
           const line = l.h + 1;
-          const ways: [boolean, number][] = [[true, 0], [false, -line], [false, line], [true, -line], [true, line]];
-          for (const [f, d] of ways) {
-            const q: [number, number, number, number] = f ? [x - l.w, y - l.h / 2 + d, x + 5, y + l.h / 2 + d] : [x - 5, y - l.h / 2 + d, x + l.w, y + l.h / 2 + d];
-            if (!hits(q)) {
-              rect = q;
-              flip = f;
-              dy = d;
-              break;
+          const ways: [boolean, number][] = [[false, 0], [true, 0], [false, -line], [false, line], [true, -line], [true, line]];
+          // first a place that covers nothing, then one that covers no other name
+          search: for (const names of [false, true]) {
+            for (const [f, d] of ways) {
+              const q: [number, number, number, number] = f ? [x - l.w, y - l.h / 2 + d, x + 5, y + l.h / 2 + d] : [x - 5, y - l.h / 2 + d, x + l.w, y + l.h / 2 + d];
+              if (!hits(q, names)) {
+                rect = q;
+                flip = f;
+                dy = d;
+                break search;
+              }
             }
           }
         }

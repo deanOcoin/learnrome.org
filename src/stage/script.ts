@@ -141,9 +141,10 @@ export interface GroundSpec {
   readonly tint?: Pigment;
   /**
    * a river or channel: by default it runs away from the camera, front to back, centred on x = at;
-   * with along 'z' it crosses the view from side to side at z = at. width in metres
+   * with along 'z' it crosses the view from side to side at z = at. width in metres. wobble: how
+   * far its banks wander, a share of its width (0.35 when left out; 0 a straight shore)
    */
-  readonly river?: { readonly at: number; readonly width: number; readonly along?: 'x' | 'z' };
+  readonly river?: { readonly at: number; readonly width: number; readonly along?: 'x' | 'z'; readonly wobble?: number };
 }
 
 /** a wide far layer drawn by the kit (art id 'far-' + kind), placed at depth z (negative) */

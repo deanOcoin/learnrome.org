@@ -47,6 +47,10 @@ uniform float uAspect;
 uniform float uSeed;
 uniform float uHole;     // first person: the dark round the edge of the view
 uniform float uFade;     // the whole frame toward the dip colour (a story's opening)
+uniform float uRound;    // a coin turned over into a coin: its radius, in screen heights (0: none)
+uniform float uFloor;    // first person on an upright screen: the top of the floor held things stand on
+uniform float uFloorBase; // and the look's own frame under it, left as it is (shares of the height)
+uniform vec3 uFloorCol;
 varying vec2 vUv;
 
 vec4 dip() { return vec4(uDip, 1.0); }
@@ -97,6 +101,35 @@ void main() {
       f = f * f;
       c = p < 0.5 ? b : a;
       c = mix(c, vec4(uDip, 1.0), f);
+    } else if (uRound > 0.0) {
+      // a coin turned over on its upright axis, as one spun on a table: the old face narrows to its
+      // rim and the new one widens from it, darker as it turns from the light, its milled edge
+      // showing as it goes; round it the velvet, from the same row beyond the coin
+      vec2 q = (uv - 0.5) * vec2(uAspect, 1.0);
+      float th = p * 3.14159265;
+      float ax = abs(cos(th));
+      float edge = 0.045 * uRound * sin(th);
+      float hw = sqrt(max(0.0, uRound * uRound - q.y * q.y));
+      float side = p < 0.5 ? q.x : -q.x;
+      c = p < 0.5 ? b : a;
+      float rr = length(q);
+      float rim = uRound * 1.02;
+      if (rr < rim) {
+        // where the coin stood, the velvet round it mirrored in across its rim: no seam at the rim,
+        // and the coin's own shadow lies where it lay
+        vec2 dir = rr > 1e-4 ? q / rr : vec2(1.0, 0.0);
+        vec2 beyond = dir * (rim + (rim - rr) * 0.6) / vec2(uAspect, 1.0) + 0.5;
+        c = p < 0.5 ? texture2D(tB, beyond) : texture2D(tA, beyond);
+      }
+      if (abs(q.y) < uRound && abs(q.x) < hw * ax) {
+        vec2 su = vec2(q.x / max(ax, 1e-3), q.y) / vec2(uAspect, 1.0) + 0.5;
+        c = p < 0.5 ? texture2D(tB, su) : texture2D(tA, su);
+        c.rgb *= 0.55 + 0.45 * ax;
+      } else if (abs(q.y) < uRound && side > 0.0 && side < hw * ax + edge) {
+        float k = (side - hw * ax) / max(edge, 1e-4);
+        float mill = 0.85 + 0.15 * step(0.5, fract(q.y * 260.0));
+        c = vec4(uPaper * (0.7 + 0.5 * k) * mill, 1.0);
+      }
     } else {
       // turn: the old page is folded over from its right edge, as a page is turned. right of the
       // fold the new page shows; the part folded over lies on the old page's left half, its back
@@ -123,6 +156,12 @@ void main() {
     vec2 q = (uv - 0.5) * vec2(uAspect, 1.0);
     float d = length(q) / (length(vec2(uAspect, 1.0)) * 0.5);
     c.rgb *= 1.0 - uHole * smoothstep(0.55, 1.05, d);
+  }
+  if (uFloor > 0.0) {
+    // the floor: dark from the look's own frame up to where the held drawing stands, its top soft
+    // so the hands and reins come out of it
+    float k = (1.0 - smoothstep(uFloor - 0.012, uFloor + 0.035, uv.y)) * step(uFloorBase, uv.y);
+    c = mix(c, vec4(uFloorCol, 1.0), k);
   }
   if (uFade > 0.0) c = mix(c, vec4(uDip, 1.0), uFade);
   gl_FragColor = c;

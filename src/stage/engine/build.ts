@@ -16,12 +16,13 @@ import {
 import { fxDef, type FxCtx, type FxInstance, type Shared } from '../fx/registry';
 import type { KitArt, Paint } from '../kit/types';
 import type { ArtRef, CameraSpec, CardScene, CastSpec, FarSpec, GlobeScene, Scene as StoryScene, SetSpec, StageScene, StyleId, Vec3 } from '../script';
-import { frameInsets } from '../styles/frame';
+import { frameInsets, keepInsets } from '../styles/frame';
 import type { StyleDef } from '../styles/types';
+import { holdsSomething } from '../timeline/held';
 import { isKeyed, numberAt, stringAt, stringsOf, vec3At } from '../timeline/tracks';
 import { hashString } from '../timeline/noise';
-import { applyView, lensShift, viewAt, type View } from './camera';
-import { CAST_FRAG, CAST_VERT, crowdGap, CYCLE_RATE, IN_PLACE, layoutCrowd, MOTION_CODE, MOVING, TRAVEL_SPEED } from './cast';
+import { applyView, holdLift, lensShift, viewAt, type View, type ViewOpts } from './camera';
+import { CAST_FRAG, CAST_VERT, crowdGap, CYCLE_RATE, IN_PLACE, layoutCrowd, MOTION_CODE, MOVING, TRAVEL_SPEED, walkedAt, walkPath, type WalkPath } from './cast';
 import { css, luma, mix, pig, type RGB } from './colour';
 import { artFor } from './fallback';
 import { FOG_GLSL } from './glsl';
@@ -70,6 +71,9 @@ const HELD_KNEE = 0.72;
 // how far a silhouette look darkens each ground toward its body colour: snow and water keep light
 const DARK: Partial<Record<string, number>> = { snow: 0.3, water: 0.42, marble: 0.5, sand: 0.58 };
 const DEFAULT_CAMERA: CameraSpec = { keys: [{ t: 0, v: { pos: [0, 1.7, 12], look: [0, 1.7, 0], fov: 40 } }] };
+// a card's emblem: the height of its box and where its foot stands, metres before the card's camera
+const EMBLEM_H = 2;
+const EMBLEM_FOOT = 2.45;
 
 interface Part {
   readonly mesh: Mesh;
@@ -88,6 +92,10 @@ interface CastEntry {
   readonly hold: boolean;
   readonly h: number;
   readonly order: number;
+  /** a card's emblem: its box's foot is placed, whatever the drawing's anchor */
+  readonly emblem: boolean;
+  /** a walker moved by keys: how far it has gone by each moment (pathOf), measured when first asked */
+  path?: WalkPath | null;
 }
 
 interface FarEntry {
@@ -156,6 +164,10 @@ export class SceneRig {
   readonly shared: Shared;
   /** first person: the view darkens toward its edge */
   readonly hole: number;
+  /** first person with something held: on an upright screen it stands on a floor (held.ts) */
+  readonly floored: boolean;
+  /** the share of the view's height the floor takes, this frame */
+  private floor = 0;
   private cameraSpec: CameraSpec;
   private casts: CastEntry[] = [];
   private far: FarEntry[] = [];
@@ -211,6 +223,7 @@ export class SceneRig {
     };
     this.cameraSpec = spec.kind === 'stage' ? spec.camera : spec.kind === 'card' ? cardCamera(spec) : DEFAULT_CAMERA;
     this.hole = spec.kind === 'stage' && spec.camera.rig && spec.camera.rig.kind !== 'stand' ? 0.42 : spec.kind === 'stage' && spec.camera.rig ? 0.3 : 0;
+    this.floored = holdsSomething(spec);
     if (spec.kind === 'stage') this.buildStage(spec);
     else if (spec.kind === 'globe') this.buildGlobe(spec);
     else this.buildCard(spec);
@@ -291,8 +304,10 @@ export class SceneRig {
     if (s.card.emblem) {
       // a soft light behind the emblem, so a coin or a seal reads against any backdrop
       this.addFx({ kind: 'glow', at: [0, 3.45, -0.6], p: { size: 6.5, strength: 0.55, colour: 'gold', flicker: 0 } });
-      // the emblem hangs above the words, drifting a little like a coin held to the light
-      this.addCast({ id: 'emblem', art: s.card.emblem, at: [0, 2.45, 0], h: 2, motion: { kind: 'float', speed: 0.12, amount: 0.06 }, flat: true }, false);
+      // the emblem hangs above the words, drifting a little like a coin held to the light. its box's
+      // foot stands at 2.45 whatever the drawing's anchor (a coin is anchored at its middle), so
+      // the words under it never cover it (poseCast)
+      this.addCast({ id: 'emblem', art: s.card.emblem, at: [0, EMBLEM_FOOT, 0], h: EMBLEM_H, motion: { kind: 'float', speed: 0.12, amount: 0.06 }, flat: true }, false, 0, true);
     }
   }
 
@@ -357,6 +372,8 @@ export class SceneRig {
           uDarkCol: { value: new Vector3(...css(this.paint.body)) },
           uRiver: { value: river ? [river.at, river.width, river.along === 'z' ? 1 : 0, 1] : [0, 0, 0, 0] },
           uRiverCol: { value: new Vector3(...pig('river')) },
+          // a straight shore (Titus's beach) takes 0; the banks wander by a third of the width else
+          uRiverWobble: { value: Math.max(0, Math.min(2, river?.wobble ?? 0.35)) },
           uSky: { value: new Vector3(...sky.horizon) },
           uLine: { value: line ? 1 : 0 },
           uLineCol: { value: new Vector3(...css(this.paint.ink)) },
@@ -476,7 +493,7 @@ export class SceneRig {
     this.addCast({ id: `hold-${i}`, art: want ? { ...a, pose: want } : a, at: [0, 0, -1], h: art.h, on: 'camera' }, true, i);
   }
 
-  private addCast(c: CastSpec, hold: boolean, holdIndex = 0): void {
+  private addCast(c: CastSpec, hold: boolean, holdIndex = 0, emblem = false): void {
     const art = artFor(c.art.kit);
     const h = c.h ?? art.h;
     const onCamera = c.on === 'camera';
@@ -550,7 +567,7 @@ export class SceneRig {
       }
       this.scene.add(p.mesh);
     }
-    this.casts.push({ spec: c, parts, onCamera, hold, h, order: holdIndex });
+    this.casts.push({ spec: c, parts, onCamera, hold, h, order: holdIndex, emblem });
   }
 
   private part(geo: InstancedBufferGeometry, sprites: Map<string, Sprite>, art: KitArt, onCamera: boolean, h: number, grounded = true, held = false): Part {
@@ -584,6 +601,7 @@ export class SceneRig {
         uGrid: { value: [1, 1] },
         uCell: { value: [1, 1, 1, 1] },
         uMotion: { value: [0, 0, 0, h] },
+        uExtend: { value: 0 },
         // the cast's own clock: scene time less when it came on
         uTime: { value: 0 },
       },
@@ -673,7 +691,7 @@ export class SceneRig {
     const motion = c.motion;
     const vel = motion && MOVING.has(motion.kind) && !isKeyed(c.at) ? velocityOf(c, motion.speed ?? TRAVEL_SPEED[motion.kind] ?? 1.3) : null;
     for (const t of times) {
-      const v = viewAt(this.cameraSpec, t, { aspect: this.env.aspect, calm: true });
+      const v = viewAt(this.cameraSpec, t, this.viewOpts(this.env.aspect, true));
       const at = vec3At(c.at, t, [0, 0, 0]);
       const base: Vec3 = vel ? [at[0] + vel[0] * t, at[1] + vel[1] * t, at[2] + vel[2] * t] : at;
       const pts: Vec3[] = ex || ez
@@ -690,7 +708,7 @@ export class SceneRig {
   }
 
   private needCamera(h: number, c: CastSpec): number {
-    const v = viewAt(this.cameraSpec, 0, { aspect: this.env.aspect, calm: true });
+    const v = viewAt(this.cameraSpec, 0, this.viewOpts(this.env.aspect, true));
     const at = vec3At(c.at, 0, [0, 0, -1]);
     const d = Math.max(0.2, -at[2]);
     const tv = Math.tan((v.vfov * DEG) / 2);
@@ -705,7 +723,7 @@ export class SceneRig {
   }
 
   private needFar(h: number, R: number): number {
-    const v = viewAt(this.cameraSpec, 0, { aspect: this.env.aspect, calm: true });
+    const v = viewAt(this.cameraSpec, 0, this.viewOpts(this.env.aspect, true));
     return Math.min(2048, Math.max(48, (h / (2 * Math.tan((v.vfov * DEG) / 2) * R)) * this.env.pxH * 1.15));
   }
 
@@ -727,13 +745,37 @@ export class SceneRig {
     return true;
   }
 
-  /** pose everything for scene time u */
-  update(u: number, o: { aspect: number; calm: boolean }): void {
+  /**
+   * how the camera is asked for a view at this aspect: with the shares of the screen the look's
+   * frame covers, so a keep box shows inside it. a coin's round field is framed by its own stories
+   */
+  private viewOpts(aspect: number, calm: boolean): ViewOpts {
+    if (this.style.frame === 'roundel') return { aspect, calm };
+    const ins = keepInsets(this.style.id, aspect, 1);
+    return { aspect, calm, side: (ins.left + ins.right) / aspect };
+  }
+
+  /**
+   * the lens's slide on an upright screen (camera.ts), or none: a coin's round field stays centred
+   * on the screen with what is struck on it, and a card's emblem is placed for the words under it
+   */
+  lens(aspect: number): number {
+    if (this.style.frame === 'roundel') return 0;
+    if (this.spec.kind === 'card' && this.spec.card.emblem) return 0;
+    return lensShift(aspect);
+  }
+
+  /**
+   * pose everything for scene time u. floor: the share of the screen's height at its foot that a
+   * held drawing stands on (an upright screen in first person, held.ts); the stage draws it dark
+   */
+  update(u: number, o: { aspect: number; calm: boolean; floor?: number }): void {
     if (this.disposed) return;
     const cam = this.camera;
-    const view = viewAt(this.cameraSpec, u, { aspect: o.aspect, calm: o.calm });
+    const view = viewAt(this.cameraSpec, u, this.viewOpts(o.aspect, o.calm));
     this.lastView = view;
-    applyView(cam, view, o.aspect);
+    this.floor = this.floored ? Math.max(0, Math.min(0.4, o.floor ?? 0)) : 0;
+    applyView(cam, view, o.aspect, this.lens(o.aspect));
     this.shared.uTime.value = u;
     cam.matrixWorld.extractBasis(this.right, this.up, this.fwd);
 
@@ -782,6 +824,12 @@ export class SceneRig {
     }
   }
 
+  // a keyed walker's path, measured once
+  private pathOf(c: CastEntry): WalkPath | null {
+    if (c.path === undefined) c.path = walkPath(c.spec.at);
+    return c.path;
+  }
+
   private stageWeather() {
     return this.spec.kind === 'stage' ? this.spec.set.weather?.amount : undefined;
   }
@@ -812,6 +860,8 @@ export class SceneRig {
     let up: Vector3 = SceneRig.Y;
     let sizeK = 1;
     let roll = turn;
+    // metres a held drawing reaches past its foot
+    let reach = 0;
     if (c.onCamera) {
       // fixed to the view: x right, y up, z ahead (negative); a held drawing rises from the bottom edge
       const d = Math.max(0.2, -at[2]);
@@ -830,10 +880,14 @@ export class SceneRig {
       }
       if (c.hold) {
         // the bottom edge of the picture, where the lens has slid it on an upright phone: above
-        // the look's own frame there
+        // the look's own frame there, or on the floor first person stands on there
         const tv = Math.tan((view.vfov * DEG) / 2) * d;
-        y = -tv * (1 - lensShift(this.camera.aspect)) + 2 * tv * ins.bottom - 0.015 * d + view.holdY;
+        y = -tv * (1 - this.lens(this.camera.aspect)) + 2 * tv * Math.max(ins.bottom, this.floor) - 0.015 * d + view.holdY;
         roll += view.holdRoll;
+        // as the rig lifts it (a boat's swell, a horse's nod) its foot would come off the edge and
+        // show the ground under it: it reaches down past its box by as much, its last row drawn on
+        const rig = this.spec.kind === 'stage' ? this.spec.camera.rig : undefined;
+        reach = 0.015 * d + 0.01 + (rig && !this.calm ? holdLift(rig.kind, rig.amount ?? 1) : 0);
       }
       const w = this.v3.set(at[0], y, at[2]).applyMatrix4(this.camera.matrixWorld);
       at = [w.x, w.y, w.z];
@@ -849,13 +903,16 @@ export class SceneRig {
       const uf = p.mat.uniforms;
       uf.uMap.value = sprite.tex;
       uf.uOpacity.value = show;
-      (uf.uAt.value as Vector3).set(at[0], at[1], at[2]);
       const h = (uf.uMotion.value as number[])[3];
+      // an emblem's box stands on its foot: its anchor lifted by the part of the box under it
+      const footUp = c.emblem ? sprite.ay * sprite.rh * h * grow : 0;
+      (uf.uAt.value as Vector3).set(at[0], at[1] + footUp, at[2]);
       set2(uf.uSize.value, sprite.rw * h * sizeK, sprite.rh * h * sizeK);
       set2(uf.uAnchor.value, sprite.ax, sprite.ay);
       (uf.uRight.value as Vector3).copy(right);
       (uf.uUp.value as Vector3).copy(up);
       uf.uRoll.value = roll;
+      uf.uExtend.value = reach > 0 && p.art.kind === 'hold' ? Math.min(0.6, reach / Math.max(1e-3, sprite.rh * h * sizeK)) : 0;
       uf.uFlip.value = face;
       uf.uGrow.value = grow;
       uf.uFrames.value = sprite.frames;
@@ -873,7 +930,20 @@ export class SceneRig {
         const vel = moving && !keyed ? velocityOf(s, speed) : [0, 0, 0];
         (uf.uVel.value as Vector3).set(vel[0], vel[1], vel[2]);
         const base = TRAVEL_SPEED[motion.kind];
-        uf.uCycle.value = moving && base ? (CYCLE_RATE[motion.kind] ?? 0.8) * (speed / base) : CYCLE_RATE[motion.kind] ?? speed;
+        const rate = CYCLE_RATE[motion.kind] ?? 0.8;
+        // a stride's length grows with the figure: one drawn at half its size takes half steps (one
+        // keyed to stay where it is, a coin's chariot galloping in place, keeps its own beat)
+        const size = Math.max(0.05, (h / Math.max(0.05, p.art.h)) * grow);
+        uf.uCycle.value = moving && base ? (rate * (speed / base)) / (keyed ? 1 : size) : CYCLE_RATE[motion.kind] ?? speed;
+        const path = moving && keyed ? this.pathOf(c) : null;
+        if (path && base) {
+          // moved by keys: the steps follow the keys' own pace, slowing as they ease in and out and
+          // stopping where they hold, so the feet never slide. at the pace the keys keep while
+          // moving it steps as its speed asks (as before); with no speed given, as its size does
+          const stride = motion.speed !== undefined ? (base / rate) * (path.pace / Math.max(0.01, speed)) : (base / rate) * size;
+          uf.uCycle.value = 1;
+          uf.uTime.value = walkedAt(path, u) / Math.max(0.05, stride);
+        }
       } else {
         set4(uf.uMotion.value, 0, 0, 0, h);
         (uf.uVel.value as Vector3).set(0, 0, 0);
@@ -967,12 +1037,16 @@ function contrasting(field: RGB, paint: Paint): RGB {
 }
 
 function cardCamera(s: CardScene): CameraSpec {
-  // a card's backdrop breathes: the slowest push in
+  // a card's backdrop breathes: the slowest push in. one with an emblem keeps the emblem (and a
+  // little round it) rather than the middle of a wide frame, so on a phone held upright it is as
+  // large and as high as on a wide screen, clear of the words under it
+  const emblem = s.card.emblem ? artFor(s.card.emblem.kit) : null;
   return {
     keys: [
       { t: 0, v: { pos: [0, 1.7, 12], look: [0, 1.9, 0], fov: 40 } },
       { t: s.dur, v: { pos: [0, 1.7, 11.3], look: [0, 1.9, 0], fov: 40 }, ease: 'linear' },
     ],
+    ...(emblem ? { keep: [Math.max(3, EMBLEM_H * Math.max(0.5, emblem.aspect) * 1.5), 0] as const } : {}),
   };
 }
 

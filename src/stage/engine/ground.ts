@@ -54,6 +54,7 @@ uniform float uDark;
 uniform vec3 uDarkCol;
 uniform vec4 uRiver;   // at, width, along z (1) or x (0), on (1)
 uniform vec3 uRiverCol;
+uniform float uRiverWobble; // how far the banks wander, a share of the width
 uniform vec3 uSky;
 uniform float uTime;
 uniform float uLine;   // a painted ground line instead of a ground (pottery)
@@ -129,7 +130,7 @@ void main() {
     float x = uRiver.z > 0.5 ? vWorld.z : vWorld.x;
     float along = uRiver.z > 0.5 ? vWorld.x : vWorld.z;
     float hw = uRiver.y * 0.5;
-    float wob = (vnoise(vec2(along * 0.05, 1.0)) - 0.5) * uRiver.y * 0.35;
+    float wob = (vnoise(vec2(along * 0.05, 1.0)) - 0.5) * uRiver.y * uRiverWobble;
     float dx = abs(x - uRiver.x - wob);
     float bank = 1.0 - smoothstep(hw, hw + max(0.6, uRiver.y * 0.12), dx);
     col = mix(col, mix(col, uDarkCol, 0.35) * 0.8, bank);

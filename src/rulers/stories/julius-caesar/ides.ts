@@ -82,7 +82,7 @@ export const IDES: readonly Scene[] = [
       ground: { kind: 'stone' },
       fog: { density: 0.45 },
       weather: { kind: 'embers', amount: 0.55 },
-      far: [{ kind: 'city', z: -520, h: 60, v: { city: 'rome' }, seed: 3 }],
+      far: [{ kind: 'city', z: -520, h: 60, v: { city: 'rome', era: 'republic' }, seed: 3 }],
     },
     camera: pushIn({ pos: [0.5, 1.8, 10], look: [0, 4.2, -26], t1: 15.5, by: 0.12, fov: 42 }),
     cast: [
@@ -111,7 +111,7 @@ export const IDES: readonly Scene[] = [
       ground: { kind: 'dry' },
       fog: { density: 0.35 },
       far: [
-        { kind: 'city', z: -760, h: 70, v: { city: 'rome' }, seed: 5 },
+        { kind: 'city', z: -760, h: 70, v: { city: 'rome', era: 'republic' }, seed: 5 },
         { kind: 'hills', z: -2600, h: 220, seed: 8 },
       ],
       light: { from: 'right' },
@@ -137,7 +137,7 @@ export const IDES: readonly Scene[] = [
       sky: { preset: 'dawn', sun: { az: 38, el: 1 }, clouds: 0.4 },
       ground: { kind: 'dry' },
       fog: { density: 0.45 },
-      far: [{ kind: 'city', z: -900, h: 70, v: { city: 'rome' }, seed: 4 }],
+      far: [{ kind: 'city', z: -900, h: 70, v: { city: 'rome', era: 'republic' }, seed: 4 }],
     },
     card: { title: 'Caesar' },
     captions: [

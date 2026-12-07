@@ -12,6 +12,7 @@ import {
   type HorseLook,
 } from './beasts';
 import { BULL_ART, GOAT_ART, LION_ART, OSTRICH_ART } from './arena';
+import { coatsOf } from './coats';
 import { DONKEY_ART, MULE_ART } from './donkey';
 import { at, circle, curve, mix, oval, poly, smooth, strip, type P, type Q } from './geom';
 
@@ -36,13 +37,13 @@ function inBox(pen: Pen, h: number, aspect: number, anchor: readonly [number, nu
 
 export function horseLook(v: V): HorseLook {
   const colour = typeof v.colour === 'string' ? v.colour : 'bay';
-  const coat: Pick<HorseLook, 'coat' | 'coatPig' | 'points' | 'pointsPig'> =
+  const coat: Pick<HorseLook, 'coat' | 'coatPig' | 'points' | 'pointsPig' | 'fixed'> =
     colour === 'black'
-      ? { coat: 'beast', coatPig: 'horse-black', points: 'dark', pointsPig: 'black-glaze' }
+      ? { coat: 'beast', coatPig: 'horse-black', points: 'dark', pointsPig: 'black-glaze', fixed: 'black' }
       : colour === 'white'
-        ? { coat: 'pale', coatPig: 'linen', points: 'pale', pointsPig: 'marble-shadow' }
+        ? { coat: 'pale', coatPig: 'linen', points: 'pale', pointsPig: 'marble-shadow', fixed: 'white' }
         : colour === 'grey'
-          ? { coat: 'beast', coatPig: 'marble-shadow', points: 'dark', pointsPig: 'ash' }
+          ? { coat: 'beast', coatPig: 'marble-shadow', points: 'dark', pointsPig: 'ash', fixed: 'grey' }
           : { coat: 'beast', points: 'dark' };
   if (v.dressed === 'consul') return { ...coat, tack: { cloth: 'accent', clothPig: 'imperial-purple', saddle: false, fringe: true }, collar: true };
   return coat;
@@ -90,6 +91,11 @@ export interface ElephantDrawn {
   readonly neck: P;
 }
 
+// the trumpeting trunk's joints, as limb angles from the lip to the tip: lifting (the pose's first
+// frame), and right up with the tip bent forward
+const TRUNK_LIFT = [140, 150, 155, 160, 160, 150, 140];
+const TRUNK_UP = [125, 150, 170, 175, 160, 130, 100];
+
 // the charge: an elephant cannot gallop, but its fast amble covers the ground
 const ELEPHANT_CHARGE: Gait = { duty: 0.56, stride: 150, lift: 30, offsets: [0, 0.25, 0.5, 0.75], bob: 5, pitch: 1.6 };
 
@@ -104,8 +110,15 @@ export function elephantPose(name: string, frame: number, frames: number): Beast
   return standPose(ELEPHANT);
 }
 
-/** an elephant: african (big ears, a dip in the back) or indian (small ears, a domed back) */
+/**
+ * an elephant: african (big ears, a dip in the back) or indian (small ears, a domed back). grey,
+ * unless pig says otherwise (an empty one is the paint's own beast colour) or the look paints in a
+ * palette of its own, which has its own colour for him (coats.ts)
+ */
 export function drawElephant(pen: Pen, pose: BeastPose, kind: 'african' | 'indian', trumpet: boolean, pig?: string): ElephantDrawn {
+  const own = pig === undefined ? coatsOf(pen.paint) : null;
+  const role: Role = own ? own.elephant : 'beast';
+  const hide = own ? '' : (pig ?? 'elephant');
   const big = kind === 'african';
   const outline: Q[] = big
     ? [[96, -226], [70, -258], [30, -262], [0, -252], [-40, -258], [-74, -244], [-94, -214], [-98, -178], [-90, -148], [-60, -128], [0, -122], [50, -128], [86, -150], [100, -186]]
@@ -121,27 +134,35 @@ export function drawElephant(pen: Pen, pose: BeastPose, kind: 'african' | 'india
     head: big
       ? [[-8, 0], [6, -12], [26, -10], [42, 8], [48, 30], [44, 46], [30, 52], [16, 50], [0, 40], [-10, 22]]
       : [[-10, 2], [2, -20], [18, -24], [30, -18], [42, 4], [48, 30], [44, 46], [30, 52], [16, 50], [0, 40], [-10, 22]],
-    role: 'beast',
+    role,
     tail: { root: [-94, -214], len: 70, w: [6, 4, 3, 2], up: -40, tuft: true },
     eye: [30, 14],
   };
   const r = drawBeast(pen, def, pose, {
-    pig: pig ?? 'elephant',
+    pig: hide,
     afterBody: (_xf, headXf) => {
-      // the trunk: hanging and swaying, or raised to trumpet
+      // the trunk: hanging and swaying, or raised to trumpet. raised, it is laid out joint by joint
+      // from the lip, steeply up and then over toward what is in front, the tip bent forward: so it
+      // reaches over a man before him (Fabricius) yet stays inside the box, which a trunk thrown
+      // out forward left at its front edge
       const pts: P[] = [];
       const n = 7;
-      for (let i = 0; i <= n; i++) {
-        const u = i / n;
-        if (trumpet) {
-          const a = 160 - u * 120 * pose.flow;
-          pts.push(at(headXf([44, 40]), a, 150 * u));
-        } else {
+      if (trumpet) {
+        const w = Math.min(1, Math.max(0, (pose.flow - 0.4) / 0.6));
+        let q = headXf([44, 40]);
+        pts.push(q);
+        for (let i = 0; i < n; i++) {
+          q = at(q, TRUNK_LIFT[i] + (TRUNK_UP[i] - TRUNK_LIFT[i]) * w, 150 / n);
+          pts.push(q);
+        }
+      } else {
+        for (let i = 0; i <= n; i++) {
+          const u = i / n;
           pts.push(headXf([46 + Math.sin(u * 3 + ph) * u * 10 + sway * u, 40 + u * 170 - Math.pow(u, 3) * 30]));
         }
       }
       if (!trumpet) pts[n] = [pts[n][0] + 14, pts[n][1] - 6];
-      pen.part(strip(pts, [30, 24, 18, 14, 11, 9, 7, 5]), 'beast', { pigment: pig ?? 'elephant' });
+      pen.part(strip(pts, [30, 24, 18, 14, 11, 9, 7, 5]), role, { pigment: hide });
       const rings = new Path2D();
       for (let i = 1; i < n; i++) {
         const q = pts[i];
@@ -156,7 +177,7 @@ export function drawElephant(pen: Pen, pose: BeastPose, kind: 'african' | 'india
       const ear = big
         ? smooth([headXf([4, -4]), headXf([-30, -14]), headXf([-50, 20]), headXf([-40, 80]), headXf([-14, 96]), headXf([0, 60]), headXf([10, 20])])
         : smooth([headXf([4, 0]), headXf([-16, -6]), headXf([-24, 24]), headXf([-14, 54]), headXf([2, 50]), headXf([8, 20])]);
-      pen.part(ear, 'beast', { pigment: pig ?? 'elephant' });
+      pen.part(ear, role, { pigment: hide });
       if (pen.paint.mode !== 'line') pen.line(ear, { w: 1, alpha: 0.5 });
       if (pen.paint.mode === 'flat' || pen.paint.mode === 'painted') pen.part(ear, 'dark', { alpha: 0.12 });
       const wr = new Path2D();
@@ -596,6 +617,9 @@ const BIRDS_ART: KitArt = {
   draw(pen, o) {
     inBox(pen, 2, 2, [0.5, 1], () => {
       const ph = o.frames > 0 ? o.frame / o.frames : 0;
+      // dark birds, unless the look's dark is its own field (red-figure's glaze, where they would
+      // vanish): there they are left in the clay under a wash, like a black horse (coats.ts)
+      const role: Role = coatsOf(pen.paint)?.black?.coat ?? 'dark';
       const flock: readonly [number, number, number][] = [
         [-120, -150, 0],
         [-70, -120, 0.3],
@@ -617,7 +641,7 @@ const BIRDS_ART: KitArt = {
         p.quadraticCurveTo(x + span * 0.4, yy - 1 + lift * 0.4, x, yy + 3);
         p.quadraticCurveTo(x - span * 0.4, yy - 1 + lift * 0.4, x - span, yy + lift);
         p.closePath();
-        pen.part(p, 'dark');
+        pen.part(p, role);
       }
     });
   },

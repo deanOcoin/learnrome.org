@@ -233,3 +233,62 @@ describe('the figures seen face on, and the arena beasts', async () => {
     });
   }
 });
+
+describe('the fixes the story reviews asked of these drawings', async () => {
+  const { FIGURES } = await import('./index');
+  const art = (id: string) => FIGURES.find((a) => a.id === id);
+
+  it('outlines a small figure on a gold ground, and only there', async () => {
+    const { STYLES } = await import('../../styles');
+    // how many wide strokes (the contour) a drawing lays down: the pen's own lines are narrower
+    const contours = (paint: Paint, px: number): number => {
+      let n = 0;
+      const target: Record<string, unknown> = { lineWidth: 1, save() {}, restore() {}, translate() {}, scale() {}, rotate() {}, fill() {} };
+      target.stroke = () => {
+        if ((target.lineWidth as number) > 3) n++;
+      };
+      const ctx = new Proxy(target, { get: (t, k: string) => (k in t ? t[k] : () => undefined), set: (t, k: string, v) => ((t[k] = v), true) }) as unknown as CanvasRenderingContext2D;
+      const pen: Pen = { ctx, paint, u: px / 100, part() {}, line() {}, glow() {}, colour: (r) => paint.roles[r] };
+      art('emperor-front')?.draw(pen, { pose: 'stand', frame: 0, frames: 1, v: {}, seed: 1, light: 1 });
+      return n;
+    };
+    expect(contours(STYLES['gold-mosaic'].paint, 160)).toBeGreaterThan(10);
+    expect(contours(STYLES['gold-mosaic'].paint, 512)).toBe(0);
+    for (const id of ['fresco', 'mosaic', 'woodcut', 'stone', 'cinema'] as const) expect(contours(STYLES[id].paint, 160), id).toBe(0);
+  });
+
+  it('lets a courtier leave the tablion off, keeping it by default', () => {
+    // the panel is the dress of Justinian's court; Domitian's walls want a court without it
+    expect(art('courtier-front')?.options?.tablion).toEqual([true, false]);
+    expect(art('courtier-front')?.options?.holding).toEqual(['none', 'codex', 'scroll']);
+  });
+
+  it('keeps a trumpeting trunk inside the elephant\'s box in every frame', () => {
+    for (const id of ['elephant', 'elephant-rider']) {
+      const a = art(id);
+      if (!a) throw new Error(`no ${id}`);
+      const W = a.aspect * 100;
+      const frames = a.poses.trumpet;
+      expect(frames, id).toBe(4);
+      const bounds = (pose: string, frame: number, v: Record<string, string | number | boolean>, mode: 'silhouette' | 'flat'): Bounds => {
+        const b: Bounds = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+        a.draw(stubPen(TEST_PAINTS[mode], 2, b, { parts: 0 }), { pose, frame, frames: a.poses[pose], v, seed: 1, light: 1 });
+        return b;
+      };
+      for (let frame = 0; frame < frames; frame++) {
+        for (const v of variants(a)) {
+          for (const mode of ['silhouette', 'flat'] as const) {
+            const b = bounds('trumpet', frame, v, mode);
+            // the raised trunk reaches no higher than what the standing beast carries (an indian
+            // tower's spears already stand a little out of the top)
+            const top = Math.min(-2, bounds('stand', 0, v, mode).y0);
+            const where = `${id} trumpet ${frame} ${JSON.stringify(v)} ${mode}`;
+            expect(b.x0, where).toBeGreaterThanOrEqual(-2);
+            expect(b.y0, where).toBeGreaterThanOrEqual(top);
+            expect(b.x1, where).toBeLessThanOrEqual(W + 2);
+          }
+        }
+      }
+    }
+  });
+});

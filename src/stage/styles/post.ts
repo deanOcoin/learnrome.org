@@ -22,7 +22,8 @@ import type { StyleDef } from './types';
  * is: 1 inside it, 0 on the look's own frame (a film's bars, the theatre's curtains, a border). the
  * glow is the picture's and is kept to it, so a bright sky never lights the bars or the curtain.
  *
- * opts.bloom false leaves the glow out (small screens). opts.overlay keeps the frame's own
+ * opts.bloom false leaves the glow out; 'cheap' draws it from one ring of taps instead of two (small
+ * screens: with none, a fire on a phone was a few pale shapes). opts.overlay keeps the frame's own
  * transparency, for cut-outs drawn over the globe: whatever the style adds where nothing was
  * drawn (a border, a field, a vignette) is dropped there.
  */
@@ -33,7 +34,7 @@ export interface PostShader {
 }
 
 export interface PostOpts {
-  readonly bloom?: boolean;
+  readonly bloom?: boolean | 'cheap';
   readonly overlay?: boolean;
 }
 
@@ -93,6 +94,8 @@ export function buildPostShader(def: StyleDef, opts: PostOpts = {}): PostShader 
     if (!declaredIn(def.post.frag, name)) decl.push(`uniform ${glslType(name, v)} ${name};`);
   }
   const bloom = opts.bloom === false ? 0 : Math.max(0, Math.min(1, def.post.bloom ?? 0));
+  // the cheap glow: the six taps of a single ring between the two, weighted up to the same light
+  const cheap = opts.bloom === 'cheap';
   const grain = Math.max(0, Math.min(1, def.post.grain ?? 0));
   const vignette = Math.max(0, Math.min(1, def.post.vignette ?? 0));
 
@@ -105,14 +108,14 @@ const float LR_VIGNETTE = ${num(vignette)};
 vec3 lrBloom(vec2 uv) {
   vec3 s = vec3(0.0);
   vec2 r = vec2(1.0 / uAspect, 1.0) * 0.011;
-  for (int i = 0; i < 12; i++) {
-    float a = float(i) * 0.5236 + 0.26;
-    float k = i < 6 ? 1.0 : 2.4;
+  for (int i = 0; i < ${cheap ? 6 : 12}; i++) {
+    float a = float(i) * ${cheap ? '1.0472 + 0.52' : '0.5236 + 0.26'};
+    float k = ${cheap ? '1.6' : 'i < 6 ? 1.0 : 2.4'};
     vec3 c = texture2D(tScene, uv + vec2(cos(a), sin(a)) * r * k).rgb;
     // by brightness, not by channel: only the sun, fire and lamps glow; a bright noon sky
     // washed whole stretches to white when every channel above 0.7 counted
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    s += c * smoothstep(0.8, 1.0, l) * (i < 6 ? 1.0 : 0.6);
+    s += c * smoothstep(0.8, 1.0, l) * ${cheap ? '1.6' : '(i < 6 ? 1.0 : 0.6)'};
   }
   return s * 0.3;
 }

@@ -19,8 +19,11 @@ export const PHILIP: ArtRef = { kit: 'general', v: { helmet: false, beard: 'full
 export const BOY: ArtRef = { kit: 'child', seed: 7 };
 /** Epaminondas, calling the step for his Thebans */
 export const EPAMINONDAS: ArtRef = { kit: 'hoplite', v: { device: 'none', shield: 'bronze' }, seed: 3 };
-/** his son at Chaeronea, at the head of the horsemen */
-export const ALEXANDER: ArtRef = { kit: 'companion', v: { alexander: true }, seed: 5 };
+/**
+ * his son at Chaeronea, at the head of the horsemen: the same man on Bucephalas as in his own
+ * story (its drawing and seed), the sword up and the white plumes on, the horse black
+ */
+export const ALEXANDER: ArtRef = { kit: 'alexander-rider', v: { arm: 'sword', helmet: true, coat: 'black' }, seed: 3 };
 export const COMPANION: ArtRef = { kit: 'companion', seed: 3 };
 export const PIKEMAN: ArtRef = { kit: 'phalangite' };
 /** the Thebans, their round shields plain */
@@ -31,14 +34,6 @@ export const PAUSANIAS: ArtRef = { kit: 'general', v: { helmet: false, beard: 'n
 
 /** his gold stater's face: Apollo in his laurel (the chariot on its back is the kit's own) */
 export const APOLLO: ArtRef = { kit: 'coin', v: { beard: 'none', hair: 'curls', crown: 'laurel', nose: 'straight', age: 'young', face: 'round', metal: 'gold' } };
-
-/*
- * on a phone held upright the lens slides the picture down (camera.ts, lensShift), but the coin
- * stays in the middle of the screen, so a coin scene's subject would sit low on a phone. each
- * coin scene looks a little below its subject's middle instead: about 6% of its keep box's width,
- * half the slide, so the subject sits a little high on a wide screen (leaving the coin's exergue
- * clear under it) and a little low on a phone
- */
 
 /** a coin's field: the look draws no sky and no ground, only the struck metal */
 export const FIELD: SetSpec = { sky: { preset: 'interior' }, ground: { kind: 'none' }, fog: { density: 0 }, light: { from: 'left' } };

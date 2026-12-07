@@ -176,6 +176,8 @@ function checkSet(set: SetSpec, say: Say, o: CheckOpts): void {
   }
   if (set.ground?.tint) pigmentOk(set.ground.tint, 'the ground tint', say);
   if (set.ground?.river && !(set.ground.river.width > 0)) say('the river needs a width');
+  const wobble = set.ground?.river?.wobble;
+  if (wobble !== undefined && !(wobble >= 0 && wobble <= 2)) say('the river wobble is a share of its width, 0 to 2');
   if (set.fog) {
     if (!(set.fog.density >= 0 && set.fog.density <= 1)) say('the fog density must be 0 to 1');
     if (set.fog.colour) pigmentOk(set.fog.colour, 'the fog colour', say);

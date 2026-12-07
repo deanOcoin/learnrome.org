@@ -749,6 +749,13 @@ function merlons(p: Path2D, x0: number, x1: number, y: number, h: number, w: num
   for (let x = x0; x < x1 - w * 0.4; x += w * 1.8) p.rect(x, y - h, Math.min(w, x1 - x), h + 0.2);
 }
 
+// a wall's face in a role its courses can be seen on. the coin strikes stone and brick in the same
+// low metal as its lines, so there the face is struck high (marble) and only the shade stays low;
+// every other look keeps the role it was given
+function face(pen: Pen, role: Role): Role {
+  return pen.paint.mode !== 'silhouette' && pen.colour(role) === pen.paint.ink ? 'marble' : role;
+}
+
 function ashlar(pen: Pen, x0: number, x1: number, y0: number, y1: number, ch: number, bw: number, a = 0.5): void {
   const L = P();
   let k = 0;
@@ -787,7 +794,7 @@ const wall: KitArt = {
       merlons(iw, 0, W, 48, 3.2, 3);
       iw.rect(W / 2 - 22, 16, 44, 84);
       merlons(iw, W / 2 - 22, W / 2 + 22, 16, 3.4, 3.2);
-      pen.part(iw, 'stone');
+      pen.part(iw, face(pen, 'stone'));
       brickBands(pen, 0, W, 48, 100, 7);
       const tw = P();
       tw.rect(W / 2 - 22, 16, 44, 84);
@@ -814,7 +821,7 @@ const wall: KitArt = {
       const cl = P();
       cl.rect(0, 0, W, 100);
       pen.ctx.clip(cl);
-      pen.part(ow, 'stone');
+      pen.part(ow, face(pen, 'stone'));
       brickBands(pen, 0, W, 66, 100, 6);
       shade(pen, ow, [0, 52, W, 100], 0.1);
       pen.ctx.restore();
@@ -827,7 +834,7 @@ const wall: KitArt = {
       const mo = P();
       mo.rect(0, 92, W, 8);
       merlons(mo, 0, W, 92, 1.6, 2);
-      pen.part(mo, 'stone');
+      pen.part(mo, face(pen, 'stone'));
       const ml = P();
       seg(ml, 0, 92.5, W, 92.5);
       pen.line(ml, { w: 0.3, alpha: 0.5 });
@@ -842,7 +849,7 @@ const wall: KitArt = {
     const tt = kind === 'roman' ? 40 : 38;
     w.rect(tx - tw / 2, tt, tw, 100 - tt);
     merlons(w, tx - tw / 2, tx + tw / 2, tt, 3.4, 3);
-    pen.part(w, kind === 'roman' ? 'earth' : 'stone');
+    pen.part(w, face(pen, kind === 'roman' ? 'earth' : 'stone'));
     if (kind === 'roman') {
       const br = P();
       for (let y = top + 2; y < 100; y += 1.6) seg(br, 0, y, W, y);
@@ -887,7 +894,7 @@ const tower: KitArt = {
     t.rect(cx - hw, 12, hw * 2, 88);
     merlons(t, cx - hw - 1.5, cx + hw + 1.5, 12, 4.5, 4.2);
     t.rect(cx - hw - 1.5, 11, hw * 2 + 3, 3);
-    pen.part(t, 'stone');
+    pen.part(t, face(pen, 'stone'));
     ashlar(pen, cx - hw, cx + hw, 14, 100, 3, 7, 0.5);
     const L = P();
     seg(L, cx - hw, 44, cx + hw, 44);
@@ -917,7 +924,7 @@ const gate: KitArt = {
     const body = P();
     body.rect(cx - 30, 30, 60, 70);
     merlons(body, cx - 30, cx + 30, 30, 3.6, 3.4);
-    pen.part(body, 'stone');
+    pen.part(body, face(pen, 'stone'));
     ashlar(pen, cx - 30, cx + 30, 32, 100, 3.2, 8, 0.45);
     const op = P();
     arch(op, cx - 11, 22, 72, 100);
@@ -937,7 +944,7 @@ const gate: KitArt = {
       const t = P();
       t.rect(tx - 15, 14, 30, 86);
       merlons(t, tx - 15, tx + 15, 14, 3.8, 3.4);
-      pen.part(t, 'stone');
+      pen.part(t, face(pen, 'stone'));
       ashlar(pen, tx - 15, tx + 15, 16, 100, 3.2, 8, 0.45);
       const tw = P();
       arch(tw, tx - 2.4, 4.8, 30, 37);

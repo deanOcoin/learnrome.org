@@ -144,6 +144,12 @@ export interface KitArt {
   readonly poses: Readonly<Record<string, number>>;
   /** documented options: name -> allowed values, the first being the default */
   readonly options?: Readonly<Record<string, readonly (string | number | boolean)[]>>;
+  /**
+   * pose -> how far it reaches above the box, in box units (a spear or a standard raised
+   * overhead). the rasterizer leaves that room when asked (RasterOpts.headroom); the shared figures'
+   * raise is measured in raster.ts, so an art says it only for a pose of its own
+   */
+  readonly headroom?: Readonly<Record<string, number>>;
   /** one line for the gallery and the authoring guide */
   readonly about: string;
   /**

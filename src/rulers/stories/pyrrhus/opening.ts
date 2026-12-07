@@ -56,7 +56,8 @@ export const OPENING: readonly Scene[] = [
       fig({ kit: 'statue-hero', v: { holds: 'spear' } }, [-2.8, 0, -12], { h: 4.8 }),
       // the king looks up at him, then turns and goes to war at the head of his men
       fig(PYRRHUS_SHIELD, [0, 0, -7.6], { face: -1, to: 6.6 }),
-      fig(PYRRHUS_SHIELD, keys<Vec3>([6.6, [0, 0, -7.6]], [15, [7.4, 0, -7.6]]), { pose: 'march', motion: { kind: 'march', speed: 0.9 }, from: 6.6 }),
+      // a steady pace, as his men keep (eased, he would reach three times theirs mid-way)
+      fig(PYRRHUS_SHIELD, keys<Vec3>([6.6, [0, 0, -7.6]], [15, [7.4, 0, -7.6], 'linear']), { pose: 'march', motion: { kind: 'march', speed: 0.9 }, from: 6.6 }),
       // his men march in from the left while he looks, so they come up behind him rather than
       // appearing there (at 6.6 they stand where they used to begin: -12.54 + 0.9 x 6.6 = -6.6)
       army(PIKEMAN, [-12.54, 0, -9.2], 8, { kind: 'march', rows: 2, gap: [1.2, 1.1], speed: 0.9, seed: 21 }),

@@ -52,7 +52,7 @@ export const ARMY: readonly Scene[] = [
     into: STRUCK,
     set: land({ far: [{ kind: 'hills', z: -300, h: 60, seed: 8 }, { kind: 'mountains', z: -2200, h: 600, seed: 4 }] }),
     // side on to the block, low, so the pikes stand up into the field
-    camera: { ...pushIn({ pos: [-0.3, 1.6, 5.2], look: [0.1, 2.1, -8], t1: 13.4, by: 0.08, fov: 40 }), shake: JOLT, keep: [9.6, 9.6] },
+    camera: { ...pushIn({ pos: [-0.3, 1.6, 5.2], look: [0.1, 2.68, -8], t1: 13.4, by: 0.08, fov: 40 }), shake: JOLT, keep: [9.6, 9.6] },
     cast: [
       // four ranks marching in, pikes upright; at the halt each rank is swapped for the same rank
       // standing (the same seed stands every man in the same place; a march motion would keep

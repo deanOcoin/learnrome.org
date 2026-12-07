@@ -10,7 +10,7 @@ export const ROME_SCENES: readonly Scene[] = [
       sky: { preset: 'afternoon', sun: { az: -24, el: 5 }, clouds: 0.3 },
       ground: { kind: 'stone' },
       fog: { density: 0.3 },
-      far: [{ kind: 'city', z: -650, h: 70, v: { city: 'rome' }, seed: 2 }],
+      far: [{ kind: 'city', z: -650, h: 70, v: { city: 'rome', era: 'republic' }, seed: 2 }],
       light: { from: 'left' },
     },
     camera: dolly({ from: [-8, 1.3, 8], to: [3, 1.5, 7.5], look: [[-7, 2.6, -14], [4, 2.8, -14]], t1: 18.6, fov: 38 }),

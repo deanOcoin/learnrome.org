@@ -96,7 +96,7 @@ export const DINNER: readonly Scene[] = [
       sky: { preset: 'dawn', sun: { az: 50, el: 3 }, clouds: 0.35 },
       ground: { kind: 'stone' },
       fog: { density: 0.4 },
-      far: [{ kind: 'city', z: -520, h: 60, v: { city: 'rome' }, seed: 9 }],
+      far: [{ kind: 'city', z: -520, h: 60, v: { city: 'rome', era: 'flavian' }, seed: 9 }],
       light: { from: 'right' },
     },
     camera: { keys: [k(0, view([-0.6, 1.55, 5.4], [0.3, 1.55, -5.6], 36)), k(13.5, view([0.1, 1.5, 4.4], [1.0, 1.45, -5.6], 35), 'inOut')], keep: [4.4, 3] },

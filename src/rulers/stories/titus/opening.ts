@@ -16,7 +16,10 @@ export const OPENING: readonly Scene[] = [
     set: {
       // the night lit from under the cloud: the glare low behind the mountain, as a sun would be
       sky: { preset: 'fire', sun: { az: -1, el: 2.5, size: 0.7 }, stars: 0.25, clouds: 0.2 },
-      ground: { kind: 'water' },
+      // the beach at Misenum under the watchers, and the bay from its edge (z -20) across to the
+      // mountain's foot: a channel crossing the view, its near shore all but straight (the banks
+      // wander by a share of the width, and this one is 2.6 km wide)
+      ground: { kind: 'sand', river: { at: -1310, width: 2580, along: 'z', wobble: 0.003 } },
       fog: { density: 0.1 },
       weather: { kind: 'ash', amount: 0.12 },
       far: [{ kind: 'mountains', z: -3600, h: 420, seed: 3 }],

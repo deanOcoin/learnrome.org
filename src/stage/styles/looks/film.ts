@@ -77,13 +77,16 @@ vec4 post(vec2 uv) {
     h += max(s - 0.72, 0.0);
   }
   c += h * uHalo * 0.22;
-  // an anamorphic lens draws a level streak through the brightest light
+  // an anamorphic lens draws a level streak through the brightest light. twice the taps at half
+  // the step, each nudged by a hash that changes with the film's frame: fixed steps printed a
+  // thin bright shape (the cross in the sky, a lit column's edge) as a row of copies
   vec3 st = vec3(0.0);
-  for (int i = 0; i < 8; i++) {
-    float k = (float(i) - 3.5) * 0.028;
+  float fr = floor(uTime * 24.0);
+  for (int i = 0; i < 16; i++) {
+    float k = (float(i) - 7.5) * 0.014 + (hash12(uv * uRes + vec2(float(i) * 7.0, fr)) - 0.5) * 0.014;
     st += max(texture2D(tScene, uv + vec2(k / uAspect, 0.0)).rgb - 0.85, 0.0) * (1.0 - abs(k) * 7.0);
   }
-  c += st * uWarm * 0.35;
+  c += st * uWarm * 0.175;
   float l = luma(c);
   // the grade: shadows lean cool, highlights warm, the middle keeps its colour
   vec3 cool = uCool - vec3(luma(uCool));

@@ -214,4 +214,12 @@ describe('checkStory', () => {
     expect(p.some((m) => m.includes('end: the card says nothing'))).toBe(true);
     expect(p.some((m) => m.includes('end: the emblem draws "coin-of-nobody"'))).toBe(true);
   });
+
+  it("takes a river's wobble as a share of its width, a straight shore included", () => {
+    const river = (wobble?: number) => stageScene({ set: { sky: { preset: 'dusk' }, ground: { kind: 'sand', river: { at: -410, width: 780, along: 'z', ...(wobble === undefined ? {} : { wobble }) } } } });
+    expect(checkStory(story([river()]), opts)).toEqual([]);
+    expect(checkStory(story([river(0)]), opts)).toEqual([]);
+    expect(checkStory(story([river(0.02)]), opts)).toEqual([]);
+    expect(checkStory(story([river(-1)]), opts).some((m) => m.includes('the river wobble'))).toBe(true);
+  });
 });

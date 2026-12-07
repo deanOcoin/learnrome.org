@@ -79,12 +79,28 @@ function quoted(text: string): string {
  * keyed by its beat, so a page translator never leaves a stale line in place. opacity is written
  * every frame by the player (capRef)
  */
-export function Captions({ caps, capRef }: { caps: readonly CaptionAt[]; capRef: (key: string, el: HTMLElement | null) => void }) {
+export function Captions({
+  caps,
+  capRef,
+  chapter = null,
+  chapterRef,
+}: {
+  caps: readonly CaptionAt[];
+  capRef: (key: string, el: HTMLElement | null) => void;
+  /** a chapter's title set over its place and date (model.ts, chapterTitleFor) */
+  chapter?: { readonly index: number; readonly title: string; readonly o: number } | null;
+  chapterRef?: Ref<HTMLParagraphElement>;
+}) {
   const titles = caps.filter((c) => c.caption.kind === 'title');
   const rest = caps.filter((c) => c.caption.kind !== 'title');
   return (
     <>
       <div className="player-place">
+        {chapter && (
+          <p key={`chapter-${chapter.index}`} ref={chapterRef} className="player-chapter-text player-place-chapter" style={{ opacity: chapter.o }}>
+            {chapter.title}
+          </p>
+        )}
         {titles.map((c) => (
           <p key={c.key} ref={(el) => capRef(c.key, el)} className="player-place-text" style={{ opacity: c.o }}>
             <Inline text={c.caption.text} />

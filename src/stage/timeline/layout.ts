@@ -59,10 +59,12 @@ export function layoutStory(story: Story, o: LayoutOpts = {}): Layout {
     const dur = Math.max(0, s.dur);
     let into: SceneSpan['into'] = null;
     if (i > 0) {
-      const kind = s.into?.kind ?? o.styleInto?.(s.style ?? story.style) ?? 'dip';
+      const prev = story.scenes[i - 1];
+      // one globe beat into another fades: a look's own way between scenes (an ink stain, a page
+      // turned, a dip) draws its colour across the map, where only the cut-outs over it change
+      const kind = s.into?.kind ?? (s.kind === 'globe' && prev.kind === 'globe' ? 'fade' : (o.styleInto?.(s.style ?? story.style) ?? 'dip'));
       const want = s.into?.dur ?? TRANSITION_SECONDS[kind];
       // never longer than 40% of either scene it joins, so neither is all transition
-      const prev = story.scenes[i - 1];
       const d = kind === 'cut' ? 0 : Math.max(0, Math.min(want, prev.dur * 0.4, dur * 0.4));
       into = { kind: d > 0 ? kind : 'cut', dur: d, colour: s.into?.colour };
     }

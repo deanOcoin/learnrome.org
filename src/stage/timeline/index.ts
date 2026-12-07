@@ -17,6 +17,7 @@ export {
   type SceneAt,
   type SceneSpan,
 } from './layout';
+export { heldFloor, holdsSomething } from './held';
 export { fbm1, hash1, hash2, hashString, noise1, rng } from './noise';
 export {
   cameraAt,

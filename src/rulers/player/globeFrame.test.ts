@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { globe, k } from '../../stage/dsl';
 import { ease } from '../../stage/timeline/ease';
 import type { GlobeScene } from '../../stage/script';
-import { globeCast, globeFrameAt, globeViews, globeYears, heldAt, litId, MARK_FADE, routeAt, showAt, standingAt, viewAt, wholeYear } from './globeFrame';
+import { crossBeats, globeCast, globeFrameAt, globeViews, globeYears, heldAt, litId, MARK_FADE, routeAt, showAt, standingAt, viewAt, wholeYear } from './globeFrame';
 
 // Caesar's Gaul, as a story would write it
 const GAUL: GlobeScene = globe('gaul', 12, {
@@ -45,10 +45,12 @@ describe('a globe beat at a moment', () => {
     expect(viewAt(GAUL.shots, 7)).toEqual({ at: [4.5, 47.5], d: 0.25 });
   });
 
-  it('cuts to the key in force under reduced motion', () => {
+  it('cuts to the key nearest the moment under reduced motion', () => {
     expect(viewAt(GAUL.shots, 2.5, true)).toEqual({ at: [4, 46], d: 0.6 });
     expect(viewAt(GAUL.shots, 5.01, true)).toEqual({ at: [4.5, 47.5], d: 0.25 });
-    expect(viewAt(GAUL.shots, 10.5, true)).toEqual({ at: [4.5, 47.5], d: 0.25 });
+    expect(viewAt(GAUL.shots, 9.5, true)).toEqual({ at: [4.5, 47.5], d: 0.25 });
+    // a still a moment before the last key shows the view the flight arrives at
+    expect(viewAt(GAUL.shots, 10.5, true)).toEqual({ at: [12.5, 41.9], d: 0.4, heading: 10 });
   });
 
   it('clamps an ease that overshoots, so a flight never runs past its ends', () => {
@@ -172,5 +174,31 @@ describe('the corpus event standing in a year', () => {
     expect(standingAt(EVENTS, -264)).toBe('messana');
     expect(standingAt(EVENTS, 100)).toBe('alesia');
     expect(standingAt([], 100)).toBeNull();
+  });
+});
+
+describe('one beat into the next', () => {
+  const ROME: GlobeScene = globe('rome', 8, {
+    year: -50,
+    shots: [k(0, { at: [12.5, 41.9], d: 0.3 })],
+    marks: [{ id: 'rome', at: [12.5, 41.9], text: 'Rome', from: 1 }],
+    captions: [],
+    sources: ['x'],
+  });
+  it('the leaving beat fades its marks and lands out over the first half', () => {
+    const full = globeFrameAt(GAUL, 11.5);
+    const half = crossBeats('leaving', GAUL, 11.5, ROME, -0.5, 0.25, 11.5);
+    expect(half.marks.rome).toBeCloseTo(full.marks.rome * 0.5, 6);
+    expect(crossBeats('leaving', GAUL, 11.9, ROME, -0.1, 0.5, 11.5).marks.rome).toBeUndefined();
+  });
+  it('the camera flies all through the change, from where the leaving beat stood to where the next begins', () => {
+    const start = crossBeats('leaving', GAUL, 11, ROME, -1, 0, 11);
+    expect(start.view).toEqual({ at: [12.5, 41.9], d: 0.4, heading: 10 });
+    const mid = crossBeats('leaving', GAUL, 11.5, ROME, -0.5, 0.5, 11);
+    const midNext = crossBeats('arriving', GAUL, 11.5, ROME, -0.5, 0.5, 11);
+    // the same view on both sides of the change of beats
+    expect(mid.view).toEqual(midNext.view);
+    expect('from' in mid.view && mid.view.u).toBeCloseTo(0.5, 6);
+    expect(crossBeats('arriving', GAUL, 12, ROME, 0, 1, 11).view).toEqual({ at: [12.5, 41.9], d: 0.3 });
   });
 });

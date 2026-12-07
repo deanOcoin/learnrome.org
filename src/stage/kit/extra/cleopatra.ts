@@ -474,9 +474,9 @@ const CUP: KitArt = {
   h: 0.24,
   aspect: 1.3,
   anchor: [0.5, 1],
-  poses: { still: 1, drop: 1, gone: 4 },
+  poses: { still: 1, drop: 10, gone: 4 },
   about:
-    "the cup of vinegar Cleopatra dropped her pearl in, as Pliny tells it (Natural History 9.119-121): a gold cup on its foot, a little from above; drop has the pearl falling into it, gone the vinegar fizzing where it was (four frames)",
+    "the cup of vinegar Cleopatra dropped her pearl in, as Pliny tells it (Natural History 9.119-121): a gold cup on its foot, a little from above; drop has the pearl falling into it and going under in a crown of drops (ten frames, a second and a quarter), gone the vinegar fizzing where it was (four frames)",
   draw(pen, o) {
     const W = 130;
     const cx = W / 2;
@@ -509,14 +509,66 @@ const CUP: KitArt = {
     tint(pen, handles, 'gold', 'egyptian-yellow');
     pen.line(handles, { w: 0.5, alpha: 0.8 });
     if (o.pose === 'drop') {
-      // the pearl, falling, and the first ring on the vinegar under it
-      const pearl = P();
-      circle(cx + 4, 30, 5.2, pearl);
-      tint(pen, pearl, 'pale', 'egyptian-white');
-      pen.line(pearl, { w: 0.8, alpha: 0.95 });
-      const shine = P();
-      circle(cx + 2.4, 28.4, 1.3, shine);
-      tint(pen, shine, 'pale', 'lime-white');
+      // ten frames, one turn of a still cast's frames (0.8 a second, so 1.25 s): 0 to 5 the pearl
+      // falling, faster as it goes; 6 going in under a crown of drops; 7 the rings it leaves; 8 and
+      // 9 the vinegar still, the moment before she lets it go. the engine turns a cast's frames from
+      // the scene's start, so the pose switched in at 6.0 s (the pearl scene) opens on frame 8 and
+      // plays the fall once to its end; turned from the pose's own start, the fall would come first
+      // and the still vinegar after, which reads as well
+      const i = o.frames > 1 ? Math.round(o.frame) % 10 : 3;
+      const px = cx + 4;
+      const pearlAt = (y: number) => {
+        const pearl = P();
+        circle(px, y, 5.2, pearl);
+        tint(pen, pearl, 'pale', 'egyptian-white');
+        pen.line(pearl, { w: 0.8, alpha: 0.95 });
+        const shine = P();
+        circle(px - 1.6, y - 1.6, 1.3, shine);
+        tint(pen, shine, 'pale', 'lime-white');
+      };
+      if (i <= 5) {
+        const y = 10 + 38 * ((i + 0.5) / 6) ** 2;
+        // a streak over it once it is moving fast
+        if (i >= 3) {
+          const streak = P();
+          for (const dx of [-2.4, 2.4]) curve([[px + dx, y - 8 - i * 1.6], [px + dx, y - 6.4]], streak);
+          pen.line(streak, { w: 0.5, alpha: 0.5 });
+        }
+        pearlAt(y);
+      } else if (i === 6) {
+        // half under the surface, the drops thrown up round it
+        pen.ctx.save();
+        const above = poly([[px - 9, 0], [px + 9, 0], [px + 9, 53.2], [px - 9, 53.2]]);
+        pen.ctx.clip(above);
+        pearlAt(55);
+        pen.ctx.restore();
+        // the splash thrown up from the ring's edge, a drop at the top of each jet
+        const jets = P();
+        for (const [x0, x1, y1] of [[-10, -13.4, 46.6], [-5.6, -8.2, 43.6], [5.6, 8.2, 43.6], [10, 13.4, 46.6]] as const) curve([[px + x0, 53], [px + (x0 + x1) / 2, 49], [px + x1, y1]], jets);
+        pen.line(jets, { w: 0.75, alpha: 0.85 });
+        const crown = P();
+        for (const [dx, y, r] of [[-14, 44.4, 1.5], [-8.8, 41.2, 1.6], [0, 39.4, 1.3], [8.8, 41.2, 1.6], [14, 44.4, 1.5]] as const) circle(px + dx, y, r, crown);
+        tint(pen, crown, 'pale', 'lime-white');
+        pen.line(crown, { w: 0.4, alpha: 0.8 });
+        const ring = P();
+        oval(px, 53.6, 11, 2, 0, ring);
+        pen.line(ring, { w: 0.5, alpha: 0.8 });
+      } else if (i === 7) {
+        // gone under: two rings spreading, the last drops falling back
+        const rings = P();
+        oval(px, 53.6, 15, 2.6, 0, rings);
+        oval(px, 53.6, 7, 1.3, 0, rings);
+        pen.line(rings, { w: 0.5, alpha: 0.7 });
+        const drops = P();
+        circle(px - 7, 50.4, 0.9, drops);
+        circle(px + 9, 49.6, 0.8, drops);
+        tint(pen, drops, 'pale', 'lime-white');
+        pen.line(drops, { w: 0.4, alpha: 0.8 });
+      } else {
+        const still = P();
+        curve([[cx - 20, 53.5], [cx - 8, 54.5]], still);
+        pen.line(still, { w: 0.3, alpha: 0.4 });
+      }
     } else if (o.pose === 'gone') {
       // bubbles rising from where it lies, in rings spreading on the surface
       const bub = P();

@@ -9,12 +9,11 @@ import { EMPEROR, FIELD, JOLT, land, STRUCK } from './look';
  */
 
 /**
- * a head struck on a coin: the die lands with a flash and a jolt. on a phone held upright the lens
- * slides the picture down while the coin stays put, so the head is set a little high (0.3 m)
- * and the legend kept a little inside the beads, which holds it clear of them on both
+ * a head struck on a coin: the die lands with a flash and a jolt. the camera looks at the head's
+ * middle, so its legend runs round inside the beads at an even distance from them
  */
 function struck(dur: number): CameraSpec {
-  return { ...pushIn({ pos: [0, -0.3, 10], look: [0, -0.3, 0], t1: dur, by: 0.05, fov: 30 }), shake: JOLT, keep: [5.4, 5.4] };
+  return { ...pushIn({ pos: [0, 0, 10], look: [0, 0, 0], t1: dur, by: 0.05, fov: 30 }), shake: JOLT, keep: [5.4, 5.4] };
 }
 const head = (who: string, legend = 'own'): ArtRef => ({ kit: 'vespasian-head', v: { who, legend } });
 

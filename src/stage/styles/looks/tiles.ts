@@ -185,13 +185,15 @@ vec3 nearestSmalt(vec3 c) {
 vec4 post(vec2 uv) {
   float S = sqrt(uRes.x * uRes.y);
   vec2 p = uv * uRes / S;
-  float cells = 60.0;
+  // stones across the picture: big ones for the gold field, smaller where something is drawn
+  // (a story may set either through Story.tune: uCells, uCellsBusy)
+  float cells = uCells;
   vec4 v = tessera(p * cells, 0.65);
   vec2 cuv = clamp(v.zw / cells * S / uRes, 0.0, 1.0);
   float busy = max(smoothstep(0.1, 0.22, sobel(tScene, cuv, 4.0 / uRes)), step(0.62, nearAt(cuv)));
   float bw = 0.06;
   if (busy > 0.5 && edgeDist(centred(cuv)) > bw) {
-    cells = 104.0;
+    cells = uCellsBusy;
     v = tessera(p * cells, 0.65);
     cuv = clamp(v.zw / cells * S / uRes, 0.0, 1.0);
   }
@@ -286,7 +288,8 @@ export const GOLD_MOSAIC: StyleDef = {
   world: { sky: 'flat', field: 'smalt-gold', fog: false, ground: 'natural' },
   post: {
     frag: GOLD_MOSAIC_FRAG,
-    uniforms: { uSmalti: rgbList(SMALTI), uGroutDark: rgb('grout-dark') },
+    // 140 busy stones, not 104: at 104 a face drawn small on a phone was two stones wide and read as a mask
+    uniforms: { uSmalti: rgbList(SMALTI), uGroutDark: rgb('grout-dark'), uCells: 60, uCellsBusy: 140 },
     grain: 0,
     vignette: 0.3,
     bloom: 0.25,

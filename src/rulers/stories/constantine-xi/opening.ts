@@ -1,0 +1,161 @@
+import { army, fig, fx, globe, k, say, stage, title, view } from '../../../stage/dsl';
+import type { Scene, Vec2 } from '../../../stage/script';
+import { camp, EMPEROR, EYE, outerWall, parapet, people, WALK } from './look';
+
+/**
+ * the hook: a night on the land walls in April 1453, in first person, the Ottoman camp's fires
+ * out on the plain. then back to 1449: what was left of the empire on the globe, and the
+ * proclamation at Mistra under the Taygetus.
+ */
+
+const CITY: Vec2 = [28.95, 41.01];
+const MISTRA: Vec2 = [22.37, 37.07];
+const EDIRNE: Vec2 = [26.56, 41.68];
+
+// the corpus keeps the east as it stood in 476 until its last event, so in a story of 1449 the
+// globe is cleared to the corpus's first, empty map and the story lights the lands itself
+export const CLEAR = 'iron-age-villages-1000bce';
+
+const NIGHT_CAMP = camp(-330, 700, 22, 4, -240);
+/** campfires scattered over the plain where the hook looks, a fixed scatter */
+const CAMPFIRES: readonly (readonly [number, number])[] = Array.from({ length: 48 }, (_, i) => {
+  const a = Math.sin(i * 12.9898) * 43758.5453;
+  const b = Math.sin(i * 78.233) * 12345.6789;
+  return [-660 + (a - Math.floor(a)) * 620, -170 - (b - Math.floor(b)) * 480] as const;
+});
+
+// Mistra's hill: the drawing of the Galata ridge without its timber way, 400 m across and 80 high
+const MISTRA_Z = -260;
+/** the ridge's height at x, as drawn (src/stage/kit/extra/constantine-xi.ts ridgeY) */
+function onHill(x: number): number {
+  const u = (x - 40) / 400 + 0.5;
+  const v = (u - 0.52) / 0.3;
+  return (Math.exp(-v * v) * 0.86 + 0.06) * 80;
+}
+
+export const OPENING: readonly Scene[] = [
+  stage('walls', 15, {
+    chapter: 'The walls',
+    still: 9,
+    set: {
+      sky: { preset: 'night', moon: { az: -62, el: 11, phase: 0.6 }, stars: 0.9, clouds: 0.25 },
+      ground: { kind: 'dry' },
+      fog: { density: 0.3 },
+      far: [
+        { kind: 'camp', z: -900, h: 40, seed: 3 },
+        { kind: 'hills', z: -2400, h: 140, seed: 6 },
+      ],
+      light: { from: 'left', strength: 0.8 },
+    },
+    // first person, walking the inner wall's walk: the battlements and the towers run away to the
+    // left along the wall, and out over them burn the fires of the camp
+    camera: {
+      // a step up on the walk, so the eye clears the merlons and finds the plain beyond
+      keys: [k(0, view([5, EYE + 0.9, 3.2], [-115, 7, -80], 46)), k(15, view([-3, EYE + 0.9, 3.2], [-125, 6, -70], 46), 'linear')],
+      rig: { kind: 'walk', amount: 0.45 },
+      keep: [150, 50],
+    },
+    cast: [
+      ...parapet(-0.4, 'left', 30, -24),
+      // the inner wall's towers along the walk, every sixty metres, rising over the battlements
+      ...[-34, -94, -154, -214].map((x, i) => fig({ kit: 'tower', seed: 2 + (i % 2) }, [x, WALK, -1.2], { h: 10 })),
+      ...outerWall(-19),
+      ...NIGHT_CAMP.cast,
+      // the great gun, dark on the plain, and the sultan's tent with its banner
+      fig('bombard', [-120, 0, -200], { h: 4 }),
+      fig({ kit: 'tent', seed: 40 }, [-210, 0, -460], { h: 10 }),
+      fig('banner', [-206, 10, -460], { pose: 'fly', h: 6, motion: { kind: 'sway', speed: 0.3, amount: 2 } }),
+    ],
+    fx: [
+      ...NIGHT_CAMP.fx,
+      ...[
+        [-100, -220],
+        [-170, -260],
+        [-60, -300],
+        [-230, -240],
+        [-140, -330],
+        [-300, -300],
+      ].map(([x, z]) => fx('fire', [x, 0, z], { size: 3.4, width: 3, embers: 0.6 })),
+      // the camp's fires by the hundred across the plain, and their glow on the sky
+      ...CAMPFIRES.map(([x, z]) => fx('glow', [x, 1, z], { size: 10, colour: 'fire', strength: 0.85, flicker: 0.45 })),
+      fx('glow', [-260, 30, -900], { size: 700, strength: 0.5, colour: 'ember', flicker: 0.1 }),
+    ],
+    captions: [
+      title(0.8, 3.6, 'Constantinople, April 1453'),
+      say(1.4, 6.4, 'Nearly fifteen centuries after Augustus, there is still an emperor of the Romans.'),
+      say(8.2, 6.2, 'Constantine XI walks his walls. Out on the plain burn the fires of the Ottoman army.'),
+    ],
+    sources: ['George Sphrantzes, Chronicle 35', 'Nicolò Barbaro, Diary of the Siege of Constantinople (April 1453)', 'Steven Runciman, The Fall of Constantinople 1453 (1965)'],
+  }),
+
+  globe('what-is-left', 14.5, {
+    chapter: 'The last emperor',
+    into: { kind: 'fade', dur: 1.2 },
+    // all three places named and the Ottoman lands lit
+    still: 11,
+    year: 1449,
+    roman: CLEAR,
+    // a little north of the middle of the three places: a phone, standing back, shows less of Africa
+    shots: [k(0, { at: [24.8, 41], d: 0.62 }), k(14.5, { at: [25.6, 40.6], d: 0.42 }, 'inOut')],
+    marks: [
+      { id: 'city', at: CITY, text: 'Constantinople', glyph: 'city', from: 0.8 },
+      { id: 'mistra', at: MISTRA, text: 'Mistra', glyph: 'crown', from: 2.4 },
+      { id: 'edirne', at: EDIRNE, text: 'Edirne', glyph: 'city', from: 8 },
+    ],
+    // the Ottoman lands round the city: Thrace, Macedonia, Bulgaria and western Anatolia
+    lit: [
+      { target: { region: 'thracia' }, from: 7.6, ink: 'rival' },
+      { target: { region: 'macedonia' }, from: 7.6, ink: 'rival' },
+      { target: { region: 'moesia' }, from: 7.6, ink: 'rival' },
+      { target: { region: 'bithynia-pontus' }, from: 7.6, ink: 'rival' },
+      { target: { region: 'asia' }, from: 7.6, ink: 'rival' },
+    ],
+    names: 'story',
+    captions: [
+      say(0.8, 6.6, 'By 1449 the empire is a city, a few towns and islands, and most of the Peloponnese.'),
+      say(7.8, 6.2, 'Around it lie the lands of the Ottoman sultans, who rule from Edirne.'),
+    ],
+    sources: ['George Sphrantzes, Chronicle (1448-1449)', 'Donald M. Nicol, The Immortal Emperor (1992)', 'Halil Inalcik, The Ottoman Empire: The Classical Age 1300-1600 (1973)'],
+  }),
+
+  stage('mistra', 15, {
+    into: { kind: 'dip', dur: 1 },
+    still: 10,
+    set: {
+      // looking west at the hill town under the Taygetus, as the winter sun goes down behind it
+      sky: { preset: 'dusk', sun: { az: 28, el: 2 }, clouds: 0.3 },
+      ground: { kind: 'dry' },
+      fog: { density: 0.26 },
+      weather: { kind: 'mist', amount: 0.25 },
+      far: [
+        { kind: 'hills', z: -900, h: 60, seed: 12 },
+        // the Taygetus behind the town
+        { kind: 'mountains', z: -2600, h: 1100, seed: 5 },
+      ],
+      light: { from: 'right' },
+    },
+    // the box is far off at the hill, so it is wide: a phone keeps the emperor and the bishop
+    camera: { keys: [k(0, view([-1, 1.15, 7.5], [5, 11, -120], 40)), k(15, view([0.2, 1.2, 4.6], [5, 12, -120], 38), 'inOut')], keep: [70, 7] },
+    cast: [
+      // the hill town: the castle on the crest, the palace of the despots and a church on the shoulders
+      fig({ kit: 'constantine-xi-hill', v: { way: false }, seed: 6 }, [40, 0, MISTRA_Z], { h: 80, flat: true }),
+      fig({ kit: 'tower', seed: 2 }, [44, onHill(44) - 1.5, MISTRA_Z + 1], { h: 15 }),
+      fig({ kit: 'wall', v: { kind: 'greek' } }, [62, onHill(62) - 2, MISTRA_Z + 1.2], { h: 8 }),
+      fig({ kit: 'palace', seed: 3 }, [118, onHill(128) - 1.5, MISTRA_Z + 1], { h: 14, face: -1 }),
+      fig('church', [-46, onHill(-55) - 1, MISTRA_Z + 1], { h: 12 }),
+      // the new emperor among the men of Mistra, the bishop before him
+      fig(EMPEROR, [1.3, 0, -4.4], { face: -1 }),
+      fig({ kit: 'bishop', seed: 4 }, [-0.5, 0, -4.9], { face: 1 }),
+      army('crowd-person', [1, 0, -11], 12, { kind: 'stand', rows: 2, gap: [1.3, 1.4], pose: 'stand', jitter: 0.5, seed: 9, variants: people(6, 20) }),
+      army('guard-late', [4.6, 0, -7], 3, { kind: 'stand', shape: 'line', gap: [1.3, 1], pose: 'stand', face: -1, seed: 5 }),
+    ],
+    fx: [fx('light-shaft', [30, 40, -40], { angle: 28, length: 70, width: 10, strength: 0.3, shafts: 3 })],
+    captions: [
+      title(0.8, 3.6, 'Mistra, 6 January 1449'),
+      // born in February 1404 (Sphrantzes 35.10 gives him 49 years, 3 months and 20 days at his death)
+      say(1.4, 6.6, 'At Mistra, in the Peloponnese, Constantine Palaiologos is proclaimed emperor. He is forty-four.'),
+      say(8.4, 6.2, 'In 1446 he watched Ottoman cannon smash his wall across the Isthmus of Corinth.'),
+    ],
+    sources: ['George Sphrantzes, Chronicle (1446-1449)', 'Laonikos Chalkokondyles, Histories 7', 'Donald M. Nicol, The Immortal Emperor (1992)'],
+  }),
+];

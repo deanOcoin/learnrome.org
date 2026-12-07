@@ -618,56 +618,81 @@ const PARAPET: KitArt = {
 const LAUREL_HAND: KitArt = {
   id: 'commodus-laurel-hand',
   kind: 'prop',
-  h: 0.7,
-  aspect: 1.2,
+  // 82 cm tall, 84.5 wide: room over the hand for the sprig held up
+  h: 0.82,
+  aspect: 1.03,
   anchor: [0.5, 1],
   poses: { still: 1, chew: 4 },
-  about: "first person in a senator's seat: his hand from the white toga with a sprig of laurel from his garland (Dio 73.21.2), to put on the camera and raise into the bottom of the view; chew trembles it",
+  about: "first person in a senator's seat: his hand from the white toga, thumb and forefinger pinching a sprig of laurel from his garland (Dio 73.21.2) held up and to the left, to put on the camera and raise into the bottom of the view; chew trembles it",
   draw(pen, o) {
     const ph = o.frames > 0 ? o.frame / o.frames : 0;
     const shake = o.pose === 'chew' ? Math.sin(ph * Math.PI * 2) * 1.2 : 0;
-    inCm(pen, 0.7, 1.2, () => {
+    inCm(pen, 0.82, 1.03, () => {
       // the forearm rising from the bottom right in the toga's fold
-      pen.part(strip([[34, 4], [18, -26], [6, -40 + shake]], [24, 20, 16]), 'cloth');
+      pen.part(strip([[34, 4], [20, -22], [9, -34 + shake]], [24, 20, 16]), 'cloth');
       const folds = new Path2D();
-      curve([[40, -2], [26, -22], [16, -34]], folds);
-      curve([[22, 2], [12, -18]], folds);
+      curve([[40, -2], [27, -20], [18, -29]], folds);
+      curve([[22, 2], [13, -16]], folds);
       pen.line(folds, { w: 0.6, alpha: 0.5 });
-      // the hand, the fingers closed on the twig
+      // the hand from its thumb side: the last three fingers curled into the palm, the thumb and
+      // the forefinger reaching up and out to pinch the sprig's stem between their tips. a mosaic
+      // sets each finger in two or three stones, so they are drawn broad, with dark joins between
+      // the hand and the sprig a little down and right in the box, so the leaves stay inside it
       const s = shake;
-      const hand = smooth([[0, -36 + s], [8, -44 + s], [7, -52 + s], [0, -57 + s], [-8, -55 + s], [-11, -47 + s], [-7, -39 + s]]);
+      const at = (x: number, y: number): P => [x + 3, y + 6 + s];
+      const hand = smooth([at(8, -37), at(10, -44), at(7, -51), at(1, -55), at(-5, -53), at(-7.5, -47), at(-5, -41), at(1, -37.5)]);
       pen.part(hand, 'skin');
-      // the knuckles of the curled fingers, and the thumb over them
-      const knuckles = new Path2D();
-      for (let i = 0; i < 4; i++) oval(-8 + i * 3.6, -52.5 + s + i * 0.6, 2.1, 1.7, 0, knuckles);
-      pen.part(knuckles, 'skin');
-      pen.part(strip([[5, -44 + s], [1, -50 + s], [-4, -52 + s]], [3.2, 2.8, 2.2]), 'skin');
+      // the curled fingers, one above the other down the front of the fist
+      const curled = new Path2D();
+      oval(...at(-6.3, -48.6), 3.1, 2.3, -20, curled);
+      oval(...at(-5.6, -44.6), 3, 2.2, -12, curled);
+      oval(...at(-4, -40.9), 2.7, 2, -6, curled);
+      pen.part(curled, 'skin');
+      // the forefinger, crooked up under the stem, and the thumb along the top to meet it
+      const fore = strip([at(-4.4, -51.6), at(-9, -55.6), at(-12.4, -59.6)], [3.6, 3.1, 2.6]);
+      pen.part(fore, 'skin');
+      const thumb = strip([at(5.6, -49.6), at(-1.6, -56.4), at(-10.6, -61.4)], [4.4, 3.6, 2.8]);
+      pen.part(thumb, 'skin');
+      const nail = new Path2D();
+      oval(...at(-8.8, -61.2), 1.6, 1, -30, nail);
+      pen.part(nail, 'pale');
       if (pen.paint.mode !== 'line') {
-        pen.line(hand, { w: 0.5, alpha: 0.6 });
-        pen.line(knuckles, { w: 0.4, alpha: 0.5 });
+        pen.line(hand, { w: 0.6, alpha: 0.7 });
+        pen.line(curled, { w: 0.6, alpha: 0.7 });
+        pen.line(fore, { w: 0.6, alpha: 0.7 });
+        pen.line(thumb, { w: 0.6, alpha: 0.7 });
       }
-      // the twig, and its leaves, long and pointed, a midrib in each
-      const t0: P = [-6, -52 + shake];
-      const t1: P = [-30, -60 + shake * 1.6];
-      pen.part(strip([[0, -48 + shake], t0, t1], [1.4, 1.2, 0.8]), 'wood');
+      // the sprig, from between the two tips up and out to the left: laurel's leaves are long and narrow
+      // (four or five times as long as wide), alternate along the stem and pointing on toward its tip,
+      // a midrib down each
+      const t0: P = at(-11.6, -60.6);
+      const t1: P = [-24, -70 + s * 1.6];
+      pen.part(strip([t0, mix(t0, t1, 0.5), t1], [1.6, 1.3, 0.9]), 'wood');
       const leaves = new Path2D();
       const ribs = new Path2D();
       const leaf = (base: P, a: number, len: number) => {
         const D = Math.PI / 180;
-        const tip: P = [base[0] + Math.sin(a * D) * len, base[1] + Math.cos(a * D) * len];
-        const mid = mix(base, tip, 0.45);
-        const nx = Math.cos(a * D) * len * 0.18;
-        const ny = -Math.sin(a * D) * len * 0.18;
-        smooth([base, [mid[0] + nx, mid[1] + ny], tip, [mid[0] - nx, mid[1] - ny]], true, leaves);
-        curve([base, tip], ribs);
+        const dir: P = [Math.cos(a * D), Math.sin(a * D)];
+        const tip: P = [base[0] + dir[0] * len, base[1] + dir[1] * len];
+        const side = (k: number): P => [-dir[1] * len * k, dir[0] * len * k];
+        const at4 = mix(base, tip, 0.38);
+        const at7 = mix(base, tip, 0.72);
+        const a1 = side(0.12);
+        const a2 = side(0.08);
+        smooth([base, [at4[0] + a1[0], at4[1] + a1[1]], [at7[0] + a2[0], at7[1] + a2[1]], [tip[0], tip[1], 1], [at7[0] - a2[0], at7[1] - a2[1]], [at4[0] - a1[0], at4[1] - a1[1]]], true, leaves);
+        curve([base, mix(base, tip, 0.92)], ribs);
       };
-      for (let i = 0; i < 7; i++) {
-        const b = mix(t0, t1, i / 6);
-        leaf(b, 200 + (i % 2 ? 40 : -40) + i * 4, 9 + (i % 3) * 1.5);
+      // the stem rises at about 225 degrees (up and to the left): the leaves leave it 35 to 45
+      // degrees either side of that, in turn
+      for (let i = 0; i < 6; i++) {
+        const b = mix(t0, t1, 0.12 + i * 0.15);
+        const up = i % 2 === 0;
+        leaf(b, 225 + (up ? 40 : -38) - i * 1.5, 13 + (i % 3) * 1.6);
       }
-      leaf(t1, 270 + 20, 10);
+      leaf(t1, 228, 12);
       pen.part(leaves, 'plant');
-      pen.line(ribs, { w: 0.4, alpha: 0.5 });
+      pen.line(leaves, { w: 0.5, alpha: 0.55 });
+      pen.line(ribs, { w: 0.4, alpha: 0.6 });
     });
   },
 };

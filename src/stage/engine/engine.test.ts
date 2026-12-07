@@ -8,12 +8,12 @@ import type { CameraSpec, TransitionKind } from '../script';
 import { STYLES } from '../styles';
 import { checkStory } from '../timeline/check';
 import { Adapt } from './adapt';
-import { lensShift, viewAt } from './camera';
-import { crowdGap, layoutCrowd } from './cast';
+import { applyView, holdLift, lensShift, viewAt } from './camera';
+import { crowdGap, layoutCrowd, walkedAt, walkPath } from './cast';
 import { css, mix, pig } from './colour';
 import { bucket, Sprites } from './sprites';
 import { SceneRig, type Env } from './build';
-import type { WebGLRenderer } from 'three';
+import { PerspectiveCamera, type WebGLRenderer } from 'three';
 import type { StageScene } from '../script';
 
 const DEG = Math.PI / 180;
@@ -83,6 +83,15 @@ describe('the camera', () => {
       expect(h * aspect).toBeGreaterThanOrEqual(30 - 1e-6);
       expect(h).toBeGreaterThanOrEqual(12 - 1e-6);
     }
+  });
+  it('keeps a keep box inside the look\'s frame, and leaves the default box as it was', () => {
+    const k: CameraSpec = { ...cam, keep: [12, 4] };
+    const aspect = 9 / 19.5;
+    const v = viewAt(k, 0, { aspect, calm: true, side: 0.27 });
+    const dist = Math.hypot(v.pos[0] - v.look[0], v.pos[1] - v.look[1], v.pos[2] - v.look[2]);
+    // what the frame leaves of the width still holds the whole box
+    expect(2 * dist * Math.tan((v.vfov * DEG) / 2) * aspect * (1 - 0.27)).toBeGreaterThanOrEqual(12 - 1e-6);
+    expect(viewAt(cam, 0, { aspect, calm: true, side: 0.27 }).vfov).toBeCloseTo(viewAt(cam, 0, { aspect, calm: true }).vfov, 9);
   });
   it('moves a rider the same way at the same time, and not at all when calm', () => {
     const r: CameraSpec = { ...cam, rig: { kind: 'gallop' }, shake: 0.5 };
@@ -236,3 +245,56 @@ describe('texture budgets', () => {
   });
 });
 
+
+describe('a walker moved by keys', () => {
+  it('has walked as far as the keys have carried it: half way at the middle of an eased walk, all of it at the end', () => {
+    const p = walkPath([
+      { t: 0, v: [0, 0, 0] },
+      { t: 10, v: [6, 0, 0] },
+    ])!;
+    expect(p).not.toBeNull();
+    expect(walkedAt(p, 5)).toBeCloseTo(3, 2);
+    expect(walkedAt(p, 10)).toBeCloseTo(6, 3);
+    expect(walkedAt(p, 99)).toBeCloseTo(6, 3);
+    expect(walkedAt(p, -2)).toBe(0);
+    // eased in: the first second covers far less than a tenth of the way, so the feet step slowly too
+    expect(walkedAt(p, 1)).toBeLessThan(0.1);
+    expect(p.pace).toBeCloseTo(0.6, 1);
+  });
+  it('keeps its walking pace apart from where it stands still', () => {
+    const p = walkPath([
+      { t: 0, v: [0, 0, 0] },
+      { t: 4, v: [4, 0, 0], ease: 'linear' },
+      { t: 12, v: [4, 0, 0] },
+    ])!;
+    expect(p.pace).toBeCloseTo(1, 1);
+    expect(walkedAt(p, 8)).toBeCloseTo(4, 3);
+  });
+  it('is no path at all when keyed to stay where it is (a chariot galloping in place on a coin)', () => {
+    expect(
+      walkPath([
+        { t: 0, v: [0.2, 0.3, 0] },
+        { t: 13, v: [0.2, 0.3, 0] },
+      ])
+    ).toBeNull();
+    expect(walkPath([0, 0, 0])).toBeNull();
+  });
+});
+
+describe('what the viewer holds', () => {
+  it('has room under it for the most each rig lifts it: a boat most among the slow ones, a stand next to none', () => {
+    expect(holdLift('boat')).toBeGreaterThan(0.025);
+    expect(holdLift('stand')).toBeLessThan(0.01);
+    expect(holdLift('gallop')).toBeGreaterThan(holdLift('ride'));
+    expect(holdLift('boat', 0.5)).toBeCloseTo(holdLift('boat') / 2, 6);
+    expect(holdLift('walk', 0)).toBe(0);
+  });
+  it('the lens slides on an upright screen unless the scene asks for none (a coin, an emblem)', () => {
+    const v = viewAt({ keys: [{ t: 0, v: { pos: [0, 1.7, 12], look: [0, 1.7, 0] } }] }, 0, { aspect: 0.46, calm: true });
+    const cam = new PerspectiveCamera();
+    applyView(cam, v, 0.46);
+    expect(cam.projectionMatrix.elements[9]).toBeCloseTo(lensShift(0.46), 6);
+    applyView(cam, v, 0.46, 0);
+    expect(cam.projectionMatrix.elements[9]).toBe(0);
+  });
+});

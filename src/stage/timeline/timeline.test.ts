@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CameraKey, Key, Scene, Story } from '../script';
 import { EASE_NAMES, ease, EASES } from './ease';
 import { captionsAt, chapterAt, layoutStory, sceneAt, stillAt, stillTime, TRANSITION_SECONDS } from './layout';
+import { heldFloor, holdsSomething } from './held';
 import { fbm1, hash1, hash2, noise1, rng } from './noise';
 import { cameraAt, evalTrack, isKeyed, lerpNumber, numberAt, stringAt, stringsOf, vec2At, vec3At } from './tracks';
 
@@ -225,5 +226,48 @@ describe('layout', () => {
     expect(e.length).toBe(0);
     expect(sceneAt(e, 3).index).toBe(-1);
     expect(chapterAt(e, 0)).toBeNull();
+  });
+});
+
+describe('one globe beat into another', () => {
+  const beat = (id: string, extra: Partial<Scene> = {}): Scene =>
+    ({ kind: 'globe', id, dur: 10, captions: [], sources: ['test'], year: -50, shots: [{ t: 0, v: { at: [12, 42], d: 0.3 } }], ...extra }) as Scene;
+  it("fades, whatever the look's own way between scenes, unless the scene names its own", () => {
+    const L = layoutStory(story([stage('a', 8), beat('b'), beat('c'), beat('d', { into: { kind: 'dip' } })]), { styleInto: () => 'ink' });
+    expect(L.scenes[1].into?.kind).toBe('ink');
+    expect(L.scenes[2].into?.kind).toBe('fade');
+    expect(L.scenes[2].into?.dur).toBe(TRANSITION_SECONDS.fade);
+    expect(L.scenes[3].into?.kind).toBe('dip');
+  });
+});
+
+describe('first person on a screen held upright', () => {
+  it('stands what is held on a floor about a sixth of the screen tall, and only upright', () => {
+    expect(heldFloor(390, 844)).toBeGreaterThanOrEqual(112);
+    expect(heldFloor(390, 844)).toBeLessThanOrEqual(170);
+    expect(heldFloor(1440, 900)).toBe(0);
+    expect(heldFloor(844, 390)).toBe(0);
+    expect(heldFloor(800, 900)).toBe(0);
+    expect(heldFloor(0, 0)).toBe(0);
+  });
+  it('grows the floor to hold the scene\'s longest caption over the frame\'s foot, one height a scene', () => {
+    const rig = { keys: [{ t: 0, v: { pos: [0, 1.7, 0], look: [0, 1.7, -5] } }], rig: { kind: 'walk', hold: [{ kit: 'hold-reins' }] } };
+    const short = stage('a', 9, { camera: rig, captions: [{ at: 1, dur: 4, text: 'He rides out at dawn.' }] } as Partial<Scene>);
+    const long = stage('b', 9, {
+      camera: rig,
+      captions: [{ at: 1, dur: 6, text: 'At the tomb, Herodian says, he lays down his purple cloak, his jewelled rings and his belt.' }],
+    } as Partial<Scene>);
+    const frame = { left: 53, right: 53, bottom: 36 };
+    expect(heldFloor(390, 844, short, frame)).toBe(heldFloor(390, 844));
+    expect(heldFloor(390, 844, long, frame)).toBeGreaterThan(heldFloor(390, 844));
+    expect(heldFloor(390, 844, long, frame)).toBeLessThanOrEqual(844 * 0.3);
+    expect(heldFloor(1440, 900, long, frame)).toBe(0);
+  });
+  it('only a stage scene seen in first person with something held has one', () => {
+    const rig = { keys: [{ t: 0, v: { pos: [0, 1.7, 0], look: [0, 1.7, -5] } }], rig: { kind: 'ride', hold: [{ kit: 'hold-reins' }] } };
+    expect(holdsSomething(stage('a', 5, { camera: rig } as Partial<Scene>))).toBe(true);
+    expect(holdsSomething(stage('b', 5, { camera: { ...rig, rig: { kind: 'ride' } } } as Partial<Scene>))).toBe(false);
+    expect(holdsSomething(stage('c', 5))).toBe(false);
+    expect(holdsSomething(undefined)).toBe(false);
   });
 });

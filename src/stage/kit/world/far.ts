@@ -257,6 +257,10 @@ const farForest: KitArt = {
 
 const CITIES = ['generic', 'rome', 'athens', 'alexandria', 'babylon', 'constantinople', 'carthage', 'jerusalem', 'persepolis'] as const;
 type City = (typeof CITIES)[number];
+// Rome's skyline by its age: all of it (from Hadrian on), the Flavians' (the Colosseum of 80 and
+// Domitian's palace, before Trajan's Column and the dome), the republic's (temples and the arches
+// of an aqueduct, none of the emperors' building), and the kings' and the early republic's
+const ERAS = ['all', 'flavian', 'republic', 'early'] as const;
 
 /** rows of houses: boxes with roofs and windows, seeded */
 function houses(pen: Pen, x0: number, x1: number, base: number, hMin: number, hMax: number, r: () => number, flat = false, at?: (x: number) => number): void {
@@ -309,14 +313,23 @@ function skyline(pen: Pen, city: City, o: DrawOpts): void {
   // the edges stay low houses so the strip tiles
   switch (city) {
     case 'rome': {
+      const era = opt(o, 'era', ERAS);
       hill(pen, 260, 520, 62, 'plant');
       houses(pen, 0, W, 100, 8, 20, r);
-      at('aqueduct', 640, 96, 0.75, { tiers: 1 });
-      at('colosseum', 190, 100, 0.8);
-      at('palace', 390, 64, 0.62);
+      if (era !== 'early') at('aqueduct', 640, 96, 0.75, { tiers: 1 });
+      if (era === 'all' || era === 'flavian') {
+        at('colosseum', 190, 100, 0.8);
+        at('palace', 390, 64, 0.62);
+      } else {
+        // the Forum's temples where the amphitheatre will stand, and houses on the Palatine
+        at('temple-roman', 200, 100, 0.72, { columns: 4 });
+        houses(pen, 330, 450, 66, 6, 12, r, false, hillAt(260, 520, 62));
+      }
       at('temple-roman', 560, 100, 1.0, { columns: 6 });
-      at('pantheon', 730, 100, 0.8);
-      at('column-trajan', 470, 100, 0.95);
+      if (era === 'all') {
+        at('pantheon', 730, 100, 0.8);
+        at('column-trajan', 470, 100, 0.95);
+      }
       for (const x of [110, 300, 350, 600, 680]) at('tree-pine', x, 100 - r() * 6, 1.1);
       for (const x of [90, 330, 495, 615]) at('tree-cypress', x, 100, 1.2);
       break;
@@ -354,6 +367,15 @@ function skyline(pen: Pen, city: City, o: DrawOpts): void {
     }
     case 'constantinople': {
       houses(pen, 0, W, 100, 8, 22, r);
+      if (opt(o, 'era', ERAS) !== 'all') {
+        // Constantine's city, 330 to about 390: his column, a basilica, his plain stone wall. no
+        // obelisk (390), no Theodosian walls (413), no great dome (537)
+        at('church', 430, 100, 0.95, { cross: false });
+        at('column-trajan', 250, 100, 0.9);
+        at('wall', 120, 100, 0.9, { kind: 'greek' });
+        for (const x of [560, 640, 720]) at('tree-cypress', x, 100, 1.2);
+        break;
+      }
       at('hagia-sophia', 420, 100, 0.95);
       at('church', 640, 100, 0.9);
       at('column-trajan', 250, 100, 0.9);
@@ -430,8 +452,8 @@ const farCity: KitArt = {
   aspect: 8,
   anchor: [0.5, 1],
   poses: { still: 1 },
-  options: { city: CITIES },
-  about: "a city's skyline at a distance: rome, athens, alexandria, babylon, constantinople, carthage, jerusalem, persepolis or a generic hill town, each by its landmarks",
+  options: { city: CITIES, era: ERAS },
+  about: "a city's skyline at a distance: rome, athens, alexandria, babylon, constantinople, carthage, jerusalem, persepolis or a generic hill town, each by its landmarks. era dates rome: all (as it stood from Hadrian on), flavian (the Colosseum and Domitian's palace, no column or dome yet), republic (temples and an aqueduct, none of the emperors' building), early (the city of the kings). for constantinople, all is Justinian's city (the great dome, the Theodosian walls, the obelisk) and any other era Constantine's (his column, a basilica, a plain wall)",
   draw(pen, o) {
     skyline(pen, opt(o, 'city', CITIES), o);
   },

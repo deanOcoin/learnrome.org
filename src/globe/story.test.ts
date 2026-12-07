@@ -6,7 +6,7 @@ import { Vector3 } from 'three';
 import { angleBetween, toVec } from './geo';
 import { flightAt, planFlight, stepFlight, viewAt, type ViewState } from './camera';
 import { isGlyph } from './labels';
-import { FrameState, alongOf, greatCircle, handBack, inkVar, keepScale, lift, pointAlong, routeStops, safeYear, toView, type HandBackTarget } from './story';
+import { FrameState, alongOf, greatCircle, handBack, inkVar, keepScale, lift, markOrder, pointAlong, routeStops, safeYear, toView, type HandBackTarget } from './story';
 import type { GlobeFrame } from './storyTypes';
 import type { MarkSpec } from '../stage/script';
 
@@ -280,5 +280,20 @@ describe("a story's marks and inks", () => {
     expect(inkVar('rome')).toBe('--color-status-core');
     expect(inkVar('accent')).toBe('--color-accent');
     for (const k of ['rival', 'ink', 'sea']) expect(inkVar(k).startsWith('--color-')).toBe(true);
+  });
+});
+
+describe("a beat's marks named in order", () => {
+  it('east to west, so a name to the right of its point never lies over a point placed later', () => {
+    // Alexandria's name ran east over Pelusium's point in Cleopatra's exile
+    const marks = [
+      { id: 'alexandria', at: [29.9, 31.2] as [number, number] },
+      { id: 'pelusium', at: [32.55, 31.04] as [number, number] },
+      { id: 'rome', at: [12.5, 41.9] as [number, number] },
+    ];
+    expect(markOrder(marks)).toEqual([1, 0, 2]);
+  });
+  it('keeps the order it was given where two share a meridian', () => {
+    expect(markOrder([{ at: [20, 40] }, { at: [20, 30] }, { at: [21, 0] }])).toEqual([2, 0, 1]);
   });
 });

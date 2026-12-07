@@ -161,10 +161,11 @@ const quinquereme: KitArt = {
   aspect: 3.0,
   anchor: [0.5, 1],
   poses: { still: 1, row: 8 },
-  options: { sail: [false, true] },
-  about: "a Roman quinquereme of the Punic Wars: a heavy hull, oars in banks, the corvus (the boarding bridge with its spike) raised at the bow, a fighting tower",
+  options: { sail: [false, true], corvus: [true, false] },
+  about: "a Roman quinquereme of the Punic Wars: a heavy hull, oars in banks, the corvus (the boarding bridge with its spike) raised at the bow, a fighting tower; corvus false leaves the bridge off (Rome gave it up after the First Punic War) and raises a second tower at the bow, as the big ships at Actium carried",
   draw(pen, o) {
     const sail = opt(o, 'sail', [false, true]);
+    const corvus = opt(o, 'corvus', [true, false]);
     const x0 = 12;
     const x1 = 280;
     if (sail) squareSail(pen, 140, 14, 80, 46, 7);
@@ -176,19 +177,28 @@ const quinquereme: KitArt = {
     tw.rect(110, 52, 22, 22);
     for (let x = 110; x < 132; x += 4.4) tw.rect(x, 48, 2.6, 4.2);
     pen.part(tw, 'wood');
-    // the corvus: a pole at the bow, the bridge hauled up against it
-    const c = P();
-    c.rect(x1 - 46, 20, 2, 54);
-    poly(c, [x1 - 48, 72, x1 - 30, 24, x1 - 26, 25.5, x1 - 44, 73]);
-    poly(c, [x1 - 30, 24, x1 - 24, 18, x1 - 26.6, 25.4]);
-    pen.part(c, 'wood');
-    const spike = P();
-    poly(spike, [x1 - 26.5, 24, x1 - 21, 26, x1 - 26, 27]);
-    pen.part(spike, 'metal');
-    const ropes = P();
-    seg(ropes, x1 - 45, 20, x1 - 28, 24);
-    seg(ropes, x1 - 45, 20, x1 - 60, 74);
-    pen.line(ropes, { w: 0.3, alpha: 0.7 });
+    if (!corvus) {
+      // a second, smaller tower at the bow
+      const bow = P();
+      bow.rect(x1 - 58, 58, 18, 16);
+      for (let x = x1 - 58; x < x1 - 40; x += 4.5) bow.rect(x, 54.4, 2.6, 3.8);
+      pen.part(bow, 'wood');
+    }
+    if (corvus) {
+      // the corvus: a pole at the bow, the bridge hauled up against it
+      const c = P();
+      c.rect(x1 - 46, 20, 2, 54);
+      poly(c, [x1 - 48, 72, x1 - 30, 24, x1 - 26, 25.5, x1 - 44, 73]);
+      poly(c, [x1 - 30, 24, x1 - 24, 18, x1 - 26.6, 25.4]);
+      pen.part(c, 'wood');
+      const spike = P();
+      poly(spike, [x1 - 26.5, 24, x1 - 21, 26, x1 - 26, 27]);
+      pen.part(spike, 'metal');
+      const ropes = P();
+      seg(ropes, x1 - 45, 20, x1 - 28, 24);
+      seg(ropes, x1 - 45, 20, x1 - 60, 74);
+      pen.line(ropes, { w: 0.3, alpha: 0.7 });
+    }
     const sh = P();
     for (let x = x0 + 30; x < x1 - 50; x += 7) sh.rect(x, 68, 5, 6);
     pen.part(sh, 'cloak');

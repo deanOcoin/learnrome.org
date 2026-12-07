@@ -100,7 +100,8 @@ export const ACT1: readonly Scene[] = [
       // two panels, as a painter divides a pot: the queen at Pella, and the king away at war
       fig(OLYMPIAS, [-3.3, 0, 0]),
       fig('tree-olive', [-2.35, 0, -0.5], { h: 1.8 }),
-      fig({ ...PHILIP, v: { carry: 'scroll' } }, [-1.3, 0, 0]),
+      // 356: two years before the arrow at Methone, so both his eyes
+      fig({ ...PHILIP, v: { carry: 'scroll', eye: 'whole' } }, [-1.3, 0, 0]),
       // three messengers come in one after another: the battle won, the race won, the son born
       ...([[3, -0.15, 0, 0.4], [5, 0.65, -0.1, 1.4], [9, 1.45, 0, 2.4]] as const).map(([seed, x, z, t]) =>
         fig({ kit: 'crowd-person', seed }, keys<Vec3>([0, [x + 4.2, 0, z]], [t, [x + 4.2, 0, z]], [t + 2.6, [x, 0, z], 'out']), {

@@ -1,4 +1,4 @@
-import { sceneAt, stillTime } from '../../stage/timeline/layout';
+import { captionsAt, sceneAt, stillTime } from '../../stage/timeline/layout';
 import type { FrameInfo, PlayerCore } from './core';
 
 /**
@@ -107,6 +107,11 @@ export function installStoryHook(d: HookDeps): () => void {
         into: at?.into ?? null,
         chapter: f?.chapter?.title ?? null,
         captions: (f?.caps ?? []).map((c) => c.caption.text),
+        // the time the words and pictures on screen were drawn for, and the captions that time
+        // should show: a check that what is on screen is the moment asked for (storyboard.mjs)
+        frameT: f?.t ?? null,
+        expected: story && L ? captionsAt(story, L, t).map((c) => c.caption.text) : [],
+        title: f?.title ? { title: f.title.title, place: f.title.place } : null,
         style: f?.style ?? null,
         words: f?.words ?? null,
         ready: core ? core.readyAt(t) : false,

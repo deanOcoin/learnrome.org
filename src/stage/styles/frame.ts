@@ -16,6 +16,18 @@ export interface Insets {
   readonly left: number;
 }
 
+/**
+ * what of the frame a camera's keep box keeps clear of: the frame less what stands out of it only
+ * at mid-height (the stone tablet's ears), which covers a sliver, not a side
+ */
+export function keepInsets(id: StyleId, w: number, h: number): Insets {
+  const ins = frameInsets(id, w, h);
+  if (id !== 'stone') return ins;
+  const s = Math.min(w, h);
+  const ear = Math.min(0.065, ((0.5 * w) / s) * 0.1) * s;
+  return { ...ins, left: ins.left - ear, right: ins.right - ear };
+}
+
 export function frameInsets(id: StyleId, w: number, h: number): Insets {
   const s = Math.min(w, h);
   const hx = (0.5 * w) / s;

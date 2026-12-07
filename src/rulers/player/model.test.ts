@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { card, globe, k, say, quote, stage, still, title } from '../../stage/dsl';
 import type { Story } from '../../stage/script';
-import { layoutStory } from '../../stage/timeline/layout';
+import { captionsAt, layoutStory } from '../../stage/timeline/layout';
 import { ROSTER } from '../roster';
-import { cardWordsAt, chainNote, chapterTitleAt, CHAPTER_TITLE_SECONDS, Clock, clockTime, lineAt, minutesOf, nextStory, showsFrom, spokenTime, storyName, storyText } from './model';
+import { cardWordsAt, chainNote, chapterTitleAt, chapterTitleFor, CHAPTER_TITLE_SECONDS, Clock, clockTime, lineAt, minutesOf, nextStory, showsFrom, spokenTime, storyName, storyText } from './model';
 
 const STORY: Story = {
   id: 'test',
@@ -127,5 +127,29 @@ describe('the chain', () => {
     const crowd = chainNote(ROSTER, 'elagabalus', 'valerian')!;
     expect(crowd.startsWith('Then Severus Alexander, ')).toBe(true);
     expect(crowd).toMatch(/ more, [a-z0-9]+ (emperors|rulers) in [a-z0-9]+ years\.$/);
+  });
+});
+
+describe("a chapter's title and its place", () => {
+  const L = layoutStory(STORY);
+  const at = (t: number) => chapterTitleFor(STORY, L, t, captionsAt(STORY, L, t));
+  it('a chapter that opens on a place and a date sets its title over that line, and the two go together', () => {
+    const start = L.chapters.find((c) => c.title === 'The river')!.start;
+    const a = at(start + 1)!;
+    expect(a.title).toBe('The river');
+    expect(a.place).toBe(true);
+    // past the title's own few seconds it stays as long as the place does
+    const b = at(start + CHAPTER_TITLE_SECONDS + 0.5)!;
+    expect(b.place).toBe(true);
+    expect(b.o).toBeGreaterThan(0.5);
+    expect(at(start + 3.6)).toBeNull();
+  });
+  it('a chapter with no place in its first seconds shows its title over the picture, as before', () => {
+    const plain: Story = { ...STORY, scenes: STORY.scenes.map((s, i) => (i === 1 ? { ...s, captions: s.captions.filter((c) => c.kind !== 'title') } : s)) };
+    const L2 = layoutStory(plain);
+    const start = L2.chapters.find((c) => c.title === 'The river')!.start;
+    const a = chapterTitleFor(plain, L2, start + 1, captionsAt(plain, L2, start + 1))!;
+    expect(a.place).toBe(false);
+    expect(a.o).toBeCloseTo(chapterTitleAt(L2, start + 1)!.o, 6);
   });
 });

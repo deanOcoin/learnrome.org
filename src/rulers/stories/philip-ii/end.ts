@@ -78,7 +78,7 @@ export const END: readonly Scene[] = [
     into: { kind: 'dip', dur: 1.6, colour: 'letterbox' },
     set: { sky: { preset: 'afternoon', sun: { az: -35, el: 16 } }, ground: { kind: 'dry' }, fog: { density: 0.2 }, light: { from: 'left' } },
     // the façade in its cut in the mound, the diggers at work in front of it
-    camera: { ...pushIn({ pos: [0.3, 1.8, 7.2], look: [0, 3.1, -12], t1: 8.6, by: 0.14, fov: 40 }), keep: [11, 11] },
+    camera: { ...pushIn({ pos: [0.3, 1.8, 7.2], look: [0, 3.76, -12], t1: 8.6, by: 0.14, fov: 40 }), keep: [11, 11] },
     cast: [
       fig('philip-ii-tomb', [0, 0, -12], { h: 7.6, flat: true }),
       fig({ kit: 'worker', seed: 4 }, [-2.4, 0, -8.6], { pose: 'work', face: 1 }),
@@ -94,7 +94,7 @@ export const END: readonly Scene[] = [
   stage('larnax', 10, {
     into: STRUCK,
     set: { sky: { preset: 'interior' }, ground: { kind: 'none' }, fog: { density: 0 }, light: { from: 'left' } },
-    camera: { ...pushIn({ pos: [0, 0.2, 1.5], look: [0, 0.13, 0], t1: 10, by: 0.08, fov: 30 }), shake: JOLT, keep: [0.62, 0.62] },
+    camera: { ...pushIn({ pos: [0, 0.2, 1.5], look: [0, 0.17, 0], t1: 10, by: 0.08, fov: 30 }), shake: JOLT, keep: [0.62, 0.62] },
     cast: [fig('philip-ii-larnax', [0, 0, 0], { h: 0.34, flat: true })],
     captions: [
       say(0.6, 4.8, 'Inside is a gold box with a star on its lid, and a man’s burned bones.'),

@@ -42,9 +42,11 @@ const GLYPHS: Readonly<Record<string, { readonly w: number; readonly lines: read
 
 // the opening of Meditations 5.1, transliterated letter for letter: at dawn, when you get up
 // unwillingly, have this ready: I am rising to do a human being's work... or was I made to lie
-// under the blankets and keep warm?
+// under the blankets and keep warm? but this is nicer. were you born for pleasure, then: in a
+// word, to be acted on, or to act? the end is Leopold's text (Perseus). the tablets hold about
+// 310 letters: shorter, and the right leaf started the passage over again
 const TEXT =
-  'ORQROU OTAN DUSOKNWS EXEGEIRH PROCEIRON ESTW OTI EPI ANQRWPOU ERGON EGEIROMAI TI OUN ETI DUSKOLAINW EI POREUOMAI EPI TO POIEIN WN ENEKEN GEGONA KAI WN CARIN PROHGMAI EIS TON KOSMON H EPI TOUTO KATESKEUASMAI INA KATAKEIMENOS EN STRWMATIOIS EMAUTON QALPW ';
+  'ORQROU OTAN DUSOKNWS EXEGEIRH PROCEIRON ESTW OTI EPI ANQRWPOU ERGON EGEIROMAI TI OUN ETI DUSKOLAINW EI POREUOMAI EPI TO POIEIN WN ENEKEN GEGONA KAI WN CARIN PROHGMAI EIS TON KOSMON H EPI TOUTO KATESKEUASMAI INA KATAKEIMENOS EN STRWMATIOIS EMAUTON QALPW ALLA TOUTO HDION PROS TO HDESQAI OUN GEGONAS OLWS DE SU PROS PEISIN H PROS ENERGEIAN ';
 
 /**
  * the text laid along a line from x0 toward x1 at baseline y, letters h tall, starting at the

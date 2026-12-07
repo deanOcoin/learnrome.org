@@ -1,5 +1,6 @@
-import type { CrowdSpec, MotionSpec } from '../script';
+import type { CrowdSpec, MotionSpec, Track, Vec3 } from '../script';
 import { hash1, rng } from '../timeline/noise';
+import { keysOf, vec3At } from '../timeline/tracks';
 import { FOG_GLSL, NOISE_GLSL } from './glsl';
 
 /**
@@ -66,6 +67,10 @@ uniform float uFrame;
 uniform vec2 uGrid;
 uniform vec4 uCell;
 uniform vec4 uMotion;  // kind, amount, speed, height of the art in metres
+// what the viewer holds reaches this far below its box (a share of its height), its last row drawn
+// on: as a rig lifts it, arms and a horse's neck go on down past the edge instead of ending there
+uniform float uExtend;
+varying float vCellFoot;
 #ifdef SHADOW
 uniform vec3 uShadowDir;
 uniform vec3 uShadowSide;
@@ -127,12 +132,15 @@ void main() {
   float col = mod(fr, uGrid.x);
   float row = floor(fr / uGrid.x);
   float flip = uFlip * aMisc.x;
-  vec2 uv = position.xy;
-  vQuad = position.xy;
+  vec2 pos = vec2(position.x, uExtend > 0.0 ? mix(-uExtend, 1.0, position.y) : position.y);
+  vec2 uv = pos;
+  vQuad = pos;
   if (flip < 0.0) uv.x = 1.0 - uv.x;
   vUv = vec2(col * uCell.z + uv.x * uCell.x, 1.0 - row * uCell.w - uCell.y + uv.y * uCell.y);
+  // the row a little above the foot: the very last may carry the drawing's own edge
+  vCellFoot = 1.0 - row * uCell.w - uCell.y + uCell.y * 0.012;
   vec2 anchor = vec2(flip < 0.0 ? 1.0 - uAnchor.x : uAnchor.x, uAnchor.y);
-  vec2 q = (position.xy - anchor) * uSize * aSpot.z * uGrow * sc;
+  vec2 q = (pos - anchor) * uSize * aSpot.z * uGrow * sc;
   float c = cos(roll);
   float s = sin(roll);
   q = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
@@ -161,6 +169,8 @@ uniform float uFogOn;
 uniform float uHeld;
 uniform float uHeldKnee;
 uniform float uHeldGlow;
+uniform float uExtend;
+varying float vCellFoot;
 varying vec2 vQuad;
 #ifdef SHADOW
 uniform vec3 uShadowCol;
@@ -177,8 +187,11 @@ void main() {
   gl_FragColor = fogged(vec4(uShadowCol * a, a), vWorld);
   return;
 #endif
-  // premultiplied (the texture was premultiplied as it went up), so soft edges stay clean
-  vec4 c = texture2D(uMap, vUv) * uOpacity;
+  // premultiplied (the texture was premultiplied as it went up), so soft edges stay clean. below a
+  // held drawing's box, its last row
+  vec2 st = vUv;
+  if (uExtend > 0.0) st.y = max(st.y, vCellFoot);
+  vec4 c = texture2D(uMap, st) * uOpacity;
   if (c.a < 0.004) discard;
   vec3 amb = mix(vec3(1.0), uAmbient, uAmbientK);
   if (uHeld > 0.5) {
@@ -310,4 +323,58 @@ export function layoutCrowd(
   // far ones first, so the soft edges of the near ones lie over them
   out.sort((a, b) => a.z - b.z || a.x - b.x);
   return out;
+}
+
+/** how far a cast moved by keys has walked by each moment, sampled, and its pace while it moves */
+export interface WalkPath {
+  readonly t0: number;
+  readonly dt: number;
+  readonly walked: Float32Array;
+  /** metres a second while it moves (the holds between its walks left out) */
+  readonly pace: number;
+}
+
+// a keyed walker's path is measured this often, seconds
+const PATH_DT = 1 / 30;
+
+/**
+ * the path a keyed track walks: null for one that never moves (a coin's chariot keyed to gallop in
+ * place keeps its own beat), so the stride can follow the keys' own pace (build.ts)
+ */
+export function walkPath(at: Track<Vec3>): WalkPath | null {
+  const ks = keysOf(at);
+  if (ks.length < 2) return null;
+  const t0 = ks[0].t;
+  const t1 = ks[ks.length - 1].t;
+  if (!(t1 > t0)) return null;
+  const n = Math.max(1, Math.min(4000, Math.ceil((t1 - t0) / PATH_DT)));
+  const dt = (t1 - t0) / n;
+  const walked = new Float32Array(n + 1);
+  const steps = new Float32Array(n);
+  let prev = vec3At(at, t0, [0, 0, 0]);
+  let top = 0;
+  for (let i = 1; i <= n; i++) {
+    const p = vec3At(at, t0 + i * dt, [0, 0, 0]);
+    const d = Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]);
+    steps[i - 1] = d;
+    walked[i] = walked[i - 1] + d;
+    top = Math.max(top, d);
+    prev = p;
+  }
+  const total = walked[n];
+  if (total < 0.01) return null;
+  // a hold is keys at one place, not moving at all; easing in and out still counts as walking
+  let moving = 0;
+  for (const d of steps) if (d > Math.max(1e-7, top * 1e-4)) moving += dt;
+  return { t0, dt, walked, pace: total / Math.max(dt, moving) };
+}
+
+/** metres walked along a path by scene time u */
+export function walkedAt(p: WalkPath, u: number): number {
+  const x = (u - p.t0) / p.dt;
+  const n = p.walked.length - 1;
+  if (!(x > 0)) return 0;
+  if (x >= n) return p.walked[n];
+  const i = Math.floor(x);
+  return p.walked[i] + (p.walked[i + 1] - p.walked[i]) * (x - i);
 }

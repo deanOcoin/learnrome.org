@@ -313,18 +313,21 @@ const DEFS: readonly PersonDef[] = [
   },
   {
     id: 'woman',
-    about: 'a woman: a Roman matron in stola and palla, a queen of Egypt in her sheath dress and crown (Cleopatra), or an empress in purple and pearls',
+    about:
+      "a woman: a Roman matron in stola and palla, a queen of Egypt in her sheath dress and crown (Cleopatra), or an empress in purple and pearls; the empress's crown has no cross unless cross is true (Byzantium), and crown 'diadem' gives her a plain diadem",
     h: 2.4,
     poses: CIVIL_POSES,
-    options: { queen: [false, true], empress: [false, true], crown: ['uraeus', 'hathor', 'diadem'], veil: [false, true], seat: ['stool', 'throne', 'none'] },
+    options: { queen: [false, true], empress: [false, true], crown: ['uraeus', 'hathor', 'diadem'], veil: [false, true], seat: ['stool', 'throne', 'none'], cross: [false, true] },
     look(v, r) {
       // as: 'queen' | 'empress' is taken too, for a story that names the look in one word
       const as = v.queen === true || v.as === 'queen' ? 'queen' : v.empress === true || v.as === 'empress' ? 'empress' : 'roman';
       const l0 = womanLook(r, as);
       const l = { ...l0, seat: (v.seat === 'throne' || v.seat === 'none' ? v.seat : 'stool') as Look['seat'] };
       if (as === 'queen') return { ...l, crown: (v.crown === 'hathor' || v.crown === 'diadem' ? v.crown : 'uraeus') as Look['crown'] };
-      if (v.veil === true) return { ...l, head: 'veil', headRole: l.drapeRole };
-      return l;
+      // the empresses the stories show are Rome's, from Agrippina to Zenobia: no cross on the crown
+      const e = as === 'empress' ? { ...l, crown: (v.crown === 'diadem' ? 'diadem' : l.crown) as Look['crown'], crownCross: v.cross === true } : l;
+      if (v.veil === true) return { ...e, head: 'veil', headRole: e.drapeRole };
+      return e;
     },
   },
   {

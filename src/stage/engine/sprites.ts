@@ -1,5 +1,5 @@
 import { CanvasTexture, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, type WebGLRenderer } from 'three';
-import { framesOf, poseOf, rasterize } from '../kit/raster';
+import { cellFor, framesOf, poseOf, rasterize } from '../kit/raster';
 import type { KitArt, Paint } from '../kit/types';
 
 /**
@@ -84,15 +84,6 @@ function keyOf(r: SpriteReq, pose: string, px: number): string {
   return `${r.art.id}|${pose}|${v}|${r.seed ?? 0}|${r.paintId}|${r.light}|${px}|${r.wide ? 'w' : ''}`;
 }
 
-// the cell rasterize() will make for a box this tall (its own sums, so the atlas can be laid out first)
-function cellOf(art: KitArt, paint: Paint, px: number): { boxW: number; boxH: number; pad: number; cellW: number; cellH: number } {
-  const boxH = Math.max(4, Math.round(px));
-  const boxW = Math.max(4, Math.round(boxH * art.aspect));
-  const u = boxH / 100;
-  const pad = Math.ceil(Math.max(paint.rimWidth, paint.outline) * u + 2);
-  return { boxW, boxH, pad, cellW: boxW + pad * 2, cellH: boxH + pad * 2 };
-}
-
 interface Building {
   readonly req: SpriteReq;
   readonly sprite: Sprite;
@@ -126,7 +117,8 @@ export class Sprites {
     let bytes = 0;
     // keep the atlas inside what the gpu takes: a long walk cycle at a big size steps down
     for (;;) {
-      const c = cellOf(req.art, req.paint, px);
+      // a raised pose's room above the box counts too (a wide layer has none)
+      const c = cellFor(req.art, req.paint, px, pose, !req.wide);
       if (req.wide) {
         bytes = c.boxW * c.cellH * 4 * 1.33;
         if (c.boxW <= this.maxWide || px <= 32) break;
@@ -293,7 +285,8 @@ export class Sprites {
 
   private drawFrame(r: SpriteReq, s: Sprite, frame: number): void {
     const scratch = (this.scratch ??= document.createElement('canvas'));
-    const ras = rasterize(r.art, { pose: s.pose, v: r.v, seed: r.seed, paint: r.paint, light: r.light, px: s.px, frame: s.wide ? 0 : frame, into: scratch });
+    // a figure gets the room its raised pose reaches above the box, so a spear point isn't cut
+    const ras = rasterize(r.art, { pose: s.pose, v: r.v, seed: r.seed, paint: r.paint, light: r.light, px: s.px, frame: s.wide ? 0 : frame, into: scratch, headroom: !s.wide });
     if (frame === 0) {
       // lay the atlas out from the first frame's own measure
       // a wide layer loses a sliver at each side: where the drawing is cut, its lit edge and
@@ -325,7 +318,7 @@ export class Sprites {
       s.rh = cellH * perM;
       const padX = s.wide ? 0 : ras.pad;
       s.ax = (padX + r.art.anchor[0] * ras.boxW) / cellW;
-      s.ay = 1 - (ras.pad + r.art.anchor[1] * ras.boxH) / cellH;
+      s.ay = 1 - (ras.top + r.art.anchor[1] * ras.boxH) / cellH;
     }
     const ctx = s.canvas!.getContext('2d')!;
     const col = frame % s.cols;
