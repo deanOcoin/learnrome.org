@@ -1,6 +1,15 @@
 The complete site as static files: HTML, JS, CSS, fonts, the event corpus, the globe's imagery tiles and a reading page for every event. Unzip it onto any static host (or run `npx serve .` inside the folder) and it works as-is. There is no server, no analytics and no network call at runtime.
 
-Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-2.1.0-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.0.0-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+
+New in 3.0:
+
+- Rulers. Every ruler of Rome from the kings to 476, with Philip of Macedon, Alexander, Pyrrhus and Cleopatra, and Justinian and Constantine XI at Constantinople: in time order, or sorted by land won, deaths in war (the ancient figure, who gives it, and what historians make of it) or years on the throne. Open it from the top bar, the menu, search or the key R.
+- Thirty-four of them have a story: a few minutes of drawn and animated pictures with captions, each in a look from its ruler's own world. Trajan's climbs his column, Augustus's is carved as he speaks, Caligula's is a farce on a lit stage, Commodus's is a gladiator mosaic, Justinian's is gold glass, Constantine XI's ends on the land walls in 1453. The campaigns are flown on the globe itself. After each story come the questions a reader asks about what came next. Silent, with captions, a "Read instead" text version, and stills for anyone who asks for less motion.
+- Alexander's story is the longest, eleven minutes in four acts, on a red-figure pot, with the Alexander Mosaic for Issus and seven scenes seen through his own eyes.
+- The Greeks: 32 new events, from the first Olympic games and the colonies in Italy that gave Rome its alphabet to Alexander, the kingdoms after him and what Rome took from them, and an eighth guided path, "Greece and Rome".
+- A truer map of the east. From Severus to Jovian, Rome holds northern Mesopotamia, not Babylonia, and northern Mesopotamia, Corduene and the middle Euphrates are regions of their own. Spain goes back to Claudius II in 269, who has an event of his own. 257 events in all.
+- Every ruler has a plain page of their own at `/rulers/<id>/`, with the story told as text and its questions, and a list at `/rulers/`.
 
 New in 2.1:
 
