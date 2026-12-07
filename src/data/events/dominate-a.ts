@@ -281,7 +281,7 @@ It ended with an admission. In 311 the dying Galerius issued an edict of grudgin
     misconception: {
       claim: 'Rome persecuted Christians constantly for three hundred years.',
       correction:
-        "It's a common picture, and the martyr stories make it easy to believe. Until 250, though, persecution was local and sporadic, usually driven by mobs or by individual governors, and the empire-wide campaigns of Decius, Valerian and Diocletian together cover only a few years out of three centuries. The Great Persecution was the exceptional climax, barely enforced in the west and given up as a failure within a decade in the east.",
+        "It's a common picture, and the martyr stories make it easy to believe. Until 250, though, persecution was local and sporadic, usually driven by mobs or by individual governors, and the empire-wide campaigns of Decius, Valerian and Diocletian together cover only a few years out of three centuries. The Great Persecution was the exceptional climax, barely enforced in Gaul and Britain and given up as a failure within a decade in the east.",
     },
     connects: ['christian-growth-170ce', 'persecution-decius-250ce', 'diocletian-284ce'],
     sources: [
