@@ -28,6 +28,22 @@ src/
     labels.ts             DOM labels, culled and packed each frame
     stars.ts              the catalogue, precessed to the year
     world.ts              the world layer, asked questions by year
+    story.ts              a ruler's story driving the globe (storyTypes.ts: the port)
+  rulers/
+    roster.ts             every ruler: reign, how they came and went, land, deaths in war
+    order.ts              the sorts, the filters, the eras
+    view/                 the Rulers sheet and a ruler's page (lazy)
+    player/               the story player: the clock, the one loop, captions (lazy)
+    stories/<id>/         each featured ruler's story and questions, one chunk each
+    offers.gen.ts         the few kilobytes the reading needs (npm run build:rulers)
+  stage/
+    script.ts             a story as data: scenes, cameras, casts, captions
+    timeline/             time to picture, pure; checkStory
+    engine/               the three.js stage: cut-outs in 3D, skies, crowds, passes
+    kit/                  every drawing, by code, in parts with roles
+    styles/               the fifteen looks: a paint and a finishing pass each
+    fx/                   fire, smoke, arrows, signs; fx/special for one story's own
+    dsl.ts                helpers that keep stories short
   lib/
     useAppState.ts        ALL app state, exposed through context
     useViewport.ts        which way the reader docks (viewport, never user-agent)
@@ -257,6 +273,47 @@ written, and send them back to Rome after.
 - **The extent curve.** `src/lib/extent.ts` folds the control deltas into the
   share of Rome's peak held at every event, drawn under "At a glance".
 
+## Rulers and their stories
+
+Every ruler of Rome from the kings to 476, with Philip, Alexander, Pyrrhus and
+Cleopatra and an epilogue of two emperors at Constantinople, is a row in
+`src/rulers/roster.ts`. The sorts are honest about what they measure: land won
+and deaths in war are estimates, each with what it counts, its source and the
+modern view, and a ruler with no fair figure sorts last, never as nought.
+Thirty-four rulers have a story: a few minutes of animated pictures with
+captions, then five to seven questions about what came next.
+
+A story is data (`src/stage/script.ts`): scenes of three kinds (a stage scene,
+a beat on the app's own globe, a card of words), each with its captions,
+sources and camera, evaluated at a time rather than fired, so the same time
+always gives the same picture. Pausing, seeking, chapters, reduced motion and
+screenshots all fall out of that. `checkStory` refuses a story the stage could
+not play exactly as written.
+
+The stage (`src/stage/engine`) draws a diorama: flat cut-outs, drawn by code,
+standing in a real 3D space with a moving camera, so depth is parallax and fog.
+Drawings never choose colours: the kit (`src/stage/kit`) draws parts by role
+(skin, cloth, metal) and a look's paint decides how they show, one black shape
+with scratched lines on a vase, flat colours on a fresco, ink on papyrus. Each of
+the fifteen looks (`src/stage/styles`) adds a finishing pass in GLSL over the
+whole frame: tesserae, a carved relief, a struck coin, a lit stage. The stage
+works in display colour throughout and has no loop of its own; it draws when
+the player asks (`render(t)`).
+
+The player owns the clock and the one frame loop. On a globe beat it does not
+call the globe's setters from a loop of its own: it hands the globe a function
+(`GlobeStoryPort.drive`) that the globe's own loop asks for a frame each time it
+draws, so the one-callback-per-frame rule holds. While a story drives, the globe
+takes no input and holds the app's own state; at the end it is handed back
+exactly as the app had it, year, lands, journeys, selection and view.
+
+Everything here is lazy: the sheet, the player, the stage and each story are
+their own chunks, and the stage reuses the `three` chunk the globe loaded. The
+reading's "Watch <Name>'s story" row reads `offers.gen.ts` (a few kilobytes) at
+idle, never the roster. Each ruler also has a static page, `/rulers/<id>/`,
+built like the reading pages: no script, the story told as text, the questions
+and the measures with their sources.
+
 ## Control as deltas
 
 Each event stores only what changed. `resolveControl.ts` folds events 0..N to
@@ -331,7 +388,9 @@ before anything has arrived; then the Roman regions (about 80 KB) draw as soon
 as they land, and the world layer (2.2 MB, mostly geometry) follows. The two
 whole-planet hemispheres of imagery and their children are asked for first,
 then whatever the view needs. Prose arrives per era, neighbours prefetched at
-idle. There are no italic faces: a late one relays out every line in its family,
+idle. The rulers, their stories and the stage stay out of first paint: the
+sheet and the player load when asked for, each story with its own chunk, and
+the stories' fonts and stylesheets with them. There are no italic faces: a late one relays out every line in its family,
 and a phone's browser counts that repaint as the page's largest paint. Search's
 chunk is warmed a few seconds after load, so the first Cmd-K finds its field
 ready.
@@ -348,7 +407,14 @@ it drawable on demand (in the dev server, and in builds made with
 `VITE_GLOBE_DEBUG=1`; a public build has no test hook), and touch has to be
 tested with real touch events, since a finger is captured by the element it
 lands on and a mouse is not. A change to the rendering is checked by comparing
-two builds' frames pixel for pixel at fixed views.
+two builds' frames pixel for pixel at fixed views. Every story is checked by
+`src/rulers/stories/stories.test.ts` (it plays as written, runs about the length
+the roster says, rests on sources, asks five to seven questions, keeps the voice)
+and seen scene by scene: `?debug=story` (dev server and `VITE_GLOBE_DEBUG=1`
+builds only) gives `window.__story` with `seek(t)`, so a storyboard script can
+photograph every scene through the real player and globe at desktop and phone
+sizes. The workbenches `?dev=kit`, `?dev=stage`, `?dev=style`, `?dev=rulers` and
+`?dev=player` exist only in the dev server.
 
 ## Invariants
 
@@ -360,4 +426,13 @@ two builds' frames pixel for pixel at fixed views.
 - Event ids are permanent: they are URLs, tour steps and `connects` targets.
 - Region geometry is generated only by `npm run build:regions`.
 - Docking is keyed on the viewport, never the user-agent.
-- The control-audit view (`?dev=audit`) stays behind `import.meta.env.DEV`.
+- The control-audit view (`?dev=audit`) and the stories' workbenches stay
+  behind `import.meta.env.DEV`; `__story` and `__stage` never reach a public
+  build (check-dist refuses them, as it refuses `__globe`).
+- A story is data: the stage draws only when told and owns no clock, and the
+  globe is driven from inside its own loop.
+- Nothing under `src/rulers`, `src/stage` or a story loads with the first paint.
+- A story's art takes its colours only from `src/stage/paint/pigments.ts` and the
+  looks' paints, the one place outside `@theme` a colour may be written.
+- Ruler ids are permanent, like event ids: they are `/?r=` and `/rulers/<id>/`.
+- No Greek letters in source: transliterate, or escape them.

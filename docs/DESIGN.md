@@ -228,6 +228,42 @@ transitions cut rather than queue, nothing animates on the first paint, and
 under `prefers-reduced-motion` flights are cuts, nothing flashes or counts,
 and every final state is right without its animation.
 
+The rulers' stories are the one place where motion is the point rather than a
+signal: there the pictures move because they tell, and the rules above govern
+everything around them (the sheet, the controls, the captions).
+
+## The rulers and their stories
+
+The Rulers sheet is named by its button and reads like the other sheets: every
+ruler in time order under sticky era headings, the thirty-four with a story as
+rows that invite a press (a coin, the name, the reign, a line, the story's
+length), the rest quiet in the dim ink, opening a short card in place. Sorting
+by land won, deaths in war or years ruled turns it into one ranked list where
+each figure says what it counts and who claims it, and the rulers with no fair
+figure wait below a divider, never ranked as nought. "Deaths in war" is the
+label, never "kill count": the figure is the ancient sources' claim, and the
+modern view stands beside it. The coins are drawn by the same code as the
+stories, from each ruler's features.
+
+Each story wears a look from its ruler's own world and uses it as a device, not
+a filter: Trajan's story climbs his column, Augustus speaks as his own account
+is carved, Caligula's is a farce on a lit stage, Commodus is a gladiator mosaic,
+Diocletian is drawn up on an architect's sheet, Justinian stands in gold glass,
+and Romulus Augustulus is told in the same shadow puppets as the Romulus he was
+named after. No two neighbours in time share a look. Where Rome faces someone,
+Rome is warm and the other side cool, as on the map.
+
+A story is a diorama of cut paper filmed by a slow camera: big shapes first,
+four depths, fog toward the sky, a lit edge on the sunward side of each cut-out.
+First person is kept for the moments that earn it (the horse turned to face the
+sun, the Rubicon at night, the leap into the Malli citadel). The words stay
+plain while the pictures play: captions in present tense, attributed where they
+rest on one source, legend called legend, at most a line or two at a time. The
+humour lives in the drawing and in true or traditional anecdotes, aimed at the
+powerful, never at the dead; killing is never shown. Under
+`prefers-reduced-motion` a story is a sequence of stills that change with the
+captions, with cuts instead of flights.
+
 ## Helping people learn
 
 Small things that orient a reader, all derived from data the app already has:

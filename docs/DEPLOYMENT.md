@@ -117,6 +117,14 @@ so the host only has to serve a directory's `index.html`, which every static
 host does. An address that has moved (`src/data/events/moved.ts`) gets a page
 that sends its reader to the entry that tells it now.
 
+It writes a page for every ruler too, at `/rulers/<id>/`, and a list of them at
+`/rulers/`: who they were, how they came and went, the measures with what they
+count and where they come from, and for the thirty-four with a story, the story
+told as text and its questions. Each links into the app at `/?r=<id>`. Their
+coins are drawn at build time as small images beside each page
+(`rulers/<id>/coin*.svg`). Like the reading pages they carry no script and the
+app's own policy.
+
 The same step writes three more files:
 
 - `events/index.html`, a contents page at `/events/`: every entry in order
@@ -143,8 +151,8 @@ The same step writes three more files:
   with that folder's year-long `Cache-Control` (seen in wrangler's local server).
   Hashed names never come back once gone, so this only matters if an older
   release is put back up.
-- `sitemap.xml`, which lists the globe, the contents page and every reading
-  page. Moved addresses are left out.
+- `sitemap.xml`, which lists the globe, the contents page, every reading page,
+  the rulers' list and every ruler's page. Moved addresses are left out.
 
 Serve all of these `no-cache` like `index.html`: they link the hashed
 stylesheet of the build they came with.
@@ -161,9 +169,11 @@ its own (18 mm), so a print made with no margins still keeps off the edge.
 
 ## What is not in the production build
 
-- The control-audit table (`?dev=audit`). It is behind `import.meta.env.DEV`,
-  so it is dead code at build time and the component is never bundled —
-  verified absent from `dist/`.
+- The control-audit table (`?dev=audit`) and the stories' workbenches
+  (`?dev=kit`, `?dev=stage`, `?dev=style`, `?dev=rulers`, `?dev=player`). They are
+  behind `import.meta.env.DEV`, so they are dead code at build time and never
+  bundled; `check-dist.mjs` refuses a build carrying the test hooks `__globe`,
+  `__story` or `__stage`.
 - Source maps. Vite does not emit them by default and they are not enabled.
 - Any secret, key or credential. There are none; nothing to leak.
 

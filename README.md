@@ -22,6 +22,20 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   warmly, and honest about how much we actually know. Each has a short and a
   full reading, its sources with notes on how far to trust them, and a flag
   when the record is legend or contested.
+- **Every ruler, and the stories of thirty-four.** Rome's kings, every emperor
+  to 476, Philip, Alexander, Pyrrhus and Cleopatra, and two emperors at
+  Constantinople: sort them by land won, deaths in war (the ancient figure, who
+  gives it and what historians make of it) or years on the throne. Thirty-four
+  have a story of a few minutes, drawn and animated in a look from their own
+  world: Trajan's climbs his column, Caligula's is a farce on a lit stage,
+  Commodus's is a gladiator mosaic, Justinian's is gold glass, and Alexander's,
+  the longest, runs eleven minutes on a red-figure pot with the Alexander Mosaic
+  for Issus and the march on the globe itself. After each, the questions a
+  reader asks about what came next. Silent, captioned, and stills for anyone
+  who asks for less motion; every ruler also has a plain page of their own.
+- **The Greeks**, from the first Olympic games and the colonies in Italy that
+  gave Rome its alphabet to Alexander, the kingdoms after him and what Rome took
+  from them, with a path of their own through it all.
 - **The Roman world in detail.** 72 regions, each with a control status at
   every event (core, province, client, contested, breakaway, lost), folded from
   deltas so the picture at any year is exactly the sum of what came before.
