@@ -102,18 +102,17 @@ export const OPENING: readonly Scene[] = [
       { id: 'mistra', at: MISTRA, text: 'Mistra', glyph: 'crown', from: 2.4 },
       { id: 'edirne', at: EDIRNE, text: 'Edirne', glyph: 'city', from: 8 },
     ],
-    // the Ottoman lands round the city: Thrace, Macedonia, Bulgaria and western Anatolia
-    lit: [
-      { target: { region: 'thracia' }, from: 7.6, ink: 'rival' },
-      { target: { region: 'macedonia' }, from: 7.6, ink: 'rival' },
-      { target: { region: 'moesia' }, from: 7.6, ink: 'rival' },
-      { target: { region: 'bithynia-pontus' }, from: 7.6, ink: 'rival' },
-      { target: { region: 'asia' }, from: 7.6, ink: 'rival' },
-    ],
+    // only a region that was the sultans' in 1449, all but a few towns the first caption names:
+    // Thrace. not macedonia (its western point runs into Albania, where Skanderbeg and the
+    // Arianiti held out), moesia (the Serbian despot still held its north-west), bithynia-pontus
+    // (Sinop was the Candarids' and Trebizond its own empire's until 1461) or asia (its shape
+    // takes in the city itself). the Peloponnese stays unlit: achaea, the one region that covers
+    // it, takes in Athens and Thebes. the caption says what the colour is
+    lit: [{ target: { region: 'thracia' }, from: 7.6, ink: 'rival' }],
     names: 'story',
     captions: [
       say(0.8, 6.6, 'By 1449 the empire is a city, a few towns and islands, and most of the Peloponnese.'),
-      say(7.8, 6.2, 'Around it lie the lands of the Ottoman sultans, who rule from Edirne.'),
+      say(7.8, 6.2, 'Around it lie the lands of the Ottoman sultans, among them Thrace, lit here. They rule from Edirne.'),
     ],
     sources: ['George Sphrantzes, Chronicle (1448-1449)', 'Donald M. Nicol, The Immortal Emperor (1992)', 'Halil Inalcik, The Ottoman Empire: The Classical Age 1300-1600 (1973)'],
   }),

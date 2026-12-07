@@ -38,6 +38,12 @@ function keepFocus() {
 // grace only, so a bar that mounts later for some other reason never takes it
 let handOnAt = -Infinity;
 
+/** the bar about to come up takes the focus on its Next: 'Start at the beginning' on the opening,
+ * whose card goes as the bar comes (the reading, opening beside it, took it to its fold button) */
+export function handOnToBar() {
+  handOnAt = performance.now();
+}
+
 export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExit, onHeight }: Props) {
   const app = useApp();
   const nextRef = useRef<HTMLButtonElement>(null);

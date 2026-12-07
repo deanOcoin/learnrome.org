@@ -8,7 +8,10 @@ import { ERAS, formatEventNote, formatEventRange, type RomeEvent } from '../type
 import { useVirtualRows } from '../lib/useVirtualRows';
 import { useReadLog } from '../lib/readLog';
 import { useApp } from '../lib/useAppState';
+import { useRulerIndex } from '../lib/rulers';
+import { storyStands } from '../lib/pathStories';
 import DateInput from './DateInput';
+import { StoryCoin } from './StoryCard';
 import { plain } from './Inline';
 import { CloseButton } from './ui';
 
@@ -32,6 +35,10 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
   // while the reader looks elsewhere, the row of their own place says so: pressing it is the way back
   const app = useApp();
   const place = app.away ? app.place : -1;
+  // the rows a ruler's story stands on carry its coin, as the timeline's do in an era opened up:
+  // a picture only, the row is the way to the event (its reading offers the story)
+  const stories = useRulerIndex();
+  const stands = useMemo(() => storyStands(stories, events), [stories, events]);
 
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
@@ -148,6 +155,12 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
                   {plain(row.event.headline)}
                 </span>
               </span>
+              {stands.has(row.index) && (
+                <>
+                  <StoryCoin id={stands.get(row.index)!.id} size={20} />
+                  <span className="sr-only">, with {stands.get(row.index)!.name}’s story</span>
+                </>
+              )}
               {/* a fixed gutter with a slot for each mark, so neither moves the titles or the other */}
               <span className="flex w-[22px] shrink-0 items-center justify-between">
                 <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${row.event.weight === 3 ? 'tl-dot' : ''}`} />

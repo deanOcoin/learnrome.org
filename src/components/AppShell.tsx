@@ -31,7 +31,7 @@ import PanelContent from './PanelContent';
 import Timeline from './Timeline';
 import MobileTimelineRail from './MobileTimelineRail';
 import BottomSheet, { SNAP_FRACTION, type BottomSheetHandle, type SnapId } from './BottomSheet';
-import TourBar, { PathOffer } from './TourBar';
+import TourBar, { handOnToBar, PathOffer } from './TourBar';
 import NotLoaded from './NotLoaded';
 import { ArrowGlyph, FilterChip } from './ui';
 import YearCaption, { eraPhrase } from './YearCaption';
@@ -40,7 +40,7 @@ import GlobePlaceholder, { globeSpot } from './GlobePlaceholder';
 // moment after the first paint, and the room made for it moved the key and the globe's buttons
 // up under a reader's eyes (Lighthouse: a layout shift of 0.13 on a first visit)
 import Opening from './Opening';
-import { useMotionOK } from '../lib/motion';
+import { DUR, motionOK, useMotionOK } from '../lib/motion';
 import { useFindTargetVersion } from '../lib/findTarget';
 
 const GlobeUnavailable = forwardRef<GlobeHandle, GlobeProps>(function GlobeUnavailable({ onFailed }, _ref) {
@@ -394,6 +394,19 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // the caption keys its count on the index: with the open event's it held still and the years
   // jumped, so it is handed the moment's own, and counts back to rest when the run ends
   const yearApp = useMemo(() => (growing == null ? app : { ...app, event: shownEvent, index: growing }), [app, growing, shownEvent]);
+  // a phone's year comes in softly as the run starts and, when it ends or a touch stops it, stays
+  // while it fades, counting back to rest with the globe under it: it had popped in and out
+  const [yearFading, setYearFading] = useState(false);
+  const [yearWasUp, setYearWasUp] = useState(false);
+  if ((growing != null) !== yearWasUp) {
+    setYearWasUp(growing != null);
+    setYearFading(growing == null);
+  }
+  useEffect(() => {
+    if (!yearFading) return;
+    const t = window.setTimeout(() => setYearFading(false), motionOK() ? DUR.tell : 0);
+    return () => window.clearTimeout(t);
+  }, [yearFading]);
 
   const families = useMemo(() => {
     const s = new Set<string>();
@@ -681,7 +694,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             shown={openingShown}
             place={openingPlace}
             onHeight={setOpeningH}
-            onBegin={() => app.startTour(TOURS[0].id)}
+            onBegin={() => {
+              handOnToBar();
+              app.startTour(TOURS[0].id);
+            }}
             onPaths={() => app.setShowLanding(true)}
             onExplore={app.endOpening}
             onSay={say}
@@ -695,8 +711,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           under them with no year of its own said the wrong one */}
       <AppProvider value={yearApp}>
         {side && <YearCaption top={topH + 10} left={20} />}
-        {!side && growing != null && (
-          <div className="tour-arrive">
+        {!side && (growing != null || yearFading) && (
+          <div className={growing != null ? 'year-in' : 'year-out'}>
             <YearCaption top={topH + 10} left={20} />
           </div>
         )}

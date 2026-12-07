@@ -325,14 +325,62 @@ const HOLD_TORCH: KitArt = {
     const hand: P = [W * 0.74, 80 + bob];
     const top: P = [hand[0] - 8, hand[1] - 40];
     pen.glow(top[0], top[1] - 6, 90, pen.colour('fire'), 0.4);
-    pen.part(strip([[hand[0] + 3, hand[1] + 16], top], [6, 7]), 'wood');
-    pen.part(strip([[top[0] - 0.6, top[1] + 6], [top[0] - 1.6, top[1] - 2]], [9, 9], undefined, false), 'rope');
+    const foot: P = [hand[0] + 3, hand[1] + 16];
+    pen.part(strip([foot, top], [6, 7]), 'wood');
+    // a line of grain along the shaft, so it reads as a stick of wood and not a pale rod
+    const grain = new Path2D();
+    curve([mix(foot, top, 0.35), mix(foot, top, 0.6), mix(foot, top, 0.82)].map(([x, y]) => [x + 0.8, y] as P), grain);
+    pen.line(grain, { w: 0.4, alpha: 0.4 });
+    const head = strip([[top[0] - 0.6, top[1] + 6], [top[0] - 1.6, top[1] - 2]], [9, 9], undefined, false);
+    pen.part(head, 'rope');
+    // the rag bound round the head in turns
+    const turns = new Path2D();
+    for (let i = 0; i < 3; i++) {
+      const y = top[1] + 4.2 - i * 2.6;
+      const x = top[0] - 0.8 - i * 0.35;
+      curve([[x - 4.2, y + 0.6], [x, y - 0.5], [x + 4.2, y + 0.4]], turns);
+    }
+    pen.line(turns, { w: 0.7, alpha: 0.7 });
     pen.part(flame([top[0] - 1.6, top[1] - 2], 180 - 10 + Math.sin(ph * Math.PI * 2) * 8, 18, ph), 'fire');
     pen.part(flame([top[0] - 1, top[1] - 3], 180 + Math.sin(ph * Math.PI * 2 + 1) * 10, 10, ph + 0.3), 'fire');
     pen.glow(top[0], top[1] - 10, 26, pen.colour('fire'), 0.9);
-    fist(pen, hand, 1.3, 0.2, 'cloth');
+    torchGrip(pen, hand, 1.3, Math.atan2(top[0] - foot[0], foot[1] - top[1]));
   },
 };
+
+/**
+ * the right hand round the torch's shaft, the shaft upright through it (turn leans it with the
+ * shaft): the four fingers wrapped across it, one band each from the index at the top to the
+ * little finger, their tips curled round on the near side, the thumb over the index, the back of
+ * the hand and the wrist on the far side and the sleeve below. the fist seen from behind, its
+ * fingers standing in a row along the shaft, read as a pale mitten in the woodcut
+ */
+function torchGrip(pen: Pen, c: P, s: number, turn: number): void {
+  const ca = Math.cos(turn);
+  const sa = Math.sin(turn);
+  const S = (x: number, y: number): P => [c[0] + (x * ca - y * sa) * s, c[1] + (x * sa + y * ca) * s];
+  // the forearm from below the frame, in its sleeve, coming up from the right
+  pen.part(strip([S(12, 40), S(6, 7)], [15 * s, 12 * s], undefined, false), 'cloth2');
+  // the back of the hand behind the shaft, wrist to knuckles
+  const back = smooth([S(0, -9.4), S(6.6, -9), S(10.4, -3.4), S(10.6, 4), S(8, 9.4), S(2, 9.8)]);
+  pen.part(back, 'skin');
+  pen.line(back, { w: 0.6, alpha: 0.75 });
+  // the fingers across the shaft: a band each, the little finger shorter, their tips rounded
+  const fingers = new Path2D();
+  const rows = [-6.6, -2.2, 2.2, 6.3];
+  const tips = [-8.2, -8.8, -8.4, -6.8];
+  rows.forEach((y, i) => strip([S(7.6, y), S(tips[i], y + 0.5)], [(i === 3 ? 3.7 : 4.3) * s], fingers));
+  pen.part(fingers, 'skin');
+  pen.line(fingers, { w: 0.75, alpha: 0.85 });
+  // the knuckles where each finger bends round the shaft's near edge
+  const bends = new Path2D();
+  rows.forEach((y, i) => curve([S(-3.4, y - 1.6), S(-4.6, y + 0.2), S(-3.6, y + (i === 3 ? 1.5 : 1.9))], bends));
+  pen.line(bends, { w: 0.55, alpha: 0.6 });
+  // the thumb, from the heel of the hand across the index finger, its tip on the shaft
+  const th = strip([S(6.4, -1.4), S(2.4, -8.2), S(-2.6, -10.6)], [5 * s, 4.4 * s, 3.8 * s]);
+  pen.part(th, 'skin');
+  pen.line(th, { w: 0.75, alpha: 0.85 });
+}
 
 const HOLD_SHIELD: KitArt = {
   id: 'hold-shield',

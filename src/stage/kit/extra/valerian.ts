@@ -367,38 +367,71 @@ const HOLD_WRIST: KitArt = {
   poses: { still: 1 },
   about: "first person: your own forearm raised from the bottom right of the view toward the upper left, the hand open, fingers together, the cloak's edge at the elbow; for the king's hand in the scene to take at the wrist (Shapur's gesture on his reliefs)",
   draw(pen) {
-    // drawn upright at the size of a forearm held up before the eyes, then leant toward the king
+    // drawn upright about the wrist, which stands where the king's hand reaches in the scene, then
+    // leant a little toward him. a forearm as wide as the hand ran up from the corner like a plank
+    // on a phone and its hand hid the horse's head on a desktop: now the wrist is the narrowest
+    // part, the cloak takes the arm from the elbow, and the hand stands left of the head
     const ctx = pen.ctx;
     ctx.save();
-    ctx.translate(118, 45);
-    ctx.rotate(-0.5);
-    ctx.scale(0.62, 0.62);
-    ctx.translate(-98, -57);
-    const elbow: Pt = [107, 118 + 46];
-    const wrist: Pt = [98, 57];
-    pen.part(strip([elbow, wrist], [27, 18]), 'skin');
+    ctx.translate(112.5, 48.2);
+    ctx.rotate(-0.3);
+    ctx.scale(0.52, 0.52);
+    // the forearm, from the wrist (0, 0) down past the frame, widening toward the elbow
+    const arm = strip([[0, 1], [3, 46], [8, 150]], [15, 21, 25]);
+    pen.part(arm, 'skin');
+    pen.line(arm, { w: 1, alpha: 0.55 });
     const muscle = new Path2D();
-    curve([[elbow[0] - 9, elbow[1] - 40], [wrist[0] - 4, wrist[1] + 24], [wrist[0] - 6, wrist[1] + 8]], muscle);
+    curve([[-6, 54], [-4.5, 26], [-3, 9]], muscle);
     pen.line(muscle, { w: 0.8, alpha: 0.4 });
-    pen.part(strip([[elbow[0] + 1, elbow[1] - 8], [elbow[0] - 1, elbow[1] - 44]], [40, 34], undefined, false), 'accent');
+    // the cloak over the arm from halfway down, its hem across it
+    const cloak = smooth([[-15, 150], [-13, 70], [-10, 60], [3, 55], [16, 59], [21, 68], [24, 150]]);
+    pen.part(cloak, 'accent');
     const hem = new Path2D();
-    curve([[elbow[0] - 18, elbow[1] - 41], [elbow[0] - 1, elbow[1] - 46], [elbow[0] + 16, elbow[1] - 43]], hem);
+    curve([[-11, 61], [3, 56.5], [19, 61.5]], hem);
+    curve([[-6, 72], [-4, 110], [-5, 150]], hem);
+    curve([[10, 70], [12, 110], [13, 150]], hem);
     pen.line(hem, { w: 1.2, alpha: 0.6 });
-    // the hand above the wrist, open, the fingers together, lifted as if to ward him off
-    const palm = smooth([[wrist[0] - 7.5, wrist[1] + 1], [wrist[0] - 10.5, wrist[1] - 10], [wrist[0] - 9, wrist[1] - 20], [wrist[0] - 2, wrist[1] - 23.5], [wrist[0] + 6, wrist[1] - 21], [wrist[0] + 8.5, wrist[1] - 11], [wrist[0] + 7, wrist[1] + 1]]);
-    pen.part(palm, 'skin');
-    const fingers = [
-      [[wrist[0] - 8, wrist[1] - 18], [wrist[0] - 15, wrist[1] - 32]],
-      [[wrist[0] - 4, wrist[1] - 21], [wrist[0] - 10, wrist[1] - 36.5]],
-      [[wrist[0], wrist[1] - 22], [wrist[0] - 4.5, wrist[1] - 37.5]],
-      [[wrist[0] + 4, wrist[1] - 20], [wrist[0] + 1, wrist[1] - 34]],
-    ] as const;
-    fingers.forEach(([a, b]) => pen.part(strip([a, b], [5, 4.1]), 'skin'));
-    pen.part(strip([[wrist[0] + 7, wrist[1] - 9], [wrist[0] + 15, wrist[1] - 18]], [5.4, 4.4]), 'skin');
-    const crease = new Path2D();
-    curve([[wrist[0] - 7, wrist[1] - 9], [wrist[0], wrist[1] - 7], [wrist[0] + 6, wrist[1] - 10]], crease);
-    curve([[wrist[0] - 8, wrist[1] + 1.5], [wrist[0], wrist[1] + 3], [wrist[0] + 8, wrist[1] + 1.5]], crease);
-    pen.line(crease, { w: 0.8, alpha: 0.5 });
+    // the back of the hand, wider than the wrist, to the knuckles
+    const back = smooth([[-7.6, 1], [-9.8, -9], [-9.6, -19], [-5, -21.6], [4, -21.8], [9, -19], [9.6, -9], [7.6, 1]]);
+    pen.part(back, 'skin');
+    pen.line(back, { w: 1, alpha: 0.6 });
+    // the four fingers together as one shape, each tip its own, the middle the longest, parted by a
+    // line from each notch down toward the knuckles (a line round every finger read as a bundle)
+    const xs = [-6.9, -2.3, 2.3, 6.9];
+    const tips = [-40, -43.5, -41.5, -36];
+    const notch = (i: number): Pt => [(xs[i] + xs[i + 1]) / 2, Math.max(tips[i], tips[i + 1]) + 3.6];
+    const fingers = smooth([
+      [-9.2, -17],
+      [-9.4, -31],
+      [-8.8, tips[0] + 2.2],
+      [xs[0], tips[0]],
+      notch(0),
+      [xs[1], tips[1]],
+      notch(1),
+      [xs[2], tips[2]],
+      notch(2),
+      [xs[3], tips[3]],
+      [8.9, tips[3] + 2.4],
+      [9.2, -26],
+      [9.2, -17],
+    ]);
+    pen.part(fingers, 'skin');
+    pen.line(fingers, { w: 1.1, alpha: 0.75 });
+    const parts = new Path2D();
+    [0, 1, 2].forEach((i) => {
+      const [x, y] = notch(i);
+      curve([[x, y], [x + 0.2, y + 7], [x + 0.3, y + 15]], parts);
+    });
+    pen.line(parts, { w: 0.9, alpha: 0.65 });
+    // the thumb, out from the side of the hand toward the king, apart from the fingers
+    const th = strip([[-8, -3], [-14.5, -12], [-18.5, -20]], [6.2, 5.2, 4.4]);
+    pen.part(th, 'skin');
+    pen.line(th, { w: 1.1, alpha: 0.75 });
+    // the knuckles, and the crease of the wrist
+    const lines = new Path2D();
+    curve([[-8, -19.5], [0, -21.2], [8.4, -19]], lines);
+    curve([[-7.6, 1.6], [0, 3.2], [7.6, 1.6]], lines);
+    pen.line(lines, { w: 0.8, alpha: 0.5 });
     ctx.restore();
   },
 };

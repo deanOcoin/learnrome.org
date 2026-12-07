@@ -98,7 +98,8 @@ describe('the rulers’ index', () => {
   it('says how every look is told, in a few plain words', () => {
     for (const s of STYLE_IDS) {
       const t = TOLD[s];
-      expect(t, s).toMatch(/^[a-z][A-Za-z ,'-]+[a-z]$/);
+      // the app's own apostrophe is the curly one (’), never the straight
+      expect(t, s).toMatch(/^[a-z][A-Za-z ,’-]+[a-z]$/);
       expect(t.length, s).toBeLessThanOrEqual(42);
     }
     for (const r of ROSTER) if (r.story) expect(OFFERS.stories[r.id]?.[4] ?? r.story.style, r.id).toBe(r.story.style);

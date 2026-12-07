@@ -25,6 +25,27 @@ export function storiesOn(ix: StoryIndex | null, stops: readonly Pick<RomeEvent,
 }
 
 /**
+ * the event each story stands on in the whole list, by its index: the first of the ruler's events
+ * inside the reign, else the first, as the timeline's coin stands in an era opened up. the phone's
+ * list of every event marks these rows; every event of a reign offering it would be half the list
+ */
+export function storyStands(ix: StoryIndex | null, events: readonly Pick<RomeEvent, 'id' | 'year'>[]): Map<number, StoryOffer> {
+  const out = new Map<number, StoryOffer>();
+  if (!ix) return out;
+  const at = new Map(events.map((e, i) => [e.id, i]));
+  for (const offer of ix.within(-Infinity, Infinity)) {
+    const here = ix
+      .eventsOf(offer.id)
+      .map((id) => at.get(id))
+      .filter((i): i is number => i !== undefined)
+      .sort((a, b) => a - b);
+    const i = here.find((k) => events[k].year >= offer.from && events[k].year <= offer.to) ?? here[0];
+    if (i !== undefined && !out.has(i)) out.set(i, offer);
+  }
+  return out;
+}
+
+/**
  * how many rulers have a story, as the opening and the first path's notes say it in words. a test
  * holds it to the index (offers.gen.ts), which first paint can't import
  */

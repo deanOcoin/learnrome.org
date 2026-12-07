@@ -461,6 +461,21 @@
   animation: tour-bar-in var(--dur-quick) var(--ease-glide) backwards;
 }
 
+/* a phone's year while Rome grows behind the opening (AppShell): in as slowly as it counts, and out
+   as slowly when the run ends or a touch stops it (the glide was gone in a quarter of a second),
+   held at nothing until it goes. opacity only, and reduced motion never sees the run */
+@keyframes year-out {
+  to {
+    opacity: 0;
+  }
+}
+.year-in {
+  animation: tour-bar-in var(--dur-tell) var(--ease-glide) backwards;
+}
+.year-out {
+  animation: year-out var(--dur-tell) ease forwards;
+}
+
 /* ---------------------------------------------------------------------------
    The gold pill over the globe ('The page has drifted', AppShell.tsx) is glass and btn-accent.
    btn-accent's hover wash (index.css, unlayered) outranked .glass and replaced the pill's dark
