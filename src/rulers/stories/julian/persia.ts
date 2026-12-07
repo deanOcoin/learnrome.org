@@ -94,7 +94,8 @@ export const PERSIA: readonly Scene[] = [
       say(0.8, 6.5, 'He dies that night, talking with two philosophers about the soul. He is thirty-one.'),
       aside(7.6, 6.8, '“You have won, Galilean” is a legend, first written down by Theodoret over eighty years later.'),
     ],
-    still: 7,
+    // inside the aside, not between the two
+    still: 10.5,
     sources: ['Ammianus Marcellinus 25.3.15-23', 'Libanius, Oration 18.272-274', 'Theodoret, Church History 3.25'],
   }),
 
@@ -109,9 +110,12 @@ export const PERSIA: readonly Scene[] = [
       { id: 'nisibis', at: NISIBIS, text: 'Nisibis', glyph: 'city', from: 4 },
       { id: 'singara', at: SINGARA, text: 'Singara', glyph: 'city', from: 4.6 },
     ],
-    // the app's 'mesopotamia' is central and southern Iraq; Nisibis, Singara and the land past the
-    // Tigris lie in its 'assyria', so that is the land the pulse points at
-    lit: [{ target: { region: 'assyria' }, from: 5, ink: 'rival', pulse: true }],
+    // what Jovian gave up: Nisibis and Singara ('mesopotamia-north') and the land past the Tigris
+    // ('corduene'); Edessa, Carrhae and Amida in 'osroene' stayed Roman
+    lit: [
+      { target: { region: 'mesopotamia-north' }, from: 5, ink: 'rival', pulse: true },
+      { target: { region: 'corduene' }, from: 5, ink: 'rival', pulse: true },
+    ],
     names: 'story',
     captions: lines(0.6, 'The army picks Jovian. He buys its way home with Nisibis and the lands past the Tigris.', 'Ammianus sees Nisibis emptied. Yet the new border holds for over a century.'),
     still: 10,

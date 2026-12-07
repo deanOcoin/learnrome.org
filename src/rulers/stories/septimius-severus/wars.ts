@@ -71,9 +71,9 @@ export const WARS: readonly Scene[] = [
     chapter: 'Ctesiphon',
     into: { kind: 'dip' },
     year: [k(0, 197), k(6, 198)],
-    // the map stays as it was in 193 and only Osroene is lit as it becomes Roman: the app's own
-    // 'mesopotamia' region is the south of Iraq (Ctesiphon to the Gulf), which Severus never kept,
-    // and lighting it under a line about the north would show the wrong land
+    // the map stays as it was in 193 and Osroene and the north light as they become Roman. the
+    // app's 'mesopotamia' is the south of Iraq (Ctesiphon to the Gulf), which Severus never kept;
+    // his province is 'mesopotamia-north' (Nisibis, Singara)
     roman: 'five-emperors-193ce',
     shots: [k(0, { at: [39.5, 36.2], d: 0.42 }), k(7, { at: [43, 34.2], d: 0.3 }, 'inOut'), k(15.3, { at: [41.6, 35.4], d: 0.36 }, 'inOut')],
     routes: [{ id: 'euphrates', path: [[38.0, 36.5], [39.4, 35.9], [40.73, 34.75], [42.2, 34.2], [43.6, 33.4], CTESIPHON], from: 1, to: 6.4, ink: 'rome', dashed: true }],
@@ -82,7 +82,10 @@ export const WARS: readonly Scene[] = [
       { id: 'hatra', at: HATRA, text: 'Hatra', glyph: 'siege', from: 11 },
       { id: 'nisibis', at: NISIBIS, text: 'Nisibis, the new capital', glyph: 'city', from: 8.8 },
     ],
-    lit: [{ target: { region: 'osroene' }, from: 8.4, ink: 'rome', pulse: true }],
+    lit: [
+      { target: { region: 'osroene' }, from: 8.4, ink: 'rome', pulse: true },
+      { target: { region: 'mesopotamia-north' }, from: 8.8, ink: 'rome', pulse: true },
+    ],
     names: 'story',
     captions: lines(0.6, 'His fleet sails down the Euphrates, and early in 198 the Parthian capital, Ctesiphon, is sacked.', 'Dio says 100,000 people are led away captive. Northern Mesopotamia becomes a Roman province.'),
     // the still: the new province lit and the second line up (the middle falls between the lines)

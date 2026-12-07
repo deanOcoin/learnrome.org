@@ -42,6 +42,9 @@ export const EAST: readonly Scene[] = [
       { target: { region: 'armenia' }, from: 6, ink: 'rome', pulse: true },
       { target: { region: 'mesopotamia' }, from: 10, ink: 'rome', pulse: true },
       { target: { region: 'assyria' }, from: 12.5, ink: 'rome', pulse: true },
+      { target: { region: 'mesopotamia-north' }, from: 10, ink: 'rome', pulse: true },
+      { target: { region: 'middle-euphrates' }, from: 10, ink: 'rome', pulse: true },
+      { target: { region: 'corduene' }, from: 12.5, ink: 'rome', pulse: true },
     ],
     names: 'story',
     captions: lines(
@@ -101,6 +104,7 @@ export const EAST: readonly Scene[] = [
     lit: [
       { target: { region: 'mesopotamia' }, from: 0.6, ink: 'rival', pulse: true },
       { target: { region: 'assyria' }, from: 2, ink: 'rival', pulse: true },
+      { target: { region: 'mesopotamia-north' }, from: 0.6, ink: 'rival', pulse: true },
     ],
     names: 'story',
     captions: lines(
@@ -170,6 +174,9 @@ export const EAST: readonly Scene[] = [
     lit: [
       { target: { region: 'mesopotamia' }, from: 7, to: 9, ink: 'rome', pulse: true },
       { target: { region: 'assyria' }, from: 7, to: 9, ink: 'rome', pulse: true },
+      { target: { region: 'mesopotamia-north' }, from: 7, to: 9, ink: 'rome', pulse: true },
+      { target: { region: 'corduene' }, from: 7, to: 9, ink: 'rome', pulse: true },
+      { target: { region: 'middle-euphrates' }, from: 7, to: 9, ink: 'rome', pulse: true },
       { target: { polity: 'parthia' }, from: 9, ink: 'rival' },
     ],
     names: 'story',

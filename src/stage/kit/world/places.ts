@@ -1171,42 +1171,59 @@ const altar: KitArt = {
   aspect: 1.1,
   anchor: [0.5, 1],
   poses: { still: 1, burn: 4 },
-  about: 'a Roman altar: a block with bolsters at its top and a garland carved on its face; burn lights an offering on it',
+  about: 'a Roman altar: a moulded block, the bolsters at its top corners with a low gable between, an inscription on its face; burn lights an offering on it',
   draw(pen, o) {
     const cx = 55;
+    // base, die and cornice, each moulding stepped out from the die
     const b = P();
-    b.rect(cx - 26, 44, 52, 50);
-    b.rect(cx - 30, 92, 60, 8);
-    b.rect(cx - 30, 38, 60, 7);
+    b.rect(cx - 30, 93, 60, 7);
+    b.rect(cx - 27, 89, 54, 4.5);
+    b.rect(cx - 23, 52, 46, 37.5);
+    b.rect(cx - 27, 47, 54, 5.5);
+    b.rect(cx - 30, 41, 60, 6.5);
     pen.part(b, 'marble');
-    const bol = P();
-    for (const s of [-1, 1]) {
-      circle(bol, cx + s * 24, 33, 6);
-    }
-    bol.rect(cx - 24, 30, 48, 8);
-    pen.part(bol, 'marble');
-    const gar = P();
-    gar.moveTo(cx - 20, 54);
-    gar.quadraticCurveTo(cx, 78, cx + 20, 54);
-    gar.moveTo(cx - 20, 54);
-    gar.lineTo(cx - 20, 66);
-    gar.moveTo(cx + 20, 54);
-    gar.lineTo(cx + 20, 66);
-    gar.moveTo(cx + 3.2, 50);
-    gar.arc(cx, 50, 3.2, 0, TAU);
-    pen.line(gar, { w: 1.2, alpha: 0.8 });
-    shade(pen, b, [cx - 30, 30, cx + 30, 100], 0.08);
+    // the top: the bolsters seen end on at its corners and a gable between them, standing higher,
+    // so the two round ends read as a roof's ends and never as a pair of eyes over a mouth
+    const top = P();
+    top.rect(cx - 27, 35, 54, 6.5);
+    for (const s of [-1, 1]) circle(top, cx + s * 24, 35.5, 5.5);
+    poly(top, [cx - 17, 36, cx, 24, cx + 17, 36]);
+    pen.part(top, 'marble');
+    // the inscription: a sunk panel with its lines of letters, cut in words, and no curve anywhere
+    const ins = P();
+    ins.rect(cx - 18, 56, 36, 29);
+    const rows: readonly (readonly number[])[] = [[9, 7, 10], [12, 9], [6, 8, 7, 4], [10, 6]];
+    rows.forEach((words, i) => {
+      const gap = 2.6;
+      const w = words.reduce((a, n) => a + n, 0) + gap * (words.length - 1);
+      let x = cx - w / 2;
+      const y = 62 + i * 6.2;
+      for (const n of words) {
+        ins.moveTo(x, y);
+        ins.lineTo(x + n, y);
+        x += n + gap;
+      }
+    });
+    pen.line(ins, { w: 1.1, alpha: 0.75 });
+    const mould = P();
+    mould.moveTo(cx - 27, 47);
+    mould.lineTo(cx + 27, 47);
+    mould.moveTo(cx - 27, 89);
+    mould.lineTo(cx + 27, 89);
+    pen.line(mould, { w: 0.8, alpha: 0.6 });
+    shade(pen, b, [cx - 30, 24, cx + 30, 100], 0.08);
     if (o.pose === 'burn') {
       const f = o.frame / o.frames;
       const fl = P();
       const h = 18 + Math.sin(f * TAU) * 4;
-      fl.moveTo(cx - 12, 30);
-      fl.quadraticCurveTo(cx - 10, 20, cx - 4 + Math.sin(f * TAU * 2) * 2, 30 - h);
-      fl.quadraticCurveTo(cx, 24, cx + 3, 30 - h * 0.7);
-      fl.quadraticCurveTo(cx + 9, 22, cx + 12, 30);
+      const y0 = 29;
+      fl.moveTo(cx - 12, y0);
+      fl.quadraticCurveTo(cx - 10, y0 - 10, cx - 4 + Math.sin(f * TAU * 2) * 2, y0 - h);
+      fl.quadraticCurveTo(cx, y0 - 6, cx + 3, y0 - h * 0.7);
+      fl.quadraticCurveTo(cx + 9, y0 - 8, cx + 12, y0);
       fl.closePath();
       pen.part(fl, 'fire');
-      glow(pen, cx, 24, 26, 0.5);
+      glow(pen, cx, y0 - 6, 24, 0.5);
     }
   },
 };

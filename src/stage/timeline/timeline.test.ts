@@ -4,7 +4,7 @@ import { EASE_NAMES, ease, EASES } from './ease';
 import { captionsAt, chapterAt, layoutStory, sceneAt, stillAt, stillTime, TRANSITION_SECONDS } from './layout';
 import { heldFloor, holdsSomething } from './held';
 import { fbm1, hash1, hash2, noise1, rng } from './noise';
-import { cameraAt, evalTrack, isKeyed, lerpNumber, numberAt, stringAt, stringsOf, vec2At, vec3At } from './tracks';
+import { cameraAt, evalTrack, isKeyed, lerpNumber, numberAt, stringAt, stringSince, stringsOf, vec2At, vec3At } from './tracks';
 
 const stage = (id: string, dur: number, extra: Partial<Scene> = {}): Scene =>
   ({
@@ -50,6 +50,22 @@ describe('eases', () => {
 });
 
 describe('tracks', () => {
+  it('knows when a pose came in, so a fall plays from its first frame', () => {
+    const pose: Key<string>[] = [
+      { t: 0, v: 'stand' },
+      { t: 4, v: 'fall' },
+      { t: 6, v: 'fall' },
+      { t: 8, v: 'lie' },
+    ];
+    expect(stringSince(pose, 2)).toBe(-Infinity);
+    expect(stringSince(pose, 5)).toBe(4);
+    // a key that names the word it already holds is no new start
+    expect(stringSince(pose, 7)).toBe(4);
+    expect(stringSince(pose, 9)).toBe(8);
+    expect(stringSince('fall', 3)).toBe(-Infinity);
+    expect(stringSince(undefined, 3)).toBe(-Infinity);
+  });
+
   const keys: Key<number>[] = [
     { t: 1, v: 10 },
     { t: 3, v: 30, ease: 'linear' },

@@ -84,6 +84,9 @@ export const END: readonly Scene[] = [
 
   globe('founding', 15, {
     chapter: 'New Rome',
+    // the city named and the grain road from Alexandria all but drawn to it, before the dip into
+    // the forum starts darkening the picture
+    still: 13.9,
     year: keys([0, 324], [7.4, 330]),
     roman: keys([0, 'constantine-sole-324ce'], [7.4, 'constantinople-330ce']),
     shots: [k(0, { at: [29.3, 40.9], d: 0.13 }), k(6.6, { at: [29, 41.02], d: 0.1 }, 'inOut'), k(15, { at: [28.2, 37], d: 0.42 }, 'inOut')],
@@ -148,7 +151,7 @@ export const END: readonly Scene[] = [
       fig({ kit: 'door', v: { material: 'wood', lit: false } }, [1.6, 0, -17], { h: 6.4, pose: 'shut' }),
       fig('couch', [0.4, 0, -10], { h: 1.2 }),
       fig(CONSTANTINE_LATE, [0.4, 0.62, -10], { pose: 'lie' }),
-      fig({ kit: 'bishop', seed: 3 }, [-1.9, 0, -10.6], { pose: keys([0, 'stand'], [7.4, 'raise']), face: 1 }),
+      fig({ kit: 'bishop', v: { cross: false }, seed: 3 }, [-1.9, 0, -10.6], { pose: keys([0, 'stand'], [7.4, 'raise']), face: 1 }),
       fig({ kit: 'priest', seed: 4 }, [-3.2, 0, -11.2], { pose: 'stand', face: 1 }),
       crowd('courtier-front', [3.6, 0, -12.6], 4, { spread: 1.1, seed: 71 }),
       fig({ kit: 'guard-late', seed: 6 }, [5.6, 0, -13.4], { pose: 'stand', face: -1 }),

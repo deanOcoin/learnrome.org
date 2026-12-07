@@ -12,8 +12,11 @@ const SERINDA: Vec2 = [66.96, 39.65];
 const CONSTANTINOPLE: Vec2 = [28.98, 41.01];
 
 /**
- * a monk walking west across the globe's picture, at the height of the steppe road north of the
- * Caspian and on the right of the picture, so he never walks through Persia or over the capital's name
+ * a monk walking west across the globe's picture, high and on the right of it, so he never walks
+ * through Persia or over the capital's name. the cut-outs keep their place on the screen, not on
+ * the map, and a phone's picture is scaled differently from a desktop's; with the shot set north
+ * and close (see silk) a phone has them on the steppe road above the Caspian and a desktop on the
+ * steppe just north of it
  */
 function monk(seed: number, x0: number, x1: number, y: number): ReturnType<typeof fig> {
   return fig({ kit: 'monk', seed }, keys<Vec3>([0, [x0, y, 0]], [14, [x1, y, 0], 'linear']), { h: 1.6, face: -1, pose: 'walk', motion: { kind: 'walk', speed: 1 } });
@@ -25,7 +28,7 @@ export const END: readonly Scene[] = [
     into: { kind: 'fade', dur: 1.2 },
     year: keys([0, 552], [10, 553]),
     roman: 'justinian-527ce',
-    shots: [k(0, { at: [58, 42], d: 1.05 }), k(14, { at: [42, 42], d: 0.95 }, 'inOut')],
+    shots: [k(0, { at: [58, 47.5], d: 0.81 }), k(14, { at: [41.5, 47.5], d: 0.73 }, 'inOut')],
     // Procopius gives no road; a dashed line north of Persia, the way the Sogdians came in 568
     routes: [{ id: 'silk', path: [SERINDA, [58, 43.5], [51.5, 46.9], [46, 46.3], [41.7, 42.1], [36.3, 41.6], CONSTANTINOPLE], from: 1.6, to: 13, ink: 'accent', dashed: true }],
     marks: [
@@ -34,7 +37,7 @@ export const END: readonly Scene[] = [
     ],
     lit: [{ target: { polity: 'sasanian' }, from: 4, ink: 'rival' }],
     names: 'story',
-    over: [monk(81, 3.0, 0.6, 2.5), monk(82, 3.9, 1.5, 2.42)],
+    over: [monk(81, 3.0, 1.5, 3.2), monk(82, 3.9, 2.4, 3.12)],
     captions: [
       say(0.6, 6.4, 'About 552, Procopius says, monks back from a land called Serinda offer him the secret of silk.'),
       say(7.2, 6.7, 'They bring back silkworm eggs, and the empire begins to raise its own silk, so as not to buy from Persia.'),

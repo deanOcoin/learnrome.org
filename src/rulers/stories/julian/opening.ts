@@ -1,4 +1,4 @@
-import { army, dolly, fig, fx, k, keys, lines, quote, say, stage, title, view } from '../../../stage/dsl';
+import { army, dolly, fadeIn, fig, fx, k, keys, lines, quote, say, stage, title, view } from '../../../stage/dsl';
 import type { CastSpec, Scene, Vec3 } from '../../../stage/script';
 import { BOY, column, GALLUS, people, sheet, SOLDIERS, STUDENT } from './look';
 
@@ -81,7 +81,10 @@ export const OPENING: readonly Scene[] = [
   }),
 
   stage('athens', 13.8, {
-    set: sheet({ far: [{ kind: 'hills', z: -800, h: 110, seed: 7 }, { kind: 'city', z: -150, h: 40, v: { city: 'athens' }, seed: 2 }] }),
+    // no far city: a far layer keeps its place in the frame as the camera moves, so its Parthenon
+    // stood behind Cappadocia on a desktop and off the left edge of a phone. the temple below is
+    // placed in the scene instead
+    set: sheet({ far: [{ kind: 'hills', z: -800, h: 110, seed: 7 }] }),
     // reading along the roll: Cappadocia first, the boy and his books under guard; then Athens
     camera: { ...dolly({ from: [-7, 2.3, 10.5], to: [6, 2.3, 10.5], look: [[-7, 2.1, -3], [6, 2.1, -3]], t1: 13.8, fov: 38, ease: 'inOut' }), keep: [5.5, 4] },
     cast: [
@@ -92,8 +95,10 @@ export const OPENING: readonly Scene[] = [
       fig(BOY, [-6.9, 0, -3.5], { h: 1.45, pose: 'sit', face: -1 }),
       fig({ kit: 'scroll', v: { open: true } }, [-7.6, 0.55, -3.3], { h: 0.5 }),
       column(-2.4, -3.2, 4.6, 12),
-      // Athens: the Parthenon on its rock, philosophers talking, the student among them
-      // a portico's columns framing the philosophers, and an olive
+      // Athens: the Parthenon behind the philosophers, coming in with its caption (a desktop sees
+      // this far right from the middle of the roll) and whole on a phone at the end
+      fig({ kit: 'temple-greek' }, [6.6, 0, -22], { h: 6, show: fadeIn(6.9, 0.8) }),
+      // a portico's columns framing the philosophers, the student among them, and an olive
       fig('gallery-column', [2.2, 0, 1.5], { h: 6.5, flat: true }),
       fig('gallery-column', [10.4, 0, 1.5], { h: 6.5, flat: true }),
       fig('tree-olive', [12.5, 0, -8], { h: 5 }),

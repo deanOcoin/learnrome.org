@@ -1,4 +1,5 @@
 import { useEffect, useRef, type Ref } from 'react';
+import { wordsO } from './core';
 import Inline from '../../components/Inline';
 import type { CardScene } from '../../stage/script';
 import type { CaptionAt, ChapterSpan } from '../../stage/timeline/layout';
@@ -102,7 +103,7 @@ export function Captions({
           </p>
         )}
         {titles.map((c) => (
-          <p key={c.key} ref={(el) => capRef(c.key, el)} className="player-place-text" style={{ opacity: c.o }}>
+          <p key={c.key} ref={(el) => capRef(c.key, el)} className="player-place-text" style={{ opacity: wordsO(c.o) }}>
             <Inline text={c.caption.text} />
           </p>
         ))}
@@ -110,7 +111,7 @@ export function Captions({
       <div className="player-caps" aria-live="polite">
         <div className="player-caps-in">
           {rest.map((c) => (
-            <p key={c.key} ref={(el) => capRef(c.key, el)} className="player-cap" data-kind={c.caption.kind ?? 'say'} style={{ opacity: c.o }}>
+            <p key={c.key} ref={(el) => capRef(c.key, el)} className="player-cap" data-kind={c.caption.kind ?? 'say'} style={{ opacity: wordsO(c.o) }}>
               <span className="player-cap-text">
                 <Inline text={c.caption.kind === 'quote' ? quoted(c.caption.text) : c.caption.text} />
               </span>

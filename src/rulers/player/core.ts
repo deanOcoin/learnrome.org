@@ -578,3 +578,14 @@ async function fontsFor(story: Story, styles: Styles | null): Promise<void> {
   // a face that is slow to come is not worth a story that never starts
   await Promise.race([all, new Promise((r) => window.setTimeout(r, 2500))]);
 }
+
+/**
+ * how opaque a caption's words are at a point in its fade: they are most of the way in a third of the
+ * way through it, and most of the way out only near its end (an ease out). at a straight fade they
+ * spent most of it too faint to read over a pale or busy picture. the cloud under them leads them
+ * further still (player.css). the player writes it every frame (StoryPlayer, writeFades)
+ */
+export function wordsO(o: number): number {
+  const k = 1 - Math.min(1, Math.max(0, o));
+  return Math.round((1 - k * k * k) * 1000) / 1000;
+}

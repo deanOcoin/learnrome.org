@@ -189,7 +189,7 @@ export const END: readonly Scene[] = [
       },
     ],
     marks: [{ id: 'constantinople', at: CONSTANTINOPLE, text: 'Constantinople', glyph: 'crown', from: 5.6 }],
-    lit: ['thracia', 'macedonia', 'achaea', 'asia', 'bithynia-pontus', 'galatia', 'cappadocia', 'cilicia', 'lycia-pamphylia', 'syria', 'judaea', 'aegyptus', 'cyrenaica', 'moesia', 'epirus'].map((region) => ({
+    lit: ['thracia', 'macedonia', 'achaea', 'asia', 'bithynia-pontus', 'galatia', 'cappadocia', 'cilicia', 'lycia-pamphylia', 'syria', 'osroene', 'middle-euphrates', 'judaea', 'aegyptus', 'cyrenaica', 'moesia', 'epirus'].map((region) => ({
       target: { region },
       from: 7,
       ink: 'rome' as const,

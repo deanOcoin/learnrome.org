@@ -15,7 +15,7 @@ const MILAN: Vec2 = [9.19, 45.46];
 // Pannonia with the west, Libya with Egypt
 const EAST = [
   'moesia', 'thracia', 'macedonia', 'illyricum-north', 'epirus', 'achaea', 'creta', 'rhodes-aegean', 'cyprus',
-  'asia', 'bithynia-pontus', 'lycia-pamphylia', 'galatia', 'cappadocia', 'cilicia', 'syria', 'osroene', 'judaea', 'arabia-petraea', 'aegyptus', 'cyrenaica',
+  'asia', 'bithynia-pontus', 'lycia-pamphylia', 'galatia', 'cappadocia', 'cilicia', 'syria', 'osroene', 'middle-euphrates', 'judaea', 'arabia-petraea', 'aegyptus', 'cyrenaica',
 ];
 const WEST = [
   'liguria', 'cisalpina', 'venetia', 'etruria', 'umbria', 'picenum', 'latium', 'campania', 'samnium', 'apulia', 'lucania-bruttium', 'magna-graecia', 'sicilia', 'sardinia-corsica',

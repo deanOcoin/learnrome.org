@@ -1,5 +1,5 @@
 import { army, dolly, fadeIn, fadeOut, fig, fx, globe, k, keys, pushIn, quote, say, stage, title, view } from '../../../stage/dsl';
-import type { CastSpec, Scene, SetSpec } from '../../../stage/script';
+import type { ArtRef, CastSpec, Scene, SetSpec } from '../../../stage/script';
 import {
   ALEXANDER,
   ALEXANDER_PERSIAN,
@@ -52,6 +52,9 @@ const STORM_RIVER: SetSpec = {
   light: { from: 'right' },
 };
 
+// Cleitus, the old cavalry commander, drawn the same in every pose he takes
+const CLEITUS: ArtRef = { kit: 'general', v: { helmet: false, beard: 'full' }, seed: 9 };
+
 /** the boats crossing with you in the dark, each with a rower, keeping pace */
 function boat(x: number, z0: number, seed: number, face: 1 | -1): CastSpec[] {
   const at = keys<readonly [number, number, number]>([0, [x, 0, z0]], [18, [x + 0.6, 0, z0 - 46], 'linear']);
@@ -73,19 +76,20 @@ export const ACT3B: readonly Scene[] = [
     routes: [
       { id: 'persia-331', path: [GAUGAMELA, ARBELA, BABYLON, SUSA, PERSIAN_GATES, PERSEPOLIS, ECBATANA], from: 0.4, to: 3.6, ink: 'accent' },
       { id: 'east-330', path: [ECBATANA, RHAGAE, HECATOMPYLOS, HERAT, FARAH, KANDAHAR, BAGRAM, KHAWAK, BACTRA, TERMEZ, MARACANDA, ESCHATE], from: 3.8, to: 14, ink: 'accent' },
-      // reaching the Hydaspes early enough for its mark to be read before the page turns
+      // reaching the Hydaspes early enough for its mark to be read before the page turns. Taxila
+      // has no mark of its own: on a phone its name sat on the Hydaspes, close by to the south
       { id: 'india-327', path: [ESCHATE, MARACANDA, BACTRA, BAGRAM, TAXILA, HYDASPES], from: 14.6, to: 18.8, ink: 'accent' },
     ],
     marks: [
       { id: 'persepolis', at: PERSEPOLIS, text: 'Persepolis', glyph: 'city', from: 2.5 },
-      { id: 'darius-dies', at: DARIUS_DEATH, text: 'Darius dies, 330', glyph: 'death', from: 5.5 },
+      // no year: the globe's own year says 330, and the shorter name clears Bactra's icon on a phone
+      { id: 'darius-dies', at: DARIUS_DEATH, text: 'Darius dies', glyph: 'death', from: 5.5 },
       { id: 'herat', at: HERAT, text: 'Alexandria in Aria', glyph: 'founding', from: 7.8 },
       { id: 'kandahar', at: KANDAHAR, text: 'Kandahar', glyph: 'founding', from: 9.6 },
       { id: 'hindu-kush', at: KHAWAK, text: 'the Hindu Kush', glyph: 'dot', from: 11.3 },
       { id: 'bactra', at: BACTRA, text: 'Bactra', glyph: 'city', from: 12.3 },
       { id: 'maracanda', at: MARACANDA, text: 'Maracanda', glyph: 'city', from: 13.2 },
       { id: 'eschate', at: ESCHATE, text: 'Alexandria the Farthest', glyph: 'founding', from: 14 },
-      { id: 'taxila', at: TAXILA, text: 'Taxila', glyph: 'city', from: 18.4 },
       { id: 'hydaspes', at: HYDASPES, text: 'the Hydaspes, 326', glyph: 'battle', from: 18.8 },
     ],
     lit: [{ target: { polity: 'argead-macedon' }, from: 0.4, ink: 'accent' }],
@@ -109,7 +113,10 @@ export const ACT3B: readonly Scene[] = [
       fig('amphora', [4.4, 0, -0.4], { show: fadeOut(10.2, 0.6) }),
       fig({ kit: 'lampstand', v: { kind: 'candelabrum' } }, [-5.2, 0, -0.8], { pose: 'burn' }),
       // Cleitus on his feet, the king's guard by the wall
-      fig({ kit: 'general', v: { helmet: false, beard: 'full' }, seed: 9 }, [1.2, 0, 0], { face: -1, pose: keys([0, 'point'], [8.6, 'raise'], [9.2, 'fall']), show: fadeOut(10.2, 0.6) }),
+      // a falling pose loops, so he lies where he fell
+      fig(CLEITUS, [1.2, 0, 0], { face: -1, pose: keys([0, 'point'], [8.6, 'raise']), to: 9.2 }),
+      fig(CLEITUS, [1.2, 0, 0], { face: -1, pose: 'fall', from: 9.2, to: 10.4, show: fadeOut(10.2, 0.6) }),
+      fig(CLEITUS, [1.2, 0, 0], { face: -1, pose: 'lie', from: 10.3, show: fadeOut(10.2, 0.6) }),
       fig({ kit: 'phalangite', seed: 52 }, [-4.4, 0, -0.2], { pose: 'stand', h: 5.4, show: fadeOut(10.2, 0.6) }),
       fig(ALEXANDER_PERSIAN, [-1.8, 0, 0.1], { to: 7.6 }),
       fig(alexanderWith(ALEXANDER_PERSIAN, 'spear'), [-1.8, 0, 0.1], { pose: 'fight', from: 7.6, show: fadeOut(10.2, 0.6) }),

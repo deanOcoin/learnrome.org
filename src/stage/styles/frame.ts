@@ -24,8 +24,22 @@ export function keepInsets(id: StyleId, w: number, h: number): Insets {
   const ins = frameInsets(id, w, h);
   if (id !== 'stone') return ins;
   const s = Math.min(w, h);
-  const ear = Math.min(0.065, ((0.5 * w) / s) * 0.1) * s;
+  const ear = tablet(w, h).ear * s;
   return { ...ins, left: ins.left - ear, right: ins.right - ear };
+}
+
+/**
+ * the stone tablet's handles and the stone round it, in units of the short side, as the look draws
+ * them (looks/carved.ts, tablet()). an upright screen gets a slimmer tablet: at the full size the
+ * frame took over a quarter of a phone's width, and what the story keeps in view stood a fifth
+ * smaller inside it
+ */
+export function tablet(w: number, h: number): { readonly ear: number; readonly margin: number } {
+  const s = Math.min(w, h);
+  const hx = (0.5 * w) / s;
+  const hy = (0.5 * h) / s;
+  const n = Math.min(1, Math.max(0, (hy / hx - 1) / 0.8));
+  return { ear: Math.min(0.065, hx * 0.1) + (0.032 - Math.min(0.065, hx * 0.1)) * n, margin: 0.05 - 0.024 * n };
 }
 
 export function frameInsets(id: StyleId, w: number, h: number): Insets {
@@ -56,8 +70,10 @@ export function frameInsets(id: StyleId, w: number, h: number): Insets {
       return { top: h / 2 - r, right: w / 2 - r, bottom: h / 2 - r, left: w / 2 - r };
     }
     case 'stone': {
-      const ear = Math.min(0.065, hx * 0.1);
-      return { top: 0.091 * s, right: (0.086 + ear) * s, bottom: 0.091 * s, left: (0.086 + ear) * s };
+      // the stone round the tablet, its handles, and the raised rim inside it
+      const { ear, margin } = tablet(w, h);
+      const side = margin + 0.036 + ear;
+      return { top: 0.091 * s, right: side * s, bottom: 0.091 * s, left: side * s };
     }
     case 'papyrus': {
       const roll = 2 * Math.min(0.055, hx * 0.09);

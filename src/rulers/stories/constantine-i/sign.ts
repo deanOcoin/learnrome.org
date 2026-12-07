@@ -44,6 +44,8 @@ const FLEEING: ArtRef = { kit: 'legionary', v: { era: 'late', shield: 'ochre' } 
 export const SIGN: readonly Scene[] = [
   globe('italy', 14.6, {
     chapter: 'In this sign',
+    // the march drawn to the Milvian Bridge, Italy still Maxentius's
+    still: 13,
     year: 312,
     roman: keys([0, 'abdication-305ce'], [13.4, 'milvian-312ce']),
     shots: [k(0, { at: [7.5, 47.2], d: 0.52 }), k(6, { at: [9.5, 45], d: 0.4 }, 'inOut'), k(14.6, { at: [12, 42.8], d: 0.27 }, 'inOut')],

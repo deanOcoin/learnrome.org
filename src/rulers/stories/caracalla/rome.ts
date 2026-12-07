@@ -17,7 +17,7 @@ const RINGS: readonly (readonly string[])[] = [
   ['pannonia', 'gallia-lugdunensis', 'gallia-aquitania', 'hispania-tarraconensis', 'numidia', 'macedonia', 'achaea', 'moesia', 'agri-decumates', 'germania-superior'],
   ['gallia-belgica', 'germania-inferior', 'hispania-interior', 'hispania-baetica', 'lusitania', 'mauretania-caesariensis', 'dacia', 'thracia', 'rhodes-aegean', 'creta', 'cyrenaica', 'asia'],
   ['britannia-south', 'mauretania-tingitana', 'bithynia-pontus', 'galatia', 'lycia-pamphylia', 'cyprus', 'aegyptus'],
-  ['britannia-north', 'cappadocia', 'cilicia', 'syria', 'judaea', 'arabia-petraea', 'osroene', 'mesopotamia'],
+  ['britannia-north', 'cappadocia', 'cilicia', 'syria', 'judaea', 'arabia-petraea', 'osroene', 'mesopotamia-north', 'middle-euphrates'],
 ];
 const WAVE: readonly LitSpec[] = RINGS.flatMap((ring, i) => ring.map((region) => ({ target: { region }, from: 2 + i * 0.75, ink: 'accent' as const })));
 

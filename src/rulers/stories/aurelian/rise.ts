@@ -44,7 +44,7 @@ export const RISE: readonly Scene[] = [
   globe('italy', 13.6, {
     into: { kind: 'fade', dur: 1.2 },
     year: 271,
-    roman: 'palmyra-267ce',
+    roman: 'claudius-ii-268ce',
     shots: [k(0, { at: [12.2, 45.6], d: 0.5 }), k(13.6, { at: [11.6, 44.6], d: 0.4 }, 'inOut')],
     routes: [
       { id: 'in', path: [RAETIA, BRENNER, VERONA, PLACENTIA], from: 1, to: 4.2, ink: 'rival' },

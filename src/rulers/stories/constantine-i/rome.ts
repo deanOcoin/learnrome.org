@@ -10,6 +10,8 @@ import type { Scene } from '../../../stage/script';
 export const ROME_SCENES: readonly Scene[] = [
   stage('arch', 14.4, {
     chapter: 'Rome',
+    // the arch whole over the crowd, as the senate's words are read
+    still: 11,
     set: {
       sky: { preset: 'dusk', sun: { az: 46, el: 3 }, clouds: 0.35 },
       ground: { kind: 'stone' },
@@ -72,6 +74,8 @@ export const ROME_SCENES: readonly Scene[] = [
 
   stage('letter', 15.2, {
     into: { kind: 'dip', dur: 1 },
+    // the readers gathered at the board, the late one among them
+    still: 11,
     set: {
       // early, the sun just up behind the street, so the readers stand dark against it
       sky: { preset: 'dawn', sun: { az: 14, el: 4 }, clouds: 0.3 },
@@ -91,7 +95,7 @@ export const ROME_SCENES: readonly Scene[] = [
       fig({ kit: 'citizen', v: { woman: true }, seed: 4 }, keys([0, [9, 0, -11]], [9, [2.2, 0, -10.2], 'out']), { pose: keys([0, 'walk'], [9, 'stand']), motion: { kind: 'walk', speed: 1 }, face: -1 }),
       // a church that is to be given back, and a bishop at its door. built before him, so no cross
       fig({ kit: 'church', v: { cross: false } }, [-24, 0, -64], { h: 15 }),
-      fig({ kit: 'bishop' }, [-13.2, 0, -40], { pose: 'stand', face: 1 }),
+      fig({ kit: 'bishop', v: { cross: false } }, [-13.2, 0, -40], { pose: 'stand', face: 1 }),
       fig('tree-cypress', [13, 0, -30], { h: 12, face: -1 }),
       fig('tree-cypress', [16, 0, -36], { h: 13 }),
     ],

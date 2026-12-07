@@ -32,7 +32,8 @@ const CHEER: Pick<CastSpec, 'pose' | 'motion'> = { pose: keys([0, 'stand'], [6.6
 export const RISE: readonly Scene[] = [
   stage('ride', RIDE_T, {
     chapter: 'The son who was passed over',
-    still: 7,
+    // on the road at night, inside the second caption
+    still: 10.5,
     set: {
       sky: { preset: 'moonlit', moon: { az: -4.6, el: 5.2, phase: 1 }, stars: 0.7, clouds: 0.2 },
       ground: { kind: 'dry' },
@@ -70,6 +71,8 @@ export const RISE: readonly Scene[] = [
 
   stage('york', 15, {
     into: { kind: 'dip', dur: 1 },
+    // the ranks cheering and the new emperor's arm raised
+    still: 10.5,
     set: {
       sky: { preset: 'dawn', sun: { az: 38, el: 3 }, clouds: 0.45 },
       ground: { kind: 'grass' },

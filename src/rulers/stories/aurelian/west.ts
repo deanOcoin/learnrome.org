@@ -22,8 +22,9 @@ export const WEST: readonly Scene[] = [
     chapter: 'Save me, unconquered one',
     into: { kind: 'fade', dur: 1.2 },
     year: 274,
-    // the east already his again; Gaul until Chalons, then all of it
-    roman: keys([0, 'palmyra-267ce'], [12.2, 'aurelian-270ce']),
+    // Gaul as Claudius II left it (Spain back, Narbonensis in doubt) until Chalons, then all of
+    // it; the east is out of shot until then
+    roman: keys([0, 'claudius-ii-268ce'], [12.2, 'aurelian-270ce']),
     // out to the whole empire by 15.6 and held there, so the still (and a reader who asked for less
     // motion, who sees the key in force) has the empire whole when the caption says so
     shots: [k(0, { at: [7.6, 46.2], d: 0.62 }), k(10.6, { at: [5.2, 48], d: 0.42 }, 'inOut'), k(15.6, { at: [16, 44], d: 1.45 }, 'inOut')],
@@ -71,7 +72,7 @@ export const WEST: readonly Scene[] = [
       say(0.9, 7, 'In his triumph, the Historia Augusta says, Zenobia walks in chains of gold, weighed down by her jewels.'),
       say(8.3, 7, 'Zosimus has her die on the way to Rome. Tetricus walks too, and is then made a governor in Italy.'),
     ],
-    still: 6,
+    still: 14,
     sources: ['Historia Augusta, Aurelian 32-34 and Thirty Tyrants 24 and 30', 'Zosimus 1.59', 'Aurelius Victor, On the Caesars 35.5', 'Eutropius 9.13'],
   }),
 ];

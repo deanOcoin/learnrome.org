@@ -158,7 +158,9 @@ const DIOCESE: Readonly<Record<string, string>> = {
   judaea: 'oriens',
   'arabia-petraea': 'oriens',
   osroene: 'oriens',
-  mesopotamia: 'oriens',
+  // Galerius's peace of 298 left Rome the north and the Khabur; Babylonia was never his
+  'mesopotamia-north': 'oriens',
+  'middle-euphrates': 'oriens',
   cyprus: 'oriens',
   aegyptus: 'oriens',
   cyrenaica: 'oriens',
@@ -526,6 +528,19 @@ const plan: KitArt = {
   about:
     'his palace at Split in plan, as an architect draws it: the walled rectangle, towers, the three land gates and the sea gate, the two streets crossing it in four quarters, the mausoleum and the temple either side of the court, his rooms along the sea; with town, the medieval houses that filled it',
   draw(pen, o) {
+    // the whole plan drawn a little smaller and lower in its box, so its north towers stand clear
+    // of the sheet's top border rather than touching it
+    pen.ctx.save();
+    pen.ctx.translate(56, 54);
+    pen.ctx.scale(0.86, 0.86);
+    pen.ctx.translate(-56, -54);
+    drawPlan(pen, o);
+    pen.ctx.restore();
+  },
+};
+
+function drawPlan(pen: Pen, o: { readonly v: Readonly<Record<string, string | number | boolean>> }): void {
+  {
     const town = o.v.town === true;
     // the rectangle: its east wall 215 m, the north 175 and the south 182, so the long side runs
     // north to south, upright on the sheet. 1 unit is about 2.4 m
@@ -640,8 +655,8 @@ const plan: KitArt = {
       }
       pen.part(houses, 'wood');
     }
-  },
-};
+  }
+}
 
 /**
  * the sea front: the south wall rising out of the water, plain below with the small sea gate in

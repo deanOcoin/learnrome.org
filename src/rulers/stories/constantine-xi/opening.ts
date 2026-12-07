@@ -120,7 +120,8 @@ export const OPENING: readonly Scene[] = [
 
   stage('mistra', 15, {
     into: { kind: 'dip', dur: 1 },
-    still: 10,
+    // the proclamation, inside its caption
+    still: 5,
     set: {
       // looking west at the hill town under the Taygetus, as the winter sun goes down behind it
       sky: { preset: 'dusk', sun: { az: 28, el: 2 }, clouds: 0.3 },
@@ -134,8 +135,18 @@ export const OPENING: readonly Scene[] = [
       ],
       light: { from: 'right' },
     },
-    // the box is far off at the hill, so it is wide: a phone keeps the emperor and the bishop
-    camera: { keys: [k(0, view([-1, 1.15, 7.5], [5, 11, -120], 40)), k(15, view([0.2, 1.2, 4.6], [5, 12, -120], 38), 'inOut')], keep: [70, 7] },
+    // the box is far off at the hill, so it is wide: a phone keeps the emperor and the bishop.
+    // when the 1446 caption comes the camera rises off the proclamation to the castle and its wall
+    // on the crest, so the Isthmus is not told over the ceremony
+    camera: {
+      keys: [
+        k(0, view([-1, 1.15, 7.5], [5, 11, -120], 40)),
+        k(7.2, view([-0.4, 1.17, 6.2], [5, 11.5, -120], 39), 'inOut'),
+        k(10.8, view([3, 4, 4], [40, 75, -260], 34), 'inOut'),
+        k(15, view([3.2, 4.1, 3.8], [40, 75.5, -260], 34), 'inOut'),
+      ],
+      keep: [70, 7],
+    },
     cast: [
       // the hill town: the castle on the crest, the palace of the despots and a church on the shoulders
       fig({ kit: 'constantine-xi-hill', v: { way: false }, seed: 6 }, [40, 0, MISTRA_Z], { h: 80, flat: true }),

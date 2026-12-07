@@ -44,7 +44,7 @@ export const EAST: readonly Scene[] = [
   globe('east', 15.4, {
     into: { kind: 'fade', dur: 1.2 },
     year: keys([0, 271], [12.4, 272]),
-    roman: 'palmyra-267ce',
+    roman: 'claudius-ii-268ce',
     shots: [k(0, { at: [31, 39.5], d: 0.75 }), k(15.4, { at: [35.6, 36.4], d: 0.52 }, 'inOut')],
     routes: [
       { id: 'march', path: [BYZANTIUM, [30.3, 40.6], ANCYRA, TYANA, GATES, IMMAE], from: 0.8, to: 7.4, ink: 'rome' },

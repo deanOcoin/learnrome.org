@@ -12,7 +12,8 @@ export const AFTER: readonly Scene[] = [
   stage('mehmed', 16, {
     chapter: 'After',
     into: { kind: 'fade', dur: 1.4 },
-    still: 9,
+    // the sultan stopping the soldier at the floor, inside the first caption
+    still: 6.5,
     set: {
       sky: { preset: 'interior' },
       ground: { kind: 'marble' },

@@ -160,7 +160,8 @@ export const SIEGE: readonly Scene[] = [
 
   stage('overland', 16, {
     into: { kind: 'dip', dur: 1 },
-    still: 9,
+    // the ships strung over the crest, inside the second caption
+    still: 12.5,
     set: {
       // looking north from the Horn at the hill: the morning sun rises off to the right, over the Bosporus
       sky: { preset: 'dawn', sun: { az: 40, el: 4 }, clouds: 0.3 },

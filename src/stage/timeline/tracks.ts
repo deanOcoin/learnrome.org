@@ -90,6 +90,24 @@ export function stringAt(track: Track<string> | undefined, t: number, fallback: 
   return v;
 }
 
+/**
+ * when the word a string track holds at t came in: the time of the key that switched it to that
+ * word, or -Infinity for a fixed value or the first key's (which holds from before the scene). a
+ * pose's frames count from here, so a fall plays once from its first frame
+ */
+export function stringSince(track: Track<string> | undefined, t: number): number {
+  if (track === undefined || !isKeyed(track) || track.length === 0) return -Infinity;
+  let v = track[0].v;
+  let since = -Infinity;
+  for (let i = 1; i < track.length; i++) {
+    const k = track[i];
+    if (k.t > t) break;
+    if (k.v !== v) since = k.t;
+    v = k.v;
+  }
+  return since;
+}
+
 export function cameraAt(keys: readonly Key<CameraKey>[], t: number): Required<CameraKey> {
   const k = evalTrack<CameraKey>(keys, t, lerpCamera, { pos: [0, 1.6, 10], look: [0, 1.6, 0] });
   return { pos: k.pos, look: k.look, fov: k.fov ?? DEFAULT_FOV, roll: k.roll ?? 0 };

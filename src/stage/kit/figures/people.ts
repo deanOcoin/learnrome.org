@@ -745,10 +745,12 @@ const DEFS: readonly PersonDef[] = [
   },
   {
     id: 'bishop',
-    about: 'a bishop of the late empire: long robes, the pallium with its crosses, a staff with a cross (Ambrose at the door)',
+    about: 'a bishop of the late empire: long robes, the pallium with its crosses, a staff with a cross (Ambrose at the door); cross false gives him a plain staff, as before the late fourth century',
     h: 2.6,
     poses: CIVIL_POSES,
-    look(_v, r) {
+    // the cross carried on a staff is late: Nicaea's bishops (325) and Constantine's (337) had none
+    options: { cross: [true, false] },
+    look(v, r) {
       return plain(r, {
         old: true,
         hair: 'short',
@@ -761,7 +763,7 @@ const DEFS: readonly PersonDef[] = [
         drape: 'pallium',
         feet: 'shoe',
         feetRole: 'dark',
-        kit: { near: 'cross', far: 'none' },
+        kit: { near: v.cross === false ? 'staff' : 'cross', far: 'none' },
       });
     },
   },

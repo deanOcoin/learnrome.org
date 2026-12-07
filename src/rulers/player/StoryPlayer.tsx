@@ -16,7 +16,7 @@ import { rulerById } from '../order';
 import { ROSTER } from '../roster';
 import { hasStory, loadStory } from '../stories';
 import type { RulerStory } from '../stories/types';
-import { PlayerCore, type FrameInfo } from './core';
+import { PlayerCore, wordsO, type FrameInfo } from './core';
 import { standingAt } from './globeFrame';
 import { chainNote, clockTime, lineAt, minutesOf, nextStory, storyName, storyText } from './model';
 import { CardWords, Captions, ChapterGlyph, ChapterTitle, PauseGlyph, PlayGlyph, ReadGlyph, Scrubber, Spinner, type ScrubberApi } from './parts';
@@ -289,7 +289,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
     let place = f.title?.place ? f.title.o : 0;
     for (const c of f.caps) {
       const el = capEls.current.get(c.key);
-      if (el) el.style.opacity = String(c.o);
+      if (el) el.style.opacity = String(wordsO(c.o));
       if (c.caption.kind !== 'title') words = Math.max(words, c.o);
       else place = Math.max(place, c.o);
     }

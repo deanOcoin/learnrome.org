@@ -241,8 +241,10 @@ export const COIN: StyleDef = {
 const STONE_FRAG = /* glsl */ `
 // the tablet's outline, a tabula ansata: a panel with a dovetail handle at each side
 float tablet(vec2 c0, vec2 hs) {
-  float ear = min(0.065, hs.x * 0.1);
-  vec2 b = vec2(hs.x - 0.05 - ear, hs.y - 0.055);
+  // slimmer on an upright screen, where the full tablet took over a quarter of the width (frame.ts)
+  float n = clamp((hs.y / hs.x - 1.0) / 0.8, 0.0, 1.0);
+  float ear = mix(min(0.065, hs.x * 0.1), 0.032, n);
+  vec2 b = vec2(hs.x - mix(0.05, 0.026, n) - ear, hs.y - 0.055);
   float d = sdBox(c0, b, 0.006);
   // each handle: a triangle from a point on the panel's side to a broad end further out
   vec2 p = vec2(abs(c0.x) - b.x, c0.y);

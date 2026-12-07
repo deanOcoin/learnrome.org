@@ -347,10 +347,11 @@ export class Stage {
     this.renderer.info.reset();
     this.renew(at.index);
     const into = !still && at.into ? at.into : null;
-    // the stage as a whole: past a quarter again a scene's budget, the scene before this one goes
-    // once this one has arrived (it comes back if a seek goes back to it). the next, being built
-    // for what comes, stays
-    if (!at.into && this.sprites.bytes > this.budget * 1.25) {
+    // the stage as a whole: past a scene's budget, the scene before this one goes once this one has
+    // arrived (it comes back if a seek goes back to it), and with it every texture only it held.
+    // the next, being built for what comes, stays. at a quarter again the budget, a heavy scene
+    // (Elagabalus's run backwards, 147 MB) stayed in memory through the light one after it
+    if (!at.into && this.sprites.bytes > this.budget) {
       const prev = this.rigs.get(at.index - 1);
       if (prev) {
         this.drop(prev);

@@ -73,9 +73,10 @@
    picture never gets a dark band or a box */
 .player {
   --pl-scrim: 0.42;
-  /* the cloud under the words: its middle, its shoulder, how far it reaches past them */
-  --pl-fall: 66%;
-  --pl-fall-mid: 34%;
+  /* the cloud under the words: its middle, its shoulder, how far it reaches past them. a film's
+     bright scenes (a sunset over the sea, a lit camp) need more than its dark ones */
+  --pl-fall: 72%;
+  --pl-fall-mid: 42%;
   --pl-fall-x: 2.2em;
   --pl-fall-y: 0.9em;
   /* the glow of night round each letter */
@@ -202,9 +203,12 @@
   opacity: 0;
 }
 /* as strong as the words over it: the player writes their opacity every frame (--pl-cap-o), so the
-   cloud fades with them and is gone before the box it sits round empties */
+   cloud fades with them and is gone before the box it sits round empties. it leads them, whole a
+   third of the way into their fade and going only in its last third: words half there over a pale
+   field with half a cloud under them could not be read at all. the words lead too (core.ts, wordsO),
+   never past the cloud */
 .player-caps-in:has(.player-cap)::before {
-  opacity: var(--pl-cap-o, 1);
+  opacity: min(1, calc(var(--pl-cap-o, 1) * 3));
 }
 .player[data-bar] .player-caps-in::before {
   display: none;
@@ -214,8 +218,11 @@
   color: var(--color-ink);
   line-height: 1.34;
   text-wrap: balance;
+  /* a close edge of night round each letter, then the wide glow: the edge parts the letters from
+     what is busy right under them (hatching, a relief's figures, a crowd), the glow from the light */
   text-shadow:
     0 1px 2px var(--pl-shade),
+    0 0 3px color-mix(in srgb, var(--color-space) calc(var(--pl-halo) - 10%), transparent),
     0 0 14px color-mix(in srgb, var(--color-space) var(--pl-halo), transparent);
 }
 .player-cap[data-kind='aside'] {

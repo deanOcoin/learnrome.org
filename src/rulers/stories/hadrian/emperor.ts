@@ -40,6 +40,9 @@ export const EMPEROR: readonly Scene[] = [
     lit: [
       { target: { region: 'mesopotamia' }, from: 6.8, to: 9, ink: 'rome', pulse: true },
       { target: { region: 'assyria' }, from: 6.8, to: 9, ink: 'rome', pulse: true },
+      { target: { region: 'mesopotamia-north' }, from: 6.8, to: 9, ink: 'rome', pulse: true },
+      { target: { region: 'corduene' }, from: 6.8, to: 9, ink: 'rome', pulse: true },
+      { target: { region: 'middle-euphrates' }, from: 6.8, to: 9, ink: 'rome', pulse: true },
       { target: { polity: 'parthia' }, from: 9, ink: 'rival' },
     ],
     names: 'story',

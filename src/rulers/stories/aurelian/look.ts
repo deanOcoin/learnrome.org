@@ -72,8 +72,7 @@ export const CHALONS: Vec2 = [4.36, 48.96];
 
 /**
  * the provinces that went with the emperors at Trier, and with Palmyra. spain is left out: it went
- * back to Claudius in 269, so it never lights with Gaul and Britain (the app's map still keeps
- * hispania-tarraconensis gallic until 274, a fix for the corpus)
+ * back to Claudius in 269 (claudius-ii-268ce), so it never lights with Gaul and Britain
  */
 export const GALLIC = ['gallia-narbonensis', 'gallia-aquitania', 'gallia-lugdunensis', 'gallia-belgica', 'germania-inferior', 'germania-superior', 'britannia-south'];
-export const EASTERN = ['syria', 'judaea', 'arabia-petraea', 'aegyptus', 'cilicia', 'cappadocia'];
+export const EASTERN = ['syria', 'judaea', 'arabia-petraea', 'aegyptus', 'cilicia', 'cappadocia', 'osroene', 'mesopotamia-north', 'middle-euphrates'];

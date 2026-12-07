@@ -39,7 +39,8 @@ export const EDESSA_SCENES: readonly Scene[] = [
     ],
     lit: [
       { target: { region: 'osroene' }, from: 12, ink: 'rival', pulse: true },
-      { target: { region: 'mesopotamia' }, from: 12, ink: 'rival', pulse: true },
+      { target: { region: 'mesopotamia-north' }, from: 12, ink: 'rival', pulse: true },
+      { target: { region: 'middle-euphrates' }, from: 12, ink: 'rival', pulse: true },
     ],
     names: 'story',
     captions: lines(

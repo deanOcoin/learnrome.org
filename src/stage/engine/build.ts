@@ -19,7 +19,7 @@ import type { ArtRef, CameraSpec, CardScene, CastSpec, FarSpec, GlobeScene, Scen
 import { frameInsets, keepInsets } from '../styles/frame';
 import type { StyleDef } from '../styles/types';
 import { holdsSomething } from '../timeline/held';
-import { isKeyed, numberAt, stringAt, stringsOf, vec3At } from '../timeline/tracks';
+import { isKeyed, numberAt, stringAt, stringSince, stringsOf, vec3At } from '../timeline/tracks';
 import { hashString } from '../timeline/noise';
 import { applyView, holdLift, lensShift, viewAt, type View, type ViewOpts } from './camera';
 import { CAST_FRAG, CAST_VERT, crowdGap, CYCLE_RATE, IN_PLACE, layoutCrowd, MOTION_CODE, MOVING, TRAVEL_SPEED, walkedAt, walkPath, type WalkPath } from './cast';
@@ -104,6 +104,9 @@ interface FarEntry {
   /** set once the scene's textures are sized (settle) */
   sprite: Sprite | null;
 }
+
+// the poses whose frames play once from when they come in, rather than loop (the kit's fall)
+const ONCE: ReadonlySet<string> = new Set(['fall']);
 
 /** a texture the scene wants, and where the sprite goes once the scene's budget has sized it */
 interface Want {
@@ -950,6 +953,14 @@ export class SceneRig {
         uf.uCycle.value = sprite.frames > 1 ? 0.8 : 0;
       }
       uf.uFrame.value = sprite.frames > 1 ? -1 : 0;
+      if (!c.hold && sprite.frames > 1 && ONCE.has(pose)) {
+        // a pose that plays once (a fall) starts at its first frame when it comes in, the cast's
+        // own arrival or the key that switched it, and holds its last (which lands as lie lies)
+        const since = Math.max(stringSince(s.pose, u), Number.isFinite(lo) ? lo : 0);
+        // at its own rate: one held still (a mosaic's gallop at speed 0) keeps its first frame
+        const rate = uf.uCycle.value as number;
+        uf.uFrame.value = Math.min(sprite.frames - 1, Math.floor(Math.max(0, u - since) * rate * sprite.frames));
+      }
       if (c.hold && sprite.frames > 1) {
         const g = this.gait();
         if (calm || !g) uf.uFrame.value = 0;

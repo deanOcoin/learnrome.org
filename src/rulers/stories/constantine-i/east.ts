@@ -1,11 +1,14 @@
 import { army, dolly, fig, fx, globe, k, keys, say, stage, title } from '../../../stage/dsl';
-import type { Scene } from '../../../stage/script';
+import type { ArtRef, Scene } from '../../../stage/script';
 import { ADRIANOPLE, BALKANS, BYZANTIUM, CHRYSOPOLIS, CONSTANTINE_LATE, EAST, ITALY_AFRICA, lands, SPAIN, WEST } from './look';
 
 /**
  * the east: the partnership with Licinius ends in two wars, the second in 324 leaving one emperor;
  * then the council at Nicaea in 325, where the emperor presides over the bishops.
  */
+
+// no cross-staff: a bishop's staff with a cross is centuries later than Nicaea
+const BISHOP: ArtRef = { kit: 'bishop', v: { cross: false } };
 
 const AQUILEIA: readonly [number, number] = [13.37, 45.77];
 const CIBALAE: readonly [number, number] = [18.8, 45.29];
@@ -62,8 +65,8 @@ export const EAST_SCENES: readonly Scene[] = [
       fig({ kit: 'door', v: { material: 'bronze', lit: true } }, [0, 0, -21], { h: 7, pose: 'open' }),
       fig({ kit: 'tribunal', v: { kind: 'stone' } }, [0, 0, -17], { h: 1.6 }),
       fig({ ...CONSTANTINE_LATE, v: { ...CONSTANTINE_LATE.v, seat: 'throne' } }, [0, 0.86, -17.2], { pose: 'sit', face: 1 }),
-      army('bishop', [-4.6, 0, -11], 21, { kind: 'stand', pose: 'sit', rows: 3, gap: [1.25, 2.4], face: 1, seed: 91, jitter: 0.2 }),
-      army('bishop', [4.6, 0, -11], 21, { kind: 'stand', pose: 'sit', rows: 3, gap: [1.25, 2.4], face: -1, seed: 92, jitter: 0.2 }),
+      army(BISHOP, [-4.6, 0, -11], 21, { kind: 'stand', pose: 'sit', rows: 3, gap: [1.25, 2.4], face: 1, seed: 91, jitter: 0.2 }),
+      army(BISHOP, [4.6, 0, -11], 21, { kind: 'stand', pose: 'sit', rows: 3, gap: [1.25, 2.4], face: -1, seed: 92, jitter: 0.2 }),
       fig({ kit: 'guard-late', seed: 2 }, [-2.4, 0, -18.4], { pose: 'stand', face: 1 }),
       fig({ kit: 'guard-late', seed: 4 }, [2.4, 0, -18.4], { pose: 'stand', face: -1 }),
       fig({ kit: 'lampstand', v: { kind: 'candelabrum' } }, [-2.4, 0, -6.4], { pose: 'burn' }),

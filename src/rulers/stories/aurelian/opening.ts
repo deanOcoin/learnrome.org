@@ -37,7 +37,8 @@ export const OPENING: readonly Scene[] = [
   globe('three', 15, {
     into: { kind: 'fade', dur: 1.2 },
     year: 270,
-    roman: 'palmyra-267ce',
+    // Spain already back with Claudius II, after Postumus died in 269
+    roman: 'claudius-ii-268ce',
     shots: [k(0, { at: [17, 44.5], d: 1.6 }), k(15, { at: [19, 42], d: 1.25 }, 'inOut')],
     marks: [
       { id: 'trier', at: TRIER, text: 'Trier', glyph: 'crown', from: 1.2 },

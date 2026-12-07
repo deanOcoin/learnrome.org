@@ -111,31 +111,48 @@ export function rasterize(art: KitArt, o: RasterOpts): Raster {
   const scratch = document.createElement('canvas');
   scratch.width = cellW;
   scratch.height = cellH;
-  // glows go here and are laid on after the edges and the outline, which would ring them in ink
-  const glows = document.createElement('canvas');
-  glows.width = cellW;
-  glows.height = cellH;
-  const gctx = context(glows);
+  // glows go here and are laid on after the edges and the outline, which would ring them in ink:
+  // the light on the drawing (added to it) and the haze off it (laid behind it), kept apart so a
+  // glow never covers the sky or the paper with something darker than they are (pen.ts)
+  const on = context(sized(cellW, cellH));
+  const off = context(sized(cellW, cellH));
+  const xctx = context(scratch);
 
   for (let i = 0; i < frames; i++) {
     const frame = only >= 0 ? only : i;
-    cctx.setTransform(1, 0, 0, 1, 0, 0);
-    cctx.clearRect(0, 0, cellW, cellH);
-    gctx.setTransform(1, 0, 0, 1, 0, 0);
-    gctx.clearRect(0, 0, cellW, cellH);
-    cctx.setTransform(u, 0, 0, u, pad, top);
-    gctx.setTransform(u, 0, 0, u, pad, top);
-    art.draw(makePen(cctx, paint, u, gctx), { pose, frame, frames: total, v: o.v ?? {}, seed: o.seed ?? 0, light });
-    cctx.setTransform(1, 0, 0, 1, 0, 0);
-    gctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (const g of [cctx, on, off]) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, cellW, cellH);
+      g.setTransform(u, 0, 0, u, pad, top);
+    }
+    art.draw(makePen(cctx, paint, u, { on, off }), { pose, frame, frames: total, v: o.v ?? {}, seed: o.seed ?? 0, light });
+    for (const g of [cctx, on, off]) g.setTransform(1, 0, 0, 1, 0, 0);
     finish(cell, scratch, paint, u, light);
+    // the light, kept to where the drawing is, added to it
+    xctx.setTransform(1, 0, 0, 1, 0, 0);
+    xctx.globalCompositeOperation = 'source-over';
+    xctx.clearRect(0, 0, cellW, cellH);
+    xctx.drawImage(on.canvas, 0, 0);
+    xctx.globalCompositeOperation = 'destination-in';
+    xctx.drawImage(cell, 0, 0);
+    xctx.globalCompositeOperation = 'source-over';
     cctx.save();
     cctx.globalCompositeOperation = 'lighter';
-    cctx.drawImage(glows, 0, 0);
+    cctx.drawImage(scratch, 0, 0);
+    // and the haze behind it, where the drawing leaves the cell clear
+    cctx.globalCompositeOperation = 'destination-over';
+    cctx.drawImage(off.canvas, 0, 0);
     cctx.restore();
     sctx.drawImage(cell, i * cellW, 0);
   }
   return { canvas: sheet, frames, cellW, cellH, boxW, boxH, pad, top };
+}
+
+function sized(w: number, h: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
 }
 
 function context(c: HTMLCanvasElement): CanvasRenderingContext2D {
