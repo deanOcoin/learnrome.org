@@ -113,7 +113,7 @@ export const ACT3B: readonly Scene[] = [
       fig('amphora', [4.4, 0, -0.4], { show: fadeOut(10.2, 0.6) }),
       fig({ kit: 'lampstand', v: { kind: 'candelabrum' } }, [-5.2, 0, -0.8], { pose: 'burn' }),
       // Cleitus on his feet, the king's guard by the wall
-      // a falling pose loops, so he lies where he fell
+      // the fall plays once and holds on its last frame (kneeling back); then he lies where he fell
       fig(CLEITUS, [1.2, 0, 0], { face: -1, pose: keys([0, 'point'], [8.6, 'raise']), to: 9.2 }),
       fig(CLEITUS, [1.2, 0, 0], { face: -1, pose: 'fall', from: 9.2, to: 10.4, show: fadeOut(10.2, 0.6) }),
       fig(CLEITUS, [1.2, 0, 0], { face: -1, pose: 'lie', from: 10.3, show: fadeOut(10.2, 0.6) }),
