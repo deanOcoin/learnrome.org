@@ -26,8 +26,9 @@ import { useNeighbours } from './Reader';
 import { lazyOr } from '../lib/lazyOr';
 import { eraPhrase } from './YearCaption';
 import { ON_THE_GLOBE_ID } from '../lib/globeCard';
-import { loadStoryIndex, useRulerIndex } from '../lib/rulers';
-import type { StoryOffer } from '../lib/rulerIndex';
+import { loadStoryIndex, preloadRulers, useRulerIndex } from '../lib/rulers';
+import type { StoryIndex, StoryOffer } from '../lib/rulerIndex';
+import type { Ruled } from '../rulers/offers';
 import { STORY_EVENTS } from '../lib/storyEvents.gen';
 import { useWatchLog } from '../lib/watchLog';
 import { EraStories, StoryCard, StoryCardRoom } from './StoryCard';
@@ -83,6 +84,53 @@ function useEraMeans(now: boolean) {
 }
 
 export type ReadingDepth = 'brief' | 'full';
+
+/**
+ * whether a year has someone to name: from Romulus on, but for the triumvirs' years (43 to 28
+ * BCE), where the roster has no one man and the line says nothing. the words themselves come
+ * only from the rulers' index, which arrives after first paint; this is known at first paint, so
+ * the line's room is kept exactly where a line is coming and nowhere else, and nothing moves when
+ * it lands. EventPanel.test.ts holds it to the index for every entry's year
+ */
+export const hasRulerLine = (year: number) => year >= -753 && (year < -43 || year > -28);
+
+/**
+ * who ruled in an entry's year, for the phone's sheet: null where there is no line (a desktop,
+ * whose caption over the globe says it; a year with no one), else the line, its words null while
+ * the index is on its way
+ */
+export function whoRuledIn(sheet: boolean, year: number, ix: Pick<StoryIndex, 'ruledIn'> | null): { ruled: Ruled | null } | null {
+  if (!sheet || !hasRulerLine(year)) return null;
+  const ruled = ix ? ix.ruledIn(year) : null;
+  return ix && !ruled ? null : { ruled };
+}
+
+/**
+ * the line itself: 'Who ruled: Vespasian, then Titus', each name a button that opens that ruler,
+ * as under the year on a desktop. the lead-in is there for 'The Republic' and for four names in a
+ * row, which mean little bare under a title; a screen reader hears the caption's own sentence.
+ * one line of room from the start (most lines are one), so the index landing moves nothing
+ */
+export function WhoRuled({ ruled, onRuler }: { ruled: Ruled | null; onRuler: (id: string) => void }) {
+  return (
+    <p className="mt-1.5 min-h-[18px] text-[12px] leading-[18px] text-ink-dim">
+      {ruled && (
+        <>
+          Who ruled<span className="sr-only"> the Romans in this year</span>:{' '}
+          {ruled.parts.map((p, i) =>
+            p.id ? (
+              <button key={p.id} type="button" onPointerEnter={preloadRulers} onFocus={preloadRulers} onClick={() => onRuler(p.id!)} className="who-hit rounded-sm font-medium text-ink underline decoration-accent/45 decoration-dotted underline-offset-[3px]">
+                {p.text}
+              </button>
+            ) : (
+              <span key={i}>{p.text}</span>
+            )
+          )}
+        </>
+      )}
+    </p>
+  );
+}
 
 interface Props {
   event: RomeEvent;
@@ -798,6 +846,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   }, [brief, allParagraphs, minutes]);
 
   const tags = event.tags;
+  // on a phone nothing else says who ruled: the caption over the globe is a desktop's
+  const who = whoRuledIn(sheet, event.year, rulerIndex);
   // a theme turned on from this line says so right under it, with the way to turn it off: the
   // word going gold is easy to miss under a thumb, and the chip by the timeline is a screen away
   // on a phone. only on the entry it was pressed on: the next one has its own line to read
@@ -887,6 +937,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           </Suspense>
         )}
       </div>
+
+      {who && <WhoRuled ruled={who.ruled} onRuler={app.openRulers} />}
     </>
   );
 

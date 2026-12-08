@@ -371,6 +371,18 @@
   }
 }
 
+/* a ruler's name in the phone's 'Who ruled' line: a thumb's 44px without moving a word. the
+   reach goes down, into the gap over the headline, so it never takes a press meant for the
+   pill and the themes on the line above */
+.who-hit {
+  position: relative;
+}
+.who-hit::after {
+  content: '';
+  position: absolute;
+  inset: -4px -4px -22px;
+}
+
 /* the start of an era: a gold hairline, brightest where it starts and fading out to the right,
    with a little of its light falling on the lines under it */
 .era-start {
