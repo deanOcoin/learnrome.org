@@ -8,14 +8,21 @@ import { ANTIOCH, CARRHAE, EDESSA, NISIBIS, rock, SAMOSATA, SHAPUR } from './loo
  * his hand on it; then the king's account, on the tower that faces the cliff.
  */
 
-/** the parley's field: the king's lancers drawn up behind him, his foot guard to either side */
-function parleyCast(hand: 'reins' | 'wrist'): CastSpec[] {
+/**
+ * the parley's field: the king's lancers drawn up behind him, his foot guard to either side. the
+ * king is a figure in it as you walk up; at the grip he is in what you hold (valerian-hold-wrist),
+ * his hand and your wrist one drawing, so the field stands without him
+ */
+function parleyCast(king: boolean): CastSpec[] {
   return [
-    army('cataphract', [1.5, 0, -16], 7, { kind: 'stand', pose: 'stand', shape: 'line', gap: [3.2, 1], face: -1, seed: 4 }),
+    // at the grip the lancers stand to the right of him only: one behind his hand put a lance in it
+    king
+      ? army('cataphract', [1.5, 0, -16], 7, { kind: 'stand', pose: 'stand', shape: 'line', gap: [3.2, 1], face: -1, seed: 4 })
+      : army('cataphract', [8, 0, -16], 5, { kind: 'stand', pose: 'stand', shape: 'line', gap: [3.2, 1], face: -1, seed: 4 }),
     army({ kit: 'persian', v: { immortal: true } }, [-5.4, 0, -7.6], 8, { kind: 'stand', pose: 'stand', rows: 2, gap: [1, 1], face: 1, seed: 6 }),
     army('persian', [6.6, 0, -6.4], 6, { kind: 'stand', pose: 'stand', rows: 2, gap: [1, 1], face: -1, seed: 8 }),
-    // the king on his horse, his near hand on the reins, then held out for your wrist
-    fig({ ...SHAPUR, v: { hand } }, [-1.8, 0, -1.6], { face: 1, pose: 'stand' }),
+    // the king on his horse, his near hand on the reins
+    ...(king ? [fig({ ...SHAPUR, v: { hand: 'reins' } }, [-1.8, 0, -1.6], { face: 1, pose: 'stand' })] : []),
   ];
 }
 
@@ -66,7 +73,7 @@ export const EDESSA_SCENES: readonly Scene[] = [
       rig: { kind: 'walk', amount: 0.5 },
       keep: [4.6, 4.6],
     },
-    cast: parleyCast('reins'),
+    cast: parleyCast(true),
     captions: [say(0.8, 6.6, 'He asks for a parley, Zosimus adds, and goes to meet the king with only a few men.')],
     still: 7,
     sources: ['Zosimus 1.36'],
@@ -84,7 +91,7 @@ export const EDESSA_SCENES: readonly Scene[] = [
       rig: { kind: 'stand', amount: 0.6, hold: [{ kit: 'valerian-hold-wrist' }] },
       keep: [3.6, 3.4],
     },
-    cast: parleyCast('wrist'),
+    cast: parleyCast(false),
     captions: [quote(0.4, 6.2, 'We took Valerian Caesar prisoner with our own hands.', 'Shapur I, whose inscription calls it a great battle')],
     still: 4,
     sources: ['Shapur I, inscription on the Kaaba of Zoroaster, the third campaign', 'Eutropius 9.7'],

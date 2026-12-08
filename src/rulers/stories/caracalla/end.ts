@@ -1,5 +1,5 @@
 import { card, fig, globe, k, keys, ride, say, stage, title } from '../../../stage/dsl';
-import type { Scene, Vec2, Vec3 } from '../../../stage/script';
+import type { ArtRef, Scene, Vec2, Vec3 } from '../../../stage/script';
 import { tablet } from './look';
 
 /**
@@ -12,6 +12,11 @@ const ANTIOCH: Vec2 = [36.16, 36.2];
 const EDESSA: Vec2 = [38.79, 37.16];
 const ARBELA: Vec2 = [44.01, 36.19];
 const CARRHAE: Vec2 = [39.03, 36.87];
+
+// Martialis: a veteran of the guard by Dio, a centurion of the bodyguard by Herodian. drawn as an
+// officer, the crest across his helmet and no shield or javelin: a legionary in marching kit was
+// neither man's Martialis
+const MARTIALIS: ArtRef = { kit: 'centurion', v: { shield: false }, seed: 94 };
 
 // the roadside: the riderless horse, the rock he has stepped behind, the guard keeping its distance
 const ROCK: Vec3 = [-3.6, 0, -7.4];
@@ -81,14 +86,14 @@ export const END: readonly Scene[] = [
       fig({ kit: 'cavalry', v: { colour: 'bay' }, seed: 92 }, [7, 0, -9.4], { pose: 'stand' }),
       fig({ kit: 'cavalry', v: { colour: 'black' }, seed: 93 }, [9.6, 0, -9], { pose: 'stand' }),
       // Martialis walks up in front of the horse, where we can see him, and goes behind the rock
-      fig({ kit: 'legionary', v: { shield: 'ochre' }, seed: 94 }, keys<Vec3>([0, [5.0, 0, -6.9]], [3.6, [-0.6, 0, -5.7], 'linear'], [5.6, [-3.4, 0, -8.2], 'linear']), {
+      fig(MARTIALIS, keys<Vec3>([0, [5.0, 0, -6.9]], [3.6, [-0.6, 0, -5.7], 'linear'], [5.6, [-3.4, 0, -8.2], 'linear']), {
         face: -1,
         to: 5.8,
         pose: 'walk',
         motion: { kind: 'walk', speed: 2.1 },
       }),
       // and comes out running, the camera going with him; a rider of the guard wheels after him
-      fig({ kit: 'legionary', v: { shield: 'ochre' }, seed: 94 }, keys<Vec3>([7.8, [-3.4, 0, -7.2]], [12.4, [-9.8, 0, -6.6], 'linear']), {
+      fig(MARTIALIS, keys<Vec3>([7.8, [-3.4, 0, -7.2]], [12.4, [-9.8, 0, -6.6], 'linear']), {
         from: 7.8,
         face: -1,
         pose: 'run',

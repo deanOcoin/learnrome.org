@@ -11,8 +11,9 @@ import { arch, circle, detail, ell, hole, opt, P, poly, rng, seg, shade, TAU, vo
  * on the way), the capstans and ropes that raised it as the base's lower relief shows them, the
  * front of a church (its doorway open for the kit's doors, or shut with its own), the barbarian
  * envoys who kneel with tribute on another face of the base; and for the story between, the
- * emperor at his penance, the pearl diadem he laid aside, and a temple shut by his laws. each is
- * drawn by role, so the look's paint (carved limestone, mostly) decides its colours.
+ * emperor at his penance, the pearl diadem he laid aside, a temple shut by his laws, the stands
+ * of the hippodrome at Thessalonica, and the gale at the Frigidus. each is drawn by role, so the
+ * look's paint (carved limestone, mostly) decides its colours.
  */
 
 function rect(p: Path2D, x: number, y: number, w: number, h: number): Path2D {
@@ -743,4 +744,132 @@ const temple: KitArt = {
   },
 };
 
-export const ARTS: readonly KitArt[] = [kathisma, rail, cornice, obelisk, capstan, rope, church, penitent, diadem, envoy, temple];
+/* ------------------------------------------------------------------ a hippodrome's stands */
+
+/**
+ * the stands of a hippodrome seen across the track: the rows of seats rising to a roofed gallery.
+ * the gallery's arches are carved as mouldings on the wall, not cut through it: an opening is a
+ * deep cut, the stone look leaves a trace of red paint in its deep cuts, and a row of red arches
+ * over the people of Thessalonica read as blood (the kit's circus cuts them through)
+ */
+const stands: KitArt = {
+  id: 'theodosius-i-stands',
+  kind: 'building',
+  h: 13,
+  aspect: 5.5,
+  anchor: [0.5, 1],
+  poses: { still: 1 },
+  about:
+    "the stands of a hippodrome across the track, empty of drawn people (stand a crowd before them): seat rows rising to a roofed gallery whose arches are raised mouldings on a blind wall, the track's wall at the foot. for a carved look, where a cut opening would take the look's red paint",
+  draw(pen) {
+    const W = 550;
+    const st = P();
+    poly(st, [0, 70, 0, 22, W, 22, W, 70]);
+    pen.part(st, 'stone');
+    const rows = P();
+    for (let y = 26; y < 70; y += 2.6) seg(rows, 0, y, W, y);
+    detail(pen, rows, 2.6, 0.3, 0.5);
+    // the gallery: a blind wall, a pier between each pair of arches, each arch a raised band
+    const gal = rect(P(), 0, 10, W, 12);
+    pen.part(gal, 'stone');
+    pen.line(gal, { w: 0.4, alpha: 0.8 });
+    const bands = P();
+    for (let x = 2; x < W - 6; x += 8) {
+      // a ring: the arch's outer line one way and its inner line back
+      const cx = x + 4;
+      bands.moveTo(x + 0.9, 21.4);
+      bands.lineTo(x + 0.9, 15.4);
+      bands.arc(cx, 15.4, 3.1, Math.PI, TAU);
+      bands.lineTo(x + 7.1, 21.4);
+      bands.lineTo(x + 6.2, 21.4);
+      bands.lineTo(x + 6.2, 15.4);
+      bands.arc(cx, 15.4, 2.2, 0, Math.PI, true);
+      bands.lineTo(x + 1.8, 21.4);
+      bands.closePath();
+    }
+    pen.part(bands, 'marble');
+    detail(pen, bands, 8, 0.3, 0.8);
+    const roof = P();
+    poly(roof, [-1, 10.5, 4, 6, W - 4, 6, W + 1, 10.5]);
+    pen.part(roof, 'earth');
+    pen.line(roof, { w: 0.4, alpha: 0.8 });
+    // the wall along the track
+    const wall = rect(P(), 0, 70, W, 30);
+    pen.part(wall, 'stone');
+    const wl = P();
+    seg(wl, 0, 73, W, 73);
+    for (let x = 10; x < W; x += 22) seg(wl, x, 73, x, 100);
+    detail(pen, wl, 6, 0.35, 0.7);
+    shade(pen, wall, [0, 70, W, 100], 0.2);
+  },
+};
+
+/* ------------------------------------------------------------------ the wind */
+
+/**
+ * a gust as a carver cuts wind: long lines streaming one way, each ending in a curl, a few torn
+ * leaves carried in them. blowing toward the left; move it along its own length and it is a gale.
+ * the engine's dust and weather do not carve, so in a relief the wind has to be drawn
+ */
+const gale: KitArt = {
+  id: 'theodosius-i-gale',
+  kind: 'prop',
+  h: 3,
+  aspect: 4,
+  anchor: [0.5, 0.5],
+  poses: { blow: 4, still: 1 },
+  about:
+    'a gust of wind as a relief carves it: four long streaming lines blowing toward the left, each curled over at its leading end, torn leaves in them; blow ripples it. flat, in front of what the wind hits',
+  draw(pen, o) {
+    const ph = o.frames > 0 ? o.frame / o.frames : 0;
+    const r = rng(o.seed, 5);
+    for (let i = 0; i < 4; i++) {
+      const y = 14 + i * 24 + (r() - 0.5) * 8;
+      const x1 = 392 - r() * 60;
+      const x0 = 34 + r() * 90;
+      const amp = 3 + r() * 3;
+      const k = 0.02 + r() * 0.012;
+      // the streak, thick in its middle and thin at the tail, drawn as a band so the stone raises it
+      const top: number[] = [];
+      const bot: number[] = [];
+      const n = 26;
+      for (let j = 0; j <= n; j++) {
+        const u = j / n;
+        const x = x1 + (x0 - x1) * u;
+        const yy = y + Math.sin(x * k + ph * TAU + i * 1.7) * amp * (0.4 + u * 0.6);
+        const w = 0.4 + Math.sin(Math.min(1, u * 1.15) * Math.PI) * 1.1;
+        top.push(x, yy - w);
+        // the lower edge runs back the other way, so the two make one outline
+        bot.unshift(x, yy + w);
+      }
+      const band = poly(P(), [...top, ...bot]);
+      pen.part(band, 'pale');
+      pen.line(band, { w: 0.35, alpha: 0.8 });
+      // the curl at the leading end, turning under
+      const ex = x0;
+      const ey = y + Math.sin(x0 * k + ph * TAU + i * 1.7) * amp;
+      const curl = P();
+      const cr = 5 + r() * 3;
+      for (let j = 0; j <= 16; j++) {
+        const a = -Math.PI / 2 - (j / 16) * Math.PI * 1.55;
+        const rr = cr * (1 - (j / 16) * 0.55);
+        const cx = ex + Math.cos(a) * rr;
+        const cy = ey + cr + Math.sin(a) * rr;
+        if (j === 0) curl.moveTo(cx, cy);
+        else curl.lineTo(cx, cy);
+      }
+      pen.line(curl, { w: 1.5, alpha: 0.9 });
+    }
+    // leaves torn off and carried along
+    const leaves = P();
+    for (let i = 0; i < 5; i++) {
+      const x = 60 + r() * 300 - ph * 14;
+      const y = 8 + r() * 84;
+      ell(leaves, x, y, 3.2, 1.2, r() * TAU + ph * TAU);
+    }
+    pen.part(leaves, 'plant');
+    pen.line(leaves, { w: 0.3, alpha: 0.8 });
+  },
+};
+
+export const ARTS: readonly KitArt[] = [kathisma, rail, cornice, obelisk, capstan, rope, church, penitent, diadem, envoy, temple, stands, gale];

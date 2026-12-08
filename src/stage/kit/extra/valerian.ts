@@ -353,10 +353,13 @@ const FOOTSTOOL: KitArt = {
 };
 
 /**
- * first person, at the grip: your own forearm raised from the bottom right toward the king, the
- * hand open. his hand is his own, on the horse in the scene, held out where this one reaches: it
- * leaves his body clear, and on an upright phone, which sees only the middle third, the hand
- * still comes in from the right edge
+ * first person, at the grip, and the whole of it in one drawing: the king above you on his horse,
+ * leaning out, his hand shut round your wrist, and your own forearm coming up to it from the foot
+ * of the view. the king was a figure in the scene and only your arm was held, and the two never
+ * met: what is held is fixed to the view, the scene is not, so his hand stood beside your wrist on
+ * a desktop and above it on a phone, and your hand hid his horse's head. drawn together they meet
+ * on every screen. an upright phone sees the middle two thirds of the box: the king, the grip and
+ * the horse's head are all inside it
  */
 const HOLD_WRIST: KitArt = {
   id: 'valerian-hold-wrist',
@@ -365,38 +368,56 @@ const HOLD_WRIST: KitArt = {
   aspect: 1.78,
   anchor: [0.5, 1],
   poses: { still: 1 },
-  about: "first person: your own forearm raised from the bottom right of the view toward the upper left, the hand open, fingers together, the cloak's edge at the elbow; for the king's hand in the scene to take at the wrist (Shapur's gesture on his reliefs)",
-  draw(pen) {
-    // drawn upright about the wrist, which stands where the king's hand reaches in the scene, then
-    // leant a little toward him. a forearm as wide as the hand ran up from the corner like a plank
-    // on a phone and its hand hid the horse's head on a desktop: now the wrist is the narrowest
-    // part, the cloak takes the arm from the elbow, and the hand stands left of the head
+  about:
+    "first person, the capture: Shapur close above you on his horse, his near hand shut round your wrist, and your own forearm raised to it from the foot of the view, the hand open (the gesture of his reliefs, seen by the man he holds). a whole frame: the scene behind needs no king",
+  draw(pen, o) {
     const ctx = pen.ctx;
+    // box units to one of the king's centimetres: he is taller than the box, the horse cut at the knee
+    const K = 0.46;
+    const FOOT: Pt = [72, 132];
     ctx.save();
-    ctx.translate(112.5, 48.2);
-    ctx.rotate(-0.3);
-    ctx.scale(0.52, 0.52);
-    // the forearm, from the wrist (0, 0) down past the frame, widening toward the elbow
-    const arm = strip([[0, 1], [3, 46], [8, 150]], [15, 21, 25]);
+    ctx.translate(FOOT[0], FOOT[1]);
+    ctx.scale(K, K);
+    const king = drawKing(pen, { ...o, pose: 'stand', frame: 0, frames: 1 }, 'wrist', 1 / (K * pen.u));
+    ctx.restore();
+    // his wrist, and yours a hand's breadth past it
+    const G: Pt = [FOOT[0] + king.grip[0] * K, FOOT[1] + king.grip[1] * K];
+    const W: Pt = [G[0] + 6.4, G[1] - 1.6];
+    // your forearm: narrow at the wrist and wide at the foot of the view, as an arm held out from
+    // the eye is; the cloak hangs from it below the elbow
+    const M: Pt = [W[0] + 8, W[1] + 20];
+    const E: Pt = [W[0] + 25, 108];
+    const arm = strip([W, M, E], [4.3, 8.4, 17]);
     pen.part(arm, 'skin');
-    pen.line(arm, { w: 1, alpha: 0.55 });
+    pen.line(arm, { w: 0.7, alpha: 0.9 });
     const muscle = new Path2D();
-    curve([[-6, 54], [-4.5, 26], [-3, 9]], muscle);
-    pen.line(muscle, { w: 0.8, alpha: 0.4 });
-    // the cloak over the arm from halfway down, its hem across it
-    const cloak = smooth([[-15, 150], [-13, 70], [-10, 60], [3, 55], [16, 59], [21, 68], [24, 150]]);
+    curve([[W[0] + 1.2, W[1] + 5], [M[0] - 1.4, M[1] - 2], [M[0] + 4, M[1] + 9]], muscle);
+    pen.line(muscle, { w: 0.4, alpha: 0.4 });
+    const cloak = smooth([
+      [M[0] - 3.5, M[1] + 9],
+      [M[0] + 5, M[1] + 5.5],
+      [M[0] + 13.5, M[1] + 10],
+      [E[0] + 16, 108],
+      [E[0] - 15, 108],
+    ]);
     pen.part(cloak, 'accent');
+    pen.line(cloak, { w: 0.7, alpha: 0.9 });
     const hem = new Path2D();
-    curve([[-11, 61], [3, 56.5], [19, 61.5]], hem);
-    curve([[-6, 72], [-4, 110], [-5, 150]], hem);
-    curve([[10, 70], [12, 110], [13, 150]], hem);
-    pen.line(hem, { w: 1.2, alpha: 0.6 });
-    // the back of the hand, wider than the wrist, to the knuckles
-    const back = smooth([[-7.6, 1], [-9.8, -9], [-9.6, -19], [-5, -21.6], [4, -21.8], [9, -19], [9.6, -9], [7.6, 1]]);
+    curve([[M[0] - 3, M[1] + 9.6], [M[0] + 5, M[1] + 6.6], [M[0] + 13, M[1] + 10.6]], hem);
+    curve([[M[0] + 2, M[1] + 12], [M[0] + 4, 100], [M[0] + 5, 108]], hem);
+    curve([[M[0] + 9, M[1] + 13], [M[0] + 14, 100], [M[0] + 17, 108]], hem);
+    pen.line(hem, { w: 0.6, alpha: 0.6 });
+
+    // your hand above his grip, open and slack: the back of it, four fingers, the thumb toward him
+    ctx.save();
+    ctx.translate(W[0], W[1]);
+    ctx.rotate(-0.75);
+    ctx.scale(0.29, 0.29);
+    const back = smooth([[-7.6, 3], [-9.8, -9], [-9.6, -19], [-5, -21.6], [4, -21.8], [9, -19], [9.6, -9], [7.6, 3]]);
     pen.part(back, 'skin');
-    pen.line(back, { w: 1, alpha: 0.6 });
-    // the four fingers together as one shape, each tip its own, the middle the longest, parted by a
-    // line from each notch down toward the knuckles (a line round every finger read as a bundle)
+    pen.line(back, { w: 1.6, alpha: 0.6 });
+    // the fingers as one shape, each tip its own, parted by a line from each notch (a line round
+    // every finger read as a bundle)
     const xs = [-6.9, -2.3, 2.3, 6.9];
     const tips = [-40, -43.5, -41.5, -36];
     const notch = (i: number): Pt => [(xs[i] + xs[i + 1]) / 2, Math.max(tips[i], tips[i + 1]) + 3.6];
@@ -416,23 +437,43 @@ const HOLD_WRIST: KitArt = {
       [9.2, -17],
     ]);
     pen.part(fingers, 'skin');
-    pen.line(fingers, { w: 1.1, alpha: 0.75 });
+    pen.line(fingers, { w: 1.7, alpha: 0.75 });
     const parts = new Path2D();
     [0, 1, 2].forEach((i) => {
       const [x, y] = notch(i);
       curve([[x, y], [x + 0.2, y + 7], [x + 0.3, y + 15]], parts);
     });
-    pen.line(parts, { w: 0.9, alpha: 0.65 });
-    // the thumb, out from the side of the hand toward the king, apart from the fingers
-    const th = strip([[-8, -3], [-14.5, -12], [-18.5, -20]], [6.2, 5.2, 4.4]);
+    pen.line(parts, { w: 1.4, alpha: 0.65 });
+    const th = strip([[-8, -5], [-14.5, -14], [-18.5, -22]], [6.2, 5.2, 4.4]);
     pen.part(th, 'skin');
-    pen.line(th, { w: 1.1, alpha: 0.75 });
-    // the knuckles, and the crease of the wrist
-    const lines = new Path2D();
-    curve([[-8, -19.5], [0, -21.2], [8.4, -19]], lines);
-    curve([[-7.6, 1.6], [0, 3.2], [7.6, 1.6]], lines);
-    pen.line(lines, { w: 0.8, alpha: 0.5 });
+    pen.line(th, { w: 1.7, alpha: 0.75 });
     ctx.restore();
+
+    // his hand over your wrist: along your arm (u) and across it (v, toward him negative)
+    const len = Math.hypot(M[0] - W[0], M[1] - W[1]);
+    const a: Pt = [(M[0] - W[0]) / len, (M[1] - W[1]) / len];
+    const n: Pt = [a[1], -a[0]];
+    const at = (u: number, v: number): Pt => [W[0] + a[0] * u + n[0] * v, W[1] + a[1] * u + n[1] * v];
+    // the gold cuff of his sleeve, across his own wrist
+    const el = king.body.arms[0].elbow;
+    const elbow: Pt = [FOOT[0] + el[0] * K, FOOT[1] + el[1] * K];
+    const cuff = strip([mix(G, elbow, 0.3), mix(G, elbow, 0.06)], [5.2, 4.8], undefined, false);
+    pen.part(cuff, 'gold');
+    pen.line(cuff, { w: 0.45, alpha: 0.7 });
+    // the back of his hand, on his side of your wrist
+    const palm = smooth([at(-1.2, -2), at(-1.6, -5.4), at(1.6, -7.6), at(5.6, -7), at(7.4, -4.2), at(7, -1.8)]);
+    pen.part(palm, 'skin');
+    pen.line(palm, { w: 0.5, alpha: 0.7 });
+    // his four fingers shut across it, and the thumb round under them
+    for (let i = 0; i < 4; i++) {
+      const u = -0.3 + i * 1.8;
+      const f = strip([at(u + 0.3, -3), at(u, 0.2), at(u + 0.5, 2.7)], [2, 1.9, 1.6]);
+      pen.part(f, 'skin');
+      pen.line(f, { w: 0.45, alpha: 0.85 });
+    }
+    const thumb = strip([at(6.6, -4.4), at(7.9, -1), at(7.3, 2)], [2.2, 2, 1.6]);
+    pen.part(thumb, 'skin');
+    pen.line(thumb, { w: 0.45, alpha: 0.85 });
   },
 };
 

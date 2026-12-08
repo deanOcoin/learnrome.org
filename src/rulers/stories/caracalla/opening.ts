@@ -76,7 +76,8 @@ export const OPENING: readonly Scene[] = [
       // he hands the cloaks out from a pile on a cart; the people already in theirs, hoods up and down
       fig('cart', [-3.9, 0, -7.8], { h: 1.6 }),
       fig('caracalla-cloaks', [-4.1, 0.95, -7.7], { h: 0.62 }),
-      fig(CLOAKED, [-2.2, 0, -7], { pose: keys<string>([0, 'stand'], [2.4, 'point'], [6, 'stand'], [8.4, 'point'], [11.6, 'stand']) }),
+      // a folded cloak over his hand, held out each time: with an empty hand he only pointed at them
+      fig({ ...CLOAKED, v: { ...CLOAKED.v, giving: true } }, [-2.2, 0, -7], { pose: keys<string>([0, 'stand'], [2.4, 'point'], [6, 'stand'], [8.4, 'point'], [11.6, 'stand']) }),
       army({ kit: 'caracalla-cloaked', v: { who: 'man', hood: 'up' } }, [2.6, 0, -7.4], 7, {
         kind: 'stand',
         shape: 'line',

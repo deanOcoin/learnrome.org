@@ -229,16 +229,6 @@ const HOLD_ROMA: KitArt = {
     mould.lineTo(180, top + 8);
     pen.line(mould, { w: 0.7, alpha: 0.9 });
 
-    // the hand is the kit's drawing below, set about its wrist, larger. it rests on the lip of the
-    // balustrade at her feet, so she pecks down into it as a hen pecks at the ground (held up at
-    // her breast, she had to reach out level for it, like a goose)
-    const wrist: P = [139, 88];
-    const armK = 1.1;
-    const at: P = [120, 81];
-    const toFrame = (q: P): P => [at[0] + (q[0] - wrist[0]) * armK, at[1] + (q[1] - wrist[1]) * armK];
-    // where she eats: the grain at the front of the palm, the nearest she can reach
-    const palm: P = toFrame([112, 79]);
-
     // the forearm in its wide sleeve, from the bottom right corner forward to the cuff on the stone
     const sleeve = smooth([[122, 73], [140, 81], [182, 93, 1], [182, 104, 1], [138, 104, 1], [118, 99], [110, 89]]);
     pen.part(sleeve, 'cloak');
@@ -255,69 +245,65 @@ const HOLD_ROMA: KitArt = {
     pen.line(stones, { w: 0.6, alpha: 1 });
     pen.line(cuff, { w: 0.9, alpha: 1 });
 
-    ctx.save();
-    ctx.translate(at[0], at[1]);
-    ctx.scale(armK, armK);
-    ctx.translate(-wrist[0], -wrist[1]);
-    // the hand, palm up and cupped, the thumb along its near side, the fingers curled a little
-    const hand = smooth([
-      [139, 80],
-      [131, 79],
-      [122, 79.5],
-      [112, 78],
-      [104, 76],
-      [101, 77.4],
-      [103, 80],
-      [110, 83.6],
-      [120, 86],
-      [131, 87.6],
-      [139, 89],
-    ]);
+    // the hand, palm up on the lip of the balustrade at her feet, so she pecks down into it as a
+    // hen pecks at the ground. drawn as a hand first and last: four fingers each its own, lying
+    // past her head where they show under her neck, the thumb along the near edge, the hollow of
+    // the palm, and the grain heaped in it. one long pale shape with her head over its end read
+    // as a white glove
+    const palm: P = [97, 75.4];
+    // the far fingers first, each a little higher and shorter than the one in front of it
+    const base: P[] = [[93, 75.4], [92.4, 77.2], [92.2, 79.2], [92.6, 81.2]];
+    const tip: P[] = [[82.4, 73.2], [79.6, 74.6], [79, 76.8], [81.2, 79.4]];
+    base.forEach((b0, i) => {
+      const t = tip[i];
+      const mid: P = [(b0[0] + t[0]) / 2 - 0.4, (b0[1] + t[1]) / 2 + 1];
+      const f = strip([b0, mid, t], [2.9, 2.6, 2.1]);
+      pen.part(f, 'skin');
+      pen.line(f, { w: 0.8, alpha: 1 });
+      // the crease of each joint, as a cutter marks a knuckle
+      const cr = new Path2D();
+      cr.moveTo(mid[0] + 0.5, mid[1] - 1.1);
+      cr.lineTo(mid[0] + 0.9, mid[1] + 1.1);
+      pen.line(cr, { w: 0.5, alpha: 0.9 });
+    });
+    // the palm and the heel of the hand, to the wrist in the cuff
+    const hand = smooth([[118, 76.2], [110, 74.4], [101, 74.2], [93.4, 74.6], [91.2, 77], [91.4, 80.6], [94, 83], [102, 84.6], [111, 85.2], [117, 85.4]]);
     pen.part(hand, 'skin');
     pen.line(hand, { w: 1, alpha: 1 });
-    // the fingers' ends lifting at the left, their creases
-    const fingerTips = smooth([[101.6, 76.6], [101.2, 73], [103.2, 72], [106.4, 75.4], [108, 72.6], [111, 75.8], [112.6, 74], [115.4, 77.8], [110, 78], [104, 77.6]]);
-    pen.part(fingerTips, 'skin');
-    const fingers = new Path2D();
-    curve([[104, 76], [101.6, 73.4], [103, 72.4], [106.4, 75.6]], fingers);
-    curve([[108, 76.6], [106.4, 73.6], [108.2, 72.8], [111, 76.8]], fingers);
-    curve([[112.4, 77.6], [111.6, 74.8], [113.6, 74.4], [115.4, 78.2]], fingers);
-    pen.line(fingers, { w: 0.8, alpha: 1 });
-    // the thumb, along the near edge of the palm
-    const thumb = smooth([[133, 86], [124, 88.6], [116, 88.8], [113, 87], [116, 85.4], [125, 84.6], [132, 83.4]]);
+    // the thumb, along the near edge of the palm, its nail at the tip
+    const thumb = strip([[111, 83.6], [104, 82.4], [98.6, 80.4]], [4.4, 3.6, 2.9]);
     pen.part(thumb, 'skin');
     pen.line(thumb, { w: 0.9, alpha: 1 });
-    pen.line(curve([[134, 82], [124, 82.6], [117, 81]]), { w: 0.5, alpha: 0.7 });
+    pen.line(curve([[100.6, 79.6], [99, 80.6], [99.8, 82]]), { w: 0.5, alpha: 0.9 });
     // the grain heaped in the hollow, a few grains pecked away as she eats
     const grain = new Path2D();
-    const left = o.pose === 'peck' ? 9 - (o.frame % 4) : 10;
+    const left = o.pose === 'peck' ? 8 - (o.frame % 4) : 9;
+    // few and apart: a heap of them printed as one black lump in the woodcut
     const spots: P[] = [
-      [112, 79.6],
-      [115, 79],
-      [118, 80],
-      [113.6, 81.4],
-      [116.6, 81.6],
-      [120, 81],
-      [110, 80.6],
-      [122, 80.4],
-      [114.6, 77.8],
-      [118.4, 78.2],
+      [96.4, 77],
+      [101, 76.4],
+      [105.6, 77],
+      [98.6, 79],
+      [110, 77.6],
+      [103.4, 78.8],
+      [94.6, 79.2],
+      [107.6, 79.6],
+      [99, 75.6],
     ];
     spots.slice(0, left).forEach(([x, y], i) => {
-      grain.moveTo(x + 1.1, y);
-      grain.ellipse(x, y, 1.1, 0.7, (i * 37) % 180, 0, Math.PI * 2);
+      grain.moveTo(x + 1.3, y);
+      grain.ellipse(x, y, 1.3, 0.8, (((i * 37) % 180) * Math.PI) / 180, 0, Math.PI * 2);
     });
     pen.part(grain, 'gold');
-    pen.line(grain, { w: 0.4, alpha: 0.9 });
-    ctx.restore();
+    pen.line(grain, { w: 0.35, alpha: 1 });
 
     // Roma on the balustrade, drawn last so her head is over the hand as she eats from it
-    const hx = 56;
+    const hx = 62;
     const s = 0.7;
     ctx.save();
     ctx.translate(hx, top + 0.6);
     ctx.scale(s, s);
-    drawHen(pen, henPose(o, [(palm[0] - 3 - hx) / s, (palm[1] - 6.5 - top) / s], true));
+    drawHen(pen, henPose(o, [(palm[0] - 3 - hx) / s, (palm[1] - 6.2 - top) / s], true));
     ctx.restore();
 
   },

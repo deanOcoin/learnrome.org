@@ -66,6 +66,35 @@ function cloaked(hood: (typeof HOOD)[number], who: (typeof WHO)[number], r: () =
   };
 }
 
+/**
+ * a cloak folded over the hand that gives it: two lengths hanging from the wrist, the hood at the
+ * near end. centimetres, like the figure that holds it
+ */
+function givenCloak(pen: Pen, w: readonly [number, number]): void {
+  const [x, y] = w;
+  const drape = smooth([
+    [x - 10, y - 5],
+    [x + 10, y - 6],
+    [x + 13, y + 3],
+    [x + 12, y + 50],
+    [x + 4, y + 54],
+    [x + 1, y + 34],
+    [x - 3, y + 48],
+    [x - 11, y + 44],
+    [x - 13, y + 3],
+  ]);
+  pen.part(drape, 'cloak');
+  pen.line(drape, { w: 1.1, alpha: 0.9 });
+  const folds = new Path2D();
+  curve([[x - 6, y + 1], [x - 7, y + 22], [x - 8, y + 40]], folds);
+  curve([[x + 6, y], [x + 7, y + 26], [x + 8, y + 48]], folds);
+  curve([[x - 11, y + 2], [x, y + 5], [x + 12, y + 1]], folds);
+  pen.line(folds, { w: 0.8, alpha: 0.7 });
+  const hood = smooth([[x + 7, y - 8], [x + 19, y - 5], [x + 22, y + 9], [x + 14, y + 16], [x + 8, y + 7]]);
+  pen.part(hood, 'cloak');
+  pen.line(hood, { w: 1, alpha: 0.9 });
+}
+
 const CLOAKED: KitArt = {
   id: 'caracalla-cloaked',
   kind: 'figure',
@@ -73,9 +102,9 @@ const CLOAKED: KitArt = {
   aspect: 1,
   anchor: [0.5, 1],
   poses: FOOT_POSES,
-  options: { hood: HOOD, who: WHO },
+  options: { hood: HOOD, who: WHO, giving: [false, true] },
   about:
-    'a man in the caracalla, the long hooded Gallic cloak to the heels that gave the emperor his nickname (Dio 79.3.3; Aurelius Victor, On the Caesars 21.1): who emperor is Caracalla himself, short, broad, with his close beard and curls; man is one of the people he handed them out to. hood down or up',
+    'a man in the caracalla, the long hooded Gallic cloak to the heels that gave the emperor his nickname (Dio 79.3.3; Aurelius Victor, On the Caesars 21.1): who emperor is Caracalla himself, short, broad, with his close beard and curls; man is one of the people he handed them out to. hood down or up; giving puts a folded cloak over his near hand, held out when he points',
   draw(pen, o) {
     const hood = opt(o, 'hood', HOOD);
     const who = opt(o, 'who', WHO);
@@ -85,7 +114,10 @@ const CLOAKED: KitArt = {
     const frames = Math.max(1, o.frames);
     const p = posed(o.pose, o.frame % frames, frames, L.kit, (r() - 0.5) * 3);
     const body = solve(p, d);
-    inCm(pen, 2.4, 1, (px) => drawFigure(pen, body, L, px));
+    inCm(pen, 2.4, 1, (px) => {
+      drawFigure(pen, body, L, px);
+      if (o.v.giving === true) givenCloak(pen, body.arms[0].wrist);
+    });
   },
 };
 

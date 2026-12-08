@@ -66,10 +66,12 @@ export const EAST: readonly Scene[] = [
       // the city behind, and its people listening, seen from behind
       fig({ kit: 'wall', v: { kind: 'roman' } }, [-16, 0, -34], { h: 6.5 }),
       fig({ kit: 'wall', v: { kind: 'roman' } }, [16, 0, -34], { h: 6.5 }),
-      listeners(4, -4.7, -6.4, -0.95, 61),
-      listeners(4, 1.6, -6.4, -0.95, 66),
-      listeners(3, -4.4, -5.1, -1.35, 71),
-      listeners(3, 2.3, -5.1, -1.35, 75),
+      // at the two sides only, clear of the words in the middle on a wide screen and outside an
+      // upright phone's view, where they stood full length under the caption
+      listeners(2, -3.85, -6.4, -0.95, 61),
+      listeners(2, 3.85, -6.4, -0.95, 66),
+      listeners(1, -3.4, -5.1, -1.35, 71),
+      listeners(1, 3.4, -5.1, -1.35, 75),
     ],
     // the edict is known by its first two words, cut over the picture as the quote begins
     fx: [carve('CVNCTOS POPVLOS', { from: 7.2, time: 3.6, y: 0.115, size: 0.044 })],

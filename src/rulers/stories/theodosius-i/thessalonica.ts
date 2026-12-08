@@ -74,8 +74,9 @@ export const THESSALONICA: readonly Scene[] = [
     set: tablet(),
     camera: { keys: [k(0, { pos: [0, 2.1, 7.2], look: [0, 2.4, -10], fov: 40 }), k(15, { pos: [0, 2.3, 5.6], look: [0, 2.6, -10], fov: 39 }, 'inOut')], keep: [6.6, 5] },
     cast: [
-      // the hippodrome's arcade above the stands
-      fig('circus', [0, 0, -46], { h: 13 }),
+      // the hippodrome's gallery above the stands, its arches carved on the wall and not cut through
+      // it: the kit's circus has them as openings, which this look paints red, over these people
+      fig('theodosius-i-stands', [0, 0, -46], { h: 13 }),
       // the stands: three tiers of people at the races, the back ones higher
       tier(2.7, -11.2, 16, 81, 13.4),
       tier(1.35, -10.4, 15, 91, 13.2),
@@ -122,9 +123,10 @@ export const THESSALONICA: readonly Scene[] = [
     into: { kind: 'fade', dur: 1.2 },
     still: 9,
     set: tablet(),
-    // stood back far enough for the court and the people at the sides; the keep holds the emperor
-    // and the bishop on a phone, inside the carved frame
-    camera: { keys: [k(0, { pos: [-0.5, 1.35, -0.2], look: [-0.2, 1.05, -9], fov: 40 }), k(13.8, { pos: [-0.3, 1.3, -1.0], look: [-0.2, 1.0, -9], fov: 39 }, 'inOut')], keep: [7.2, 3.2] },
+    // stood back far enough for the court and the people at the sides on a wide screen. the keep
+    // is only the emperor, his diadem and the bishop, the look between the two of them: kept as
+    // wide as the court, a phone drew the whole row as a thin band a fifth of the way up the stone
+    camera: { keys: [k(0, { pos: [-0.7, 1.35, -0.2], look: [-0.5, 1.05, -9], fov: 40 }), k(13.8, { pos: [-0.55, 1.3, -1.0], look: [-0.5, 1.0, -9], fov: 39 }, 'inOut')], keep: [4.6, 3.2] },
     cast: [
       // the lattice screen before the altar, and the bishop come out in front of it, lamps either side
       fig('theodosius-i-rail', [0.9, 0, -10.4], { h: 2.3, flat: true }),

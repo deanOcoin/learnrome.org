@@ -79,10 +79,12 @@ export const SACK: readonly Scene[] = [
     set: { sky: { preset: 'overcast', clouds: 0.6 }, ground: { kind: 'stone' }, fog: { density: 0.32 }, weather: { kind: 'embers', amount: 0.4 }, far: [{ kind: 'city', z: -420, h: 54, v: { city: 'rome' }, seed: 3 }], light: { from: 'left', strength: 0.9 } },
     camera: { ...dolly({ from: [-1.8, 1.6, 2.6], to: [0.8, 1.7, 1], look: [[-1.6, 3, -24], [3.4, 2.6, -24]], t1: 13, fov: 44 }), keep: [16, 7] },
     cast: [
-      // a church's open door on the right: the people of the city going in, safe
+      // a church's open door on the right: the people of the city going in, safe. their seeds are
+      // chosen for plain cloth: a woman's mantle in the accent prints red here, and three of them in
+      // the dark doorway read as fire inside the church
       fig('church', [12, 0, -32], { h: 12.5, face: -1 }),
       fig({ kit: 'door', v: { material: 'bronze' } }, [6.6, 0, -26.4], { pose: 'open', h: 4.6, flat: true }),
-      army({ kit: 'crowd-person' }, [4.2, 0, -14], 12, { kind: 'walk', shape: 'column', rows: 6, gap: [1.1, 1.2], speed: 0.6, dir: [0.18, 0, -1], seed: 71, jitter: 0.4, variants: ['crowd-person', { kit: 'citizen', v: { woman: true } }, 'crowd-person', 'monk'] }),
+      army({ kit: 'crowd-person' }, [4.2, 0, -14], 12, { kind: 'walk', shape: 'column', rows: 6, gap: [1.1, 1.2], speed: 0.6, dir: [0.18, 0, -1], seed: 71, jitter: 0.4, variants: [{ kit: 'crowd-person', seed: 4 }, { kit: 'citizen', v: { woman: true }, seed: 3 }, { kit: 'crowd-person', seed: 6 }, 'monk'] }),
       fig({ kit: 'bishop', seed: 2 }, [7.8, 0, -25.4], { face: -1, pose: 'raise' }),
       // the Goths pass the other way with their plunder
       army(GOTHS[0], [1.6, 0, -12.6], 7, { kind: 'walk', rows: 2, gap: [1.7, 1.4], speed: 0.4, dir: [-1, 0, 0.05], face: -1, variants: GOTHS, seed: 72 }),

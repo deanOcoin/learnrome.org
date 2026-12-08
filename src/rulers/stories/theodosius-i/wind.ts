@@ -16,6 +16,15 @@ const MARCH: readonly Vec2[] = [CONSTANTINOPLE, [26.56, 41.67], [24.75, 42.15], 
 const WEST_MAN: ArtRef = { kit: 'legionary', v: { era: 'late' } };
 const EAST_MAN: ArtRef = { kit: 'guard-late', v: { shield: 'imperial-purple' } };
 
+// each gust: when it starts, how high it runs, its seed
+const GUSTS: readonly (readonly [number, number, number])[] = [
+  [7.6, 2.6, 1],
+  [9.3, 2.0, 2],
+  [11.0, 3.0, 3],
+  [12.7, 2.2, 4],
+  [14.4, 2.8, 5],
+];
+
 export const WIND: readonly Scene[] = [
   globe('west', 13.6, {
     chapter: 'The wind',
@@ -69,6 +78,16 @@ export const WIND: readonly Scene[] = [
       },
       fig({ kit: 'banner', pose: 'fly' }, keys<Vec3>([0, [5, 0, -15.2]], [10.6, [5, 0, -15.2]], [18.8, [3.4, 0, -15.2], 'inOut']), { h: 4, face: -1 }),
       fig('labarum', keys<Vec3>([0, [10, 0, -16.6]], [10.6, [10, 0, -16.6]], [18.8, [8.4, 0, -16.6], 'inOut']), { h: 3.8 }),
+      // the gale itself, carved: gust after gust down the valley from his side into theirs, from the
+      // moment the caption names it (the engine's dust does not carve, and its weather drifts east)
+      ...GUSTS.map(([t0, y, seed]) =>
+        fig({ kit: 'theodosius-i-gale', seed }, keys<Vec3>([0, [13, y, -14.4]], [t0, [13, y, -14.4]], [t0 + 4.4, [-17, y, -14.4], 'linear']), {
+          h: 3,
+          flat: true,
+          pose: 'blow',
+          show: [k(0, 0), k(t0, 0), k(t0 + 0.5, 1), k(t0 + 3.9, 1), k(t0 + 4.4, 0)],
+        }),
+      ),
     ],
     fx: [
       // the gale: dust driven west along the valley floor

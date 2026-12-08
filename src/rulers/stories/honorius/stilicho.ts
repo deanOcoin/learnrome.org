@@ -11,6 +11,10 @@ import { ARLES, GUARD, GUARD2, LONDINIUM, MAINZ, STILICHO, yard } from './look';
 export const STILICHO_SCENES: readonly Scene[] = [
   globe('rhine', 14, {
     chapter: 'Stilicho falls',
+    // the still: the peoples over the Rhine, Constantine's road drawn and his mark up at Arles, the
+    // year still 407 as the line says (the middle of the scene fell between its two lines, before
+    // his road was drawn)
+    still: 11.2,
     year: keys([0, 406], [7.4, 407], [11.6, 409]),
     roman: keys([0, 'stilicho-395ce'], [2.4, 'rhine-crossing-406ce'], [11.8, 'vandals-spain-409ce']),
     shots: [k(0, { at: [6.5, 48.6], d: 0.42 }), k(7.2, { at: [3.6, 47.2], d: 0.55 }, 'inOut'), k(14, { at: [1.5, 45.4], d: 0.62 }, 'inOut')],

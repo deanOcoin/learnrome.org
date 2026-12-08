@@ -68,9 +68,12 @@ export const ROMA_SCENES: readonly Scene[] = [
 
   stage('city-of-god', 13, {
     chapter: 'The City of God',
+    // inside the line about Augustine: the middle of the scene is where that line is still arriving
+    still: 9,
     set: {
       sky: { preset: 'afternoon', sun: { az: 50, el: 18 }, clouds: 0.3 },
-      ground: { kind: 'floor' },
+      // plain paving: the tiled floor printed as a grid of dots that ran into the sea behind it
+      ground: { kind: 'stone' },
       fog: { density: 0.3 },
       far: [{ kind: 'sea', z: -900, seed: 5 }, { kind: 'hills', z: -2400, h: 160, seed: 9 }],
       light: { from: 'right', strength: 1 },

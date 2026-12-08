@@ -57,6 +57,9 @@ export const OPENING: readonly Scene[] = [
   }),
 
   globe('italy', 12.6, {
+    // the still: Alaric's road drawn, the two battles, the court at Ravenna (the middle of the
+    // scene, which it had, is the empty map of 395 as the first line leaves)
+    still: 11,
     year: keys([0, 395], [6.6, 401], [8.6, 402]),
     roman: 'theodosius-division-395ce',
     shots: [k(0, { at: [19, 42.5], d: 0.95 }), k(6.4, { at: [13, 44.6], d: 0.42 }, 'inOut'), k(12.6, { at: [11, 44.8], d: 0.3 }, 'inOut')],
@@ -99,7 +102,9 @@ export const OPENING: readonly Scene[] = [
       fig('reeds', [34, 0, -80], { crowd: { n: 8, shape: 'line', gap: [8, 0], seed: 6 }, h: 2.6, motion: { kind: 'sway', speed: 0.2, amount: 3 } }),
       fig('boat', keys([0, [-9, 0, -26]], [9.8, [-2.2, 0, -28.6]]), { pose: 'row', h: 2.2, motion: { kind: 'row', speed: 0.45 } }),
       fig('rower', keys([0, [-9.2, 0.2, -26.1]], [9.8, [-2.4, 0.2, -28.7]]), { pose: 'row', h: 2, motion: { kind: 'row', speed: 0.45 } }),
-      fig({ kit: 'liburnian', v: { sail: true } }, [34, 0, -108], { h: 8, face: -1, motion: { kind: 'float', speed: 0.1, amount: 0.2 } }),
+      // a warship of the fleet, near enough to print dark (at 108 m the mist left it a ghost) and
+      // inside a phone's narrow view
+      fig({ kit: 'liburnian', v: { sail: true } }, [11, 0, -64], { h: 7, face: -1, motion: { kind: 'float', speed: 0.1, amount: 0.2 } }),
       fig('birds', [6, 16, -70], { h: 3, pose: 'fly', motion: { kind: 'float', speed: 0.15, amount: 0.6 } }),
     ],
     fx: [fx('ripples', [-4, 0, -28], { size: 3, every: 1.6 })],
