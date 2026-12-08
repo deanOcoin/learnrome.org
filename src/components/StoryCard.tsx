@@ -1,13 +1,22 @@
 import { useState } from 'react';
 import { preloadPlayer, preloadStory, storyMinutes } from '../lib/rulers';
 import type { StoryOffer } from '../lib/rulerIndex';
+import { useStoryPlaces } from '../lib/watchLog';
 
-// the ways from the reading to a ruler's story: the card high in an entry that offers one, the
-// quiet row it becomes once the story has been watched, and the coins at the start of an era. the
+// the ways from the reading to a ruler's story: the card high in an entry that offers one (the
+// same card says 'Carry on' while the story stands left part way), the quiet row it becomes once
+// the story has been watched to its end, and the coins at the start of an era. the
 // coin is the picture the site already strikes for each ruler (/rulers/<id>/coin-small.svg, built
 // with the reading pages), an <img>, so nothing of the roster or the stage comes with it
 
 const minutesSaid = (m: number) => (m === 1 ? 'a minute' : `${m} minutes`);
+// a place in a story as its time bar says it (1:46), and as it is said aloud
+const placeShown = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const placeSaid = (s: number) => {
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return [m ? `${m} minute${m === 1 ? '' : 's'}` : '', r || !m ? `${r} second${r === 1 ? '' : 's'}` : ''].filter(Boolean).join(' ');
+};
 
 /** a ruler's coin; a plain disc where the picture won't come (an old cache, no connection) */
 export function StoryCoin({ id, size, className = '' }: { id: string; size: number; className?: string }) {
@@ -68,10 +77,13 @@ export const ROW_H = 44;
 
 /**
  * the story an entry offers, high in the reading: the ruler's coin, what pressing does, how long it
- * takes and how it is told. once watched it is the quiet row, 'Watch Trajan's story again'
+ * takes and how it is told. left part way, the same card carries on from where it was left, and
+ * says from where. once watched to its end it is the quiet row, 'Watch Trajan's story again'
  */
 export function StoryCard({ offer, watched, onPlay, className = '' }: { offer: StoryOffer; watched: boolean; onPlay: () => void; className?: string }) {
-  if (watched) return <WatchStory offer={offer} onPlay={onPlay} again className={className} />;
+  // where the story was left (watchLog.ts keeps a place only well inside a story), or null
+  const place = useStoryPlaces().get(offer.id) ?? null;
+  if (watched && place === null) return <WatchStory offer={offer} onPlay={onPlay} again className={className} />;
   return (
     <button
       type="button"
@@ -82,13 +94,23 @@ export function StoryCard({ offer, watched, onPlay, className = '' }: { offer: S
     >
       <StoryCoin id={offer.id} size={42} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-semibold leading-snug tracking-[-0.006em] text-ink">Watch {offer.name}’s story</span>
+        <span className="block truncate text-[15px] font-semibold leading-snug tracking-[-0.006em] text-ink">
+          {place === null ? 'Watch' : 'Carry on'} {offer.name}’s story
+        </span>
         <span className="mt-0.5 block truncate text-[12.5px] leading-snug text-ink-dim">
+          {place !== null && (
+            <>
+              <span className="tnum" aria-hidden="true">
+                from {placeShown(place)},{' '}
+              </span>
+              <span className="sr-only">, from {placeSaid(place)}</span>
+            </>
+          )}
           <span className="tnum" aria-hidden="true">
             {storyMinutes(offer.minutes)}
           </span>
           <span className="sr-only">, {minutesSaid(offer.minutes)}</span>
-          {offer.told && `, ${offer.told}`}
+          {place === null && offer.told && `, ${offer.told}`}
         </span>
       </span>
       <span aria-hidden="true" className="story-card-play flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-accent">
@@ -110,6 +132,7 @@ export function StoryCardRoom({ watched, className = '' }: { watched: boolean; c
  * phone one row that scrolls sideways, so the band stays the height it was
  */
 export function EraStories({ offers, watched, onPlay, top }: { offers: readonly StoryOffer[]; watched: ReadonlySet<string>; onPlay: (id: string) => void; top: boolean }) {
+  const places = useStoryPlaces();
   if (!offers.length) return null;
   return (
     <div className={`era-stories mt-2 flex items-center gap-x-1.5 ${top ? 'flex-wrap' : 'era-stories-row'}`}>
@@ -120,7 +143,7 @@ export function EraStories({ offers, watched, onPlay, top }: { offers: readonly 
           <span className="whitespace-nowrap">{o.name}</span>
           <span className="sr-only">
             : watch the story, {minutesSaid(o.minutes)}
-            {watched.has(o.id) ? ', watched' : ''}
+            {places.has(o.id) ? `, left at ${placeSaid(places.get(o.id)!)}` : watched.has(o.id) ? ', watched' : ''}
           </span>
         </button>
       ))}

@@ -29,7 +29,7 @@ import { ON_THE_GLOBE_ID } from '../lib/globeCard';
 import { loadStoryIndex, useRulerIndex } from '../lib/rulers';
 import type { StoryOffer } from '../lib/rulerIndex';
 import { STORY_EVENTS } from '../lib/storyEvents.gen';
-import { markWatched, useWatchLog } from '../lib/watchLog';
+import { useWatchLog } from '../lib/watchLog';
 import { EraStories, StoryCard, StoryCardRoom } from './StoryCard';
 
 // the quiet row lives with the card; the tour bar and a power's panel still take it from here
@@ -569,11 +569,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   useEffect(() => {
     if (offersStory || opensEra) loadStoryIndex();
   }, [offersStory, opensEra]);
-  // a story counts as watched once its player has opened on it, from here or anywhere else
-  const storyOn = app.story?.id;
-  useEffect(() => {
-    if (storyOn) markWatched(storyOn);
-  }, [storyOn]);
+  // a story counts as watched once its player has played it to its end (StoryPlayer.tsx)
 
   const follow = (id: string, from: HTMLElement) => {
     keepFocus(from);
@@ -983,7 +979,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             <div className="prose-body mt-1.5 text-[15px] leading-[1.6] text-ink">
               {prose.whyItMatters.split(/\n\s*\n/).map((p, i) => (
                 <p key={`${event.id}.${i}`} data-find={`why:${i}`} className={i > 0 ? 'mt-[0.8em]' : ''}>
-                  <Inline text={p} />
+                  <Inline text={p} terms={terms} />
                 </p>
               ))}
             </div>

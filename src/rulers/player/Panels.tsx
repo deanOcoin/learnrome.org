@@ -15,7 +15,11 @@ function LineText({ line }: { line: StoryLine }) {
       <span className="player-line-text" data-kind={line.kind}>
         <Inline text={line.text} />
       </span>
-      {line.who && <span className="player-line-who">{line.who}</span>}
+      {line.who && (
+        <span className="player-line-who">
+          <Inline text={line.who} />
+        </span>
+      )}
     </>
   );
 }
@@ -109,6 +113,12 @@ const KEYS: readonly [ReactNode, string][] = [
     </>,
     'The start or the end',
   ],
+  [
+    <>
+      <kbd className="keycap dlg-key">-</kbd> <kbd className="keycap dlg-key">+</kbd>
+    </>,
+    'Slower or faster',
+  ],
   [<kbd className="keycap dlg-key">Esc</kbd>, 'Close the story'],
   [<kbd className="keycap dlg-key">?</kbd>, 'These keys'],
 ];
@@ -192,6 +202,8 @@ export const Questions = memo(function Questions({ qa, onOpenEvent }: { qa: read
 
 /** seconds a chain waits on its next story */
 export const CHAIN_WAIT = 8;
+/** how long a move of the mouse or a turn of the wheel over the card holds the count (ms) */
+const BUSY_MS = 4000;
 
 export interface Onward {
   readonly next: Ruler | null;
@@ -200,52 +212,98 @@ export interface Onward {
 }
 
 /**
- * after the story: its questions, then what next. in a chain the next story starts by itself after
- * a few seconds, said and counted; any press stops the count
+ * after the story: its questions (or, asked for, its text in their place), then what next. in a
+ * chain the next story starts by itself after a few seconds, said and counted. the count waits
+ * while the card is in use (a mouse over it, a scroll, a keyboard's focus in it), and a press
+ * anywhere, 'Stay here' among them, stops it
  */
 export function EndPanel({
   name,
   qa,
+  chapters,
   onward,
   chain,
+  back,
   onNext,
   onBack,
   onAgain,
+  onSeek,
   onOpenEvent,
 }: {
   name: string;
   qa: readonly QA[];
+  /** the story's text, for 'Read the story' */
+  chapters: readonly StoryChapter[] | null;
   onward: Onward;
   chain: boolean;
+  /** where the way back goes: the rulers' sheet, or the reading the story was opened over */
+  back: 'rulers' | 'reading';
   onNext: (id: string) => void;
   onBack: () => void;
   onAgain: () => void;
+  /** a line of the text pressed: the story plays from there */
+  onSeek: (t: number) => void;
   onOpenEvent: (id: string) => void;
 }) {
-  const [left, setLeft] = useState<number | null>(chain && onward.next ? CHAIN_WAIT : null);
-  const head = useRef<HTMLHeadingElement>(null);
   const next = onward.next;
+  const [left, setLeft] = useState<number | null>(chain && next ? CHAIN_WAIT : null);
+  const [held, setHeld] = useState(false);
+  const [reading, setReading] = useState(false);
+  const head = useRef<HTMLHeadingElement>(null);
+  const card = useRef<HTMLElement>(null);
+  const over = useRef(false);
+  const busy = useRef(0);
+  const counting = left !== null && !!next;
+  // the heading takes focus as the card comes, and again when its questions and its text change places
   useEffect(() => {
     head.current?.focus({ preventScroll: true });
-  }, []);
+  }, [reading]);
   useEffect(() => {
-    if (left === null || !next) return;
-    if (left <= 0) {
-      onNext(next.id);
-      return;
-    }
-    const id = window.setTimeout(() => setLeft((n) => (n === null ? null : n - 1)), 1000);
-    return () => window.clearTimeout(id);
+    if (!counting) return;
+    const id = window.setInterval(() => {
+      const at = document.activeElement;
+      // the heading holds focus from the start, for a screen reader: that alone is nobody reading
+      const focused = !!at && at !== head.current && !!card.current?.contains(at);
+      const wait = over.current || performance.now() < busy.current || focused;
+      setHeld(wait);
+      if (!wait) setLeft((n) => (n === null ? null : n - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [counting]);
+  useEffect(() => {
+    if (left !== null && left <= 0 && next) onNext(next.id);
   }, [left, next, onNext]);
   const stop = () => setLeft(null);
+  // any press or key stops the count, but not one on 'Stay here' itself: stopped on the way down,
+  // the button was gone before its own press landed, and the focus it held fell to the page
+  const stopUnlessStay = (e: { target: EventTarget }) => {
+    if (!(e.target instanceof Element && e.target.closest('[data-stay]'))) stop();
+  };
+  const stir = () => {
+    busy.current = performance.now() + BUSY_MS;
+  };
+  const title = reading ? `${name}’s story` : qa.length ? `Questions about ${name}` : `The end of ${name}’s story`;
   return (
-    <div className="player-end" onPointerDownCapture={stop} onKeyDownCapture={stop}>
-      <section className="player-end-card glass-strong plate-in" aria-labelledby="player-end-title">
-        <div className="player-end-scroll">
+    <div className="player-end" onPointerDownCapture={stopUnlessStay} onKeyDownCapture={(e) => e.key !== 'Tab' && e.key !== 'Shift' && stopUnlessStay(e)}>
+      <section
+        ref={card}
+        className="player-end-card glass-strong plate-in"
+        aria-labelledby="player-end-title"
+        onPointerEnter={(e) => e.pointerType === 'mouse' && (over.current = true)}
+        onPointerLeave={() => (over.current = false)}
+        onPointerMove={(e) => {
+          if (e.pointerType !== 'mouse') return;
+          over.current = true;
+          stir();
+        }}
+        onWheel={stir}
+        onScrollCapture={stir}
+      >
+        <div className="player-end-scroll" key={reading ? 'text' : 'qa'}>
           <h2 id="player-end-title" ref={head} tabIndex={-1} className="player-end-title sheet-title">
-            {qa.length ? `Questions about ${name}` : `The end of ${name}’s story`}
+            {title}
           </h2>
-          {qa.length > 0 && <Questions qa={qa} onOpenEvent={onOpenEvent} />}
+          {reading && chapters ? <StoryLines chapters={chapters} onSeek={onSeek} /> : qa.length > 0 && <Questions qa={qa} onOpenEvent={onOpenEvent} />}
         </div>
         <footer className="player-end-foot">
           {next && onward.note && <p className="player-end-note">{onward.note}</p>}
@@ -253,22 +311,49 @@ export function EndPanel({
             <button type="button" className="dlg-btn player-end-btn" onClick={onAgain}>
               Watch again
             </button>
-            <button type="button" className="dlg-btn player-end-btn" onClick={onBack}>
-              Back to the rulers
-            </button>
-            {next && (
-              <button type="button" className="btn-accent player-end-next" onClick={() => onNext(next.id)}>
-                <span>Next: {next.name}</span>
-                <ArrowGlyph dir="right" size={11} />
-                {left !== null && (
-                  <span className="player-end-count tnum" aria-live="polite">
-                    in {left} s
-                  </span>
-                )}
-                {left !== null && <span className="player-end-drain" style={{ animationDuration: `${CHAIN_WAIT}s` }} aria-hidden="true" />}
+            {chapters && (
+              <button type="button" className="dlg-btn player-end-btn" data-on={reading ? '' : undefined} onClick={() => setReading((r) => !r)}>
+                {reading ? (qa.length ? 'Back to the questions' : 'Hide the story’s text') : 'Read the story'}
               </button>
             )}
+            <button type="button" className="dlg-btn player-end-btn" onClick={onBack}>
+              {back === 'reading' ? 'Back to the reading' : 'Back to the rulers'}
+            </button>
+            {next && (
+              <span className="player-end-on">
+                {counting && (
+                  <button
+                    type="button"
+                    data-stay=""
+                    className="dlg-btn player-end-btn"
+                    onClick={() => {
+                      // the button goes with the count: the focus it held goes to the card's heading
+                      head.current?.focus({ preventScroll: true });
+                      stop();
+                    }}
+                  >
+                    Stay here
+                  </button>
+                )}
+                <button type="button" className="btn-accent player-end-next" onClick={() => onNext(next.id)}>
+                  <span>Next: {next.name}</span>
+                  <ArrowGlyph dir="right" size={11} />
+                  {counting && (
+                    <span className="player-end-count tnum" aria-hidden="true">
+                      in {Math.max(0, left)} s
+                    </span>
+                  )}
+                  {counting && <span className="player-end-drain" data-held={held ? '' : undefined} style={{ transform: `scaleX(${Math.max(0, left) / CHAIN_WAIT})` }} aria-hidden="true" />}
+                </button>
+              </span>
+            )}
           </div>
+          {/* said once, not counted aloud second by second */}
+          {chain && next && (
+            <p className="sr-only" role="status">
+              {counting ? `${next.name}’s story plays next in a few seconds. It waits while you read here, and Stay here stops it.` : `${next.name}’s story will not start by itself.`}
+            </p>
+          )}
         </footer>
       </section>
     </div>
@@ -288,6 +373,8 @@ export function TextTelling({
   qa,
   onward,
   why,
+  back,
+  onEnd,
   onClose,
   onNext,
   onBack,
@@ -299,11 +386,25 @@ export function TextTelling({
   qa: readonly QA[];
   onward: Onward;
   why: 'pictures' | 'missing';
+  /** where the way back goes: the rulers' sheet, or the reading the story was opened over */
+  back: 'rulers' | 'reading';
+  /** the reader has come to the foot of the story's words: it has been read to its end */
+  onEnd: () => void;
   onClose: () => void;
   onNext: (id: string) => void;
   onBack: () => void;
   onOpenEvent: (id: string) => void;
 }) {
+  // read to its end once the way on, under the last line, has come into view
+  const foot = useRef<HTMLDivElement>(null);
+  const told = !!chapters;
+  useEffect(() => {
+    const el = foot.current;
+    if (!told || !el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && onEnd(), { threshold: 0.5 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [told, onEnd]);
   return (
     <div className="player-text">
       <div className="player-text-col">
@@ -321,9 +422,9 @@ export function TextTelling({
             <Questions qa={qa} onOpenEvent={onOpenEvent} />
           </>
         )}
-        <div className="player-end-actions player-text-actions">
+        <div ref={foot} className="player-end-actions player-text-actions">
           <button type="button" className="dlg-btn player-end-btn" onClick={onBack}>
-            Back to the rulers
+            {back === 'reading' ? 'Back to the reading' : 'Back to the rulers'}
           </button>
           {onward.next && (
             <button type="button" className="btn-accent player-end-next" onClick={() => onNext(onward.next!.id)}>

@@ -563,6 +563,23 @@
   font: 600 12px / 1 var(--font-ui);
   color: var(--color-accent);
 }
+/* a word to the viewer under the length: how a phone turns a chapter, why the pictures stand still */
+.player-intro-tip {
+  margin: 8px 0 0;
+  max-width: 24em;
+  font: 450 13.5px / 1.45 var(--font-ui);
+  color: color-mix(in srgb, var(--color-ink) 80%, var(--color-ink-dim));
+  text-wrap: balance;
+}
+/* only where there is a phone to turn: a small upright screen under a finger */
+.player-intro-turn {
+  display: none;
+}
+@media (max-width: 640px) and (orientation: portrait) and (pointer: coarse) {
+  .player-intro-turn {
+    display: block;
+  }
+}
 @keyframes player-rise {
   from {
     opacity: 0;
@@ -625,6 +642,64 @@
     border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
   }
 }
+/* and why it waits, under the button, for as long as it does */
+.player-still-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + 54px);
+  z-index: 3;
+  margin: 0;
+  padding: 0 9%;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  font: 500 13.5px / 1.4 var(--font-ui);
+  color: var(--color-ink);
+  pointer-events: none;
+}
+/* on a ground of its own: the first still is whatever the story opens on */
+.player-still-note > span {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-space) 70%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  text-wrap: balance;
+}
+/* a card's words fill the middle of the picture and its caption the foot: no room for the button
+   there, and the strip's own play button is up while the story waits */
+.player[data-kind='card'] .player-big-play,
+.player[data-kind='card'] .player-still-note {
+  display: none;
+}
+
+/* how far along, while the controls are away: a hair of gold along the picture's foot */
+.player-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  height: 1px;
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur-move) var(--ease-glide);
+  pointer-events: none;
+}
+.player-progress > span {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: var(--color-accent);
+}
+.player[data-chrome='off'] .player-progress {
+  opacity: 0.9;
+}
+.player[data-ended] .player-progress {
+  display: none;
+}
 
 /* ---------------------------------------------------------------------------
    Controls: a strip at the top (whose story, the chapter, Read instead, close) and one at the
@@ -653,6 +728,48 @@
 }
 .player[data-ended] .player-chapter {
   display: none;
+}
+/* the end card is up: the strip (whose story, Close) stays with it, mouse or no mouse */
+.player[data-ended] .player-top {
+  opacity: 1;
+  pointer-events: auto;
+}
+.player[data-ended][data-chrome='off'] {
+  cursor: auto;
+}
+/* the pale looks (marble, stone, papyrus, a coin's face, plaster, a blueprint's white lines): the
+   strips' fall of night goes deeper, so a name, a chapter and the time read over them, Close and
+   Read instead stand on a dark disc, and the unplayed part of the time bar keeps an edge */
+.player[data-light] .player-top {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-space) 88%, transparent), color-mix(in srgb, var(--color-space) 58%, transparent) 56%, transparent);
+}
+.player[data-light] .player-bottom {
+  background: linear-gradient(0deg, color-mix(in srgb, var(--color-space) 90%, transparent), color-mix(in srgb, var(--color-space) 64%, transparent) 60%, transparent);
+}
+.player[data-light] .player-name,
+.player[data-light] .player-chapter,
+.player[data-light] .player-time {
+  text-shadow:
+    0 1px 2px var(--pl-shade),
+    0 0 10px color-mix(in srgb, var(--color-space) 80%, transparent);
+}
+.player[data-light] .player-chapter {
+  color: color-mix(in srgb, var(--color-ink) 90%, var(--color-ink-dim));
+}
+.player[data-light] .player-top-tools .dlg-close,
+.player[data-ended] .player-top-tools .dlg-close {
+  color: var(--color-ink);
+  border-color: color-mix(in srgb, var(--color-ink) 24%, transparent);
+  background: color-mix(in srgb, var(--color-space) 74%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.player[data-light] .player-pill {
+  background: color-mix(in srgb, var(--color-space) 72%, transparent);
+}
+.player[data-light] .player-scrub-seg {
+  background: color-mix(in srgb, var(--color-ink) 42%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-space) 62%, transparent);
 }
 /* the intro names the story; the strip waits for the pictures */
 .player[data-mode='loading'] .player-who {
@@ -692,6 +809,60 @@
 }
 .player-top-tools .dlg-close {
   margin: 0;
+}
+/* under a finger Close is a thumb wide, in the strip and at the head of the panels */
+@media (pointer: coarse) {
+  .player-top-tools .dlg-close,
+  .player-panel-head .dlg-close,
+  .player-text-head .dlg-close {
+    width: 44px;
+    height: 44px;
+  }
+  .player-pill {
+    height: 40px;
+  }
+}
+/* a story carried on from where it was left: said for a few seconds, with the way back to its start */
+.player-carried {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 9px 0 0;
+  font: 520 13px / 1.3 var(--font-ui);
+  color: var(--color-ink);
+  text-shadow: 0 1px 2px var(--pl-shade);
+  animation: player-rise var(--dur-move) var(--ease-glide) both;
+}
+.player-carried-btn {
+  position: relative;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 26%, transparent);
+  background: color-mix(in srgb, var(--color-space) 62%, transparent);
+  color: var(--color-ink);
+  font: 560 12.5px / 1 var(--font-ui);
+  text-shadow: none;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition:
+    border-color var(--dur-quick) ease,
+    transform var(--dur-tap) var(--ease-glide);
+}
+/* a finger's height to press, round a button that stays small */
+.player-carried-btn::after {
+  content: '';
+  position: absolute;
+  inset: -7px -4px;
+}
+.player-carried-btn:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .player-carried-btn:hover {
+    border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+  }
 }
 .player-pill {
   display: inline-flex;
@@ -782,6 +953,60 @@
 .player-time-of {
   color: color-mix(in srgb, var(--color-ink) 66%, var(--color-ink-dim));
 }
+/* the row's right: the pace, and the keys where there is a keyboard */
+.player-row-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+/* the pace in force, in words; a press goes to the next. gold while it is not the usual one */
+.player-pace {
+  position: relative;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
+  background: color-mix(in srgb, var(--color-space) 46%, transparent);
+  color: var(--color-ink);
+  font: 560 13px / 1 var(--font-ui);
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition:
+    border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease,
+    transform var(--dur-tap) var(--ease-glide);
+}
+.player-pace::after {
+  content: '';
+  position: absolute;
+  inset: -5px -2px;
+}
+.player-pace:active {
+  transform: scale(0.97);
+}
+.player-pace[data-pace] {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  color: var(--color-accent);
+}
+.player[data-light] .player-pace {
+  background: color-mix(in srgb, var(--color-space) 72%, transparent);
+}
+@media (hover: hover) {
+  .player-pace:hover {
+    border-color: color-mix(in srgb, var(--color-ink) 38%, transparent);
+  }
+  .player-pace[data-pace]:hover {
+    border-color: color-mix(in srgb, var(--color-accent) 80%, transparent);
+  }
+}
+/* the narrowest phones: the time so far, without the length, leaves the pace its room */
+@media (max-width: 359px) {
+  .player-time-of {
+    display: none;
+  }
+}
 /* the keys' list is for a keyboard: shown where there's a mouse to go with one */
 .player-keys-btn {
   display: none;
@@ -813,7 +1038,7 @@
     grid-column: 2;
     grid-row: 1;
   }
-  .player-keys-btn {
+  .player-row-tools {
     grid-column: 3;
     grid-row: 1;
   }
@@ -1208,11 +1433,29 @@ button.player-line:active {
   justify-content: flex-end;
   gap: 8px;
 }
+/* the second choices: quiet beside the gold one, but plainly live (full-strength words, an edge) */
 .player-end-btn {
   height: 40px;
   padding: 0 16px;
   border-radius: 999px;
   font: 560 13.5px / 1 var(--font-ui);
+  color: var(--color-ink);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 12%, transparent), color-mix(in srgb, var(--color-ink) 5%, transparent)) padding-box,
+    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 36%, transparent), color-mix(in srgb, var(--color-ink) 16%, transparent)) border-box;
+}
+.player-end-btn[data-on] {
+  color: var(--color-accent);
+}
+/* the way on, with 'Stay here' beside it while a chain counts */
+.player-end-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+/* the story's text in the questions' place keeps the card's own margins */
+.player-end-scroll .player-lines {
+  margin: 0 -12px;
 }
 .player-end-next {
   position: relative;
@@ -1239,17 +1482,13 @@ button.player-line:active {
   height: 2px;
   background: var(--color-accent);
   transform-origin: left center;
-  animation-name: player-drain;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
+  /* the count writes its length each second (Panels.tsx), so a count that waits stands still */
+  transition:
+    transform 1s linear,
+    opacity var(--dur-quick) ease;
 }
-@keyframes player-drain {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
+.player-end-drain[data-held] {
+  opacity: 0.4;
 }
 @media (max-width: 640px) {
   .player-end {
@@ -1276,6 +1515,19 @@ button.player-line:active {
   .player-end-next {
     order: -1;
     flex-basis: 100%;
+    height: 46px;
+  }
+  .player-end-on {
+    order: -1;
+    flex-basis: 100%;
+    display: flex;
+  }
+  .player-end-on .player-end-next {
+    order: 0;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .player-end-on .player-end-btn {
     height: 46px;
   }
 }
@@ -1341,5 +1593,24 @@ button.player-line:active {
   }
   .player-caps {
     transition: none;
+  }
+  .player-carried {
+    animation: none;
+  }
+  .player-end-drain {
+    transition: none;
+  }
+}
+
+/* a short wide screen (a phone on its side): the captions stay where they are when the controls
+   come up, and the strip lies over them for its few seconds, rather than lift them across the
+   figures. last in the sheet, over the rules above that move them */
+@media (max-height: 480px) {
+  .player[data-chrome='on'] .player-caps {
+    bottom: max(calc(var(--pl-fb) + 3.4vh), calc(env(safe-area-inset-bottom, 0px) + 24px));
+  }
+  .player[data-bar][data-chrome='on'] .player-caps {
+    bottom: var(--pl-fu);
+    min-height: calc(var(--pl-fb) - var(--pl-fu));
   }
 }

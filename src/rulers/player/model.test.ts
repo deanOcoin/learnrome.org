@@ -3,7 +3,7 @@ import { card, globe, k, say, quote, stage, still, title } from '../../stage/dsl
 import type { Story } from '../../stage/script';
 import { captionsAt, layoutStory } from '../../stage/timeline/layout';
 import { ROSTER } from '../roster';
-import { cardWordsAt, chainNote, chapterTitleAt, chapterTitleFor, CHAPTER_TITLE_SECONDS, Clock, clockTime, lineAt, minutesOf, nextStory, showsFrom, spokenTime, storyName, storyText } from './model';
+import { cardWordsAt, chainNote, chapterTitleAt, chapterTitleFor, CHAPTER_TITLE_SECONDS, Clock, clockTime, lineAt, nextStory, paceName, paceStep, shortWho, showsFrom, spokenTime, storyName, storyText } from './model';
 
 const STORY: Story = {
   id: 'test',
@@ -39,8 +39,51 @@ describe('the clock', () => {
     c.play(12000);
     c.seek(20, 13000);
     expect(c.now(14000)).toBeCloseTo(21, 9);
-    c.rate = 2;
-    expect(c.now(15000)).toBeCloseTo(24, 9);
+  });
+
+  it('changes pace without moving the story: only what comes after runs slower or faster', () => {
+    const c = new Clock();
+    c.play(0);
+    expect(c.now(10000)).toBeCloseTo(10, 9);
+    // playing: the moment stays, and a second of the page is now three quarters of a second of story
+    c.setRate(0.75, 10000);
+    expect(c.rate).toBe(0.75);
+    expect(c.now(10000)).toBeCloseTo(10, 9);
+    expect(c.now(14000)).toBeCloseTo(13, 9);
+    c.setRate(1.3, 14000);
+    expect(c.now(14000)).toBeCloseTo(13, 9);
+    expect(c.now(24000)).toBeCloseTo(26, 9);
+    // paused: it stands where it stood, and plays on from there at the new pace
+    c.pause(24000);
+    c.setRate(0.75, 30000);
+    expect(c.now(31000)).toBeCloseTo(26, 9);
+    c.play(40000);
+    expect(c.now(44000)).toBeCloseTo(29, 9);
+    // a seek at a pace lands where it was asked, and runs on at the pace
+    c.seek(100, 44000);
+    expect(c.now(44000)).toBe(100);
+    expect(c.now(48000)).toBeCloseTo(103, 9);
+    // back to the usual pace, and a pace that is no pace is refused
+    c.setRate(1, 48000);
+    expect(c.now(50000)).toBeCloseTo(105, 9);
+    c.setRate(0, 50000);
+    c.setRate(Number.NaN, 50000);
+    expect(c.rate).toBe(1);
+    expect(c.now(51000)).toBeCloseTo(106, 9);
+  });
+
+  it('names the pace and steps through the paces', () => {
+    const P = [0.75, 1, 1.3] as const;
+    expect(P.map(paceName)).toEqual(['Slower', 'Usual pace', 'Faster']);
+    // the button goes round
+    expect(paceStep(P, 1, 0)).toBe(1.3);
+    expect(paceStep(P, 1.3, 0)).toBe(0.75);
+    expect(paceStep(P, 0.75, 0)).toBe(1);
+    // the keys stop at either end
+    expect(paceStep(P, 1, -1)).toBe(0.75);
+    expect(paceStep(P, 0.75, -1)).toBe(0.75);
+    expect(paceStep(P, 1, 1)).toBe(1.3);
+    expect(paceStep(P, 1.3, 1)).toBe(1.3);
   });
 
   it('says a running time as a reader reads one', () => {
@@ -51,8 +94,17 @@ describe('the clock', () => {
     expect(spokenTime(65)).toBe('1 minute 5 seconds');
     expect(spokenTime(120)).toBe('2 minutes');
     expect(spokenTime(0)).toBe('0 seconds');
-    expect(minutesOf(271)).toBe('5 min');
-    expect(minutesOf(20)).toBe('1 min');
+  });
+
+  it('says who spoke a quote, short, while the story plays', () => {
+    expect(shortWho('Suetonius, Caesar 32')).toBe('Suetonius');
+    expect(shortWho('Constantine (Eusebius, Life of Constantine 1.28)')).toBe('Constantine');
+    expect(shortWho('Livy 1.16, the report of Proculus Julius')).toBe('Livy 1.16');
+    expect(shortWho('Plutarch [Sulla 14]')).toBe('Plutarch');
+    expect(shortWho('Augustus')).toBe('Augustus');
+    expect(shortWho('  Cassius Dio , 73.21')).toBe('Cassius Dio');
+    // an attribution that opens on a bracket has no short form: it is said whole
+    expect(shortWho('(a later tradition)')).toBe('(a later tradition)');
   });
 });
 

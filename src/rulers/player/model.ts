@@ -17,7 +17,12 @@ export class Clock {
   private t0 = 0;
   private since = 0;
   private on = false;
-  rate = 1;
+  private pace = 1;
+
+  /** story seconds to a second of the page's clock; changed only through setRate, which keeps the moment */
+  get rate(): number {
+    return this.pace;
+  }
 
   get playing(): boolean {
     return this.on;
@@ -25,7 +30,7 @@ export class Clock {
 
   /** story seconds at page time `at` (milliseconds) */
   now(at: number): number {
-    return this.on ? this.t0 + ((at - this.since) / 1000) * this.rate : this.t0;
+    return this.on ? this.t0 + ((at - this.since) / 1000) * this.pace : this.t0;
   }
 
   /** go to story time t; playing goes on playing from there */
@@ -45,6 +50,31 @@ export class Clock {
     this.t0 = this.now(at);
     this.on = false;
   }
+
+  /**
+   * a new pace from page time `at`: the story stays at the moment it had reached (the base is moved
+   * to now), and only what comes after runs slower or faster
+   */
+  setRate(rate: number, at: number): void {
+    if (!(rate > 0) || rate === this.pace) return;
+    this.t0 = this.now(at);
+    this.since = at;
+    this.pace = rate;
+  }
+}
+
+/* ------------------------------------------------------------------ the pace */
+
+/** the pace as its button says it: slower, as written, faster */
+export function paceName(rate: number): string {
+  return rate < 1 ? 'Slower' : rate > 1 ? 'Faster' : 'Usual pace';
+}
+
+/** the pace a step away (d: -1 slower, 1 faster), stopping at either end; 0 goes round: the button's press */
+export function paceStep<T extends number>(paces: readonly T[], now: T, d: -1 | 0 | 1): T {
+  const i = Math.max(0, paces.indexOf(now));
+  if (d === 0) return paces[(i + 1) % paces.length];
+  return paces[Math.min(paces.length - 1, Math.max(0, i + d))];
 }
 
 /** seconds as a reader reads a running time: 0:07, 4:32 */
@@ -65,9 +95,15 @@ export function spokenTime(s: number): string {
   return [mins, secs].filter(Boolean).join(' ');
 }
 
-/** a story's length in whole minutes, as the rulers list says it ("4 min") */
-export function minutesOf(seconds: number): string {
-  return `${Math.max(1, Math.round(seconds / 60))} min`;
+/**
+ * who said a quote, as its caption says it while the story plays: the attribution up to its first
+ * comma or bracket ('Suetonius, Caesar 32' is 'Suetonius'). the whole of it shows when the story is
+ * paused and in the story's text, where there is time to read a reference
+ */
+export function shortWho(who: string): string {
+  const cut = who.search(/[,([]/);
+  const short = (cut < 0 ? who : who.slice(0, cut)).trim();
+  return short || who.trim();
 }
 
 /* ------------------------------------------------------------------ over the picture */

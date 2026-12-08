@@ -79,6 +79,13 @@ function Shells() {
   // and the rulers under it: a story's globe scenes leave the player clear for the globe, and the
   // sheet stood between them. kept mounted (its page, its place in the list), hidden and inert
   const storyShown = !!app.story && storyUp;
+  // a story opened by its address (/?r=<id>&play): the page's first paint is the player's own
+  // night, not the globe and the reading for the moment the player's code takes to come
+  const [byAddress, setByAddress] = useState(() => !!app.story);
+  const storyOpen = !!app.story;
+  useEffect(() => {
+    if (!storyOpen) setByAddress(false);
+  }, [storyOpen]);
 
   return (
     <WorldContext.Provider value={world}>
@@ -142,6 +149,7 @@ function Shells() {
       {/* over the sheet and under search (z-55). a story that throws closes itself, never the app:
           one bad story would otherwise take the reader's page with it, and a link to it would
           bring the crash back on every reload */}
+      {app.story && byAddress && <StoryCover up={storyUp} />}
       {app.story && (
         // not keyed on the story: a chain plays on in the same player, on the same stage
         <StoryBoundary onError={app.closeStory}>
@@ -149,6 +157,7 @@ function Shells() {
             <StoryPlayer
               id={app.story.id}
               chain={app.story.chain}
+              bare={app.story.bare}
               globe={app.storyGlobe}
               onNext={(id) => app.playStory(id, { chain: true })}
               onOpenRuler={(id) => app.openRulers(id)}
@@ -162,6 +171,27 @@ function Shells() {
       )}
       <WarmPlayer />
     </WorldContext.Provider>
+  );
+}
+
+/**
+ * the night a story plays on, from the shell: plain markup and the page's own utilities, so it
+ * is there in first paint and nothing of the rulers or the stage comes with it. it stands under the
+ * player (z-55) and over everything else, and goes once the player has faded in over it: a story's
+ * globe scenes need the layer clear again
+ */
+function StoryCover({ up }: { up: boolean }) {
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (!up) return;
+    const t = window.setTimeout(() => setGone(true), 700);
+    return () => window.clearTimeout(t);
+  }, [up]);
+  if (gone) return null;
+  return (
+    <div className="fixed inset-0 z-[54] flex items-center justify-center bg-space" role="status">
+      {!up && <p className="text-[14px] text-ink-dim">Opening the story</p>}
+    </div>
   );
 }
 

@@ -3,7 +3,7 @@ import { wordsO } from './core';
 import Inline from '../../components/Inline';
 import type { CardScene } from '../../stage/script';
 import type { CaptionAt, ChapterSpan } from '../../stage/timeline/layout';
-import { clockTime, spokenTime } from './model';
+import { clockTime, shortWho, spokenTime } from './model';
 
 // the player's own glyphs, drawn like the app's (round ends and joins), a size up for a
 // player's controls: what a thumb presses over a moving picture
@@ -67,19 +67,23 @@ function quoted(text: string): string {
  * the captions: the narration centred low on a soft band, a quote with who said it, an aside
  * smaller; a title (a place, a date) set apart at the top of the picture. each is its own element,
  * keyed by its beat, so a page translator never leaves a stale line in place. opacity is written
- * every frame by the player (capRef)
+ * every frame by the player (capRef). while the story plays a quote names its speaker only; paused,
+ * there is time for the whole attribution (`whole`)
  */
 export function Captions({
   caps,
   capRef,
   chapter = null,
   chapterRef,
+  whole = false,
 }: {
   caps: readonly CaptionAt[];
   capRef: (key: string, el: HTMLElement | null) => void;
   /** a chapter's title set over its place and date (model.ts, chapterTitleFor) */
   chapter?: { readonly index: number; readonly title: string; readonly o: number } | null;
   chapterRef?: Ref<HTMLParagraphElement>;
+  /** the story is paused: a quote's attribution in full */
+  whole?: boolean;
 }) {
   const titles = caps.filter((c) => c.caption.kind === 'title');
   const rest = caps.filter((c) => c.caption.kind !== 'title');
@@ -104,7 +108,9 @@ export function Captions({
               <span className="player-cap-text">
                 <Inline text={c.caption.kind === 'quote' ? quoted(c.caption.text) : c.caption.text} />
               </span>
-              {c.caption.kind === 'quote' && c.caption.who && <span className="player-cap-who">{c.caption.who}</span>}
+              {c.caption.kind === 'quote' && c.caption.who && <span className="player-cap-who">
+                  <Inline text={whole ? c.caption.who : shortWho(c.caption.who)} />
+                </span>}
             </p>
           ))}
         </div>
@@ -203,6 +209,9 @@ export function Scrubber({
         if (knob.current) knob.current.style.left = `${(Math.min(len, Math.max(0, now)) / len) * 100}%`;
       },
     };
+    // a story that stands (carried on to a place and waiting, under reduced motion) writes no
+    // frame: the knob and the fill take the time this was drawn with
+    api.current.set(t);
     return () => {
       api.current = null;
     };

@@ -10,8 +10,10 @@ import { CloseButton, KeycapGlyph } from '../../components/ui';
 import { EVENTS } from '../../data/events';
 import { smallScreen } from '../../globe/support';
 import { motionOK } from '../../lib/motion';
+import { storyMinutes } from '../../lib/rulers';
 import { useExit } from '../../lib/useExit';
 import { topmostModal, useModalFocus } from '../../lib/useModalFocus';
+import { clearStoryPlace, leaveStoryAt, markWatched, PACES, setStoryPace, storyPace, storyPlace, useStoryPace, type Pace } from '../../lib/watchLog';
 import { layoutStory } from '../../stage/timeline/layout';
 import { rulerById } from '../order';
 import { ROSTER } from '../roster';
@@ -19,7 +21,7 @@ import { hasStory, loadStory, loadStoryWords } from '../stories';
 import type { RulerStory } from '../stories/types';
 import { PlayerCore, wordsO, type FrameInfo } from './core';
 import { standingAt } from './globeFrame';
-import { chainNote, clockTime, lineAt, minutesOf, nextStory, storyName, storyText } from './model';
+import { chainNote, clockTime, lineAt, nextStory, paceName, paceStep, storyName, storyText } from './model';
 import { CardWords, Captions, ChapterGlyph, ChapterTitle, PauseGlyph, PlayGlyph, ReadGlyph, Scrubber, Spinner, type ScrubberApi } from './parts';
 import { EndPanel, KeyList, ReadInstead, TextTelling, type Onward } from './Panels';
 
@@ -32,6 +34,11 @@ export interface StoryPlayerProps {
   onOpenRuler(id: string): void;
   onOpenEvent(eventId: string): void;
   onClose(): void;
+  /**
+   * the story was opened over the app (from the reading, a path, an address), not from the rulers:
+   * the end's way back closes the player and says so
+   */
+  bare?: boolean;
 }
 
 // the test hook (window.__story): in development, and in a VITE_GLOBE_DEBUG=1 build opened with
@@ -50,6 +57,8 @@ const LOOK = DEBUG ? new URLSearchParams(location.search).get('look') : null;
 
 /** seconds still, while playing, before the controls step aside */
 const CHROME_MS = 2500;
+/** how long 'Carrying on from 8:04' and its 'Start over' stay once the story is playing */
+const CARRIED_MS = 6000;
 
 // the corpus events in year order: a globe beat that names no Roman lands shows Rome as it stood
 // in its year
@@ -99,6 +108,14 @@ export default function StoryPlayer(props: StoryPlayerProps) {
   const [panel, setPanel] = useState<null | 'read' | 'keys'>(null);
   const [started, setStarted] = useState(false);
   const [introGone, setIntroGone] = useState(false);
+  // the id whose pictures are playing: the end belongs to that story, never to the one a chain has
+  // just asked for (for one render the old story's last frame stands under the new id)
+  const [shownId, setShownId] = useState<string | null>(null);
+  // the place the story was carried on from (seconds), while its line shows in the top strip
+  const [carried, setCarried] = useState<number | null>(null);
+  // what a screen reader is told: the pace as it changes
+  const [said, setSaid] = useState('');
+  const pace = useStoryPace();
   // counts the stages made: each new one (a remount in development makes one) loads the story again
   const [coreGen, setCoreGen] = useState(0);
 
@@ -125,6 +142,16 @@ export default function StoryPlayer(props: StoryPlayerProps) {
   const pausedFor = useRef<'hidden' | 'covered' | null>(null);
   const lastCover = useRef(0);
   const lastInput = useRef<'key' | 'pointer'>('pointer');
+  // how the focus got where it is: by a key (Tab), or by a press of the mouse or a finger
+  const focusBy = useRef<'key' | 'pointer'>('pointer');
+  const ateSpace = useRef(false);
+  const headRef = useRef<HTMLHeadingElement>(null);
+  const progEl = useRef<HTMLSpanElement>(null);
+  const carriedRef = useRef<number | null>(null);
+  const endedRef = useRef(false);
+  // the story was playing when Read instead was opened: closing it carries on
+  const resumeRead = useRef(false);
+  const wasPanel = useRef<typeof panel>(null);
   // the id whose story is loaded and showing (pictures or words), for the test hook's ready()
   const loadedRef = useRef<string | null>(null);
   useLayoutEffect(() => {
@@ -156,7 +183,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
     // the mouse or the screen, a focus left there by a key no longer does
     const focused = lastInput.current === 'key' ? document.querySelector(':focus-visible') : null;
     const keyboard = !!focused && [...root.querySelectorAll('.player-bar')].some((b) => b.contains(focused));
-    if (!core.playing || scrubbing.current || panelRef.current || hoverBars.current || keyboard) {
+    if (!core.playing || scrubbing.current || panelRef.current || hoverBars.current || keyboard || carriedRef.current !== null) {
       hideTimer.current = window.setTimeout(tryHide, 1000);
       return;
     }
@@ -168,6 +195,45 @@ export default function StoryPlayer(props: StoryPlayerProps) {
     window.clearTimeout(hideTimer.current);
     hideTimer.current = window.setTimeout(tryHide, CHROME_MS);
   }, [applyChrome, tryHide]);
+
+  /* ------------------------------------------------------------ the pace, and the place */
+
+  // a step slower or faster (the keys), or round to the next (the button's press). kept for the
+  // next story (watchLog.ts); the clock takes it from the effect below
+  const changePace = useCallback(
+    (d: -1 | 0 | 1) => {
+      const to: Pace = paceStep(PACES, storyPace(), d);
+      setStoryPace(to);
+      setSaid(to === 1 ? 'Usual pace' : `${paceName(to)} pace`);
+      showChrome();
+    },
+    [showChrome]
+  );
+  useEffect(() => {
+    coreRef.current?.setRate(pace);
+  }, [pace, coreGen]);
+
+  // where the story is left, kept so it can carry on there: as the player closes or goes Back, as
+  // a chain moves on, and as the page is hidden. only a story whose pictures are playing has a place
+  const keepPlace = useCallback(() => {
+    const core = coreRef.current;
+    const at = loadedRef.current;
+    if (!core?.story || !at || modeRef.current !== 'play') return;
+    leaveStoryAt(at, core.t, core.length);
+  }, []);
+  // declared before the stage's own effect: as the player goes, this runs while the stage still stands
+  useEffect(() => keepPlace, [id, keepPlace]);
+  // heard first (capture): the store writes what it holds as the page goes (localStore.ts), and the
+  // place must be in it by then
+  useEffect(() => {
+    const hidden = () => document.hidden && keepPlace();
+    window.addEventListener('pagehide', keepPlace, true);
+    document.addEventListener('visibilitychange', hidden, true);
+    return () => {
+      window.removeEventListener('pagehide', keepPlace, true);
+      document.removeEventListener('visibilitychange', hidden, true);
+    };
+  }, [keepPlace]);
 
   /* ------------------------------------------------------------ the keys, read once, first */
 
@@ -205,10 +271,23 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       const onControl = !!target?.closest('button, a[href], [role="button"]');
       switch (k) {
         case ' ':
-          // a button reached by Tab is pressed by Space, as everywhere
-          if (onControl) return;
+          // a button reached by Tab is pressed by Space, as everywhere. one of the strips' buttons
+          // that a mouse or a finger pressed keeps the focus the press gave it, and Space there is
+          // the player's again: after a click on 'Chapter after' it pauses, as the keys' list says
+          if (onControl && (focusBy.current === 'key' || !target?.closest('.player-bar'))) return;
+          // at the end Space belongs to the card (its rows, its scroll), never to a second showing
+          if (endedRef.current) return;
+          ateSpace.current = true;
           core.toggle();
           setStarted(true);
+          break;
+        case '-':
+        case '_':
+          changePace(-1);
+          break;
+        case '+':
+        case '=':
+          changePace(1);
           break;
         case 'k':
         case 'K':
@@ -249,9 +328,19 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       stop();
       showChrome();
     };
+    // the button under a Space the player took must not be pressed by the key's release either
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || !ateSpace.current) return;
+      ateSpace.current = false;
+      e.preventDefault();
+    };
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [showChrome]);
+    window.addEventListener('keyup', onKeyUp, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+    };
+  }, [showChrome, changePace]);
 
   const exit = useExit(() => propsRef.current.onClose());
   useModalFocus(exit.ref, 'heading');
@@ -299,6 +388,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
     if (f.title && titleEl.current) titleEl.current.style.opacity = String(f.title.o);
     if (f.card && cardEl.current) cardEl.current.style.opacity = String(f.card.o);
     scrubApi.current?.set(f.t);
+    if (progEl.current) progEl.current.style.transform = `scaleX(${f.length > 0 ? Math.min(1, f.t / f.length) : 0})`;
   };
 
   // the rest of what a frame says: the look's frame as css, what is laid over the player, and a
@@ -404,6 +494,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
     setPanel(null);
     setStarted(false);
     setIntroGone(false);
+    setCarried(null);
     setMode('loading');
     sigRef.current = '';
     void (async () => {
@@ -435,10 +526,17 @@ export default function StoryPlayer(props: StoryPlayerProps) {
         setMode('text');
         return;
       }
-      await core.load(r.story);
+      // a story left part way carries on where it was left (told in words, it starts at the top)
+      const place = storyPlace(id);
+      await core.load(r.story, place ?? 0);
       if (!live) return;
       loadedRef.current = id;
+      setShownId(id);
       setMode('play');
+      const from = core.t;
+      if (from > 0) setCarried(from);
+      // a place the story no longer reaches (it was cut shorter since) is no place
+      else if (place !== null) clearStoryPlace(id);
       // a reader who asked the system for less motion starts on the first still, and presses play
       if (!reduced) {
         core.play();
@@ -581,6 +679,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
   };
   const openRead = (e: React.MouseEvent<HTMLElement>) => {
     opener.current = e.currentTarget;
+    resumeRead.current = !!coreRef.current?.playing;
     coreRef.current?.pause();
     setPanel('read');
   };
@@ -588,11 +687,20 @@ export default function StoryPlayer(props: StoryPlayerProps) {
   // a panel gone: focus back on what opened it, once the page shows it again (on a wide screen
   // the strip's tools stand hidden while Read instead is open)
   useEffect(() => {
+    const was = wasPanel.current;
+    wasPanel.current = panel;
     if (panel) return;
+    // Read instead closed (its X, Escape, the pill): the story it stopped carries on, as it does
+    // after the other things that stop it. a line pressed there has started it already
+    if (was === 'read' && resumeRead.current && coreRef.current && !coreRef.current.playing) {
+      coreRef.current.play();
+      showChrome();
+    }
+    resumeRead.current = false;
     const o = opener.current;
     opener.current = null;
     if (o?.isConnected) o.focus({ preventScroll: true });
-  }, [panel]);
+  }, [panel, showChrome]);
   const seekTo = (t: number) => {
     coreRef.current?.seek(t);
     showChrome();
@@ -608,7 +716,59 @@ export default function StoryPlayer(props: StoryPlayerProps) {
   const playing = !!f?.playing;
   const length = layout?.length ?? 0;
   const nowLine = panel === 'read' && chapters && f ? lineAt(chapters, f.t) : null;
-  const ended = mode === 'play' && !!f?.ended;
+  const ended = mode === 'play' && !!f?.ended && shownId === id;
+  const bare = !!props.bare;
+  const back = bare ? 'reading' : 'rulers';
+  const goBack = bare ? exit.close : () => propsRef.current.onOpenRuler(id);
+  const whenRead = useCallback(() => markWatched(id), [id]);
+
+  // watched means watched: the story is marked once it has reached its end, not when it opens
+  useEffect(() => {
+    if (ended) markWatched(id);
+  }, [ended, id]);
+  useLayoutEffect(() => {
+    endedRef.current = ended;
+    carriedRef.current = carried;
+  });
+  // the end card gone (a chain moved on, Watch again): what held the focus went with it, and the
+  // focus stays in the player, on its name, rather than fall to the page
+  useEffect(() => {
+    if (ended) return;
+    const root = rootRef.current;
+    if (root && topmostModal() === root && !root.contains(document.activeElement)) headRef.current?.focus({ preventScroll: true });
+  }, [ended, id]);
+
+  // 'Carrying on from 8:04' stays a few seconds once the story plays; a keyboard on its button keeps it
+  useEffect(() => {
+    if (carried === null || !started) return;
+    let t = 0;
+    const go = () => {
+      const at = document.activeElement;
+      if (at instanceof HTMLElement && at.closest('.player-carried')) {
+        t = window.setTimeout(go, 1500);
+        return;
+      }
+      setCarried(null);
+    };
+    t = window.setTimeout(go, CARRIED_MS);
+    return () => window.clearTimeout(t);
+  }, [carried, started]);
+  const startOver = () => {
+    clearStoryPlace(id);
+    coreRef.current?.seek(0);
+    headRef.current?.focus({ preventScroll: true });
+    setCarried(null);
+    showChrome();
+  };
+
+  // where the chapter buttons go, said in their names
+  const chapterList = core?.layout.chapters ?? layout?.chapters ?? [];
+  const chNow = f?.chapter ?? null;
+  const restarts = !!chNow && (chNow.index === 0 || (f?.t ?? 0) - chNow.start > 2.5);
+  const chBefore = chNow ? (restarts ? chNow : chapterList[chNow.index - 1]) : undefined;
+  const chAfter = chNow ? chapterList[chNow.index + 1] : undefined;
+  const beforeName = chBefore?.title ? `${restarts ? 'Start of the chapter' : 'Chapter before'}: ${chBefore.title}` : restarts ? 'Start of the chapter' : 'Chapter before';
+  const afterName = chAfter?.title ? `Chapter after: ${chAfter.title}` : chNow && !chAfter ? 'The end of the story' : 'Chapter after';
 
   return (
     <div
@@ -629,11 +789,17 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       onAnimationEnd={exit.onAnimationEnd}
       onPointerMove={(e) => e.pointerType === 'mouse' && showChrome()}
       onPointerDownCapture={() => (lastInput.current = 'pointer')}
-      onFocus={(e) => (e.target as HTMLElement).closest('.player-bar') && showChrome()}
+      onFocus={(e) => {
+        focusBy.current = lastInput.current;
+        if ((e.target as HTMLElement).closest('.player-bar')) showChrome();
+      }}
     >
-      <h1 className="sr-only" tabIndex={-1} data-autofocus>
+      <h1 ref={headRef} className="sr-only" tabIndex={-1} data-autofocus>
         {label}
       </h1>
+      <p className="sr-only" role="status">
+        {said}
+      </p>
       <div ref={stageBox} className="player-stage" />
       {mode === 'play' && <div className="player-surface" onPointerDown={onSurfaceDown} onPointerUp={onSurfaceUp} onPointerCancel={() => (press.current = null)} />}
 
@@ -641,7 +807,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
         <div className="player-scrim" />
         {f?.title && !f.title.place && <ChapterTitle key={f.title.index} title={f.title.title} o={f.title.o} titleRef={titleEl} />}
         {cardScene?.kind === 'card' && f?.card && <CardWords key={f.card.scene} card={cardScene.card} o={f.card.o} cardRef={cardEl} />}
-        {f && mode === 'play' && <Captions caps={f.caps} capRef={capRef} chapter={f.title?.place ? f.title : null} chapterRef={titleEl} />}
+        {f && mode === 'play' && <Captions caps={f.caps} capRef={capRef} chapter={f.title?.place ? f.title : null} chapterRef={titleEl} whole={!f.playing} />}
       </div>
 
       {(mode === 'loading' || (mode === 'play' && !introGone)) && (
@@ -649,24 +815,48 @@ export default function StoryPlayer(props: StoryPlayerProps) {
         <div className="player-intro" data-out={mode === 'play' && f?.drawn ? '' : undefined} onTransitionEnd={() => setIntroGone(true)}>
           <p className="player-intro-name">{name}</p>
           {ruler?.line && <p className="player-intro-line">{ruler.line}</p>}
-          {ruler?.story && <p className="player-intro-len tnum">{minutesOf(ruler.story.minutes * 60)}</p>}
+          {ruler?.story && <p className="player-intro-len tnum">{storyMinutes(ruler.story.minutes)}</p>}
+          {/* shown on a phone held upright only (player.css) */}
+          <p className="player-intro-tip player-intro-turn">Swipe for the next chapter. Turn the phone for the whole picture.</p>
+          {reduced && <p className="player-intro-tip">Shown as still pictures, as your device asks.</p>}
         </div>
       )}
       <Spinner on={mode === 'loading' || !!f?.holding || (mode === 'play' && !f?.drawn)} />
 
       {mode === 'play' && !started && f?.drawn && !ended && (
-        <button type="button" className="player-big-play" onClick={toggle} aria-label="Play the story">
-          <PlayGlyph size={30} />
-        </button>
+        <>
+          <button type="button" className="player-big-play" onClick={toggle} aria-label="Play the story">
+            <PlayGlyph size={30} />
+          </button>
+          {reduced && (
+            <p className="player-still-note">
+              <span>Shown as still pictures, as your device asks.</span>
+            </p>
+          )}
+        </>
+      )}
+      {mode === 'play' && (
+        // how far along, while the controls are away
+        <div className="player-progress" aria-hidden="true">
+          <span ref={progEl} />
+        </div>
       )}
 
       <div ref={topRef} className="player-bar player-top" onPointerEnter={(e) => e.pointerType === 'mouse' && (hoverBars.current = true)} onPointerLeave={() => (hoverBars.current = false)}>
         <div className="player-who">
           <p className="player-name">{name}</p>
           {mode === 'play' && f?.chapter?.title && <p className="player-chapter">{f.chapter.title}</p>}
+          {mode === 'play' && carried !== null && !ended && (
+            <p className="player-carried" role="status">
+              <span className="tnum">Carrying on from {clockTime(carried)}</span>
+              <button type="button" className="player-carried-btn" onClick={startOver}>
+                Start over
+              </button>
+            </p>
+          )}
         </div>
         <div className="player-top-tools">
-          {mode === 'play' && (
+          {mode === 'play' && !ended && (
             <button type="button" className="player-pill" aria-pressed={panel === 'read'} onClick={(e) => (panel === 'read' ? closePanel() : openRead(e))}>
               <ReadGlyph />
               <span>Read instead</span>
@@ -692,13 +882,13 @@ export default function StoryPlayer(props: StoryPlayerProps) {
           />
           <div className="player-row">
             <div className="player-transport">
-              <button type="button" className="player-btn" aria-label="Chapter before" title="Chapter before ([)" onClick={() => (coreRef.current?.chapter(-1), showChrome())}>
+              <button type="button" className="player-btn" aria-label={beforeName} title={`${beforeName} ([)`} onClick={() => (coreRef.current?.chapter(-1), showChrome())}>
                 <ChapterGlyph dir={-1} />
               </button>
               <button type="button" className="player-btn player-play" aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause (Space)' : 'Play (Space)'} onClick={toggle}>
                 {playing ? <PauseGlyph /> : <PlayGlyph />}
               </button>
-              <button type="button" className="player-btn" aria-label="Chapter after" title="Chapter after (])" onClick={() => (coreRef.current?.chapter(1), showChrome())}>
+              <button type="button" className="player-btn" aria-label={afterName} title={`${afterName} (])`} onClick={() => (coreRef.current?.chapter(1), showChrome())}>
                 <ChapterGlyph dir={1} />
               </button>
               <p className="player-time tnum">
@@ -706,9 +896,14 @@ export default function StoryPlayer(props: StoryPlayerProps) {
                 <span className="player-time-of"> / {clockTime(length)}</span>
               </p>
             </div>
-            <button type="button" className="player-btn player-keys-btn" aria-label="Keys" title="Keys (?)" aria-pressed={panel === 'keys'} onClick={() => setPanel((p) => (p === 'keys' ? null : 'keys'))}>
-              <KeycapGlyph />
-            </button>
+            <div className="player-row-tools">
+              <button type="button" className="player-pace" aria-label={`${paceName(pace)}. Change the pace`} title="Change the pace (- and +)" data-pace={pace === 1 ? undefined : pace < 1 ? 'slow' : 'fast'} onClick={() => changePace(0)}>
+                {paceName(pace)}
+              </button>
+              <button type="button" className="player-btn player-keys-btn" aria-label="Keys" title="Keys (?)" aria-pressed={panel === 'keys'} onClick={() => setPanel((p) => (p === 'keys' ? null : 'keys'))}>
+                <KeycapGlyph />
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -733,10 +928,17 @@ export default function StoryPlayer(props: StoryPlayerProps) {
           key={id}
           name={name}
           qa={rs.qa}
+          chapters={chapters}
           onward={onward}
           chain={chain}
+          back={back}
           onNext={(to) => propsRef.current.onNext(to)}
-          onBack={() => propsRef.current.onOpenRuler(id)}
+          onBack={goBack}
+          onSeek={(t) => {
+            seekTo(t);
+            coreRef.current?.play();
+            setStarted(true);
+          }}
           onAgain={() => {
             coreRef.current?.seek(0);
             coreRef.current?.play();
@@ -755,9 +957,11 @@ export default function StoryPlayer(props: StoryPlayerProps) {
           qa={rs?.qa ?? []}
           onward={onward}
           why={mode === 'missing' ? 'missing' : 'pictures'}
+          back={back}
+          onEnd={whenRead}
           onClose={exit.close}
           onNext={(to) => propsRef.current.onNext(to)}
-          onBack={() => propsRef.current.onOpenRuler(id)}
+          onBack={goBack}
           onOpenEvent={openEvent}
         />
       )}

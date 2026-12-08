@@ -159,8 +159,20 @@ export class PlayerCore {
     return true;
   }
 
-  /** a story into the stage, from its start, paused; resolves once its first picture can be drawn */
-  async load(story: Story): Promise<void> {
+  /**
+   * the pace: story seconds to a second of the page's clock. the story stays where it is; the stage,
+   * the captions and the globe all read this clock, so all of them follow
+   */
+  setRate(rate: number): void {
+    this.clock.setRate(rate, performance.now());
+    this.dirty = true;
+  }
+
+  /**
+   * a story into the stage, paused, at its start or at the place it was left (`from`, seconds);
+   * resolves once the picture there can be drawn
+   */
+  async load(story: Story, from = 0): Promise<void> {
     const stage = this.stage;
     if (!stage) return;
     this.endGlobe();
@@ -169,17 +181,20 @@ export class PlayerCore {
     if (this.look) stage.setStyle(this.look);
     this.asking.clear();
     this.warmed.clear();
+    const L = stage.layout;
+    const to = from > 0 && from < L.length ? from : 0;
+    const first = L.scenes.length ? sceneAt(L, to).index : 0;
     this.lastScene = -1;
-    this.lastT = 0;
+    this.lastT = to;
     this.lastDrawn = Number.NaN;
     this.drawn = false;
     this.dirty = true;
     this.want = false;
     this.clock.pause(performance.now());
-    this.clock.seek(0, performance.now());
-    await Promise.all([stage.prepare(0), fontsFor(story, this.styles)]);
-    // the second scene starts building behind the first
-    this.ask(1);
+    this.clock.seek(to, performance.now());
+    await Promise.all([stage.prepare(first), fontsFor(story, this.styles)]);
+    // the scene after starts building behind it
+    this.ask(first + 1);
   }
 
   get layout(): Layout {

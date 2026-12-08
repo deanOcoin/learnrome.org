@@ -37,7 +37,6 @@ import {
 import type { CardTarget } from './globeCard';
 import type { GlobeStoryPort } from '../globe/storyTypes';
 import { loadRulerIndex, useRulerIndex } from './rulers';
-import { markWatched } from './watchLog';
 import type { StoryOffer } from './rulerIndex';
 
 const LS_LAST = 'learnrome:last-event';
@@ -342,8 +341,7 @@ export function useAppState() {
     (id: string, o?: { chain?: boolean }) => {
       const ruler = resolveRulerId(id);
       if (!ruler) return;
-      // watched wherever it starts: the reading's card for it becomes 'Watch again'
-      markWatched(ruler);
+      // not watched yet: the player marks a story once it has reached its end (StoryPlayer.tsx)
       const now = layersRef.current;
       const bare = now.story ? now.story.bare : !now.rulers;
       moveLayers({ rulers: bare ? null : { ruler }, story: { id: ruler, chain: !!o?.chain, bare } });
