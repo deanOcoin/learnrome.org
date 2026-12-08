@@ -1,7 +1,7 @@
 // the run behind useRomeGrows, in a chunk of its own: fetched once a first visit's card is up
 
 import { eventIndexById } from '../data/events';
-import { GROWTH, GROWTH_REST, GROWTH_STEP_MS } from './useRomeGrows';
+import { GROWTH, GROWTH_REST, GROWTH_STEP_MS, STOPS, stopsRun } from './useRomeGrows';
 
 /** the wait after the card is up: past the first paint, and past the five quiet seconds a lab's
  * measure of a page being ready waits for, so the run's changes of map never count against it
@@ -13,14 +13,18 @@ const RUNS = 3;
 /** the last moment (476) holds this much longer than the others before the next run, or the rest, begins */
 const END_HOLD_MS = 2600;
 
-const STOPS: readonly (keyof WindowEventMap)[] = ['pointerdown', 'touchstart', 'keydown', 'wheel'];
-
 /**
  * steps `show` through the moments, RUNS times over, then rests it on the widest map (GROWTH_REST)
  * for as long as the card waits. the first press, key or wheel, or the page hidden part way, stops
  * it for good: `show` goes back to null and `done` is called. returns a stop that only puts it away
  * (the card went: a choice, or something opened over it): the caller decides whether that was its
- * moment
+ * moment.
+ *
+ * a press on the globe that stops it does only that. the map under the finger is the run's (Roman
+ * Africa in 114 CE), and by the time the globe answered the press it would be the open event's
+ * (the Libyans' land in 1000 BCE): so the globe never hears that press, and it selects nothing,
+ * opens no card and starts no drag. a press anywhere else (the card's buttons, the top bar, the
+ * timeline) stops the run and does its own job as well
  */
 export function runRomeGrows(show: (i: number | null) => void, done: () => void): () => void {
   const steps = GROWTH.map(eventIndexById).filter((i) => i >= 0);
@@ -34,7 +38,9 @@ export function runRomeGrows(show: (i: number | null) => void, done: () => void)
     for (const t of STOPS) window.removeEventListener(t, end, opts);
     document.removeEventListener('visibilitychange', onVisible);
   };
-  function end() {
+  function end(e?: Event) {
+    if (e && !stopsRun(e)) return;
+    if (e?.type === 'pointerdown' && k >= 0 && e.target instanceof Element && e.target.closest('.globe-host')) e.stopPropagation();
     detach();
     show(null);
     done();

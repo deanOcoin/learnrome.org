@@ -113,7 +113,12 @@ const ROMAN = new Set(['core', 'provincial', 'client', 'contested', 'transient',
 // it shows from the whole planet in to this many surface px a degree, which is where the
 // capital's dot and its word "Rome" come in (16, a first-rank place's minZoom): the two are never
 // on screen together, and by 18 the provinces' own names (Etruria, then Latium) have the land.
-// under a story it obeys `names` like any name of the app's (its id is not a story's)
+// under a story it obeys `names` like any name of the app's (its id is not a story's).
+// beside an entry's own mark it steps a line up or down rather than go unshown (35 entries mark
+// something near Rome), and where it still has no room, or the view is closer than its zoom, the
+// capital's dot and word are owed the place at any zoom: the two share a label group, so only one
+// of them is ever drawn. where an entry's own marker already says "Rome" on Rome (12 do), that is
+// the word there, and neither of these is printed beside it
 const ROME_NAME_ID = 'rome-land';
 const ROME_NAME_MAX_ZOOM = 16;
 
@@ -229,6 +234,8 @@ export class GlobeEngine {
   private pressable = false;
   private dragging = false;
   private cursor = '';
+  /** the map is not the event's (Rome growing behind the opening): a press there opens nothing, so no hand */
+  private noHand = false;
   // the card for a place or a zone: waiting for the camera to land, or up and followed so it
   // stays by its point while the camera or the insets move
   private pendingCard: CardPick | null = null;
@@ -1314,13 +1321,18 @@ export class GlobeEngine {
     // it shows at nothing of the app's takes its place; an event's markers and journeys (pinned)
     // still do. when the city of Rome's card is up, its dot says "Rome" at any zoom: the land's
     // name steps aside for it there, so the word is never printed twice in one place
-    const rome = carded === 'rome' ? null : romeName(this.control, this.year, this.romeLands, this.arcs);
+    const named = romeName(this.control, this.year, this.romeLands, this.arcs);
+    // the entry's own marker says "Rome": the land's name would be the same word a line away
+    const marked = named?.text === 'Rome' && !!this.event?.markers.some((m) => m.label === 'Rome');
+    const rome = carded === 'rome' || marked ? null : named;
     if (rome) {
       // the eastern empire's name has other places to stand when a pinned journey has its first
       [rome, ...rome.others].forEach((c, i) => {
-        specs.push({ id: i ? `${ROME_NAME_ID}:${i}` : ROME_NAME_ID, at: c.at, text: rome.text, kind: 'polity', priority: 900 - i, maxZoom: ROME_NAME_MAX_ZOOM, variant: 'gl-rank-1 gl-rome', group: ROME_NAME_ID });
+        specs.push({ id: i ? `${ROME_NAME_ID}:${i}` : ROME_NAME_ID, at: c.at, text: rome.text, kind: 'polity', priority: 900 - i, maxZoom: ROME_NAME_MAX_ZOOM, variant: 'gl-rank-1 gl-rome', group: ROME_NAME_ID, nudge: true });
       });
     }
+    // the city's word stands in for the land's name wherever that is not drawn
+    const owed = rome?.text === 'Rome';
     if (this.world) {
       for (const { place, name } of this.world.places(this.year)) {
         const unknown = !this.world.isKnown(place.at, this.year);
@@ -1338,10 +1350,11 @@ export class GlobeEngine {
           // Rome is the one city the whole story is about: it outranks the region names around it,
           // which otherwise took its place in the Mediterranean view
           priority: place.id === 'rome' ? 600 : 100 + (3 - place.rank) * 50 - (veiled ? 60 : 0),
-          minZoom: (place.rank === 1 ? 16 : place.rank === 2 ? 30 : 55) + (veiled ? 30 : 0),
+          minZoom: place.id === 'rome' && owed ? 0 : (place.rank === 1 ? 16 : place.rank === 2 ? 30 : 55) + (veiled ? 30 : 0),
           muted: unknown,
           variant: `gl-rank-${place.rank}`,
           glyph: 'dot',
+          ...(place.id === 'rome' && owed ? { group: ROME_NAME_ID, nudge: true } : null),
         });
       }
     }
@@ -1516,9 +1529,15 @@ export class GlobeEngine {
     }
   };
 
+  /** while on, the pointer is never a hand: what is on the globe is a look, not the map a press would answer for */
+  setNoHand(on: boolean) {
+    this.noHand = on;
+    this.setCursor();
+  }
+
   /** the pointer's shape for what is under it now; nothing is written unless it changed */
   private setCursor() {
-    const c = this.storyOn ? '' : this.dragging ? 'grabbing' : this.pressable ? 'pointer' : 'grab';
+    const c = this.storyOn ? '' : this.dragging ? 'grabbing' : this.pressable && !this.noHand ? 'pointer' : 'grab';
     if (c === this.cursor) return;
     this.cursor = c;
     this.host.style.cursor = c;

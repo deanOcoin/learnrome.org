@@ -9,6 +9,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { useApp } from '../lib/useAppState';
 import { DUR, EASE_GLIDE, EASE_LEAVE, motionOK, play } from '../lib/motion';
 import { useRulerIndex } from '../lib/rulers';
+import { romeGrowsGoing } from '../lib/useRomeGrows';
 import { timePassed } from '../lib/timeWords';
 import { useViewport } from '../lib/useViewport';
 import { ERAS } from '../types';
@@ -195,7 +196,11 @@ export default function YearCaption({ top, left }: { top: number; left: number }
     cancelAnimationFrame(raf.current);
     raf.current = 0;
     const from = shown.current;
-    if (quick || brisk || !motionOK() || from === year) {
+    // Rome growing behind the opening comes round again (476 back to 509 BCE, then to its rest on
+    // 114): a step back there is set, not counted, or the year ran down a thousand years in full
+    // ink beside a map that was showing none of them
+    const round = romeGrowsGoing() && year < from;
+    if (quick || brisk || round || !motionOK() || from === year) {
       show(year);
       letGo();
     } else {

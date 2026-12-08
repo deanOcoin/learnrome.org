@@ -86,6 +86,11 @@ export interface LabelSpec {
   ink?: string;
   /** one name offered at several places (Rome's own): the first of a group to find room is the only one shown */
   group?: string;
+  /**
+   * may step aside for something pinned rather than go unshown: a centred name a line up or down,
+   * a place's name to the other side of its dot or a line off it (as a pinned marker's does)
+   */
+  nudge?: boolean;
 }
 
 interface Live {
@@ -274,7 +279,7 @@ export class LabelLayer {
         // two events marked in one place (the sack of Rome and the Allia, 390 BCE) printed one
         // name over the other: the second puts its name on the other side of its point, or a
         // line above or below, while its mark stays on the place
-        if (s.pinned && hits(rect)) {
+        if ((s.pinned || s.nudge) && hits(rect)) {
           const line = l.h + 1;
           const ways: [boolean, number][] = [[false, 0], [true, 0], [false, -line], [false, line], [true, -line], [true, line]];
           // first a place that covers nothing, then one that covers no other name
@@ -294,6 +299,18 @@ export class LabelLayer {
         rect = [x - 6, y - 6, x + 6, y + 6];
       } else {
         rect = [x - l.w / 2, y - l.h / 2, x + l.w / 2, y + l.h / 2];
+        // Rome's name beside an entry's own mark (Cannae's, a few pixels east of Latium from far
+        // out): a line above it, or below, where it would otherwise not be on the globe at all
+        if (s.nudge && hits(rect)) {
+          for (const d of [-(l.h + 2), l.h + 2]) {
+            const q: [number, number, number, number] = [rect[0], rect[1] + d, rect[2], rect[3] + d];
+            if (!hits(q)) {
+              rect = q;
+              y += d;
+              break;
+            }
+          }
+        }
       }
       const hit = hits(rect);
       // a name the window edge would cut in half reads worse than no name at all

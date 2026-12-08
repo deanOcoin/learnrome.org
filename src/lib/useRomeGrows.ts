@@ -5,9 +5,12 @@
 // has been read never move (the shell hands the globe and the year this event in place of the open
 // one). the first pointer, touch, key or wheel stops it for good and the globe shows the open event
 // again, as does the page being hidden; it never runs for reduced motion, and never before the card
-// is up and the first paint has settled
+// is up and the first paint has settled. a hand on the page before that cancels it too: the page
+// listens from the moment this module loads, so a globe already turned is never flown away from
+// its reader. Tab and Shift alone stop nothing: moving the focus to the card's buttons is not a
+// choice yet, and the keyboard's visitor sees what everyone else sees
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { motionOK } from './motion';
 
 /** the moments, in time order: the Republic, the wars with Carthage, Caesar, Augustus, Trajan's peak, the split, the end in the west */
@@ -28,6 +31,52 @@ export const GROWTH_REST: (typeof GROWTH)[number] = 'trajan-parthia-114ce';
 /** how long each moment holds, long enough for the globe's change of map and the year's count */
 export const GROWTH_STEP_MS = 3600;
 
+/** what a hand does that stops the run, or cancels it before it starts */
+export const STOPS = ['pointerdown', 'touchstart', 'keydown', 'wheel'] as const;
+
+/** whether one of those is a stop: every one but Tab, and Shift by itself (Shift+Tab begins with it) */
+export function stopsRun(e: Event): boolean {
+  if (e.type !== 'keydown') return true;
+  const key = (e as KeyboardEvent).key;
+  return key !== 'Tab' && key !== 'Shift';
+}
+
+// where the run stands, for the card (which says Rome grows only while that is still true) and the
+// year (which does not count back through a thousand years when the run comes round): a store of
+// its own, so neither has to be told by the shell. 'over' is for good
+type Phase = 'waiting' | 'going' | 'over';
+let phase: Phase = 'waiting';
+const heard = new Set<() => void>();
+function setPhase(p: Phase) {
+  if (phase === p || phase === 'over') return;
+  phase = p;
+  for (const f of heard) f();
+}
+const subscribe = (f: () => void) => {
+  heard.add(f);
+  return () => {
+    heard.delete(f);
+  };
+};
+/** the run is over for this page: stopped, cancelled before it began, or never to be (reduced motion) */
+export function useRomeGrowsOver(): boolean {
+  return useSyncExternalStore(subscribe, () => phase === 'over', () => false);
+}
+/** a moment of the run is on the globe now (its rest on 114 CE included) */
+export const romeGrowsGoing = () => phase === 'going';
+
+// before the run starts, from the first moment the page can hear: a press, a drag, a key or the
+// wheel in the planet's first seconds is the reader's hand on the page, and the run never begins
+if (typeof window !== 'undefined') {
+  const opts = { capture: true, passive: true } as const;
+  const early = (e: Event) => {
+    if (phase === 'waiting' && !stopsRun(e)) return;
+    for (const t of STOPS) window.removeEventListener(t, early, opts);
+    if (phase === 'waiting') setPhase('over');
+  };
+  for (const t of STOPS) window.addEventListener(t, early, opts);
+}
+
 /**
  * the event (an index) the globe and the year show in place of the open one, or null. `ready`: a
  * first visit's opening, its card up and the globe drawn. once it has been stopped, or the card has
@@ -35,21 +84,24 @@ export const GROWTH_STEP_MS = 3600;
  */
 export function useRomeGrows(ready: boolean): number | null {
   const [at, setAt] = useState<number | null>(null);
-  const over = useRef(false);
   useEffect(() => {
-    if (!ready || over.current) return;
+    if (!ready || phase === 'over') return;
     if (!motionOK()) {
-      over.current = true;
+      setPhase('over');
       return;
     }
     let stop: (() => void) | null = null;
     let gone = false;
     void import('./romeGrowsRun').then(
       (m) => {
-        if (gone) return;
-        stop = m.runRomeGrows(setAt, () => {
-          over.current = true;
-        });
+        if (gone || phase === 'over') return;
+        stop = m.runRomeGrows(
+          (i) => {
+            if (i != null) setPhase('going');
+            setAt(i);
+          },
+          () => setPhase('over')
+        );
       },
       () => undefined
     );

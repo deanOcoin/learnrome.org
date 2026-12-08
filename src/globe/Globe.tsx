@@ -324,6 +324,12 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (engine && !engine.storyActive) engine.setVeil(veil);
   }, [veil]);
 
+  // while still, a press on the globe only ends the look (romeGrowsRun): no hand over it
+  const noHand = !!props.still;
+  useEffect(() => {
+    engineRef.current?.setNoHand(noHand);
+  }, [noHand]);
+
   const avoidKey = JSON.stringify(avoid ?? []);
   useEffect(() => {
     const engine = engineRef.current;

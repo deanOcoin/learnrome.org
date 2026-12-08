@@ -6,6 +6,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { STORY_COUNT_WORDS } from '../lib/pathStories';
+import { useRomeGrowsOver } from '../lib/useRomeGrows';
 import { ArrowGlyph } from './ui';
 
 interface Props {
@@ -31,7 +32,13 @@ const STORIES = `${STORY_COUNT_WORDS} rulers have an animated story along the wa
 // for someone who reads the card before looking up: what is happening on the globe meanwhile
 const GROWS = 'Behind this card, Rome grows in gold from one town to the whole Mediterranean.';
 
-export default function Opening({ shown, place, grows, onHeight, onBegin, onPaths, onExplore, onSay }: Props) {
+export default function Opening({ shown, place, grows: mayGrow, onHeight, onBegin, onPaths, onExplore, onSay }: Props) {
+  // true only while the run is still to come, running or at its rest: once a hand has stopped it
+  // the map behind is the open event's, with no gold on it, and the card no longer says otherwise.
+  // the card stands on its foot, so losing the sentence lowers its top and its buttons stay where
+  // the pointer that stopped the run is about to press
+  const over = useRomeGrowsOver();
+  const grows = mayGrow && !over;
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;

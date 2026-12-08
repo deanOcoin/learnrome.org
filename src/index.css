@@ -218,6 +218,16 @@ body {
   color: var(--color-ink-dim);
 }
 
+/* a hand over what can be pressed, everywhere: the globe shows one over a land or a city that a
+   press opens, and the buttons beside it showed an arrow. in the base layer, so a component that
+   sets its own (a drag handle's grab, a disabled button's arrow) still has the say */
+@layer base {
+  button:not(:disabled):not([aria-disabled='true']),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
+
 /* Reading column for event bodies. In the components layer, so a size or leading utility on the
    same element wins: unlayered, this rule beat every text-[...] class it shared an element with,
    and the reader's designed sizes (an 18px lead, a 16.5px body) never applied. */
