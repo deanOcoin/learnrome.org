@@ -1,4 +1,5 @@
-// accepts '44 BCE', '44 BC', '-44', '212 CE', '212 AD', 'c. 390 BCE', '390BC'.
+// accepts '44 BCE', '44 BC', '-44', '212 CE', '212 AD', 'c. 390 BCE', '390BC', and the era
+// first, the way AD is usually written: 'AD 79', 'a.d. 79', 'BC 44'.
 // a bare number <= 476 with no era marker is ambiguous and is never guessed.
 
 import type { RomeEvent } from '../types';
@@ -14,6 +15,8 @@ const YEAR_RE = new RegExp(
   `^(-)?(\\d{1,4})\\s*${ERA_TOKEN.source}?$`,
   'i'
 );
+// 'ad 79', 'a.d. 79', 'bc 44': read as the same number with its era after it
+const ERA_FIRST = new RegExp(`^${ERA_TOKEN.source}\\s*(\\d{1,4})$`, 'i');
 
 export function parseDateInput(raw: string): ParsedDate {
   let t = raw.trim().toLowerCase().replace(/\s+/g, ' ').replace(/,/g, '');
@@ -25,6 +28,9 @@ export function parseDateInput(raw: string): ParsedDate {
     approx = true;
     t = t.slice(circa[0].length);
   }
+
+  const eraFirst = t.match(ERA_FIRST);
+  if (eraFirst) t = `${eraFirst[2]} ${eraFirst[1]}`;
 
   const m = t.match(YEAR_RE);
   if (!m) return { kind: 'text', query: raw.trim() };

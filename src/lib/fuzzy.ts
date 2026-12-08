@@ -10,8 +10,9 @@ export interface FuzzyHit<T> {
 /** the subsequence tier scores at or below this; anything above it is a real match */
 export const SUBSEQUENCE_MAX = 10;
 
-// words a question carries that say nothing about what it's after
-const STOPWORDS = new Set([
+// words a question carries that say nothing about what it's after. dropped before matching when
+// other words remain, so "fall" alone does not decide "when did rome fall"
+export const STOPWORDS: ReadonlySet<string> = new Set([
   'the', 'of', 'a', 'an', 'and', 'in', 'on', 'to', 'is', 'was', 'were',
   'why', 'how', 'did', 'does', 'do', 'what', 'who', 'when',
   // what's left of a possessive once the apostrophe splits it off ("nero's")
@@ -27,6 +28,9 @@ const MAX_WORDS = 12;
 const PREFIX_WEIGHT = 1;
 // a typo still counts toward "at least half the words", but ranks below a clean match
 const TYPO_WEIGHT = 0.75;
+// added when the query's words cover an item's whole name: more than any headline's share of a
+// two-word query can make up, less than what separates a word match from an exact one
+const WHOLE_NAME = 12;
 
 export function fuzzyFind<T>(
   items: T[],
@@ -125,6 +129,8 @@ function wordScore(words: QueryWord[], t: string, nameWords: number, minFound: n
   let found = 0;
   let bonus = 0;
   let credit = 0;
+  // which of the name's words the query has, cleanly (a bit each; a name is a few words)
+  let named = 0;
   for (const qw of words) {
     const len = qw.w.length;
     total += len;
@@ -136,7 +142,10 @@ function wordScore(words: QueryWord[], t: string, nameWords: number, minFound: n
       if (!v) continue;
       count++;
       if (v > best) best = v;
-      if (i < nameWords) inName = true;
+      if (i < nameWords) {
+        inName = true;
+        if (v === PREFIX_WEIGHT && i < 30) named |= 1 << i;
+      }
     }
     if (best > 0) {
       weight += best * len;
@@ -152,7 +161,16 @@ function wordScore(words: QueryWord[], t: string, nameWords: number, minFound: n
   if (found === 0 || found < words.length * minFound || credit < words.length * 0.5) return 0;
   // at share 1 this is the old all-words tier, 40 less a length penalty; the 13 floor
   // keeps every word match above the subsequence tier and search's "strong" line
-  return 13 + share * (27 - Math.min(t.length / 20, 20)) + bonus / total;
+  // the query says the whole name, small words aside, and something more: "battle of zama" is
+  // Zama, though its headline never says battle and a dozen others do
+  let whole = nameWords > 0 && nameWords <= 30;
+  let said = 0;
+  for (let i = 0; whole && i < nameWords; i++) {
+    if (STOPWORDS.has(tws[i])) continue;
+    if (named & (1 << i)) said++;
+    else whole = false;
+  }
+  return 13 + share * (27 - Math.min(t.length / 20, 20)) + bonus / total + (whole && said ? WHOLE_NAME : 0);
 }
 
 // within the allowed edits of the whole word, or, for the word being typed, of the start of
@@ -165,6 +183,7 @@ function typo(qw: QueryWord, tw: string): boolean {
   if (tw.length < n - k) return false;
   if (tw[0] !== w[0] && !(tw[0] === w[1] && tw[1] === w[0])) return false;
   if (Math.abs(tw.length - n) <= k && damerau(w, tw, k) <= k) return true;
+  if (vowelSlips(w, tw)) return true;
   if (!qw.partial) return false;
   for (let len = n - k; len <= n + k; len++) {
     if (len >= tw.length) continue;
@@ -175,6 +194,26 @@ function typo(qw: QueryWord, tw: string): boolean {
     if (damerau(w, head, k) <= k) return true;
   }
   return false;
+}
+
+// "ceaser" for Caesar is two slips, a swap and a wrong letter, and both are in the vowels: the
+// commonest way a name heard but never read is spelt. a word of six letters or seven (eight and
+// more have two slips already) may be two slips out when its consonants are all there, in order.
+// five letters is too few: "tours" would find "tears"
+const VOWELS = /[aeiouy]/g;
+function vowelSlips(w: string, tw: string): boolean {
+  if (w.length < 6 || w.length > 7 || Math.abs(tw.length - w.length) > 1) return false;
+  return w.replace(VOWELS, '') === tw.replace(VOWELS, '') && damerau(w, tw, 2) <= 2;
+}
+
+/**
+ * a word typed whole that is a known word within a slip: one wrong, missing, doubled or swapped
+ * letter from four letters up, two from seven, never the first letter (the rule the search uses)
+ */
+export function nearWord(typed: string, word: string): boolean {
+  if (typed === word) return true;
+  const qw = queryWord(typed, false);
+  return qw.edits > 0 && typo(qw, word);
 }
 
 /** optimal string alignment distance (Damerau-Levenshtein with adjacent transpositions), stopping past max */

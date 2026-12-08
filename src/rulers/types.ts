@@ -80,6 +80,8 @@ export interface Ruler {
   readonly name: string;
   /** 'Marcus Ulpius Traianus' */
   readonly full?: string;
+  /** other names a reader might search by, a few and certain: 'Octavian' for Augustus. search only, never shown */
+  readonly aka?: readonly string[];
   /** 'king', 'emperor', 'emperor in the east', 'queen of Egypt', 'dictator'... (sentence case) */
   readonly role: string;
   /** where they ruled: 'Rome', 'the West', 'Constantinople', 'Macedon', 'Epirus', 'Egypt' */

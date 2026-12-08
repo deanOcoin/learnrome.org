@@ -196,12 +196,16 @@ export function termFor(query: string, terms: readonly Term[]): Term | null {
 }
 
 const PART_NAME: Record<FindPart, string> = { body: '', why: 'Why it matters', claim: 'A common mistake', correction: 'A common mistake' };
+// a mistake's own sentence is false, and in a list of answers it stands beside true ones ("Julius
+// Caesar was the first Roman emperor." under a search for the first emperor): its line says so
+// before anything else, and the row sets it in quotation marks (CommandPalette)
+const PART_LINE: Record<FindPart, string> = { ...PART_NAME, claim: 'Not true: a common mistake', correction: 'Correcting a common mistake' };
 
 /** the small line under a row: where the sentence comes from, by the entry's title and date */
 export function readingLine(hit: Pick<ReadingHit, 'part' | 'explained'>, event: Pick<RomeEvent, 'title' | 'year' | 'yearEnd'>): string {
   const entry = `${event.title}, ${formatEventRange(event)}`;
-  const part = PART_NAME[hit.part];
-  if (hit.explained) return part ? `Explained in ${part}, ${entry}` : `Explained in ${entry}`;
+  if (hit.explained) return PART_NAME[hit.part] ? `Explained in ${PART_NAME[hit.part]}, ${entry}` : `Explained in ${entry}`;
+  const part = PART_LINE[hit.part];
   return part ? `${part}, in ${entry}` : entry;
 }
 
@@ -209,6 +213,8 @@ export function readingLine(hit: Pick<ReadingHit, 'part' | 'explained'>, event: 
 export function readingLabel(hit: ReadingHit, event: Pick<RomeEvent, 'title' | 'year' | 'yearEnd'>): string {
   const sentence = hit.pieces.map((p) => p.text).join('');
   const stop = /[.!?…]["”’')\]]*$/.test(sentence) ? '' : '.';
+  // a mistake's sentence is heard as what it is before it is heard at all
+  if (hit.part === 'claim' && !hit.explained) return `${readingLine(hit, event)}: ${sentence}${stop}`;
   return `${sentence}${stop} ${readingLine(hit, event)}`;
 }
 

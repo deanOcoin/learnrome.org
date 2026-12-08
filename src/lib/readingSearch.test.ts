@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FULL_EVENTS } from '../data/events/full';
 import { TERMS } from '../data/terms';
-import { buildReadingIndex, queryWords, readingAsks, searchReading, type ReadingHit } from './readingSearch';
+import { buildReadingIndex, queryWords, readingAsks, readingLabel, readingLine, searchReading, type ReadingHit } from './readingSearch';
 
 const prose = Object.fromEntries(FULL_EVENTS.map((e) => [e.id, { body: e.body, whyItMatters: e.whyItMatters, sources: e.sources, misconception: e.misconception }]));
 const index = buildReadingIndex(FULL_EVENTS, prose);
@@ -120,5 +120,19 @@ describe('reading search', () => {
     const t0 = performance.now();
     for (const q of qs) find(q);
     expect((performance.now() - t0) / qs.length).toBeLessThan(20);
+  });
+});
+
+describe('a common mistake in the results', () => {
+  const entry = { title: 'Dictator Perpetuo', year: -44 };
+  const claim = { part: 'claim', explained: false, pieces: [{ text: 'Julius Caesar was the first Roman emperor.', hit: false }] } as unknown as ReadingHit;
+  const fix = { part: 'correction', explained: false, pieces: [{ text: 'He was never emperor', hit: false }] } as unknown as ReadingHit;
+  it('says the mistake itself is not true before saying where it is from', () => {
+    expect(readingLine(claim, entry)).toBe('Not true: a common mistake, in Dictator Perpetuo, 44 BCE');
+    expect(readingLine(fix, entry)).toBe('Correcting a common mistake, in Dictator Perpetuo, 44 BCE');
+  });
+  it('is heard as a mistake before the false sentence is heard', () => {
+    expect(readingLabel(claim, entry)).toBe('Not true: a common mistake, in Dictator Perpetuo, 44 BCE: Julius Caesar was the first Roman emperor.');
+    expect(readingLabel(fix, entry)).toBe('He was never emperor. Correcting a common mistake, in Dictator Perpetuo, 44 BCE');
   });
 });

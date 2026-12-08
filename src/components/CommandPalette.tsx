@@ -24,7 +24,9 @@ import { findTargetOf } from '../lib/findHit';
 import { useReadingSearch } from '../lib/useReadingSearch';
 import { readingLabel, readingLine, type ReadingHit } from '../lib/readingSearch';
 import { heardOf } from '../lib/horizonWords';
-import { preloadRulers, useRulerIndex } from '../lib/rulers';
+import { preloadRulers, storyMinutes, useRulerIndex } from '../lib/rulers';
+import { eventWords, pinnedFor, rulersNamed } from '../lib/searchAsk';
+import { StoryCoin } from './StoryCard';
 
 interface Place {
   id: string;
@@ -48,6 +50,10 @@ interface RulerRow {
   name: string;
   full?: string;
   hint: string;
+  /** other names they are found by, searched but not shown ('Octavian') */
+  aka?: readonly string[];
+  /** a story to watch, as its length is said: '6 min' */
+  story?: string;
 }
 
 // an event row may carry the name of its own group ('Recently visited'); otherwise it is one of the 'Events'
@@ -72,6 +78,18 @@ interface Action {
   group: string;
   run: () => void;
 }
+
+// one name for a row whatever its kind: React's key, and how a pinned answer is not listed twice
+const rowKey = (row: Row): string =>
+  row.kind === 'cmd'
+    ? row.cmd.id
+    : row.kind === 'place'
+      ? row.place.id
+      : row.kind === 'ruler'
+        ? `ruler:${row.ruler.id}`
+        : row.kind === 'read'
+          ? `read:${row.hit.index}`
+          : row.hit.event.id;
 
 // Cmd-K opened this and closes it again, the same way Escape does
 const isToggleKey = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
@@ -109,7 +127,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     const close = (fn: () => void) => () => leaveWith(fn);
     return [
       { id: 'tours', label: 'Paths', hint: `${countWord(TOURS.length, true)} paths through the story`, aka: 'tours guided', group: 'Go', run: close(() => app.setShowLanding(true)) },
-      { id: 'errata', label: 'Common mistakes', hint: 'Eighty-two corrections', aka: 'what you probably had wrong misconceptions', group: 'Go', run: close(() => app.setShowMisconceptions(true)) },
+      { id: 'errata', label: 'Common mistakes', hint: 'What almost everyone gets wrong', aka: 'what you probably had wrong misconceptions', group: 'Go', run: close(() => app.setShowMisconceptions(true)) },
       { id: 'glance', label: 'Rome at a glance', hint: '264 BCE, 117 CE and 400 CE side by side', group: 'Go', run: close(() => app.setShowGlance(true)) },
       {
         id: 'rulers',
@@ -245,16 +263,32 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
             name: r.name,
             full: r.full,
             hint: `${r.role.charAt(0).toUpperCase()}${r.role.slice(1)}, ${formatSpan(r.from, r.to)}`,
+            aka: r.aka,
+            story: r.story && rulerIndex.playable(r.id) ? storyMinutes(r.story.minutes) : undefined,
           }))
         : [],
     [rulerIndex]
   );
   const rulerFound = useMemo(
-    () => (q.trim().length < 3 ? [] : real(fuzzyFind(rulerList, (r) => (r.full ? [r.name, r.full, r.hint] : [r.name, r.hint]), q, 4, 1))),
+    () =>
+      q.trim().length < 3 ? [] : real(fuzzyFind(rulerList, (r) => [r.name, (r.aka ?? []).join(' '), r.full ?? '', r.hint], q, 4, 1)),
     [rulerList, q]
   );
+  // the rulers the words name (searchAsk.ts): "caesar", "octavian", "augustus story". they lead
+  // the list whatever the scores say, and stand alone: the ranked ones are the emperors who took
+  // Caesar as a title, three rows between the man and the events about him
+  const named = useMemo(
+    () => (q.trim().length < 3 || !rulerIndex ? [] : rulersNamed(q, rulerList, rulerIndex.playable, eventWords(app.events))),
+    [rulerList, rulerIndex, q, app.events]
+  );
+  const rulerRows = useMemo(
+    () => (named.length ? named : rulerFound.map((m) => m.item)).slice(0, 4),
+    [named, rulerFound]
+  );
+  // a question people really ask, pinned to its best answers (searchAsk.ts): "fall of rome"
+  const pinned = useMemo(() => pinnedFor(q), [q]);
   // a ruler in the list is a press away from the rulers: their code comes now
-  const rulersListed = rulerFound.length > 0;
+  const rulersListed = rulerRows.length > 0 || !!pinned?.some((a) => 'ruler' in a);
   useEffect(() => {
     if (rulersListed) preloadRulers();
   }, [rulersListed]);
@@ -308,17 +342,41 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     const read: Row[] = reading.hits.map((h) => ({ kind: 'read', hit: h }));
     const evs: Row[] = eventHits.map((h) => ({ kind: 'event', hit: h }));
     const places: Row[] = placeHits.map((p) => ({ kind: 'place', place: p }));
-    const rulers: Row[] = rulerFound.map((m) => ({ kind: 'ruler', ruler: m.item }));
+    const rulers: Row[] = rulerRows.map((r) => ({ kind: 'ruler', ruler: r }));
+    // a ruler the words name is the answer: the man first, then the events about him, as a rule
+    // (a name a letter out, "ceasar", used to list three towns called Caesarea in between)
+    const top = named.length ? 1e9 : 0;
     const groups = [
-      { best: eventsBest * 1.1, rows: evs },
+      { best: top ? top : eventsBest * 1.1, rows: evs },
       { best: placeFound[0]?.score ?? 0, rows: places },
-      { best: rulerFound[0]?.score ?? 0, rows: rulers },
+      { best: top ? top * 2 : (rulerFound[0]?.score ?? 0), rows: rulers },
       { best: commandsBest, rows: cmds },
     ];
     // with nothing typed the way back comes first, then the commands in their own order
     if (!q.trim()) return [...memoryRows, ...cmds];
-    return [...groups.sort((x, y) => y.best - x.best).flatMap((g) => g.rows), ...read];
-  }, [q, memoryRows, commands, eventHits, placeHits, eventsBest, commandsBest, placeFound, rulerFound, reading.hits]);
+    const ranked = groups.sort((x, y) => y.best - x.best).flatMap((g) => g.rows);
+    if (!pinned) return [...ranked, ...read];
+    // a pinned question: its answers are the answer, each as the row it would be anyway (an event,
+    // a ruler, a path), each kind under its heading once (pinnedFor groups them). no ranked event,
+    // place or ruler follows: those are the rows that were wrong, "first emperor" finding Abritus.
+    // a command that matches may stay, and the reading comes last as it always does
+    const first: Row[] = [];
+    for (const a of pinned) {
+      if ('event' in a) {
+        const i = eventIndexById(a.event);
+        if (i >= 0) first.push({ kind: 'event', hit: { index: i, event: app.events[i] } });
+      } else if ('ruler' in a) {
+        // not there until the roster is: a moment after search opens
+        const r = rulerList.find((x) => x.id === a.ruler);
+        if (r) first.push({ kind: 'ruler', ruler: r });
+      } else {
+        const c = actions.find((x) => x.id === `tour-${a.path}`);
+        if (c) first.push({ kind: 'cmd', cmd: c });
+      }
+    }
+    const keys = new Set(first.map(rowKey));
+    return [...first, ...cmds.filter((r) => !keys.has(rowKey(r))), ...read];
+  }, [q, memoryRows, commands, eventHits, placeHits, eventsBest, commandsBest, placeFound, rulerFound, rulerRows, named, pinned, rulerList, actions, app.events, reading.hits]);
   // what's drawn holds still while the sheet leaves: opening an event takes it out of the recent
   // rows, and the list reshuffled under the fade with the highlight on another row
   const shown = useHeld(flat, exit.leaving);
@@ -341,6 +399,10 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     return out;
   }, [shown]);
 
+  // a finger is the main pointer: asked of the device, never the user-agent. a laptop with a touch
+  // screen answers fine, and keeps its key
+  const [touch] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
+
   const listId = useId();
   const optionId = (i: number) => `${listId}-${i}`;
 
@@ -351,16 +413,18 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     if (ambiguous) return `${ambiguous.query} could be either side of the year 1: ${-ambiguous.bce} BCE or ${ambiguous.ce} CE`;
     if (!flat.length) return looking ? 'Looking in the reading' : 'Nothing matches';
     const n = (k: number, one: string, many: string) => (k ? `${k} ${k === 1 ? one : many}` : '');
+    // counted from the list itself: a pinned answer is a row whichever search would have found it
+    const of = (kind: Row['kind']) => flat.filter((r) => r.kind === kind).length;
     return [
-      n(eventHits.length, 'event', 'events'),
-      n(placeHits.length, 'on the globe', 'on the globe'),
-      n(rulerFound.length, 'ruler', 'rulers'),
-      n(reading.hits.length, 'in the reading', 'in the reading'),
-      n(commands.length, 'other result', 'other results'),
+      n(of('event'), 'event', 'events'),
+      n(of('place'), 'on the globe', 'on the globe'),
+      n(of('ruler'), 'ruler', 'rulers'),
+      n(of('read'), 'in the reading', 'in the reading'),
+      n(of('cmd'), 'other result', 'other results'),
     ]
       .filter(Boolean)
       .join(', ');
-  }, [q, ambiguous, flat.length, eventHits.length, placeHits.length, rulerFound.length, reading.hits.length, commands.length, looking]);
+  }, [q, ambiguous, flat, looking]);
   const [announced, setAnnounced] = useState('');
   useEffect(() => {
     const t = window.setTimeout(() => setAnnounced(count), 600);
@@ -436,6 +500,11 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
           <input
             ref={inputRef}
             value={q}
+            // names and years, not prose: a phone's spelling check underlined "rome" and its
+            // keyboard capitalized the first letter of a search
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="none"
             // as much as the search reads (fuzzy.ts)
             maxLength={200}
             onChange={(e) => setQ(e.target.value)}
@@ -466,10 +535,17 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
             aria-activedescendant={shown.length ? optionId(Math.min(cursor, shown.length - 1)) : undefined}
             className="tnum h-14 w-full bg-transparent text-[15px] text-ink placeholder:text-ink-dim/70 focus:outline-none no-ring"
           />
-          {/* on a phone search fills the screen and this is its only way out: .tap gives it a finger's 44px */}
-          <button type="button" onClick={exit.close} aria-label="Close search (Esc)" className="keycap dlg-key btn-ghost tap shrink-0 px-2 py-1 text-[11px] text-ink-dim">
-            esc
-          </button>
+          {/* on a phone search fills the screen and this is its only way out: .tap gives it a finger's 44px.
+              a keycap names a key, and a touch screen has none: there it is a word */}
+          {touch ? (
+            <button type="button" onClick={exit.close} aria-label="Close search" className="btn-ghost tap shrink-0 rounded-md px-2 py-1 text-[13px] text-ink-dim">
+              Close
+            </button>
+          ) : (
+            <button type="button" onClick={exit.close} aria-label="Close search (Esc)" className="keycap dlg-key btn-ghost tap shrink-0 px-2 py-1 text-[11px] text-ink-dim">
+              esc
+            </button>
+          )}
         </div>
 
         {/* tabIndex -1: Chrome and Firefox make a scroller with no tab stops in it a tab stop
@@ -521,16 +597,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                 {run.rows.map((row, j) => {
                   const i = run.start + j;
                   const active = i === cursor;
-                  const key =
-                    row.kind === 'cmd'
-                      ? row.cmd.id
-                      : row.kind === 'place'
-                        ? row.place.id
-                        : row.kind === 'ruler'
-                          ? `ruler:${row.ruler.id}`
-                          : row.kind === 'read'
-                            ? `read:${app.events[row.hit.index].id}`
-                            : row.hit.event.id;
+                  const key = rowKey(row);
                   // an event's date is set in two lines (the year, then its qualifier); said as one.
                   // a sentence from the reading is said with the line that says where it is from
                   const named =
@@ -539,7 +606,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                       : row.kind === 'read'
                         ? readingLabel(row.hit, app.events[row.hit.index])
                         : row.kind === 'ruler'
-                          ? `${row.ruler.name}, ${row.ruler.hint}`
+                          ? `${row.ruler.name}, ${row.ruler.hint}${row.ruler.story ? `. Story, ${row.ruler.story}` : ''}`
                           : undefined;
                   return (
                     // not a button: the field keeps focus and points at the row, so a row is no
@@ -565,6 +632,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                         <span className="min-w-0 flex-1 py-0.5">
                           {/* pieces, never markup: a matched word is its own element */}
                           <span className={`search-reading-sentence${row.hit.explained ? ' search-reading-explained' : ''}`}>
+                            {/* a common mistake's own sentence is quoted, as the reading quotes it: said, not asserted */}
+                            {row.hit.part === 'claim' && '“'}
                             {row.hit.pieces.map((p, k) =>
                               p.hit ? (
                                 <span key={k} className="search-reading-hit">
@@ -574,6 +643,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                                 <Fragment key={k}>{p.text}</Fragment>
                               )
                             )}
+                            {row.hit.part === 'claim' && '”'}
                           </span>
                           <span className={`mt-0.5 block truncate text-[11px] ${active ? 'text-accent' : 'text-ink-dim'}`}>
                             {readingLine(row.hit, app.events[row.hit.index])}
@@ -585,10 +655,19 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                           <span className="block truncate text-[11px] text-ink-dim">{row.place.hint}</span>
                         </span>
                       ) : row.kind === 'ruler' ? (
-                        <span className="min-w-0 flex-1">
-                          <span className={`block truncate text-[13.5px] ${active ? 'text-accent' : 'text-ink'}`}>{row.ruler.name}</span>
-                          <span className="tnum block truncate text-[11px] text-ink-dim">{row.ruler.hint}</span>
-                        </span>
+                        <>
+                          <span className="min-w-0 flex-1">
+                            <span className={`block truncate text-[13.5px] ${active ? 'text-accent' : 'text-ink'}`}>{row.ruler.name}</span>
+                            <span className="tnum block truncate text-[11px] text-ink-dim">{row.ruler.hint}</span>
+                          </span>
+                          {/* a story to watch: the coin and the length, as the rulers' sheet marks them */}
+                          {row.ruler.story && (
+                            <span className="search-ruler-story flex shrink-0 items-center gap-2">
+                              <StoryCoin id={row.ruler.id} size={20} />
+                              <span className={`tnum text-[11.5px] ${active ? 'text-accent' : 'text-ink-dim'}`}>Story, {row.ruler.story}</span>
+                            </span>
+                          )}
+                        </>
                       ) : row.kind === 'event' ? (
                         <>
                           {/* the year never wraps; its qualifier ('August 2', 'c.') sits dim beneath,

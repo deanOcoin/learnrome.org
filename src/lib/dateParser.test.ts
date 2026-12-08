@@ -15,6 +15,19 @@ describe('parseDateInput', () => {
     }
   });
 
+  it('reads the era first, the way AD is usually written', () => {
+    for (const s of ['ad 79', 'AD 79', 'a.d. 79', 'A.D.79', 'ad79', 'ce 79', '79ad', '79 ad']) {
+      expect(parseDateInput(s), s).toEqual({ kind: 'year', year: 79, approx: false });
+    }
+    for (const s of ['bc 44', 'BC 44', 'b.c. 44', 'bce 44', '44bc']) {
+      expect(parseDateInput(s), s).toEqual({ kind: 'year', year: -44, approx: false });
+    }
+    // a word that only starts like an era is still a word
+    for (const s of ['ad', 'adrianople', 'bc', 'ad 79 pompeii', 'ad 0']) expect(parseDateInput(s).kind, s).toBe('text');
+    // and a bare number still asks which side of the year 1
+    expect(parseDateInput('79').kind).toBe('ambiguous');
+  });
+
   it('parses negative numbers as BCE', () => {
     expect(parseDateInput('-44')).toEqual({ kind: 'year', year: -44, approx: false });
   });

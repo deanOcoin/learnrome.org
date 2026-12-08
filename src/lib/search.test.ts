@@ -114,6 +114,50 @@ describe('unified search', () => {
       expect(hitTitles('who was spartacus')[0]).toBe('Spartacus');
     });
 
+    // the polish round's critics (2026-12-07): what two first-time visitors typed
+    it('drops the small words of a question when other words remain', () => {
+      const small = ['when', 'did', 'why', 'of', 'the', 'was', 'who', 'what', 'how', 'is', 'a', 'in'];
+      const names = ['Hannibal Crosses the Alps', 'The Fall of Veii', 'A Day in the Life of the City'];
+      // every one of them beside a real word finds what the word alone finds
+      for (const w of small) expect(fuzzyFind(names, (s) => s, `${w} hannibal`, 5, 1).map((h) => h.item), w).toEqual(['Hannibal Crosses the Alps']);
+      // only small words: searched as typed, so both words must be there
+      expect(fuzzyFind(names, (s) => s, 'of the', 5, 1).map((h) => h.item).sort()).toEqual(['A Day in the Life of the City', 'The Fall of Veii']);
+    });
+
+    it('forgives one wrong, missing or swapped letter in the names people know', () => {
+      const first = (q: string) => hitTitles(q)[0] ?? '';
+      for (const q of ['ceasar', 'ceaser', 'caeser', 'cesar', 'caesr']) expect(first(q), q).toMatch(/Caesar/);
+      for (const q of ['augustas', 'agustus', 'augutsus']) expect(first(q), q).toBe('The Death of Augustus');
+      for (const q of ['hanibal', 'hanibel', 'hannibel']) expect(first(q), q).toBe('Hannibal Crosses the Alps');
+      for (const q of ['trajen', 'tragan', 'trajn']) expect(first(q), q).toMatch(/Trajan/);
+      expect(first('spartakus')).toBe('Spartacus');
+      expect(first('calligula')).toMatch(/Caligula/);
+      expect(first('dioclesian')).toMatch(/Diocletian/);
+      expect(first('justinean')).toMatch(/Justinian/);
+      expect(first('hadrien')).toMatch(/Hadrian/);
+      expect(hitTitles('cleopatria')).toContain('The Alexandrian War and Cleopatra');
+    });
+
+    it('finds an event by its whole name with a word its headline does not say', () => {
+      expect(hitTitles('battle of zama')[0]).toBe('Zama');
+      expect(hitTitles('battle of cannae')[0]).toBe('Cannae');
+      expect(hitTitles('battle of philippi')[0]).toBe('Philippi');
+    });
+
+    it('keeps the answers that were already right', () => {
+      expect(hitTitles('hannibal')[0]).toBe('Hannibal Crosses the Alps');
+      expect(hitTitles('alps')[0]).toBe('Hannibal Crosses the Alps');
+      expect(hitTitles('cleopatra')[0]).toMatch(/Cleopatra/);
+      expect(hitTitles('constantinople')[0]).toBe('Constantinople Founded');
+      expect(hitTitles('spartacus')[0]).toBe('Spartacus');
+      expect(hitTitles('carthage')[0]).toMatch(/Carthage/);
+      expect(hitTitles('44 bc')[0]).toBe('The Ides of March');
+      expect(hitTitles('117 ad')[0]).toBe('Hadrian Trades Conquest for Frontiers');
+      expect(hitTitles('ad 79')[0]).toBe('Vesuvius Buries Pompeii and Herculaneum');
+      expect(hitTitles('bc 44')[0]).toBe('The Ides of March');
+      expect(search(EVENTS, '79').kind).toBe('ambiguous');
+    });
+
     it('says nothing was found rather than offering scattered letters', () => {
       // Romulus is in no title or headline; the old answer was the Twelve Tables
       expect(search(EVENTS, 'romulus').kind).toBe('empty');
