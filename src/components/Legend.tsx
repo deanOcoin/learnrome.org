@@ -1,9 +1,43 @@
 // the key. folded to a small chip until it's wanted, and only ever listing what is actually
 // on the globe this year, so it reads as a description of the picture, not a catalogue
 
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import type { ControlStatus, RegionId } from '../types';
 import { useExit } from '../lib/useExit';
+import '../styles/chrome.css';
+
+// the open key's head, its label for Rome and about eight rows: with less room than this (a
+// phone with a path's bar above and the reading at half height gave it 125px, three rows) it
+// opens over the foot of the screen instead, where it can be read
+const ROOM_FOR_EIGHT = 232;
+
+// whether a list has more than it shows, below or above. it scrolled with no sign that it did: the
+// rows stopped at the foot as if that were all of them. read after every render (the rows change with
+// the year) and as it scrolls or changes size
+function useMoreBelow(ref: RefObject<HTMLElement | null>): string | undefined {
+  // 'below', 'above', 'both', or nothing: which ends have rows out of sight
+  const [more, setMore] = useState<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    // folded: nothing is out of sight, and the next opening starts from that
+    if (!el) return setMore(undefined);
+    const read = () => {
+      const below = el.scrollHeight - el.scrollTop - el.clientHeight > 2;
+      const above = el.scrollTop > 2;
+      setMore(below && above ? 'both' : below ? 'below' : above ? 'above' : undefined);
+    };
+    read();
+    el.addEventListener('scroll', read, { passive: true });
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener('scroll', read);
+      ro.disconnect();
+    };
+  });
+  return more;
+}
 
 const RAMP: { label: string; fill: string }[] = [
   { label: 'Roman core', fill: 'var(--color-status-core)' },
@@ -102,6 +136,23 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
     was.current = open;
     if (!document.activeElement || document.activeElement === document.body) (open ? hideRef : showRef).current?.focus();
   }, [open]);
+  // the part that scrolls when the room is short, and the list of everyone else inside it
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const bodyMore = useMoreBelow(bodyRef);
+  const listMore = useMoreBelow(listRef);
+  // too little room above the anchor: laid over the foot of the screen (over the reading), so the
+  // globe above stays in view while the key is read. decided as it opens and kept while it is
+  // open, so a sheet moving under it never swaps one for the other mid-read
+  const [over, setOver] = useState(false);
+  // beside the globe with room to spare, the list of everyone else keeps to under a third of the
+  // screen and scrolls on its own, so the lines under it stay in sight. where the room is short
+  // enough that the key scrolls anyway, the list runs its length instead and the key scrolls as
+  // one: a list that scrolls inside a list that scrolls is a trap for a finger. set once the key
+  // is seen to scroll and kept until it folds (letting the list out only makes the key longer)
+  const [whole, setWhole] = useState(false);
+  if (bodyMore && !whole) setWhole(true);
+  const oneScroll = over || whole;
   const present = useMemo(() => new Set(Object.values(control)), [control]);
   const powers = POWERS.filter((p) => (p.rival && present.has(p.rival as ControlStatus)) || p.families.some((f) => families.has(f)));
   const roman = RAMP.filter((_, i) => present.has((['core', 'provincial', 'client', 'contested'] as ControlStatus[])[i]));
@@ -109,6 +160,7 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
   return (
     <div className="pointer-events-auto">
       {open ? (
+        ((panel) => (over ? createPortal(panel, document.body) : panel))(
         <div
           ref={exit.ref}
           onAnimationStart={exit.onAnimationStart}
@@ -116,23 +168,30 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
           data-leaving={exit.leaving ? '' : undefined}
           // folding, it only stops taking the pointer. it isn't modal: made inert with focus on
           // Hide, it dropped focus to the page for the length of the exit
-          className={`glass plate-in scroll-slim w-[min(300px,calc(100vw-24px))] overflow-y-auto rounded-2xl px-3.5 pb-3 pt-2.5 text-[11.5px] leading-tight ${exit.leaving ? 'pointer-events-none' : ''}`}
-          style={{
-            maxHeight: maxH ? Math.max(72, maxH) : undefined,
-            // the notch insets come off the room too, since the key and the buttons both clear them.
-            // never narrower than 210, where the two columns of names still fit
-            width: maxW ? `max(210px, min(300px, calc(100vw - 24px), calc(${maxW}px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))))` : undefined,
-          }}
+          className={`glass plate-in flex flex-col overflow-hidden rounded-2xl px-3.5 pt-2.5 text-[11.5px] leading-tight ${over ? 'key-over' : 'w-[min(300px,calc(100vw-24px))]'} ${exit.leaving ? 'pointer-events-none' : 'pointer-events-auto'}`}
+          style={
+            over
+              ? undefined
+              : {
+                  maxHeight: maxH ? Math.max(72, maxH) : undefined,
+                  // the notch insets come off the room too, since the key and the buttons both clear them.
+                  // never narrower than 210, where the two columns of names still fit
+                  width: maxW ? `max(210px, min(300px, calc(100vw - 24px), calc(${maxW}px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))))` : undefined,
+                }
+          }
           role="region"
           aria-label="Key to the globe"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex shrink-0 items-center justify-between">
             {/* held to the 15px line the 10px label had */}
             <span className="eyebrow leading-[15px]">Key</span>
             <button ref={hideRef} type="button" onClick={exit.close} className="btn-ghost tap rounded-full px-1.5 py-0.5 text-[11px] text-ink-dim hover:text-ink" aria-label="Hide the key">
               Hide
             </button>
           </div>
+          {/* everything under the head scrolls as one when the room is short, and fades at the foot
+              while there is more below */}
+          <div ref={bodyRef} className="key-scroll scroll-slim -mx-3.5 min-h-0 overflow-y-auto px-3.5 pb-3" data-more={bodyMore}>
           {chip && <div className="mt-2 flex">{chip}</div>}
           <div className="mt-2 text-[10.5px] font-medium text-ink-dim">Rome, brighter where its hold is firmer</div>
           <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
@@ -164,7 +223,7 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
           {powers.length > 0 && (
             <>
               <div className="mt-3 text-[10.5px] font-medium text-ink-dim">Everyone else</div>
-              <div className="scroll-slim mt-1.5 max-h-[30dvh] space-y-1.5 overflow-y-auto pr-1">
+              <div ref={listRef} className={`mt-1.5 space-y-1.5 ${oneScroll ? '' : 'key-scroll scroll-slim max-h-[30dvh] overflow-y-auto pr-1'}`} data-more={oneScroll ? undefined : listMore}>
                 {powers.map((p) => (
                   <div key={p.key} className="flex items-center gap-1.5 text-ink">
                     <Swatch fill={p.fill} />
@@ -181,16 +240,22 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
             </div>
           )}
           <button type="button" onClick={onAbout} className="mt-3 text-left text-[11px] text-ink-dim underline decoration-line-bright/0 underline-offset-2 transition-colors hover:text-ink hover:decoration-line-bright">
-            How to read this globe, and what it can't tell you
+            How to read this globe, and what it can’t tell you
           </button>
+          </div>
         </div>
+        )
       ) : (
         // marked so the shell can tell the folded key from the open one (a card keeps clear of it)
         <div className="flex items-end gap-2" data-key-folded="">
         <button
           ref={showRef}
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setOver(maxH != null && maxH < ROOM_FOR_EIGHT);
+            setWhole(false);
+            setOpen(true);
+          }}
           className={`btn-glass glass tap group flex select-none items-center gap-2 rounded-full py-1.5 pl-2 pr-3 ${folded ? 'key-return' : ''}`}
           aria-label="Open the key to the globe"
         >

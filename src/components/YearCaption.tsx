@@ -1,13 +1,22 @@
 // the year set large over the globe, so time is the first thing you see. when you move it counts
 // through the years between, so a step of two years and a leap of two centuries feel different;
 // a new era is marked as it begins; and a deliberate step says how much time it covered.
-// aria-hidden: the shell's live region says the year and title once, after the move settles
+// the year itself is aria-hidden: the shell's live region says the year and title once, after the
+// move settles. under it, the era's name is a button that says what the name means, and a quiet
+// line names who ruled Rome that year; both are real controls, outside the hidden part
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useApp } from '../lib/useAppState';
 import { DUR, EASE_GLIDE, EASE_LEAVE, motionOK, play } from '../lib/motion';
+import { useRulerIndex } from '../lib/rulers';
 import { timePassed } from '../lib/timeWords';
+import { useViewport } from '../lib/useViewport';
 import { ERAS } from '../types';
+
+// the button, the line and the note (CaptionNotes.tsx), fetched once the page is at rest: first
+// paint draws the year and the era's name as plain words, as it always did
+type Notes = typeof import('./CaptionNotes');
+let notes: Notes | null = null;
 
 // years on a line with no gap: 1 BCE is 0 and 1 CE is 1, so a count never shows a year 0
 const toLine = (y: number) => (y < 0 ? y + 1 : y);
@@ -67,6 +76,22 @@ export default function YearCaption({ top, left }: { top: number; left: number }
   const raf = useRef(0);
   const last = useRef({ era: eraId, at: -Infinity, first: true });
   const [chip, setChip] = useState<{ text: string; key: number } | null>(null);
+  // the era's note and the ruler's line belong to the page at rest beside the reader. while Rome
+  // grows behind the opening (and on a phone, which has this caption only then) the caption is
+  // the bare year and name it always was, and all of it unread
+  const live = useViewport().dock === 'side' && !app.opening;
+  const [noteOpen, setNoteOpen] = useState(false);
+  const eraBtn = useRef<HTMLButtonElement>(null);
+  const noteId = useId();
+  const ix = useRulerIndex();
+  // they come with the rulers' index (at idle), or a little after the page settles without it
+  const [N, setN] = useState(notes);
+  useEffect(() => {
+    if (!live || N) return;
+    const t = window.setTimeout(() => void import('./CaptionNotes').then((m) => setN((notes = m)), () => undefined), ix ? 0 : 4000);
+    return () => window.clearTimeout(t);
+  }, [live, N, ix]);
+  const noted = live && N && era ? N : null;
 
   // react renders the settled year; the count writes over it frame by frame and always ends on it
   const show = (y: number) => {
@@ -222,8 +247,9 @@ export default function YearCaption({ top, left }: { top: number; left: number }
 
   return (
     <>
-      <div className="stage-caption pad-x-safe pointer-events-none absolute z-10 select-none" style={{ top, left }} aria-hidden="true">
-        <div className="relative w-fit">
+      {/* over the path's bar while the note is open, so the note is never under it */}
+      <div className="stage-caption pad-x-safe pointer-events-none absolute z-10 select-none" style={{ top, left, zIndex: noted && noteOpen ? 35 : undefined }} aria-hidden={noted ? undefined : true}>
+        <div className="relative w-fit" aria-hidden="true">
           <div className="tnum whitespace-nowrap leading-none text-ink" style={FACE}>
             {/* year-face: the digits lit from above, fading down (shell.css) */}
             <span ref={numRef} className="year-face inline-block">
@@ -237,9 +263,21 @@ export default function YearCaption({ top, left }: { top: number; left: number }
           {chip && <Passed key={chip.key} text={chip.text} spot={spotRef} onDone={() => setChip((c) => (c?.key === chip.key ? null : c))} />}
         </div>
         <div ref={eraRef} className="era-line relative mt-1.5 w-fit text-[13px] font-medium leading-[1.2] tracking-[-0.005em] text-ink/85">
-          <span>{era?.name}</span>
+          {noted && era ? <noted.EraName era={era} open={noteOpen} noteId={noteId} btn={eraBtn} onToggle={() => setNoteOpen((o) => !o)} /> : <span>{era?.name}</span>}
           <span ref={ruleRef} className="era-rule" />
         </div>
+        {noted && era && (
+          <noted.Under
+            era={era}
+            open={noteOpen}
+            noteId={noteId}
+            btn={eraBtn}
+            ruled={ix?.ruledIn(year) ?? null}
+            at={app.index}
+            onClose={() => setNoteOpen(false)}
+            onRuler={app.openRulers}
+          />
+        )}
       </div>
       {/* every digit and both marks in the caption's face, unseen, measured before a count. outside
           the caption, so its text is never read as part of the year */}

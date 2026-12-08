@@ -80,7 +80,8 @@ export default function RegionHistoryPanel({
       {/* the way back is the reader's own row above this (WayBack): one place for it, whatever is open */}
       <div className="text-[12px] font-medium text-ink-dim">A region&rsquo;s story</div>
       <h1 ref={titleRef} tabIndex={-1} data-reader-title="" className="no-ring mt-1 text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.025em' }}>
-        {name}
+        {/* a name written to sit inside a sentence ("the Proto-Villanovan communities") heads the page with a capital */}
+        {name.charAt(0).toUpperCase() + name.slice(1)}
       </h1>
       {meta && name !== meta.name && <div className="mt-1 text-[13px] text-ink-dim">As a Roman province, {meta.name}</div>}
       <div className="mt-1 text-[13px] text-ink-dim">{meta?.modernHint}</div>

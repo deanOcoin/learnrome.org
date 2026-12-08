@@ -21,19 +21,22 @@ const GROUPS: { name: string; rows: Row[] }[] = [
   {
     name: 'Through the story',
     rows: [
-      { keys: ['→'], say: 'Right arrow', action: 'The next event' },
-      { keys: ['←'], say: 'Left arrow', action: 'The event before' },
-      { keys: ['⇧', '→'], say: 'Shift and right arrow', action: 'The next era' },
-      { keys: ['⇧', '←'], say: 'Shift and left arrow', action: 'The era before' },
+      // each line says what the key does in the app (useAppState's and the shell's key handlers):
+      // on a path the arrows walk its stops, Shift lands on an era's first entry, and End is the
+      // corpus's last entry by year (565 CE), which is not 1453
+      { keys: ['→'], say: 'Right arrow', action: 'The next event, or the next stop on a path' },
+      { keys: ['←'], say: 'Left arrow', action: 'The event before, or the stop before' },
+      { keys: ['⇧', '→'], say: 'Shift and right arrow', action: 'The start of the next era' },
+      { keys: ['⇧', '←'], say: 'Shift and left arrow', action: 'The start of the era before' },
       { keys: ['Space'], action: 'Play through history, or pause' },
-      { keys: ['Home'], action: 'Back to 1000 BCE' },
-      { keys: ['End'], action: 'Forward to 1453' },
+      { keys: ['Home'], action: 'The first entry, 1000 BCE' },
+      { keys: ['End'], action: 'The last entry' },
     ],
   },
   {
     name: 'Reading',
     rows: [
-      { keys: ['/'], say: 'Slash', action: 'Search for an event, a place or a year' },
+      { keys: ['/'], say: 'Slash', action: 'Search for an event, a person, a place or a year' },
       { keys: ['B'], action: 'Switch between Short and Full' },
       { keys: ['R'], action: 'The rulers, and their stories' },
       // one at a time: help over the welcome closes to the welcome
@@ -94,8 +97,10 @@ export default function ShortcutsHelp({ onClose }: Props) {
         </div>
 
         <p className="mt-5 text-[12px] leading-relaxed text-ink-dim">
-          None of these are needed: everything has a button on screen too. With a mouse, drag the globe to spin it, scroll to
-          come closer, and right-drag to tilt toward the horizon.
+          {/* true of the reading: with focus in it, these three scroll the entry (useAppState's readerKey) */}
+          While the keyboard is in the reading, Space, Home and End move through the entry itself, as on any page. None of
+          these are needed: everything has a button on screen too. With a mouse, drag the globe to spin it, scroll to come
+          closer, and right-drag to tilt toward the horizon.
         </p>
       </div>
     </Veil>

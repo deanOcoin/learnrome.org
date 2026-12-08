@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../rulers/roster';
-import { TOLD, offersOf, storyIndexOf } from '../rulers/offers';
+import { TOLD, offersOf, reignsOf, ruledIn, storyIndexOf } from '../rulers/offers';
 import { OFFERS } from '../rulers/offers.gen';
 import { STORY_EVENTS } from './storyEvents.gen';
 import { STYLE_IDS } from '../stage/styles';
@@ -150,12 +150,130 @@ describe('the rulers’ index', () => {
     }
   });
 
+  // the line under the era's name. each of these was read against the roster's own first and last
+  // years (src/rulers/roster.ts), not against memory: a year is all the line knows, so a year in
+  // which one reign ends and the next begins names both, in order
+  const WHO: readonly (readonly [year: number, line: string | null])[] = [
+    [-800, null], // before the tradition's first king
+    [-753, 'Romulus, king by tradition'],
+    [-700, 'Numa, king by tradition'], // 715 to 673
+    [-673, 'Numa, then Tullus Hostilius, kings by tradition'],
+    [-510, 'Tarquin the Proud, king by tradition'],
+    [-509, 'Tarquin the Proud, king by tradition, then the Republic'],
+    [-508, 'The Republic'],
+    [-300, 'The Republic'], // Pyrrhus is king of Epirus from 306: never Rome's
+    [-330, 'The Republic'], // Alexander
+    [-83, 'The Republic'],
+    [-82, 'Sulla, dictator'],
+    [-79, 'Sulla, dictator'],
+    [-78, 'The Republic'],
+    [-50, 'The Republic'], // Cleopatra is queen of Egypt from 51
+    [-49, 'Julius Caesar, dictator'],
+    [-45, 'Julius Caesar, dictator'],
+    [-44, 'Julius Caesar, dictator'],
+    [-43, null], // the triumvirs are not in the roster, and these years are not called the Republic
+    [-31, null],
+    [-27, 'Augustus, emperor'],
+    [14, 'Augustus, then Tiberius'],
+    [41, 'Caligula, then Claudius'],
+    [69, 'Galba, Otho and 2 more'], // Vitellius and Vespasian
+    [79, 'Vespasian, then Titus'],
+    [80, 'Titus, emperor'],
+    [117, 'Trajan, then Hadrian'],
+    [161, 'Antoninus Pius, Marcus Aurelius and 1 more'], // Lucius Verus
+    [165, 'Marcus Aurelius and Lucius Verus'],
+    [193, 'Pertinax, Didius Julianus and 1 more'], // Septimius Severus; Commodus's last year is 192
+    [238, 'Maximinus Thrax, Gordian I and 2 more'], // Pupienus and Gordian III
+    [260, 'Valerian and Gallienus'],
+    [285, 'Carinus and Diocletian'],
+    [293, 'Diocletian and Maximian'], // the Caesars of 293 enter the roster as emperors in 305
+    [300, 'Diocletian and Maximian'],
+    [305, 'Diocletian, Maximian and 2 more'], // Constantius I and Galerius
+    [306, 'Maximian, Constantius I and 4 more'], // Galerius, Constantine, Severus II, Maxentius
+    [324, 'Constantine and Licinius'],
+    [330, 'Constantine, emperor'],
+    [337, 'Constantine, Constantine II and 2 more'], // Constans and Constantius II
+    [378, 'Valens, Gratian and 1 more'], // Valentinian II; before the division the roster's order stands, and Valens is the senior
+    // from 395 the western court is named first
+    [395, 'Theodosius I, Honorius and 1 more'], // Arcadius
+    [400, 'Honorius and Arcadius'],
+    [410, 'Honorius and Theodosius II'],
+    [455, 'Valentinian III, Petronius Maximus and 2 more'], // Avitus, and Marcian in the East
+    [466, 'Leo I, emperor in the East'], // no emperor in the West between Libius Severus and Anthemius
+    [476, 'Romulus Augustulus, Zeno and 1 more'], // Basiliscus
+    [480, 'Zeno, emperor in the East'],
+    [500, null],
+    [527, 'Justinian, emperor in the East'],
+    [565, 'Justinian, emperor in the East'],
+    [1000, null],
+    [1449, 'Constantine XI, emperor in the East'],
+    [1453, 'Constantine XI, emperor in the East'],
+  ];
+
+  it('says who ruled Rome in a year, in the roster’s words', () => {
+    const ix = storyIndexOf(OFFERS);
+    for (const [year, line] of WHO) expect(ix.ruledIn(year)?.text ?? null, String(year)).toBe(line);
+    // the roster's own index gives the same answer
+    const whole = buildRulerIndex(ROSTER, ALL);
+    for (const [year] of WHO) expect(whole.ruledIn(year), String(year)).toEqual(ix.ruledIn(year));
+  });
+
+  it('lists only Rome’s own rulers in the table of reigns: never the roster’s Greeks', () => {
+    const reigns = reignsOf(ROSTER);
+    expect(OFFERS.reigns).toEqual(reigns);
+    const ids = new Set(reigns.map((r) => r[0]));
+    for (const id of ['philip-ii', 'alexander', 'pyrrhus', 'cleopatra']) expect(ids.has(id), id).toBe(false);
+    // everyone left out is filed under the Greeks, and everyone filed elsewhere is in
+    for (const r of ROSTER) expect(ids.has(r.id), r.id).toBe(r.era !== 'greeks');
+    // a ruler of another realm carries its polity; none of Rome's does
+    for (const r of ROSTER) if (r.polity) expect(ids.has(r.id), r.id).toBe(false);
+    for (const [id, name, role, from, to, legend] of reigns) {
+      const r = ROSTER.find((x) => x.id === id)!;
+      expect([name, role, from, to, !!legend], id).toEqual([r.name, r.role, r.from, r.to, !!r.legend]);
+    }
+  });
+
+  it('never says something the roster does not, for any event of the corpus or any year', () => {
+    const ix = storyIndexOf(OFFERS);
+    const years = new Set(EVENTS.map((e) => e.year));
+    for (let y = -1000; y <= 1453; y++) if (y !== 0) years.add(y);
+    for (const year of years) {
+      // the roster's order, and from the division of 395 an emperor in the East after any other
+      const eastLast = (r: (typeof ROSTER)[number]) => (year >= 395 && /in the East$/.test(r.role) ? 1 : 0);
+      const reigning = ROSTER.filter((r) => r.era !== 'greeks' && year >= r.from && year <= r.to).sort((a, b) => eastLast(a) - eastLast(b));
+      const said = ix.ruledIn(year);
+      if (!reigning.length) {
+        // no one man: the Republic in its own years, and otherwise no line at all
+        expect(said?.text ?? null, String(year)).toBe(year >= -509 && year <= -44 ? 'The Republic' : null);
+        continue;
+      }
+      expect(said, String(year)).not.toBeNull();
+      const named = said!.parts.filter((p) => p.id);
+      // the first two in that order, each by the roster's name, and the rest counted
+      expect(named.map((p) => p.id), String(year)).toEqual(reigning.slice(0, 2).map((r) => r.id));
+      expect(named.map((p) => p.text), String(year)).toEqual(reigning.slice(0, 2).map((r) => r.name));
+      const more = /and (\d+) more$/.exec(said!.text);
+      expect(more ? Number(more[1]) : 0, String(year)).toBe(Math.max(0, reigning.length - 2));
+      // the kings' dates are the tradition's, and only theirs
+      expect(/by tradition/.test(said!.text), String(year)).toBe(reigning.some((r) => r.legend));
+      // a role is said only of one ruler, and as the roster says it
+      if (reigning.length === 1) expect(said!.text.startsWith(`${reigning[0].name}, ${reigning[0].role}`), String(year)).toBe(true);
+      // 'then' only where the first reign ends in the year the second begins
+      if (/, then (?!the Republic)/.test(said!.text)) expect([reigning[0].to, reigning[1].from], String(year)).toEqual([year, year]);
+      expect(said!.text, String(year)).toBe(said!.parts.map((p) => p.text).join(''));
+      expect(said!.text, String(year)).not.toMatch(/Philip II|Alexander the Great|Pyrrhus|Cleopatra/);
+    }
+    expect(ruledIn([], -300)?.text).toBe('The Republic');
+    expect(ruledIn([], 100)).toBeNull();
+  });
+
   it('keeps the reading’s index small: a few kilobytes, not the roster', async () => {
     const [fs, url] = ['node:fs', 'node:url'];
     const { readFileSync } = (await import(/* @vite-ignore */ fs)) as { readFileSync: (p: string, enc: 'utf8') => string };
     const { fileURLToPath } = (await import(/* @vite-ignore */ url)) as { fileURLToPath: (u: URL) => string };
     const text = readFileSync(fileURLToPath(new URL('../rulers/offers.gen.ts', import.meta.url)), 'utf8');
-    // every story written (34 or so) with its events and powers stays well under this
+    // every story written (34 or so) with its events and powers, and the table of reigns (91 lines,
+    // about 5 KB), stays under this
     expect(text.length).toBeLessThan(16_000);
     expect(text).not.toMatch(/^import (?!type )/m);
   });

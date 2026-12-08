@@ -1,0 +1,190 @@
+/* the small things round the globe: the era's name and its note, the line that says who ruled
+   (YearCaption.tsx), and the key where it scrolls or opens over the foot of the screen
+   (Legend.tsx). tokens only (var(--color-...), var(--dur-...)), no hex */
+
+/* the era's name is a button that looks like the name it always was, over the fine dots the
+   reading puts under a word it explains (glossary.css): the same mark for the same thing, a note
+   that opens in place */
+.era-name {
+  position: relative;
+  pointer-events: auto;
+  cursor: pointer;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in srgb, var(--color-ink) 42%, transparent);
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--dur-quick) ease,
+    text-decoration-color var(--dur-quick) ease;
+}
+.era-name:active,
+.era-name:focus-visible,
+.era-name[aria-expanded='true'] {
+  color: var(--color-ink);
+  text-decoration-color: var(--color-ink);
+}
+@media (hover: hover) {
+  .era-name:hover {
+    color: var(--color-ink);
+    text-decoration-color: var(--color-ink);
+  }
+}
+.era-name:focus-visible,
+.who-name:focus-visible {
+  border-radius: 3px;
+}
+/* a finger's room without moving a word: the name's reaches up over the foot of the year, the
+   ruler's down, so the two lines (19px apart) never claim the same press */
+.era-name::after,
+.who-name::after {
+  content: '';
+  position: absolute;
+  left: -6px;
+  right: -6px;
+}
+.era-name::after {
+  top: -24px;
+  bottom: -2px;
+}
+.who-name::after {
+  top: -3px;
+  bottom: -22px;
+}
+
+/* who ruled Rome that year. its room is kept from the start, so the line coming in (the rulers'
+   index arrives at idle) moves nothing, and the note under it stays where it opened */
+.who-ruled {
+  min-height: 18px;
+  margin-top: 5px;
+}
+.who-line {
+  width: fit-content;
+  /* the longest lines ('Tullus Hostilius, then Ancus Marcius, kings by tradition') are wider than
+     the caption's column and ran on under whatever stands beside it: they take a second line */
+  max-width: 264px;
+  text-wrap: balance;
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: -0.003em;
+  color: color-mix(in srgb, var(--color-ink) 78%, var(--color-ink-dim));
+  animation: who-in var(--dur-move) ease both;
+}
+@keyframes who-in {
+  from {
+    opacity: 0;
+  }
+}
+/* a name goes somewhere (the ruler's page), so its line is solid where a note's is dotted; quiet
+   until the pointer or the keyboard is on it */
+.who-name {
+  position: relative;
+  pointer-events: auto;
+  cursor: pointer;
+  color: color-mix(in srgb, var(--color-ink) 90%, transparent);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
+  text-underline-offset: 3px;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--dur-quick) ease,
+    text-decoration-color var(--dur-quick) ease;
+}
+.who-name:active,
+.who-name:focus-visible {
+  color: var(--color-ink);
+  text-decoration-color: var(--color-accent);
+}
+@media (hover: hover) {
+  .who-name:hover {
+    color: var(--color-ink);
+    text-decoration-color: var(--color-accent);
+  }
+}
+
+/* the era's note: the card a term's note is (glossary.css), under the caption */
+.era-note {
+  position: absolute;
+  left: env(safe-area-inset-left, 0px);
+  top: 100%;
+  margin-top: 8px;
+  box-sizing: border-box;
+  width: min(304px, calc(100vw - 40px));
+  padding: 10px 13px 11px;
+  border: 1px solid var(--color-line-bright);
+  border-radius: 10px;
+  background: var(--color-panel-3);
+  box-shadow:
+    0 14px 32px -12px var(--color-space),
+    0 2px 6px color-mix(in srgb, var(--color-space) 45%, transparent);
+  color: var(--color-ink);
+  font-size: 13px;
+  line-height: 1.5;
+  text-shadow: none;
+  pointer-events: auto;
+  -webkit-user-select: text;
+  user-select: text;
+  animation: era-note-in var(--dur-turn) var(--ease-glide) both;
+}
+.era-note-name {
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.era-note-means {
+  margin-top: 3px;
+  color: color-mix(in srgb, var(--color-ink) 86%, var(--color-ink-dim));
+}
+@keyframes era-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+/* the key's lists fade at the foot while there is more below, and not once the end is reached.
+   a mask, so it is the rows themselves that fade into the glass, whatever is behind it */
+.key-scroll[data-more='below'] {
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 34px), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - 34px), transparent);
+}
+/* and at the head once it has been scrolled, where a row would otherwise be cut through */
+.key-scroll[data-more='above'] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 22px);
+  mask-image: linear-gradient(to bottom, transparent, black 22px);
+}
+.key-scroll[data-more='both'] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 22px, black calc(100% - 34px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 22px, black calc(100% - 34px), transparent);
+}
+
+/* the key laid over the foot of the screen (over the reading), where the room above its chip was
+   too small to read it in: up to about two thirds of the screen, the globe in view above it.
+   over the reading's sheet and the path's bar, under any dialog */
+.key-over {
+  position: fixed;
+  z-index: 45;
+  left: calc(8px + env(safe-area-inset-left, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  width: min(420px, calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  max-height: 66dvh;
+  font-size: 13px;
+  box-shadow: 0 -18px 40px -16px var(--color-space);
+}
+/* a finger's rows: a little more air than beside the globe */
+.key-over .key-scroll > .grid,
+.key-over .key-scroll .space-y-1\.5 {
+  row-gap: 9px;
+}
+.key-over .key-scroll .space-y-1\.5 > * + * {
+  margin-top: 9px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .who-line,
+  .era-note {
+    animation: none;
+  }
+}

@@ -1,6 +1,7 @@
 // writes src/rulers/offers.gen.ts: the reading's small index of the rulers' stories (which event or
-// power of the world leads to which story, who exists, whose story is written, how each is told), so
-// the reading never downloads the roster. and src/lib/storyEvents.gen.ts, the bare list of the events
+// power of the world leads to which story, who exists, whose story is written, how each is told, and
+// the table of reigns: Rome's own rulers and their years, for the line under the year), so the page
+// never downloads the roster for them. and src/lib/storyEvents.gen.ts, the bare list of the events
 // that offer a story, which first paint carries so the reading keeps the story card's room before the
 // index comes. npm run build:rulers, after the roster changes or a story is written;
 // src/lib/rulerIndex.test.ts fails while either is out of date.
@@ -55,6 +56,9 @@ ${lines(data.events, (v) => JSON.stringify(v))}
   polities: {
 ${lines(data.polities, (v) => JSON.stringify(v))}
   },
+  reigns: [
+${data.reigns.map((r) => `    ${JSON.stringify(r)},`).join('\n')}
+  ],
 };
 `;
 writeFileSync(out, text, 'utf8');
@@ -81,4 +85,4 @@ export const STORY_EVENTS: ReadonlyMap<string, readonly string[]> = new Map(
 `,
   'utf8'
 );
-console.log(`wrote src/rulers/offers.gen.ts: ${data.known.length} rulers, ${Object.keys(data.stories).length} stories, ${Object.keys(data.events).length} events, ${Object.keys(data.polities).length} powers, ${(Buffer.byteLength(text) / 1024).toFixed(1)} KB`);
+console.log(`wrote src/rulers/offers.gen.ts: ${data.known.length} rulers, ${Object.keys(data.stories).length} stories, ${Object.keys(data.events).length} events, ${Object.keys(data.polities).length} powers, ${data.reigns.length} reigns, ${(Buffer.byteLength(text) / 1024).toFixed(1)} KB`);

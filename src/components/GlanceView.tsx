@@ -452,7 +452,7 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
       >
         <SheetHeader
           title="Rome at a glance"
-          subtitle="The same globe at three moments, colored the same way: brighter bronze means a firmer Roman hold. Six and a half centuries separate the first from the last."
+          subtitle="The same map at three moments, colored the same way: brighter gold means a firmer Roman hold. Six and a half centuries separate the first from the last."
           onClose={exit.close}
         />
 
@@ -498,8 +498,8 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
         <ExtentCurve marks={states.map((m) => m.year)} onGo={(i) => exit.leaveWith(() => app.jumpFree(i))} />
 
         <p className="dlg-hair-t prose-body mt-4 border-t pt-3 text-[11.5px] text-ink-dim">
-          Ancient borders weren't lines. Frontiers were zones and control faded gradually, so any map of antiquity is a
-          simplification. There's more on that in{' '}
+          Ancient borders weren’t lines. Frontiers were zones and control faded gradually, so any map of antiquity is a
+          simplification. There’s more on that in{' '}
           <button
             type="button"
             // the globe's notes open over this sheet as it leaves

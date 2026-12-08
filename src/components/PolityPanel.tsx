@@ -17,6 +17,11 @@ interface Props {
   year: number;
 }
 
+// the world's names are written to sit inside a sentence ("the Seleucid Empire", "the
+// Proto-Villanovan communities"): standing alone as the page's heading, the first letter is a
+// capital. here, not in the data, which every sentence still reads from
+const asHeading = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 // the way back is the reader's own row above this (WayBack): one place for it, whatever is open
 export default function PolityPanel({ id, year }: Props) {
   const world = useWorld();
@@ -51,7 +56,7 @@ export default function PolityPanel({ id, year }: Props) {
         Beyond Rome · {formatYear(from)} to {formatYear(to)}
       </div>
       <h1 data-reader-title="" className="mt-1 text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.025em' }}>
-        {title}
+        {asHeading(title)}
       </h1>
       {title !== p.name && <p className="mt-1.5 text-[13px] text-ink-dim">Usually remembered as {p.name}.</p>}
       {p.aka && <p className="mt-1.5 text-[13px] text-ink-dim">Greek and Roman writers knew them as {p.aka}.</p>}
