@@ -13,6 +13,8 @@ interface Props {
   shown: boolean;
   /** where the shell puts it */
   place: React.CSSProperties;
+  /** Rome will grow on the globe behind it (there is a globe, and motion is welcome): it says so */
+  grows: boolean;
   /** its height, so the globe can frame itself above it */
   onHeight: (h: number) => void;
   /** the first path, from its first stop */
@@ -26,8 +28,10 @@ interface Props {
 const TITLE = 'The story of Rome, on a globe';
 const WHERE = 'From the first huts above the Tiber to the end of the western empire, the globe turns to each place in its year.';
 const STORIES = `${STORY_COUNT_WORDS} rulers have an animated story along the way.`;
+// for someone who reads the card before looking up: what is happening on the globe meanwhile
+const GROWS = 'Behind this card, Rome grows in gold from one town to the whole Mediterranean.';
 
-export default function Opening({ shown, place, onHeight, onBegin, onPaths, onExplore, onSay }: Props) {
+export default function Opening({ shown, place, grows, onHeight, onBegin, onPaths, onExplore, onSay }: Props) {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -48,7 +52,8 @@ export default function Opening({ shown, place, onHeight, onBegin, onPaths, onEx
   useEffect(() => {
     if (!shown || said.current) return;
     said.current = true;
-    onSay?.(`${TITLE}. ${WHERE} ${STORIES} Start at the beginning, choose a path, or explore on your own.`);
+    onSay?.(`${TITLE}. ${WHERE} ${STORIES}${grows ? ` ${GROWS}` : ''} Start at the beginning, choose a path, or explore on your own.`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown, onSay]);
 
   // Escape is a choice too: the reader would rather look around. only while it is up and Escape
@@ -84,11 +89,13 @@ export default function Opening({ shown, place, onHeight, onBegin, onPaths, onEx
       <h2 id="opening-title" className="opening-title text-[19px] leading-tight text-ink">
         {TITLE}
       </h2>
-      {/* on a short screen the planet needs the room more than where the story runs, and on a
-          phone held sideways more than either sentence: the title and the buttons say enough */}
+      {/* on a short screen the planet needs the room more than where the story runs or what the
+          globe is doing, and on a phone held sideways more than any sentence: the title and the
+          buttons say enough */}
       <p className="mt-1.5 text-[13px] leading-relaxed text-ink-dim short-480:hidden">
         <span className="low-700:hidden">{WHERE} </span>
         {STORIES}
+        {grows && <span className="low-700:hidden"> {GROWS}</span>}
       </p>
       <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-3 text-[13px]">
         <button type="button" onClick={onBegin} className="btn-accent tap inline-flex items-center gap-2 rounded-full border px-4 py-2 font-medium text-accent">

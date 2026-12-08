@@ -374,23 +374,28 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const shownEvent = growing == null ? app.event : app.events[growing];
   const shownControl = useMemo(() => (growing == null ? app.control : app.timeline.stateAt(growing)), [growing, app.control, app.timeline]);
   const shownLastChanged = useMemo(() => (growing == null ? app.lastChanged : app.timeline.lastChangedAt(growing)), [growing, app.lastChanged, app.timeline]);
-  // what changed since the moment before, for the globe's flash; the open event's own once it rests
+  // what changed since the moment before, for the globe's flash; the open event's own once it rests.
+  // a step back in time (the run coming round again, its rest on 114 CE) has nothing to flash
   const grewFrom = useRef<number | null>(null);
   const grown = useMemo(() => {
     if (growing == null) return null;
+    if (grewFrom.current != null && growing < grewFrom.current) return [];
     const was = app.timeline.stateAt(grewFrom.current ?? app.index);
     const now = app.timeline.stateAt(growing);
     return (Object.keys(now) as (keyof typeof now)[]).filter((r) => now[r] !== was[r]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [growing]);
-  const grew = useRef(false);
   useEffect(() => {
+    // as the run starts the camera comes in from the whole planet to hold the empire at its widest;
+    // after that the globe leaves it alone (`still`): a finished run rests there, and a stopped one
+    // leaves the camera in the hand that stopped it
+    if (growing != null && grewFrom.current == null) globeRef.current?.frameEmpire();
     grewFrom.current = growing;
-    if (growing != null) grew.current = true;
-    // the globe flies to what changed at each moment, and back to the open event at the end; the
-    // planet stays whole instead, as it opened
-    if (grew.current) globeRef.current?.home();
   }, [growing]);
+  // while it runs the running year is the only year in full ink: the folded reading, the phone's
+  // peek row and the timeline, which stay with the open event, step back, and are back the moment
+  // it stops
+  const steppedBack = growing != null ? { opacity: 0.4, transition: 'opacity 600ms ease' } : undefined;
   // the caption keys its count on the index: with the open event's it held still and the years
   // jumped, so it is handed the moment's own, and counts back to rest when the run ends
   const yearApp = useMemo(() => (growing == null ? app : { ...app, event: shownEvent, index: growing }), [app, growing, shownEvent]);
@@ -521,7 +526,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // strip cost every card pressed beside the key its words. the open key is a panel you asked for,
   // and a card may lie over it as it always could; kept clear of, a tall one left a card no room
   const keyRef = useRef<HTMLDivElement>(null);
-  const keyShown = !sheetTall && keyFits;
+  // on a small phone the opening leaves the globe so little height that the key lay on the big
+  // year while Rome grows: there it waits until the opening is over
+  const keyWaits = !side && app.opening && keyBottom - 40 < topH + 10 + 84;
+  const keyShown = !sheetTall && keyFits && !keyWaits;
   const [keyBox, setKeyBox] = useState<{ left: number; right: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = keyRef.current;
@@ -571,7 +579,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const avoid = useMemo(() => {
     // the top bar: its wordmark, search and buttons sit on the globe without a backing
     const r: { x: number; y: number; w: number; h: number }[] = [{ x: 0, y: 0, w: vp.w, h: topH }];
-    if (side) r.push({ x: 0, y: topH, w: 210, h: 84 });
+    // the year: always there on a side dock, and on a phone while the opening counts Rome's years
+    if (side || app.opening) r.push({ x: 0, y: topH, w: 210, h: 84 });
     const ctlH = side ? 188 : 92;
     r.push({ x: vp.w - controlsRight - 48, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH });
     r.push({ x: 0, y: vp.h - controlsBottom - 40, w: side && app.tagFilter !== 'all' ? 260 : 120, h: 40 });
@@ -588,7 +597,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     if (rowShown) r.push({ x: barX, y: tourTop, w: barW, h: tourH });
     if (openingUp) r.push(openingAside ? { x: vp.w - GAP - openingW, y: openingTop, w: openingW, h: openingH } : { x: openingLeft, y: vp.h - openingBottom - openingH, w: openingW, h: openingH });
     return r;
-  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingBottom, openingH, foldedAway]);
+  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingBottom, openingH, foldedAway, app.opening]);
 
   // where the globe will sit, for the planet drawn while it loads (here, and on the globe's own
   // curtain until its first frame)
@@ -630,6 +639,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         }}
         onWorld={onWorld}
         opening={app.opening}
+        still={growing != null}
         onReady={onGlobeReady}
         onLanding={(ms) => reportLanding(performance.now() + ms)}
         cardRoom={cardRoom}
@@ -667,6 +677,24 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       {/* everything over the globe, as one: in a story it is hidden and inert, never unmounted
           (a box of its own would take the globe's presses; this one has none) */}
       <div className="contents" inert={storyMode} style={storyMode ? CHROME_HIDDEN : undefined}>
+      {/* a first visit's offer of the paths, over the planet: first in the page while it is up
+          (it is placed absolutely, so its place here is free), so the first Tab finds its buttons
+          and a screen reader meets it before the top bar */}
+      {app.opening && !sheetTall && (
+          <Opening
+            shown={openingShown}
+            place={openingPlace}
+            grows={webgl && !glFailed && motionOK()}
+            onHeight={setOpeningH}
+            onBegin={() => {
+              handOnToBar();
+              app.startTour(TOURS[0].id);
+            }}
+            onPaths={() => app.setShowLanding(true)}
+            onExplore={app.endOpening}
+            onSay={say}
+          />
+      )}
       <TopBar compact={vp.compact || !side} wide={side && vp.w >= 1180} onMenu={() => setMenu(true)} pathsLit={app.opening && planetSeen} />
       {/* the offer to carry on a path sits where the path bar would, and comes straight after the
           top bar in the page, so the keyboard and a screen reader meet it near the top too */}
@@ -685,23 +713,6 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             </Suspense>
           </div>
         </div>
-      )}
-
-      {/* a first visit's offer of the paths, over the planet: early in the page, so the keyboard
-          and a screen reader meet it straight after the top bar */}
-      {app.opening && !sheetTall && (
-          <Opening
-            shown={openingShown}
-            place={openingPlace}
-            onHeight={setOpeningH}
-            onBegin={() => {
-              handOnToBar();
-              app.startTour(TOURS[0].id);
-            }}
-            onPaths={() => app.setShowLanding(true)}
-            onExplore={app.endOpening}
-            onSay={say}
-          />
       )}
 
       {/* the year, set large over the globe, so time is the first thing you see. a phone's sheet
@@ -750,7 +761,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         </div>
       )}
 
-      {!sheetTall && keyFits && (
+      {keyShown && (
         // the key, and beside it in the side dock the theme filter if one is on (the phone's rail
         // carries its own), so the shorter timeline is never a mystery
         <div ref={keyRef} className="pad-x-safe pointer-events-none absolute z-10 flex items-end gap-2" style={{ left: GAP, bottom: controlsBottom, transition: 'bottom 260ms cubic-bezier(0.2,0.7,0.3,1)' }}>
@@ -800,7 +811,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       {side ? (
         <>
           {/* the folded card makes way for the opening's offer on a phone held sideways */}
-          <div hidden={foldedAway}>
+          <div hidden={foldedAway} style={steppedBack}>
           <SideReader
             open={readerOpen}
             onToggle={() => {
@@ -816,7 +827,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           <div ref={dockRef} className="glass dock-frame pad-bottom-safe absolute z-20 flex items-stretch overflow-hidden rounded-2xl" style={{ left: GAP, right: GAP, bottom: GAP }}>
             <NextStepLine />
             <PlayControls />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1" style={steppedBack}>
               <Timeline events={app.events} index={app.index} onSelect={app.jumpFree} visible={app.visibleSet} compact={vp.h < 700} />
             </div>
           </div>
@@ -835,9 +846,13 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           onSwipeLeft={() => nb.go(1)}
           onSwipeRight={() => nb.go(-1)}
           label={app.selectedRegion || app.selectedPolity ? 'Region history' : 'Event details'}
-          header={<SheetHead snap={snap} onToggleSize={() => sheetRef.current?.snapTo(snap === 'full' ? 'half' : 'full')} />}
+          header={
+            <div style={steppedBack}>
+              <SheetHead snap={snap} onToggleSize={() => sheetRef.current?.snapTo(snap === 'full' ? 'half' : 'full')} />
+            </div>
+          }
           footer={
-            <div className="relative">
+            <div className="relative" style={steppedBack}>
               {/* playback can run here too (Space on a keyboard); its hairline rides on the rail's edge */}
               <NextStepLine className="-top-px" />
               <MobileTimelineRail events={app.events} index={app.index} onSelect={app.jumpFree} visible={app.visibleSet} onOpenFull={() => setList(true)} />

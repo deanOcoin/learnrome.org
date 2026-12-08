@@ -15,6 +15,8 @@ export interface ControlEvents {
   leave: () => void;
   tap: (x: number, y: number) => void;
   doubleTap: (x: number, y: number) => void;
+  /** a press became a drag (true), and the drag ended (false): for the pointer's shape */
+  drag?: (on: boolean) => void;
 }
 
 interface Ptr {
@@ -43,6 +45,7 @@ export class Controls {
   private waiting: { x: number; y: number } | null = null; // a tap not yet counted
   private lastDouble = 0;
   private lastUpWasTap = false;
+  private dragOn = false;
   enabled = true;
 
   constructor(
@@ -164,6 +167,10 @@ export class Controls {
     p.x = x;
     p.y = y;
     if (!this.enabled) return;
+    if (!this.dragOn && Math.hypot(x - p.x0, y - p.y0) >= TAP_SLOP) {
+      this.dragOn = true;
+      this.on.drag?.(true);
+    }
     if (this.mode === 'rotate') {
       if (this.grab) {
         const q = this.pin(this.grab, x, y);
@@ -228,6 +235,10 @@ export class Controls {
     const moved = Math.hypot(p.x - p.x0, p.y - p.y0);
     const quick = performance.now() - p.t0 < 450;
     if (this.ptrs.size === 0) {
+      if (this.dragOn) {
+        this.dragOn = false;
+        this.on.drag?.(false);
+      }
       // the last finger of a pinch lifting is the end of the pinch, never a tap or a flick
       const multi = this.multi;
       this.multi = false;

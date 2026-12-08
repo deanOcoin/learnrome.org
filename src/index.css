@@ -726,6 +726,11 @@ svg path[data-region]:focus-visible {
 .gl-polity.gl-rank-3 {
   font-size: 11.5px;
 }
+/* Rome's own name on its land: a great power's type, in the accent gold. a little of the ink is
+   mixed in, so the word stands off the gold land it is written on */
+.gl-polity.gl-rome {
+  color: color-mix(in srgb, var(--color-accent) 78%, var(--color-ink));
+}
 .gl-polity.gl-soft {
   letter-spacing: 0.06em;
 }

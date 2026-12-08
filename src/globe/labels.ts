@@ -84,6 +84,8 @@ export interface LabelSpec {
   instant?: boolean;
   /** a css colour variable its ink takes instead of the names' own (a story's arrowhead in its route's colour) */
   ink?: string;
+  /** one name offered at several places (Rome's own): the first of a group to find room is the only one shown */
+  group?: string;
 }
 
 interface Live {
@@ -240,9 +242,14 @@ export class LabelLayer {
     const placed: { r: [number, number, number, number]; k: string; id?: string }[] = [...this.avoid.map((r) => ({ r, k: 'avoid' })), ...points, ...claims, ...routes];
     this.drawn = [];
     const pad = 3;
+    let groups: Set<string> | null = null;
     for (const c of cands) {
       const { l } = c;
       const s = l.spec;
+      if (s.group && groups?.has(s.group)) {
+        this.hide(l);
+        continue;
+      }
       let x = c.x;
       let y = c.y;
       let rect: [number, number, number, number];
@@ -296,6 +303,7 @@ export class LabelLayer {
         continue;
       }
       placed.push({ r: rect, k: s.kind });
+      if (s.group) (groups ??= new Set()).add(s.group);
       this.drawn.push({ id: s.id, kind: s.kind, rect });
       let tf: string;
       if (s.kind === 'arrow' && s.angleFrom) {

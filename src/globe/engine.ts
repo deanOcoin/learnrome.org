@@ -36,7 +36,7 @@ import {
   KeepStencilOp,
   type IUniform,
 } from 'three';
-import { GlobeCamera, planFlight, stepFlight, cloneView, viewAt, type Flight, type Insets, type ViewState } from './camera';
+import { GlobeCamera, MAX_DISTANCE, MIN_DISTANCE, planFlight, stepFlight, cloneView, viewAt, type Flight, type Insets, type ViewState } from './camera';
 import { FrameState, StoryLayer, keepScale, safeYear, toView } from './story';
 import type { GlobeFrame, GlobeStoryPort, StoryLit, StoryMark, StoryRoute, StoryView } from './storyTypes';
 import { Controls } from './controls';
@@ -51,7 +51,8 @@ import { LineSet, type LineStyle } from './lines';
 import { LabelLayer, isGlyph, type LabelSpec } from './labels';
 import { loadStars, skyMatrix } from './stars';
 import { World, drawOrder, type ActivePhase } from './world';
-import { boxOf, capOf, densify, inBox, inPolygon, toLonLat, toVec, type Box, type LonLat } from './geo';
+import { boxOf, capOf, densify, inBox, inPolygon, raySphere, toLonLat, toVec, type Box, type LonLat } from './geo';
+import { romeLands, romeName, type RomeLand } from './romeName';
 import type { ControlStatus, Marker, Movement, RegionId, RegionMeta, RivalId } from '../types';
 import { RIVAL_FAMILY, regionName } from '../data/regionNames';
 
@@ -108,6 +109,14 @@ export interface EventGraphics {
 
 const ROMAN = new Set(['core', 'provincial', 'client', 'contested', 'transient', 'breakaway']);
 
+// Rome's own name on its land (romeName.ts), in the type of a great power's and the accent gold.
+// it shows from the whole planet in to this many surface px a degree, which is where the
+// capital's dot and its word "Rome" come in (16, a first-rank place's minZoom): the two are never
+// on screen together, and by 18 the provinces' own names (Etruria, then Latium) have the land.
+// under a story it obeys `names` like any name of the app's (its id is not a story's)
+const ROME_NAME_ID = 'rome-land';
+const ROME_NAME_MAX_ZOOM = 16;
+
 // while a story runs, faded fills keep their geometry for many more years than the app needs:
 // Alexander's opening alone shows about 150 phases, and a story steps back and forth over them
 const STORY_KEEP = 640;
@@ -155,6 +164,8 @@ export class GlobeEngine {
   private shared: Record<string, IUniform>;
   private world: World | null = null;
   private regions: { id: string; polys: LonLat[][][]; box: Box }[] = [];
+  /** the regions as land Rome's name can stand on */
+  private romeLands: RomeLand[] = [];
   private regionMeta: Partial<Record<RegionId, RegionMeta>> = {};
   private arcs: RegionGlobe['arcs'] = [];
   private control: Record<string, ControlStatus> = {};
@@ -212,6 +223,12 @@ export class GlobeEngine {
   private slowFrames = 0;
   private reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private hoverAt: { x: number; y: number } | null = null;
+  // the pointer's shape over the globe: a hand over what a press opens, a grab hand over the rest,
+  // a grabbing one while it is dragged. decided only where the hover card's pick already ran
+  // (reportHover) and at a drag's two ends, and written to the element only when it changes
+  private pressable = false;
+  private dragging = false;
+  private cursor = '';
   // the card for a place or a zone: waiting for the camera to land, or up and followed so it
   // stays by its point while the camera or the insets move
   private pendingCard: CardPick | null = null;
@@ -416,7 +433,12 @@ export class GlobeEngine {
         this.flyTo(to);
         this.cb.moved?.();
       },
+      drag: (on) => {
+        this.dragging = on;
+        this.setCursor();
+      },
     });
+    this.setCursor();
     this.resize();
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(host);
@@ -484,6 +506,7 @@ export class GlobeEngine {
     });
     this.regionMeta = meta;
     this.arcs = globe.arcs;
+    this.romeLands = romeLands(this.regions, (id) => meta[id as RegionId]?.labelAnchor);
     this.overlay = new OverlayLayer(this.shared, globe.fills);
     this.overlay.setKeepLimit(this.keepLimit);
     for (const k of ['province', 'frontier', 'contested', 'rival', 'lost', 'focus', 'selectionGlow', 'selection']) {
@@ -623,6 +646,67 @@ export class GlobeEngine {
       this.tiles?.release();
       this.dirty = true;
     } else this.flyTo(to);
+  }
+
+  /**
+   * fly to hold every point inside the free area, `pad` of its width and height. frame() fits a
+   * cap into the area's shorter side, which leaves a wide window half empty and overflows a phone's
+   * narrow one when what is framed is wider than tall; this fits the rectangle itself
+   */
+  frameWithin(points: LonLat[], pad = 0.9) {
+    const cap = capOf(points);
+    if (!cap) return;
+    const c = this.destCam;
+    c.setSize(this.cam.width, this.cam.height);
+    c.insets = { ...this.insetTarget };
+    const f = c.free();
+    const hw = (f.w * pad) / 2;
+    const hh = (f.h * pad) / 2;
+    const vs = points.map(([lo, la]) => toVec(lo, la));
+    const target = cap.center.clone();
+    const o = { x: 0, y: 0, front: false, facing: 0 };
+    const box = [0, 0, 0, 0];
+    // true when every point is in front and inside the padded area; leaves their box behind
+    const fits = (d: number) => {
+      c.view = { target: target.clone(), distance: d, heading: 0, tilt: 0 };
+      c.update();
+      box[0] = box[1] = Infinity;
+      box[2] = box[3] = -Infinity;
+      let ok = true;
+      for (const v of vs) {
+        c.project(v, o);
+        if (!o.front) ok = false;
+        box[0] = Math.min(box[0], o.x);
+        box[1] = Math.min(box[1], o.y);
+        box[2] = Math.max(box[2], o.x);
+        box[3] = Math.max(box[3], o.y);
+      }
+      return ok && box[0] >= f.cx - hw && box[2] <= f.cx + hw && box[1] >= f.cy - hh && box[3] <= f.cy + hh;
+    };
+    // the nearest distance that fits: farther always fits better, so a bisection finds it
+    const nearest = () => {
+      let lo = MIN_DISTANCE * 4;
+      let hi = MAX_DISTANCE;
+      if (fits(lo)) return lo;
+      for (let i = 0; i < 24; i++) {
+        const mid = (lo + hi) / 2;
+        if (fits(mid)) hi = mid;
+        else lo = mid;
+      }
+      return hi;
+    };
+    let d = nearest();
+    // the cap's centre is not the middle of what the points cover on screen: look at that middle
+    // instead (twice is enough), and fit again
+    for (let pass = 0; pass < 2; pass++) {
+      fits(d);
+      const { origin, dir } = c.ray((box[0] + box[2]) / 2, (box[1] + box[3]) / 2);
+      const t = raySphere(origin, dir);
+      if (t < 0) break;
+      target.copy(origin.addScaledVector(dir, t)).normalize();
+      d = nearest();
+    }
+    this.flyTo({ target, distance: d, heading: 0, tilt: 0 });
   }
 
   /** when the camera will have landed (performance.now() time): now if nothing is flying */
@@ -841,6 +925,7 @@ export class GlobeEngine {
       this.lastHover = '';
       this.cb.hover(null);
       this.cancelCard();
+      this.pressable = false;
       // the app's own marks step aside while the story draws its own: its event's journeys and
       // markers, the selection; the story has the whole window, so no insets and nothing to avoid
       this.setEvent({ id: '', markers: [], movements: [], focus: [], changed: [] });
@@ -850,6 +935,7 @@ export class GlobeEngine {
       this.keepLimit = STORY_KEEP;
       this.overlay?.setKeepLimit(STORY_KEEP);
     }
+    this.setCursor();
     this.storyLayer.begin(cast, this.labels);
     this.frameState.reset();
     // the years warmed before this cast came: its lit lands are built for them now (the fills and
@@ -1008,6 +1094,7 @@ export class GlobeEngine {
       this.resize();
     }
     this.controls.enabled = true;
+    this.setCursor();
     this.relabel();
     if (this.cb.storyEnded) this.cb.storyEnded(back, watched);
     else if (back) {
@@ -1222,8 +1309,19 @@ export class GlobeEngine {
       });
     }
     specs.push(...polityLabels);
+    const carded = this.cardPlace();
+    // Rome, named as the powers are. above every province and city it could meet, so at the widths
+    // it shows at nothing of the app's takes its place; an event's markers and journeys (pinned)
+    // still do. when the city of Rome's card is up, its dot says "Rome" at any zoom: the land's
+    // name steps aside for it there, so the word is never printed twice in one place
+    const rome = carded === 'rome' ? null : romeName(this.control, this.year, this.romeLands, this.arcs);
+    if (rome) {
+      // the eastern empire's name has other places to stand when a pinned journey has its first
+      [rome, ...rome.others].forEach((c, i) => {
+        specs.push({ id: i ? `${ROME_NAME_ID}:${i}` : ROME_NAME_ID, at: c.at, text: rome.text, kind: 'polity', priority: 900 - i, maxZoom: ROME_NAME_MAX_ZOOM, variant: 'gl-rank-1 gl-rome', group: ROME_NAME_ID });
+      });
+    }
     if (this.world) {
-      const carded = this.cardPlace();
       for (const { place, name } of this.world.places(this.year)) {
         const unknown = !this.world.isKnown(place.at, this.year);
         const veiled = unknown && this.shared.uVeil.value > 0.5;
@@ -1418,10 +1516,21 @@ export class GlobeEngine {
     }
   };
 
+  /** the pointer's shape for what is under it now; nothing is written unless it changed */
+  private setCursor() {
+    const c = this.storyOn ? '' : this.dragging ? 'grabbing' : this.pressable ? 'pointer' : 'grab';
+    if (c === this.cursor) return;
+    this.cursor = c;
+    this.host.style.cursor = c;
+  }
+
   private reportHover() {
     const { x, y } = this.hoverAt!;
     this.hoverAt = null;
     const p = this.pick(x, y);
+    // a press here opens something: a land with a history, a power, a city, or dim ground's card
+    this.pressable = !!p && (p.kind === 'region' || p.kind === 'polity' || p.kind === 'place' || ((p.kind === 'land' || p.kind === 'sea') && this.dimZone(p.at) !== null));
+    this.setCursor();
     // the same thing under the pointer only needs its card moved, and only every few pixels
     const key = p ? `${p.kind}:${'id' in p ? p.id : ''}:${Math.round(x / 4)}:${Math.round(y / 4)}` : '';
     if (key === this.lastHover) return;

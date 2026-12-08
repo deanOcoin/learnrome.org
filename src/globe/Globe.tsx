@@ -24,6 +24,8 @@ export interface GlobeHandle {
   northUp: () => void;
   frameEvent: () => void;
   home: () => void;
+  /** fly to the empire at its widest, Britain to Mesopotamia, held in the free area (the opening, while Rome grows) */
+  frameEmpire: () => void;
   /**
    * the way a ruler's story drives this globe; null until the globe is ready. while a story has
    * it (begin to end) the globe stands aside: the app's props wait, a hand on it does nothing,
@@ -67,6 +69,12 @@ export interface GlobeProps {
   opening?: boolean;
   /** the first frame is up and the curtain lifting */
   onReady?: () => void;
+  /**
+   * the camera is not the event's for now (Rome growing behind the opening): a new event changes
+   * the map and flies nowhere, and its markers and journeys are not drawn. when it ends and the map goes back to the event it left, there is
+   * no flight either: the camera rests where it is, or stays in the hand that stopped it
+   */
+  still?: boolean;
 }
 
 interface Tip {
@@ -83,6 +91,18 @@ interface Tip {
 }
 
 type KeyBox = { left: number; right: number; bottom: number; h: number };
+
+// the empire of 117 CE, by its corners: Hadrian's wall country, Cape St Vincent, the Atlas coast,
+// the First Cataract, the head of the Gulf, the Caspian side of Armenia, and Dacia's north
+const EMPIRE: LonLat[] = [
+  [-3, 55.5],
+  [-9.5, 37],
+  [-8, 32],
+  [33, 24],
+  [50, 30],
+  [50, 40.5],
+  [25, 48.5],
+];
 
 const samePick = (a: Pick, b: Pick) => a.kind === b.kind && ('id' in a ? a.id : '') === ('id' in b ? b.id : '');
 const FITS: CardFit[] = ['full', 'short', 'bare'];
@@ -105,6 +125,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   propsRef.current = props;
   // the event last put on the globe: a story that ends on another one frames that instead
   const lastEvent = useRef<string | null>(null);
+  // the event the globe showed when `still` began: going back to it when still ends is no flight
+  const stillFrom = useRef<string | null>(null);
 
   // one engine for the life of the component
   useEffect(() => {
@@ -317,8 +339,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const { changed } = propsRef.current;
     engine.setYear(event.year);
     const first = lastEvent.current == null;
+    // while still, and on the step back to the event it began from, the camera is left alone
+    const still = !!propsRef.current.still;
+    if (still && stillFrom.current == null) stillFrom.current = lastEvent.current ?? event.id;
+    const back = !still && stillFrom.current === event.id;
+    if (!still) stillFrom.current = null;
     // the flight is planned first, so the change flash can be timed to land with the camera
-    if (!first && lastEvent.current !== event.id) {
+    if (!first && lastEvent.current !== event.id && !still && !back) {
       const pts = focusPoints(event, changed, engine);
       // an event with nothing to point at goes back to the whole Mediterranean, rather than
       // leaving the last event's place on screen under this one's title
@@ -327,7 +354,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       propsRef.current.onLanding?.(Math.max(0, engine.landsAt() - performance.now()));
     }
     engine.setRoman(control, changed, first);
-    engine.setEvent(graphicsOf(event, changed));
+    // while still the look is at Rome's lands: no event's markers or journeys over them
+    engine.setEvent(still ? { id: event.id, markers: [], movements: [], focus: [], changed } : graphicsOf(event, changed));
     lastEvent.current = event.id;
   }, [event, control, dataReady]);
 
@@ -372,6 +400,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       northUp: () => free()?.northUp(),
       frameEvent,
       home: () => free()?.home(),
+      frameEmpire: () => free()?.frameWithin(EMPIRE, 0.92),
       story: () => {
         const engine = engineRef.current;
         return engine?.isReady ? engine.story() : null;

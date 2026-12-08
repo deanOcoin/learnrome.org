@@ -1,24 +1,33 @@
 // the run behind useRomeGrows, in a chunk of its own: fetched once a first visit's card is up
 
 import { eventIndexById } from '../data/events';
-import { GROWTH, GROWTH_STEP_MS } from './useRomeGrows';
+import { GROWTH, GROWTH_REST, GROWTH_STEP_MS } from './useRomeGrows';
 
 /** the wait after the card is up: past the first paint, and past the five quiet seconds a lab's
  * measure of a page being ready waits for, so the run's changes of map never count against it
  * (at 1.8 s, total blocking time went from 99 to 158 ms). the card is still being read by then */
 const SETTLE_MS = 5200;
 
+/** it comes round again, for someone who read the card first and looked up late: this many times in all */
+const RUNS = 3;
+/** the last moment (476) holds this much longer than the others before the next run, or the rest, begins */
+const END_HOLD_MS = 2600;
+
 const STOPS: readonly (keyof WindowEventMap)[] = ['pointerdown', 'touchstart', 'keydown', 'wheel'];
 
 /**
- * steps `show` through the moments and back to null, and calls `done` once it has run its course
- * or been stopped for good (a press, a key, a wheel, the page hidden part way). returns a stop that
- * only puts it away (the card went before its end): the caller decides whether that was its moment
+ * steps `show` through the moments, RUNS times over, then rests it on the widest map (GROWTH_REST)
+ * for as long as the card waits. the first press, key or wheel, or the page hidden part way, stops
+ * it for good: `show` goes back to null and `done` is called. returns a stop that only puts it away
+ * (the card went: a choice, or something opened over it): the caller decides whether that was its
+ * moment
  */
 export function runRomeGrows(show: (i: number | null) => void, done: () => void): () => void {
   const steps = GROWTH.map(eventIndexById).filter((i) => i >= 0);
+  const rest = eventIndexById(GROWTH_REST);
   let timer = 0;
   let k = -1;
+  let run = 0;
   const opts = { capture: true, passive: true } as const;
   const detach = () => {
     window.clearTimeout(timer);
@@ -32,9 +41,14 @@ export function runRomeGrows(show: (i: number | null) => void, done: () => void)
   }
   const next = () => {
     k += 1;
-    if (k >= steps.length) return end();
+    if (k >= steps.length) {
+      run += 1;
+      // its course is run: it rests on Rome at its widest, still listening, until the reader chooses
+      if (run >= RUNS) return show(rest >= 0 ? rest : null);
+      k = 0;
+    }
     show(steps[k]);
-    timer = window.setTimeout(next, GROWTH_STEP_MS);
+    timer = window.setTimeout(next, GROWTH_STEP_MS + (k === steps.length - 1 ? END_HOLD_MS : 0));
   };
   const start = () => {
     window.clearTimeout(timer);
