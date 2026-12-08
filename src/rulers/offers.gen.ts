@@ -129,6 +129,7 @@ export const OFFERS: Offers = {
     "severus-193ce": ["septimius-severus"],
     "citizenship-212ce": ["caracalla"],
     "debasement-215ce": ["caracalla"],
+    "elagabalus-218ce": ["elagabalus"],
     "valerian-260ce": ["valerian"],
     "palmyra-267ce": ["aurelian"],
     "aurelian-270ce": ["aurelian"],

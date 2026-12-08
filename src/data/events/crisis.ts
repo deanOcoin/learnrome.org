@@ -200,6 +200,47 @@ The most telling thing the state did was to run from its own currency. Taxes and
   },
 
   {
+    id: 'elagabalus-218ce',
+    year: 218,
+    yearEnd: 222,
+    era: 'crisis',
+    weight: 1,
+    reliability: 'contested',
+    title: 'Elagabalus and the Black Stone',
+    headline:
+      "A fourteen-year-old priest of a Syrian sun god is made emperor on a rumor about his father, sets his god above Jupiter in Rome, and is killed by the guard four years later.",
+    tags: ['succession', 'religious'],
+    body: `In April 217 Caracalla was murdered on a road in Mesopotamia, and Macrinus, the praetorian prefect who had arranged it, became the first emperor who had never been a senator. He sent Caracalla's aunt, Julia Maesa, home to Emesa in Syria, modern Homs. It was a mistake. Maesa was rich, her family held the hereditary priesthood of the city's sun god, Elagabal, and her fourteen-year-old grandson, Varius Avitus Bassianus, was its high priest. A legion was camped close by at Raphanea, and its soldiers still thought fondly of Caracalla. Maesa let it be known that the boy was Caracalla's natural son, and on 16 May 218 the legion proclaimed him emperor under Caracalla's own name, Marcus Aurelius Antoninus. On 8 June his army beat Macrinus near Antioch. Macrinus fled, and was caught and killed.
+
+The new emperor took more than a year to reach Rome, and he brought his god with him. Elagabal was worshipped as a black conical stone, probably a meteorite, and coins show it riding in a chariot. On the Palatine he built it a temple, ranked it above Jupiter, and danced before its altar in the silk robes of a Syrian priest while senators looked on. He married a Vestal Virgin, Aquilia Severa, which Roman religion counted as sacrilege, and he had at least three wives in four years. That much rests on coins, inscriptions and two writers who lived through it. The rest is harder to weigh. Cassius Dio, a senator who loathed him and was away from Rome for most of the reign, and the much later Historia Augusta fill their pages with stories about his bed and his dinners, the guests smothered under flowers among them. Most of it can't be checked, and a good part of the Historia Augusta's life of him is invention. Even the name we use is the god's, turned into a nickname after his death. He never bore it.
+
+His grandmother saw where this was going. In 221 she had him adopt his twelve-year-old cousin Alexianus as his heir, under the name Alexander. When the emperor turned on the boy and tried to be rid of him, the praetorians, whom Alexander's mother had been paying, mutinied. In March 222 they killed Elagabalus and his mother, Julia Soaemias, in their camp, dragged the bodies through the streets and threw his into the Tiber. He was eighteen. The black stone went back to Emesa, his name was cut out of the inscriptions, and Alexander became emperor at thirteen, with Maesa and his own mother, Julia Mamaea, ruling for him.`,
+    whyItMatters: `Two things in this short reign outlasted it. The first is how he came by the throne. One provincial legion, a rich family and a rumor about a dead emperor's son were enough, and the Senate had no say. The women who managed it, Maesa and her daughters Soaemias and Mamaea, held more real power than any women in Rome before them, and when Mamaea and her son were killed by their own soldiers in 235 the half century of soldier emperors began. The second is the god. Rome had taken in foreign cults for centuries, but never by an emperor's order and never at Jupiter's expense, and the attempt failed completely. Fifty years later Aurelian put a sun god at the head of the Roman state again, this time in Roman dress, with a temple in the city, senators for priests and games in its honor. That version lasted.`,
+    control: {},
+    markers: [
+      { type: 'political', label: 'Emesa', at: [36.72, 34.73] },
+      { type: 'battle', label: 'Antioch', at: [36.16, 36.2] },
+    ],
+    sources: [
+      {
+        author: 'Cassius Dio',
+        work: 'Roman History',
+        note: 'A senator and a contemporary, and openly disgusted by him. He was away from Rome for most of the reign, so much of what he tells is hearsay from men who hated the emperor as he did. These books survive mostly in a later summary.',
+      },
+      {
+        author: 'Herodian',
+        work: 'History of the Empire after Marcus',
+        note: "Another contemporary, less hostile and more interested in what could be seen: the priest's robes, the dancing, the midsummer procession in which the emperor ran backwards before his god's chariot. Careless with dates.",
+      },
+      {
+        author: 'Historia Augusta',
+        work: 'Life of Elagabalus',
+        note: 'Written about 170 years later. Its first part follows a decent lost source, and its second is a list of excesses that grows less believable as it goes. The guests smothered under flowers come from here.',
+      },
+    ],
+    connects: ['citizenship-212ce', 'severus-193ce'],
+  },
+  {
     id: 'sassanids-224ce',
     year: 224,
     era: 'crisis',

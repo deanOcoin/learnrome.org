@@ -18,6 +18,7 @@ Misconception quota: ≥4.
 - `severus-193ce` | 193..211 | w3 | Severus: enrich the soldiers, scorn the rest; the debasement lever first pulled | osroene: provincial, mesopotamia-north: provincial
 - `citizenship-212ce` | 212 | w2 | Constitutio Antoniniana: everyone a citizen, citizenship worth little | —
 - `debasement-215ce` | 215..270 | w3 | The debasement spiral: silver under 5%; what inflation did to ordinary people | —
+- `elagabalus-218ce` | 218..222 | w1 | Elagabalus: a boy priest of Emesa made emperor on a rumor, his god set above Jupiter, killed by the guard | — (markers: political Emesa [36.72, 34.73], battle Antioch [36.16, 36.2])
 - `sassanids-224ce` | 224 | w2 | The Sassanids replace Parthia: an eastern rival that wants provinces, not loot | —
 - `crisis-begins-235ce` | 235..284 | w3 | The Crisis: ~26 emperors in 50 years | —
 - `persecution-decius-250ce` | 250 | w1 [T] | The first empire-wide persecution: sacrifice certificates and what they reveal | — (religious; spatialFocus africa-proconsularis, aegyptus, asia)

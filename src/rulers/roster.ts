@@ -1118,7 +1118,7 @@ export const ROSTER: readonly Ruler[] = [
       modern: 'His bad name rests on Dio, who loathed him, and on the Historia Augusta, a late collection of lives that is partly fiction.',
       when: 'reign',
     },
-    events: [],
+    events: ['elagabalus-218ce'],
     coin: { beard: 'none', hair: 'short', crown: 'laurel', age: 'young', face: 'round', metal: 'silver' },
     story: story(3.5, 'theatre'),
   },
