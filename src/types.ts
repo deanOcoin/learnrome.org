@@ -177,6 +177,12 @@ export interface Tour {
   eventIds: string[];
   /** a line for the bar at a stop, by its event id: what to notice there (the first path teaches the app with them) */
   notes?: Readonly<Record<string, string>>;
+  /** stops (event ids) whose line is about the globe: a phone opens them with its reading at a peek, so the thing the line talks about has the screen */
+  globe?: readonly string[];
+  /** stops (event ids) whose line is about the reading: a short phone, which opens every other stop at a peek, opens these with the reading up */
+  reading?: readonly string[];
+  /** stops (event ids) at which the globe shows the whole world rather than the event's own place */
+  wide?: readonly string[];
 }
 
 // date formatting

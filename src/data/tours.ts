@@ -20,16 +20,25 @@ export const TOURS: Tour[] = [
       'aurelian-270ce', 'diocletian-284ce', 'constantinople-330ce', 'adrianople-378ce',
       'theodosius-division-395ce', 'alaric-sack-410ce', 'odoacer-476ce', 'east-continues-1453',
     ],
-    // one idea a stop, in the order a newcomer meets them
+    // one idea a stop, in the order a newcomer meets them, and each true of what is on the screen
+    // at that stop, on a desktop and on a phone (checked against both: a line that asks for
+    // something the screen isn't showing teaches that the lines can't be trusted)
     notes: {
-      'iron-age-villages-1000bce': 'The globe turns to each place in its year. Rome will be the gold, and every other colour is someone else.',
-      'rome-founding-753bce': 'Thirty-four rulers have an animated story. Watch one and the path waits for you here.',
-      'expulsion-509bce': 'Short or Full sets how much you read, and the small pill under the title says how sure we are of it.',
-      'gallic-sack-390bce': 'Drag the timeline, or use the arrows, to go anywhere in time. This bar brings you back.',
-      'alexander-336bce': 'The key says what each colour and line on the globe means.',
-      'hydaspes-326bce': 'The dim lands are the ones the Mediterranean world hadn’t heard of yet.',
+      'iron-age-villages-1000bce': 'The globe turns to each place in its year. Next takes you through the story.',
+      'rome-founding-753bce': 'The gold on the globe is Rome. Every other color is someone else.',
+      'expulsion-509bce': 'Thirty-four rulers have an animated story. Watch one and the path waits for you here.',
+      'gallic-sack-390bce': 'Drag the timeline to go anywhere in time. This bar brings you back.',
+      'alexander-336bce': 'Short or Full sets how much you read, and the small pill under the title says how sure we are of it.',
+      'hydaspes-326bce': 'The dim lands, like the far north of Europe, are the ones the Mediterranean world hadn’t heard of yet.',
       'pyrrhus-280bce': 'Press any power on the globe to read its history.',
+      'cannae-216bce': 'The key says what each color and line on the globe means.',
     },
+    // the lines about the globe: a phone folds its reading to a peek for them
+    globe: ['iron-age-villages-1000bce', 'rome-founding-753bce', 'hydaspes-326bce', 'pyrrhus-280bce', 'cannae-216bce'],
+    // the line about the reading: a short phone, which folds its reading at every other stop, keeps it up here
+    reading: ['alexander-336bce'],
+    // the edge of the known world has to be on screen when its line is read
+    wide: ['hydaspes-326bce'],
   },
   {
     id: 'taking-mediterranean',

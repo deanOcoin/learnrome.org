@@ -5,7 +5,7 @@ import { useApp } from '../lib/useAppState';
 import { lazyOr } from '../lib/lazyOr';
 import { DUR, EASE_GLIDE, play, useStepCadence } from '../lib/motion';
 import { readingKey } from './BottomSheet';
-import EventPanel from './EventPanel';
+import EventPanel, { type ReadingDepth } from './EventPanel';
 
 /**
  * a panel whose code comes when it's first wanted, and is fetched ahead once the page is quiet
@@ -72,14 +72,22 @@ function useWarmHistories() {
 }
 
 export default function PanelContent({
-  hideDepthToggle = false,
+  hideDepthToggle: sheet = false,
   bare = false,
 }: {
+  /** the shell passes this for the phone's sheet. the name is from when the sheet left Short and
+   *  Full to the menu; now it only tells the reading it is in the sheet, and the reading shows the
+   *  switch there too, sized for a thumb (EventPanel) */
   hideDepthToggle?: boolean;
   /** caller supplies the scroll container */
   bare?: boolean;
 }) {
   const app = useApp();
+  // THE ONE PLACE the reading's depth is read. `shown` is what the reading shows and `chosen`
+  // what the reader picked (useAppState: shownDepth is Short while Play through history runs,
+  // ownDepth is the choice, untouched by it). where they differ the switch shows the choice,
+  // dimmed, and the text shows Short
+  const depth: { shown: ReadingDepth; chosen: ReadingDepth } = { shown: app.shownDepth, chosen: app.ownDepth };
   const ref = useRef<HTMLDivElement>(null);
   usePageTurn(ref, 12);
   useWarmHistories();
@@ -108,9 +116,10 @@ export default function PanelContent({
         diff={app.diff}
         events={app.events}
         onJumpToEvent={app.jumpToEventId}
-        depth={app.depth}
+        depth={depth.shown}
+        chosenDepth={depth.chosen}
         onDepthChange={app.setDepth}
-        hideDepthToggle={hideDepthToggle}
+        sheet={sheet}
         bare={bare}
       />
     );

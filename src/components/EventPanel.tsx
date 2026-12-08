@@ -17,7 +17,7 @@ import { HORIZON_EVENTS } from '../data/world/generated/horizon-events.gen';
 import { HORIZON_HEARD, horizonNames } from '../lib/horizonSaid';
 import { useWorld } from '../lib/worldContext';
 import { peekFindTarget, takeFindTarget, useFindTargetVersion } from '../lib/findTarget';
-import { ERAS, STATUS_PHRASE, formatEventDate, formatEventRange, formatSpan, formatYear, type ControlStatus, type RegionId, type RomeEvent, type Tag } from '../types';
+import { ERAS, STATUS_PHRASE, formatEventDate, formatEventRange, formatSpan, formatYear, type ControlStatus, type EraId, type RegionId, type RomeEvent, type Tag } from '../types';
 import Inline, { plain } from './Inline';
 import { useTermLinks } from '../lib/terms';
 import { STATUS_SWATCH } from '../lib/statusStyle';
@@ -45,6 +45,42 @@ const TourRecap = lazyOr(loadRecap, () => null);
 // leaves the pill's stock sentence alone
 const loadExtras = () => import('./ReaderExtras');
 const SourceNotes = lazyOr(loadExtras, () => null);
+// Share at an entry's foot comes with the same small chunk, and the share helper with it: asked
+// for as soon as an entry's text is in, so the button is there long before the foot is reached
+// and so does the note a theme leaves under the meta line when it is turned on there
+const FilterSaid = lazyOr<{ tag: Tag | 'all'; onClear: () => void }>(
+  () => loadExtras().then((m) => ({ default: m.FilterSaid })),
+  () => null
+);
+const ShareEntry = lazyOr<{ id: string; title: string }>(
+  () => loadExtras().then((m) => ({ default: m.ShareEntry })),
+  () => null
+);
+
+// what each era's name means (src/data/eras.ts): a kilobyte of words that only an era's first
+// entry shows, so it stays out of the first paint. fetched at once where such an entry is open,
+// and a few seconds after any other, so the sentence is nearly always in before it is wanted.
+// one that fails is asked for again by the next entry
+let eraMeans: Readonly<Record<EraId, string>> | null = null;
+let eraMeansAsked: Promise<void> | null = null;
+function useEraMeans(now: boolean) {
+  const [, landed] = useState(0);
+  useEffect(() => {
+    if (eraMeans) return;
+    const t = window.setTimeout(
+      () =>
+        (eraMeansAsked ??= import('../data/eras').then((m) => {
+          eraMeans = m.ERA_MEANS;
+        })).then(
+          () => landed(1),
+          () => (eraMeansAsked = null)
+        ),
+      now ? 0 : 4000
+    );
+    return () => window.clearTimeout(t);
+  }, [now]);
+  return eraMeans;
+}
 
 export type ReadingDepth = 'brief' | 'full';
 
@@ -56,8 +92,11 @@ interface Props {
   onJumpToEvent: (id: string, opts?: { trail?: boolean }) => void;
   depth: ReadingDepth;
   onDepthChange: (d: ReadingDepth) => void;
-  /** the phone sheet keeps the depth control in the menu */
-  hideDepthToggle?: boolean;
+  /** what the reader chose, where the reading is held at another depth for now (playback shows
+   *  Short): the switch shows the choice, dimmed, never a Short nobody picked */
+  chosenDepth?: ReadingDepth;
+  /** in the phone's sheet: the switch is sized for a thumb, and no fold button sits over the date */
+  sheet?: boolean;
   /** the caller supplies the scroll container and padding */
   bare?: boolean;
 }
@@ -509,7 +548,7 @@ function ChangeLines({
   );
 }
 
-export default function EventPanel({ event, diff, events, onJumpToEvent, depth, onDepthChange, hideDepthToggle = false, bare = false }: Props) {
+export default function EventPanel({ event, diff, events, onJumpToEvent, depth, onDepthChange, chosenDepth = depth, sheet = false, bare = false }: Props) {
   const app = useApp();
   // the open event's place in the corpus (the shell always shows the current one)
   const index = events[app.index]?.id === event.id ? app.index : events.findIndex((e) => e.id === event.id);
@@ -526,6 +565,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   const watchedLog = useWatchLog();
   const allParagraphs = useMemo(() => (prose?.body ?? '').split(/\n\s*\n/).filter(Boolean), [prose]);
   const brief = depth === 'brief';
+  // the reading is held at a depth the reader didn't choose (Short, while the story plays)
+  const held = chosenDepth !== depth;
   const paragraphs = brief ? allParagraphs.slice(0, 1) : allParagraphs;
   // what led here runs outward from the event, nearest first; ties keep the authored order
   const connects = (event.connects ?? [])
@@ -554,7 +595,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   useLoneLength(metaRef, titleRef, `${event.id}:${low}`);
   const dateRef = useRef<HTMLDivElement>(null);
   const span = lasted(event.year, event.yearEnd);
-  useLoneLasted(dateRef, titleRef, `${event.id}:${low}:${hideDepthToggle}`);
+  useLoneLasted(dateRef, titleRef, `${event.id}:${low}:${sheet}`);
   const bringBack = useBringBack(event.id);
   // a path is running: its recap comes ahead, so its last stop opens with it in place (the
   // footer's 'End of the path' scrolls to it). a failure here is the render's to retry
@@ -566,6 +607,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   const facts = era ? eraFacts(app.timeline, events, era.id) : null;
   const eraStart = facts && facts.first === index ? facts : null;
   const opensEra = !!eraStart;
+  const means = useEraMeans(opensEra);
   useEffect(() => {
     if (offersStory || opensEra) loadStoryIndex();
   }, [offersStory, opensEra]);
@@ -726,9 +768,13 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       facts={eraStart}
       index={index}
       events={events}
+      // nothing yet while the sentences are on their way: their room is kept
+      means={means?.[eraStart.era.id]}
       first={index === 0}
       top={!compact}
-      clearFold={!compact && !hideDepthToggle}
+      // a laptop's 720px: the band says less, so the entry's own headline still shows under it
+      tight={!compact && viewH <= 720}
+      clearFold={!compact && !sheet}
       onPick={follow}
       stories={rulerIndex ? rulerIndex.within(eraStart.era.start, eraStart.era.end) : []}
       watched={watchedLog}
@@ -752,6 +798,11 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   }, [brief, allParagraphs, minutes]);
 
   const tags = event.tags;
+  // a theme turned on from this line says so right under it, with the way to turn it off: the
+  // word going gold is easy to miss under a thumb, and the chip by the timeline is a screen away
+  // on a phone. only on the entry it was pressed on: the next one has its own line to read
+  const [filterSaidFor, setFilterSaidFor] = useState<string | null>(null);
+  const filterSaid = filterSaidFor === event.id && app.tagFilter !== 'all';
 
   const meta = (
     <>
@@ -782,7 +833,10 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
               <button
                 type="button"
                 // pressed again, it lets the filter go
-                onClick={() => app.setTagFilter(on ? 'all' : t)}
+                onClick={() => {
+                  app.setTagFilter(on ? 'all' : t);
+                  setFilterSaidFor(on ? null : event.id);
+                }}
                 aria-pressed={on}
                 aria-label={`Show only ${TAG_EVENTS[t]}`}
                 // a hint only when it adds to the name; the same words twice were read twice
@@ -817,6 +871,22 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           </Suspense>
         )}
       </div>
+
+      {/* always there, so what it says is announced when it comes (ReaderExtras.tsx) */}
+      <div role="status">
+        {filterSaid && (
+          <Suspense fallback={null}>
+            <FilterSaid
+              tag={app.tagFilter}
+              onClear={() => {
+                // the chip goes with the press: the reading keeps the keyboard
+                if (articleRef.current) keepFocus(articleRef.current);
+                app.setTagFilter('all');
+              }}
+            />
+          </Suspense>
+        )}
+      </div>
     </>
   );
 
@@ -824,7 +894,9 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
     <article ref={articleRef} className={bare ? '' : 'scroll-slim h-full overflow-y-auto px-6 py-6'} aria-label="Event details">
       {!compact && band}
 
-      <div className="flex items-center justify-between gap-3 pr-9">
+      {/* beside the fold button in the side reader; in a phone's sheet the row is the reading's own
+          width, a little lower, so the switch's reach (44px) clears the sheet's header */}
+      <div className={`flex items-center justify-between gap-3 ${sheet ? 'mt-1' : 'pr-9'}`}>
         {/* the year being read is the current thing: gold that fades along it. a span of years
             says how long it lasted where that fits on the date's last line (useLoneLasted) */}
         <div ref={dateRef} className="date-line tnum text-gold text-[13px] font-semibold tracking-[0.01em]">
@@ -837,21 +909,27 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             </>
           )}
         </div>
-        {!hideDepthToggle && (
-          <div className="rc-seg flex shrink-0 overflow-hidden rounded-full text-[11px] font-medium" role="group" aria-label="How much to read">
-            {(['brief', 'full'] as const).map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => onDepthChange(d)}
-                aria-pressed={depth === d}
-                className={`rounded-full px-2.5 py-1 ${depth === d ? 'text-accent' : 'text-ink/75 hover:text-ink'}`}
-              >
-                {d === 'brief' ? 'Short' : 'Full'}
-              </button>
-            ))}
-          </div>
-        )}
+        {/* in the phone's sheet too: it was only in the menu there, and the first path sends a
+            newcomer looking for it. while playback holds the reading at Short the switch still
+            shows what the reader chose, dimmed (data-held) */}
+        <div
+          className={`rc-seg flex shrink-0 rounded-full font-medium ${sheet ? 'rc-seg-thumb text-[12px]' : 'overflow-hidden text-[11px]'}`}
+          role="group"
+          aria-label={held ? 'How much to read. Short while history plays' : 'How much to read'}
+          data-held={held || undefined}
+        >
+          {(['brief', 'full'] as const).map((d) => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => onDepthChange(d)}
+              aria-pressed={chosenDepth === d}
+              className={`rounded-full ${sheet ? 'px-3.5 py-1.5' : 'px-2.5 py-1'} ${chosenDepth === d ? 'text-accent' : 'text-ink/75 hover:text-ink'}`}
+            >
+              {d === 'brief' ? 'Short' : 'Full'}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* a landscape phone has about 170px for the whole reader: a smaller title leaves room to read */}
@@ -1017,6 +1095,16 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 
         {!brief && prose && <Sources key={event.id} sources={prose.sources} open={sourcesOpen} setOpen={(o) => setSourcesFor(o ? event.id : null)} />}
 
+        {/* the entry's last quiet action, Short or Full: send someone its page. its room is kept
+            while its code comes, so nothing under it moves */}
+        {prose && (
+          <div className="mt-3 flex min-h-[40px] items-center">
+            <Suspense fallback={null}>
+              <ShareEntry id={event.id} title={event.title} />
+            </Suspense>
+          </div>
+        )}
+
         {!brief && prose && (
           <>
             {/* only on a path, where the recap decides for itself whether this is the last stop.
@@ -1040,10 +1128,12 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
  */
 function EraBand({
   facts,
+  means,
   index,
   events,
   first,
   top,
+  tight,
   clearFold,
   onPick,
   stories,
@@ -1051,11 +1141,16 @@ function EraBand({
   onStory,
 }: {
   facts: EraFacts;
+  /** what the era's name means, in a sentence; nothing while it is on its way */
+  means: string | undefined;
   index: number;
   events: RomeEvent[];
   first: boolean;
   /** heading the entry, or following its headline */
   top: boolean;
+  /** heading the entry on a short screen: the counts in a few words and the turning points in a
+   *  sentence, so the entry's own headline is still on the first screen */
+  tight: boolean;
   /** the first line sits under the side reader's fold button */
   clearFold: boolean;
   onPick: (id: string, el: HTMLElement) => void;
@@ -1076,6 +1171,7 @@ function EraBand({
         ? `Rome holds ${regions(facts.heldAtStart)} now, and as many by ${by}.`
         : `Rome holds ${regions(facts.heldAtStart)} now and ${facts.heldAtEnd} by ${by}.`;
   const kicker = first ? 'The first era' : 'A new era';
+  const count = `${facts.count} event${facts.count === 1 ? '' : 's'}.`;
   return (
     <section className={`era-start text-[12px] leading-[1.5] text-ink-dim ${top ? 'mb-4' : 'mt-5'}`} aria-label={`${kicker}: ${eraSaid(facts.era)}`}>
       {/* wraps rather than cutting the dates off, which keep together */}
@@ -1086,19 +1182,31 @@ function EraBand({
           {eraSaid(facts.era)}, <span className="tnum whitespace-nowrap">{formatSpan(facts.era.start, facts.era.end)}</span>
         </span>
       </p>
-      {/* said in words, each title a link, whose reach is its line: 24px tall for a mouse */}
-      <p className={`tnum mt-0.5 text-pretty ${top ? '' : 'pointer-fine:leading-[2]'}`}>
-        {facts.count} event{facts.count === 1 ? '' : 's'}. {held}
-        {/* in a phone's column the pills took a row each, and the band ran taller than a landscape
-            phone's whole reading area: there the turning points run on from the counts, in words */}
-        {!top && ahead.length > 0 && (
-          <>
-            {' '}
-            <AheadSaid key={facts.era.id} ahead={ahead} events={events} onPick={onPick} />
-          </>
-        )}
+      {/* what the name means, the first thing a newcomer wants of it. two lines of room while the
+          sentence is on its way (most are two), so the entry under it hardly moves. on a short
+          screen the count of events runs on from it, and that is all the band says in words */}
+      <p className={`mt-0.5 text-pretty text-ink/90 ${means ? '' : 'min-h-[36px]'}`}>
+        {means}
+        {tight && <span className="tnum text-ink-dim"> {count}</span>}
       </p>
-      {top && ahead.length > 0 && (
+      {/* said in words, each title a link, whose reach is its line: 24px tall for a mouse. not on
+          a short laptop: there what Rome holds is on the globe beside it and the turning points
+          are named on the timeline under it, and with them the band pushed the entry's own
+          headline off the first screen */}
+      {!tight && (
+        <p className={`tnum mt-0.5 text-pretty ${top ? '' : 'pointer-fine:leading-[2]'}`}>
+          {count} {held}
+          {/* in a phone's column the pills took a row each, and the band ran taller than a landscape
+              phone's whole reading area: there the turning points run on from the counts, in words */}
+          {!top && ahead.length > 0 && (
+            <>
+              {' '}
+              <AheadSaid key={facts.era.id} ahead={ahead} events={events} onPick={onPick} />
+            </>
+          )}
+        </p>
+      )}
+      {top && !tight && ahead.length > 0 && (
         // small pills rather than a dotted run, which left a stray dot at the start of a wrapped line
         <div className="era-chips mt-1.5 flex flex-wrap items-center gap-x-1.5">
           <span className="mr-0.5">Turning points ahead</span>
@@ -1116,7 +1224,8 @@ function EraBand({
           ))}
         </div>
       )}
-      <EraStories offers={stories} watched={watched} onPlay={onStory} top={top} />
+      {/* one row that runs on sideways where the band has to stay short, as on a phone */}
+      <EraStories offers={stories} watched={watched} onPlay={onStory} top={top && !tight} />
     </section>
   );
 }

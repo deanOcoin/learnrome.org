@@ -11,7 +11,7 @@ import { useTourMemory, type TourMark } from '../lib/tourMemory';
 import { DUR, EASE_GLIDE, play } from '../lib/motion';
 import { preloadPlayer, preloadStory, useRulerIndex } from '../lib/rulers';
 import { coinSrc, storiesOn } from '../lib/pathStories';
-import { useWatchLog } from '../lib/watchLog';
+import { useStoryPlaces, useWatchLog } from '../lib/watchLog';
 import type { StoryOffer } from '../lib/rulerIndex';
 import { formatYear, type ControlStatus, type RomeEvent, type Tour } from '../types';
 import { ArrowGlyph } from './ui';
@@ -35,6 +35,14 @@ function passedLine(passed: StoryOffer[]): string {
   if (names.length > 5) return `You passed the stories of ${names.slice(0, 3).join(', ')} and ${names.length - 3} more.`;
   return `You passed the stories of ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}.`;
 }
+// where a story was left, as the reading's story card shows it (1:46) and says it aloud. the
+// card's own two helpers are not exported (StoryCard.tsx): these are the same
+const placeShown = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const placeSaid = (s: number) => {
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return [m ? `${m} minute${m === 1 ? '' : 's'}` : '', r || !m ? `${r} second${r === 1 ? '' : 's'}` : ''].filter(Boolean).join(' ');
+};
 // a year in running text stays whole: never '753' at the end of a line and 'BCE' on the next
 const year = (y: number) => formatYear(y).replace(' ', '\u00A0');
 
@@ -54,11 +62,18 @@ export default function TourRecap() {
   latest.current = { read, memory };
   const next = useMemo(() => (atEnd && tour ? suggest(tour.id, latest.current.read, latest.current.memory) : null), [atEnd, tour]);
 
-  // the rulers' stories the path passed, and those not yet watched in this browser
+  // the rulers' stories the path passed, in the three states the reading's own card has
+  // (StoryCard.tsx), and in its words: left part way (a place is kept, even for a story watched
+  // once and begun again) is 'Carry on', never begun is 'Watch', seen to its end is 'Watch again'
   const ix = useRulerIndex();
   const watched = useWatchLog();
+  const places = useStoryPlaces();
   const passed = useMemo(() => (atEnd ? storiesOn(ix, steps.map((i) => events[i])) : []), [atEnd, ix, steps, events]);
-  const unwatched = passed.filter((o) => !watched.has(o.id));
+  const storyRows = [
+    { key: 'on', lead: 'Carry on', again: false, offers: passed.filter((o) => places.has(o.id)) },
+    { key: 'new', lead: 'Watch', again: false, offers: passed.filter((o) => !places.has(o.id) && !watched.has(o.id)) },
+    { key: 'again', lead: 'Watch again', again: true, offers: passed.filter((o) => !places.has(o.id) && watched.has(o.id)) },
+  ].filter((g) => g.offers.length > 0);
 
   // the full list stays open for the path it was opened on
   const [allFor, setAllFor] = useState<string | null>(null);
@@ -170,38 +185,55 @@ export default function TourRecap() {
         <div className="fade-rule mt-3 pt-3.5">
           <div className="eyebrow">{passed.length === 1 ? 'A story on the way' : `${passed.length} stories on the way`}</div>
           <p className="prose-body mt-1 text-pretty text-[13.5px] leading-[1.5] text-ink-dim">{passedLine(passed)}</p>
-          {unwatched.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-x-1 gap-y-0.5">
-              {unwatched.slice(0, STORIES_SHOWN).map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  onClick={() => app.playStory(o.id)}
-                  onPointerEnter={preloadPlayer}
-                  onPointerDown={() => preloadStory(o.id)}
-                  onFocus={preloadPlayer}
-                  className="group -ml-1 flex min-h-[40px] items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] text-accent"
-                >
-                  <img src={coinSrc(o.id)} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full" />
-                  <span className="underline-offset-[3px] group-hover:underline">
-                    <span className="sr-only">Watch </span>
-                    {o.name}
-                    <span className="sr-only">’s story</span>
-                  </span>
-                </button>
-              ))}
-              {unwatched.length > STORIES_SHOWN && (
+          {storyRows.map((g) => (
+            // what a press does, said once at the head of its row; each name's own button still
+            // says the whole of it to a screen reader, in the story card's words
+            <div key={g.key} className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5">
+              <span className="mr-2 text-[12.5px] text-ink-dim" aria-hidden="true">
+                {g.lead}
+              </span>
+              {g.offers.slice(0, STORIES_SHOWN).map((o) => {
+                const at = places.get(o.id);
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => app.playStory(o.id)}
+                    onPointerEnter={preloadPlayer}
+                    onPointerDown={() => preloadStory(o.id)}
+                    onFocus={preloadPlayer}
+                    // a story already seen is offered more quietly, as the reading's row is
+                    className={`group -ml-1 flex min-h-[40px] items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] ${g.again ? 'text-ink/80 hover:text-ink' : 'text-accent'}`}
+                  >
+                    <img src={coinSrc(o.id)} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full" />
+                    <span className="underline-offset-[3px] group-hover:underline">
+                      <span className="sr-only">{at != null ? 'Carry on ' : 'Watch '}</span>
+                      {o.name}
+                      <span className="sr-only">’s story{g.again ? ' again' : ''}</span>
+                    </span>
+                    {at != null && (
+                      <>
+                        <span className="tnum -ml-0.5 text-[12px] text-ink-dim" aria-hidden="true">
+                          from {placeShown(at)}
+                        </span>
+                        <span className="sr-only">, from {placeSaid(at)}</span>
+                      </>
+                    )}
+                  </button>
+                );
+              })}
+              {g.offers.length > STORIES_SHOWN && (
                 <button
                   type="button"
                   onClick={() => app.openRulers(null)}
                   className="flex min-h-[40px] items-center gap-1.5 rounded-full px-2 text-[13px] text-ink-dim underline-offset-[3px] hover:text-ink hover:underline"
                 >
-                  {unwatched.length - STORIES_SHOWN} more in Rulers
+                  {g.offers.length - STORIES_SHOWN} more in Rulers
                   <ArrowGlyph dir="right" size={10} />
                 </button>
               )}
             </div>
-          )}
+          ))}
         </div>
       )}
 

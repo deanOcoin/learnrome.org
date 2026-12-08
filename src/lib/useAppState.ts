@@ -155,6 +155,44 @@ export function isCovered(o: Overlays): boolean {
   return o.opening || o.showLanding || o.showMisconceptions || o.showGlance || o.showAbout || o.showPalette || o.showHelp || !!o.rulers || !!o.story;
 }
 
+/** how long playback holds at an event that offers a story, on top of the step's own time */
+export const OFFER_HOLD_MS = 6000;
+/** the least it waits once a pointer has left the offer: it never goes on under the hand that just moved */
+export const OFFER_HOLD_LEAST = 1200;
+
+/**
+ * the story a play-through offers on reaching an event: the one the event offers, the first time
+ * this play-through meets that ruler (a reign is many events). `offered` is the play-through's
+ * memory, and gains the ruler
+ */
+export function offerOnce(
+  stories: { forEvent: (id: string, year: number) => StoryOffer | null },
+  event: { id: string; year: number },
+  offered: Set<string>
+): StoryOffer | null {
+  const o = stories.forEvent(event.id, event.year);
+  if (!o || offered.has(o.id)) return null;
+  offered.add(o.id);
+  return o;
+}
+
+/**
+ * the wait at an offer, as a clock that can be stopped: `left` ms still to run, counted from
+ * `since` while it runs (null while a pointer rests on the offer or focus is inside it)
+ */
+export interface Hold {
+  left: number;
+  since: number | null;
+}
+/** a step's own time and the hold on top of it, running from now */
+export const holdFor = (stepMs: number, now: number): Hold => ({ left: stepMs + OFFER_HOLD_MS, since: now });
+/** the pointer came over the offer: what was left stands */
+export const holdStop = (h: Hold, now: number): Hold => (h.since == null ? h : { left: Math.max(0, h.left - (now - h.since)), since: null });
+/** it left: the rest runs from now, and never less than a moment */
+export const holdGo = (h: Hold, now: number): Hold => (h.since != null ? h : { left: Math.max(OFFER_HOLD_LEAST, h.left), since: now });
+/** when playback goes on, or null while the hold stands */
+export const holdDue = (h: Hold): number | null => (h.since == null ? null : h.since + h.left);
+
 export function useAppState() {
   const [index, setIndexRaw] = useState(initialIndex);
   const [depth, setDepthRaw] = useState<ReadingDepth>(() => {
@@ -551,10 +589,30 @@ export function useAppState() {
   // one (children first); a landing that never comes (the flat map, a globe still loading) is
   // stale and counts as already landed, and no flight counts for more than 4 s
   const playPushed = useRef(false);
+  // playback holds at a story: the first time a play-through reaches an event that offers a ruler's
+  // story, the offer comes up (PlayStoryOffer.tsx) and playback waits a few seconds longer there,
+  // then goes on by itself (it used to stop and wait for a press, thirty-four times between Romulus
+  // and 476). the wait stands while a pointer rests on the offer or focus is inside it. a
+  // play-through runs from a press of play until play starts again somewhere else: carried on from
+  // where it stopped, or after a story watched from its offer, it remembers whom it has offered
+  const stories = useRulerIndex();
+  const [playOffer, setPlayOffer] = useState<{ offer: StoryOffer; at: number } | null>(null);
+  const [offerHeld, setOfferHeld] = useState(false);
+  // how long the offer waits in all, for the fill that shows it (set once, as its count begins)
+  const [offerWait, setOfferWait] = useState<{ at: number; ms: number; began: number } | null>(null);
+  const offered = useRef(new Set<string>());
+  const stoppedAt = useRef<number | null>(null);
+  // play starting again as part of the same play-through (Keep going, or after an offered story)
+  const sameRun = useRef(false);
+  // the hold at the offer's event, kept across a pointer coming and going
+  const hold = useRef<{ at: number; h: Hold } | null>(null);
+  const offerAt = playOffer ? playOffer.at : -1;
   useEffect(() => {
     if (!playing) {
       playPushed.current = false;
       reportNextStep(0);
+      // paused at an offer: its wait stands, as under a pointer, and runs on when play does
+      if (hold.current) hold.current = { at: hold.current.at, h: holdStop(hold.current.h, performance.now()) };
       return;
     }
     if (index >= EVENTS.length - 1) {
@@ -562,47 +620,81 @@ export function useAppState() {
       return;
     }
     const started = performance.now();
-    const landed = Math.min(Math.max(landingTime(), started), started + 4000);
-    const due = Math.max(started + playMs, landed + playMs - 700);
+    let due: number;
+    if (offerAt === index) {
+      let h = hold.current?.at === index ? hold.current.h : null;
+      if (!h) {
+        const landed = Math.min(Math.max(landingTime(), started), started + 4000);
+        h = holdFor(Math.max(playMs, landed - started + playMs - 700), started);
+        setOfferWait({ at: index, ms: h.left, began: started });
+      }
+      h = offerHeld ? holdStop(h, started) : holdGo(h, started);
+      hold.current = { at: index, h };
+      const d = holdDue(h);
+      if (d == null) {
+        // a pointer on the offer, or focus in it: nothing is due until it leaves
+        reportNextStep(0);
+        return;
+      }
+      due = d;
+    } else {
+      hold.current = null;
+      const landed = Math.min(Math.max(landingTime(), started), started + 4000);
+      due = Math.max(started + playMs, landed + playMs - 700);
+    }
     reportNextStep(due);
     const t = window.setTimeout(() => {
       step(1, !playPushed.current);
       playPushed.current = true;
     }, due - started);
     return () => window.clearTimeout(t);
-  }, [playing, index, playMs, step]);
+  }, [playing, index, playMs, step, offerAt, offerHeld]);
   useEffect(() => () => reportNextStep(0), []);
 
-  // playback pauses at a story: the first time a play-through reaches an event that offers a ruler's
-  // story, it stops there and offers it (PlayStoryOffer.tsx), to watch or to keep going. a
-  // play-through runs from a press of play until play starts again somewhere else: picked up where
-  // an offer paused it (Keep going, or play after the story), it remembers whom it has offered
-  const stories = useRulerIndex();
-  const [playOffer, setPlayOffer] = useState<{ offer: StoryOffer; at: number } | null>(null);
-  const offered = useRef(new Set<string>());
-  const pausedAt = useRef<number | null>(null);
   useEffect(() => {
     if (!playingRef.current || arrival.by !== 'play' || !stories) return;
-    const e = EVENTS[index];
-    const o = stories.forEvent(e.id, e.year);
-    if (!o || offered.current.has(o.id)) return;
-    offered.current.add(o.id);
-    pausedAt.current = index;
-    playingRef.current = false;
-    setPlaying(false);
+    const o = offerOnce(stories, EVENTS[index], offered.current);
+    if (!o) return;
+    setOfferHeld(false);
     setPlayOffer({ offer: o, at: index });
   }, [index, arrival, stories]);
+  // the offer belongs to its event: it goes as playback (or the reader) moves on. read from the
+  // state as it stands, so an offer made for the new event in the same pass is left alone
   useEffect(() => {
-    if (!playing) return;
-    if (pausedAt.current !== indexRef.current) offered.current.clear();
-    pausedAt.current = null;
-    setPlayOffer(null);
+    setPlayOffer((p) => (p && p.at !== index ? null : p));
+    if (hold.current && hold.current.at !== index) hold.current = null;
+  }, [index]);
+  useEffect(() => {
+    if (!playing) {
+      stoppedAt.current = indexRef.current;
+      return;
+    }
+    // play pressed somewhere else is a new play-through; pressed again where it stopped, the same
+    if (!sameRun.current && stoppedAt.current !== indexRef.current) offered.current.clear();
+    sameRun.current = false;
+    stoppedAt.current = null;
   }, [playing]);
+  /** Keep going: on to the next event at once, playing (from a pause too) */
   const keepPlaying = useCallback(() => {
     setPlayOffer(null);
-    setPlaying(true);
+    setOfferHeld(false);
+    sameRun.current = true;
+    if (!playingRef.current) {
+      playingRef.current = true;
+      setPlaying(true);
+    }
+    step(1, !playPushed.current);
+    playPushed.current = true;
+  }, [step]);
+  /** Stop here: the offer goes and playback stops at its event */
+  const dismissPlayOffer = useCallback(() => {
+    setPlayOffer(null);
+    setOfferHeld(false);
+    playingRef.current = false;
+    setPlaying(false);
   }, []);
-  const dismissPlayOffer = useCallback(() => setPlayOffer(null), []);
+  /** a pointer over the offer or focus inside it: the hold stands until it leaves */
+  const holdPlayOffer = useCallback((on: boolean) => setOfferHeld(on), []);
 
   // back/forward. an entry without ?e= (made before this page took charge of the address) falls
   // back the way a fresh load would, so the address and the reader never disagree
@@ -620,8 +712,11 @@ export function useAppState() {
       setIndexRaw(i);
       // the next visit opens where this one was last, however the reader got there
       writeStored(LS_LAST, EVENTS[i].id);
-      // otherwise play's next tick would replace the entry Back just landed on
-      setPlaying(false);
+      // otherwise play's next tick would replace the entry Back just landed on. not for a Back
+      // this page asked for itself (a story closed by its button): nothing played behind the
+      // story, and playback carried on from a story watched at its offer has started again by
+      // the time the browser lands (its next step makes an entry of its own)
+      if (!going.current) setPlaying(false);
       // an entry is on a path if it says so: one made while a path ran (on a stop, or a look
       // away from one) is that path still running, and any other is no path at all. Back from a
       // look used to end the path and leave a row pointing at a stop of nothing; Back to before
@@ -831,6 +926,29 @@ export function useAppState() {
   useEffect(() => {
     if (covered) setPlaying(false);
   }, [covered]);
+  // a story watched from playback's offer: when it closes, playback carries on from that event,
+  // the same play-through. only if it was playing when Watch was pressed, the reader is still on
+  // that event, and nothing else covers the app by then (the rulers, opened from the story's end)
+  const resumeAt = useRef<number | null>(null);
+  const watchPlayOffer = useCallback(() => {
+    const o = playOffer?.offer;
+    if (!o) return;
+    const was = playingRef.current;
+    const at = indexRef.current;
+    setPlayOffer(null);
+    setOfferHeld(false);
+    hold.current = null;
+    playStory(o.id);
+    if (was && layersRef.current.story) resumeAt.current = at;
+  }, [playOffer, playStory]);
+  useEffect(() => {
+    const at = resumeAt.current;
+    if (at == null || layers.story) return;
+    resumeAt.current = null;
+    if (covered || at !== indexRef.current) return;
+    sameRun.current = true;
+    setPlaying(true);
+  }, [layers.story, covered]);
   // a first visit's opening event becomes the reader's place after the same 4 s in view
   useEffect(() => {
     if (settled.current || covered) return;
@@ -1010,7 +1128,12 @@ export function useAppState() {
     visibleSet,
     selectedRegion,
     selectedPolity,
+    // the reader's own choice of how much to read (what setDepth sets and what is stored), under
+    // both names; and what the reading shows, which while history plays is the Short form (nobody
+    // reads a two-minute entry in four seconds) and is the choice again the moment playback stops
     depth,
+    ownDepth: depth,
+    shownDepth: playing ? ('brief' as ReadingDepth) : depth,
     playing,
     playMs,
     arrival,
@@ -1018,8 +1141,12 @@ export function useAppState() {
     // and playback didn't bring them (null otherwise): what changed on the way is worth saying
     // (nor the way back: what changed on the way out was said then)
     jumpFrom: arrival.by !== 'play' && arrival.by !== 'start' && arrival.by !== 'return' && arrival.from >= 0 && Math.abs(arrival.from - index) > 1 ? arrival.from : null,
-    // the story playback paused for, while the reader is still at its event (and no story plays)
+    // the story playback is offering, while the reader is still at its event (and no story plays)
     playOffer: playOffer && playOffer.at === index && !layers.story ? playOffer.offer : null,
+    // how long the offer waits in all (ms) and when that began, and whether the wait is running:
+    // not under a pointer or with focus in it, and not while playback itself is stopped
+    playOfferWait: offerWait && offerWait.at === index ? offerWait : null,
+    playOfferRunning: playing && !offerHeld,
     // the reader's place while they look elsewhere (null when they are at it), and its index
     away: awayNow,
     place: awayNow ? eventIndexById(awayNow.id) : index,
@@ -1076,6 +1203,8 @@ export function useAppState() {
     closeStory,
     keepPlaying,
     dismissPlayOffer,
+    holdPlayOffer,
+    watchPlayOffer,
     storyGlobe,
     provideStoryGlobe,
   };

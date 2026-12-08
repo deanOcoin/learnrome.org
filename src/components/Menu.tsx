@@ -202,9 +202,12 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
               <button
                 key={d}
                 type="button"
-                onClick={() => app.setDepth(d)}
-                aria-pressed={app.depth === d}
-                className={`h-9 flex-1 text-[13px] transition-colors pointer-coarse:h-11 ${app.depth === d ? 'dlg-seg-on font-medium' : 'text-ink-dim hover:text-ink'}`}
+                // on a phone the menu lies over the reading it changes: it goes on the press, so
+                // the change is seen. beside the reading on a wider screen, it stays
+                onClick={asSheet ? go(() => app.setDepth(d)) : () => app.setDepth(d)}
+                // the reader's own choice, not what playback is showing for now
+                aria-pressed={app.ownDepth === d}
+                className={`h-9 flex-1 text-[13px] transition-colors pointer-coarse:h-11 ${app.ownDepth === d ? 'dlg-seg-on font-medium' : 'text-ink-dim hover:text-ink'}`}
               >
                 {d === 'brief' ? 'Short' : 'Full'}
               </button>

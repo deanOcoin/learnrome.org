@@ -1,13 +1,19 @@
 // tours are not a separate mode, just this bar over the normal interface.
 // position comes in derived from the current event, never counted here.
+// loaded when a path first runs (the shell asks for it at idle), so it is no part of first
+// paint: what a first paint can show of the paths (the offer to carry one on) is in AppShell
 
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import type { SnapId } from './BottomSheet';
 import type { Tour } from '../types';
 import { useApp } from '../lib/useAppState';
 import { useStepCadence } from '../lib/motion';
 import { preloadStory, storyMinutes, useRulerIndex } from '../lib/rulers';
-import { coinSrc, storyAt, watchWords } from '../lib/pathStories';
-import { ArrowGlyph, CloseGlyph, RouteGlyph } from './ui';
+import type { StoryOffer } from '../lib/rulerIndex';
+import { coinSrc, storyAt, storyWords, watchWords } from '../lib/pathStories';
+import { useStoryPlaces, useWatchLog } from '../lib/watchLog';
+import { barTakesFocus, handOnToBar, keepFocus } from './AppShell';
+import { ArrowGlyph, CloseGlyph } from './ui';
 
 interface Props {
   tour: Tour;
@@ -17,41 +23,64 @@ interface Props {
   onStep: (dir: 1 | -1) => void;
   /** off the path: the way back to the stop the reader left, when there is one to go back to */
   onRejoin?: () => void;
-  onExit: () => void;
+  /** byKey: Leave was pressed from the keyboard (the way back that takes the bar's place gets the focus) */
+  onExit: (byKey: boolean) => void;
   /** its height, which grows by a line at a stop with a note or a story */
   onHeight?: (h: number) => void;
+  /** a phone's bar: the path's name whole on a row of its own, the count and the buttons under it */
+  phone?: boolean;
+  /** offer the stop's story here. not on a phone with its reading open: the reading's own story
+   * card is in view there, and one screen offers a story once */
+  offerStory?: boolean;
+  /** the count opens the list of the path's stops */
+  onStops?: () => void;
+  stopsOpen?: boolean;
 }
 
-// the bar goes with the path, and focus would fall to the page. it waits on play (the side dock),
-// else on the reading (the sheet at half or full), else on the sheet's own toggle (at a peek the
-// reading is inert and won't take it), else on the menu. each is tried until one holds it
-function keepFocus() {
-  for (const sel of ['[data-play]', '[data-reader-scroll]', '[data-sheet-toggle]', '[data-menu]']) {
-    const el = document.querySelector<HTMLElement>(sel);
-    el?.focus({ preventScroll: true });
-    if (el && document.activeElement === el) return;
+const placeShown = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const placeSaid = (s: number) => {
+  const m = Math.floor(s / 60);
+  const rest = s % 60;
+  return [m ? `${m} minute${m === 1 ? '' : 's'}` : '', rest || !m ? `${rest} second${rest === 1 ? '' : 's'}` : ''].filter(Boolean).join(' ');
+};
+
+/**
+ * an offer's words by what this browser knows of the story, as the reading's own card says them:
+ * not started 'Watch Romulus’s story, 3.5 min', left part way 'Carry on Romulus’s story, from
+ * 0:47', seen to its end 'Watch Romulus’s story again' (a kept place wins over 'again')
+ */
+export function OfferWords({ offer }: { offer: StoryOffer }) {
+  const watched = useWatchLog().has(offer.id);
+  const place = useStoryPlaces().get(offer.id) ?? null;
+  if (place !== null) {
+    return (
+      <>
+        Carry on {storyWords(offer)}
+        <span className="tnum font-normal text-ink-dim" aria-hidden="true">
+          , from {placeShown(place)}
+        </span>
+        <span className="sr-only">, from {placeSaid(place)}</span>
+      </>
+    );
   }
+  if (watched) return <>{watchWords(offer)} again</>;
+  return (
+    <>
+      {watchWords(offer)}
+      <span className="tnum font-normal text-ink-dim" aria-hidden="true">
+        , {storyMinutes(offer.minutes)}
+      </span>
+      <span className="sr-only">, {offer.minutes} minutes</span>
+    </>
+  );
 }
 
-// when Carry on was pressed from the keyboard: the bar that takes the offer's place gives its Next
-// the focus, the way on, rather than leaving it on play at the far end of the page. a moment's
-// grace only, so a bar that mounts later for some other reason never takes it
-let handOnAt = -Infinity;
-
-/** the bar about to come up takes the focus on its Next: 'Start at the beginning' on the opening,
- * whose card goes as the bar comes (the reading, opening beside it, took it to its fold button) */
-export function handOnToBar() {
-  handOnAt = performance.now();
-}
-
-export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExit, onHeight }: Props) {
+export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExit, onHeight, phone = false, offerStory = true, onStops, stopsOpen = false }: Props) {
   const app = useApp();
   const nextRef = useRef<HTMLButtonElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (performance.now() - handOnAt > 500) return;
-    handOnAt = -Infinity;
-    nextRef.current?.focus({ preventScroll: true });
+    if (barTakesFocus()) nextRef.current?.focus({ preventScroll: true });
   }, []);
   useLayoutEffect(() => {
     const el = barRef.current;
@@ -70,7 +99,7 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
   const ix = useRulerIndex();
   const here = step < 0 ? undefined : app.events[app.index];
   const note = here ? tour.notes?.[here.id] : undefined;
-  const offer = storyAt(ix, here);
+  const offer = offerStory ? storyAt(ix, here) : null;
   // a held key runs through the stops; the bar keeps up rather than chasing them
   const cadence = useStepCadence(app.index);
   const offPath = step < 0;
@@ -78,166 +107,338 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
   const atEnd = !offPath && step >= stepCount - 1;
   const pct = offPath ? 0 : (step + 1) / stepCount;
 
+  const track = (
+    <div className={`path-track h-1 flex-1 overflow-hidden rounded-full ${phone ? (offPath ? 'invisible min-w-0' : 'min-w-0') : offPath ? 'min-w-10 hidden @md:block' : 'min-w-10 hidden @sm:block'}`} aria-hidden="true">
+      <div className="tour-fill h-full w-full" style={{ transform: `scaleX(${pct})`, transitionDuration: cadence === 'fast' ? '0ms' : undefined }} />
+    </div>
+  );
+  // the stop you're at in full ink, the length of the path quieter
+  const countWords = offPath ? (
+    'you’ve wandered off'
+  ) : (
+    <>
+      <span className="font-semibold text-ink">{step + 1}</span> of {stepCount}
+    </>
+  );
+  const countShown = phone ? '' : offPath ? 'hidden @md:inline-flex' : 'hidden @3xs:inline-flex';
+  // the count is the way to the list of the path's stops: where a reader looks to see what is coming
+  const count =
+    onStops && !offPath ? (
+      <button
+        type="button"
+        data-path-count=""
+        onClick={onStops}
+        aria-haspopup="dialog"
+        aria-expanded={stopsOpen}
+        aria-label={`Stop ${step + 1} of ${stepCount}. Show the path’s stops`}
+        title="The path’s stops"
+        className={`path-count tnum inline-flex shrink-0 items-center gap-1 rounded-full text-[11.5px] ${phone ? 'h-10 pl-2 pr-2 @max-3xs:pr-0.5' : 'tap -mx-1.5 h-7 px-1.5'} ${countShown}`}
+      >
+        <span>{countWords}</span>
+        <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" className="shrink-0 opacity-70">
+          <path d="M1.6 2.9 4 5.3l2.4-2.4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+    ) : (
+      <span className={`tnum shrink-0 items-center text-[11.5px] ${phone ? 'inline-flex pl-2 pr-2' : ''} ${countShown}`}>{countWords}</span>
+    );
+  // on a phone each of the three is a 40px box for a finger, with the drawn button inside it the
+  // size it always was: the bar looks no bigger, and no reach lies over its neighbour's
+  // dim at the first stop with aria-disabled, not disabled: pressed at stop 2 it went dim under
+  // the reader's focus, and that dropped focus to the page
+  const prev = (
+    <button
+      type="button"
+      onClick={() => step !== 0 && onStep(-1)}
+      aria-disabled={step === 0 || undefined}
+      className={phone ? 'path-reach group flex h-10 w-10 shrink-0 items-center justify-center rounded-full' : 'btn-ghost path-step tap flex h-7 w-7 shrink-0 items-center justify-center rounded-full'}
+      aria-label="Previous stop"
+      title="Previous stop"
+    >
+      {phone ? (
+        <span className="path-step flex h-7 w-7 items-center justify-center rounded-full">
+          <ArrowGlyph dir="left" />
+        </span>
+      ) : (
+        <ArrowGlyph dir="left" />
+      )}
+    </button>
+  );
+  const nextLook = 'flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 py-1 pl-3 pr-2.5 text-[12px] font-medium text-accent';
+  const nextWords = atEnd ? (
+    <>
+      {/* the long label pushed the close button out of a 320px phone's bar */}
+      <span className="@xs:hidden">Other paths</span>
+      <span className="hidden @xs:inline">Choose another path</span>
+    </>
+  ) : offPath ? (
+    // a phone's row holds the words beside it too, so the long label needs a wider bar there
+    <>
+      <span className={phone ? '@xs:hidden' : '@3xs:hidden'}>Back</span>
+      <span className={phone ? 'hidden @xs:inline' : 'hidden @3xs:inline'}>Back to the path</span>
+    </>
+  ) : (
+    'Next'
+  );
+  const next = (
+    <button
+      ref={nextRef}
+      type="button"
+      onClick={() => {
+        if (offPath && onRejoin) return onRejoin();
+        if (!atEnd) return onStep(1);
+        // the welcome gives focus back, when it closes, to where it found it: somewhere that
+        // outlasts the bar
+        keepFocus();
+        app.setTour(null);
+        app.setShowLanding(true);
+      }}
+      className={phone ? 'path-reach flex h-10 shrink-0 items-center rounded-full px-1 @max-3xs:px-0' : `btn-accent tap ${nextLook}`}
+    >
+      {phone ? (
+        <span className={`btn-accent ${nextLook}`}>
+          {nextWords}
+          <ArrowGlyph dir="right" size={10} />
+        </span>
+      ) : (
+        <>
+          {nextWords}
+          <ArrowGlyph dir="right" size={10} />
+        </>
+      )}
+    </button>
+  );
+  const leave = (
+    <button
+      type="button"
+      onClick={(e) => {
+        const byKey = e.currentTarget.matches(':focus-visible');
+        keepFocus();
+        onExit(byKey);
+      }}
+      className={`btn-ghost flex shrink-0 items-center justify-center rounded-full ${phone ? 'h-10 w-10' : 'tap h-8 w-8'}`}
+      aria-label="Leave the path"
+      title="Leave the path"
+    >
+      <CloseGlyph size={11} />
+    </button>
+  );
+  const line = (note || offer) && (
+    // under the name: what to notice at this stop, then its story
+    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 pb-0.5 pr-2 ${phone ? 'pt-0.5' : 'pt-1'}`}>
+      {note && <p className="min-w-0 flex-[1_1_16rem] text-pretty text-[12.5px] leading-snug text-ink">{note}</p>}
+      {offer && (
+        <button
+          type="button"
+          onClick={() => app.playStory(offer.id)}
+          onPointerEnter={() => preloadStory(offer.id)}
+          onPointerDown={() => preloadStory(offer.id)}
+          onFocus={() => preloadStory(offer.id)}
+          className={`group tap flex min-w-0 items-center gap-2 rounded-full py-0.5 text-left text-[12.5px] text-accent ${phone ? 'min-h-10' : 'ml-auto shrink-0'}`}
+        >
+          <img src={coinSrc(offer.id)} alt="" width={22} height={22} className="h-[22px] w-[22px] shrink-0 rounded-full" />
+          <span className="underline-offset-[3px] group-hover:underline">
+            <OfferWords offer={offer} />
+          </span>
+        </button>
+      )}
+    </div>
+  );
+
+  if (phone) {
+    return (
+      // two short rows, so the path's name is never the part cut off: the name, then where you
+      // are in it and the ways on; the stop's line under them
+      <div ref={barRef} className="glass path-bar tour-arrive z-20 w-full max-w-2xl rounded-[22px] pb-1 pl-4 pr-1 pt-1.5 text-ink-dim">
+        <p className="text-gold pr-3 pt-0.5 text-[12px] font-semibold leading-snug">{tour.title}</p>
+        <div className="-ml-2 flex h-10 items-center">
+          {count}
+          {track}
+          {/* (where the globe's buttons leave a small phone's bar under 256px, the row closes up
+              so Leave stays inside it) */}
+          <span className="w-1.5 shrink-0 @max-3xs:hidden" aria-hidden="true" />
+          {/* off the path the one way on is back to it: Previous would only do the same, and
+              the row has no room for both beside the words */}
+          {!offPath && prev}
+          {next}
+          {leave}
+        </div>
+        {line}
+      </div>
+    );
+  }
+
   return (
     // the count and the icon buttons share the bar's dim colour, set once here. it arrives rather
     // than blinks in (tour-arrive, shell.css)
     <div ref={barRef} className={`glass path-bar tour-arrive z-20 w-full max-w-2xl py-1.5 pl-4 pr-2 text-ink-dim ${note || offer ? 'rounded-[22px]' : 'rounded-full'}`}>
       <div className="flex items-center gap-2 @md:gap-3">
-      <span className="text-gold min-w-0 shrink truncate text-[12px] font-semibold">{tour.title}</span>
-      {/* in a narrow bar the progress line goes first (off the path it reads zero anyway), and a
-          spacer keeps the buttons at the right-hand end */}
-      <div className={`path-track h-1 min-w-10 flex-1 overflow-hidden rounded-full ${offPath ? 'hidden @md:block' : 'hidden @sm:block'}`} aria-hidden="true">
-        <div
-          className="tour-fill h-full w-full"
-          style={{ transform: `scaleX(${pct})`, transitionDuration: cadence === 'fast' ? '0ms' : undefined }}
-        />
+        <span className="text-gold min-w-0 shrink truncate text-[12px] font-semibold">{tour.title}</span>
+        {/* in a narrow bar the progress line goes first (off the path it reads zero anyway), and a
+            spacer keeps the buttons at the right-hand end */}
+        {track}
+        <span className={offPath ? 'flex-1 @md:hidden' : 'flex-1 @sm:hidden'} aria-hidden="true" />
+        {count}
+        {prev}
+        {next}
+        {leave}
       </div>
-      <span className={offPath ? 'flex-1 @md:hidden' : 'flex-1 @sm:hidden'} aria-hidden="true" />
-      <span className={`tnum shrink-0 text-[11.5px] ${offPath ? 'hidden @md:inline' : 'hidden @3xs:inline'}`}>
-        {/* the stop you're at in full ink, the length of the path quieter */}
-        {offPath ? (
-          'you’ve wandered off'
-        ) : (
-          <>
-            <span className="font-semibold text-ink">{step + 1}</span> of {stepCount}
-          </>
-        )}
-      </span>
-      {/* dim at the first stop with aria-disabled, not disabled: pressed at stop 2 it went dim under
-          the reader's focus, and that dropped focus to the page */}
-      <button
-        type="button"
-        onClick={() => step !== 0 && onStep(-1)}
-        aria-disabled={step === 0 || undefined}
-        className="btn-ghost path-step tap flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-        aria-label="Previous stop"
-        title="Previous stop"
-      >
-        <ArrowGlyph dir="left" />
-      </button>
-      <button
-        ref={nextRef}
-        type="button"
-        onClick={() => {
-          if (offPath && onRejoin) return onRejoin();
-          if (!atEnd) return onStep(1);
-          // the welcome gives focus back, when it closes, to where it found it: somewhere that
-          // outlasts the bar
-          keepFocus();
-          app.setTour(null);
-          app.setShowLanding(true);
-        }}
-        className="btn-accent tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 py-1 pl-3 pr-2.5 text-[12px] font-medium text-accent"
-      >
-        {atEnd ? (
-          <>
-            {/* the long label pushed the close button out of a 320px phone's bar */}
-            <span className="@xs:hidden">Other paths</span>
-            <span className="hidden @xs:inline">Choose another path</span>
-          </>
-        ) : offPath ? (
-          <>
-            <span className="@3xs:hidden">Back</span>
-            <span className="hidden @3xs:inline">Back to the path</span>
-          </>
-        ) : (
-          'Next'
-        )}
-        <ArrowGlyph dir="right" size={10} />
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          keepFocus();
-          onExit();
-        }}
-        className="btn-ghost tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
-        aria-label="Leave the path"
-        title="Leave the path"
-      >
-        <CloseGlyph size={11} />
-      </button>
-      </div>
-      {(note || offer) && (
-        // a second line, under the name: what to notice at this stop, then its story
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-0.5 pr-2 pt-1">
-          {note && <p className="min-w-0 flex-[1_1_16rem] text-pretty text-[12.5px] leading-snug text-ink">{note}</p>}
-          {offer && (
-            <button
-              type="button"
-              onClick={() => app.playStory(offer.id)}
-              onPointerEnter={() => preloadStory(offer.id)}
-              onPointerDown={() => preloadStory(offer.id)}
-              onFocus={() => preloadStory(offer.id)}
-              className="group tap ml-auto flex shrink-0 items-center gap-2 rounded-full py-0.5 text-left text-[12.5px] text-accent"
-            >
-              <img src={coinSrc(offer.id)} alt="" width={22} height={22} className="h-[22px] w-[22px] shrink-0 rounded-full" />
-              <span className="underline-offset-[3px] group-hover:underline">
-                {watchWords(offer)}
-                <span className="tnum text-ink-dim" aria-hidden="true">
-                  , {storyMinutes(offer.minutes)}
-                </span>
-                <span className="sr-only">, {offer.minutes} minutes</span>
-              </span>
-            </button>
-          )}
-        </div>
-      )}
+      {line}
     </div>
   );
 }
 
-interface OfferProps {
-  title: string;
-  /** the stop it was left at (0-based), of how many */
-  at: number;
-  of: number;
-  /** fade in as the bar does (never on first paint) */
-  arrive: boolean;
+// a path just left, offered back for a few seconds where its bar was: Leave sits beside Next, and
+// the only other way back is the menu's Paths. it goes by itself (the shell also takes it away on
+// any move), and waits while a pointer rests on it or focus is inside it
+export interface PathLeftProps {
+  /** Leave was pressed from the keyboard: Carry on takes the focus */
+  focus: boolean;
   onCarryOn: () => void;
-  onClose: () => void;
+  onGone: () => void;
 }
 
-// a path left part way, offered back in the bar's own place when a returning visitor opens the
-// bare address: which path, where it stopped, and the way on. quieter than the bar it becomes
-// (only the button is gold), and the same size, so Carry on swaps one for the other in place
-export function PathOffer({ title, at, of, arrive, onCarryOn, onClose }: OfferProps) {
+export function PathLeft({ focus, onCarryOn, onGone }: PathLeftProps) {
   const ref = useRef<HTMLDivElement>(null);
-  // whatever takes it away (a close, Carry on, a step taken from the keyboard while it had focus),
-  // focus would fall to the page with it: it goes where the bar's would
+  const btn = useRef<HTMLButtonElement>(null);
+  const over = useRef(false);
+  const within = useRef(false);
+  const timer = useRef(0);
+  const wait = (ms: number) => {
+    window.clearTimeout(timer.current);
+    if (!over.current && !within.current) timer.current = window.setTimeout(onGone, ms);
+  };
+  useEffect(() => {
+    wait(8000);
+    return () => window.clearTimeout(timer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useLayoutEffect(() => {
+    // Leave pressed from the keyboard: its undo is where the focus goes
+    if (focus) btn.current?.focus({ preventScroll: true });
     const el = ref.current;
     return () => {
       if (el?.contains(document.activeElement)) keepFocus();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // in the welcome's words for the same thing, so a path left part way reads alike in both
-  const stopped = `Stopped at ${at + 1} of ${of}`;
   return (
-    <div ref={ref} data-path-offer="" className={`glass z-20 flex w-full max-w-2xl items-center gap-2 rounded-full py-1.5 pl-4 pr-2 text-ink-dim @md:gap-3 ${arrive ? 'tour-arrive' : ''}`}>
-      <span className="hidden shrink-0 @md:block">
-        <RouteGlyph />
-      </span>
-      {/* the name over where it stopped in a narrow bar, so the stop is never the part cut off */}
-      <span className="min-w-0 flex-1 leading-tight @md:flex @md:items-baseline @md:gap-2">
-        <span className="block truncate text-[12px] font-semibold text-ink @md:min-w-0">{title}</span>
-        <span className="tnum block shrink-0 text-[11px]">{stopped}</span>
-      </span>
+    <div
+      ref={ref}
+      role="group"
+      aria-label="You left the path"
+      onPointerEnter={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        over.current = true;
+        wait(0);
+      }}
+      onPointerLeave={() => {
+        over.current = false;
+        wait(3000);
+      }}
+      onFocus={() => {
+        within.current = true;
+        wait(0);
+      }}
+      onBlur={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        within.current = false;
+        wait(3000);
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return;
+        e.stopPropagation();
+        onGone();
+      }}
+      className="glass tour-arrive z-20 flex min-h-[46px] items-center gap-3 rounded-full py-1.5 pl-4 pr-2 text-ink-dim"
+    >
+      <span className="text-[12.5px] text-ink">You left the path.</span>
       <button
+        ref={btn}
         type="button"
         onClick={(e) => {
-          if (e.currentTarget.matches(':focus-visible')) handOnAt = performance.now();
+          // from the keyboard, the bar that comes back takes the focus on its Next
+          if (e.currentTarget.matches(':focus-visible')) handOnToBar();
           onCarryOn();
         }}
-        aria-label={`Carry on: ${title}, stop ${at + 1} of ${of}`}
         className="btn-accent tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 py-1 pl-3 pr-2.5 text-[12px] font-medium text-accent"
       >
         Carry on
         <ArrowGlyph dir="right" size={10} />
       </button>
-      <button type="button" onClick={onClose} className="btn-ghost tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full" aria-label="Not now" title="Not now">
-        <CloseGlyph size={11} />
-      </button>
     </div>
   );
+}
+
+export interface PathStageProps {
+  tour: Tour;
+  /** the stop the reader is on (its event id), or null off the path */
+  stopId: string | null;
+  side: boolean;
+  /** a short screen (what Safari leaves of an iPhone) */
+  short: boolean;
+  /** a region's or a power's history is open */
+  selected: boolean;
+  globeUp: boolean;
+  /** where the phone's sheet stands this instant, and the shell's own move of it */
+  at: () => SnapId;
+  snapTo: (id: SnapId) => void;
+  /** the sheet is at a peek a stop put it at, and the reader has not moved it since */
+  autoPeek: RefObject<boolean>;
+  /** the reader has pulled the sheet up during this path */
+  pulledUp: RefObject<boolean>;
+  /** show the whole world */
+  onWide: () => void;
+}
+
+/**
+ * what a path's stop does to a phone's sheet and to the globe. nothing is drawn: these are the
+ * shell's effects, kept here so they load with the bar rather than with the page. mounted afresh
+ * for each path (keyed on its id), which is what clears the two marks.
+ *
+ * where the stop's line is about the globe (Tour.globe) the reading opens at a peek, so the thing
+ * the line talks about has the screen; on a short screen every stop does but one whose line is
+ * about the reading (Tour.reading), until the reader pulls the reading up, which is their answer
+ * for the rest of the path. a peek made here comes back up at the next stop that is about the
+ * reading; one the reader made, or a sheet the reader has moved, is left alone
+ */
+export function PathStage({ tour, stopId, side, short, selected, globeUp, at, snapTo, autoPeek, pulledUp, onWide }: PathStageProps) {
+  const shortRef = useRef(short);
+  shortRef.current = short;
+  useEffect(() => {
+    pulledUp.current = false;
+    autoPeek.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (side || !stopId) return;
+    const now = at();
+    if (tour.globe?.includes(stopId) || (shortRef.current && !pulledUp.current && !tour.reading?.includes(stopId))) {
+      if (now !== 'peek') {
+        snapTo('peek');
+        autoPeek.current = true;
+      }
+    } else if (autoPeek.current && now === 'peek') {
+      autoPeek.current = false;
+      snapTo('half');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stopId, side]);
+  // at such a stop a land pressed on the globe is the reader asking to read about it ('Press any
+  // power on the globe to read its history'): the reading folded here comes up to show it
+  useEffect(() => {
+    if (selected && !side && autoPeek.current && at() === 'peek') {
+      autoPeek.current = false;
+      snapTo('half');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
+  // a stop that shows the whole world (Tour.wide): the edge of what the Mediterranean knew has to
+  // be on screen when its line is read. asked after the globe's own flight to the event (its
+  // effects run before these), and again once a globe that was still loading is up
+  useEffect(() => {
+    if (stopId && tour.wide?.includes(stopId) && globeUp) onWide();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stopId, globeUp]);
+  return null;
 }

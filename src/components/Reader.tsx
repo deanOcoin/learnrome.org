@@ -138,7 +138,8 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
       >
         <span className="min-w-0">
           <span className="tnum block text-[11px] font-semibold text-accent">{formatYear(app.event.year)}</span>
-          <span className="reader-title block truncate text-[14px] text-ink">{app.event.title}</span>
+          {/* a long title takes a second line rather than being cut at the card's width */}
+          <span className="reader-title line-clamp-2 text-balance text-[14px] leading-[1.25] text-ink">{app.event.title}</span>
         </span>
         {/* the border stays (transparent, lit by reader-shell.css): the pill keeps its size */}
         <span className="reader-card-read ml-1 flex h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-medium">

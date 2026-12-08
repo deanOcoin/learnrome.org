@@ -81,12 +81,15 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
       {/* on a short screen (a small phone, a landscape laptop, 200% zoom) the introduction and
           the buttons left the paths a strip of about 64px. there the introduction and the paths
           scroll together, and the buttons below stay put, so the way out is always in view. the
-          card also stops short of the veil's padding, or the veil scrolled a few px of its own */}
+          card also stops short of the veil's padding, or the veil scrolled a few px of its own.
+          on a phone the same, whatever its height: with the greeting fixed above, eight paths
+          scrolled two at a time in what was left. the greeting goes up with the list and the
+          paths have the screen; the wrapper's foot fades where it meets the buttons */}
       <div
         className="glass-strong plate-in my-0 flex h-full max-h-none w-full max-w-3xl flex-col rounded-none sm:my-auto sm:h-auto sm:max-h-[min(94dvh,calc(100dvh-40px))] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="welcome-scroll scroll-slim flex min-h-0 flex-1 flex-col low:overflow-y-auto">
+        <div className="welcome-scroll scroll-slim flex min-h-0 flex-1 flex-col low:overflow-y-auto max-sm:overflow-y-auto max-sm:[mask-image:linear-gradient(to_bottom,black_calc(100%-26px),transparent)]">
         <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-6">
           <SheetHeader
             title="Where would you like to start?"
@@ -111,7 +114,7 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
           />
         </div>
 
-        <div className="welcome-paths scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-5 pb-1 pt-4 sm:px-7 low:flex-none low:overflow-visible low:pb-7 short-480:pb-3">
+        <div className="welcome-paths scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-5 pb-1 pt-4 sm:px-7 low:flex-none low:overflow-visible low:pb-7 max-sm:flex-none max-sm:overflow-visible max-sm:pb-7 short-480:pb-3">
           {carryOn.length > 0 && (
             <>
               <h2 className="eyebrow path-group mb-2.5">Carry on</h2>

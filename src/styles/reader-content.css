@@ -247,6 +247,22 @@
       inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 26%, transparent);
   }
 
+  /* in the phone's sheet the switch is a thumb's: taller, and each half reaches 44px up and down
+     (the track doesn't clip there; its halves are round already) */
+  .rc-seg-thumb > button {
+    position: relative;
+  }
+  .rc-seg-thumb > button::after {
+    content: '';
+    position: absolute;
+    inset: -7px 0;
+  }
+  /* the reading is held at Short while the story plays: the switch still shows what the reader
+     chose, set back, so it doesn't read as a choice just made */
+  .rc-seg[data-held] {
+    opacity: 0.55;
+  }
+
   /* a cause or a consequence: a soft fill comes up behind the row under the pointer, reaching a
      little into the margin so the words stay where they are, and its arrow leans the way the
      thread runs */

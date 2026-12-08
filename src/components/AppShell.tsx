@@ -4,11 +4,12 @@
 // runs along the bottom; on a narrow one the reader becomes a sheet and the timeline its footer.
 // same components, same state, same behaviour: only the docking changes
 
-import { forwardRef, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import type { PathLeftProps, PathStageProps } from './TourBar';
 import { lazyOr } from '../lib/lazyOr';
 import { AppProvider, useApp } from '../lib/useAppState';
 import { useRomeGrows } from '../lib/useRomeGrows';
-import { useTourMemory, type TourMark } from '../lib/tourMemory';
+import { tourFurthest, useTourMemory, type TourMark } from '../lib/tourMemory';
 import { TOURS } from '../data/tours';
 import { eventIndexById } from '../data/events';
 import { useViewport } from '../lib/useViewport';
@@ -29,11 +30,10 @@ import { reportLanding, reportWandered, useNextStep } from '../lib/landing';
 import { setFlatMap } from '../lib/places';
 import PanelContent from './PanelContent';
 import Timeline from './Timeline';
-import MobileTimelineRail from './MobileTimelineRail';
+import MobileTimelineRail, { PlayGlyph } from './MobileTimelineRail';
 import BottomSheet, { SNAP_FRACTION, type BottomSheetHandle, type SnapId } from './BottomSheet';
-import TourBar, { handOnToBar, PathOffer } from './TourBar';
 import NotLoaded from './NotLoaded';
-import { ArrowGlyph, FilterChip } from './ui';
+import { ArrowGlyph, CloseGlyph, FilterChip, RouteGlyph } from './ui';
 import YearCaption, { eraPhrase } from './YearCaption';
 import GlobePlaceholder, { globeSpot } from './GlobePlaceholder';
 // in the first bundle though only a first visit shows it (about 1 KB): lazy, it was measured a
@@ -61,9 +61,20 @@ const Globe = lazyOr(() => import('../globe/Globe'), GlobeUnavailable);
 const MapView = lazyOr(() => import('./MapView'), MapUnavailable);
 // the note, not nothing: a stand-in that never closes left the menu button dead for the visit
 const Menu = lazyOr(() => import('./Menu'), NotLoaded);
-// only when playback pauses at a story, so never in first paint
+// only when playback holds at a story, so never in first paint; the play speed shown while
+// history plays comes in the same file
 const PlayStoryOffer = lazyOr(() => import('./PlayStoryOffer'), () => null);
+const PlaySpeed = lazyOr<object>(() => import('./PlayStoryOffer').then((m) => ({ default: m.PlaySpeed as ComponentType<object> })), () => null);
+// the path's bar, and the row that offers a path just left back: no path runs at first paint
+// (but for a reload in the middle of one, where the bar comes a moment after the page), so its
+// code is fetched at idle and is there by the time a path starts
+const loadTourBar = () => import('./TourBar');
+const TourBar = lazyOr(loadTourBar, () => null);
+const PathStage = lazyOr<PathStageProps>(() => loadTourBar().then((m) => ({ default: m.PathStage as ComponentType<PathStageProps> })), () => null);
+const PathLeft = lazyOr<PathLeftProps>(() => loadTourBar().then((m) => ({ default: m.PathLeft as ComponentType<PathLeftProps> })), () => null);
 const MobileTimelineSheet = lazyOr(() => import('./MobileTimelineSheet'), NotLoaded);
+// the list of a path's stops, opened from the count in its bar
+const PathStops = lazyOr(() => import('./PathStops'), NotLoaded);
 
 const GAP = 12;
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -90,16 +101,35 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const [snap, setSnap] = useState<SnapId>(firstSnap);
   const snapRef = useRef(snap);
   snapRef.current = snap;
+  // where the sheet stands this instant (snapRef follows a render later), and whether the move
+  // being reported is the shell's own (a path's stop, play) rather than the reader's hand
+  const snapNow = useRef<SnapId>(firstSnap);
+  const ownSnap = useRef(false);
+  const snapOwn = useCallback((id: SnapId) => {
+    ownSnap.current = true;
+    try {
+      sheetRef.current?.snapTo(id);
+    } finally {
+      ownSnap.current = false;
+    }
+  }, []);
+  // the sheet is at a peek because a path's stop put it there, and the reader has not moved it since
+  const autoPeek = useRef(false);
+  // the reader has pulled the sheet up during this path: a short screen stops folding it at every stop
+  const pulledUp = useRef(false);
   // start from the sheet's own opening height so nothing jumps when it reports in
   const [sheetH, setSheetH] = useState(() => Math.round(window.innerHeight * SNAP_FRACTION[firstSnap]));
   const [menu, setMenu] = useState(false);
   const [list, setList] = useState(false);
-  // the story doesn't play on behind the menu or the list of events, any more than behind the
-  // dialogs the app's own state knows about (the menu's Play closes the menu as it starts)
+  // the list of the path's stops, opened from the count in its bar
+  const [stopsOpen, setStopsOpen] = useState(false);
+  // the story doesn't play on behind the menu, the list of events or the path's stops, any more
+  // than behind the dialogs the app's own state knows about (the menu's Play closes the menu as
+  // it starts)
   const { setPlaying } = app;
   useEffect(() => {
-    if (menu || list) setPlaying(false);
-  }, [menu, list, setPlaying]);
+    if (menu || list || stopsOpen) setPlaying(false);
+  }, [menu, list, stopsOpen, setPlaying]);
   // a ruler's story has the window: the globe is its to drive (through the port), and everything
   // that floats over the globe steps aside. kept mounted, hidden and inert: the reader's place,
   // the sheet's height and the timeline's frame live in them, and come back as they were. from
@@ -111,6 +141,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     if (!storyMode) return;
     setMenu(false);
     setList(false);
+    setStopsOpen(false);
   }, [storyMode]);
   const [veil, setVeil] = useState(true);
   const [webgl] = useState(() => webgl2Available());
@@ -126,7 +157,11 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // once the browser has a moment, so it never competes with the text for the network
   const [globeGo, setGlobeGo] = useState(false);
   useEffect(() => {
-    const go = () => setGlobeGo(true);
+    const go = () => {
+      setGlobeGo(true);
+      // the path's bar too: by the time a path starts it is there
+      void loadTourBar().catch(() => undefined);
+    };
     // Safari only gained requestIdleCallback recently
     const w = window as Window & { requestIdleCallback?: Window['requestIdleCallback'] };
     if (typeof w.requestIdleCallback === 'function') {
@@ -199,7 +234,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     if (!wasOpening.current || app.opening) return;
     wasOpening.current = false;
     setReaderOpen(true);
-    if (!sideRef.current && snapRef.current === 'peek') sheetRef.current?.snapTo('half');
+    if (!sideRef.current && snapNow.current === 'peek') snapOwn('half');
     if (app.event.id === openedOn.current && !app.selectedRegion && !app.selectedPolity) frameEvent();
     if (!sideRef.current && (!document.activeElement || document.activeElement === document.body)) {
       document.querySelector<HTMLElement>('[data-reader-scroll]')?.focus({ preventScroll: true });
@@ -223,13 +258,42 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // to the bar, and the row is as tall as the bar measures
   const [barH, setBarH] = useState(0);
   const tourH = Math.max(46, barH);
-  // playback paused at a story takes the row while it waits (the path bar steps aside for it)
+  // playback holding at a story takes the row while it waits (the path bar steps aside for it)
   const storyOfferShown = !!app.playOffer && !sheetTall;
   const tourShown = !!(app.activeTour && app.tour) && !sheetTall && !storyOfferShown;
   const [offerShown, setOfferShown] = useState(false);
+  // a path just left, offered back for a few seconds where its bar was (PathLeft): which path,
+  // the stop it was left at, and the event the reader was on (it goes on any move)
+  const [left, setLeft] = useState<{ id: string; at: number; from: string; focus: boolean } | null>(null);
+  const leftShown = !!left && !app.tour && left.from === app.event.id && !sheetTall && !storyOfferShown;
+  useEffect(() => {
+    if (left && (left.from !== app.event.id || app.tour || app.playing || app.showLanding || app.rulers || app.story)) setLeft(null);
+  }, [left, app.event.id, app.tour, app.playing, app.showLanding, app.rulers, app.story]);
+  // a first visit whose opening ended by 'Explore on my own': one line by the timeline, for a
+  // few seconds or until the first press on anything. it belongs to that moment, so nothing is
+  // stored: it is never shown again
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    if (!hint) return;
+    const off = () => setHint(false);
+    const t = window.setTimeout(off, 12000);
+    window.addEventListener('pointerdown', off, true);
+    window.addEventListener('keydown', off, true);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('pointerdown', off, true);
+      window.removeEventListener('keydown', off, true);
+    };
+  }, [hint]);
   const rowShown = tourShown || offerShown || storyOfferShown;
   const halfH = Math.max(sheetH, Math.round(vp.h * SNAP_FRACTION.half));
-  const rowTopOverSheet = Math.max(topH + 4, Math.min(topH + 44, vp.h - halfH - tourH - GAP / 2));
+  // a phone has no year over its globe, except while history plays (and while Rome grows behind
+  // the opening): the sheet is folded and the year counts where the opening's did. the row then
+  // sits under it
+  const phonePlay = !side && app.playing;
+  const phonePlayRef = useRef(phonePlay);
+  phonePlayRef.current = phonePlay;
+  const rowTopOverSheet = phonePlay ? topH + 92 : Math.max(topH + 4, Math.min(topH + 44, vp.h - halfH - tourH - GAP / 2));
 
   const insets = useMemo(() => {
     if (side) {
@@ -281,8 +345,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       const fromReading = performance.now() - readingPress.current < 800;
       const at = snapRef.current;
       if (toRead || fromReading) {
-        if (at === 'full' || (at === 'peek' && toRead)) sheetRef.current?.snapTo('half');
-      } else sheetRef.current?.snapTo('peek');
+        if (at === 'full' || (at === 'peek' && toRead)) snapOwn('half');
+      } else snapOwn('peek');
     }
     // the selection is read as it stands when the request lands, not a reason to fly again
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -292,8 +356,37 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // at full height hid both (the bar only shows below full): it comes down to half. starting a
   // path makes a new tour object; Back and Forward along it keep the one that's running
   useEffect(() => {
-    if (app.tour && !sideRef.current && snapRef.current === 'full') sheetRef.current?.snapTo('half');
+    if (app.tour && !sideRef.current && snapRef.current === 'full') snapOwn('half');
   }, [app.tour]);
+
+  // a path's stop on a phone. where the stop's line is about the globe (Tour.globe) the reading
+  // opens at a peek, so the thing the line talks about has the screen; on a short screen (what
+  // Safari leaves of an iPhone) every stop does but one whose line is about the reading
+  // (Tour.reading), until the reader pulls the reading up, which is their answer for the rest of
+  // the path. a peek the shell made comes back up at the next stop
+  // that is about the reading; one the reader made, or a sheet the reader has moved, is left alone
+  const stopId = app.tour && app.activeTour && app.tourPos >= 0 ? app.event.id : null;
+  const pathId = app.tour?.tourId ?? null;
+  // (the effects themselves are PathStage's, in the bar's file: they run only while a path does)
+  const snapAt = useCallback(() => snapNow.current, []);
+  const showWide = useCallback(() => {
+    globeRef.current?.home();
+    reportWandered(true);
+  }, []);
+
+  // play on a phone folds the reading to a peek, so the globe has the screen (it used to run
+  // behind the sheet). pulling the sheet up again stops it (onSnapChange)
+  useEffect(() => {
+    if (app.playing && !side && snapNow.current !== 'peek') snapOwn('peek');
+  }, [app.playing, side, snapOwn]);
+  // whether the sheet about to report in is a new one (the window turned from wide to narrow):
+  // its first placing is not the reader's hand
+  const sheetFresh = useRef(true);
+  const wasSide = useRef(side);
+  if (wasSide.current !== side) {
+    wasSide.current = side;
+    sheetFresh.current = true;
+  }
 
   // a sentence chosen in search has to be seen: the reader opens, or the phone's sheet comes up
   // from a peek. the first run is the page opening, which chose nothing
@@ -305,7 +398,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     // during a first visit's opening it is the reader's first choice, and ends it
     if (app.opening) app.endOpening();
     if (sideRef.current) setReaderOpen(true);
-    else if (snapRef.current === 'peek') sheetRef.current?.snapTo('half');
+    else if (snapRef.current === 'peek') snapOwn('half');
   }, [found]);
 
   // globe keys: zoom, back to the event, the whole world, north up
@@ -348,7 +441,6 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // only seen, and a listener who followed a link would not know it had appeared
   const awayId = app.away?.id ?? null;
   const placeTitle = app.away ? app.events[app.place]?.title ?? '' : '';
-  const pausedFor = app.playOffer?.name ?? null;
   const saidAway = useRef(awayId);
   useEffect(() => {
     if (app.playing || spokenId.current === eventId) return;
@@ -359,13 +451,18 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       spokenEra.current = eventEra;
       const look = awayId && saidAway.current !== awayId ? `. You have stepped away from ${placeTitle}: the first button in the reading goes back to it` : '';
       saidAway.current = awayId;
-      // playback stopped to offer a story (PlayStoryOffer): the offer is only seen, near the top,
-      // and play's own button says nothing of why it stopped
-      const paused = pausedFor ? `. Play has stopped to offer ${pausedFor}’s story. Watch it, or keep going, from the offer at the top of the page` : '';
-      setSpoken(`${fresh}${formatYear(eventYear)}: ${eventTitle}${look}${paused}`);
+      setSpoken(`${fresh}${formatYear(eventYear)}: ${eventTitle}${look}`);
     }, 400);
     return () => clearTimeout(t);
-  }, [eventId, eventYear, eventTitle, eventEra, app.playing, awayId, placeTitle, pausedFor]);
+  }, [eventId, eventYear, eventTitle, eventEra, app.playing, awayId, placeTitle]);
+  // playback's offer of a story (PlayStoryOffer) is only seen, near the top: it is said once as
+  // it comes, with what happens if nothing is done. nothing is said when it goes
+  const offeredId = app.playOffer?.id ?? null;
+  const offeredName = app.playOffer?.name ?? '';
+  useEffect(() => {
+    if (offeredId) say(`${offeredName}’s story is offered at the top of the page. History plays on in a few seconds.`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offeredId]);
 
   // Rome growing behind the opening's card (useRomeGrows): the globe, the year and the key show
   // another event for a while; the reading, the address and the timeline stay where they are
@@ -392,6 +489,26 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     if (growing != null && grewFrom.current == null) globeRef.current?.frameEmpire();
     grewFrom.current = growing;
   }, [growing]);
+  // the window resized, or the phone turned, while Rome grows or rests: the camera kept the old
+  // window's fit (Britain under the year, Egypt off the edge, or the empire a thumbnail). it is
+  // fitted again to the room the globe has now, once the resize has settled; the run goes on
+  const growsOn = growing != null;
+  const room = `${side}|${vp.w}|${vp.h}|${insets.top}|${insets.right}|${insets.bottom}|${insets.left}`;
+  const fittedTo = useRef<string | null>(null);
+  useEffect(() => {
+    if (!growsOn) {
+      fittedTo.current = null;
+      return;
+    }
+    // the run's own first fit, just above
+    if (fittedTo.current == null) fittedTo.current = room;
+    if (fittedTo.current === room) return;
+    const t = window.setTimeout(() => {
+      fittedTo.current = room;
+      globeRef.current?.frameEmpire();
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [growsOn, room]);
   // while it runs the running year is the only year in full ink: the folded reading, the phone's
   // peek row and the timeline, which stay with the open event, step back, and are back the moment
   // it stops
@@ -401,11 +518,13 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const yearApp = useMemo(() => (growing == null ? app : { ...app, event: shownEvent, index: growing }), [app, growing, shownEvent]);
   // a phone's year comes in softly as the run starts and, when it ends or a touch stops it, stays
   // while it fades, counting back to rest with the globe under it: it had popped in and out
+  // and the same while history plays on a phone, whose sheet is folded then
+  const yearUp = growing != null || phonePlay;
   const [yearFading, setYearFading] = useState(false);
   const [yearWasUp, setYearWasUp] = useState(false);
-  if ((growing != null) !== yearWasUp) {
-    setYearWasUp(growing != null);
-    setYearFading(growing == null);
+  if (yearUp !== yearWasUp) {
+    setYearWasUp(yearUp);
+    setYearFading(!yearUp);
   }
   useEffect(() => {
     if (!yearFading) return;
@@ -519,7 +638,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const tourOverKey = rowShown && (!side || tourLow);
   const keyBottom = vp.h - controlsBottom;
   const keyCeil = Math.max(side ? topH + 84 : topH, tourOverKey ? tourTop + tourH : 0);
-  const keyFits = !tourOverKey || keyBottom - 72 >= tourTop + tourH + GAP / 2;
+  // (a phone's key opens as a panel over the foot of the screen when it has too little room, so
+  // there only the folded pill, 40px, has to clear the row)
+  const keyFits = !tourOverKey || keyBottom - (side ? 72 : 40) >= tourTop + tourH + GAP / 2;
 
   // the folded key (and the filter chip beside it), measured: a card raised low on the globe lay
   // over it. the globe keeps a card clear of this box rather than of a strip across its room: a
@@ -530,6 +651,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // year while Rome grows: there it waits until the opening is over
   const keyWaits = !side && app.opening && keyBottom - 40 < topH + 10 + 84;
   const keyShown = !sheetTall && keyFits && !keyWaits;
+  // the play speed, beside the key while history plays on a side dock
+  const speedShown = side && app.playing && !sheetTall;
   const [keyBox, setKeyBox] = useState<{ left: number; right: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = keyRef.current;
@@ -580,7 +703,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     // the top bar: its wordmark, search and buttons sit on the globe without a backing
     const r: { x: number; y: number; w: number; h: number }[] = [{ x: 0, y: 0, w: vp.w, h: topH }];
     // the year: always there on a side dock, and on a phone while the opening counts Rome's years
-    if (side || app.opening) r.push({ x: 0, y: topH, w: 210, h: 84 });
+    if (side || app.opening || phonePlay) r.push({ x: 0, y: topH, w: 210, h: 84 });
     const ctlH = side ? 188 : 92;
     r.push({ x: vp.w - controlsRight - 48, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH });
     r.push({ x: 0, y: vp.h - controlsBottom - 40, w: side && app.tagFilter !== 'all' ? 260 : 120, h: 40 });
@@ -597,7 +720,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     if (rowShown) r.push({ x: barX, y: tourTop, w: barW, h: tourH });
     if (openingUp) r.push(openingAside ? { x: vp.w - GAP - openingW, y: openingTop, w: openingW, h: openingH } : { x: openingLeft, y: vp.h - openingBottom - openingH, w: openingW, h: openingH });
     return r;
-  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingBottom, openingH, foldedAway, app.opening]);
+  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingBottom, openingH, foldedAway, app.opening, phonePlay]);
 
   // where the globe will sit, for the planet drawn while it loads (here, and on the globe's own
   // curtain until its first frame)
@@ -625,9 +748,20 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         insets={globeInsets}
         veil={veil}
         avoid={globeAvoid}
-        onSelectRegion={app.setSelectedRegion}
-        onSelectPolity={app.setSelectedPolity}
-        onExplore={() => reportWandered(true)}
+        // on a phone the globe has the screen while history plays: a press on it, or a hand
+        // turning it, stops the play (a press that picks nothing does too)
+        onSelectRegion={(r) => {
+          if (phonePlayRef.current) app.setPlaying(false);
+          app.setSelectedRegion(r);
+        }}
+        onSelectPolity={(id) => {
+          if (phonePlayRef.current) app.setPlaying(false);
+          app.setSelectedPolity(id);
+        }}
+        onExplore={() => {
+          reportWandered(true);
+          if (phonePlayRef.current) app.setPlaying(false);
+        }}
         onFailed={() => setGlFailed(true)}
         onLost={() => {
           clearTimeout(lostTimer.current);
@@ -691,7 +825,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
               app.startTour(TOURS[0].id);
             }}
             onPaths={() => app.setShowLanding(true)}
-            onExplore={app.endOpening}
+            onExplore={() => {
+              setHint(true);
+              app.endOpening();
+            }}
             onSay={say}
           />
       )}
@@ -705,9 +842,12 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             <Suspense fallback={null}>
             <PlayStoryOffer
               offer={app.playOffer}
-              onWatch={() => app.playOffer && app.playStory(app.playOffer.id)}
+              wait={app.playOfferWait}
+              running={app.playOfferRunning}
+              onWatch={app.watchPlayOffer}
               onKeepGoing={app.keepPlaying}
               onClose={app.dismissPlayOffer}
+              onHold={app.holdPlayOffer}
               onHeight={setBarH}
             />
             </Suspense>
@@ -722,8 +862,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           under them with no year of its own said the wrong one */}
       <AppProvider value={yearApp}>
         {side && <YearCaption top={topH + 10} left={20} />}
-        {!side && (growing != null || yearFading) && (
-          <div className={growing != null ? 'year-in' : 'year-out'}>
+        {!side && (yearUp || yearFading) && (
+          <div className={yearUp ? 'year-in' : 'year-out'}>
             <YearCaption top={topH + 10} left={20} />
           </div>
         )}
@@ -761,20 +901,28 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         </div>
       )}
 
-      {keyShown && (
+      {(keyShown || speedShown) && (
         // the key, and beside it in the side dock the theme filter if one is on (the phone's rail
-        // carries its own), so the shorter timeline is never a mystery
+        // carries its own), so the shorter timeline is never a mystery. and while history plays,
+        // how fast: just above the pause button, where a reader who finds it too fast looks
         <div ref={keyRef} className="pad-x-safe pointer-events-none absolute z-10 flex items-end gap-2" style={{ left: GAP, bottom: controlsBottom, transition: 'bottom 260ms cubic-bezier(0.2,0.7,0.3,1)' }}>
-          <Legend
-            control={shownControl}
-            families={families}
-            veiled={veiled}
-            onAbout={() => app.setShowAbout(true)}
-            maxH={keyBottom - keyCeil - GAP * 2}
-            maxW={vp.w - controlsRight - 48 - GAP * 3}
-            chip={chipInKey ? chip : undefined}
-          />
+          {keyShown && (
+            <Legend
+              control={shownControl}
+              families={families}
+              veiled={veiled}
+              onAbout={() => app.setShowAbout(true)}
+              maxH={keyBottom - keyCeil - GAP * 2}
+              maxW={vp.w - controlsRight - 48 - GAP * 3}
+              chip={chipInKey ? chip : undefined}
+            />
+          )}
           {!chipInKey && chip}
+          {speedShown && (
+            <Suspense fallback={null}>
+              <PlaySpeed />
+            </Suspense>
+          )}
         </div>
       )}
 
@@ -785,6 +933,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         <div className="pointer-events-none absolute z-30 flex justify-center pl-[max(12px,env(safe-area-inset-left,0px))] pr-3" style={tourPlace}>
           {/* a container, so the bar sizes its contents to the room it gets, not to the window */}
           <div className="@container pointer-events-auto flex w-full max-w-2xl justify-center">
+            <Suspense fallback={null}>
             <TourBar
               tour={app.activeTour}
               step={app.tourPos}
@@ -793,10 +942,74 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
               // off the path, the way back is to the stop the reader left, as the reader's own row
               // says. only when the place is a stop: one adopted off the path is no way onto it
               onRejoin={app.away && app.tourSteps.includes(app.place) ? app.wayBack : undefined}
-              onExit={() => app.setTour(null)}
+              onExit={(byKey) => {
+                // the way back stands where the bar was for a few seconds (PathLeft)
+                if (app.tour) setLeft({ id: app.tour.tourId, at: app.tourPos >= 0 ? app.tourPos : (tourFurthest(app.tour.tourId) ?? 0), from: app.event.id, focus: byKey });
+                app.setTour(null);
+              }}
               onHeight={setBarH}
+              phone={!side}
+              // one offer of a story on a screen: a phone with its reading open has the story's
+              // own card in view, so the bar offers it only over a folded sheet
+              offerStory={side || snap === 'peek'}
+              onStops={() => setStopsOpen(true)}
+              stopsOpen={stopsOpen}
             />
+            </Suspense>
           </div>
+        </div>
+      )}
+
+      {app.activeTour && pathId && (
+        <Suspense fallback={null}>
+          <PathStage
+            key={pathId}
+            tour={app.activeTour}
+            stopId={stopId}
+            side={side}
+            short={vp.h < 700}
+            selected={!!(app.selectedRegion || app.selectedPolity)}
+            globeUp={globeDrawn}
+            at={snapAt}
+            snapTo={snapOwn}
+            autoPeek={autoPeek}
+            pulledUp={pulledUp}
+            onWide={showWide}
+          />
+        </Suspense>
+      )}
+
+      {leftShown && left && (
+        <div className="pointer-events-none absolute z-30 flex justify-center pl-[max(12px,env(safe-area-inset-left,0px))] pr-3" style={tourPlace}>
+          <div className="pointer-events-auto flex justify-center">
+            <Suspense fallback={null}>
+            <PathLeft
+              focus={left.focus}
+              onCarryOn={() => {
+                setLeft(null);
+                app.startTour(left.id, left.at);
+              }}
+              onGone={() => setLeft(null)}
+            />
+            </Suspense>
+          </div>
+        </div>
+      )}
+
+      {hint && (
+        // a first visit that chose to explore: the two things the first path would have taught,
+        // by the timeline, until the first press. words only, and nothing to press. between the
+        // key and the globe's buttons on a side dock (centred on the window it lay over the
+        // buttons whenever the reader was open); above the key on a phone
+        <div
+          className="pointer-events-none absolute z-10 flex justify-center"
+          style={
+            side
+              ? { left: keyShown ? (keyBox ? keyBox.right + GAP : pastKey) : GAP, right: controlsRight + 48 + GAP * 2, bottom: timelineH + GAP * 2 + 2 }
+              : { left: GAP, right: GAP + 48 + GAP, bottom: controlsBottom + 48 }
+          }
+        >
+          <p className="glass explore-hint rounded-2xl px-3.5 py-2 text-pretty text-center text-[12.5px] leading-snug text-ink">Drag the timeline to move through time. Press any land to read its history.</p>
         </div>
       )}
 
@@ -837,6 +1050,20 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           handleRef={sheetRef}
           initial={app.opening ? 'peek' : 'half'}
           onSnapChange={(id, px) => {
+            // the reader's own hand on the sheet, not the shell's move nor a new sheet's first
+            // placing: a peek a path's stop made is theirs now, and pulled up, it stops history
+            // playing (the sheet is folded for it) and tells a short screen's path to leave it be
+            const mine = ownSnap.current || sheetFresh.current;
+            sheetFresh.current = false;
+            const moved = id !== snapNow.current;
+            snapNow.current = id;
+            if (!mine && moved) {
+              autoPeek.current = false;
+              if (id !== 'peek') {
+                if (app.tour) pulledUp.current = true;
+                if (app.playing) app.setPlaying(false);
+              }
+            }
             // pulling the sheet up to read is a choice: the opening gives way to it
             if (id !== 'peek' && app.opening) app.endOpening();
             setSnap(id);
@@ -894,8 +1121,106 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         )}
       </Suspense>
       <Suspense fallback={null}>
+        {stopsOpen && app.activeTour && (
+          <PathStops
+            tour={app.activeTour}
+            stops={app.tourSteps.map((i) => app.events[i])}
+            at={app.tourPos}
+            asSheet={!side}
+            place={{ top: tourTop + tourH + 6, left: barX, width: Math.min(barW, 400), maxHeight: Math.max(160, vp.h - (tourTop + tourH + 6) - timelineH - GAP * 3) }}
+            onGo={(k) => app.setIndex(app.tourSteps[k], true)}
+            onClose={() => setStopsOpen(false)}
+          />
+        )}
+      </Suspense>
+      <Suspense fallback={null}>
         {list && <MobileTimelineSheet events={app.events} index={app.index} visible={app.visibleSet} onSelect={app.jumpFree} onClose={() => setList(false)} />}
       </Suspense>
+    </div>
+  );
+}
+
+// the bar goes with the path, and focus would fall to the page. it waits on play (the side dock),
+// else on the reading (the sheet at half or full), else on the sheet's own toggle (at a peek the
+// reading is inert and won't take it), else on the menu. each is tried until one holds it
+export function keepFocus() {
+  for (const sel of ['[data-play]', '[data-reader-scroll]', '[data-sheet-toggle]', '[data-menu]']) {
+    const el = document.querySelector<HTMLElement>(sel);
+    el?.focus({ preventScroll: true });
+    if (el && document.activeElement === el) return;
+  }
+}
+
+// when Carry on was pressed from the keyboard: the bar that takes the offer's place gives its Next
+// the focus, the way on, rather than leaving it on play at the far end of the page. a few
+// seconds' grace only (the bar's code may still be arriving the first time), so a bar that
+// mounts later for some other reason never takes it
+let handOnAt = -Infinity;
+
+/** the bar about to come up takes the focus on its Next: 'Start at the beginning' on the opening,
+ * whose card goes as the bar comes (the reading, opening beside it, took it to its fold button) */
+export function handOnToBar() {
+  handOnAt = performance.now();
+}
+
+/** asked by the bar as it comes up: whether its Next takes the focus (once) */
+export function barTakesFocus(): boolean {
+  const yes = performance.now() - handOnAt < 3000;
+  handOnAt = -Infinity;
+  return yes;
+}
+
+interface PathOfferProps {
+  title: string;
+  /** the stop it was left at (0-based), of how many */
+  at: number;
+  of: number;
+  /** fade in as the bar does (never on first paint) */
+  arrive: boolean;
+  onCarryOn: () => void;
+  onClose: () => void;
+}
+
+// a path left part way, offered back in the bar's own place when a returning visitor opens the
+// bare address: which path, where it stopped, and the way on. quieter than the bar it becomes
+// (only the button is gold), and the same size, so Carry on swaps one for the other in place
+function PathOffer({ title, at, of, arrive, onCarryOn, onClose }: PathOfferProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  // whatever takes it away (a close, Carry on, a step taken from the keyboard while it had focus),
+  // focus would fall to the page with it: it goes where the bar's would
+  useLayoutEffect(() => {
+    const el = ref.current;
+    return () => {
+      if (el?.contains(document.activeElement)) keepFocus();
+    };
+  }, []);
+  // in the welcome's words for the same thing, so a path left part way reads alike in both
+  const stopped = `Stopped at ${at + 1} of ${of}`;
+  return (
+    <div ref={ref} data-path-offer="" className={`glass z-20 flex w-full max-w-2xl items-center gap-2 rounded-full py-1.5 pl-4 pr-2 text-ink-dim @md:gap-3 ${arrive ? 'tour-arrive' : ''}`}>
+      <span className="hidden shrink-0 @md:block">
+        <RouteGlyph />
+      </span>
+      {/* the name over where it stopped in a narrow bar, so the stop is never the part cut off */}
+      <span className="min-w-0 flex-1 leading-tight @md:flex @md:items-baseline @md:gap-2">
+        <span className="block truncate text-[12px] font-semibold text-ink @md:min-w-0">{title}</span>
+        <span className="tnum block shrink-0 text-[11px]">{stopped}</span>
+      </span>
+      <button
+        type="button"
+        onClick={(e) => {
+          if (e.currentTarget.matches(':focus-visible')) handOnToBar();
+          onCarryOn();
+        }}
+        aria-label={`Carry on: ${title}, stop ${at + 1} of ${of}`}
+        className="btn-accent tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 py-1 pl-3 pr-2.5 text-[12px] font-medium text-accent"
+      >
+        Carry on
+        <ArrowGlyph dir="right" size={10} />
+      </button>
+      <button type="button" onClick={onClose} className="btn-ghost tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full" aria-label="Not now" title="Not now">
+        <CloseGlyph size={11} />
+      </button>
     </div>
   );
 }
@@ -1006,16 +1331,7 @@ function PlayControls() {
         aria-label={app.playing ? 'Pause' : 'Play through history'}
         title="Play or pause (Space)"
       >
-        {app.playing ? (
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-            <rect x="2" y="1.5" width="2.6" height="9" rx=".8" fill="currentColor" />
-            <rect x="7.4" y="1.5" width="2.6" height="9" rx=".8" fill="currentColor" />
-          </svg>
-        ) : (
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M3 1.6v8.8L10.2 6Z" fill="currentColor" />
-          </svg>
-        )}
+        <PlayGlyph playing={app.playing} />
       </button>
       {/* the steps' dim colour is set once, here. at either end they go dim with aria-disabled,
           not disabled: a button disabled under the reader's focus dropped it to the page */}

@@ -447,6 +447,73 @@
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 7%, transparent), transparent);
 }
 
+/* the count, which opens the list of the path's stops: the bar's dim words until pointed at */
+.path-count {
+  transition: color var(--dur-quick) ease;
+}
+.path-count[aria-expanded='true'] {
+  color: var(--color-ink);
+}
+@media (hover: hover) {
+  .path-count:hover {
+    color: var(--color-ink);
+  }
+}
+/* a phone's bar: each button a 40px box for a finger round a drawn button the size it always was
+   (TourBar.tsx). at the first stop Previous dims what it shows, not itself, as a ghost button does */
+.path-reach[aria-disabled='true'] {
+  cursor: default;
+}
+.path-reach[aria-disabled='true'] > * {
+  opacity: 0.35;
+}
+.path-reach:active:not([aria-disabled='true']) > * {
+  transform: scale(0.96);
+}
+
+/* the play speed beside the key (AppShell, PlaySpeed): the one in use on a gold wash */
+.play-speed {
+  transition: color var(--dur-quick) ease, background-color var(--dur-quick) ease;
+}
+.play-speed[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+@media (hover: hover) {
+  .play-speed:hover {
+    color: var(--color-ink);
+  }
+  .play-speed[aria-pressed='true']:hover {
+    color: var(--color-accent);
+  }
+}
+/* the line a first 'Explore on my own' gets by the timeline: in softly, as the path bar comes */
+.explore-hint {
+  animation: tour-bar-in var(--dur-tell) var(--ease-glide) backwards;
+}
+
+/* playback's offer of a story (PlayStoryOffer.tsx): 'Keep going' fills with gold over the seconds
+   the offer waits, and stands when the wait does (the component pauses it). its length and how far
+   in it starts come from the element. under reduced motion nothing fills: the wait still runs */
+.offer-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 14%, transparent), color-mix(in srgb, var(--color-accent) 40%, transparent));
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: next-step linear forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .offer-fill {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .offer-fill {
+    background: Highlight;
+    opacity: 0.4;
+  }
+}
+
 /* the bar arrives rather than blinks in: when a path starts, and when the sheet comes back down
    from full height (at full the sheet's header walks the path and the bar stands aside). no path
    runs on first paint, so this never plays there. on the glass itself, never a parent: an

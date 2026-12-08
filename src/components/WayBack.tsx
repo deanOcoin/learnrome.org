@@ -1,7 +1,8 @@
 // the one way back. whenever the reader shows anything but the reader's own place (a region's or a
 // power's history, or an event reached by a link, the timeline or search), this row heads it:
 // always in the same spot, always naming where it goes. one press puts the text and the globe back
-// where they were, however many looks deep the reader had got
+// where they were, however many looks deep the reader had got. on a path the one way back from a
+// wander is the path's bar, and this row stays away
 
 import { useApp } from '../lib/useAppState';
 import { formatYear } from '../types';
@@ -21,6 +22,10 @@ export default function WayBack({ className = '', compact = false }: { className
   const app = useApp();
   const lookup = !!(app.selectedRegion || app.selectedPolity);
   if (!lookup && !app.away) return null;
+  // wandered off a path, the path's own bar is already on screen saying 'Back to the path': a
+  // second way back here, under another name, read as a second place to go back to. a region's or
+  // a power's history still gets its row, on a path as anywhere: the bar says nothing of those
+  if (!lookup && app.tour && app.tourPos < 0) return null;
   const to = app.events[app.place];
   if (!to) return null;
   const said = `Back to ${to.title}, ${formatYear(to.year)}`;

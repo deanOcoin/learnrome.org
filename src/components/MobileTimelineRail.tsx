@@ -38,6 +38,22 @@ interface Props {
   onOpenFull: () => void;
 }
 
+/** play's triangle, or pause's two bars while history plays: the dock's button and the rail's draw the same */
+export function PlayGlyph({ playing }: { playing: boolean }) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+      {playing ? (
+        <>
+          <rect x="2" y="1.5" width="2.6" height="9" rx=".8" fill="currentColor" />
+          <rect x="7.4" y="1.5" width="2.6" height="9" rx=".8" fill="currentColor" />
+        </>
+      ) : (
+        <path d="M3 1.6v8.8L10.2 6Z" fill="currentColor" />
+      )}
+    </svg>
+  );
+}
+
 export default function MobileTimelineRail({ events, index, onSelect, visible, onOpenFull }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const eraRef = useRef<HTMLButtonElement>(null);
@@ -183,7 +199,29 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
     setDragX(null);
   };
 
-  if (w === 0) return <div ref={wrapRef} className="w-full" style={{ height: H }} />;
+  // play, where a thumb finds it without the menu: a round button at the rail's left end, level
+  // with the track, and the rail gives it the room. while history plays it is the way to stop it.
+  // not [data-play]: the path bar's focus waits on the reading here, as it always has on a phone
+  const playBtn = (
+    <button
+      type="button"
+      data-play-rail=""
+      onClick={() => app.setPlaying((p) => !p)}
+      className="btn-accent play-btn ml-2.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent"
+      style={{ marginTop: MID - 22 }}
+      aria-label={app.playing ? 'Pause' : 'Play through history'}
+    >
+      <PlayGlyph playing={app.playing} />
+    </button>
+  );
+
+  if (w === 0)
+    return (
+      <div className={`flex w-full items-start ${app.playing ? 'is-playing' : ''}`}>
+        {playBtn}
+        <div ref={wrapRef} className="min-w-0 flex-1" style={{ height: H }} />
+      </div>
+    );
 
   const cx = dragX ?? x(current.year);
   const chipLeft = Math.min(Math.max(cx - chipW / 2, EDGE), w - EDGE - chipW);
@@ -208,7 +246,9 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   }
 
   return (
-    <div ref={wrapRef} className="relative w-full select-none">
+    <div className={`flex w-full items-start ${app.playing ? 'is-playing' : ''}`}>
+    {playBtn}
+    <div ref={wrapRef} className="relative min-w-0 flex-1 select-none">
       {/* readout floats above the rail, a thumb covers anything printed under it. solid, clear of
           the track, with a notch that points down at the knob so the two read as one thing */}
       <div
@@ -467,6 +507,7 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
           </button>
         )}
       </div>
+    </div>
     </div>
   );
 }

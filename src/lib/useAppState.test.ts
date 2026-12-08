@@ -5,7 +5,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EVENTS } from '../data/events';
 import { MOVED } from '../data/events/moved';
-import { initialIndex, isCovered, opensOnOpening, settledAtStart, type Overlays } from './useAppState';
+import { OFFER_HOLD_LEAST, OFFER_HOLD_MS, holdDue, holdFor, holdGo, holdStop, initialIndex, isCovered, offerOnce, opensOnOpening, settledAtStart, type Overlays } from './useAppState';
+import { TOURS } from '../data/tours';
+import { eventIndexById } from '../data/events';
 
 function browser(search: string, last: string | null) {
   vi.stubGlobal('window', {
@@ -138,5 +140,113 @@ describe('what covers the reading', () => {
       expect(body, k).toContain(`set${k.charAt(0).toUpperCase()}${k.slice(1)}(false)`);
     }
     expect(body).toContain('moveLayers(NO_LAYERS)');
+  });
+});
+
+
+describe('playback holding at a story', () => {
+  const offer = (id: string) => ({ id, name: id, minutes: 3.5, from: -753, to: -716 }) as never;
+  // Romulus over two events, Numa at the next, nothing after
+  const stories = {
+    forEvent: (id: string) => (id === 'a' || id === 'b' ? offer('romulus') : id === 'c' ? offer('numa') : null),
+  };
+
+  it('offers each ruler once in a play-through, and again in the next', () => {
+    const offered = new Set<string>();
+    expect(offerOnce(stories, { id: 'a', year: -753 }, offered)?.id).toBe('romulus');
+    // the same reign's next event: not again
+    expect(offerOnce(stories, { id: 'b', year: -750 }, offered)).toBeNull();
+    expect(offerOnce(stories, { id: 'c', year: -715 }, offered)?.id).toBe('numa');
+    expect(offerOnce(stories, { id: 'd', year: -700 }, offered)).toBeNull();
+    expect([...offered]).toEqual(['romulus', 'numa']);
+    // play pressed somewhere else starts a new play-through with nothing remembered
+    expect(offerOnce(stories, { id: 'b', year: -750 }, new Set())?.id).toBe('romulus');
+  });
+
+  it('holds for the step’s own time and six seconds more, then goes on', () => {
+    const h = holdFor(4000, 1000);
+    expect(OFFER_HOLD_MS).toBe(6000);
+    expect(holdDue(h)).toBe(1000 + 4000 + OFFER_HOLD_MS);
+  });
+
+  it('stands while the pointer is on the offer, and picks up what was left when it goes', () => {
+    let h = holdFor(4000, 0);
+    h = holdStop(h, 3000);
+    // nothing is due, however long the pointer stays
+    expect(holdDue(h)).toBeNull();
+    expect(h.left).toBe(7000);
+    h = holdGo(h, 60_000);
+    expect(holdDue(h)).toBe(67_000);
+    // stopped twice or let go twice changes nothing
+    expect(holdStop(holdStop(h, 61_000), 65_000).left).toBe(6000);
+    expect(holdGo(h, 62_000)).toBe(h);
+  });
+
+  it('never goes on under the hand that has just left it', () => {
+    let h = holdFor(4000, 0);
+    h = holdStop(h, 9900);
+    expect(h.left).toBe(100);
+    h = holdGo(h, 20_000);
+    expect(holdDue(h)).toBe(20_000 + OFFER_HOLD_LEAST);
+    // a pointer that stays past the end leaves nothing negative
+    expect(holdStop(holdFor(4000, 0), 99_000).left).toBe(0);
+  });
+
+  // the hook itself needs a page to run in, so these read its source, as the tests above do
+  async function source(): Promise<string> {
+    const [fs, url] = ['node:fs', 'node:url'];
+    const { readFileSync } = (await import(/* @vite-ignore */ fs)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const { fileURLToPath } = (await import(/* @vite-ignore */ url)) as { fileURLToPath: (u: URL) => string };
+    return readFileSync(fileURLToPath(new URL('./useAppState.ts', import.meta.url)), 'utf8');
+  }
+
+  it('does not stop playback to make the offer', async () => {
+    const text = await source();
+    const body = /const o = offerOnce\(stories, EVENTS\[index\], offered\.current\);([\s\S]*?)\n {2}\}, \[index, arrival, stories\]\);/.exec(text)?.[1];
+    expect(body).toBeDefined();
+    expect(body).toContain('setPlayOffer(');
+    expect(body).not.toContain('setPlaying(');
+  });
+
+  it('shows the Short reading while it plays and leaves the reader’s own choice alone', async () => {
+    const text = await source();
+    expect(text).toContain("shownDepth: playing ? ('brief' as ReadingDepth) : depth,");
+    expect(text).toContain('ownDepth: depth,');
+    // and `depth` itself is still the choice, for everything that asks what the reader picked
+    expect(text).toMatch(/\n {4}depth,\n {4}ownDepth: depth,/);
+    // what is stored is only ever what setDepth was given
+    expect(text.match(/writeStored\(LS_DEPTH/g)?.length).toBe(1);
+  });
+});
+
+describe('a path’s stops that are about the globe', () => {
+  it('names only stops of its own path, each with a line to read there', () => {
+    for (const t of TOURS) {
+      for (const id of [...(t.globe ?? []), ...(t.wide ?? []), ...(t.reading ?? [])]) {
+        expect(t.eventIds, `${t.id}: ${id}`).toContain(id);
+        expect(eventIndexById(id), id).toBeGreaterThanOrEqual(0);
+        expect(t.notes?.[id], `${t.id}: ${id} has no line`).toBeTruthy();
+      }
+      // the whole world is shown for a line about the globe, never for one about the reading
+      for (const id of t.wide ?? []) expect(t.globe, `${t.id}: ${id}`).toContain(id);
+      // and a line is about the globe or about the reading, not both
+      for (const id of t.reading ?? []) expect(t.globe ?? [], `${t.id}: ${id}`).not.toContain(id);
+    }
+  });
+
+  it('the first path folds a phone’s reading for stops 1, 2, 6, 7 and 8, and shows the whole world at 6', () => {
+    const t = TOURS[0];
+    const at = (id: string) => t.eventIds.indexOf(id) + 1;
+    expect((t.globe ?? []).map(at).sort((a, b) => a - b)).toEqual([1, 2, 6, 7, 8]);
+    expect((t.wide ?? []).map(at)).toEqual([6]);
+    // Short and Full, and the pill under the title, are in the reading
+    expect((t.reading ?? []).map(at)).toEqual([5]);
+  });
+
+  it('the first path’s lines are in American spelling and never send a reader to the arrows', () => {
+    for (const note of Object.values(TOURS[0].notes ?? {})) {
+      expect(note).not.toMatch(/colour/);
+      expect(note).not.toMatch(/arrows/);
+    }
   });
 });
