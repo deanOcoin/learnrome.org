@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDateInput, snapToEvent, yearDistance } from './dateParser';
+import { isYearZero, parseDateInput, snapToEvent, wordsAndYear, yearDistance } from './dateParser';
 import type { RomeEvent } from '../types';
 
 describe('parseDateInput', () => {
@@ -38,8 +38,41 @@ describe('parseDateInput', () => {
     expect(parseDateInput('1')).toEqual({ kind: 'ambiguous', bce: -1, ce: 1 });
   });
 
-  it('reads bare numbers > 476 as BCE (the only in-range reading)', () => {
-    expect(parseDateInput('753')).toEqual({ kind: 'year', year: -753, approx: false });
+  it('reads bare numbers from 477 to 1000 as BCE, and says no era was typed', () => {
+    expect(parseDateInput('753')).toEqual({ kind: 'year', year: -753, approx: false, bare: true });
+    expect(parseDateInput('509')).toEqual({ kind: 'year', year: -509, approx: false, bare: true });
+    expect(parseDateInput('1000')).toEqual({ kind: 'year', year: -1000, approx: false, bare: true });
+    // an era typed is not bare
+    expect(parseDateInput('753 bc')).toEqual({ kind: 'year', year: -753, approx: false });
+  });
+
+  it('reads a bare number above 1000 as CE: nothing here is older than 1000 BCE', () => {
+    for (const [s, y] of [['1001', 1001], ['1453', 1453], ['1454', 1454], ['2000', 2000]] as const) {
+      expect(parseDateInput(s), s).toEqual({ kind: 'year', year: y, approx: false });
+    }
+    expect(parseDateInput('1453 bc')).toEqual({ kind: 'year', year: -1453, approx: false });
+  });
+
+  it('reads "year 79" as 79', () => {
+    for (const s of ['year 79', 'the year 79', 'in the year 79', 'in 79']) expect(parseDateInput(s), s).toEqual({ kind: 'ambiguous', bce: -79, ce: 79 });
+    expect(parseDateInput('in 79 ad')).toEqual({ kind: 'year', year: 79, approx: false });
+    expect(parseDateInput('year 1453')).toEqual({ kind: 'year', year: 1453, approx: false });
+    for (const s of ['year', 'in', 'the year', 'year of the four emperors', 'in rome']) expect(parseDateInput(s).kind, s).toBe('text');
+  });
+
+  it('knows there is no year 0', () => {
+    for (const s of ['0', '00', 'ad 0', '0 bc', 'year 0', '0 CE']) expect(isYearZero(s), s).toBe(true);
+    for (const s of ['', '1', '10', '0 rome', 'zero', 'ad']) expect(isYearZero(s), s).toBe(false);
+    expect(parseDateInput('0').kind).toBe('text');
+  });
+
+  it('finds a year at one end of some words', () => {
+    expect(wordsAndYear('fall of rome 410')).toEqual({ words: 'fall of rome', years: [410, -410] });
+    expect(wordsAndYear('caesar 44 bc')).toEqual({ words: 'caesar', years: [-44] });
+    expect(wordsAndYear('pompeii ad 79')).toEqual({ words: 'pompeii', years: [79] });
+    expect(wordsAndYear('79 ad pompeii')).toEqual({ words: 'pompeii', years: [79] });
+    expect(wordsAndYear('constantinople 1453')).toEqual({ words: 'constantinople', years: [1453] });
+    for (const s of ['410', '44 bc', 'fall of rome', 'legio xiii', 'rome 0', '']) expect(wordsAndYear(s), s).toBeNull();
   });
 
   it('handles circa prefixes', () => {

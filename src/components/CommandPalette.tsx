@@ -22,10 +22,10 @@ import { clearSearchSeed, peekSearchSeed } from '../lib/searchSeed';
 import { setFindTarget } from '../lib/findTarget';
 import { findTargetOf } from '../lib/findHit';
 import { useReadingSearch } from '../lib/useReadingSearch';
-import { readingLabel, readingLine, type ReadingHit } from '../lib/readingSearch';
+import { readingLabel, readingLine, readingUses, type ReadingHit } from '../lib/readingSearch';
 import { heardOf } from '../lib/horizonWords';
 import { preloadRulers, storyMinutes, useRulerIndex } from '../lib/rulers';
-import { eventWords, pinnedFor, rulersNamed } from '../lib/searchAsk';
+import { eventWords, ordinaryWord, pinnedFor, rulersNamed, wholeWords } from '../lib/searchAsk';
 import { StoryCoin } from './StoryCard';
 
 interface Place {
@@ -78,6 +78,8 @@ interface Action {
   group: string;
   run: () => void;
 }
+
+const NO_YEAR_ZERO = 'There is no year 0: 1 BCE is followed by 1 CE.';
 
 // one name for a row whatever its kind: React's key, and how a pinned answer is not listed twice
 const rowKey = (row: Row): string =>
@@ -185,6 +187,15 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     ];
   }, [app, leaveWith, tourMemory]);
 
+  // the reading answers last and a little late (see `flat`); asked for here, above what reads it
+  const reading = useReadingSearch(q, app.events);
+  // once the reading is here (asked for at the third letter, and kept for the visit), a word it
+  // uses is a word in its own right and no search reads it as a slip for another: "trojan" is the
+  // Iliad's, not Trajan, and "several" is not Severus. so are a few ordinary words it never uses
+  // read at each render: the reading's arrival is one (its rows come in), and it never leaves
+  const readingHere = readingUses('rome') !== null;
+  const ownWord = useMemo(() => (readingHere ? (w: string) => readingUses(w) === true || ordinaryWord(w) : undefined), [readingHere]);
+
   const world = useWorld();
   const year = app.event.year;
   const control = app.control;
@@ -247,8 +258,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         ? []
         : // every word: a bare name has no headline to justify half a match, and "julius
           // caesar" would otherwise list four Caesareas ahead of Caesar
-          real(fuzzyFind(atlas, (p) => (p.kind === 'zone' ? [p.name] : p.aka ? [p.name, p.aka, p.hint] : [p.name, p.hint]), q, 6, 1)).filter((m) => m.item.id !== cameFrom).slice(0, 5),
-    [atlas, q, cameFrom]
+          real(fuzzyFind(atlas, (p) => (p.kind === 'zone' ? [p.name] : p.aka ? [p.name, p.aka, p.hint] : [p.name, p.hint]), q, 6, 1, ownWord)).filter((m) => m.item.id !== cameFrom).slice(0, 5),
+    [atlas, q, cameFrom, ownWord]
   );
   const placeHits = useMemo(() => placeFound.map((m) => m.item), [placeFound]);
 
@@ -271,16 +282,21 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   );
   const rulerFound = useMemo(
     () =>
-      q.trim().length < 3 ? [] : real(fuzzyFind(rulerList, (r) => [r.name, (r.aka ?? []).join(' '), r.full ?? '', r.hint], q, 4, 1)),
-    [rulerList, q]
+      q.trim().length < 3 ? [] : real(fuzzyFind(rulerList, (r) => [r.name, (r.aka ?? []).join(' '), r.full ?? '', r.hint], q, 4, 1, ownWord)),
+    [rulerList, q, ownWord]
   );
   // the rulers the words name (searchAsk.ts): "caesar", "octavian", "augustus story". they lead
   // the list whatever the scores say, and stand alone: the ranked ones are the emperors who took
   // Caesar as a title, three rows between the man and the events about him
-  const named = useMemo(
-    () => (q.trim().length < 3 || !rulerIndex ? [] : rulersNamed(q, rulerList, rulerIndex.playable, eventWords(app.events))),
-    [rulerList, rulerIndex, q, app.events]
-  );
+  // a word that is a place's own is not a misspelt ruler: "caesarea", "augusta"
+  const placeWord = useMemo(() => wholeWords(atlas.map((p) => `${p.name} ${p.aka ?? ''}`)), [atlas]);
+  const named = useMemo(() => {
+    if (q.trim().length < 3 || !rulerIndex) return [];
+    const inEvents = eventWords(app.events);
+    // a slip is read into a name only once the reading can say the word is not one of its own
+    const used = ownWord ? (w: string) => inEvents(w) || placeWord(w) || ownWord(w) : null;
+    return rulersNamed(q, rulerList, rulerIndex.playable, used);
+  }, [rulerList, rulerIndex, q, app.events, placeWord, ownWord]);
   const rulerRows = useMemo(
     () => (named.length ? named : rulerFound.map((m) => m.item)).slice(0, 4),
     [named, rulerFound]
@@ -293,20 +309,22 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     if (rulersListed) preloadRulers();
   }, [rulersListed]);
 
-  const { events: eventHits, commands, ambiguous, eventsBest, commandsBest } = useMemo(() => {
-    const r = search(app.events, q, 8);
+  const { events: eventHits, commands, ambiguous, zero, eventsBest, commandsBest } = useMemo(() => {
+    const r = search(app.events, q, 8, ownWord);
     const found = q.trim() === '' ? [] : real(fuzzyFind(actions, (a) => [a.label, a.hint ?? '', a.group, a.aka ?? ''], q, 6, 1));
     // nine with nothing typed: the rulers joined the places to go, and Play stays on the list
     const cmds = q.trim() === '' ? actions.filter((a) => a.group !== 'Filter').slice(0, 9) : found.map((m) => m.item);
     return {
-      events: r.kind === 'hits' ? r.hits.slice(0, 8) : [],
+      events: r.kind === 'hits' || r.kind === 'zero' ? r.hits.slice(0, 8) : [],
       commands: cmds,
       ambiguous: r.kind === 'ambiguous' ? r : null,
+      // "0": there is no such year. a line says so, over the entries either side of the year 1
+      zero: r.kind === 'zero',
       // a year search has no score: it is exactly what was asked for
       eventsBest: r.kind === 'hits' ? (r.best ?? Infinity) : 0,
       commandsBest: found[0]?.score ?? 0,
     };
-  }, [app.events, q, actions]);
+  }, [app.events, q, actions, ownWord]);
 
   // with nothing typed: the way back to the events open lately (newest first, the open one left
   // out), then the next turning point after this one that hasn't been read. typing hides both.
@@ -336,7 +354,6 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   // with Carthage's story before the polity whose shorter name scores a little higher
   // the reading answers last and a little late, so its rows go after every other group whatever
   // the scores: arriving, they move no row above them and the highlight stays where it was
-  const reading = useReadingSearch(q, app.events);
   const flat = useMemo(() => {
     const cmds: Row[] = commands.map((c) => ({ kind: 'cmd', cmd: c }));
     const read: Row[] = reading.hits.map((h) => ({ kind: 'read', hit: h }));
@@ -354,6 +371,10 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     ];
     // with nothing typed the way back comes first, then the commands in their own order
     if (!q.trim()) return [...memoryRows, ...cmds];
+    // a number on both sides of the year 1 is a question back, and nothing is listed under it until
+    // it is answered: "476" used to show four rows that only had 476 in their dates
+    if (ambiguous) return [];
+    if (zero) return evs;
     const ranked = groups.sort((x, y) => y.best - x.best).flatMap((g) => g.rows);
     if (!pinned) return [...ranked, ...read];
     // a pinned question: its answers are the answer, each as the row it would be anyway (an event,
@@ -376,7 +397,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     }
     const keys = new Set(first.map(rowKey));
     return [...first, ...cmds.filter((r) => !keys.has(rowKey(r))), ...read];
-  }, [q, memoryRows, commands, eventHits, placeHits, eventsBest, commandsBest, placeFound, rulerFound, rulerRows, named, pinned, rulerList, actions, app.events, reading.hits]);
+  }, [q, memoryRows, commands, eventHits, placeHits, eventsBest, commandsBest, placeFound, rulerFound, rulerRows, named, pinned, rulerList, actions, app.events, reading.hits, ambiguous, zero]);
   // what's drawn holds still while the sheet leaves: opening an event takes it out of the recent
   // rows, and the list reshuffled under the fade with the highlight on another row
   const shown = useHeld(flat, exit.leaving);
@@ -411,6 +432,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const count = useMemo(() => {
     if (!q.trim()) return '';
     if (ambiguous) return `${ambiguous.query} could be either side of the year 1: ${-ambiguous.bce} BCE or ${ambiguous.ce} CE`;
+    if (zero) return NO_YEAR_ZERO;
     if (!flat.length) return looking ? 'Looking in the reading' : 'Nothing matches';
     const n = (k: number, one: string, many: string) => (k ? `${k} ${k === 1 ? one : many}` : '');
     // counted from the list itself: a pinned answer is a row whichever search would have found it
@@ -424,7 +446,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     ]
       .filter(Boolean)
       .join(', ');
-  }, [q, ambiguous, flat, looking]);
+  }, [q, ambiguous, zero, flat, looking]);
   const [announced, setAnnounced] = useState('');
   useEffect(() => {
     const t = window.setTimeout(() => setAnnounced(count), 600);
@@ -577,8 +599,11 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
           )}
 
           {/* while the reading is still being looked through, nothing found yet is not "nothing" */}
+          {zero && <p className="px-4 pb-1 pt-3 text-[12.5px] text-ink-dim">{NO_YEAR_ZERO}</p>}
+
+          {/* anywhere: a pasted word with no space in it wraps inside the sheet */}
           {shown.length === 0 && !ambiguous && (
-            <p className="px-3 py-6 text-center text-[13px] text-ink-dim">
+            <p className="px-3 py-6 text-center text-[13px] text-ink-dim [overflow-wrap:anywhere]">
               {looking ? 'Looking in the reading…' : <>Nothing here matches “{q}”. Try a year, a name, or a place.</>}
             </p>
           )}

@@ -1,6 +1,6 @@
 // one search for both dates and names, ranked on every keystroke
 
-import { parseDateInput, snapToEvent } from './dateParser';
+import { isYearZero, parseDateInput, snapToEvent, wordsAndYear, yearDistance } from './dateParser';
 import { fuzzyFind, SUBSEQUENCE_MAX } from './fuzzy';
 import type { RomeEvent } from '../types';
 
@@ -20,12 +20,17 @@ export type SearchResult =
   // callers mixing events with other result kinds still read it
   // best is the top fuzzy score of a text search, comparable with fuzzyFind over other things
   | { kind: 'hits'; hits: SearchHit[]; exact?: SearchHit; asked?: number; strong: boolean; best?: number }
+  /** "0", "ad 0": there is no year 0. the entries either side of the year 1, the last before it and the first after */
+  | { kind: 'zero'; hits: SearchHit[] }
   | { kind: 'empty'; query: string };
 
 function yearNote(asked: number, e: RomeEvent): string {
   const bracketed = e.yearEnd != null && asked >= e.year && asked <= e.yearEnd;
   if (bracketed) return 'covers the year you asked for';
-  const d = e.year - asked;
+  // from the end of a span that is over by then: "2000" is 547 years after 1453, not 1524 after 476
+  // counted on a line with no year 0 (1 BCE is followed by 1 CE): 5 BCE to 5 CE is nine years, not ten
+  const line = (y: number) => (y < 0 ? y + 1 : y);
+  const d = e.yearEnd != null && asked > e.yearEnd ? line(e.yearEnd) - line(asked) : line(e.year) - line(asked);
   if (d === 0) return 'exactly the year you asked for';
   const n = Math.abs(d);
   return `${n} year${n === 1 ? '' : 's'} ${d < 0 ? 'earlier' : 'later'}`;
@@ -47,25 +52,64 @@ function nearestByYear(events: RomeEvent[], year: number, count: number): Search
   return hits;
 }
 
-export function search(events: RomeEvent[], raw: string, limit = 24): SearchResult {
+// an entry dated to a year: on it, or a span that holds it. the epilogue's thousand-year span
+// (476 to 1453) holds every later year and is dated to none of them
+const datedTo = (e: RomeEvent, year: number) => yearDistance(e, year) === 0 && (e.yearEnd ?? e.year) - e.year < 100;
+
+export function search(
+  events: RomeEvent[],
+  raw: string,
+  limit = 24,
+  /** words never read as a slip for another (fuzzyFind's `own`) */
+  own?: (word: string) => boolean
+): SearchResult {
   const parsed = parseDateInput(raw);
+  if (parsed.kind === 'text' && isYearZero(raw)) {
+    const at = (i: number): SearchHit[] => (i >= 0 ? [{ index: i, event: events[i] }] : []);
+    const after = events.findIndex((e) => e.year > 0);
+    // the list is in time order: the entry before the first of CE is the last of BCE
+    return { kind: 'zero', hits: [...at(after < 0 ? events.length - 1 : after - 1), ...at(after)] };
+  }
 
   switch (parsed.kind) {
     case 'empty':
       return { kind: 'idle' };
 
     case 'ambiguous':
-      return { kind: 'ambiguous', bce: parsed.bce, ce: parsed.ce, query: raw.trim() };
+      // the number alone: "year 79" asks about 79
+      return { kind: 'ambiguous', bce: parsed.bce, ce: parsed.ce, query: String(parsed.ce) };
 
     case 'year': {
+      // "527" and "565" are Justinian's years as much as anything BCE: ask, as "79" does
+      if (parsed.bare && events.some((e) => datedTo(e, -parsed.year))) {
+        return { kind: 'ambiguous', bce: parsed.year, ce: -parsed.year, query: String(-parsed.year) };
+      }
       const hits = nearestByYear(events, parsed.year, limit);
       // a parsed year is unambiguous about intent, whatever it lands near
       return { kind: 'hits', hits, exact: hits[0], asked: parsed.year, strong: true };
     }
 
     case 'text': {
-      const matches = fuzzyFind(events, (e) => [e.title, e.headline], parsed.query, limit);
+      const matches = fuzzyFind(events, (e) => [e.title, e.headline], parsed.query, limit, undefined, own);
       const best = matches[0]?.score ?? 0;
+      // words with a year: the entries dated to it that the words also find come first ("fall of
+      // rome 410" is Alaric's sack), then the words' own answers as ever. an entry of that year
+      // the words say nothing of does not lead: "12 tables" is not the year 12
+      const dated = wordsAndYear(parsed.query);
+      if (dated) {
+        const ofYear = events.filter((e) => dated.years.some((y) => datedTo(e, y)));
+        const lead = fuzzyFind(ofYear, (e) => [e.title, e.headline], dated.words, limit, undefined, own).filter((m) => m.score > SUBSEQUENCE_MAX);
+        if (lead.length) {
+          const first = lead.map((m) => m.item);
+          const rest = matches.filter((m) => m.score >= best * 0.45 && m.score > SUBSEQUENCE_MAX && !first.includes(m.item)).map((m) => m.item);
+          const hits = [...first, ...rest].slice(0, 12).map((e, k) => ({
+            index: events.indexOf(e),
+            event: e,
+            note: k < first.length ? yearNote(dated.years.find((y) => datedTo(e, y))!, e) : undefined,
+          }));
+          return { kind: 'hits', hits, exact: first.length === 1 ? hits[0] : undefined, strong: true, best: Math.max(best, 100) };
+        }
+      }
       // letters scattered in order through a headline are not a match: "romulus" landing on
       // the Twelve Tables reads as the app's answer, so say nothing was found instead
       if (best <= SUBSEQUENCE_MAX) return { kind: 'empty', query: parsed.query };

@@ -76,6 +76,38 @@ export const PINNED: readonly Pin[] = [
     answers: [event('assassination-44bce')],
   },
   {
+    asks: [
+      'fall of the republic',
+      'end of the republic',
+      'death of the republic',
+      'how did the republic fall',
+      'how did the republic die',
+      'how did the republic end',
+      'when did the republic end',
+      'fall of the roman republic',
+      'end of the roman republic',
+      'why did the republic fall',
+      'why did the republic die',
+      'why did the republic end',
+    ],
+    answers: [path('republic-death'), event('rubicon-49bce'), event('actium-31bce'), event('first-settlement-27bce')],
+  },
+  {
+    asks: ['first christian emperor', 'first christian roman emperor', 'who was the first christian emperor'],
+    answers: [ruler('constantine-i'), event('milvian-312ce')],
+  },
+  {
+    asks: [
+      'last emperor of the east',
+      'last eastern emperor',
+      'last eastern roman emperor',
+      'last byzantine emperor',
+      'who was the last byzantine emperor',
+      'last emperor of constantinople',
+    ],
+    answers: [ruler('constantine-xi'), event('east-continues-1453')],
+  },
+  {
     asks: ['sack of rome', 'rome sacked', 'when was rome sacked', 'who sacked rome'],
     answers: [event('alaric-sack-410ce'), event('vandal-sack-455ce'), event('gallic-sack-390bce')],
   },
@@ -86,13 +118,18 @@ export const PINNED: readonly Pin[] = [
 ];
 
 const split = (s: string) => s.toLowerCase().split(/\W+/).filter(Boolean);
+// a word without a last s, on both sides of the match: "caesars death", typed without its
+// apostrophe, is "caesar's death", and "elephants" is "elephant"
+const singular = (w: string) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
 
 /**
  * a question as its words that matter, in a fixed order: "when did rome fall" and "fall of rome"
  * are the same two. "why" is kept, the one small word that changes the answer
  */
 export function askKey(q: string): string {
-  const words = split(q.slice(0, 200)).filter((w) => w === 'why' || !STOPWORDS.has(w));
+  const words = split(q.slice(0, 200))
+    .filter((w) => w === 'why' || !STOPWORDS.has(w))
+    .map(singular);
   return [...new Set(words)].sort().join(' ');
 }
 
@@ -150,21 +187,24 @@ function namesOf(r: Named) {
  * roster's order, which is time's.
  *
  * with nobody named exactly, a word a slip away from a name counts too ("ceaser", "augustas"),
- * unless the events use the word as typed: "marius" is a slip from Marcus and is not him.
+ * unless it is a word in its own right: one the site uses as typed (`used`: an event's title, a
+ * place's name, the reading) or an ordinary word of the language (ORDINARY). "marius" is a slip
+ * from Marcus, "caesarea" from Caesar, "trojan" from Trajan, "several" from Severus, and none of
+ * them is him. until `used` can be answered (the reading is not here yet) no slip is read at all.
  */
 export function rulersNamed<T extends Named>(
   q: string,
   rulers: readonly T[],
   hasStory: (id: string) => boolean,
-  /** whether a word starts a word in some event's title or headline (eventWords) */
-  inEvents: (word: string) => boolean = () => false
+  /** whether the site uses the word as typed, so it is no slip; null while that cannot be told yet */
+  used: ((word: string) => boolean) | null = null
 ): T[] {
   const words = [...new Set(split(q.slice(0, 200)).filter((w) => !STOPWORDS.has(w) && !ABOUT.has(w)))];
   if (!words.length || words.length > 4 || !words.some((w) => w.length >= 3 && !NUMERAL.test(w))) return [];
 
   let found = rulers.filter((r) => words.every((w) => namesOf(r).all.has(w)));
-  if (!found.length) {
-    const slips = new Map(words.map((w) => [w, w.length >= 5 && !inEvents(w)]));
+  if (!found.length && used) {
+    const slips = new Map(words.map((w) => [w, w.length >= 5 && !ORDINARY.has(w) && !used(w)]));
     found = rulers.filter((r) => {
       const { all } = namesOf(r);
       let slipped = false;
@@ -188,8 +228,34 @@ export function rulersNamed<T extends Named>(
   return [...found].sort((a, b) => rank(a) - rank(b));
 }
 
+// ordinary words, and a few names, that are one slip from a ruler's name and that the site itself
+// never uses (the ones it does use, `used` already knows: several, serious, versus, trojan, nerve,
+// tactics, majority and seventy more). found by running every word of /usr/share/dict/words
+// through the slip rule against every ruler's name, and keeping the ones a person might really type
+const ORDINARY: ReadonlySet<string> = new Set(
+  (
+    // Chlorus, Carinus and Carus, Commodus, Domitian, Florian
+    'chorus curious cyrus camus caries carpus carouse commons commode dominion florist florin ' +
+    // "the Great" and Gratian, Jovian, Marcian and Maximian, Marcus, Maximus
+    'greet greatly gratify grating jovial martial magician marquis maximize maximal minimus ' +
+    // Sulla, Tacitus, Thrax, Valens, Glycerius, Constans, "the Apostate", Lucius, Decius
+    'sully tacitly taciturn thorax valence glycerin glycerine constancy apostasy luscious devious ' +
+    // Gallus, Probus, "the Proud", Superbus, Tullus, Nerva
+    'gallium profuse proudly superbly tumulus nervy'
+  ).split(' ')
+);
+
+/** an ordinary word of the language that happens to be a slip from a ruler's name */
+export const ordinaryWord = (word: string): boolean => ORDINARY.has(word);
+
+/** whether a word is some name's own whole word: a place's, so "caesarea" and "augusta" are towns, not slips */
+export function wholeWords(names: readonly string[]): (word: string) => boolean {
+  const all = new Set(names.flatMap(split));
+  return (w) => all.has(w);
+}
+
 const wordCache = new WeakMap<object, (word: string) => boolean>();
-/** for rulersNamed: whether a word starts a word in some event's title or headline. built once for a list */
+/** for rulersNamed's `used`: whether a word starts a word in some event's title or headline. built once for a list */
 export function eventWords(events: readonly { readonly title: string; readonly headline: string }[]): (word: string) => boolean {
   let test = wordCache.get(events);
   if (!test) {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { askKey, eventWords, grouped, pinnedFor, PINNED, rulersNamed, type Answer } from './searchAsk';
+import { askKey, eventWords, grouped, pinnedFor, PINNED, rulersNamed, wholeWords, type Answer } from './searchAsk';
+import { buildReadingIndex, readingUses } from './readingSearch';
 import { FULL_EVENTS as EVENTS } from '../data/events/full';
 import { ROSTER } from '../rulers/roster';
 import { hasStory } from '../rulers/stories';
@@ -7,7 +8,13 @@ import { TOURS } from '../data/tours';
 
 const said = (a: Answer) => ('event' in a ? a.event : 'ruler' in a ? `ruler:${a.ruler}` : `path:${a.path}`);
 const answers = (q: string) => (pinnedFor(q) ?? []).map(said);
-const named = (q: string) => rulersNamed(q, ROSTER, hasStory, eventWords(EVENTS)).map((r) => r.id);
+// what the palette asks before it reads a slip into a name: the events' words, the places' (two
+// towns stand in for the atlas here) and the reading's
+const reading = buildReadingIndex(EVENTS, Object.fromEntries(EVENTS.map((e) => [e.id, { body: e.body, whyItMatters: e.whyItMatters, sources: e.sources, misconception: e.misconception }])));
+const inEvents = eventWords(EVENTS);
+const inPlaces = wholeWords(['Iol, later Caesarea', 'Augusta Praetoria', 'Emerita Augusta']);
+const used = (w: string) => inEvents(w) || inPlaces(w) || readingUses(w, reading) === true;
+const named = (q: string) => rulersNamed(q, ROSTER, hasStory, used).map((r) => r.id);
 
 describe('the questions people ask', () => {
   it('names only events, rulers and paths that exist', () => {
@@ -57,6 +64,36 @@ describe('the questions people ask', () => {
     for (const q of ['ides of march', "caesar's death", 'caesar’s death', 'who killed caesar', 'death of caesar']) {
       expect(answers(q), q).toEqual(['assassination-44bce']);
     }
+  });
+
+  it('hears a possessive typed without its apostrophe, and a plural', () => {
+    expect(answers('caesars death')).toEqual(['assassination-44bce']);
+    expect(answers('caesars assassination')).toEqual(['assassination-44bce']);
+    expect(answers('first emperors')).toEqual(answers('first emperor'));
+    expect(answers('elephant')).toEqual(answers('elephants'));
+    // and still tells one question from the one beside it
+    expect(pinnedFor('who did caesar kill')).toBeNull();
+  });
+
+  it('knows how the Republic ended', () => {
+    for (const q of ['fall of the republic', 'end of the republic', 'how did the republic fall', 'how did the republic die', 'how did the republic end', 'why did the republic fall']) {
+      expect(answers(q), q).toEqual(['path:republic-death', 'rubicon-49bce', 'actium-31bce', 'first-settlement-27bce']);
+    }
+    expect(pinnedFor('the republic')).toBeNull();
+    expect(pinnedFor('plato republic')).toBeNull();
+  });
+
+  it('knows the first Christian emperor and the last emperor of the east', () => {
+    expect(answers('first christian emperor')).toEqual(['ruler:constantine-i', 'milvian-312ce']);
+    for (const q of ['last emperor of the east', 'last byzantine emperor', 'last eastern emperor']) {
+      expect(answers(q), q).toEqual(['ruler:constantine-xi', 'east-continues-1453']);
+    }
+    // the last emperor, unqualified, is still both of them
+    expect(answers('last emperor')[0]).toBe('ruler:romulus-augustulus');
+  });
+
+  it('does not answer a pinned question that comes with a year', () => {
+    for (const q of ['fall of rome 410', 'sack of rome 455', 'fall of rome 476 ad', 'first emperor 27 bc']) expect(pinnedFor(q), q).toBeNull();
   });
 
   it('knows the sacks and the elephants', () => {
@@ -144,5 +181,39 @@ describe('a ruler’s name', () => {
     expect(named('constantin')).toEqual([]);
     // four letters are too few to guess at
     expect(named('nera')).toEqual([]);
+  });
+
+  it('does not read a place’s own name as a misspelt ruler', () => {
+    expect(named('caesarea')).toEqual([]);
+    expect(named('augusta')).toEqual([]);
+    // the places alone are enough to say so
+    expect(rulersNamed('caesarea', ROSTER, hasStory, inPlaces)).toEqual([]);
+    expect(rulersNamed('augusta', ROSTER, hasStory, inPlaces)).toEqual([]);
+    // and a real slip still finds him
+    expect(rulersNamed('augustas', ROSTER, hasStory, inPlaces).map((r) => r.id)).toEqual(['augustus']);
+  });
+
+  it('does not read a word of the reading, or an ordinary word, as a misspelt ruler', () => {
+    // the reading's own words: the Iliad's Trojans are not Trajan, and "several" is not Severus
+    for (const q of ['trojan', 'trojans', 'several', 'serious', 'versus', 'virus', 'venus', 'nerve', 'tactics', 'majority', 'guardian', 'greater', 'regulus', 'varus', 'galla']) {
+      expect(named(q), q).toEqual([]);
+    }
+    // ordinary words the site never uses (ORDINARY)
+    for (const q of ['chorus', 'curious', 'cyrus', 'martial', 'jovial', 'florist', 'dominion', 'thorax', 'magician']) expect(named(q), q).toEqual([]);
+    // every word of the reading that is a slip from a name is refused, whatever the corpus grows into
+    const slipped = reading.vocab.filter((w) => w.length >= 5 && named(w).length > 0);
+    const exact = new Set(ROSTER.flatMap((r) => `${r.name} ${(r.aka ?? []).join(' ')}`.toLowerCase().split(/\W+/)));
+    expect(slipped.filter((w) => !exact.has(w))).toEqual([]);
+  });
+
+  it('reads no slip until it can ask whether the word is one of the site’s own', () => {
+    expect(rulersNamed('ceaser', ROSTER, hasStory).map((r) => r.id)).toEqual([]);
+    expect(rulersNamed('ceaser', ROSTER, hasStory, null)).toEqual([]);
+    // an exact name needs nothing asked
+    expect(rulersNamed('caesar', ROSTER, hasStory).map((r) => r.id)).toEqual(['julius-caesar']);
+    expect(readingUses('rome', null)).toBeNull();
+    expect(readingUses('trojan', reading)).toBe(true);
+    expect(readingUses('trojans', reading)).toBe(true);
+    expect(readingUses('ceaser', reading)).toBe(false);
   });
 });

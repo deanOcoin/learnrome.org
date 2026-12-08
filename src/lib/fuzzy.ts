@@ -40,7 +40,12 @@ export function fuzzyFind<T>(
   limit = 5,
   /** the share of query words that must be found. short names with no headline to justify a
    * partial match (places, commands) want all of them, or "julius caesar" lists every Caesarea */
-  minFound = 0.5
+  minFound = 0.5,
+  /**
+   * words that are words in their own right (the reading uses them): none is read as a slip for
+   * another. "trojan" is not Trajan and "several" is not Severus; what a word starts is still found
+   */
+  own?: (word: string) => boolean
 ): FuzzyHit<T>[] {
   const q = query.trim().slice(0, MAX_QUERY).trimEnd().toLowerCase().replace(/\s+/g, ' ');
   if (!q) return [];
@@ -52,7 +57,7 @@ export function fuzzyFind<T>(
   const typed = kept.length ? kept : all;
   // each word once, the first few of them; the one still being typed is the last one typed
   const last = typed[typed.length - 1];
-  const words = [...new Set(typed)].slice(0, MAX_WORDS).map((w) => queryWord(w, w === last));
+  const words = [...new Set(typed)].slice(0, MAX_WORDS).map((w) => queryWord(w, w === last, !!own?.(w)));
   const multiWord = all.length > 1;
 
   const hits: FuzzyHit<T>[] = [];
@@ -92,9 +97,9 @@ interface QueryWord {
   memo: Map<string, number>;
 }
 
-function queryWord(w: string, partial: boolean): QueryWord {
+function queryWord(w: string, partial: boolean, own = false): QueryWord {
   const stem = w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w;
-  return { w, stem, edits: w.length >= 7 ? 2 : w.length >= 4 ? 1 : 0, partial, memo: new Map() };
+  return { w, stem, edits: own ? 0 : w.length >= 7 ? 2 : w.length >= 4 ? 1 : 0, partial, memo: new Map() };
 }
 
 // the same few hundred texts are split on every keystroke; keep their words

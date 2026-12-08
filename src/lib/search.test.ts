@@ -158,6 +158,75 @@ describe('unified search', () => {
       expect(search(EVENTS, '79').kind).toBe('ambiguous');
     });
 
+    it('counts the years between two dates with no year 0', () => {
+      // 3 BCE has no entry; the nearest are 6 CE (Judaea) and 12 BCE. from 3 BCE to 6 CE is eight
+      // years (3, 2, 1 BCE, then 1 CE...), not nine
+      const r = search(EVENTS, '3 bce');
+      const notes = r.kind === 'hits' ? r.hits.map((h) => `${h.event.id}: ${h.note}`) : [];
+      expect(notes).toContain('judaea-province-6ce: 8 years later');
+    });
+
+    // the second review (2026-12-08)
+    it('reads a bare number above 1000 as CE, and asks for a year the epilogue dates', () => {
+      const first = (q: string) => {
+        const r = search(EVENTS, q);
+        return r.kind === 'hits' ? `${r.hits[0].event.id}: ${r.hits[0].note}` : r.kind;
+      };
+      expect(first('753')).toBe('rome-founding-753bce: exactly the year you asked for');
+      expect(first('509')).toMatch(/-509bce: exactly the year you asked for$/);
+      expect(first('1000')).toBe('iron-age-villages-1000bce: covers the year you asked for');
+      expect(first('1001')).toBe('east-continues-1453: covers the year you asked for');
+      expect(first('1453')).toBe('east-continues-1453: covers the year you asked for');
+      expect(first('1454')).toBe('east-continues-1453: 1 year earlier');
+      expect(first('2000')).toBe('east-continues-1453: 547 years earlier');
+      // both sides of the year 1 have an entry: ask, as "79" does
+      for (const q of ['44', '79', '476', '480', '527', '540', '565']) expect(first(q), q).toBe('ambiguous');
+      const r = search(EVENTS, '565');
+      expect(r.kind === 'ambiguous' && [r.bce, r.ce]).toEqual([-565, 565]);
+      expect(first('476 ad')).toBe('odoacer-476ce: exactly the year you asked for');
+    });
+
+    it('puts the entries of a year first when words come with it', () => {
+      expect(hitTitles('fall of rome 410')[0]).toBe('Alaric Sacks Rome');
+      expect(hitTitles('sack of rome 455')[0]).toBe('The Vandal Sack of Rome');
+      expect(hitTitles('caesar 44 bc')[0]).toMatch(/Caesar|Ides|Dictator/);
+      expect(hitTitles('pompeii 79')[0]).toBe('Vesuvius Buries Pompeii and Herculaneum');
+      expect(hitTitles('79 ad pompeii')[0]).toBe('Vesuvius Buries Pompeii and Herculaneum');
+      // a number the words do not mean as a year changes nothing
+      expect(hitTitles('12 tables')[0]).toBe(hitTitles('tables')[0]);
+      expect(hitTitles('hannibal 9999')[0]).toBe('Hannibal Crosses the Alps');
+    });
+
+    it('reads no slip into a word that is a word in its own right', () => {
+      const own = (w: string) => w === 'trojan' || w === 'several';
+      // as before with nothing said: one letter from Trajan
+      expect(hitTitles('trojan')[0]).toMatch(/Trajan/);
+      expect(search(EVENTS, 'trojan', 8, own).kind).toBe('empty');
+      expect(search(EVENTS, 'several', 8, own).kind).toBe('empty');
+      // what the word starts is still found, and other words are still forgiven
+      expect(fuzzyFind(['The Trojans at Carthage', 'Trajan'], (s) => s, 'trojan', 5, 1, own).map((h) => h.item)).toEqual(['The Trojans at Carthage']);
+      const r = search(EVENTS, 'trajen', 8, own);
+      expect(r.kind === 'hits' && r.hits[0].event.title).toMatch(/Trajan/);
+    });
+
+    it('asks about the number alone', () => {
+      const r = search(EVENTS, 'year 79');
+      expect(r.kind === 'ambiguous' && r.query).toBe('79');
+    });
+
+    it('says there is no year 0, with the entries either side of the year 1', () => {
+      for (const q of ['0', 'ad 0', 'year 0', '0 bc']) {
+        const r = search(EVENTS, q);
+        expect(r.kind, q).toBe('zero');
+        if (r.kind !== 'zero') continue;
+        expect(r.hits.length).toBe(2);
+        expect(r.hits[0].event.year).toBeLessThan(0);
+        expect(r.hits[1].event.year).toBeGreaterThan(0);
+        // no entry lies between them
+        expect(r.hits[1].index - r.hits[0].index).toBe(1);
+      }
+    });
+
     it('says nothing was found rather than offering scattered letters', () => {
       // Romulus is in no title or headline; the old answer was the Twelve Tables
       expect(search(EVENTS, 'romulus').kind).toBe('empty');

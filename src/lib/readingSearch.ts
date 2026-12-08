@@ -115,7 +115,23 @@ export function buildReadingIndex(events: readonly { id: string }[], prose: Read
     });
     s.toks = toks;
   }
-  return { sentences, vocab, postings, entryStart, entryOf };
+  latest = { sentences, vocab, postings, entryStart, entryOf };
+  return latest;
+}
+
+// the last index built, kept for readingUses
+let latest: ReadingIndex | null = null;
+
+/**
+ * whether the reading uses this word, itself or as its plural; null until the reading is here.
+ * (not as its singular: "augustas" is a slip for Augustus though the reading says Augusta.) search asks before it reads a word as a misspelt name: "several" is one letter from
+ * Severus and "trojan" from Trajan, and both are the reading's own words
+ */
+export function readingUses(word: string, index: ReadingIndex | null = latest): boolean | null {
+  if (!index) return null;
+  const { vocab } = index;
+  const has = (w: string) => vocab[lowerBound(vocab, w)] === w;
+  return has(word) || has(`${word}s`);
 }
 
 /** what a query asks about: its words without the question words, from its first 200 characters, at most 12 */
