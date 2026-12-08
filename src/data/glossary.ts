@@ -44,7 +44,7 @@ export const GLOSSARY: readonly Term[] = [
     id: 'senate',
     name: 'The Senate',
     words: ['senators', 'senator', 'senate'],
-    means: 'Rome’s council of serving and former magistrates, who sat for life: about 300 men, and 600 from Sulla’s time. It passed no laws of its own, but it directed money, foreign policy and who commanded where.',
+    means: 'Rome’s council of serving and former magistrates, who sat for life: about 300 men, and 600 from Sulla’s time. In the Republic it passed no laws of its own, but it directed money, foreign policy and who commanded where. Under the emperors it kept its rank and lost most of its power.',
     // the Republic's Senate: a king's council was not one of magistrates
     from: -509,
     // Tarquin's council; the senates of Carthage, Capua, the Italian rebels, Sertorius, Postumus and
@@ -63,7 +63,7 @@ export const GLOSSARY: readonly Term[] = [
     id: 'tribune',
     name: 'Tribune of the plebs',
     words: ['tribunes of the plebs', 'tribune of the plebs', 'tribunate', 'tribunes', 'tribune'],
-    means: 'An officer elected each year by the plebeians to defend them, ten in number from the fifth century BCE. A tribune could veto the acts of magistrates and of the Senate, and to harm him was sacrilege.',
+    means: 'An officer elected each year by the plebeians to defend them, ten in number from the fifth century BCE. A tribune could veto the acts of magistrates and of the Senate and put laws to the plebeians’ assembly, and to harm him was sacrilege.',
     // army officers at Cynoscephalae and Adrianople, and the guard's officer who killed Caligula
     notIn: ['cynoscephalae-197bce', 'caligula-37ce', 'adrianople-378ce'],
   },
@@ -157,7 +157,7 @@ export const GLOSSARY: readonly Term[] = [
     id: 'patrician',
     name: 'Patrician',
     words: ['patricians', 'patrician'],
-    means: 'A member of the small group of old families that held Rome’s offices and priesthoods when the Republic began. A Roman was born one.',
+    means: 'A member of the small group of old families that held Rome’s offices and priesthoods when the Republic began. A Roman was normally born one. The kings, and much later Caesar and the emperors, added a few families.',
     // the late title Odoacer was given, not a family
     notIn: ['odoacer-476ce'],
   },
@@ -165,7 +165,7 @@ export const GLOSSARY: readonly Term[] = [
     id: 'plebeian',
     name: 'Plebeian',
     words: ['plebeians', 'plebeian', 'plebs'],
-    means: 'Any Roman citizen who was not a patrician, which was nearly everyone, rich or poor.',
+    means: 'Any Roman citizen who was not a patrician, which was nearly everyone, rich or poor. Later “the plebs” also meant the ordinary people of the city.',
   },
   {
     id: 'equestrian',
@@ -254,7 +254,7 @@ export const GLOSSARY: readonly Term[] = [
     id: 'praetorian',
     name: 'Praetorian Guard',
     words: ['praetorian guard', 'praetorians', 'praetorian'],
-    means: 'The emperor’s own guard, the only large body of troops kept in Rome and Italy. It protected emperors and, more than once, killed one and chose the next.',
+    means: 'The emperor’s own guard, for two centuries the only large body of troops kept in Rome and Italy. It protected emperors and, more than once, killed one and chose the next. Constantine disbanded it in 312.',
     // Postumus's own guard at Trier
     notIn: ['gallic-empire-260ce'],
   },
@@ -308,13 +308,13 @@ export const GLOSSARY: readonly Term[] = [
     id: 'augur',
     name: 'Augur',
     words: ['augurs', 'augury', 'augur'],
-    means: 'A priest who read the will of the gods from signs, above all the flight of birds, before any public business went ahead.',
+    means: 'A priest expert in the signs, above all the flight of birds, by which Romans asked whether the gods approved of public business before it began. A magistrate watched for the signs, and the augurs ruled on what they meant.',
   },
   {
     id: 'arian',
     name: 'Arian',
     words: ['arianism', 'arians', 'arian'],
-    means: 'A Christian who held, with the priest Arius, that the Son was made by the Father and was not his equal. Most Goths and Vandals were Arians. The empire’s church counted it a heresy.',
+    means: 'A Christian who held, with the priest Arius, that the Son was made by the Father and was not his equal. Most Goths and Vandals were Arians. The council of Nicaea condemned the teaching in 325, some emperors backed it after that, and from 381 the empire’s church counted it a heresy.',
   },
   {
     id: 'nicene',

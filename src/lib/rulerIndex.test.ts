@@ -176,31 +176,31 @@ describe('the rulers’ index', () => {
     [-27, 'Augustus, emperor'],
     [14, 'Augustus, then Tiberius'],
     [41, 'Caligula, then Claudius'],
-    [69, 'Galba, Otho and 2 more'], // Vitellius and Vespasian
+    [69, 'Galba, Otho, Vitellius and Vespasian'],
     [79, 'Vespasian, then Titus'],
     [80, 'Titus, emperor'],
     [117, 'Trajan, then Hadrian'],
-    [161, 'Antoninus Pius, Marcus Aurelius and 1 more'], // Lucius Verus
+    [161, 'Antoninus Pius, Marcus Aurelius and Lucius Verus'],
     [165, 'Marcus Aurelius and Lucius Verus'],
-    [193, 'Pertinax, Didius Julianus and 1 more'], // Septimius Severus; Commodus's last year is 192
-    [238, 'Maximinus Thrax, Gordian I and 2 more'], // Pupienus and Gordian III
+    [193, 'Pertinax, Didius Julianus and Septimius Severus'], // Commodus's last year is 192
+    [238, 'Maximinus Thrax, Gordian I, Pupienus and Gordian III'], // Gordian II and Balbinus are inside their colleagues' rows
     [260, 'Valerian and Gallienus'],
     [285, 'Carinus and Diocletian'],
     [293, 'Diocletian and Maximian'], // the Caesars of 293 enter the roster as emperors in 305
     [300, 'Diocletian and Maximian'],
-    [305, 'Diocletian, Maximian and 2 more'], // Constantius I and Galerius
-    [306, 'Maximian, Constantius I and 4 more'], // Galerius, Constantine, Severus II, Maxentius
+    [305, 'Diocletian, Maximian, Constantius I and Galerius'],
+    [306, 'Maximian, Constantius I and others'], // six: Galerius, Constantine, Severus II, Maxentius too. past four, no names and no count
     [324, 'Constantine and Licinius'],
     [330, 'Constantine, emperor'],
-    [337, 'Constantine, Constantine II and 2 more'], // Constans and Constantius II
-    [378, 'Valens, Gratian and 1 more'], // Valentinian II; before the division the roster's order stands, and Valens is the senior
+    [337, 'Constantine, Constantine II, Constans and Constantius II'],
+    [378, 'Valens, Gratian and Valentinian II'], // before the division the roster's order stands, and Valens is the senior
     // from 395 the western court is named first
-    [395, 'Theodosius I, Honorius and 1 more'], // Arcadius
+    [395, 'Theodosius I, Honorius and Arcadius'],
     [400, 'Honorius and Arcadius'],
     [410, 'Honorius and Theodosius II'],
-    [455, 'Valentinian III, Petronius Maximus and 2 more'], // Avitus, and Marcian in the East
+    [455, 'Valentinian III, Petronius Maximus, Avitus and Marcian'], // Marcian, in the East, last
     [466, 'Leo I, emperor in the East'], // no emperor in the West between Libius Severus and Anthemius
-    [476, 'Romulus Augustulus, Zeno and 1 more'], // Basiliscus
+    [476, 'Romulus Augustulus, Zeno and Basiliscus'],
     [480, 'Zeno, emperor in the East'],
     [500, null],
     [527, 'Justinian, emperor in the East'],
@@ -249,11 +249,13 @@ describe('the rulers’ index', () => {
       }
       expect(said, String(year)).not.toBeNull();
       const named = said!.parts.filter((p) => p.id);
-      // the first two in that order, each by the roster's name, and the rest counted
-      expect(named.map((p) => p.id), String(year)).toEqual(reigning.slice(0, 2).map((r) => r.id));
-      expect(named.map((p) => p.text), String(year)).toEqual(reigning.slice(0, 2).map((r) => r.name));
-      const more = /and (\d+) more$/.exec(said!.text);
-      expect(more ? Number(more[1]) : 0, String(year)).toBe(Math.max(0, reigning.length - 2));
+      // up to four, every one in that order by the roster's name, so no entry's own ruler is
+      // left out; past four the first two and 'others', never a number
+      const shown = reigning.length <= 4 ? reigning : reigning.slice(0, 2);
+      expect(named.map((p) => p.id), String(year)).toEqual(shown.map((r) => r.id));
+      expect(named.map((p) => p.text), String(year)).toEqual(shown.map((r) => r.name));
+      expect(/ and others$/.test(said!.text), String(year)).toBe(reigning.length > 4);
+      expect(/\d+ more/.test(said!.text), String(year)).toBe(false);
       // the kings' dates are the tradition's, and only theirs
       expect(/by tradition/.test(said!.text), String(year)).toBe(reigning.some((r) => r.legend));
       // a role is said only of one ruler, and as the roster says it

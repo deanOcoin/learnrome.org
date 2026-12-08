@@ -99,15 +99,16 @@ const DIVIDED = 395;
  *   two                 'Diocletian and Maximian'; 'Augustus, then Tiberius' where the first reign
  *                       ends in the year the second begins (which of them an event of that year
  *                       fell under, a year cannot say)
- *   three or more       the first two in the roster's order and a count: 'Galba, Otho and 2 more'
+ *   three or four       every one, in the roster's order: 'Galba, Otho, Vitellius and Vespasian'
+ *   five or more        the first two and no count: 'Maximian, Constantius I and others'
  *   two courts, from 395  the roster's order, but an emperor in the East after any other: 'Honorius and Arcadius'
  *   no one, 509 to 44 BCE   'The Republic'
  *   no one otherwise    null (no line)
  */
 export function ruledIn(reigns: readonly ReignRow[], year: number): Ruled | null {
   // from the division of 395 the western court is named first, whatever the roster's order: the
-  // story told here is the West's until 476, and the year its last emperor was deposed read 'Zeno,
-  // Basiliscus and 1 more', with Romulus Augustulus the one left uncounted. before 395 the roster's
+  // story told here is the West's until 476, and the year its last emperor was deposed began
+  // 'Zeno, Basiliscus', with Romulus Augustulus last. before 395 the roster's
   // order stands (it is the order they came to power): at Adrianople Valens is the senior emperor
   const east = (r: ReignRow) => (year >= DIVIDED && /in the East$/.test(r[2]) ? 1 : 0);
   const now = reigns.filter((r) => year >= r[3] && year <= r[4]).sort((a, b) => east(a) - east(b));
@@ -125,7 +126,15 @@ export function ruledIn(reigns: readonly ReignRow[], year: number): Ruled | null
     const tail = a[5] && b[5] ? [{ text: ', kings by tradition' }] : [];
     return line([name(a), { text: follows ? ', then ' : ' and ' }, name(b), ...tail]);
   }
-  return line([name(a), { text: ', ' }, name(b), { text: ` and ${now.length - 2} more` }]);
+  // three or four are each named, so the ruler an entry is about is never the one left out
+  // ('Claudius Gothicus, Quintillus and 1 more' hid Aurelian in his own entry) and each can be
+  // opened. past four the line would not fit, and it gives no number: the roster keeps some
+  // colleagues inside another's row (Gordian II, Balbinus), so a count would be short
+  if (now.length <= 4) {
+    const last = now.length - 1;
+    return line(now.flatMap((r, i) => (i === 0 ? [name(r)] : [{ text: i === last ? ' and ' : ', ' }, name(r)])));
+  }
+  return line([name(a), { text: ', ' }, name(b), { text: ' and others' }]);
 }
 
 /** a story that can be offered: name, minutes, the reign's first and last years, and its look */

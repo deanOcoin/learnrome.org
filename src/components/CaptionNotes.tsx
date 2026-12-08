@@ -91,7 +91,7 @@ export function Under({ era, open, noteId, btn, ruled, at, onClose, onRuler }: U
       <div ref={whoRef} className="who-ruled" onFocus={() => (whoHeld.current = true)} onBlur={() => (whoHeld.current = false)}>
         {ruled && (
           <p className="who-line">
-            <span className="sr-only">Who ruled Rome in this year: </span>
+            <span className="sr-only">Who ruled the Romans in this year: </span>
             {ruled.parts.map((p, i) =>
               p.id ? (
                 // by the ruler, so a name that stays through a move keeps its button and the focus on it
