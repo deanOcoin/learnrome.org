@@ -5,8 +5,13 @@
 // a term is only here if its words mean one thing in this corpus. words with an everyday sense
 // too ('province', 'colony', 'forum', 'assembly', 'patron') are left out on purpose: a note under
 // the wrong sense is worse than none. where a term has one known false friend, notBefore names the
-// words that follow it then ('equestrian statue'). src/data/glossary.test.ts lists every sentence a
-// term is marked in, so a new term or a new entry can be read against it.
+// words that follow it then ('equestrian statue'); the words may be a phrase ('with consular
+// power'), and they go with the term, so nothing in them is marked either. where a whole entry
+// means something else by the word (the senate of Carthage, the tribunes at Adrianople, who are
+// army officers), notIn names the entry and the term is not marked in it at all. where the note is
+// only true from some year on (the Senate of magistrates, not a king's council), from gives the
+// year. src/data/glossary.test.ts lists every sentence a term is marked in, so a new term or a new
+// entry can be read against it, and fails if a notIn entry no longer uses the term.
 
 export interface Term {
   /** permanent, kebab-case */
@@ -17,8 +22,12 @@ export interface Term {
   readonly words: readonly string[];
   /** one to three plain sentences */
   readonly means: string;
-  /** not this term when one of these words comes straight after */
+  /** not this term when one of these words (or phrases) comes straight after */
   readonly notBefore?: readonly string[];
+  /** ids of the entries that mean something else by the word: never marked there */
+  readonly notIn?: readonly string[];
+  /** the first year the note is true of (negative is BCE): not marked in an entry dated before it */
+  readonly from?: number;
 }
 
 export const GLOSSARY: readonly Term[] = [
@@ -28,29 +37,40 @@ export const GLOSSARY: readonly Term[] = [
     name: 'Consul',
     words: ['consulships', 'consulship', 'consular', 'consuls', 'consul'],
     means: 'One of Rome’s two chief magistrates, elected together for a single year. Consuls led the armies, and Romans named each year after its pair. Under the emperors the office went on as an honor.',
+    // Postumus's own consuls at Trier
+    notIn: ['gallic-empire-260ce'],
   },
   {
     id: 'senate',
     name: 'The Senate',
     words: ['senators', 'senator', 'senate'],
     means: 'Rome’s council of serving and former magistrates, who sat for life: about 300 men, and 600 from Sulla’s time. It passed no laws of its own, but it directed money, foreign policy and who commanded where.',
+    // the Republic's Senate: a king's council was not one of magistrates
+    from: -509,
+    // Tarquin's council; the senates of Carthage, Capua, the Italian rebels, Sertorius, Postumus and
+    // Constantinople; the eastern empire's
+    notIn: ['expulsion-509bce', 'barcid-spain-237bce', 'capua-syracuse-215bce', 'social-war-91bce', 'sertorius-80bce', 'gallic-empire-260ce', 'constantinople-330ce', 'foederati-382ce', 'east-continues-1453'],
   },
   {
     id: 'military-tribune',
     name: 'Military tribune',
     words: ['military tribunes', 'military tribune'],
     means: 'A senior officer of a legion, six to each. In the Republic he was usually a young man of rank at the start of a public career.',
+    // the 'military tribunes with consular power' of the early Republic were chief magistrates
+    notBefore: ['with consular power'],
   },
   {
     id: 'tribune',
     name: 'Tribune of the plebs',
     words: ['tribunes of the plebs', 'tribune of the plebs', 'tribunate', 'tribunes', 'tribune'],
     means: 'An officer elected each year by the plebeians to defend them, ten in number from the fifth century BCE. A tribune could veto the acts of magistrates and of the Senate, and to harm him was sacrilege.',
+    // army officers at Cynoscephalae and Adrianople, and the guard's officer who killed Caligula
+    notIn: ['cynoscephalae-197bce', 'caligula-37ce', 'adrianople-378ce'],
   },
   {
     id: 'tribunician-power',
     name: 'Tribunician power',
-    words: ['tribunician power', 'tribunician powers'],
+    words: ['tribunician powers', 'tribunician power'],
     means: 'The powers of a tribune of the plebs without the office itself. The emperors held them for life and counted the years of their reigns by them.',
   },
   {
@@ -138,6 +158,8 @@ export const GLOSSARY: readonly Term[] = [
     name: 'Patrician',
     words: ['patricians', 'patrician'],
     means: 'A member of the small group of old families that held Rome’s offices and priesthoods when the Republic began. A Roman was born one.',
+    // the late title Odoacer was given, not a family
+    notIn: ['odoacer-476ce'],
   },
   {
     id: 'plebeian',
@@ -157,6 +179,8 @@ export const GLOSSARY: readonly Term[] = [
     name: 'New man',
     words: ['novus homo', 'new men', 'new man'],
     means: 'The first man of his family to reach the Senate or, more narrowly, the consulship. Marius and Cicero were both new men.',
+    // 'the new man murdered by the next one': a new emperor, in the plain sense
+    notBefore: ['murdered'],
   },
   {
     id: 'optimates',
@@ -231,12 +255,8 @@ export const GLOSSARY: readonly Term[] = [
     name: 'Praetorian Guard',
     words: ['praetorian guard', 'praetorians', 'praetorian'],
     means: 'The emperor’s own guard, the only large body of troops kept in Rome and Italy. It protected emperors and, more than once, killed one and chose the next.',
-  },
-  {
-    id: 'master-of-soldiers',
-    name: 'Master of soldiers',
-    words: ['magister militum', 'masters of soldiers', 'master of soldiers', 'master of the soldiers'],
-    means: 'The commander in chief of a late Roman field army. In the west of the fifth century the man who held the post often counted for more than the emperor.',
+    // Postumus's own guard at Trier
+    notIn: ['gallic-empire-260ce'],
   },
   {
     id: 'phalanx',
@@ -248,7 +268,7 @@ export const GLOSSARY: readonly Term[] = [
     id: 'hoplite',
     name: 'Hoplite',
     words: ['hoplites', 'hoplite'],
-    means: 'A Greek citizen soldier, heavily armed with a large round shield and a thrusting spear, who fought in the phalanx.',
+    means: 'A heavily armed foot soldier with a large round shield and a thrusting spear, who fought shoulder to shoulder in a phalanx. The word is Greek, but Etruscans and early Romans fought the same way.',
   },
 
   // ---- the emperors' world
@@ -327,11 +347,5 @@ export const GLOSSARY: readonly Term[] = [
     name: 'Public land',
     words: ['ager publicus', 'public land'],
     means: 'Land Rome took in conquest and kept as the state’s own. Who should farm it was the great quarrel of the late Republic.',
-  },
-  {
-    id: 'pomerium',
-    name: 'Pomerium',
-    words: ['pomerium'],
-    means: 'The sacred boundary of the city of Rome. No army could cross it under arms, and a general gave up his command by stepping inside.',
   },
 ];

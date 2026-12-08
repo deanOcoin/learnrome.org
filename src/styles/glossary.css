@@ -1,0 +1,139 @@
+/* the Roman words a reading explains (Inline.tsx, lib/terms.ts): the mark under a term and the
+   note a press opens. tokens only (var(--color-...), var(--dur-...)), no hex. paint only on the
+   mark: it arrives a moment after the text, and nothing it sets may change a word's width */
+
+/* a term stays the word it is, in the paragraph's own face and colour, over a line of fine dots in
+   the text's own colour. a place is a solid gold line (paths.css) and turns the globe; this is
+   the quieter thing, a word with a note under it */
+.term {
+  cursor: help;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in srgb, var(--color-ink) 42%, transparent);
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: text-decoration-color var(--dur-quick) ease;
+}
+.term:active,
+.term:focus-visible,
+.term[aria-expanded='true'] {
+  text-decoration-color: var(--color-ink);
+}
+@media (hover: hover) {
+  .term:hover {
+    text-decoration-color: var(--color-ink);
+  }
+}
+/* the ring hugs the word: the page's own 2px offset would reach into the lines either side */
+.term:focus-visible {
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+/* the note: a card under the term's line, over the text below it. Inline.tsx sets left, top and
+   width from the paragraph it measures; everything in it is a span, as a paragraph's child must be */
+.term-note {
+  position: absolute;
+  z-index: 6;
+  display: block;
+  box-sizing: border-box;
+  padding: 0.7em 0.9em 0.75em;
+  border: 1px solid var(--color-line-bright);
+  border-radius: 10px;
+  background: var(--color-panel-3);
+  box-shadow: 0 14px 32px -12px var(--color-space), 0 2px 6px color-mix(in srgb, var(--color-space) 45%, transparent);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: 0.875em;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-align: left;
+  text-indent: 0;
+  white-space: normal;
+  /* the reading breaks long words on a phone; a note is short enough not to */
+  -webkit-hyphens: manual;
+  hyphens: manual;
+  cursor: auto;
+  /* brought into view with room under it, clear of the reading's own foot */
+  scroll-margin: 12px 0 20px;
+  animation: term-note-in var(--dur-quick) ease both;
+}
+.term-note-name,
+.term-note-means,
+.term-note-more {
+  display: block;
+}
+.term-note-name {
+  font-weight: 600;
+}
+.term-note-means {
+  margin-top: 0.15em;
+  color: color-mix(in srgb, var(--color-ink) 86%, transparent);
+}
+.term-note-more {
+  margin-top: 0.55em;
+  padding-top: 0.5em;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-dim);
+}
+/* the one link in a note: the entry's title, read as a link in the reading is */
+.term-note-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  text-underline-offset: 3px;
+}
+.term-note-link:active,
+.term-note-link:focus-visible {
+  text-decoration-color: var(--color-accent);
+}
+@media (hover: hover) {
+  .term-note-link:hover {
+    text-decoration-color: var(--color-accent);
+  }
+}
+
+/* what a screen reader is told when a note opens: on the page, never seen */
+.term-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes term-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .term,
+  .term-note {
+    transition: none;
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .term {
+    text-decoration-color: CanvasText;
+  }
+  .term-note {
+    border-color: CanvasText;
+  }
+}

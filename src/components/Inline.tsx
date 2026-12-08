@@ -12,36 +12,53 @@ export { plain } from '../lib/placeText';
 // places: the first mention of each named place becomes a link that turns the globe to it. only
 // the plain text between the emphasis is searched, so a book's title or a Latin word never links
 // terms: the Roman words the text uses as if known (src/data/glossary.ts), each marked the first
-// time an entry uses it, with its note a press away
+// time an entry uses it, with its note a press away. how they are found and drawn comes on the
+// `terms` object (lib/termNotes.tsx, fetched after first paint): until it is here, plain text
 export default function Inline({ text, places, terms }: { text: string; places?: PlaceLinks; terms?: TermLinks }) {
-  void terms;
   const out: React.ReactNode[] = [];
   let last = 0;
+  // a stretch with no place in it: its terms marked, the rest as it was. a mark is a span that
+  // changes nothing but the line under the word, so the lines break where they always did
+  const marked = (s: string, at: number, into: React.ReactNode[]) => {
+    if (!terms || !s) return void (s && into.push(s));
+    terms.cut(s, `${at}\u0000${text}`).forEach((p, i) => {
+      if (typeof p === 'string') into.push(p);
+      else into.push(<terms.Mark key={`t${at}.${i}.${p.term.id}`} text={p.text} term={p.term} terms={terms} />);
+    });
+  };
   const plainText = (s: string, at: number) => {
-    if (!places) return void out.push(s);
+    if (!places) return marked(s, at, out);
     // a link is a button, an inline block, and the line can break on either side of one where
     // the words never would: ', kills a consul' or "'s army" could open a line. so each link is
     // held on one line with the rest of its word, up to the space either side, as the changes on
-    // the globe hold their commas. `words` is text not yet out (its last word may go with the next
-    // link), `word` the word round a link while it lasts
-    let words = '';
+    // the globe hold their commas. `word` is the word round a link while it lasts. terms are
+    // looked for in what lies between those words, so a place always keeps its own
     let word: React.ReactNode[] | null = null;
     let wordKey = '';
     const flush = () => {
       if (word) out.push(<span key={wordKey} className="whitespace-nowrap">{word}</span>);
       word = null;
-      if (words) out.push(words);
-      words = '';
     };
-    linkPlaces(s, places).forEach((p, i) => {
+    const pieces = linkPlaces(s, places);
+    let offset = 0;
+    pieces.forEach((p, i) => {
       if (typeof p === 'string') {
         // the word round a link runs on to the first space
         const tail = word ? /^\S*/.exec(p)![0] : '';
         if (word && tail) word.push(tail);
         if (word && tail.length < p.length) flush();
-        words += p.slice(tail.length);
+        // and the start of the next link's word is kept for it (a link that opens the whole text
+        // stands alone, but nothing comes before that one)
+        const head = i + 1 < pieces.length ? /\S*$/.exec(p.slice(tail.length))![0] : '';
+        marked(p.slice(tail.length, p.length - head.length), at + offset + tail.length, out);
+        if (head) {
+          word = [head];
+          wordKey = `h${at}.${i}`;
+        }
+        offset += p.length;
         return;
       }
+      offset += p.text.length;
       // keyed by the place as well as the spot: the next event can name another place in the same
       // spot, and a link the keyboard was on would turn into it, ring and all
       const key = `${at}.${i}.${p.place.region ?? p.place.name}`;
@@ -50,10 +67,7 @@ export default function Inline({ text, places, terms }: { text: string; places?:
       // paragraph's own child
       if (at === 0 && i === 0) return void out.push(link);
       if (!word) {
-        const head = /\S*$/.exec(words)![0];
-        words = words.slice(0, words.length - head.length);
-        flush();
-        word = head ? [head] : [];
+        word = [];
         wordKey = key;
       }
       word.push(link);
