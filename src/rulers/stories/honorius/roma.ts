@@ -36,8 +36,8 @@ export const ROMA_SCENES: readonly Scene[] = [
     ],
     captions: [
       say(0.8, 4.8, 'At Ravenna, a eunuch who keeps the birds brings the emperor the news.'),
-      quote(6, 3.4, 'Roma has perished.', 'the keeper of the poultry, as Procopius tells it (Wars 3.2.25)'),
-      quote(9.8, 3.6, 'And yet she has just eaten from my hands!', 'Honorius, as Procopius tells it (Wars 3.2.25)'),
+      quote(6, 3.4, 'Roma has perished.', 'the keeper of the poultry as Procopius tells it (Wars 3.2.25)'),
+      quote(9.8, 3.6, 'And yet she has just eaten from my hands!', 'Honorius as Procopius tells it (Wars 3.2.25)'),
     ],
     sources: ['Procopius, Wars 3.2.25'],
   }),
@@ -60,7 +60,7 @@ export const ROMA_SCENES: readonly Scene[] = [
     // own verdict closes the scene, slowly, in his words and with his "they say"
     captions: [
       say(0.6, 4.4, 'The eunuch explains that he means the city, taken by Alaric.'),
-      quote(5.4, 4.4, 'But I, my friend, thought my bird Roma had perished.', 'Honorius, as Procopius tells it (Wars 3.2.26)'),
+      quote(5.4, 4.4, 'But I, my friend, thought my bird Roma had perished.', 'Honorius as Procopius tells it (Wars 3.2.26)'),
       quote(10.2, 5.6, 'Such, they say, was the folly of this emperor.', 'Procopius, writing over a century later (Wars 3.2.26)'),
     ],
     sources: ['Procopius, Wars 3.2.25-26'],

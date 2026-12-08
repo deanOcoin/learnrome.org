@@ -149,7 +149,7 @@ export const SEA: readonly Scene[] = [
     ],
     captions: [
       say(0.8, 6.6, 'He orders the men to fill their helmets and the folds of their tunics with seashells.'),
-      quote(7.8, 4.6, 'Spoils of the Ocean, owed to the Capitol and the Palatine.', 'Gaius, as Suetonius tells it'),
+      quote(7.8, 4.6, 'Spoils of the Ocean, owed to the Capitol and the Palatine.', 'Gaius as Suetonius tells it'),
       say(12.8, 5.2, 'He promises each man a hundred denarii. “Go happy,” he tells them, “go rich.”'),
     ],
     sources: ['Suetonius, Caligula 46', 'Cassius Dio 59.25.2-3'],

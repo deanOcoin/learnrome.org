@@ -255,7 +255,7 @@ export const ACT2: readonly Scene[] = [
     captions: [
       say(0.8, 6.2, "In Darius's camp he finds the king's mother, wife and children, and treats them as royalty."),
       say(7.2, 5.6, 'The queen mother bows to his friend Hephaestion, taking the taller man for the king.'),
-      quote(13, 3.6, 'You made no mistake, Mother. He is Alexander too.', 'Alexander, as Arrian tells the story without vouching for it (Anabasis 2.12.6-8)'),
+      quote(13, 3.6, 'You made no mistake, Mother. He is Alexander too.', 'Alexander in the story Arrian tells, without vouching for it (Anabasis 2.12.6-8)'),
     ],
     sources: ['Arrian, Anabasis 2.12.3-8', 'Diodorus 17.37.5-6', 'Curtius 3.12.15-17', 'Plutarch, Alexander 21'],
   }),

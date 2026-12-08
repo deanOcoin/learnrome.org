@@ -23,7 +23,11 @@ export const END: readonly Scene[] = [
     // on the map: on a phone they crossed the Caspian)
     shots: [k(0, { at: [63.5, 42], d: 0.46 }), k(6.6, { at: [49, 44], d: 0.56 }, 'inOut'), k(12, { at: [39.5, 40.5], d: 0.66 }, 'inOut'), k(14, { at: [39, 40.5], d: 0.66 }, 'inOut')],
     // Procopius gives no road; a dashed line north of Persia, the way the Sogdians came in 568
-    routes: [{ id: 'silk', path: [SERINDA, [58, 43.5], [51.5, 46.9], [46, 46.3], [41.7, 42.1], [36.3, 41.6], CONSTANTINOPLE], from: 1.6, to: 10.6, ink: 'accent', dashed: true }],
+    // north of the Caspian and of the Caucasus, to the Black Sea's north-east shore and on by sea.
+    // it used to come down to the coast through Lazica, which the globe draws with Persia in these
+    // years (the two empires were fighting over it): a road across Persia's colour under 'so as not
+    // to buy from Persia'
+    routes: [{ id: 'silk', path: [SERINDA, [58, 43.5], [51.5, 46.9], [46, 46.3], [39, 44.6], [36.3, 41.6], CONSTANTINOPLE], from: 1.6, to: 10.6, ink: 'accent', dashed: true }],
     marks: [
       { id: 'serinda', at: SERINDA, text: 'Serinda?', glyph: 'dot', from: 0.8 },
       { id: 'constantinople', at: CONSTANTINOPLE, text: 'Constantinople', glyph: 'city', from: 10.2 },

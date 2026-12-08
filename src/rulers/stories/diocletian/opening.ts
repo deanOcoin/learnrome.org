@@ -65,7 +65,7 @@ export const OPENING: readonly Scene[] = [
     captions: [
       say(0.8, 6.4, 'He is born Diocles in Dalmatia, about 244: a scribe’s son, most say, or himself a freed slave.'),
       say(7.4, 6.8, 'In Gaul, the story goes, a Druid innkeeper calls him stingy. He’ll be generous, he jokes, once he’s emperor.'),
-      quote(14.4, 5.1, 'Don’t joke, Diocletian. You will be emperor when you have killed a boar.', 'the Druid woman, in the Historia Augusta (Carus 14), a book few trust'),
+      quote(14.4, 5.1, 'Don’t joke, Diocletian. You will be emperor when you have killed a boar.', 'the Druid woman in the Historia Augusta, a book few trust (Carus 14)'),
     ],
     still: 17.4,
     sources: ['Eutropius 9.19', 'Epitome de Caesaribus 39.1', 'Historia Augusta, Carus, Carinus and Numerian 14'],

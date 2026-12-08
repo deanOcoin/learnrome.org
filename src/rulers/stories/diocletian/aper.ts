@@ -75,7 +75,7 @@ export const APER_SCENES: readonly Scene[] = [
       title(0.6, 3.4, 'Nicomedia, 20 November 284'),
       say(1.2, 6.4, 'The army blames Numerian’s father-in-law Aper, and hails Diocles, commander of the bodyguard.'),
       say(8, 6.4, 'He swears on the tribunal he had no part in it, then turns and kills Aper, whose name means boar.'),
-      quote(14.8, 4, 'At last I have killed the fated boar.', 'Diocletian, as the Historia Augusta tells it (Carus 15)'),
+      quote(14.8, 4, 'At last I have killed the fated boar.', 'Diocletian as the Historia Augusta tells it (Carus 15)'),
     ],
     // the still: Aper beside him, a moment before
     still: 10.6,

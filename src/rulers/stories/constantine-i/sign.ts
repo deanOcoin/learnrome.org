@@ -161,7 +161,7 @@ export const SIGN: readonly Scene[] = [
     ],
     captions: [
       say(0.8, 6.4, 'Above the sun, he says, stands a cross of light, and the whole army sees it with him.'),
-      quote(8, 4.8, 'In this sign, conquer.', "the words with it, in the Latin form *in hoc signo vinces*; Eusebius has 'by this, conquer' (Life of Constantine 1.28)"),
+      quote(8, 4.8, 'In this sign, conquer.', "the words seen with the sign, in the Latin form *in hoc signo vinces*; Eusebius has 'by this, conquer' (Life of Constantine 1.28)"),
       aside(13.4, 4.8, "Eusebius's own earlier history of these years doesn't mention it."),
     ],
     sources: ['Eusebius, Life of Constantine 1.28-31', 'Eusebius, Ecclesiastical History 9.9', 'Latin Panegyrics 6(7).21, for the vision of Apollo in 310'],

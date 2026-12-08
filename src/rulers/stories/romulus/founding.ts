@@ -130,7 +130,7 @@ export const FOUNDING: readonly Scene[] = [
     set: SCREEN,
     camera: { ...pushIn({ pos: [1, 1.4, 9.6], look: [1, 1.35, -2], t1: 9.4, by: 0.12, fov: 34 }), keep: [9, 4] },
     cast: [hill(-120, { seed: 5 }), hill(140, { seed: 6, far: 360, face: -1 }), ...TOWN, WALL_END, fig(KING, [1.9, 0, -0.8], { face: -1 }), ...ground('grass', -2.6, 0, 25)],
-    captions: [say(0.7, 3.6, 'In a rage, Romulus kills him.'), quote(4.6, 4.6, 'So perish anyone else who leaps my walls.', 'Romulus, as Livy tells it (1.7.2)')],
+    captions: [say(0.7, 3.6, 'In a rage, Romulus kills him.'), quote(4.6, 4.6, 'So perish anyone else who leaps my walls.', 'Romulus as Livy tells it (1.7.2)')],
     sources: ['Livy 1.7.2', 'Plutarch, Romulus 10.2', 'Dionysius of Halicarnassus 1.87'],
     still: 6.6,
   }),

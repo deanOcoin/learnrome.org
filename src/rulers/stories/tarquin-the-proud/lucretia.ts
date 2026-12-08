@@ -128,7 +128,7 @@ export const LUCRETIA_SCENES: readonly Scene[] = [
     fx: [OATH_LAMP.light, fx('light-shaft', [HOUSE_X - 0.3, 7, -4.4], { angle: 8, length: 7, width: 1.6, shafts: 1, strength: 0.42, colour: 'fire' }, { from: 0.6 })],
     captions: [
       say(0.8, 7, 'Brutus, the king’s nephew, has played the fool for years to stay alive. His name means dullard.'),
-      quote(8.2, 7, 'I swear to drive out Tarquin, his wicked wife and all his children, and let no one be king in Rome.', 'Brutus, as Livy tells it (1.59)'),
+      quote(8.2, 7, 'I swear to drive out Tarquin, his wicked wife and all his children, and let no one be king in Rome.', 'Brutus as Livy tells it (1.59)'),
     ],
     sources: ['Livy 1.56.7-8, 1.59.1-2', 'Dionysius of Halicarnassus 4.68-70'],
     still: 11,

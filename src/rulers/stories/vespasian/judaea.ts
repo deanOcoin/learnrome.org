@@ -72,7 +72,7 @@ export const JUDAEA: readonly Scene[] = [
     ],
     captions: [
       say(0.8, 5.8, 'At Jotapata he takes the rebels’ commander alive, a young priest called Josephus.'),
-      quote(6.9, 5.4, 'You will be Caesar, Vespasian, you will be emperor, you and this son of yours.', 'Josephus, as he tells it himself (Jewish War 3.401)'),
+      quote(6.9, 5.4, 'You will be Caesar, Vespasian, you will be emperor, you and this son of yours.', 'Josephus as he tells it himself (Jewish War 3.401)'),
     ],
     still: 9,
     sources: ['Josephus, Jewish War 3.340-408', 'Suetonius, Vespasian 5.6', 'Cassius Dio 66.1'],

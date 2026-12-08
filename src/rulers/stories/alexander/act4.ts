@@ -265,7 +265,7 @@ export const ACT4: readonly Scene[] = [
       title(0.6, 3.5, 'Babylon, June 323 BCE'),
       say(1.2, 6, 'After a long night of drinking he falls ill with a fever. In a few days he cannot speak.'),
       say(7.4, 5.6, 'His soldiers file past his bed. He greets each of them, Arrian says, with his eyes.'),
-      quote(13.2, 3.5, 'To the strongest.', 'Alexander, asked who should have the kingdom, as some told it (Arrian, Anabasis 7.26.3; Diodorus 17.117.4)'),
+      quote(13.2, 3.5, 'To the strongest.', 'Alexander as some told it, asked who should have the kingdom (Arrian, Anabasis 7.26.3; Diodorus 17.117.4)'),
     ],
     sources: ['Arrian, Anabasis 7.24-28 (7.26.1 for the soldiers)', 'Plutarch, Alexander 75-77', 'Diodorus 17.117', 'the Babylonian astronomical diary for 323'],
   }),

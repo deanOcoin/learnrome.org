@@ -221,7 +221,7 @@ export const EAST: readonly Scene[] = [
     fx: [fx('trajan-column', AT), fx('glow', [0, 1.3, 3.2], { size: 3, strength: 0.4, colour: 'fire', flicker: 0.2 }, { from: 9 })],
     captions: [
       ...lines(0.6, 'His ashes come home in a golden urn, and are laid in the foot of his column.'),
-      quote(8.2, 7, '*Felicior Augusto, melior Traiano.* Luckier than Augustus, better than Trajan.', 'the Senate, greeting each new emperor 250 years on (Eutropius 8.5)'),
+      quote(8.2, 7, '*Felicior Augusto, melior Traiano.* Luckier than Augustus, better than Trajan.', 'the Senate to each new emperor, 250 years on (Eutropius 8.5)'),
     ],
     sources: ['Eutropius 8.5', 'Cassius Dio 69.2.3'],
   }),
