@@ -226,6 +226,11 @@ export const MEASURE_NOTES: Readonly<Record<SortKey, string>> = {
   years: 'Counted from the day they took power to the day they lost it, where the sources give the dates. The legendary kings come last, since their reigns come from tradition alone.',
 };
 
+/** the note under the sort: with only the stories kept there are no grey rows to explain */
+export function measureNote(key: SortKey, storied: boolean): string {
+  return key === 'time' && storied ? 'In time order, from Romulus to the fall of Constantinople. Each of these has a story.' : MEASURE_NOTES[key];
+}
+
 /** what the noughts are called under each measure */
 export const NOUGHT_TITLES: Readonly<Record<Exclude<SortKey, 'time'>, string>> = {
   land: 'Won no land',
@@ -241,11 +246,32 @@ export const UNKNOWN_TITLES: Readonly<Record<Exclude<SortKey, 'time'>, string>> 
   years: 'The legendary kings',
 };
 
-/** the ruler the chain starts from: the page that's open, else the first with a story */
-export function chainStart(roster: readonly Ruler[], open: string | null, has: (id: string) => boolean): string | null {
-  const opened = open ? roster.find((r) => r.id === open && r.tier === 'featured') : undefined;
-  if (opened && has(opened.id)) return opened.id;
-  return roster.find((r) => r.tier === 'featured' && has(r.id))?.id ?? null;
+/** the rulers the chain plays, in the roster's order: every one whose story is written */
+function chainLine(roster: readonly Ruler[], has: (id: string) => boolean): Ruler[] {
+  return roster.filter((r) => r.tier === 'featured' && has(r.id));
+}
+
+/**
+ * the ruler the chain starts from: the page that's open, else the first story not yet seen to its
+ * end (all of them run over two hours, so nobody sees them in one sitting), else, with every one
+ * seen, the first again
+ */
+export function chainStart(roster: readonly Ruler[], open: string | null, has: (id: string) => boolean, finished: ReadonlySet<string> = new Set()): string | null {
+  const line = chainLine(roster, has);
+  if (open && line.some((r) => r.id === open)) return open;
+  return (line.find((r) => !finished.has(r.id)) ?? line[0])?.id ?? null;
+}
+
+/** what the chain's button says: where it starts, when that is not the first story */
+export function chainWords(roster: readonly Ruler[], start: string | null, has: (id: string) => boolean): string {
+  const line = chainLine(roster, has);
+  const from = line.find((r) => r.id === start);
+  return !from || from === line[0] ? 'Play them in order' : `Play them in order, from ${from.name}`;
+}
+
+/** the rulers the list keeps when only those with a story are asked for */
+export function withStory(roster: readonly Ruler[], has: (id: string) => boolean): Ruler[] {
+  return roster.filter((r) => r.tier === 'featured' && has(r.id));
 }
 
 /** how a story is drawn, in a reader's words, after "the story is told": each has a look of its own age */

@@ -203,8 +203,10 @@
   color: var(--color-ink-dim);
   font-variant-numeric: tabular-nums;
 }
-/* the one gold button on the page: the story is what the app has and the page hasn't */
-.lr-page-main .lr-page-play {
+/* the one gold button on the page: the story is what the app has and the page hasn't. an entry's
+   page has the same button for the same reason (.lr-page-see): the globe in that year */
+.lr-page-main .lr-page-play,
+.lr-page-main .lr-page-see {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -225,7 +227,11 @@
   border-top: 5.5px solid transparent;
   border-bottom: 5.5px solid transparent;
 }
-.lr-page-main .lr-page-play:hover {
+.lr-page-main .lr-page-see {
+  padding-inline: 17px;
+}
+.lr-page-main .lr-page-play:hover,
+.lr-page-main .lr-page-see:hover {
   background: color-mix(in srgb, var(--color-accent) 20%, transparent);
   border-color: var(--color-accent);
 }

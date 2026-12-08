@@ -151,14 +151,15 @@ function sceneText(s) {
 }
 
 // every file the build adds, as a map from its path inside the build folder to its text.
-// events: the corpus in order. moved: old id -> the entry that tells it now. eras, formatEventDate
-// and formatEventRange are the app's own (src/types.ts). site: an origin from siteOrigin.
+// events: the corpus in order. moved: old id -> the entry that tells it now. eras, formatEventDate,
+// formatEventRange and formatYear are the app's own (src/types.ts). site: an origin from siteOrigin.
 // sheet and policy: the stylesheet's address and the policy, both read from the built index.html.
 // rulers: the roster in time order (src/rulers/roster.ts), the stories written so far by id
 // (src/rulers/stories/<id>/), the eras' titles and the endings' labels (order.ts) and the sheet's
 // own way of saying a reign and its figures (src/rulers/view/model.ts), so the two say it alike,
 // and coin(ruler, px), which gives the ruler's coin as an svg file (scripts/lib/coin-svg.mjs)
-export function renderSite({ events, moved, eras, formatEventDate, formatEventRange, site, sheet, policy, rulers }) {
+export function renderSite({ events, moved, eras, formatEventDate, formatEventRange, formatYear, site, sheet, policy, rulers }) {
+  if (typeof formatYear !== 'function') throw new Error('build-pages: no formatYear to write a year the way the app does');
   checkIds(events, moved);
   if (site !== siteOrigin(site)) throw new Error(`build-pages: ${JSON.stringify(site)} is not an origin`);
   if (!/^\/assets\/[\w.-]+\.css$/.test(sheet)) throw new Error(`build-pages: ${JSON.stringify(sheet)} is not the built stylesheet`);
@@ -204,6 +205,8 @@ export function renderSite({ events, moved, eras, formatEventDate, formatEventRa
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${canonical ? `<link rel="canonical" href="${esc(canonical)}">\n` : ''}${extra}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="${sheet}">
 </head>`;
   }
@@ -214,8 +217,10 @@ ${mark}
 <a class="lr-page-open" href="${href}">${word}</a>
 </header>`;
 
-  const foot = (more = '') => `<footer class="lr-page-foot">
-<p>LearnRome is Roman history told on a globe that changes as you move through time. <a href="/">Open the globe</a>.${more}</p>
+  // the foot's way into the app carries what the page is about (to), so a reader who came for
+  // Cannae lands on Cannae and not on the opening at 1000 BCE
+  const foot = (more = '', to = '/') => `<footer class="lr-page-foot">
+<p>LearnRome is Roman history told on a globe that changes as you move through time. <a href="${to}">Open the globe</a>.${more}</p>
 </footer>`;
   const everyEntry = ' <a href="/events/">Every entry</a>.';
   const everyRuler = ' <a href="/rulers/">Every ruler</a>.';
@@ -265,6 +270,7 @@ ${top(`/?e=${e.id}`, 'Open on the globe')}
 <p class="lr-page-date">${esc(date)} · ${esc(eraName(e.era))} · ${reliability(e)}</p>
 <h1>${inline(e.title)}</h1>
 <p class="lr-page-lead">${inline(e.headline)}</p>
+<p class="lr-page-watch"><a class="lr-page-see" href="/?e=${e.id}">See ${esc(formatYear(e.year))} on the globe</a></p>
 ${paragraphs(e.body)}
 <h2>Why it matters</h2>
 ${paragraphs(e.whyItMatters)}
@@ -273,7 +279,7 @@ ${mistake}${ruled}${sources}</main>
 ${turn(before, 'prev', 'Before')}
 ${turn(next, 'next', 'Next')}
 </nav>
-${foot(everyEntry)}
+${foot(everyEntry, `/?e=${e.id}`)}
 </body>
 </html>
 `;
@@ -293,7 +299,7 @@ ${top(`/?e=${e.id}`, 'Open on the globe')}
 <main class="lr-page-main">
 <p>This is now told as part of <a href="${to}">${inline(e.title)}, ${esc(formatEventDate(e))}</a>.</p>
 </main>
-${foot(everyEntry)}
+${foot(everyEntry, `/?e=${e.id}`)}
 </body>
 </html>
 `;
@@ -344,7 +350,7 @@ ${mark}
 <main class="lr-page-main">
 <h1>Nothing at this address</h1>
 <p>The page may have moved, or the link may be mistyped.</p>
-<p class="lr-page-links"><a href="/">Open the globe</a> <a href="/events/">Every entry</a></p>
+<p class="lr-page-links"><a href="/">Open the globe</a> <a href="/events/">Every entry</a> <a href="/rulers/">Every ruler</a></p>
 </main>
 </body>
 </html>
@@ -464,7 +470,7 @@ ${qa.join('\n')}
     // Rome · Rome's kings'), and the years place the reign already
     const date = [words.reignRange(r), words.roleAndRealm(r), ...(r.legend ? ['Legend'] : [])].map(esc).join(' · ');
     const watch = s
-      ? `<p class="lr-page-watch"><a class="lr-page-play" href="/?r=${r.id}&amp;play">Watch the story on LearnRome</a> <span>${esc(words.storyLength(r.story.minutes))}</span></p>\n`
+      ? `<p class="lr-page-watch"><a class="lr-page-play" href="/?r=${r.id}&amp;play">Watch the story</a> <span>${esc(words.storyLength(r.story.minutes))}</span></p>\n`
       : '';
     const partners = r.with?.length ? `\n<p>Ruling with ${him}: ${esc(listed(r.with))}.</p>` : '';
     const entries = r.events.length
@@ -483,7 +489,7 @@ ${s.story.sources.map((x) => `<li>${inline(x)}</li>`).join('\n')}
       : '';
     return `${head({ title, description, canonical: rulerAddress(r.id), extra: social })}
 <body class="lr-page">
-${top(`/?r=${r.id}`, 'Open on LearnRome')}
+${top(`/?r=${r.id}`, 'Open on the globe')}
 <main class="lr-page-main">
 <div class="lr-page-hero">
 ${coinImg(r, 'coin.svg', false)}
@@ -502,7 +508,7 @@ ${s ? storyText(s, r) + questions(s, r) : ''}${measures(r)}${entries}${sources}<
 ${rulerTurn(before, 'prev', 'Before')}
 ${rulerTurn(next, 'next', 'Next')}
 </nav>
-${foot(everyRuler)}
+${foot(everyRuler, `/?r=${r.id}`)}
 </body>
 </html>
 `;
@@ -539,7 +545,7 @@ ${items.join('\n')}
       canonical: `${site}/rulers/`,
     })}
 <body class="lr-page">
-${top('/?r=', 'Open on LearnRome')}
+${top('/?r=', 'Open on the globe')}
 <main class="lr-page-main">
 <h1>Every ruler</h1>
 <p class="lr-page-lead">${esc(lead)}</p>

@@ -23,8 +23,8 @@ export interface SortDef {
 export const SORTS: readonly SortDef[] = [
   { key: 'time', label: 'In order', dir: 'asc' },
   { key: 'land', label: 'Land won', dir: 'desc' },
-  { key: 'deaths', label: 'Deaths in war', dir: 'desc' },
-  { key: 'years', label: 'Years on the throne', dir: 'desc' },
+  { key: 'deaths', label: 'War deaths', dir: 'desc' },
+  { key: 'years', label: 'Years ruled', dir: 'desc' },
 ];
 
 const INDEX: ReadonlyMap<string, number> = new Map(ROSTER.map((r, i) => [r.id, i]));

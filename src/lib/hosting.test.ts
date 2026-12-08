@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import page from '../../index.html?raw';
 import headers from '../../public/_headers?raw';
 import securityTxt from '../../public/.well-known/security.txt?raw';
+import manifestText from '../../public/manifest.webmanifest?raw';
 import wrangler from '../../wrangler.jsonc?raw';
 import buildCorpus from '../../scripts/build-corpus.mjs?raw';
 import buildWorld from '../../scripts/build-world.mjs?raw';
@@ -62,6 +63,9 @@ describe('public/_headers', () => {
     // every shipped feature the app does not use, which is all of them. experimental names are
     // left out: one a browser later drops turns into a console line on every page load
     expect(value('permissions-policy')).toBe(DENIED.map((f) => `${f}=()`).join(', '));
+    // the device's own share sheet is what Share uses (src/lib/share.ts), so it is never named
+    // here. writing the clipboard stays denied: where there is no sheet, Share is not offered
+    expect(value('permissions-policy')).not.toMatch(/web-share/);
     expect(value('strict-transport-security')).toMatch(/^max-age=\d{8,}/);
     // preload is a promise for every subdomain that takes months to take back
     expect(value('strict-transport-security')).not.toMatch(/preload/i);
@@ -104,6 +108,72 @@ describe('public/_headers', () => {
     expect(rules.length).toBeLessThanOrEqual(100);
     for (const line of headers.split('\n')) expect(line.length, line.slice(0, 60)).toBeLessThanOrEqual(2000);
     for (const r of rules) expect(r.lines.length, `${r.path} has no headers`).toBeGreaterThan(0);
+  });
+});
+
+describe('the home-screen icon', () => {
+  const manifest = JSON.parse(manifestText) as {
+    name: string;
+    short_name: string;
+    start_url: string;
+    scope: string;
+    display: string;
+    background_color: string;
+    theme_color: string;
+    icons: { src: string; sizes: string; type: string; purpose: string }[];
+  };
+  // the pattern for a comment is put together from parts: the scan for hidden text reads this
+  // file too, and takes a comment's opening mark outside markup for one
+  const comments = new RegExp(`<${'!--'}[\\s\\S]*?--${'>'}`, 'g');
+  // why the page's policy names manifest-src: like worker-src, it would otherwise fall back to
+  // default-src 'none', and the browser would refuse the manifest and say so in the console
+  const tags = [...page.replace(comments, '').matchAll(/<(?:link|meta)\b[^>]*>/g)].map((m) => m[0].replace(/\s+/g, ' '));
+
+  it('is linked from the page, with the manifest that names the site', () => {
+    expect(tags).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png" />');
+    expect(tags).toContain('<link rel="manifest" href="/manifest.webmanifest" />');
+    // the page's policy lets its own manifest be read, and nothing wider than that
+    expect(page).toContain("; manifest-src 'self';");
+  });
+
+  it('names the site, in its own colours, and changes nothing about how it opens', () => {
+    expect(manifest.name).toBe('LearnRome');
+    expect(manifest.short_name).toBe('LearnRome');
+    expect(manifest.start_url).toBe('/');
+    expect(manifest.scope).toBe('/');
+    // a page in the browser, as it is from a link: no window of its own, no lost Back button
+    expect(manifest.display).toBe('browser');
+    const theme = tags.find((t) => t.includes('name="theme-color"'));
+    expect(theme, 'no theme-color in index.html').toBeTruthy();
+    const colour = /content="(#[0-9a-f]{6})"/.exec(theme!)?.[1];
+    expect(manifest.theme_color).toBe(colour);
+    expect(manifest.background_color).toBe(colour);
+    // nothing in it reaches off the site: every address starts at the root
+    expect(manifestText).not.toMatch(/\/\/|https?:/);
+  });
+
+  it('has every picture it names, at the size it says', async () => {
+    const [fs, url] = ['node:fs', 'node:url'];
+    const { readFileSync } = (await import(/* @vite-ignore */ fs)) as { readFileSync: (path: string) => Uint8Array };
+    const { fileURLToPath } = (await import(/* @vite-ignore */ url)) as { fileURLToPath: (u: URL) => string };
+    // a png says its width and height in the eight bytes after its first chunk's name
+    const size = (file: string) => {
+      const b = readFileSync(fileURLToPath(new URL(`../../public${file}`, import.meta.url)));
+      const at = (i: number) => ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
+      expect([...b.slice(0, 8)], file).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      return `${at(16)}x${at(20)}`;
+    };
+    expect(manifest.icons.map((i) => `${i.src} ${i.sizes} ${i.purpose}`)).toEqual([
+      '/icon-192.png 192x192 any',
+      '/icon-512.png 512x512 any',
+      '/icon-maskable-512.png 512x512 maskable',
+    ]);
+    for (const icon of manifest.icons) {
+      expect(icon.type).toBe('image/png');
+      expect(size(icon.src), icon.src).toBe(icon.sizes);
+    }
+    // the size iOS asks for
+    expect(size('/apple-touch-icon.png')).toBe('180x180');
   });
 });
 

@@ -146,6 +146,22 @@
     height: 36px;
   }
 }
+/* on the narrowest phones the four share the row's width, so none is cut */
+@media (max-width: 400px) {
+  .rl-seg {
+    align-self: stretch;
+  }
+  .rl-seg-btn {
+    flex: 1 1 auto;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 340px) {
+  .rl-seg-btn {
+    padding: 0 3px;
+  }
+}
 .rl-chips {
   display: flex;
   align-items: center;
@@ -182,6 +198,30 @@
   flex: 0 0 auto;
   margin-right: 4px;
   white-space: nowrap;
+}
+/* a hair between the two questions the row asks: has a story, and how it ended */
+.rl-chips-rule {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 1px;
+  height: 16px;
+  margin-inline: 5px 7px;
+  background: var(--color-line-bright);
+}
+/* where there is room the chips wrap onto a second line, all in view, rather than run off the
+   edge: beside a page on a wide sheet, and on a tall screen wide enough for two lines. a phone
+   keeps the one row that slides, with its fade */
+.rl-sheet[data-split] .rl-chips {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  overflow: visible;
+}
+@media (min-width: 40rem) and (min-height: 600px) {
+  .rl-chips {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    overflow: visible;
+  }
 }
 .rl-chip {
   flex: 0 0 auto;
@@ -226,7 +266,18 @@
 }
 @media (pointer: coarse) {
   .rl-chip {
+    position: relative;
     height: 34px;
+  }
+  /* a finger's forty points without a taller chip: the press reaches into the row's own padding */
+  .rl-chip::after {
+    content: '';
+    position: absolute;
+    /* from inside the chip's hairline: one point of border and three of the row's padding */
+    inset: -4px 0;
+  }
+  .rl-chips {
+    padding-block: 3px;
   }
 }
 @media (hover: hover) {
@@ -821,6 +872,25 @@
   .rl-chain-under {
     display: block;
     margin-top: 12px;
+  }
+}
+/* a button that says where it starts ('..., from Tarquin the Proud') is too long to sit beside
+   the title on a phone: there it goes under the lead as well */
+@media (max-width: 639px) {
+  .rl-sheet[data-chain-long] .rl-chain-top {
+    display: none;
+  }
+  .rl-sheet[data-chain-long] .rl-chain-under {
+    display: block;
+    margin-top: 12px;
+  }
+  .rl-sheet[data-chain-long] .rl-chain {
+    max-width: 100%;
+    white-space: normal;
+    height: auto;
+    min-height: 32px;
+    padding-block: 6px;
+    text-align: left;
   }
 }
 .rl-chain[aria-disabled='true'] {

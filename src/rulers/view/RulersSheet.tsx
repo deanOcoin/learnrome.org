@@ -6,6 +6,7 @@ import { SheetHeader, Veil } from '../../components/ui';
 import { DUR, EASE_GLIDE, motionOK, play } from '../../lib/motion';
 import { useExit } from '../../lib/useExit';
 import { useViewport } from '../../lib/useViewport';
+import { useWatchLog } from '../../lib/watchLog';
 import { topmostModal } from '../../lib/useModalFocus';
 import { SORTS, rulerById, type SortKey } from '../order';
 import { ROSTER } from '../roster';
@@ -14,7 +15,7 @@ import type { Ending } from '../types';
 import Cabinet from './Cabinet';
 import { strikeAhead } from './Coin';
 import { ChainGlyph } from './glyphs';
-import { MEASURE_NOTES, chainStart, endingChips, leadLine, listModel } from './model';
+import { chainStart, chainWords, endingChips, leadLine, listModel, measureNote, withStory } from './model';
 import RulerList from './RulerList';
 import RulerPage from './RulerPage';
 
@@ -69,6 +70,8 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
 
   const [sortKey, setSortKey] = useState<SortKey>('time');
   const [ending, setEnding] = useState<Ending | null>(null);
+  // only the rulers with a story: the first thing a newcomer asks of ninety-five rows
+  const [storied, setStoried] = useState(false);
   const [card, setCard] = useState<string | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [folds, setFolds] = useState<Record<string, boolean>>({});
@@ -78,9 +81,15 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
   const target = ruler ? rulerById(ruler) : undefined;
   const page = target?.tier === 'featured' ? target : null;
 
-  const model = useMemo(() => listModel(ROSTER, sortKey, ending), [sortKey, ending]);
-  const chips = useMemo(() => endingChips(ROSTER), []);
-  const start = chainStart(ROSTER, page?.id ?? null, hasStory);
+  const stories = useMemo(() => withStory(ROSTER, hasStory), []);
+  const kept = storied ? stories : ROSTER;
+  const model = useMemo(() => listModel(kept, sortKey, ending), [kept, sortKey, ending]);
+  // the endings' counts are of what the list is keeping, so a chip never promises more than it shows
+  const chips = useMemo(() => endingChips(kept), [kept]);
+  // the chain carries on from the first story not yet seen to its end, and its button says so
+  const finished = useWatchLog();
+  const start = chainStart(ROSTER, page?.id ?? null, hasStory, finished);
+  const chainSays = chainWords(ROSTER, start, hasStory);
 
   // the row Tab lands on in the list: the last one visited while it is still shown, else the first
   const shownIds = useMemo(() => {
@@ -148,6 +157,7 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
     if (!greyAsked) return;
     setSortKey('time');
     setEnding(null);
+    setStoried(false);
     setCard(greyAsked);
     setCursor(greyAsked);
     focusNext.current = { to: 'row', id: greyAsked };
@@ -298,6 +308,15 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
     const el = scroller();
     if (el) el.scrollTop = split ? 0 : Math.min(el.scrollTop, controls.current?.offsetTop ?? 0);
   };
+  const chooseStoried = (on: boolean) => {
+    remember(false);
+    setStoried(on);
+    // an ending nobody with a story met would leave the list empty: back to all of them
+    if (on && ending && !stories.some((r) => r.ended.how === ending)) setEnding(null);
+    setCard(null);
+    const el = scroller();
+    if (el) el.scrollTop = split ? 0 : Math.min(el.scrollTop, controls.current?.offsetTop ?? 0);
+  };
 
   // arrows walk a row of controls: the sort moves as it goes (a choice of one), the chips only
   // move the keyboard (a press chooses)
@@ -362,10 +381,22 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
     </div>
   );
 
-  const total = ROSTER.length;
-  const [chipFocus, setChipFocus] = useState<string>('all');
+  const total = kept.length;
+  const [chipFocus, setChipFocus] = useState<string>('story');
   const chipRow = (
-    <div ref={sideways} className="rl-chips" role="group" aria-label="How it ended" onKeyDown={(e) => walk(e)}>
+    <div ref={sideways} className="rl-chips" role="group" aria-label="Show only" onKeyDown={(e) => walk(e)}>
+      <button
+        type="button"
+        tabIndex={chipFocus === 'story' ? 0 : -1}
+        onFocus={() => setChipFocus('story')}
+        aria-pressed={storied}
+        onClick={() => chooseStoried(!storied)}
+        className={`rl-chip ${storied ? 'rl-chip-on' : ''}`}
+      >
+        With a story
+        <span className="rl-chip-n tnum">{stories.length}</span>
+      </button>
+      <span className="rl-chips-rule" aria-hidden="true" />
       <span className="eyebrow rl-chips-label" aria-hidden="true">
         How it ended
       </span>
@@ -379,6 +410,8 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
             tabIndex={chipFocus === key ? 0 : -1}
             onFocus={() => setChipFocus(key)}
             aria-pressed={on}
+            // the row's own label is no longer theirs alone, so each says what it filters by
+            aria-label={`How it ended: ${c.label}, ${c.count}`}
             onClick={() => chooseEnding(on && c.how !== null ? null : c.how)}
             className={`rl-chip ${on ? 'rl-chip-on' : ''}`}
           >
@@ -435,7 +468,7 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
       className="btn-accent rl-chain inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[12.5px] font-semibold text-accent pointer-coarse:h-10"
     >
       <ChainGlyph size={13} />
-      Play them in order
+      {chainSays}
     </button>
   );
 
@@ -446,6 +479,7 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
         className="rl-sheet glass-strong plate-in my-0 flex w-full max-w-6xl flex-col rounded-none sm:my-auto sm:rounded-2xl"
         data-split={split ? '' : undefined}
         data-page={page ? '' : undefined}
+        data-chain-long={chainSays.includes(',') ? '' : undefined}
         onClick={(e) => e.stopPropagation()}
       >
         {/* on a phone a page stands in place of everything, the header too: its own bar has the
@@ -473,7 +507,7 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
                 {chipRow}
               </div>
               <div ref={listScroll} className="rl-listscroll scroll-slim">
-                <p className="rl-note">{MEASURE_NOTES[sortKey]}</p>
+                <p className="rl-note">{measureNote(sortKey, storied)}</p>
                 {list}
               </div>
             </section>

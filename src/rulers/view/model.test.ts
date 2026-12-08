@@ -13,6 +13,7 @@ import {
   NOUGHT_TITLES,
   UNKNOWN_TITLES,
   chainStart,
+  chainWords,
   deathsBy,
   endingChips,
   figureFor,
@@ -20,6 +21,7 @@ import {
   formatYears,
   leadLine,
   listModel,
+  measureNote,
   numberWords,
   reignRange,
   roleAndRealm,
@@ -28,6 +30,7 @@ import {
   storyLength,
   tidy,
   whenWords,
+  withStory,
 } from './model';
 
 const get = (id: string): Ruler => {
@@ -247,6 +250,43 @@ describe('the chain', () => {
     expect(chainStart(ROSTER, 'galba', has)).toBe('julius-caesar');
     expect(chainStart(ROSTER, null, has)).toBe('julius-caesar');
     expect(chainStart(ROSTER, null, () => false)).toBeNull();
+  });
+
+  it('carries on from the first story not yet seen to its end, and from the first again when all are', () => {
+    const has = (id: string) => id === 'romulus' || id === 'numa' || id === 'trajan';
+    expect(chainStart(ROSTER, null, has, new Set())).toBe('romulus');
+    expect(chainStart(ROSTER, null, has, new Set(['romulus']))).toBe('numa');
+    // a gap is filled before the line goes on
+    expect(chainStart(ROSTER, null, has, new Set(['romulus', 'trajan']))).toBe('numa');
+    expect(chainStart(ROSTER, null, has, new Set(['romulus', 'numa', 'trajan']))).toBe('romulus');
+    // the open page still wins, seen or not
+    expect(chainStart(ROSTER, 'trajan', has, new Set(['trajan']))).toBe('trajan');
+    // an id that is no story's (an old one, left in storage) changes nothing
+    expect(chainStart(ROSTER, null, has, new Set(['nobody']))).toBe('romulus');
+  });
+
+  it('says where it starts only when that is not the first story', () => {
+    const has = (id: string) => id === 'romulus' || id === 'tarquin-the-proud' || id === 'trajan';
+    expect(chainWords(ROSTER, 'romulus', has)).toBe('Play them in order');
+    expect(chainWords(ROSTER, 'tarquin-the-proud', has)).toBe('Play them in order, from Tarquin the Proud');
+    expect(chainWords(ROSTER, null, has)).toBe('Play them in order');
+    expect(chainWords(ROSTER, 'galba', has)).toBe('Play them in order');
+  });
+});
+
+describe('the filter for a story', () => {
+  it('keeps the rulers whose story is written, in the roster\'s order', () => {
+    const all = withStory(ROSTER, () => true);
+    expect(all.map((r) => r.id)).toEqual(ROSTER.filter((r) => r.tier === 'featured').map((r) => r.id));
+    expect(withStory(ROSTER, (id) => id === 'trajan').map((r) => r.id)).toEqual(['trajan']);
+    // the endings' chips count what is kept
+    expect(endingChips(all).reduce((n, c) => n + c.count, 0)).toBe(all.length);
+  });
+
+  it('drops the note about grey rows when none are shown', () => {
+    expect(measureNote('time', false)).toBe(MEASURE_NOTES.time);
+    expect(measureNote('time', true)).not.toMatch(/grey/);
+    expect(measureNote('land', true)).toBe(MEASURE_NOTES.land);
   });
 });
 

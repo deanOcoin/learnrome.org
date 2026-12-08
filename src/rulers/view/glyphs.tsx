@@ -28,3 +28,13 @@ export function PinGlyph({ size = 14 }: { size?: number }) {
     </svg>
   );
 }
+
+/** send this to someone: an arrow rising out of a tray, the mark a phone's own share sheet wears */
+export function ShareGlyph({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path d="M7 8.6V1.9M4.5 4.2 7 1.8l2.5 2.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3.9 6.6H3.2a1 1 0 0 0-1 1v3.6a1 1 0 0 0 1 1h7.6a1 1 0 0 0 1-1V7.6a1 1 0 0 0-1-1h-.7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

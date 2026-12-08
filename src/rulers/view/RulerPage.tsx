@@ -4,12 +4,13 @@ import { ArrowGlyph, CloseButton, SpanBar } from '../../components/ui';
 import { EVENTS, eventIndexById } from '../../data/events';
 import { DUR, EASE_GLIDE, play } from '../../lib/motion';
 import { preloadStory } from '../../lib/rulers';
+import { rulerAddress, useShare } from '../../lib/share';
 import { formatYear } from '../../types';
 import { ENDINGS, neighbours, type SortKey } from '../order';
 import { hasStory, loadStoryWords } from '../stories';
 import type { QA, Ruler } from '../types';
 import Coin from './Coin';
-import { PinGlyph, PlayGlyph } from './glyphs';
+import { PinGlyph, PlayGlyph, ShareGlyph } from './glyphs';
 import { LOOKS, datesLine, figureFor, formatArea, pronoun, reignRange, roleAndRealm, sayBy, sentence, storyLength, tidy, whenWords } from './model';
 
 /**
@@ -84,6 +85,9 @@ export default function RulerPage({ r, single, headingRef, onBack, onClose, onRu
   const his = he === 'she' ? 'her' : 'his';
   const ending = ENDINGS.find((e) => e.how === r.ended.how)?.label ?? '';
   const minutes = r.story ? storyLength(r.story.minutes) : null;
+  // the ruler's own static page is what is sent: it has a title and a line for a link preview,
+  // reads without the app, and leads into it
+  const sharing = useShare();
 
   // on a phone the bar takes the name once the page's own has scrolled up under it
   const [titled, setTitled] = useState(false);
@@ -183,6 +187,20 @@ export default function RulerPage({ r, single, headingRef, onBack, onClose, onRu
               Open on the globe
             </button>
           )}
+          {sharing.able && (
+            <button
+              type="button"
+              onClick={() => sharing.press({ title: `${r.name}, ${reignRange(r)}`, url: rulerAddress(r.id) })}
+              className="dlg-btn rl-share inline-flex items-center gap-2 rounded-full px-3.5 text-[13px]"
+            >
+              <ShareGlyph size={13} />
+              {sharing.said ?? 'Share'}
+            </button>
+          )}
+          {/* what the press did, for a reader who cannot see the button's word change */}
+          <span role="status" className="sr-only">
+            {sharing.said ?? ''}
+          </span>
         </div>
         {r.story && ready && <p className="rl-look">The story is told {LOOKS[r.story.style]}.</p>}
 

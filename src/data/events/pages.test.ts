@@ -23,7 +23,7 @@ import type { QA, Ruler } from '../../rulers/types';
 import * as words from '../../rulers/view/model';
 import { drawCoinPortrait } from '../../stage/kit/figures/coin';
 import type { Caption, Story } from '../../stage/script';
-import { ERAS, formatEventDate, formatEventRange } from '../../types';
+import { ERAS, formatEventDate, formatEventRange, formatYear } from '../../types';
 import { FULL_EVENTS } from './full';
 import { EVENTS } from './index';
 import { MOVED } from './moved';
@@ -31,7 +31,7 @@ import { MOVED } from './moved';
 const SITE = 'https://learnrome.org';
 const SHEET = '/assets/index-abc123.css';
 const POLICY = "default-src 'self'; script-src 'self'";
-const real = { eras: ERAS, formatEventDate, formatEventRange, site: SITE, sheet: SHEET, policy: POLICY };
+const real = { eras: ERAS, formatEventDate, formatEventRange, formatYear, site: SITE, sheet: SHEET, policy: POLICY };
 
 // every story written so far, found the way the app finds them (src/rulers/stories/index.ts)
 const STORIES: Record<string, RulerStory> = Object.fromEntries(
@@ -77,12 +77,15 @@ const TEMPLATE_TAGS = [
   /<meta http-equiv="refresh" content="0; url=\/events\/[a-z0-9-]+\/">/g,
   new RegExp(`<link rel="(?:canonical|stylesheet)" href="${VALUE}">`, 'g'),
   /<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml">/g,
+  // the home-screen icon and the manifest that names the site (public/)
+  /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png">/g,
+  /<link rel="manifest" href="\/manifest\.webmanifest">/g,
   /<body class="lr-page">/g,
   /<(?:header|main|footer|p|ul|li|div|span|blockquote) class="lr-page-[a-z-]+">/g,
   /<nav class="lr-page-turn" aria-label="Before and next">/g,
   /<nav class="lr-page-eras" aria-label="Eras">/g,
   /<h2 id="[a-z0-9-]+">/g,
-  new RegExp(`<a(?: class="lr-page-(?:mark|open|play)"| rel="(?:prev|next)")? href="${VALUE}">`, 'g'),
+  new RegExp(`<a(?: class="lr-page-(?:mark|open|play|see)"| rel="(?:prev|next)")? href="${VALUE}">`, 'g'),
   /<img class="lr-page-coin" src="\/rulers\/[a-z0-9-]+\/coin\.svg" alt="" width="112" height="112">/g,
   /<img class="lr-page-coin" src="\/rulers\/[a-z0-9-]+\/coin-small\.svg" alt="" width="44" height="44" loading="lazy">/g,
   // the sitemap's
@@ -322,7 +325,7 @@ describe('reading pages from hostile data', () => {
 
   it('links nowhere but its own pages', () => {
     const ok =
-      /^(?:\/|\/events\/|\/events\/[a-z0-9-]+\/|\/\?e=[a-z0-9-]+|\/rulers\/|\/rulers\/[a-z0-9-]+\/|\/\?r=(?:[a-z0-9-]+(?:&amp;play)?)?|\/favicon\.svg|\/assets\/index-abc123\.css|https:\/\/learnrome\.org\/(?:events|rulers)\/(?:[a-z0-9-]+\/)?|#[a-z0-9-]+)$/;
+      /^(?:\/|\/events\/|\/events\/[a-z0-9-]+\/|\/\?e=[a-z0-9-]+|\/rulers\/|\/rulers\/[a-z0-9-]+\/|\/\?r=(?:[a-z0-9-]+(?:&amp;play)?)?|\/favicon\.svg|\/apple-touch-icon\.png|\/manifest\.webmanifest|\/assets\/index-abc123\.css|https:\/\/learnrome\.org\/(?:events|rulers)\/(?:[a-z0-9-]+\/)?|#[a-z0-9-]+)$/;
     for (const [path, text] of files) {
       for (const href of hrefs(text).filter((h) => !path.endsWith('.svg') || !/^#p\d+$/.test(h))) expect(href, path).toMatch(ok);
       // and shows nothing but a coin the build writes beside it
@@ -512,6 +515,10 @@ describe('reading pages from the corpus', () => {
       expect(page, e.id).toContain(`<link rel="canonical" href="${SITE}/events/${e.id}/">`);
       expect(page, e.id).toContain(`<meta property="og:url" content="${SITE}/events/${e.id}/">`);
       expect(page, e.id).toContain(`<a class="lr-page-open" href="/?e=${e.id}">Open on the globe</a>`);
+      // the way into the app under the first paragraph names the entry's own year, and the foot's
+      // link carries the entry too: neither drops a reader at the opening
+      expect(page, e.id).toContain(`<p class="lr-page-watch"><a class="lr-page-see" href="/?e=${e.id}">See ${formatYear(e.year)} on the globe</a></p>`);
+      expect(page.slice(page.indexOf('<footer')), e.id).toContain(`<a href="/?e=${e.id}">Open the globe</a>`);
       expect(page, e.id).not.toContain('noindex');
       expect(count(page, /<h2>Sources<\/h2>/g), e.id).toBe(e.sources.length ? 1 : 0);
       expect(count(page, /<h2>A common mistake<\/h2>/g), e.id).toBe(e.misconception ? 1 : 0);
@@ -543,7 +550,7 @@ describe('reading pages from the corpus', () => {
         else if (ruler) expect(rulerIds.has(ruler[1]), `${path}: ${href}`).toBe(true);
         else if (story) expect(Object.hasOwn(STORIES, story[1]), `${path}: ${href}`).toBe(true);
         else if (href.startsWith(SITE)) expect(files.has(`${href.slice(SITE.length + 1)}index.html`), `${path}: ${href}`).toBe(true);
-        else expect(['/', '/events/', '/rulers/', '/?r=', '/favicon.svg', SHEET], `${path}: ${href}`).toContain(href);
+        else expect(['/', '/events/', '/rulers/', '/?r=', '/favicon.svg', '/apple-touch-icon.png', '/manifest.webmanifest', SHEET], `${path}: ${href}`).toContain(href);
       }
     }
   });
@@ -602,7 +609,7 @@ describe('reading pages from the corpus', () => {
     expect(page).toContain(`<link rel="stylesheet" href="${SHEET}">`);
     // it is served from any path, so nothing in it may be relative to where it is
     for (const href of hrefs(page)) expect(href).toMatch(/^\//);
-    expect(hrefs(page)).toEqual(expect.arrayContaining(['/', '/events/']));
+    expect(hrefs(page)).toEqual(expect.arrayContaining(['/', '/events/', '/rulers/']));
   });
 
   it('lists the globe, the contents, every event, the rulers and every ruler in the sitemap, and no moved address', () => {
@@ -659,11 +666,11 @@ describe("the rulers' pages from the roster and the stories", () => {
       expect(page, r.id).toContain(`<h1>${esc(r.name)}</h1>`);
       expect(page, r.id).toContain(`<link rel="canonical" href="${SITE}/rulers/${r.id}/">`);
       expect(page, r.id).toContain(`<meta property="og:url" content="${SITE}/rulers/${r.id}/">`);
-      expect(page, r.id).toContain(`<a class="lr-page-open" href="/?r=${r.id}">Open on LearnRome</a>`);
+      expect(page, r.id).toContain(`<a class="lr-page-open" href="/?r=${r.id}">Open on the globe</a>`);
       expect(page, r.id).toContain(`<title>${esc(r.name)}, ${esc(words.reignRange(r))} · LearnRome</title>`);
       expect(page, r.id).not.toContain('noindex');
       // the story to watch, only where there is one written
-      const watch = `<a class="lr-page-play" href="/?r=${r.id}&amp;play">Watch the story on LearnRome</a>`;
+      const watch = `<a class="lr-page-play" href="/?r=${r.id}&amp;play">Watch the story</a>`;
       expect(page.includes(watch), r.id).toBe(Object.hasOwn(STORIES, r.id));
       expect(count(page, /<h2>The story<\/h2>/g), r.id).toBe(Object.hasOwn(STORIES, r.id) ? 1 : 0);
       expect(page, r.id).toContain('<h2>How it ended</h2>');
@@ -742,7 +749,7 @@ describe("the rulers' pages from the roster and the stories", () => {
     const page = files.get('rulers/index.html')!;
     expect(page).toContain('<title>Every ruler · LearnRome</title>');
     expect(page).toContain(`<link rel="canonical" href="${SITE}/rulers/">`);
-    expect(page).toContain('<a class="lr-page-open" href="/?r=">Open on LearnRome</a>');
+    expect(page).toContain('<a class="lr-page-open" href="/?r=">Open on the globe</a>');
     expect(count(page, /<h1>/g)).toBe(1);
     const body = main(page);
     const sheet = groups();

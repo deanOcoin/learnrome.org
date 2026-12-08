@@ -54,6 +54,8 @@ export function renderSite(input: {
   // the app's own formatters take its event type, which a made-up corpus in a test is not
   formatEventDate: (e: any) => string;
   formatEventRange: (e: any) => string;
+  /** a year as the app writes it: '216 BCE' (src/types.ts) */
+  formatYear: (year: number) => string;
   site: string;
   sheet: string;
   policy: string;

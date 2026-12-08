@@ -99,7 +99,7 @@ describe('years on the throne', () => {
 describe('sorting', () => {
   it('offers the four sorts, and none of them is called a kill count', () => {
     expect(SORTS.map((s) => s.key)).toEqual(['time', 'land', 'deaths', 'years']);
-    expect(SORTS.map((s) => s.label)).toEqual(['In order', 'Land won', 'Deaths in war', 'Years on the throne']);
+    expect(SORTS.map((s) => s.label)).toEqual(['In order', 'Land won', 'War deaths', 'Years ruled']);
   });
 
   it('puts the roster in its own order by time, and turns it round on request', () => {

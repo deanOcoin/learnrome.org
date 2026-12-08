@@ -14,11 +14,12 @@ import type { RulerStory } from '../rulers/stories/types';
 import type { Ruler } from '../rulers/types';
 import * as words from '../rulers/view/model';
 import { drawCoinPortrait } from '../stage/kit/figures/coin';
-import { ERAS, formatEventDate, formatEventRange } from '../types';
+import { ERAS, formatEventDate, formatEventRange, formatYear } from '../types';
 
 const POLICY =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; " +
-  "worker-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'";
+  // manifest-src lets the page's own home-screen manifest be read (it falls back to default-src)
+  "manifest-src 'self'; worker-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'";
 
 // comments can hold anything, and say what the tags mean; only the markup counts
 const markup = (html: string) => html.replace(/<!--[\s\S]*?-->/g, '');
@@ -127,6 +128,7 @@ describe('the reading pages and the rulers’ pages', () => {
     eras: ERAS,
     formatEventDate,
     formatEventRange,
+    formatYear,
     site: 'https://learnrome.org',
     sheet: '/assets/index-abc123.css',
     // what build-pages.mjs reads from the built index.html

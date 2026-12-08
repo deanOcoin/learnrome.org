@@ -38,7 +38,7 @@ const bundle = await build({
   stdin: {
     contents: `export { FULL_EVENTS } from './src/data/events/full';
 export { MOVED } from './src/data/events/moved';
-export { ERAS, formatEventDate, formatEventRange } from './src/types';
+export { ERAS, formatEventDate, formatEventRange, formatYear } from './src/types';
 export { ROSTER } from './src/rulers/roster';
 export { ENDINGS, ERA_TITLES } from './src/rulers/order';
 export * as RULER_WORDS from './src/rulers/view/model';
@@ -61,7 +61,7 @@ export const STORIES = { ${written.map((id, i) => `'${id}': story${i}`).join(', 
 // rulers sheet's for the coin), so it stops the build here
 const engine = Object.keys(bundle.metafile.inputs).filter((p) => /node_modules\/three\/|src\/stage\/engine\/|src\/globe\//.test(p));
 if (engine.length) throw new Error(`build-pages: the stories or the coin pull in the engine (${engine.slice(0, 3).join(', ')}): a story imports the stage's types and the dsl, the coin its pigments, nothing more`);
-const { FULL_EVENTS, MOVED, ERAS, formatEventDate, formatEventRange, ROSTER, ENDINGS, ERA_TITLES, RULER_WORDS, STORIES, drawCoinPortrait } = await importBundle(
+const { FULL_EVENTS, MOVED, ERAS, formatEventDate, formatEventRange, formatYear, ROSTER, ENDINGS, ERA_TITLES, RULER_WORDS, STORIES, drawCoinPortrait } = await importBundle(
   bundle.outputFiles[0].text
 );
 
@@ -76,7 +76,7 @@ if (!policy) throw new Error('no Content-Security-Policy in the built index.html
 const coin = (r, px) => coinSvg(drawCoinPortrait, r.coin, px, r.tier === 'grey');
 const rulers = { roster: ROSTER, stories: STORIES, eras: ERA_TITLES, endings: ENDINGS, words: RULER_WORDS, coin };
 // every page is made before the first is written: a bad id or address stops the run here
-const files = renderSite({ events: FULL_EVENTS, moved: MOVED, eras: ERAS, formatEventDate, formatEventRange, site, sheet, policy, rulers });
+const files = renderSite({ events: FULL_EVENTS, moved: MOVED, eras: ERAS, formatEventDate, formatEventRange, formatYear, site, sheet, policy, rulers });
 
 rmSync(join(out, 'events'), { recursive: true, force: true });
 rmSync(join(out, 'rulers'), { recursive: true, force: true });
