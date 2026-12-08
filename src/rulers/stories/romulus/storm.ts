@@ -10,10 +10,14 @@ import { audience, ground, hill, KING, rod, ROMAN, SCREEN } from './shadow';
 
 const MOUND = fig({ kit: 'romulus-hill', seed: 19 }, [0, 0, -1.6], { h: 1.6, flat: true });
 
-/** the army drawn up on the Campus Martius, a block either side of the king */
+/**
+ * the army drawn up on the Campus Martius, a block either side of the king: four deep, shoulder
+ * to shoulder and close to the mound, so an upright phone holds both whole (two deep and further
+ * out, its frame cut each block through the shields)
+ */
 const ranks = (pose: 'stand' | 'kneel'): CastSpec[] => [
-  army(ROMAN, [-6.8, 0, -1.2], 12, { kind: 'stand', pose, rows: 2, gap: [0.95, 0.9], seed: 11, jitter: 0.15, variants: [ROMAN, { kit: 'hoplite', seed: 5 }, { kit: 'hoplite', seed: 6 }] }),
-  army(ROMAN, [6.8, 0, -1.2], 12, { kind: 'stand', pose, rows: 2, gap: [0.95, 0.9], seed: 12, jitter: 0.15, face: -1, variants: [ROMAN, { kit: 'hoplite', seed: 7 }, { kit: 'hoplite', seed: 10 }] }),
+  army(ROMAN, [-4.8, 0, -1.2], 12, { kind: 'stand', pose, rows: 4, gap: [0.8, 0.9], seed: 11, jitter: 0.15, variants: [ROMAN, { kit: 'hoplite', seed: 5 }, { kit: 'hoplite', seed: 6 }] }),
+  army(ROMAN, [4.8, 0, -1.2], 12, { kind: 'stand', pose, rows: 4, gap: [0.8, 0.9], seed: 12, jitter: 0.15, face: -1, variants: [ROMAN, { kit: 'hoplite', seed: 7 }, { kit: 'hoplite', seed: 10 }] }),
 ];
 
 export const STORM: readonly Scene[] = [
@@ -21,7 +25,7 @@ export const STORM: readonly Scene[] = [
   stage('storm', 15.4, {
     chapter: 'The storm',
     set: { ...SCREEN, weather: { kind: 'rain', amount: [k(0, 0), k(5.5, 0), k(8.6, 0.85, 'in')] } },
-    camera: { ...pushIn({ pos: [0, 1.6, 12], look: [0, 1.9, -2], t1: 15.4, by: 0.06, fov: 36 }), keep: [12.5, 6], shake: [k(0, 0), k(8.4, 0), k(8.7, 0.35), k(9.6, 0, 'out')] },
+    camera: { ...pushIn({ pos: [0, 1.6, 12], look: [0, 1.9, -2], t1: 15.4, by: 0.06, fov: 36 }), keep: [13.6, 6], shake: [k(0, 0), k(8.4, 0), k(8.7, 0.35), k(9.6, 0, 'out')] },
     cast: [
       hill(-140, { seed: 23 }),
       hill(160, { seed: 24, face: -1, far: 380 }),
@@ -59,15 +63,16 @@ export const STORM: readonly Scene[] = [
   stage('quirinus', 15.4, {
     into: { kind: 'dip', dur: 1.2 },
     set: SCREEN,
-    camera: { ...pushIn({ pos: [0, 1.7, 12], look: [0, 2.6, -2], t1: 15.4, by: 0.08, fov: 36 }), keep: [12, 7] },
+    camera: { ...pushIn({ pos: [0, 1.7, 12], look: [0, 2.6, -2], t1: 15.4, by: 0.08, fov: 36 }), keep: [13.6, 7] },
     cast: [
       hill(-140, { seed: 23 }),
       hill(160, { seed: 24, face: -1, far: 380 }),
       MOUND,
       ...ranks('kneel'),
-      fig({ kit: 'senator', v: { age: 'old' }, seed: 3 }, [-2.6, 0, -0.6], { pose: 'raise' }),
-      fig({ kit: 'senator', seed: 5 }, [-3.5, 0, -0.9], { pose: 'stand' }),
-      fig({ kit: 'senator', seed: 6 }, [2.9, 0, -0.7], { face: -1, pose: 'stand' }),
+      // the senators between the mound and the ranks, clear of both
+      fig({ kit: 'senator', v: { age: 'old' }, seed: 3 }, [-1.8, 0, -0.6], { pose: 'raise' }),
+      fig({ kit: 'senator', seed: 5 }, [-2.7, 0, -0.9], { pose: 'stand' }),
+      fig({ kit: 'senator', seed: 6 }, [2.3, 0, -0.7], { face: -1, pose: 'stand' }),
       ...ground('grass', -2.6, 0, 41),
     ],
     fx: [fx('sign', [0, 9.5, -40], { art: 'general', size: 16, strength: 0.55, colour: 'screen-hot', glow: 0.8 }, { from: 2 })],

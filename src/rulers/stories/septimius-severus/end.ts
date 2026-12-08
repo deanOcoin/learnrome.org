@@ -21,7 +21,7 @@ export const END: readonly Scene[] = [
     camera: {
       keys: [k(0, view([0, 1.3, 1.3], [0, 1.42, -4], 40)), k(17, view([0, 1.32, 0.8], [0, 1.45, -4], 38), 'inOut')],
       rig: { kind: 'stand', amount: 0.25, hold: [{ kit: 'septimius-severus-hold', v: { where: 'bed' } }] },
-      keep: [4.2, 2.5],
+      keep: [5, 2.5],
     },
     cast: [
       backWall(-7.2, 'red'),

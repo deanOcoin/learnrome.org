@@ -32,7 +32,8 @@ function procession(x0: number, z: number, speed: number, dur: number): CastSpec
     fig({ ...WHITE, seed: 1 }, move(0.6, 0), { pose: 'walk', motion: { kind: 'walk', speed } }),
     // he runs ahead of them backwards, looking up at the god, a guard at his side to hold him up
     fig({ ...GUARD, seed: 11 }, move(3.9, -0.7), { pose: 'walk', motion: { kind: 'walk', speed } }),
-    fig(PRIEST, move(3.3, 0.6), { pose: 'run', face: -1, motion: { kind: 'run', speed: speed * 0.6 } }),
+    // his fists on the reins of the near horse, a metre in front of him: nobody drives, he leads
+    fig({ ...PRIEST, v: { reins: true } }, move(3.0, 0.25), { pose: 'run', face: -1, motion: { kind: 'run', speed: speed * 0.6 } }),
   ];
 }
 
@@ -41,14 +42,20 @@ const PARADE_SPEED = 1.5;
 const RUN_DUR = 14.2;
 const RUN_SPEED = 1.6;
 
-/** the crowd along the road, either side, for the run: rows that the camera passes */
+/**
+ * the crowd along the road, either side, for the run: rows that the camera passes. four people in
+ * all, one pose, told apart by where they stand and how fast they cheer: the camera passes within
+ * a few metres of each, so every different drawing is a set of large frames, and twenty of them
+ * took the whole scene's textures (146.6 MB of a budget of 150, everything drawn smaller to fit)
+ */
 function roadside(z0: number, z1: number): CastSpec[] {
   const out: CastSpec[] = [];
   let n = 0;
   for (let z = z0; z < z1; z += 3.2) {
     for (const side of [-1, 1]) {
       n++;
-      out.push(fig({ kit: n % 3 === 0 ? 'citizen' : 'crowd-person', seed: (n % 5) + 30 }, [side * (3.4 + (n % 2) * 0.7), 0, z + (n % 3) * 0.5], { pose: n % 4 === 0 ? 'raise' : 'cheer', face: side < 0 ? 1 : -1, motion: { kind: 'cheer', speed: 0.9 + (n % 3) * 0.2 } }));
+      const who: ArtRef = n % 4 === 0 ? { kit: 'citizen', seed: 34 } : { kit: 'crowd-person', seed: 31 + (n % 3) };
+      out.push(fig(who, [side * (3.4 + (n % 2) * 0.7), 0, z + (n % 3) * 0.5], { pose: 'cheer', face: side < 0 ? 1 : -1, motion: { kind: 'cheer', speed: 0.9 + (n % 3) * 0.2 } }));
     }
   }
   return out;
@@ -178,12 +185,14 @@ export const ROME_SCENES: readonly Scene[] = [
     },
     cast: [
       fig({ kit: 'elagabalus-stone', v: { base: 'car' } }, [k(0, [0, 0, -7.5]), k(RUN_DUR, [0, 0, RUN_SPEED * RUN_DUR - 7.5], 'linear')], { h: 4.6 }),
-      // his guards keep pace beside the team, ready to catch him if he stumbles
+      // his guards at his own elbows, turned to him with a hand out to catch him: close enough to
+      // be beside you and not beside the horses, where they walked on the spot into the team. an
+      // upright phone's view is too narrow to hold anyone at your side: it sees the team and the god
       ...([-1, 1] as const).map((side) =>
-        fig({ ...GUARD, seed: 13 }, [k(0, [side * 2.5, 0, -5.2]), k(RUN_DUR, [side * 2.5, 0, RUN_SPEED * RUN_DUR - 5.2], 'linear')], {
+        fig({ ...GUARD, seed: 13 }, [k(0, [side * 1.7, 0, -3]), k(RUN_DUR, [side * 1.7, 0, RUN_SPEED * RUN_DUR - 3], 'linear')], {
           face: side < 0 ? 1 : -1,
-          pose: 'walk',
-          motion: { kind: 'walk', speed: RUN_SPEED },
+          pose: 'point',
+          motion: { kind: 'bob', speed: 2.6, amount: 0.03 },
         }),
       ),
       ...roadside(-30, RUN_SPEED * RUN_DUR + 4),

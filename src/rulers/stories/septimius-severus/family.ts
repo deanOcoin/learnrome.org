@@ -89,6 +89,8 @@ export const FAMILY: readonly Scene[] = [
       fig({ kit: 'reeds', pose: 'sway', seed: 5 }, [4.5, 0, -7], { h: 2.4 }),
       // the Caledonians up the slope at the forest's edge, watching, never coming down: high enough
       // to stand clear above the column, near enough to show through the mist
+      // on a rise of their own, so they stand on ground and not in the air over the legion's heads
+      fig({ kit: 'far-hills', seed: 8 }, [-5, 0, -39], { h: 12.5 }),
       army({ kit: 'briton' }, [-5.5, 2.6, -36], 6, { kind: 'stand', pose: 'stand', shape: 'scatter', gap: [2.4, 1.2], face: 1, seed: 210 }),
     ],
     captions: [

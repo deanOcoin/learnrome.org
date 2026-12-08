@@ -215,6 +215,8 @@ export const ACT1: readonly Scene[] = [
   }),
 
   stage('mieza', 14, {
+    // inside the second line: the middle fell on a line's first or last instant, when it shows no words
+    still: 10.5,
     chapter: "Aristotle's pupil",
     set: vase(),
     camera: { ...pushIn({ pos: [0.2, 1.5, 7.2], look: [0.2, 1.45, 0], t1: 14, by: 0.12, fov: 36 }), keep: [6, 3.6] },

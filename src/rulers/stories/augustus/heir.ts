@@ -43,7 +43,9 @@ export const HEIR: readonly Scene[] = [
   stage('apollonia', 18, {
     still: 16.6,
     set: tablet(),
-    camera: { ...dolly({ from: [2.2, 1.6, 7], to: [0.4, 1.6, 6.2], look: [[0.8, 1.7, -4], [-0.4, 1.7, -4]], t1: 18, fov: 36 }), keep: [7.5, 3.4] },
+    // the same drift as before, set 0.8 m to the right so the three men are the middle of the picture
+    // at the end, and a box an upright phone can hold them in at twice the size (it was 7.5 m)
+    camera: { ...dolly({ from: [3.0, 1.6, 7], to: [1.2, 1.6, 6.2], look: [[1.6, 1.7, -4], [0.6, 1.7, -4]], t1: 18, fov: 36 }), keep: [4.6, 3.4] },
     cast: [
       // the army gathering for Caesar's war in Parthia, drilling by the sea
       fig({ kit: 'liburnian', v: { sail: true } }, [-30, 0, -95], { h: 8, motion: { kind: 'float', speed: 0.1, amount: 0.2 } }),

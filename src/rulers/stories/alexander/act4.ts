@@ -104,7 +104,8 @@ export const ACT4: readonly Scene[] = [
 
   stage('malli', 18, {
     style: 'cinema',
-    still: 9.6,
+    // down inside the wall, the arrow just come, under the line that tells it (9.6 fell before that line)
+    still: 12.4,
     set: MALLI_TOWN,
     camera: {
       keys: [
@@ -270,6 +271,8 @@ export const ACT4: readonly Scene[] = [
   }),
 
   card('count', 14, {
+    // inside the second line: the middle fell on a line's first or last instant, when it shows no words
+    still: 10.5,
     into: { kind: 'fade', dur: 1.4 },
     set: vase(),
     card: {

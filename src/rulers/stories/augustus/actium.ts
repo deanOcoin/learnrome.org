@@ -18,6 +18,8 @@ const SAIL: ArtRef = { kit: 'trireme', v: { sail: true } };
 
 export const ACTIUM_SCENES: readonly Scene[] = [
   globe('blockade', 15, {
+    // inside the second line, Methone marked: the middle fell in the gap between the two
+    still: 12,
     chapter: 'The war I won at Actium',
     year: [k(0, -32), k(5, -31)],
     roman: [k(0, 'will-seized-32bce'), k(11, 'actium-31bce')],
@@ -42,7 +44,7 @@ export const ACTIUM_SCENES: readonly Scene[] = [
   stage('lucky', 13, {
     still: 10.8,
     set: tablet({ far: [far('sea', -300, { seed: 5 })] }),
-    camera: { ...dolly({ from: [-1, 1.3, 5], to: [0.8, 1.3, 4.4], look: [[-0.6, 1.35, -4.4], [0.9, 1.35, -4.4]], t1: 13, fov: 34 }), keep: [6.6, 2.8] },
+    camera: { ...dolly({ from: [-1, 1.3, 5], to: [0.8, 1.3, 4.4], look: [[-0.6, 1.35, -4.4], [0.9, 1.35, -4.4]], t1: 13, fov: 34 }), keep: [5.2, 2.8] },
     cast: [
       fig(LIGHT, [-22, 0, -120], { h: 8, motion: { kind: 'float', speed: 0.1, amount: 0.2 } }),
       fig(LIGHT, [30, 0, -150], { h: 8, face: -1, motion: { kind: 'float', speed: 0.12, amount: 0.2 } }),
@@ -65,7 +67,7 @@ export const ACTIUM_SCENES: readonly Scene[] = [
   stage('battle', 21.5, {
     still: 13.5,
     set: tablet(),
-    camera: { ...dolly({ from: [4, 10, 14], to: [-3, 10.2, 13], look: [[3, 1.2, -60], [-4, 1.4, -60]], t1: 21.5, fov: 38 }), keep: [42, 15] },
+    camera: { ...dolly({ from: [4, 10, 14], to: [-3, 10.2, 13], look: [[3, 1.2, -60], [-4, 1.4, -60]], t1: 21.5, fov: 38 }), keep: [30, 15] },
     cast: [
       // Cleopatra's squadron far off, under sail, through the centre and away
       // the rest of both fleets, far out on the water

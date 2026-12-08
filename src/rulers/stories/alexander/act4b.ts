@@ -57,9 +57,11 @@ export const ACT4B: readonly Scene[] = [
       // Alexander in bronze in the temple of Hercules, as Caesar's story has him
       fig({ kit: 'statue-hero', v: { holds: 'spear' } }, [1.4, 0, -2.6], { h: 3.9, face: -1 }),
       fig({ kit: 'senator', seed: 5 }, [-1.5, 0, 1], { face: 1 }),
-      fig('altar', [3.3, 0, -1.8], { pose: 'burn', h: 1.2 }),
+      // the altar at its full height and nearer than the statue: at 1.2 m and further back its
+      // mouldings and letters were a handful of dark stones in the mosaic
+      fig('altar', [3.5, 0, -0.9], { pose: 'burn', h: 1.6 }),
     ],
-    fx: [fx('glow', [3.3, 1.3, -1.8], { size: 2.4, strength: 0.6, flicker: 0.35 })],
+    fx: [fx('glow', [3.5, 1.7, -0.9], { size: 2.4, strength: 0.6, flicker: 0.35 })],
     captions: [
       title(0.6, 3.5, 'Gades, Spain, 69 BCE'),
       say(1.2, 6.8, 'Before his statue here, Suetonius says, Caesar sighs. At his age Alexander had conquered the world.'),
@@ -86,6 +88,8 @@ export const ACT4B: readonly Scene[] = [
 
   // painted on the pot, not laid in stones: at this size a mosaic's stones lose a body on its bier
   stage('nose', 16, {
+    // his hand at the face, inside the line that tells it: the middle fell on that line's first instant
+    still: 10.2,
     into: { kind: 'fade', dur: 1 },
     set: vase(),
     camera: { ...pushIn({ pos: [-0.3, 1.2, 6.4], look: [-0.3, 0.95, 0], t1: 16, by: 0.14, fov: 34 }), keep: [5.2, 3] },

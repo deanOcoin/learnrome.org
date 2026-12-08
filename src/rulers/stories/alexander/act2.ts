@@ -90,7 +90,8 @@ export const ACT2: readonly Scene[] = [
 
   // the beach is the ground line, the sea in front of it
   stage('spear', 11, {
-    still: 9,
+    // ashore, the spear standing in the sand, and the line still up (it starts 1.2 s later for that)
+    still: 8.3,
     set: vase(),
     camera: { ...dolly({ from: [-4.6, 1.5, 8.2], to: [-0.8, 1.6, 7.6], look: [[-3, 1.9, 0], [-0.4, 1.9, 0]], t1: 11, fov: 36 }), keep: [6.4, 4] },
     cast: [
@@ -106,12 +107,14 @@ export const ACT2: readonly Scene[] = [
         from: 5.9,
       }),
     ],
-    captions: [say(0.8, 6.8, 'As his ship comes in, Diodorus says, he throws a spear into the beach and claims Asia by the spear.')],
+    captions: [say(2, 6.8, 'As his ship comes in, Diodorus says, he throws a spear into the beach and claims Asia by the spear.')],
     sources: ['Diodorus 17.17.2', 'Arrian, Anabasis 1.11.6-7', 'Justin 11.5.10'],
   }),
 
   // the style draws no water: the reeds, the splash and the far bank say river
   stage('granicus', 16, {
+    // Cleitus arriving as the second line says: the middle fell in the gap between the two
+    still: 12.6,
     set: vase(),
     camera: { ...dolly({ from: [-5, 1.5, 9.4], to: [1.2, 1.7, 9], look: [[-4, 1.9, 0], [1.2, 2, 0]], t1: 16, fov: 38 }), keep: [7, 4.4] },
     cast: [
@@ -258,6 +261,8 @@ export const ACT2: readonly Scene[] = [
   }),
 
   stage('tyre', 16, {
+    // the walls burning under the second line: the middle fell in the gap between the two
+    still: 12.4,
     chapter: 'Tyre and Egypt',
     set: vase(),
     camera: { ...dolly({ from: [-5, 2.2, 12.4], to: [2.6, 2.4, 11.6], look: [[-2.6, 2.6, 0], [3.4, 2.6, -1.6]], t1: 16, fov: 38 }), keep: [7.6, 5] },

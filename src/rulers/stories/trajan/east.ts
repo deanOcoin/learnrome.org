@@ -22,6 +22,8 @@ const SELINUS: readonly [number, number] = [32.29, 36.27];
 export const EAST: readonly Scene[] = [
   // 113 to 116: Armenia, Mesopotamia, Ctesiphon and down to the sea
   globe('east', 16.5, {
+    // inside the second line: the middle fell on a line's first or last instant, when it shows no words
+    still: 11,
     chapter: 'To the Gulf',
     into: { kind: 'dip' },
     year: [k(0, 114), k(7, 115), k(11, 116)],
@@ -89,6 +91,8 @@ export const EAST: readonly Scene[] = [
 
   // the turn: the conquest catches fire behind him
   globe('revolt', 15.5, {
+    // inside the second line: the middle fell on a line's first or last instant, when it shows no words
+    still: 11,
     chapter: 'Behind him',
     into: { kind: 'dip' },
     year: [k(0, 116), k(9, 117)],
@@ -117,6 +121,8 @@ export const EAST: readonly Scene[] = [
 
   // Hatra: the emperor in disguise, and the grey hair that gives him away
   stage('hatra', 15, {
+    // inside the second line: the middle fell on a line's first or last instant, when it shows no words
+    still: 11,
     into: { kind: 'dip' },
     set: {
       sky: { preset: 'noon' },
@@ -146,6 +152,8 @@ export const EAST: readonly Scene[] = [
 
   // 117: the stroke at Selinus, and the adoption no one saw signed
   globe('selinus', 16, {
+    // inside the second line: the middle fell on a line's first or last instant, when it shows no words
+    still: 11.5,
     chapter: 'Selinus',
     into: { kind: 'dip' },
     year: 117,
@@ -191,6 +199,8 @@ export const EAST: readonly Scene[] = [
 
   // the coda: from Trajan on the top all the way down the band to the door of the urn's chamber
   stage('urn', 16, {
+    // inside the Senate's line, the lamp lit: the middle fell in the gap before it
+    still: 11.5,
     into: { kind: 'dip' },
     set: {
       sky: { preset: 'dusk' },

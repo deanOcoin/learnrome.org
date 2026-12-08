@@ -833,4 +833,103 @@ const ROOM_WALL: KitArt = {
   },
 };
 
-export const ARTS: readonly KitArt[] = [TONDO, EASEL, HOLD, ROOM_WALL];
+/* ------------------------------------------------------------------ the price */
+
+const BIDS = ['low', 'higher', 'won'] as const;
+
+// every stack of the winning bid: [x, the row's foot, coins, the bid it first stands in]. the far
+// row first, so the near one is drawn over it. a lower bid is the same stacks, fewer of them, so
+// one bid can be laid over another and nothing moves
+const STACKS: readonly (readonly [number, number, number, number])[] = [
+  [30, 86, 6, 1],
+  [52, 86, 9, 1],
+  [74, 86, 5, 0],
+  [96, 86, 12, 2],
+  [118, 86, 8, 1],
+  [140, 86, 14, 2],
+  [160, 86, 10, 2],
+  [42, 97, 3, 0],
+  [64, 97, 5, 0],
+  [86, 97, 4, 1],
+  [108, 97, 7, 2],
+  [130, 97, 5, 2],
+  [151, 97, 3, 2],
+];
+// a few fallen flat beside them
+const LOOSE: readonly (readonly [number, number, number])[] = [
+  [20, 98, 0],
+  [98, 99, 1],
+  [171, 98, 2],
+  [12, 92, 2],
+];
+
+/**
+ * the auction's price as the painter of a wall would show it: stacks of coins, each coin as wide
+ * as a hand so it reads as money from across a parade ground (the kit's heap of coins is a mound
+ * of dots at that distance, and painted in ochre it was a pile of sand)
+ */
+const BID: KitArt = {
+  id: 'septimius-severus-bid',
+  kind: 'prop',
+  h: 1.1,
+  aspect: 1.8,
+  anchor: [0.5, 1],
+  poses: { still: 1 },
+  options: { bid: BIDS },
+  about: 'the price of the empire in 193, in stacks of gold coins on the ground: a few (low), more (higher), or all of them (won); the same stacks each time, so a higher bid can fade in over a lower one',
+  draw(pen, o) {
+    const upTo = BIDS.indexOf(opt(o, 'bid', BIDS));
+    const rx = 9;
+    const ry = 3;
+    const thick = 3.4;
+    for (const [x, foot, n, bid] of STACKS) {
+      if (bid > upTo) continue;
+      const top = foot - n * thick;
+      // the stack's side: straight down from the top coin's rim to the lowest coin's near edge
+      const body = new Path2D();
+      body.moveTo(x - rx, top);
+      body.lineTo(x - rx, foot);
+      body.ellipse(x, foot, rx, ry, 0, Math.PI, 0, true);
+      body.lineTo(x + rx, top);
+      body.closePath();
+      pen.part(body, 'gold');
+      // the side away from the light, darker
+      const dim = new Path2D();
+      const far = o.light < 0 ? 1 : -1;
+      dim.rect(far > 0 ? x + rx * 0.35 : x - rx, top, rx * 0.65, foot - top + ry);
+      pen.ctx.save();
+      pen.ctx.clip(body);
+      pen.part(dim, 'dark', { alpha: pen.paint.mode === 'silhouette' ? 0 : 0.2 });
+      pen.ctx.restore();
+      // each coin's near edge
+      const edges = new Path2D();
+      for (let i = 0; i <= n; i++) {
+        const y = foot - i * thick;
+        edges.moveTo(x - rx, y);
+        edges.ellipse(x, y, rx, ry, 0, Math.PI, 0, true);
+      }
+      edges.moveTo(x - rx, top);
+      edges.lineTo(x - rx, foot);
+      edges.moveTo(x + rx, top);
+      edges.lineTo(x + rx, foot);
+      pen.line(edges, { w: 0.55, alpha: 0.75 });
+      // the top coin, face up, with its rim
+      const face = new Path2D();
+      face.ellipse(x, top, rx, ry, 0, 0, TAU);
+      pen.part(face, 'gold');
+      pen.line(face, { w: 0.55, alpha: 0.8 });
+      const rim = new Path2D();
+      rim.ellipse(x, top, rx * 0.62, ry * 0.62, 0, 0, TAU);
+      pen.line(rim, { w: 0.4, alpha: 0.5 });
+    }
+    for (const [x, y, bid] of LOOSE) {
+      if (bid > upTo) continue;
+      const coin = new Path2D();
+      coin.ellipse(x, y, rx, ry * 0.8, 0, 0, TAU);
+      pen.part(coin, 'gold');
+      pen.line(coin, { w: 0.55, alpha: 0.8 });
+    }
+  },
+};
+
+export const ARTS: readonly KitArt[] = [TONDO, EASEL, HOLD, ROOM_WALL, BID];

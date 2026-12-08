@@ -172,6 +172,8 @@ export const ACT3: readonly Scene[] = [
   }),
 
   stage('persepolis', 15, {
+    // the whole roof alight, inside the second line: the middle fell on that line's first instant
+    still: 11.6,
     chapter: 'The end of Persia',
     set: vase({ weather: { kind: 'embers', amount: 0.6 } }),
     camera: { ...crane({ at: [0, 10], y: [1.4, 2.6], look: [[0, 2.2, -8], [0, 3.6, -8]], t1: 15, fov: [38, 37] }), keep: [9.6, 6] },

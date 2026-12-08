@@ -47,10 +47,15 @@ export const WARS: readonly Scene[] = [
     set: overcast({ ground: { kind: 'mud' }, far: layers(['hills', -320], ['mountains', -1800]), fog: { density: 0.45 }, light: { from: 'left', strength: 0.85 } }),
     camera: { ...dolly({ from: [-4.5, 2.3, 9], to: [-1.2, 2.0, 6.8], look: [[-1, 1.7, -6], [-0.6, 1.6, -6.4]], t1: 14.5, fov: 42 }), keep: [13, 6] },
     cast: [
-      // his line giving way on the left, Albinus's men pressing from the right
-      army(LEGION, [-7.5, 0, -9], 14, { kind: 'stand', pose: 'fight', rows: 2, gap: [1.25, 1.5], face: 1, jitter: 0.3, seed: 31 }),
+      // his line giving way on the left, Albinus's men pressing from the right: a last rank still
+      // fighting, and the men behind it running for the rear while the first caption says so
+      army(LEGION, [-3.2, 0, -9], 6, { kind: 'stand', pose: 'fight', rows: 2, gap: [1.25, 1.5], face: 1, jitter: 0.3, seed: 31 }),
       army(ALBINUS_LEGION, [6, 0, -9.4], 16, { kind: 'stand', pose: 'fight', rows: 2, gap: [1.25, 1.5], face: -1, jitter: 0.3, seed: 32 }),
-      army(LEGION, [-12, 0, -16], 20, { kind: 'run', rows: 2, gap: [1.4, 1.6], dir: [-1, 0, 0], speed: 0.6, face: -1, seed: 33 }),
+      { ...army(LEGION, [0, 0, 0], 10, { kind: 'run', rows: 2, gap: [1.4, 1.3], face: -1, seed: 35, to: 7.4, show: keys<number>([0, 1], [6.2, 1], [7.3, 0]) }), at: keys<Vec3>([0, [-7.8, 0, -8]], [7.4, [-14.6, 0, -8], 'linear']) },
+      { ...army(LEGION, [0, 0, 0], 20, { kind: 'run', rows: 2, gap: [1.4, 1.6], face: -1, seed: 33, to: 7.4, show: keys<number>([0, 1], [6.2, 1], [7.3, 0]) }), at: keys<Vec3>([0, [-9, 0, -16]], [7.4, [-14, 0, -16], 'linear']) },
+      // and the same men coming back at a run once he is on his feet with his sword out
+      { ...army(LEGION, [0, 0, 0], 10, { kind: 'run', rows: 2, gap: [1.4, 1.3], face: 1, seed: 36, from: 7.6, show: keys<number>([7.6, 0], [8.6, 1]) }), at: keys<Vec3>([7.6, [-14.5, 0, -8]], [12.6, [-8.2, 0, -8], 'out']) },
+      { ...army(LEGION, [0, 0, 0], 20, { kind: 'run', rows: 2, gap: [1.4, 1.6], face: 1, seed: 37, from: 7.6, show: keys<number>([7.6, 0], [8.6, 1]) }), at: keys<Vec3>([7.6, [-18, 0, -16]], [13.4, [-10, 0, -16], 'out']) },
       army(ALBINUS_LEGION, [10, 0, -17], 22, { kind: 'stand', pose: 'stand', rows: 2, gap: [1.4, 1.6], face: -1, seed: 34 }),
       // the horse down, then the emperor on foot, cloak gone, sword up
       fig({ kit: 'horse', v: { colour: 'grey', tack: true }, pose: 'rear' }, [FALL[0] + 1.6, 0, FALL[2] - 0.4], { face: -1, show: keys<number>([0, 1], [5.6, 1], [6.6, 0]), turn: keys<number>([0, 0], [4.6, 0], [6, 24, 'in']) }),

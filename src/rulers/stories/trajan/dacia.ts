@@ -32,6 +32,8 @@ const BOSTRA: readonly [number, number] = [36.48, 32.52];
 export const DACIA: readonly Scene[] = [
   // the band begins at the foot, on the Danube: the river god lets the army over
   stage('danube', 15.5, {
+    // inside the second line, the river god up: the middle fell in the gap between the two
+    still: 11.5,
     chapter: 'The first war',
     into: { kind: 'fade', dur: 1 },
     set: onColumn(),
@@ -49,6 +51,8 @@ export const DACIA: readonly Scene[] = [
 
   // where the first war went: over the river, up into the mountains, Tapae
   globe('first-war', 15, {
+    // inside the second line: the middle fell on a line's first or last instant, when it shows no words
+    still: 10.5,
     into: { kind: 'dip' },
     year: 101,
     roman: 'nerva-trajan-96ce',
@@ -178,6 +182,8 @@ export const DACIA: readonly Scene[] = [
 
   // first person: a trooper of the patrol that ran Decebalus down
   stage('pursuit', 15, {
+    // inside the second line: the middle fell on a line's first or last instant, when it shows no words
+    still: 10.5,
     into: { kind: 'dip' },
     set: {
       sky: { preset: 'afternoon', clouds: 0.3 },
@@ -216,6 +222,8 @@ export const DACIA: readonly Scene[] = [
 
   // the treasure, and what it paid for
   card('treasure', 15, {
+    // inside the second line: the middle fell in the gap between the two
+    still: 10.5,
     into: { kind: 'fade', dur: 1 },
     set: { sky: { preset: 'morning' }, ground: { kind: 'none' }, fog: { density: 0.1 } },
     card: {

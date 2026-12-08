@@ -27,8 +27,11 @@ export const ROME_SCENES: readonly Scene[] = [
       fig({ kit: 'citizen', seed: 9 }, [4.4, 0, -9.4], { face: -1 }),
       fig({ kit: 'citizen', seed: 13 }, [5.6, 0, -10.2], { face: -1, pose: 'point' }),
       fig({ kit: 'lampstand', v: { kind: 'torch' }, pose: 'burn', seed: 5 }, [6.8, 0, -9]),
-      // the price climbing at his feet
-      fig('coin-pile', [1.2, 0, -8.2], { h: 0.9, grow: keys<number>([0, 0.4], [7, 0.7, 'inOut'], [13, 1.35, 'outBack']) }),
+      // the price climbing at his feet: stacks of coins, more of them with each bid (the story's
+      // own drawing: the kit's heap of coins was a mound of sand at this distance)
+      fig({ kit: 'septimius-severus-bid', v: { bid: 'low' } }, [1.1, 0, -8.2], { h: 1.2 }),
+      fig({ kit: 'septimius-severus-bid', v: { bid: 'higher' } }, [1.1, 0, -8.2], { h: 1.2, from: 5.4, show: keys<number>([5.4, 0], [6.6, 1]) }),
+      fig({ kit: 'septimius-severus-bid', v: { bid: 'won' } }, [1.1, 0, -8.2], { h: 1.2, from: 8.6, show: keys<number>([8.6, 0], [9.8, 1]) }),
     ],
     fx: [
       fx('glow', [-7.4, 4.8, -15], { size: 4, colour: 'fire', strength: 0.65, flicker: 0.4 }),

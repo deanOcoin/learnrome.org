@@ -127,15 +127,24 @@ function jewelledCrown(pen: Pen, b: Body): void {
 }
 
 /** the boy (or a senator in his service), in centimetres from his feet */
-function priest(pen: Pen, pose: string, frame: number, frames: number, seed: number, px: number, as: 'priest' | 'senator' = 'priest'): void {
+function priest(pen: Pen, pose: string, frame: number, frames: number, seed: number, px: number, as: 'priest' | 'senator' = 'priest', reins = false): void {
   const r = frng(seed * 7919 + 2203);
   const L = as === 'senator' ? senatorLook(seed) : PRIEST;
   const d = dims(L.build);
-  const p = posed(pose, frame % Math.max(1, frames), Math.max(1, frames), L.kit, (r() - 0.5) * 3);
+  const free = posed(pose, frame % Math.max(1, frames), Math.max(1, frames), L.kit, (r() - 0.5) * 3);
+  // leading the god's team: both fists held out before him at his chest whatever his legs do, and
+  // a rein from each up to a horse's bit a metre in front of him, where the drawing's box ends
+  const p = reins ? { ...free, arms: [{ world: [43, -109] as P }, { world: [38, -116] as P }] as const, grips: ['fist', 'fist'] as const } : free;
   const b = solve(p, d);
+  const rein = (hand: P, bit: P, sag: number) => pen.part(strip([hand, [(hand[0] + bit[0]) / 2, (hand[1] + bit[1]) / 2 + sag], bit], [1.5, 1.4, 1.3]), 'leather');
+  if (reins) rein(b.arms[1].wrist, [REIN_BIT[0] + 2, REIN_BIT[1] - 5], 7);
   drawFigure(pen, b, L, px);
   if (as === 'priest') jewelledCrown(pen, b);
+  if (reins) rein(b.arms[0].wrist, REIN_BIT, 10);
 }
+
+/** where the near horse's bit is from his feet when he leads the team, centimetres (x ahead of him) */
+const REIN_BIT: P = [97, -150];
 
 const AS = ['priest', 'senator'] as const;
 
@@ -146,12 +155,12 @@ const PRIEST_ART: KitArt = {
   aspect: 1,
   anchor: [0.5, 1],
   poses: FOOT_POSES,
-  options: { as: AS },
+  options: { as: AS, reins: [false, true] },
   about:
-    'Elagabalus as the priest of Emesa, about fourteen: the long-sleeved robe of purple and gold to his feet, gold trousers and shoes, a jewelled crown, pearls (Herodian 5.3.6, 5.5.4); cheer is his dance at the altars. as senator: one of the senators he made stand at his altars in a long white robe with a purple stripe (Herodian 5.5.10)',
+    'Elagabalus as the priest of Emesa, about fourteen: the long-sleeved robe of purple and gold to his feet, gold trousers and shoes, a jewelled crown, pearls (Herodian 5.3.6, 5.5.4); cheer is his dance at the altars. as senator: one of the senators he made stand at his altars in a long white robe with a purple stripe (Herodian 5.5.10). reins: his fists out before him on two reins that run up to a horse’s bit a metre ahead (stand a horse there), as he led the god’s team (Herodian 5.6.7)',
   draw(pen, o) {
     const as = opt(o, 'as', AS);
-    inCm(pen, 2.4, 1, (px) => priest(pen, o.pose, o.frame, o.frames, o.seed, px, as));
+    inCm(pen, 2.4, 1, (px) => priest(pen, o.pose, o.frame, o.frames, o.seed, px, as, o.v.reins === true));
   },
 };
 

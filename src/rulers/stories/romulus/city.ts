@@ -94,13 +94,15 @@ export const CITY: readonly Scene[] = [
   // the battle in the valley, and the women who stop it
   stage('between', 14.6, {
     set: SCREEN,
-    camera: { ...pushIn({ pos: [0, 1.55, 12.5], look: [0, 1.5, -2], t1: 14.6, by: 0.08, fov: 34 }), keep: [11.5, 4.6] },
+    // the two lines stand four deep, shoulder to shoulder and close in, so the frame holds both
+    // whole on any screen: two deep and further out, it cut each through the shields
+    camera: { ...pushIn({ pos: [0, 1.55, 12.5], look: [0, 1.5, -2], t1: 14.6, by: 0.08, fov: 36 }), keep: [13.6, 4.6] },
     cast: [
       hill(-150, { seed: 17 }),
       hill(150, { seed: 18, tops: 2, face: -1, far: 360 }),
       // spears levelled, then lowered once the women are between them
-      { ...army(ROMAN, [-6.4, 0, -1.2], 10, { kind: 'stand', rows: 2, gap: [1.05, 0.9], seed: 8, jitter: 0.2, variants: [ROMAN, { kit: 'hoplite', seed: 3 }, { kit: 'hoplite', seed: 4 }] }), pose: keys([0, 'fight'], [12.4, 'stand']) },
-      { ...army(SABINE, [6.4, 0, -1.2], 10, { kind: 'stand', rows: 2, gap: [1.05, 0.9], seed: 9, jitter: 0.2, face: -1, variants: [SABINE, { kit: 'hoplite', v: { device: 'star' }, seed: 8 }, { kit: 'hoplite', v: { device: 'crescent' }, seed: 9 }] }), pose: keys([0, 'fight'], [12.8, 'stand']) },
+      { ...army(ROMAN, [-4.6, 0, -1.2], 12, { kind: 'stand', rows: 4, gap: [0.8, 0.9], seed: 8, jitter: 0.2, variants: [ROMAN, { kit: 'hoplite', seed: 3 }, { kit: 'hoplite', seed: 4 }] }), pose: keys([0, 'fight'], [12.4, 'stand']) },
+      { ...army(SABINE, [4.6, 0, -1.2], 12, { kind: 'stand', rows: 4, gap: [0.8, 0.9], seed: 9, jitter: 0.2, face: -1, variants: [SABINE, { kit: 'hoplite', v: { device: 'star' }, seed: 8 }, { kit: 'hoplite', v: { device: 'crescent' }, seed: 9 }] }), pose: keys([0, 'fight'], [12.8, 'stand']) },
       pleading(4, -10.5, 0.5, 6.6, 10.2, 1),
       pleading(7, -11.6, 1.5, 7, 10.8, 1),
       pleading(9, 10.8, -0.6, 6.9, 10.4, -1),

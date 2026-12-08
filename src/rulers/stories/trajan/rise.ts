@@ -1,6 +1,6 @@
 import { army, crowd, dolly, fig, fx, lines, stage } from '../../../stage/dsl';
 import type { Scene } from '../../../stage/script';
-import { AT, TOP, orbitRise } from './column';
+import { AT, orbitRise } from './column';
 
 /**
  * the opening: the Column in its forum, then the man it was put up for, from the Rhine to the
@@ -8,9 +8,12 @@ import { AT, TOP, orbitRise } from './column';
  */
 
 export const RISE: readonly Scene[] = [
-  // the hook: the camera climbs the whole column, from the pedestal to Trajan on the top
+  // the hook: from the foot of the column, looking up its side, the camera rises and draws back
+  // until the shaft stands clear over the libraries' roofs with Trajan on the top. the still is
+  // that last picture: a climb that stayed close cut the shaft at the capital on a wide screen
   stage('column', 14.5, {
     chapter: 'The column',
+    still: 12.8,
     into: { kind: 'fade', dur: 1.2 },
     set: {
       sky: { preset: 'morning' },
@@ -22,7 +25,7 @@ export const RISE: readonly Scene[] = [
       ],
       light: { from: 'left' },
     },
-    camera: orbitRise({ a: [-16, 14], r: [31, 26], y: [1.7, 27], look: [11, TOP + 3.5], t1: 14.5, fov: [50, 38], keep: [14, 24] }),
+    camera: orbitRise({ a: [-16, 14], r: [31, 42], y: [1.7, 16], look: [11, 24], t1: 14.5, fov: [50, 50], keep: [14, 24] }),
     cast: [
       fig('library', [-12.5, 0, -3], { h: 17 }),
       fig('library', [12.5, 0, -3], { h: 17, face: -1 }),
@@ -40,6 +43,8 @@ export const RISE: readonly Scene[] = [
 
   // 97: the general of the Rhine armies, adopted by an emperor his guard had cornered
   stage('rhine', 15, {
+    // inside the second line: the middle fell on a line's first or last instant, when it shows no words
+    still: 11,
     set: {
       sky: { preset: 'dusk', clouds: 0.3 },
       ground: { kind: 'grass', river: { at: -34, width: 16, along: 'z' } },
@@ -77,6 +82,8 @@ export const RISE: readonly Scene[] = [
 
   // 99: he walks into Rome on foot, and Pliny watches the roofs
   stage('walks-in', 14, {
+    // inside the second line: the middle fell in the gap between the two
+    still: 9.5,
     into: { kind: 'wipe' },
     set: {
       sky: { preset: 'morning', clouds: 0.2 },
