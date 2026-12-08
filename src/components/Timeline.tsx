@@ -21,8 +21,9 @@ import { useApp } from '../lib/useAppState';
 import { useReadLog } from '../lib/readLog';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { eraPhrase } from './YearCaption';
-import { preloadPlayer, useRulerIndex } from '../lib/rulers';
+import { preloadPlayer, preloadStory, useRulerIndex } from '../lib/rulers';
 import type { StoryOffer } from '../lib/rulerIndex';
+import { standOf } from '../lib/pathStories';
 import { StoryCoin } from './StoryCard';
 
 const PAD = 18;
@@ -528,12 +529,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     const era = opened.era;
     const out: { offer: StoryOffer; i: number; tick: number; x: number }[] = [];
     for (const offer of stories.within(-Infinity, Infinity)) {
-      const here = stories
-        .eventsOf(offer.id)
-        .map((id) => at.get(id))
-        .filter((i): i is number => i !== undefined && (era ? events[i].era === era : x(events[i].year) >= fx0 - 0.5 && x(events[i].year) <= fx1 + 0.5))
-        .sort((a, b) => a - b);
-      const i = here.find((k) => events[k].year >= offer.from && events[k].year <= offer.to) ?? here[0];
+      const i = standOf(stories, offer, at, events, (k) => (era ? events[k].era === era : x(events[k].year) >= fx0 - 0.5 && x(events[k].year) <= fx1 + 0.5));
       if (i === undefined) continue;
       out.push({ offer, i, tick: x(events[i].year), x: 0 });
     }
@@ -1517,7 +1513,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 key={c.offer.id}
                 type="button"
                 onClick={() => app.playStory(c.offer.id)}
-                onPointerDown={preloadPlayer}
+                onPointerDown={() => preloadStory(c.offer.id)}
                 onMouseEnter={() => {
                   preloadPlayer();
                   setHover(null);

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../../data/events';
 import { MOVED } from '../../data/events/moved';
 import { FX_KINDS } from '../../stage/fx/kinds';
-import { KIT } from '../../stage/kit';
+import { artFiles, artsFor, artsIn, filesFor, LENT, SHARED, storyOfFile } from '../../stage/kit';
+import type { KitArt } from '../../stage/kit/types';
 import { STYLES } from '../../stage/styles';
 import { checkStory } from '../../stage/timeline/check';
 import { layoutStory } from '../../stage/timeline/layout';
@@ -42,6 +43,31 @@ const BANNED = [
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
+const STAGE = { styles: Object.keys(STYLES), fx: FX_KINDS };
+
+/** a kit that notes which drawings were asked of it */
+class Asked extends Map<string, KitArt> {
+  readonly asked = new Set<string>();
+  override get(id: string): KitArt | undefined {
+    this.asked.add(id);
+    return super.get(id);
+  }
+  override has(id: string): boolean {
+    this.asked.add(id);
+    return super.has(id);
+  }
+}
+
+/**
+ * the kit as the app holds it when this story alone has been opened: the shared drawings and the
+ * files fetched with the story (its own, and the ones src/stage/kit names it a borrower of). never
+ * the whole kit: a drawing from any other story's file is "not in the kit" here, as it would be the
+ * stand-in post on the stage
+ */
+async function kitOf(story: string): Promise<Asked> {
+  return new Asked([...SHARED, ...(await artsFor(story))].map((a) => [a.id, a]));
+}
+
 function texts(rs: RulerStory): { where: string; text: string }[] {
   const out: { where: string; text: string }[] = [];
   for (const scene of rs.story.scenes) {
@@ -71,10 +97,37 @@ describe('the rulers’ stories', () => {
     }
   });
 
+  it('have a story for every file of drawings, so each is fetched by someone', () => {
+    const ids = new Set(stories.map((s) => s.id));
+    for (const f of artFiles()) expect(ids.has(storyOfFile(f)), `src/stage/kit/extra/${f}.ts is no story's: name it <story id>.ts or <story id>-<n>.ts`).toBe(true);
+    for (const [file, borrowers] of Object.entries(LENT)) {
+      expect(artFiles().includes(file), `LENT names ${file}, which is no file`).toBe(true);
+      for (const b of borrowers) {
+        expect(ids.has(b), `LENT lends ${file} to ${b}, which is no story`).toBe(true);
+        expect(storyOfFile(file), `${b} need not borrow its own ${file}`).not.toBe(b);
+      }
+    }
+  });
+
+  it('never draw two things under one id, the shared kit and every story together', async () => {
+    const seen = new Set<string>();
+    for (const a of [...SHARED, ...(await artsIn(artFiles()))]) {
+      expect(seen.has(a.id), `two drawings called ${a.id}`).toBe(false);
+      seen.add(a.id);
+    }
+  });
+
   for (const { id, rs } of stories) {
     describe(id, () => {
-      it('plays exactly as written (checkStory)', () => {
-        expect(checkStory(rs.story, { kit: KIT, styles: Object.keys(STYLES), fx: FX_KINDS })).toEqual([]);
+      it('plays exactly as written (checkStory), with the shared kit and its own drawings alone', async () => {
+        const kit = await kitOf(id);
+        expect(checkStory(rs.story, { kit, ...STAGE })).toEqual([]);
+        // a borrowed file is fetched whole: one this story draws nothing from is a download for nothing
+        for (const f of filesFor(id)) {
+          if (storyOfFile(f) === id) continue;
+          const theirs = await artsIn([f]);
+          expect(theirs.some((a) => kit.asked.has(a.id)), `${id} is named a borrower of ${f} and draws nothing from it`).toBe(true);
+        }
       });
 
       it('runs about as long as the roster says', () => {

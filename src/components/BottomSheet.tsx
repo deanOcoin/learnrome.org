@@ -1,7 +1,7 @@
 // the drag writes the element's height directly and React only hears the final
 // snap, so the heavy content inside costs nothing per frame.
 
-import { createContext, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { useApp, type AppState } from '../lib/useAppState';
 import { peekProse } from '../lib/prose';
 import { noteReadingTop } from '../lib/readingPlace';
@@ -24,12 +24,6 @@ const RUBBER = 0.35; // resistance past the top stop
 export interface BottomSheetHandle {
   snapTo: (id: SnapId) => void;
 }
-
-// what is inside the sheet can move it: the reader's region rows open a history that has to be
-// read, so they lift the sheet back up after the globe's request has folded it to a peek
-const SheetContext = createContext<BottomSheetHandle | null>(null);
-/** the sheet this content sits in, or null in the side reader */
-export const useSheet = () => useContext(SheetContext);
 
 // the header sits outside the scroller but follows it (the title, the progress line)
 const ScrollerContext = createContext<HTMLElement | null>(null);
@@ -330,7 +324,6 @@ export default function BottomSheet({
   }, [snap]);
 
   useImperativeHandle(handleRef, () => ({ snapTo: settle }), [settle]);
-  const handle = useMemo<BottomSheetHandle>(() => ({ snapTo: settle }), [settle]);
 
   // the header can gain a row (the way back) and lose it again. a peek is exactly the header and
   // the timeline, so the sheet settles again whenever the header is not the height it last
@@ -503,7 +496,7 @@ export default function BottomSheet({
           inert={snap === 'peek'}
           className="sheet-scroll scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
-          <SheetContext.Provider value={handle}>{children}</SheetContext.Provider>
+          {children}
         </div>
       </ScrollerContext.Provider>
 

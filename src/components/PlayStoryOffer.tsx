@@ -4,7 +4,7 @@
 
 import { useLayoutEffect, useRef } from 'react';
 import type { StoryOffer } from '../lib/rulerIndex';
-import { preloadPlayer, storyMinutes } from '../lib/rulers';
+import { preloadStory, storyMinutes } from '../lib/rulers';
 import { coinSrc, watchWords } from '../lib/pathStories';
 import { ArrowGlyph, CloseGlyph } from './ui';
 
@@ -53,9 +53,9 @@ export default function PlayStoryOffer({ offer, onWatch, onKeepGoing, onClose, o
       <button
         type="button"
         onClick={onWatch}
-        onPointerEnter={preloadPlayer}
-        onPointerDown={preloadPlayer}
-        onFocus={preloadPlayer}
+        onPointerEnter={() => preloadStory(offer.id)}
+        onPointerDown={() => preloadStory(offer.id)}
+        onFocus={() => preloadStory(offer.id)}
         className="btn-accent tap flex min-w-0 shrink items-center gap-2 rounded-full border border-accent/45 bg-accent/12 py-1 pl-1 pr-3 text-left text-[12.5px] font-medium text-accent"
       >
         <img src={coinSrc(offer.id)} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full" />

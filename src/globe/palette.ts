@@ -21,7 +21,3 @@ export function cssLinear(name: string): [number, number, number] {
   cache.set(name, out);
   return out;
 }
-
-export function cssRaw(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-}

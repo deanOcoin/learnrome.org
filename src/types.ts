@@ -62,10 +62,6 @@ export type RomanStatus =
 
 export type ControlStatus = RomanStatus | `rival-${RivalId}`;
 
-export function isRival(s: ControlStatus): s is `rival-${RivalId}` {
-  return s.startsWith('rival-');
-}
-
 export const STATUS_LABEL: Record<ControlStatus, string> = {
   core: 'Roman core',
   provincial: 'Roman province',

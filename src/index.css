@@ -19,6 +19,17 @@
 @source './';
 @source '../index.html';
 
+/* a window short of height, by name. four thresholds, as the components had them inline, and in
+   this order, which is the order the cascade had them in (the later wins where two set one thing).
+   short: a phone on its side, where the side reader slims (reader-shell.css has the same 440).
+   low: a laptop's window, where the welcome scrolls as one (the rule further down has the same 720).
+   short-480 and low-700 are the opening's and the welcome's own, kept until someone looks at
+   441 to 480 and 701 to 720 and folds them into the other two */
+@custom-variant short (@media (max-height: 440px));
+@custom-variant short-480 (@media (max-height: 480px));
+@custom-variant low-700 (@media (max-height: 700px));
+@custom-variant low (@media (max-height: 720px));
+
 /* Palette per DESIGN.md — the single source of truth for every color. */
 @theme {
   --color-sea: #0d1321;

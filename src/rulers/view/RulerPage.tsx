@@ -3,9 +3,10 @@ import Inline from '../../components/Inline';
 import { ArrowGlyph, CloseButton, SpanBar } from '../../components/ui';
 import { EVENTS, eventIndexById } from '../../data/events';
 import { DUR, EASE_GLIDE, play } from '../../lib/motion';
+import { preloadStory } from '../../lib/rulers';
 import { formatYear } from '../../types';
 import { ENDINGS, neighbours, type SortKey } from '../order';
-import { hasStory, loadStory } from '../stories';
+import { hasStory, loadStoryWords } from '../stories';
 import type { QA, Ruler } from '../types';
 import Coin from './Coin';
 import { PinGlyph, PlayGlyph } from './glyphs';
@@ -50,7 +51,8 @@ function useQuestions(id: string): Questions {
     }
     let live = true;
     setQ((was) => (was.id === id && was.state === 'ready' ? was : { id, state: 'loading', qa: [] }));
-    loadStory(id).then(
+    // the questions are words: the page fetches no drawings and hangs on none
+    loadStoryWords(id).then(
       (s) => live && setQ({ id, state: s ? 'ready' : 'none', qa: s?.qa ?? [] }),
       () => live && setQ({ id, state: 'failed', qa: [] }),
     );
@@ -156,7 +158,16 @@ export default function RulerPage({ r, single, headingRef, onBack, onClose, onRu
 
         <div className="rl-actions">
           {ready ? (
-            <button type="button" onClick={() => onPlay(r.id)} className="btn-accent rl-play inline-flex items-center gap-2 rounded-full border px-4 text-[13.5px] font-semibold text-accent">
+            <button
+              type="button"
+              onClick={() => onPlay(r.id)}
+              // the player, the story and its drawings come as the press is on its way (the page
+              // itself fetches only the story's words, for its questions)
+              onPointerEnter={() => preloadStory(r.id)}
+              onPointerDown={() => preloadStory(r.id)}
+              onFocus={() => preloadStory(r.id)}
+              className="btn-accent rl-play inline-flex items-center gap-2 rounded-full border px-4 text-[13.5px] font-semibold text-accent"
+            >
               <PlayGlyph size={11} />
               Play the story
               {minutes && <span className="rl-play-len tnum">{minutes}</span>}

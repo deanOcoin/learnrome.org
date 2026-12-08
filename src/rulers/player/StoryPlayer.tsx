@@ -8,13 +8,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { GlobeStoryPort } from '../../globe/storyTypes';
 import { CloseButton, KeycapGlyph } from '../../components/ui';
 import { EVENTS } from '../../data/events';
+import { smallScreen } from '../../globe/support';
 import { motionOK } from '../../lib/motion';
 import { useExit } from '../../lib/useExit';
 import { topmostModal, useModalFocus } from '../../lib/useModalFocus';
 import { layoutStory } from '../../stage/timeline/layout';
 import { rulerById } from '../order';
 import { ROSTER } from '../roster';
-import { hasStory, loadStory } from '../stories';
+import { hasStory, loadStory, loadStoryWords } from '../stories';
 import type { RulerStory } from '../stories/types';
 import { PlayerCore, wordsO, type FrameInfo } from './core';
 import { standingAt } from './globeFrame';
@@ -91,7 +92,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
     propsRef.current = props;
   });
   const reduced = useMemo(() => !motionOK(), []);
-  const small = useMemo(() => Math.min(window.innerWidth, window.innerHeight) < 600, []);
+  const small = useMemo(smallScreen, []);
   const [rs, setRs] = useState<RulerStory | null>(null);
   const [mode, setMode] = useState<Mode>('loading');
   const [view, setView] = useState<FrameInfo | null>(null);
@@ -406,10 +407,21 @@ export default function StoryPlayer(props: StoryPlayerProps) {
     setMode('loading');
     sigRef.current = '';
     void (async () => {
-      let r = await loadStory(id).catch(() => null);
+      // with pictures to draw, the story comes with its drawings; without (no WebGL here), its words
+      // alone, and no drawing is fetched. a drawings file that fails to arrive (a flaky line, a
+      // deploy that renamed it under an open page) must not read as a story that isn't written:
+      // the words are asked for on their own, and the story is told in words
+      const pictures = glOK.current && !!coreRef.current;
+      let r = pictures ? await loadStory(id).catch(() => null) : null;
+      const drawn = !!r;
+      if (!r) r = await loadStoryWords(id).catch(() => null);
       // in development a ruler with no story yet plays the stage's own demo, so there is always
       // something to look at
-      if (!r && import.meta.env.DEV) r = { story: (await import('../../stage/demo/demo')).demoStory(), qa: [] };
+      let demo = false;
+      if (!r && import.meta.env.DEV) {
+        r = { story: (await import('../../stage/demo/demo')).demoStory(), qa: [] };
+        demo = true;
+      }
       if (!live) return;
       if (!r) {
         loadedRef.current = id;
@@ -418,7 +430,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       }
       setRs(r);
       const core = coreRef.current;
-      if (!glOK.current || !core) {
+      if (!glOK.current || !core || !(drawn || demo)) {
         loadedRef.current = id;
         setMode('text');
         return;

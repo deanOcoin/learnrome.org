@@ -165,7 +165,7 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
         ref={foldRef}
         type="button"
         onClick={onToggle}
-        className="reader-fold btn-ghost hit absolute right-3 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full text-ink-dim [@media(max-height:440px)]:top-1"
+        className="reader-fold btn-ghost hit absolute right-3 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full text-ink-dim short:top-1"
         aria-label="Fold the reading panel away"
         title="Fold away, keep the globe"
       >
@@ -212,14 +212,14 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
             </button>
           </div>
         </div>
-        <div className="pt-4 [@media(max-height:440px)]:pt-3">{children}</div>
+        <div className="pt-4 short:pt-3">{children}</div>
       </div>
       {/* a landscape phone has no height to spare, and the timeline dock's arrows do the same job.
           the same height on every event: titles get two lines and the box doesn't follow them.
           not under a region's or a power's history: Before and Next there stepped an event the
           panel wasn't showing, under a heading that named something else */}
       {onEvent && (
-        <nav className="reader-foot flex shrink-0 items-stretch border-t text-[12px] [@media(max-height:440px)]:hidden" aria-label={onPath ? 'Neighboring stops' : 'Neighboring events'}>
+        <nav className="reader-foot flex shrink-0 items-stretch border-t text-[12px] short:hidden" aria-label={onPath ? 'Neighboring stops' : 'Neighboring events'}>
           <StepButton dir={-1} onPath={onPath} event={prev} onClick={() => go(-1)} />
           <span className="reader-foot-div w-px" aria-hidden="true" />
           {/* the recap lives under the last stop's reading, in Full */}

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { dropLegacyKeys } from './legacyKeys';
-import { writeEntry } from './address';
 
 // one shell for every screen. what changes with the viewport is where the reader docks:
 // beside the globe when there's width to spare, under it as a sheet when there isn't.
@@ -67,12 +66,4 @@ export function useViewport(): Viewport {
     };
   }, []);
   return vp;
-}
-
-export function clearDockOverride() {
-  const url = new URL(window.location.href);
-  url.searchParams.delete('dock');
-  url.searchParams.delete('layout');
-  // the entry keeps what it carried (the reader's place, how far down they were)
-  writeEntry('replace', window.history.state, url);
 }

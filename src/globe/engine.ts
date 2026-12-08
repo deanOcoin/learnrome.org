@@ -43,6 +43,7 @@ import { Controls } from './controls';
 import { TileLayer, validManifest } from './tiles';
 import { MANIFEST_MAX_BYTES, MANIFEST_WAIT_MS, fetchJson } from './fetching';
 import { globeIsUp } from './watchdog';
+import { smallScreen } from './support';
 import { makeTransmittanceTexture } from './atmosphere';
 import { FULLSCREEN_VERT, LAMP_FRAG, LAMP_VERT, MILKY_FRAG, SKY_FRAG } from './shaders';
 import { KEEP_GEOMETRY, OverlayLayer, familyColourVar } from './overlay';
@@ -433,8 +434,7 @@ export class GlobeEngine {
       });
       if (this.disposed) return;
       this.shared.uSlopeK.value = manifest.slopeK;
-      const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-      this.tiles = new TileLayer(`${base}/earth`, manifest, this.shared, Math.min(8, this.renderer.capabilities.getMaxAnisotropy()), () => (this.dirty = true), small);
+      this.tiles = new TileLayer(`${base}/earth`, manifest, this.shared, Math.min(8, this.renderer.capabilities.getMaxAnisotropy()), () => (this.dirty = true), smallScreen());
       this.tiles.preload();
       // compile the heavy shaders in the background (KHR_parallel_shader_compile where the GPU
       // driver has it), so the first frame doesn't freeze the page while they build

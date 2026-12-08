@@ -11,10 +11,6 @@ const store = localStore<ReadonlySet<string>>(
   (s) => [...s]
 );
 
-export function isWatched(id: string): boolean {
-  return store.get().has(id);
-}
-
 export function markWatched(id: string): void {
   const seen = store.get();
   if (seen.has(id)) return;

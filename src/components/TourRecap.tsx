@@ -9,7 +9,7 @@ import type { ControlTimeline } from '../lib/resolveControl';
 import { useReadLog } from '../lib/readLog';
 import { useTourMemory, type TourMark } from '../lib/tourMemory';
 import { DUR, EASE_GLIDE, play } from '../lib/motion';
-import { preloadPlayer, useRulerIndex } from '../lib/rulers';
+import { preloadPlayer, preloadStory, useRulerIndex } from '../lib/rulers';
 import { coinSrc, storiesOn } from '../lib/pathStories';
 import { useWatchLog } from '../lib/watchLog';
 import type { StoryOffer } from '../lib/rulerIndex';
@@ -178,7 +178,7 @@ export default function TourRecap() {
                   type="button"
                   onClick={() => app.playStory(o.id)}
                   onPointerEnter={preloadPlayer}
-                  onPointerDown={preloadPlayer}
+                  onPointerDown={() => preloadStory(o.id)}
                   onFocus={preloadPlayer}
                   className="group -ml-1 flex min-h-[40px] items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] text-accent"
                 >

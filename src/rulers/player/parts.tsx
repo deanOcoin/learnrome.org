@@ -44,17 +44,6 @@ export function ReadGlyph({ size = 14 }: { size?: number }) {
   );
 }
 
-/** the pictures again, from the text: a frame with a hill and a sun in it */
-export function PictureGlyph({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 14 14" fill="none" aria-hidden="true">
-      <rect x="1.4" y="2.4" width="11.2" height="9.2" rx="1.6" stroke="currentColor" strokeWidth="1.3" />
-      <path d="m2.4 10.4 3-3.2 2.2 2.1 1.6-1.4 2.6 2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="9.6" cy="5.3" r="1.1" fill="currentColor" />
-    </svg>
-  );
-}
-
 /** a quiet ring that turns while a scene's pictures are drawn (a still ring under reduced motion) */
 export function Spinner({ on }: { on: boolean }) {
   return (

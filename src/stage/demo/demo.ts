@@ -5,8 +5,9 @@ import type { ArtRef, CastSpec, Story } from '../script';
 /**
  * the stage's own test story: every sky, every transition, crowds marching, a first-person ride
  * with what the rider holds, fire, smoke and weather, a globe beat with cut-outs over the map, a
- * card, and three looks. it reads the kit when it is built, so it runs whatever the kit holds:
- * a drawing not drawn yet is stood in for by the test post or block.
+ * card, and three looks. it reads the kit when it is built, so it runs whatever the kit holds
+ * then (the shared drawings, and the stories' own where they have been loaded: the workbench
+ * loads them all first): a drawing not there is stood in for by the test post or block.
  */
 
 /** the first of these ids the kit has, else the stand-in */

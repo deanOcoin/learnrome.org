@@ -204,15 +204,50 @@ function StatusDot({ s, pulse = false }: { s: ControlStatus; pulse?: boolean }) 
 }
 
 /**
+ * what the three hooks below share: measure now, again when `watch` changes size (a frame later
+ * where `late`, outside the observer's callback) and once more when the fonts are in (a late font
+ * can move a word to the other row without changing any size). `setup` hands back the measurement,
+ * or nothing where there is nothing to measure
+ */
+function useMeasured(watch: RefObject<HTMLElement | null>, key: unknown, setup: () => (() => void) | undefined, late = false) {
+  useLayoutEffect(() => {
+    const seen = watch.current;
+    const mark = seen ? setup() : undefined;
+    if (!seen || !mark) return;
+    mark();
+    let raf = 0;
+    const ro = new ResizeObserver(
+      late
+        ? () => {
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(mark);
+          }
+        : () => mark()
+    );
+    ro.observe(seen);
+    let live = true;
+    document.fonts?.ready.then(() => live && mark());
+    return () => {
+      live = false;
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+    // setup is made anew each render and reads only refs: the key says when to measure again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watch, key]);
+}
+
+/**
  * on touch, rows of the meta line that put a button over a button are spaced a finger apart
  * (data-stacked), so each reaches 44px without taking the other's taps. a wrapped row of plain
  * words needs no room: spacing every wrap that wide left '3 min read' stranded on a line of its own
  */
 function useStackedRows(ref: RefObject<HTMLElement | null>, key: unknown) {
-  useLayoutEffect(() => {
+  // the line itself is watched, and measured in the observer's own callback
+  useMeasured(ref, key, () => {
     const el = ref.current;
     if (!el || !window.matchMedia?.('(pointer: coarse)').matches) return;
-    const mark = () => {
+    return () => {
       const reach = [...el.querySelectorAll('button')].map((b) => {
         const r = b.getBoundingClientRect();
         const half = Math.max(r.width, 44) / 2;
@@ -221,17 +256,7 @@ function useStackedRows(ref: RefObject<HTMLElement | null>, key: unknown) {
       });
       el.toggleAttribute('data-stacked', reach.some((a) => reach.some((b) => b.top >= a.bottom && b.left < a.right && b.right > a.left)));
     };
-    mark();
-    const ro = new ResizeObserver(mark);
-    ro.observe(el);
-    // a late font can move a word to the other row without changing the line's height
-    let live = true;
-    document.fonts?.ready.then(() => live && mark());
-    return () => {
-      live = false;
-      ro.disconnect();
-    };
-  }, [ref, key]);
+  });
 }
 
 /**
@@ -243,32 +268,22 @@ function useStackedRows(ref: RefObject<HTMLElement | null>, key: unknown) {
  * observer's callback
  */
 function useLoneLength(line: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, key: unknown) {
-  useLayoutEffect(() => {
-    const el = line.current;
-    const col = column.current;
-    if (!el || !col) return;
-    const mark = () => {
-      el.removeAttribute('data-lone');
-      const len = el.querySelector('[data-length]');
-      const before = len?.previousElementSibling;
-      // it's the last item, so once it wraps it's alone on its row
-      if (len && before) el.toggleAttribute('data-lone', len.getBoundingClientRect().top >= before.getBoundingClientRect().bottom);
-    };
-    mark();
-    let raf = 0;
-    const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(mark);
-    });
-    ro.observe(col);
-    let live = true;
-    document.fonts?.ready.then(() => live && mark());
-    return () => {
-      live = false;
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-  }, [line, column, key]);
+  useMeasured(
+    column,
+    key,
+    () => {
+      const el = line.current;
+      if (!el) return;
+      return () => {
+        el.removeAttribute('data-lone');
+        const len = el.querySelector('[data-length]');
+        const before = len?.previousElementSibling;
+        // it's the last item, so once it wraps it's alone on its row
+        if (len && before) el.toggleAttribute('data-lone', len.getBoundingClientRect().top >= before.getBoundingClientRect().bottom);
+      };
+    },
+    true
+  );
 }
 
 /**
@@ -279,32 +294,22 @@ function useLoneLength(line: RefObject<HTMLElement | null>, column: RefObject<HT
  * a change of column is seen through the heading's width, as useLoneLength sees it
  */
 function useLoneLasted(line: RefObject<HTMLElement | null>, column: RefObject<HTMLElement | null>, key: unknown) {
-  useLayoutEffect(() => {
-    const el = line.current;
-    const col = column.current;
-    if (!el || !col || !el.querySelector('[data-lasted]')) return;
-    const mark = () => {
-      el.removeAttribute('data-lone');
-      const withIt = el.getBoundingClientRect().height;
-      el.setAttribute('data-lone', '');
-      const without = el.getBoundingClientRect().height;
-      if (withIt <= without + 0.5) el.removeAttribute('data-lone');
-    };
-    mark();
-    let raf = 0;
-    const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(mark);
-    });
-    ro.observe(col);
-    let live = true;
-    document.fonts?.ready.then(() => live && mark());
-    return () => {
-      live = false;
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-  }, [line, column, key]);
+  useMeasured(
+    column,
+    key,
+    () => {
+      const el = line.current;
+      if (!el || !el.querySelector('[data-lasted]')) return;
+      return () => {
+        el.removeAttribute('data-lone');
+        const withIt = el.getBoundingClientRect().height;
+        el.setAttribute('data-lone', '');
+        const without = el.getBoundingClientRect().height;
+        if (withIt <= without + 0.5) el.removeAttribute('data-lone');
+      };
+    },
+    true
+  );
 }
 
 /**
@@ -854,7 +859,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       <h1
         ref={titleRef}
         data-reader-title=""
-        className="mt-1.5 text-balance font-display text-[29px] font-[650] leading-[1.08] tracking-[-0.026em] text-ink [@media(max-height:440px)]:text-[24px]"
+        className="mt-1.5 text-balance font-display text-[29px] font-[650] leading-[1.08] tracking-[-0.026em] text-ink short:text-[24px]"
       >
         {event.title}
       </h1>
@@ -865,7 +870,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           smaller, and the meta line waits under it */}
       <p
         key={event.id}
-        className="prose-body mt-4 text-balance text-[18px] font-medium leading-[1.45] tracking-[-0.011em] text-ink [@media(max-height:440px)]:mt-3 [@media(max-height:440px)]:text-[16px] [@media(max-height:440px)]:leading-[1.4]"
+        className="prose-body mt-4 text-balance text-[18px] font-medium leading-[1.45] tracking-[-0.011em] text-ink short:mt-3 short:text-[16px] short:leading-[1.4]"
       >
         <Inline text={event.headline} places={placeLinks} />
       </p>

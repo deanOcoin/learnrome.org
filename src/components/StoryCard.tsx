@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { preloadPlayer, storyMinutes } from '../lib/rulers';
+import { preloadPlayer, preloadStory, storyMinutes } from '../lib/rulers';
 import type { StoryOffer } from '../lib/rulerIndex';
 
 // the ways from the reading to a ruler's story: the card high in an entry that offers one, the
@@ -30,8 +30,13 @@ export function StoryCoin({ id, size, className = '' }: { id: string; size: numb
   );
 }
 
-// a press anywhere on the way in asks for the player's code first, so it lands on code already here
-const warm = { onPointerEnter: preloadPlayer, onPointerDown: preloadPlayer, onFocus: preloadPlayer };
+// a press anywhere on the way in asks for the player's code first, so it lands on code already
+// here, and for the one story it leads to with its drawings. in a row of several (an era's coins) a
+// pointer passing over asks for the player alone, and the press for the story
+const warm = (id: string, many = false) => {
+  const story = () => preloadStory(id);
+  return { onPointerEnter: many ? preloadPlayer : story, onPointerDown: story, onFocus: many ? preloadPlayer : story };
+};
 
 /**
  * one quiet row that plays a ruler's story: the play mark the dock's play button has, and the
@@ -39,7 +44,7 @@ const warm = { onPointerEnter: preloadPlayer, onPointerDown: preloadPlayer, onFo
  */
 export function WatchStory({ offer, onPlay, className = '', again = false }: { offer: StoryOffer; onPlay: () => void; className?: string; again?: boolean }) {
   return (
-    <button type="button" onClick={onPlay} {...warm} className={`group flex min-h-[44px] w-full items-center gap-3 rounded-xl text-left ${className}`}>
+    <button type="button" onClick={onPlay} {...warm(offer.id)} className={`group flex min-h-[44px] w-full items-center gap-3 rounded-xl text-left ${className}`}>
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent transition-colors group-hover:border-accent/75 group-hover:bg-accent/20">
         <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M3.4 1.6v8.8L10.4 6Z" fill="currentColor" />
@@ -71,7 +76,7 @@ export function StoryCard({ offer, watched, onPlay, className = '' }: { offer: S
     <button
       type="button"
       onClick={onPlay}
-      {...warm}
+      {...warm(offer.id)}
       className={`story-card surface-accent group flex w-full items-center gap-3 rounded-[14px] pl-2.5 pr-3 text-left ${className}`}
       style={{ height: CARD_H }}
     >
@@ -110,7 +115,7 @@ export function EraStories({ offers, watched, onPlay, top }: { offers: readonly 
     <div className={`era-stories mt-2 flex items-center gap-x-1.5 ${top ? 'flex-wrap' : 'era-stories-row'}`}>
       <span className="mr-0.5 shrink-0">{offers.length === 1 ? 'A ruler’s story' : 'Rulers’ stories'}</span>
       {offers.map((o) => (
-        <button key={o.id} type="button" onClick={() => onPlay(o.id)} {...warm} className="chip-hit era-story inline-flex shrink-0 items-center gap-1.5 rounded-full py-px pl-px pr-2 text-[11.5px] font-medium">
+        <button key={o.id} type="button" onClick={() => onPlay(o.id)} {...warm(o.id, true)} className="chip-hit era-story inline-flex shrink-0 items-center gap-1.5 rounded-full py-px pl-px pr-2 text-[11.5px] font-medium">
           <StoryCoin id={o.id} size={18} />
           <span className="whitespace-nowrap">{o.name}</span>
           <span className="sr-only">

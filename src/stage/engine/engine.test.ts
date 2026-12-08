@@ -3,7 +3,7 @@ import { demoStory, DEMO_SKIES } from '../demo/demo';
 import '../fx/builtin';
 import { FX_KINDS } from '../fx/kinds';
 import { registeredFx } from '../fx/registry';
-import { KIT } from '../kit';
+import { KIT, loadAllArts } from '../kit';
 import type { CameraSpec, TransitionKind } from '../script';
 import { STYLES } from '../styles';
 import { checkStory } from '../timeline/check';
@@ -17,6 +17,9 @@ import { PerspectiveCamera, type WebGLRenderer } from 'three';
 import type { StageScene } from '../script';
 
 const DEG = Math.PI / 180;
+
+// the demo plays whatever the kit holds, so it is tested against all of it, the stories' own drawings too
+await loadAllArts();
 
 describe('crowds', () => {
   it('lays out every copy, the same way every time, far ones first', () => {

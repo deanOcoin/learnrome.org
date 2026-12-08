@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { Tour } from '../types';
 import { useApp } from '../lib/useAppState';
 import { useStepCadence } from '../lib/motion';
-import { preloadPlayer, storyMinutes, useRulerIndex } from '../lib/rulers';
+import { preloadStory, storyMinutes, useRulerIndex } from '../lib/rulers';
 import { coinSrc, storyAt, watchWords } from '../lib/pathStories';
 import { ArrowGlyph, CloseGlyph, RouteGlyph } from './ui';
 
@@ -166,9 +166,9 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
             <button
               type="button"
               onClick={() => app.playStory(offer.id)}
-              onPointerEnter={preloadPlayer}
-              onPointerDown={preloadPlayer}
-              onFocus={preloadPlayer}
+              onPointerEnter={() => preloadStory(offer.id)}
+              onPointerDown={() => preloadStory(offer.id)}
+              onFocus={() => preloadStory(offer.id)}
               className="group tap ml-auto flex shrink-0 items-center gap-2 rounded-full py-0.5 text-left text-[12.5px] text-accent"
             >
               <img src={coinSrc(offer.id)} alt="" width={22} height={22} className="h-[22px] w-[22px] shrink-0 rounded-full" />

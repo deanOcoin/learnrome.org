@@ -86,8 +86,8 @@ export default function Opening({ shown, place, onHeight, onBegin, onPaths, onEx
       </h2>
       {/* on a short screen the planet needs the room more than where the story runs, and on a
           phone held sideways more than either sentence: the title and the buttons say enough */}
-      <p className="mt-1.5 text-[13px] leading-relaxed text-ink-dim [@media(max-height:480px)]:hidden">
-        <span className="[@media(max-height:700px)]:hidden">{WHERE} </span>
+      <p className="mt-1.5 text-[13px] leading-relaxed text-ink-dim short-480:hidden">
+        <span className="low-700:hidden">{WHERE} </span>
         {STORIES}
       </p>
       <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-3 text-[13px]">

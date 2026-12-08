@@ -35,12 +35,6 @@ export interface CompiledPolity {
   phases: CompiledPhase[];
 }
 
-/** what a polity is called in a given year: its phase's own name when it has one */
-export function polityNameIn(p: CompiledPolity, year: number): string {
-  const ph = p.phases.find((x) => year >= x.from && year <= x.to);
-  return ph?.name ?? p.name;
-}
-
 export interface CompiledZone {
   id: string;
   name: string;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, memo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { geoConicConformal, geoPath, type GeoPermissibleObjects } from 'd3-geo';
 import { select } from 'd3-selection';
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
@@ -437,5 +437,3 @@ export default function MapView({ control, lastChanged, events, currentEvent, on
     </div>
   );
 }
-
-export const MemoMapView = memo(MapView);

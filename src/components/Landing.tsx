@@ -86,7 +86,7 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
         className="glass-strong plate-in my-0 flex h-full max-h-none w-full max-w-3xl flex-col rounded-none sm:my-auto sm:h-auto sm:max-h-[min(94dvh,calc(100dvh-40px))] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="welcome-scroll scroll-slim flex min-h-0 flex-1 flex-col [@media(max-height:720px)]:overflow-y-auto">
+        <div className="welcome-scroll scroll-slim flex min-h-0 flex-1 flex-col low:overflow-y-auto">
         <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-6">
           <SheetHeader
             title="Where would you like to start?"
@@ -96,7 +96,7 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
                   This is Roman history told on a globe that changes as you move through time, from the first villages above
                   the Tiber to the end of the western empire, with the rest of the world turning alongside it.
                   {/* on a short screen the paths need the room more than the rest of the introduction */}
-                  <span className="[@media(max-height:720px)]:hidden">
+                  <span className="low:hidden">
                     {' '}
                     Pick a path and follow it stop by stop, or just start exploring. You can step off a path whenever you like.
                   </span>
@@ -106,12 +106,12 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
               )
             }
             // a landscape phone shows the title and the paths, and scrolls for nothing else
-            subtitleClassName="[@media(max-height:480px)]:hidden"
+            subtitleClassName="short-480:hidden"
             onClose={exit.close}
           />
         </div>
 
-        <div className="welcome-paths scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-5 pb-1 pt-4 sm:px-7 [@media(max-height:720px)]:flex-none [@media(max-height:720px)]:overflow-visible [@media(max-height:720px)]:pb-7 [@media(max-height:480px)]:pb-3">
+        <div className="welcome-paths scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-5 pb-1 pt-4 sm:px-7 low:flex-none low:overflow-visible low:pb-7 short-480:pb-3">
           {carryOn.length > 0 && (
             <>
               <h2 className="eyebrow path-group mb-2.5">Carry on</h2>

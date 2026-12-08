@@ -130,3 +130,13 @@ export function preloadRulers() {
 export function preloadPlayer() {
   void loadStoryPlayer().catch(() => undefined);
 }
+
+/**
+ * the same, where the story about to be opened is known (its card in the reading, a path's offer,
+ * a ruler's row): the story and the drawings made for it are fetched beside the player, so the
+ * press waits for none of the three. on intent only, never at idle and never in first paint
+ */
+export function preloadStory(id: string) {
+  preloadPlayer();
+  void import('../rulers/stories').then((m) => m.loadStory(id)).catch(() => undefined);
+}

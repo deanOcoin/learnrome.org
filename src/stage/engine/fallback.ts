@@ -135,7 +135,10 @@ const FALLBACK_FAR = new Map<string, KitArt>(
 
 const missing = new Set<string>();
 
-/** the kit's drawing, or the stage's stand-in, saying once in the console what was missing */
+/**
+ * the kit's drawing, or the stage's stand-in, saying once in the console what was missing. a story's
+ * own drawings are in the kit by the time it plays: loadStory (src/rulers/stories) fetches both
+ */
 export function artFor(id: string): KitArt {
   const art = KIT.get(id);
   if (art) return art;
@@ -147,8 +150,4 @@ export function artFor(id: string): KitArt {
   if (far) return far;
   if (id.startsWith('far-')) return FALLBACK_FAR.get('far-hills')!;
   return KIT.get('test-post')!;
-}
-
-export function hasArt(id: string): boolean {
-  return KIT.has(id);
 }

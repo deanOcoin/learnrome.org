@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { KIT } from './index';
+import { KIT, loadAllArts } from './index';
 import { RAISED, cellFor, headroomOf } from './raster';
 import { TEST_PAINTS } from './testPaints';
 
 const paint = Object.values(TEST_PAINTS)[0];
+
+// RAISED names drawings made for single stories too, so the whole kit is looked at
+await loadAllArts();
 
 describe('headroom for things raised overhead', () => {
   it('names only drawings that exist and have a raise pose', () => {

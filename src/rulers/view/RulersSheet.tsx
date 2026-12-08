@@ -5,10 +5,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { SheetHeader, Veil } from '../../components/ui';
 import { DUR, EASE_GLIDE, motionOK, play } from '../../lib/motion';
 import { useExit } from '../../lib/useExit';
+import { useViewport } from '../../lib/useViewport';
 import { topmostModal } from '../../lib/useModalFocus';
 import { SORTS, rulerById, type SortKey } from '../order';
 import { ROSTER } from '../roster';
-import { hasStory, loadStory } from '../stories';
+import { hasStory, loadStoryWords } from '../stories';
 import type { Ending } from '../types';
 import Cabinet from './Cabinet';
 import { strikeAhead } from './Coin';
@@ -29,29 +30,20 @@ export interface RulersSheetProps {
 // the list and a page side by side when there is room for both to be read; otherwise the page
 // stands in place of the list, with the way back at its head. keyed on the viewport, never the
 // device (invariant 8)
-function splitFor(w: number, h: number): boolean {
-  return w >= 960 && h >= 560;
-}
-
-function useSplit(): boolean {
-  const [split, setSplit] = useState(() => (typeof window === 'undefined' ? true : splitFor(window.innerWidth, window.innerHeight)));
-  useEffect(() => {
-    const on = () => setSplit(splitFor(window.innerWidth, window.innerHeight));
-    on();
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
-  return split;
-}
+const splitFor = (w: number, h: number): boolean => w >= 960 && h >= 560;
 
 const ORDER = new Map(ROSTER.map((r, i) => [r.id, i]));
 const warmed = new Set<string>();
 
-/** a story's chunk fetched ahead of the press that will want it (a pointer over a row, a focus) */
+/**
+ * a story's own file fetched ahead of the press that will want it (a pointer over a row, a focus):
+ * its words and questions, which the page shows. not its drawings: a pointer swept down the list
+ * would fetch every story's. those come with the press on Watch (preloadStory on the page's button)
+ */
 function warm(id: string) {
   if (warmed.has(id) || !hasStory(id)) return;
   warmed.add(id);
-  void loadStory(id).catch(() => warmed.delete(id));
+  void loadStoryWords(id).catch(() => warmed.delete(id));
 }
 
 export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClose }: RulersSheetProps) {
@@ -72,7 +64,8 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
   }, []);
 
   const exit = useExit(onClose);
-  const split = useSplit();
+  const vp = useViewport();
+  const split = splitFor(vp.w, vp.h);
 
   const [sortKey, setSortKey] = useState<SortKey>('time');
   const [ending, setEnding] = useState<Ending | null>(null);
