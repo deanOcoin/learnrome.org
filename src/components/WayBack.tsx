@@ -18,14 +18,16 @@ function keepFocus() {
   }
 }
 
-export default function WayBack({ className = '', compact = false }: { className?: string; /** the folded reader's card: no room for the year */ compact?: boolean }) {
+export default function WayBack({ className = '', compact = false, barHidden = false }: { className?: string; /** the folded reader's card: no room for the year */ compact?: boolean; /** the path's bar is off screen (a phone's sheet at full height) */ barHidden?: boolean }) {
   const app = useApp();
   const lookup = !!(app.selectedRegion || app.selectedPolity);
   if (!lookup && !app.away) return null;
   // wandered off a path, the path's own bar is already on screen saying 'Back to the path': a
   // second way back here, under another name, read as a second place to go back to. a region's or
   // a power's history still gets its row, on a path as anywhere: the bar says nothing of those
-  if (!lookup && app.tour && app.tourPos < 0) return null;
+  // only where that bar is on screen and can take the reader back: it offers 'Back to the path'
+  // only when the place left is one of the path's stops
+  if (!lookup && !barHidden && app.tour && app.tourPos < 0 && app.tourSteps.includes(app.place)) return null;
   const to = app.events[app.place];
   if (!to) return null;
   const said = `Back to ${to.title}, ${formatYear(to.year)}`;

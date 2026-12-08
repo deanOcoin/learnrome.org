@@ -94,7 +94,7 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       say(0.6, 6.8, 'His adviser Cineas asks what comes after beating Rome. All Italy, he says. Then Sicily, Carthage, Greece.'),
-      quote(7.8, 4.6, 'Then, my friend, we shall rest, and drink every day, and talk.', 'Pyrrhus, laughing, as Plutarch tells it (Pyrrhus 14)'),
+      quote(7.8, 4.6, 'Then, my friend, we shall rest, and drink every day, and talk.', 'Pyrrhus as Plutarch tells it, laughing (Pyrrhus 14)'),
       quote(13.2, 3.8, 'What stops us doing that now?', 'Cineas (Plutarch, Pyrrhus 14)'),
     ],
     sources: ['Plutarch, Pyrrhus 14'],

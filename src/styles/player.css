@@ -1418,11 +1418,21 @@ button.player-line:active {
   }
 }
 .player-end-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
   padding: 14px 22px 18px;
   border-top: 1px solid color-mix(in srgb, var(--color-line) 80%, transparent);
 }
+/* on a wide, tall screen the foot is one row: its two halves are only a grouping for a small one */
+.player-end-rest {
+  display: contents;
+}
 .player-end-note {
-  margin: 0 0 12px;
+  flex: 0 0 100%;
+  margin: 0 0 4px;
   font: 450 13.5px / 1.45 var(--font-ui);
   color: color-mix(in srgb, var(--color-ink) 80%, var(--color-ink-dim));
 }
@@ -1432,6 +1442,14 @@ button.player-line:active {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+}
+.player-end-pin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
 }
 /* the second choices: quiet beside the gold one, but plainly live (full-strength words, an edge) */
 .player-end-btn {
@@ -1490,6 +1508,69 @@ button.player-line:active {
 .player-end-drain[data-held] {
   opacity: 0.4;
 }
+/* a small screen, by its width or its height (a phone either way up, a short window): the card
+   scrolls as a whole, so the questions and the story's text have the screen. the line about who
+   came between and the quiet ways out come after them; only the way on and the way between the
+   questions and the text stay in reach, on one row where they fit */
+@media (max-width: 640px), (max-height: 600px) {
+  .player-end-card {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  .player-end-scroll {
+    flex: 1 0 auto;
+    overflow: visible;
+    padding-bottom: 16px;
+  }
+  .player-end-foot {
+    display: contents;
+  }
+  .player-end-rest {
+    display: block;
+    padding: 0 20px 16px;
+  }
+  .player-end-note {
+    margin: 0 0 12px;
+  }
+  .player-end-actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .player-end-pin {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    /* the way on above the way between, when the two don't fit one row */
+    flex-wrap: wrap-reverse;
+    margin: 0;
+    padding: 10px 16px 12px;
+    border-top: 1px solid color-mix(in srgb, var(--color-line) 80%, transparent);
+    /* the card's own ground, solid: what scrolls beneath must not read through the buttons */
+    background: var(--color-panel);
+  }
+  .player-end-pin > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .player-end-on {
+    display: flex;
+  }
+  .player-end-on .player-end-next {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .player-end-pin .player-end-btn,
+  .player-end-pin .player-end-next {
+    height: 44px;
+  }
+}
+@media (max-height: 600px) and (min-width: 641px) {
+  .player-end {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 56px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  }
+}
 @media (max-width: 640px) {
   .player-end {
     align-items: stretch;
@@ -1500,35 +1581,10 @@ button.player-line:active {
     border-radius: 20px 20px 0 0;
   }
   .player-end-scroll {
-    padding: 20px 20px 10px;
+    padding: 20px 20px 16px;
   }
-  .player-end-foot {
-    padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 14px);
-  }
-  .player-end-actions {
-    justify-content: stretch;
-  }
-  .player-end-actions > * {
-    flex: 1 1 auto;
-    justify-content: center;
-  }
-  .player-end-next {
-    order: -1;
-    flex-basis: 100%;
-    height: 46px;
-  }
-  .player-end-on {
-    order: -1;
-    flex-basis: 100%;
-    display: flex;
-  }
-  .player-end-on .player-end-next {
-    order: 0;
-    flex: 1 1 auto;
-    justify-content: center;
-  }
-  .player-end-on .player-end-btn {
-    height: 46px;
+  .player-end-pin {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
   }
 }
 
@@ -1579,6 +1635,13 @@ button.player-line:active {
 .player-text-actions {
   margin-top: 26px;
   justify-content: flex-start;
+}
+/* the ask for the drawings once more, under the line that says they didn't come */
+.player-text-retry {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 12px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -86,7 +86,7 @@ export const MASTER: readonly Scene[] = [
       army('senator', [2.0, 0, -1.4], 2, { kind: 'stand', pose: 'kneel', shape: 'line', gap: [1.2, 1], seed: 6, face: -1, variants: senators(2, 23), jitter: 0.2 }),
     ],
     captions: [
-      quote(0.8, 4.6, 'Our master and god orders this done.', "a letter he sent out in his officials' names, as Suetonius gives it (Domitian 13)"),
+      quote(0.8, 4.6, 'Our master and god orders this done.', "a letter he sent out in his officials' names as Suetonius gives it (Domitian 13)"),
       // the letter is Suetonius's word alone: nothing of his own that survives uses the title
       aside(5.8, 6, 'The poet Martial flatters him with it. No surviving coin or inscription of his uses it.'),
     ],

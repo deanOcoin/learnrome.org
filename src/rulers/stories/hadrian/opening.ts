@@ -63,7 +63,7 @@ export const OPENING: readonly Scene[] = [
     captions: [
       // Dio 69.4: Trajan is consulting Apollodorus, and Hadrian, proud of some such drawing, butts in
       say(0.8, 6.4, 'Years before, Trajan is consulting his architect, Apollodorus, when the young Hadrian chimes in.'),
-      quote(7.4, 5.4, 'Go away and draw your pumpkins. You know nothing about any of this.', 'Apollodorus to the young Hadrian, as Dio tells it (69.4)'),
+      quote(7.4, 5.4, 'Go away and draw your pumpkins. You know nothing about any of this.', 'Apollodorus to the young Hadrian as Dio tells it (69.4)'),
     ],
     still: 10,
     sources: ['Cassius Dio 69.4', 'Historia Augusta, Hadrian 1.5 and 14.8-9'],

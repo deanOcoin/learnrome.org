@@ -115,7 +115,7 @@ export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onTogg
       </div>
       {/* under the arrows and part of the header, so it shows at a peek too: the way back to the
           reader's place while the sheet shows anything else */}
-      <WayBack className="mx-auto w-full max-w-[36em] pl-3 pr-1" />
+      <WayBack barHidden={snap === 'full'} className="mx-auto w-full max-w-[36em] pl-3 pr-1" />
       <span ref={barRef} className="sheet-progress" aria-hidden="true" />
     </div>
   );

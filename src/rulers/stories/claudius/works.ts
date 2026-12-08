@@ -92,7 +92,7 @@ export const WORKS: readonly Scene[] = [
       say(0.8, 6.7, 'For eleven years 30,000 men dig a tunnel through a mountain to drain the Fucine lake, Suetonius says.'),
       // their line in full, so his answer lands as the joke it is
       say(7.6, 6, 'First he stages a sea battle. The fighters cry, “Hail, emperor, those about to die salute you!”'),
-      quote(13.8, 4, '*Aut non.* Or not.', 'Claudius’s answer, as Suetonius tells it (Claudius 21.6)'),
+      quote(13.8, 4, '*Aut non.* Or not.', 'Claudius’s answer as Suetonius tells it (Claudius 21.6)'),
     ],
     sources: ['Suetonius, Claudius 20.2 and 21.6', 'Tacitus, Annals 12.56-57', 'Cassius Dio 60.33.3-4', 'Pliny the Elder, Natural History 36.124'],
   }),

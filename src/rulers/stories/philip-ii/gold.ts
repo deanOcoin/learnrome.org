@@ -67,7 +67,7 @@ export const GOLD: readonly Scene[] = [
     captions: [
       say(0.8, 5.0, 'In 356, Plutarch says, three messengers reach him on one day, at Potidaea.'),
       say(6.0, 6.0, 'Parmenion has beaten the Illyrians, his horse has won at Olympia, and his son is born.'),
-      quote(12.1, 4.3, 'Fortune, send me some small misfortune to set against all this!', 'Philip, as Plutarch tells it'),
+      quote(12.1, 4.3, 'Fortune, send me some small misfortune to set against all this!', 'Philip as Plutarch tells it'),
     ],
     still: 12.8,
     sources: ['Plutarch, Alexander 3.8', 'Plutarch, Consolation to Apollonius 6 (Moralia 105A)', 'Diodorus 16.8.3-5'],

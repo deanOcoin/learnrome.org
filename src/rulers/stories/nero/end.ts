@@ -106,7 +106,7 @@ export const END: readonly Scene[] = [
     ],
     fx: [fx('glow', [4, 4.2, -54], { size: 4, strength: 0.5, flicker: 0.3 })],
     captions: [
-      quote(0.8, 4.4, 'What an artist dies in me!', 'Nero at the villa, as Suetonius tells it (Nero 49)'),
+      quote(0.8, 4.4, 'What an artist dies in me!', 'Nero at the villa as Suetonius tells it (Nero 49)'),
       ...lines(5.6, 'A letter tells him the senate has declared him a public enemy. Horsemen are on the way.', 'As they ride up he kills himself, his secretary helping his hand. He is thirty.'),
     ],
     still: 12,

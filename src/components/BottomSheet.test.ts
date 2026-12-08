@@ -3,7 +3,7 @@
 // answer has to be the one a map app's sheet has taught every thumb
 
 import { describe, expect, it } from 'vitest';
-import { readingDrag } from './BottomSheet';
+import { landing, readingDrag } from './BottomSheet';
 
 const at = (snap: 'peek' | 'half' | 'full', top: number, dx: number, dy: number, heldMs = 60) => readingDrag({ snap, top, dx, dy, heldMs });
 
@@ -49,5 +49,47 @@ describe('a finger on the reading', () => {
   it('never claims a drag at a peek, where the reading can’t be touched', () => {
     expect(at('peek', 0, 0, -14)).toBe('text');
     expect(at('peek', 0, 0, 14)).toBe('text');
+  });
+});
+
+// where a sheet let go of comes to rest: 390x844's three heights
+const heights = { peek: 157, half: 464, full: 776 };
+const land = (from: 'peek' | 'half' | 'full', height: number, velocity: number, restedMs = 12) => landing({ heights, from, height, velocity, restedMs });
+
+describe('a sheet let go of', () => {
+  it('goes one stop the way of an ordinary flick', () => {
+    expect(land('half', 536, -1.2)).toBe('full');
+    expect(land('half', 392, 1.2)).toBe('peek');
+    expect(land('full', 704, 1.2)).toBe('half');
+    expect(land('peek', 230, -1.2)).toBe('half');
+  });
+
+  it('never goes more than one stop from where the drag began, however far a fast drag ran', () => {
+    expect(land('full', 300, 1.5)).toBe('half');
+    expect(land('peek', 600, -1.5)).toBe('half');
+    expect(land('full', 458, 0.8)).toBe('half');
+  });
+
+  it('flicked back from nearly full returns to half, not to a peek', () => {
+    expect(land('half', 745, 1.2)).toBe('half');
+    expect(land('half', 200, -1.2)).toBe('half');
+  });
+
+  it('stays at the end it is already at', () => {
+    expect(land('full', 776, -1.2)).toBe('full');
+    expect(land('full', 790, -1.2)).toBe('full');
+    expect(land('peek', 157, 1.2)).toBe('peek');
+  });
+
+  it('takes a finger that rested before lifting for a hold, not a flick: the nearest stop', () => {
+    expect(land('half', 564, -1.2, 400)).toBe('half');
+    expect(land('half', 745, 1.2, 400)).toBe('full');
+    expect(land('half', 564, -1.2, 140)).toBe('full');
+  });
+
+  it('goes to the nearest stop when let go slowly', () => {
+    expect(land('half', 600, -0.2)).toBe('half');
+    expect(land('half', 640, 0.1)).toBe('full');
+    expect(land('full', 280, 0.3)).toBe('peek');
   });
 });

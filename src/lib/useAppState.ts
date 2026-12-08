@@ -547,6 +547,9 @@ export function useAppState() {
   }, []);
 
   const setDepth = useCallback((d: ReadingDepth) => {
+    // the reading is held at Short while history plays: a reader who asks for more or less has
+    // started reading, so playing stops and the press does what it says at once
+    setPlaying(false);
     setDepthRaw(d);
     writeStored(LS_DEPTH, d);
   }, []);
@@ -650,9 +653,20 @@ export function useAppState() {
     return () => window.clearTimeout(t);
   }, [playing, index, playMs, step, offerAt, offerHeld]);
   useEffect(() => () => reportNextStep(0), []);
+  // a play-through left in a background tab ran on to 1453 with every offer unseen: it stops when
+  // the tab is hidden, where it is, and the reader presses Play to go on
+  useEffect(() => {
+    if (!playing) return;
+    const hidden = () => {
+      if (document.hidden) setPlaying(false);
+    };
+    document.addEventListener('visibilitychange', hidden);
+    return () => document.removeEventListener('visibilitychange', hidden);
+  }, [playing]);
 
   useEffect(() => {
-    if (!playingRef.current || arrival.by !== 'play' || !stories) return;
+    // nothing plays on from the last entry, so no offer there promises that it will
+    if (!playingRef.current || arrival.by !== 'play' || !stories || index >= EVENTS.length - 1) return;
     const o = offerOnce(stories, EVENTS[index], offered.current);
     if (!o) return;
     setOfferHeld(false);

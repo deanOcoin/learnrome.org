@@ -312,8 +312,10 @@ export function Scrubber({
       tabIndex={0}
       aria-label="Story time"
       aria-valuemin={0}
-      aria-valuemax={Math.round(length)}
-      aria-valuenow={Math.round(t)}
+      // whole seconds as the clock beside it shows them (clockTime floors), so the eye and a screen
+      // reader are told the same second
+      aria-valuemax={Math.floor(length + 1e-6)}
+      aria-valuenow={Math.floor(Math.max(0, t) + 1e-6)}
       aria-valuetext={`${spokenTime(t)} of ${spokenTime(length)}${c?.title ? `, ${c.title}` : ''}`}
       onPointerDown={onPointerDown}
       onPointerMove={(e) => e.pointerType === 'mouse' && showTip(e.clientX)}

@@ -118,7 +118,7 @@ export const RUBICON: readonly Scene[] = [
       fx('ripples', [-0.6, 0, -15.5], { size: 4, every: 1.4 }, { from: 11 }),
     ],
     captions: [
-      quote(0.6, 7, 'If I hold back from this crossing, my friends, it will ruin me. If I cross, it will ruin everyone.', 'Caesar at the river, as Appian tells it (Civil Wars 2.35)'),
+      quote(0.6, 7, 'If I hold back from this crossing, my friends, it will ruin me. If I cross, it will ruin everyone.', 'Caesar at the river as Appian tells it (Civil Wars 2.35)'),
       quote(8.2, 4.6, 'The die is cast.', 'Caesar, in Suetonius (Caesar 32); Plutarch has it in Greek, a line from the poet Menander'),
       say(13.2, 5.6, 'He marches on through the night and takes Ariminum before dawn, Plutarch says.'),
     ],

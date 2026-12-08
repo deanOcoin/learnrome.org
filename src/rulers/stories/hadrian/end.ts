@@ -31,7 +31,7 @@ export const END: readonly Scene[] = [
     ],
     captions: [
       say(0.8, 6.4, 'Sick for two years and in pain, he begs for poison or a sword. He dies at Baiae in July 138.'),
-      quote(7.4, 6.8, '*Animula vagula blandula*: little soul, little wanderer, little charmer, guest and friend of my body,', 'Hadrian, dying, as the Historia Augusta gives it (Hadrian 25.9)'),
+      quote(7.4, 6.8, '*Animula vagula blandula*: little soul, little wanderer, little charmer, guest and friend of my body,', 'Hadrian as the Historia Augusta gives it, dying (Hadrian 25.9)'),
       quote(14.4, 6.4, 'where will you go now, to places pale and cold and bare, and make no jokes as you used to?', 'the same poem'),
     ],
     still: 11,

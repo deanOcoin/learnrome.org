@@ -39,8 +39,8 @@ export const NOLA: readonly Scene[] = [
     captions: [
       title(0.6, 3.4, 'Nola, August 14 CE'),
       say(1.2, 6.8, 'Dying at seventy-five, in the room where his father died, he asks for a mirror and has his hair combed.'),
-      quote(8.2, 6.8, 'Have I played my part in the comedy of life well? Then applaud, and see me off the stage.', 'Augustus to his friends, as Suetonius tells it (Augustus 99)'),
-      quote(15.6, 5, 'Livia, live mindful of our marriage, and farewell.', 'His last words, as Suetonius gives them (Augustus 99)'),
+      quote(8.2, 6.8, 'Have I played my part in the comedy of life well? Then applaud, and see me off the stage.', 'Augustus to his friends as Suetonius tells it (Augustus 99)'),
+      quote(15.6, 5, 'Livia, live mindful of our marriage, and farewell.', 'His last words as Suetonius gives them (Augustus 99)'),
     ],
     sources: ['Suetonius, Augustus 98-100', 'Cassius Dio 56.29-31', 'Tacitus, Annals 1.5'],
   }),

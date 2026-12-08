@@ -114,7 +114,7 @@ export const END: readonly Scene[] = [
     // no place title: the asking is at Carnuntum, the picture is the garden he is thinking of
     captions: [
       say(1, 6.2, 'At Carnuntum they beg him to rule again. He recoils as if from the plague, the Epitome says.'),
-      quote(7.5, 7, 'If you could see the cabbages I have planted with my own hands at Salona, you would never ask me to try it.', 'Diocletian, as the Epitome de Caesaribus tells it (39.6)'),
+      quote(7.5, 7, 'If you could see the cabbages I have planted with my own hands at Salona, you would never ask me to try it.', 'Diocletian as the Epitome de Caesaribus tells it (39.6)'),
     ],
     still: 10,
     sources: ['Epitome de Caesaribus 39.6', 'Eutropius 9.28', 'Zosimus 2.10'],

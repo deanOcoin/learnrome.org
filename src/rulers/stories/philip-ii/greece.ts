@@ -130,7 +130,7 @@ export const GREECE: readonly Scene[] = [
     ],
     captions: [
       say(0.6, 5.6, 'The Sacred Band dies where it stands. Seeing the dead, Plutarch says, Philip weeps.'),
-      quote(6.4, 4.6, 'Perish those who suspect these men did or suffered anything shameful.', 'Philip, as Plutarch tells it (Pelopidas 18)'),
+      quote(6.4, 4.6, 'Perish those who suspect these men did or suffered anything shameful.', 'Philip as Plutarch tells it (Pelopidas 18)'),
       say(11.2, 4.4, 'A stone lion is set over their grave. It still stands there.'),
     ],
     still: 8,

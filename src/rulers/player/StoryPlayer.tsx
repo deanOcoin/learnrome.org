@@ -115,6 +115,14 @@ export default function StoryPlayer(props: StoryPlayerProps) {
   const [carried, setCarried] = useState<number | null>(null);
   // what a screen reader is told: the pace as it changes
   const [said, setSaid] = useState('');
+  // at the end, the story's text stands where the questions were (held here, so Escape can go back
+  // to the questions before it closes the player)
+  const [endRead, setEndRead] = useState(false);
+  const endReadRef = useRef(false);
+  // why a story is told in words: this device can't draw it, or its drawings didn't arrive
+  const [textWhy, setTextWhy] = useState<'pictures' | 'arrive'>('pictures');
+  // counts the asks for a story's drawings after they failed to arrive ('Try again')
+  const [retry, setRetry] = useState(0);
   const pace = useStoryPace();
   // counts the stages made: each new one (a remount in development makes one) loads the story again
   const [coreGen, setCoreGen] = useState(0);
@@ -215,22 +223,24 @@ export default function StoryPlayer(props: StoryPlayerProps) {
 
   // where the story is left, kept so it can carry on there: as the player closes or goes Back, as
   // a chain moves on, and as the page is hidden. only a story whose pictures are playing has a place
-  const keepPlace = useCallback(() => {
+  // `of` is the story the place is kept for: nothing is kept unless that is the story loaded and
+  // playing (while a chain's next story loads, the clock may already stand at the next one's place)
+  const keepPlace = useCallback((of: string) => {
     const core = coreRef.current;
-    const at = loadedRef.current;
-    if (!core?.story || !at || modeRef.current !== 'play') return;
-    leaveStoryAt(at, core.t, core.length);
+    if (!core?.story || loadedRef.current !== of || modeRef.current !== 'play') return;
+    leaveStoryAt(of, core.t, core.length);
   }, []);
   // declared before the stage's own effect: as the player goes, this runs while the stage still stands
-  useEffect(() => keepPlace, [id, keepPlace]);
+  useEffect(() => () => keepPlace(id), [id, keepPlace]);
   // heard first (capture): the store writes what it holds as the page goes (localStore.ts), and the
   // place must be in it by then
   useEffect(() => {
-    const hidden = () => document.hidden && keepPlace();
-    window.addEventListener('pagehide', keepPlace, true);
+    const leaving = () => keepPlace(propsRef.current.id);
+    const hidden = () => document.hidden && leaving();
+    window.addEventListener('pagehide', leaving, true);
     document.addEventListener('visibilitychange', hidden, true);
     return () => {
-      window.removeEventListener('pagehide', keepPlace, true);
+      window.removeEventListener('pagehide', leaving, true);
       document.removeEventListener('visibilitychange', hidden, true);
     };
   }, [keepPlace]);
@@ -255,6 +265,13 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       };
       const k = e.key;
       if (k === 'Escape') {
+        // at the end, with the story's text up and no panel over it: back to the questions first,
+        // as Escape closes Read instead before it closes the story
+        if (!panelRef.current && endedRef.current && endReadRef.current) {
+          stop();
+          setEndRead(false);
+          return;
+        }
         if (!panelRef.current) return;
         stop();
         // focus goes back to what opened it once it has gone (closePanel's effect, below)
@@ -269,6 +286,8 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       const core = coreRef.current;
       if (!core || modeRef.current !== 'play' || panelRef.current === 'read') return;
       const onControl = !!target?.closest('button, a[href], [role="button"]');
+      // every key below but play, pause and the pace goes somewhere else in the story
+      let moved = true;
       switch (k) {
         case ' ':
           // a button reached by Tab is pressed by Space, as everywhere. one of the strips' buttons
@@ -280,19 +299,23 @@ export default function StoryPlayer(props: StoryPlayerProps) {
           ateSpace.current = true;
           core.toggle();
           setStarted(true);
+          moved = false;
           break;
         case '-':
         case '_':
           changePace(-1);
+          moved = false;
           break;
         case '+':
         case '=':
           changePace(1);
+          moved = false;
           break;
         case 'k':
         case 'K':
           core.toggle();
           setStarted(true);
+          moved = false;
           break;
         case 'ArrowLeft':
           if (e.shiftKey) core.chapter(-1);
@@ -325,6 +348,8 @@ export default function StoryPlayer(props: StoryPlayerProps) {
         default:
           return;
       }
+      // 'Carrying on from 1:08' is no longer true once the reader has gone somewhere else
+      if (moved) setCarried(null);
       stop();
       showChrome();
     };
@@ -465,6 +490,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       onFail: (why) => {
         if (import.meta.env.DEV) console.warn(`player: the pictures stopped: ${why}`);
         glOK.current = false;
+        setTextWhy('pictures');
         setMode('text');
       },
     });
@@ -495,6 +521,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
     setStarted(false);
     setIntroGone(false);
     setCarried(null);
+    setEndRead(false);
     setMode('loading');
     sigRef.current = '';
     void (async () => {
@@ -503,7 +530,14 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       // deploy that renamed it under an open page) must not read as a story that isn't written:
       // the words are asked for on their own, and the story is told in words
       const pictures = glOK.current && !!coreRef.current;
-      let r = pictures ? await loadStory(id).catch(() => null) : null;
+      // (and it is said as what it is, with a way to ask again: 'Try again' runs this once more)
+      let lost = false;
+      let r = pictures
+        ? await loadStory(id).catch(() => {
+            lost = true;
+            return null;
+          })
+        : null;
       const drawn = !!r;
       if (!r) r = await loadStoryWords(id).catch(() => null);
       // in development a ruler with no story yet plays the stage's own demo, so there is always
@@ -523,6 +557,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       const core = coreRef.current;
       if (!glOK.current || !core || !(drawn || demo)) {
         loadedRef.current = id;
+        setTextWhy(lost && glOK.current && !!core ? 'arrive' : 'pictures');
         setMode('text');
         return;
       }
@@ -547,7 +582,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
     return () => {
       live = false;
     };
-  }, [id, coreGen, reduced, showChrome]);
+  }, [id, coreGen, retry, reduced, showChrome]);
 
   /* ------------------------------------------------------------ the page around it */
 
@@ -654,6 +689,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
     // a finger drawn sideways across the picture turns a chapter
     if (p.type !== 'mouse' && Math.abs(dx) > 56 && Math.abs(dx) > 1.6 * Math.abs(dy) && e.timeStamp - p.t < 900) {
       core.chapter(dx < 0 ? 1 : -1);
+      setCarried(null);
       showChrome();
       return;
     }
@@ -703,6 +739,12 @@ export default function StoryPlayer(props: StoryPlayerProps) {
   }, [panel, showChrome]);
   const seekTo = (t: number) => {
     coreRef.current?.seek(t);
+    setCarried(null);
+    showChrome();
+  };
+  const toChapter = (d: -1 | 1) => {
+    coreRef.current?.chapter(d);
+    setCarried(null);
     showChrome();
   };
 
@@ -729,7 +771,12 @@ export default function StoryPlayer(props: StoryPlayerProps) {
   useLayoutEffect(() => {
     endedRef.current = ended;
     carriedRef.current = carried;
+    endReadRef.current = endRead;
   });
+  // the end card gone: next time it comes with its questions
+  useEffect(() => {
+    if (!ended) setEndRead(false);
+  }, [ended]);
   // the end card gone (a chain moved on, Watch again): what held the focus went with it, and the
   // focus stays in the player, on its name, rather than fall to the page
   useEffect(() => {
@@ -882,13 +929,13 @@ export default function StoryPlayer(props: StoryPlayerProps) {
           />
           <div className="player-row">
             <div className="player-transport">
-              <button type="button" className="player-btn" aria-label={beforeName} title={`${beforeName} ([)`} onClick={() => (coreRef.current?.chapter(-1), showChrome())}>
+              <button type="button" className="player-btn" aria-label={beforeName} title={`${beforeName} ([)`} onClick={() => toChapter(-1)}>
                 <ChapterGlyph dir={-1} />
               </button>
               <button type="button" className="player-btn player-play" aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause (Space)' : 'Play (Space)'} onClick={toggle}>
                 {playing ? <PauseGlyph /> : <PlayGlyph />}
               </button>
-              <button type="button" className="player-btn" aria-label={afterName} title={`${afterName} (])`} onClick={() => (coreRef.current?.chapter(1), showChrome())}>
+              <button type="button" className="player-btn" aria-label={afterName} title={`${afterName} (])`} onClick={() => toChapter(1)}>
                 <ChapterGlyph dir={1} />
               </button>
               <p className="player-time tnum">
@@ -932,6 +979,8 @@ export default function StoryPlayer(props: StoryPlayerProps) {
           onward={onward}
           chain={chain}
           back={back}
+          reading={endRead}
+          onReading={setEndRead}
           onNext={(to) => propsRef.current.onNext(to)}
           onBack={goBack}
           onSeek={(t) => {
@@ -956,7 +1005,8 @@ export default function StoryPlayer(props: StoryPlayerProps) {
           chapters={mode === 'text' ? chapters : null}
           qa={rs?.qa ?? []}
           onward={onward}
-          why={mode === 'missing' ? 'missing' : 'pictures'}
+          why={mode === 'missing' ? 'missing' : textWhy}
+          onRetry={() => setRetry((n) => n + 1)}
           back={back}
           onEnd={whenRead}
           onClose={exit.close}

@@ -43,7 +43,7 @@ export const BUILDER: readonly Scene[] = [
     ],
     captions: [
       say(0.6, 7.3, 'As emperor he sends Apollodorus his own plan for a temple of Venus and Rome, to show he can do without him.'),
-      quote(8, 5.6, "If the goddesses want to get up and go out, they won't be able to.", 'Apollodorus on the seated statues, as Dio tells it (69.4)'),
+      quote(8, 5.6, "If the goddesses want to get up and go out, they won't be able to.", 'Apollodorus on the seated statues as Dio tells it (69.4)'),
       aside(14, 5, 'Dio says Hadrian had him banished, then killed. Many historians doubt it.'),
     ],
     still: 13,

@@ -5,6 +5,7 @@ import { EVENTS, eventIndexById } from '../../data/events';
 import { DUR, EASE_GLIDE, play } from '../../lib/motion';
 import { preloadStory } from '../../lib/rulers';
 import { rulerAddress, useShare } from '../../lib/share';
+import { useStoryPlaces } from '../../lib/watchLog';
 import { formatYear } from '../../types';
 import { ENDINGS, neighbours, type SortKey } from '../order';
 import { hasStory, loadStoryWords } from '../stories';
@@ -85,6 +86,9 @@ export default function RulerPage({ r, single, headingRef, onBack, onClose, onRu
   const his = he === 'she' ? 'her' : 'his';
   const ending = ENDINGS.find((e) => e.how === r.ended.how)?.label ?? '';
   const minutes = r.story ? storyLength(r.story.minutes) : null;
+  // where the story was left part way, in whole seconds, or null: the press carries on from there
+  // (the player does), so the button says so, as the reading's card does
+  const left = useStoryPlaces().get(r.id) ?? null;
   // the ruler's own static page is what is sent: it has a title and a line for a link preview,
   // reads without the app, and leads into it
   const sharing = useShare();
@@ -173,8 +177,14 @@ export default function RulerPage({ r, single, headingRef, onBack, onClose, onRu
               className="btn-accent rl-play inline-flex items-center gap-2 rounded-full border px-4 text-[13.5px] font-semibold text-accent"
             >
               <PlayGlyph size={11} />
-              Play the story
-              {minutes && <span className="rl-play-len tnum">{minutes}</span>}
+              {left === null ? 'Play the story' : 'Carry on the story'}
+              {left !== null ? (
+                <span className="rl-play-len tnum">
+                  from {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+                </span>
+              ) : (
+                minutes && <span className="rl-play-len tnum">{minutes}</span>
+              )}
             </button>
           ) : (
             <span className="rl-play-wait text-[12.5px] text-ink-dim">

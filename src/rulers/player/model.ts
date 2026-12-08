@@ -88,7 +88,8 @@ export function clockTime(s: number): string {
 
 /** the same, said in words for a screen reader: "1 minute 5 seconds" */
 export function spokenTime(s: number): string {
-  const whole = Math.max(0, Math.round(s));
+  // floored, as clockTime is: the two are the same moment said two ways
+  const whole = Math.max(0, Math.floor(s + 1e-6));
   const m = Math.floor(whole / 60);
   const r = whole % 60;
   const mins = m ? `${m} minute${m === 1 ? '' : 's'}` : '';

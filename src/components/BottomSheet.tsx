@@ -47,6 +47,26 @@ export function readingDrag(at: { snap: SnapId; top: number; dx: number; dy: num
   return 'text';
 }
 
+// a finger that has been still this long when it lifts was holding the sheet, not flicking it
+const REST = 150; // ms
+
+/**
+ * where a sheet let go of comes to rest. a flick goes to the next stop that way from where the
+ * sheet IS, never more than one stop from the one the drag began at: pushed from half nearly to
+ * full and flicked back, it returns to half, not to a peek. a slow release, or a finger that
+ * rested before lifting (its last speed is old news), goes to the nearest stop
+ */
+export function landing(at: { heights: Record<SnapId, number>; from: SnapId; height: number; velocity: number; restedMs: number }): SnapId {
+  const { heights, height } = at;
+  if (Math.abs(at.velocity) <= FLICK_VELOCITY || at.restedMs > REST) {
+    return ORDER.reduce((best, id) => (Math.abs(heights[id] - height) < Math.abs(heights[best] - height) ? id : best));
+  }
+  // dragging up grows the sheet
+  const to = at.velocity < 0 ? (ORDER.find((id) => heights[id] > height + 1) ?? 'full') : ([...ORDER].reverse().find((id) => heights[id] < height - 1) ?? 'peek');
+  const i = ORDER.indexOf(at.from);
+  return ORDER[Math.max(i - 1, Math.min(i + 1, ORDER.indexOf(to)))];
+}
+
 /** something between the finger and the reading that takes a drag itself: leave it to it */
 function takesItsOwnDrag(target: EventTarget | null, scroller: HTMLElement): boolean {
   for (let el = target instanceof Element ? target : null; el && el !== scroller; el = el.parentElement) {
@@ -357,6 +377,16 @@ export default function BottomSheet({
   const settleRef = useRef(settle);
   settleRef.current = settle;
 
+  // a finger takes the sheet from where it IS. caught while still gliding to a stop, dropping
+  // the transition alone would put it at the glide's end for one move: the height it has at this
+  // instant is written first. the transition by hand, as the first move can come before React draws
+  const hold = (el: HTMLElement) => {
+    const h = el.getBoundingClientRect().height;
+    el.style.transition = 'none';
+    if (Math.abs(h - parseFloat(el.style.height)) > 0.5) applyHeight(h);
+    return h;
+  };
+
   // before the first paint, so the page opens with the sheet where it belongs
   useLayoutEffect(() => {
     settle(initial);
@@ -421,7 +451,8 @@ export default function BottomSheet({
     // few pixels it took to decide
     d.startX = x;
     d.startY = y;
-    d.startH = el.getBoundingClientRect().height;
+    // the finger is the animation from here
+    d.startH = hold(el);
     d.startTop = sc.scrollTop;
     d.inText = false;
     d.dx = 0;
@@ -433,9 +464,6 @@ export default function BottomSheet({
     // no capture, unlike the handle's drag: this one can begin inside the browser's slop, where
     // the press may still turn out a tap on a link, and a captured pointer would take its click.
     // the window hears the rest either way
-    // the finger is the animation from here. written by hand as well as through the state: the
-    // first height follows in this same event, before React has drawn
-    el.style.transition = 'none';
     el.setAttribute('data-lift', '');
     setDragging(true);
   };
@@ -474,39 +502,45 @@ export default function BottomSheet({
 
   usePauseOnRead(scroller, puttingAway);
 
-  const endDrag = useCallback(() => {
+  const endDrag = useCallback((liftedAt: number) => {
     const d = drag.current;
     if (!d.active) return;
     d.active = false;
     puttingAway.current = false;
     setDragging(false);
-    rootRef.current?.removeAttribute('data-lift');
-    // what judge() wrote by hand, put back by hand: React only writes a style it thinks has changed
-    if (d.from === 'body' && rootRef.current) rootRef.current.style.transition = SETTLE;
+    const el = rootRef.current;
+    el?.removeAttribute('data-lift');
+    // what hold() wrote by hand, put back by hand: React only writes a style it thinks has changed
+    if (el) el.style.transition = SETTLE;
+    const current = el ? el.getBoundingClientRect().height : heightFor(snapRef.current);
 
     if (d.axis === 'x') {
       if (d.dx <= -SWIPE_MIN) onSwipeLeft?.();
       else if (d.dx >= SWIPE_MIN) onSwipeRight?.();
-      return; // height was never touched
+      // the swipe never moved the sheet, but the press may have caught it mid-glide: on it goes
+      if (Math.abs(current - heightFor(snapRef.current)) > 0.5) settle(snapRef.current);
+      return;
+    }
+    // a press that never became a drag (a tap on the header): the stop it was at, or on its way to
+    if (d.axis === 'undecided') {
+      settle(snapRef.current);
+      return;
     }
 
-    const el = rootRef.current;
-    const current = el ? el.getBoundingClientRect().height : heightFor(snapRef.current);
-
-    // a decisive flick goes one stop that way, otherwise snap to the nearest
-    let target: SnapId;
     // let go while the same finger was scrolling the text: the sheet is where it was taken
-    if (d.from === 'body' && d.inText) target = 'full';
-    else if (Math.abs(d.velocity) > FLICK_VELOCITY) {
-      const dir = d.velocity < 0 ? 1 : -1; // dragging up grows the sheet
-      const i = ORDER.indexOf(snapRef.current);
-      target = ORDER[Math.max(0, Math.min(ORDER.length - 1, i + dir))];
-    } else {
-      target = ORDER.reduce((best, id) =>
-        Math.abs(heightFor(id) - current) < Math.abs(heightFor(best) - current) ? id : best
-      );
+    if (d.from === 'body' && d.inText) {
+      settle('full');
+      return;
     }
-    settle(target);
+    settle(
+      landing({
+        heights: { peek: heightFor('peek'), half: heightFor('half'), full: heightFor('full') },
+        from: snapRef.current,
+        height: current,
+        velocity: d.velocity,
+        restedMs: liftedAt - d.lastT,
+      })
+    );
   }, [heightFor, settle]);
 
   // the drag is followed from the window: a mouse can leave the header before the drag commits,
@@ -575,7 +609,7 @@ export default function BottomSheet({
       stop();
       // a finger on the reading that never became the sheet's drag settles nothing
       drag.current.waiting = false;
-      endDrag();
+      endDrag(ev.timeStamp);
     };
     const stop = () => {
       window.removeEventListener('pointermove', move);
@@ -624,7 +658,7 @@ export default function BottomSheet({
     d.pointerId = e.pointerId;
     d.startX = e.clientX;
     d.startY = e.clientY;
-    d.startH = el.getBoundingClientRect().height;
+    d.startH = hold(el);
     d.lastY = e.clientY;
     d.lastT = e.timeStamp;
     d.velocity = 0;

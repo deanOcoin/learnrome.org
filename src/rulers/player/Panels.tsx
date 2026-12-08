@@ -224,6 +224,8 @@ export function EndPanel({
   onward,
   chain,
   back,
+  reading,
+  onReading,
   onNext,
   onBack,
   onAgain,
@@ -234,6 +236,9 @@ export function EndPanel({
   qa: readonly QA[];
   /** the story's text, for 'Read the story' */
   chapters: readonly StoryChapter[] | null;
+  /** the story's text stands where the questions were (the player holds it: Escape goes back to the questions) */
+  reading: boolean;
+  onReading: (on: boolean) => void;
   onward: Onward;
   chain: boolean;
   /** where the way back goes: the rulers' sheet, or the reading the story was opened over */
@@ -248,7 +253,6 @@ export function EndPanel({
   const next = onward.next;
   const [left, setLeft] = useState<number | null>(chain && next ? CHAIN_WAIT : null);
   const [held, setHeld] = useState(false);
-  const [reading, setReading] = useState(false);
   const head = useRef<HTMLHeadingElement>(null);
   const card = useRef<HTMLElement>(null);
   const over = useRef(false);
@@ -257,6 +261,8 @@ export function EndPanel({
   // the heading takes focus as the card comes, and again when its questions and its text change places
   useEffect(() => {
     head.current?.focus({ preventScroll: true });
+    // on a small screen the card itself scrolls: each opens at its top
+    if (card.current) card.current.scrollTop = 0;
   }, [reading]);
   useEffect(() => {
     if (!counting) return;
@@ -264,7 +270,8 @@ export function EndPanel({
       const at = document.activeElement;
       // the heading holds focus from the start, for a screen reader: that alone is nobody reading
       const focused = !!at && at !== head.current && !!card.current?.contains(at);
-      const wait = over.current || performance.now() < busy.current || focused;
+      // nor does the count run where nobody is looking: a tab left at the questions comes back to them
+      const wait = over.current || performance.now() < busy.current || focused || document.hidden;
       setHeld(wait);
       if (!wait) setLeft((n) => (n === null ? null : n - 1));
     }, 1000);
@@ -305,20 +312,27 @@ export function EndPanel({
           </h2>
           {reading && chapters ? <StoryLines chapters={chapters} onSeek={onSeek} /> : qa.length > 0 && <Questions qa={qa} onOpenEvent={onOpenEvent} />}
         </div>
+        {/* on a wide, tall screen one row at the card's foot. on a small one (player.css) the card
+            scrolls as a whole: the line about who came between and the quiet ways out follow the
+            questions or the text, and only the way on and the way between the two stay in reach */}
         <footer className="player-end-foot">
-          {next && onward.note && <p className="player-end-note">{onward.note}</p>}
-          <div className="player-end-actions">
-            <button type="button" className="dlg-btn player-end-btn" onClick={onAgain}>
-              Watch again
-            </button>
+          <div className="player-end-rest">
+            {next && onward.note && <p className="player-end-note">{onward.note}</p>}
+            <div className="player-end-actions">
+              <button type="button" className="dlg-btn player-end-btn" onClick={onAgain}>
+                Watch again
+              </button>
+              <button type="button" className="dlg-btn player-end-btn" onClick={onBack}>
+                {back === 'reading' ? 'Back to the reading' : 'Back to the rulers'}
+              </button>
+            </div>
+          </div>
+          <div className="player-end-pin">
             {chapters && (
-              <button type="button" className="dlg-btn player-end-btn" data-on={reading ? '' : undefined} onClick={() => setReading((r) => !r)}>
+              <button type="button" className="dlg-btn player-end-btn player-end-swap" data-on={reading ? '' : undefined} onClick={() => onReading(!reading)}>
                 {reading ? (qa.length ? 'Back to the questions' : 'Hide the story’s text') : 'Read the story'}
               </button>
             )}
-            <button type="button" className="dlg-btn player-end-btn" onClick={onBack}>
-              {back === 'reading' ? 'Back to the reading' : 'Back to the rulers'}
-            </button>
             {next && (
               <span className="player-end-on">
                 {counting && (
@@ -373,6 +387,7 @@ export function TextTelling({
   qa,
   onward,
   why,
+  onRetry,
   back,
   onEnd,
   onClose,
@@ -385,7 +400,10 @@ export function TextTelling({
   chapters: readonly StoryChapter[] | null;
   qa: readonly QA[];
   onward: Onward;
-  why: 'pictures' | 'missing';
+  /** why there are no pictures: this device can't draw them, they didn't arrive, or there is no story */
+  why: 'pictures' | 'arrive' | 'missing';
+  /** the pictures didn't arrive: ask for them again */
+  onRetry: () => void;
   /** where the way back goes: the rulers' sheet, or the reading the story was opened over */
   back: 'rulers' | 'reading';
   /** the reader has come to the foot of the story's words: it has been read to its end */
@@ -413,7 +431,16 @@ export function TextTelling({
           <CloseButton onClose={onClose} />
         </header>
         <p className="player-text-why">
-          {why === 'missing' ? `${name}’s story isn’t written yet.` : 'The pictures couldn’t play on this device, so here is the story in words.'}
+          {why === 'missing'
+            ? `${name}’s story isn’t written yet.`
+            : why === 'arrive'
+              ? 'The pictures didn’t arrive. Here is the story in words.'
+              : 'The pictures couldn’t play on this device, so here is the story in words.'}
+          {why === 'arrive' && (
+            <button type="button" className="dlg-btn player-end-btn player-text-retry" onClick={onRetry}>
+              Try again
+            </button>
+          )}
         </p>
         {chapters && <StoryLines chapters={chapters} />}
         {qa.length > 0 && (

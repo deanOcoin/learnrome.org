@@ -53,7 +53,17 @@ const warm = (id: string, many = false) => {
  */
 export function WatchStory({ offer, onPlay, className = '', again = false }: { offer: StoryOffer; onPlay: () => void; className?: string; again?: boolean }) {
   return (
-    <button type="button" onClick={onPlay} {...warm(offer.id)} className={`group flex min-h-[44px] w-full items-center gap-3 rounded-xl text-left ${className}`}>
+    <button type="button" onClick={onPlay} {...warm(offer.id)} className={`${ROW} ${className}`}>
+      <RowWords offer={offer} again={again} />
+    </button>
+  );
+}
+
+const ROW = 'group flex min-h-[44px] w-full items-center gap-3 rounded-xl text-left';
+
+function RowWords({ offer, again }: { offer: StoryOffer; again: boolean }) {
+  return (
+    <>
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent transition-colors group-hover:border-accent/75 group-hover:bg-accent/20">
         <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M3.4 1.6v8.8L10.4 6Z" fill="currentColor" />
@@ -66,7 +76,7 @@ export function WatchStory({ offer, onPlay, className = '', again = false }: { o
         </span>
         <span className="sr-only">, {minutesSaid(offer.minutes)}</span>
       </span>
-    </button>
+    </>
   );
 }
 
@@ -83,7 +93,15 @@ export const ROW_H = 44;
 export function StoryCard({ offer, watched, onPlay, className = '' }: { offer: StoryOffer; watched: boolean; onPlay: () => void; className?: string }) {
   // where the story was left (watchLog.ts keeps a place only well inside a story), or null
   const place = useStoryPlaces().get(offer.id) ?? null;
-  if (watched && place === null) return <WatchStory offer={offer} onPlay={onPlay} again className={className} />;
+  // the card and the quiet row it becomes are one button, not two: a story opened from the card
+  // and watched to its end closes onto the row, and the focus goes back to what opened it only
+  // if that is still in the page
+  if (watched && place === null)
+    return (
+      <button type="button" onClick={onPlay} {...warm(offer.id)} className={`${ROW} ${className}`}>
+        <RowWords offer={offer} again />
+      </button>
+    );
   return (
     <button
       type="button"
@@ -91,16 +109,17 @@ export function StoryCard({ offer, watched, onPlay, className = '' }: { offer: S
       {...warm(offer.id)}
       // a container, so the card fits its words to its own width and not the window's: a phone's
       // reading is narrower than a narrow desktop reader. under 360 px the play mark goes (the
-      // whole card is the button, and "Watch Tarquin the Proud’s story" was cut by two pixels on
-      // a 390 px phone); under 300 px the verb is said but not shown, so the longest names fit
+      // whole card is the button), and the words have its room
       className={`story-card surface-accent group @container flex w-full items-center gap-3 rounded-[14px] pl-2.5 pr-3 text-left ${className}`}
       style={{ height: CARD_H }}
     >
       <StoryCoin id={offer.id} size={42} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-semibold leading-snug tracking-[-0.006em] text-ink">
-          <span className="@max-[300px]:sr-only">{place === null ? 'Watch' : 'Carry on'} </span>
-          {offer.name}’s story
+        {/* never cut: a long name takes a second line ("Carry on Romulus Augustulus’s story" in a
+            340 px reader), which the card's height has room for at this leading, and "story" is
+            always there to say what the card is */}
+        <span className="line-clamp-2 text-[15px] font-semibold leading-[1.2] tracking-[-0.006em] text-ink">
+          {place === null ? 'Watch' : 'Carry on'} {offer.name}’s story
         </span>
         <span className="mt-0.5 block truncate text-[12.5px] leading-snug text-ink-dim">
           {place !== null && (
