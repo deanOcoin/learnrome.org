@@ -26,18 +26,19 @@ const STATUE_HERO: KitArt = {
     const holds = HOLDS.includes(o.v.holds as (typeof HOLDS)[number]) ? (o.v.holds as (typeof HOLDS)[number]) : 'spear';
     const role = o.v.metal === false ? 'marble' : 'metal';
     const tint = o.v.metal === false ? undefined : { pigment: 'bronze' };
-    // the pedestal: plinth, base moulding, the die, the cornice
+    // the pedestal: plinth, base moulding, the die, the cornice. the die's two mouldings are steps
+    // in its outline, a fillet under the cornice and one over the base, and its face is left
+    // plain: drawn as two thin lines across it, a mosaic broke them into a pair of dark stones
+    // over a curved row, and the block smiled
     const ped = P();
     ped.rect(9, 94, 44, 6);
     poly(ped, [10, 94, 12, 90.5, 50, 90.5, 52, 94]);
+    ped.rect(13.6, 88.4, 34.8, 2.1);
     ped.rect(15, 68, 32, 22.5);
+    ped.rect(13.6, 68, 34.8, 2.1);
     poly(ped, [11, 68, 13, 64.6, 49, 64.6, 51, 68]);
     ped.rect(12.5, 62.5, 37, 2.4);
     pen.part(ped, 'marble');
-    const mould = P();
-    seg(mould, 15, 72, 47, 72);
-    seg(mould, 15, 87, 47, 87);
-    detail(pen, mould, 3, 0.35, 0.6);
     shade(pen, ped, [9, 62, 53, 100], 0.08);
 
     // the figure, weight on the back leg, the front knee forward and relaxed, the head turned up
