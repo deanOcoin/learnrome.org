@@ -111,18 +111,20 @@ export const SIGN: readonly Scene[] = [
   stage('march', 11, {
     into: { kind: 'dip', dur: 1 },
     set: NOON,
-    // first person in the saddle, riding up to the column crossing the plain ahead
+    // first person in the saddle, riding up to the column crossing the plain ahead. the column
+    // passes right across the way, so an upright phone, where the horse's head fills the middle,
+    // has soldiers either side of it
     camera: { ...ride({ path: [[0.4, 0, 12], [0.4, 0, -4]], t1: 11, rig: 'ride', amount: 0.75, fov: 50, ahead: 30, hold: REINS }), keep: [12, 6] },
     cast: [
-      army(SOLDIER, [-40, 0, -26], 60, { kind: 'march', rows: 3, gap: [1.3, 1.5], speed: 1.6, variants: [SOLDIER, SOLDIER, STANDARD], seed: 71 }),
-      army(GUARD, [-62, 0, -34], 30, { kind: 'march', rows: 2, gap: [1.3, 1.5], speed: 1.6, seed: 72 }),
-      army('cavalry', [-30, 0, -48], 16, { kind: 'walk', rows: 2, gap: [3.2, 3], speed: 1.8, seed: 73 }),
+      army(SOLDIER, [-8, 0, -26], 60, { kind: 'march', rows: 3, gap: [1.3, 1.5], speed: 1.6, variants: [SOLDIER, SOLDIER, STANDARD], seed: 71 }),
+      army(GUARD, [-32, 0, -34], 30, { kind: 'march', rows: 2, gap: [1.3, 1.5], speed: 1.6, seed: 72 }),
+      army('cavalry', [-2, 0, -48], 16, { kind: 'walk', rows: 2, gap: [3.2, 3], speed: 1.8, seed: 73 }),
       fig('tree-olive', [-16, 0, -14], { h: 6 }),
       fig('tree-cypress', [11, 0, -18], { h: 11 }),
       fig('tree-cypress', [14, 0, -22], { h: 12, face: -1 }),
       fig('tree-olive', [24, 0, -40], { h: 7, face: -1 }),
     ],
-    fx: [fx('dust-cloud', [-10, 0, -28], { width: 70, size: 2.2, amount: 0.45, drift: 1.4 })],
+    fx: [fx('dust-cloud', [4, 0, -28], { width: 70, size: 2.2, amount: 0.45, drift: 1.4 })],
     captions: [
       say(0.8, 6.2, 'Eusebius has it otherwise, from the emperor himself, years later and under oath.'),
       title(7.4, 3.4, 'On the march, at midday'),

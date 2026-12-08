@@ -61,7 +61,9 @@ export const END: readonly Scene[] = [
   stage('palace', 13.8, {
     into: { kind: 'wipe', dur: 1.2 },
     set: sheet(),
-    camera: { keys: [k(0, view([0, 4.6, 5.4], [0, 4.6, -12], 40)), k(13.8, view([0.4, 4.8, 3.8], [0.3, 4.8, -12], 40), 'inOut')], keep: [12.6, 12] },
+    // the box a little taller than the two drawings and aimed below their middle, so the plan's
+    // north towers stay clear of the sheet's border and the sea front stands above the captions
+    camera: { keys: [k(0, view([0, 4.35, 5.4], [0, 4.35, -12], 40)), k(13.8, view([0.3, 4.35, 3.8], [0.3, 4.35, -12], 40), 'inOut')], keep: [12.6, 12.6] },
     fx: [
       // the plan struck round from its crossing, the elevation built up from the water
       draft('diocletian-plan', PLAN_AT, { h: 7.4, mode: 'radial', cx: 0.5, cy: 0.45, start: 0, dur: 5.4, from: 0.4, ghost: 0.1 }),
@@ -121,7 +123,7 @@ export const END: readonly Scene[] = [
   stage('split', 14.6, {
     into: { kind: 'fade', dur: 1.4 },
     set: sheet(),
-    camera: { keys: [k(0, view([0, 6.4, -2.6], [0, 6.4, -12], 40)), k(14.6, view([0, 4.8, 5.4], [0, 4.6, -12], 40), 'inOut')], keep: [12.6, 12] },
+    camera: { keys: [k(0, view([0, 6.4, -2.6], [0, 6.4, -12], 40)), k(14.6, view([0, 4.35, 5.4], [0, 4.35, -12], 40), 'inOut')], keep: [12.6, 12.6] },
     // the sheet again, quickly, then the town drawn into it (effects all: a cut-out would cover them)
     fx: [
       draft('diocletian-plan', PLAN_AT, { h: 7.4, mode: 'radial', cx: 0.5, cy: 0.45, dur: 1.6, ghost: 0.2 }),

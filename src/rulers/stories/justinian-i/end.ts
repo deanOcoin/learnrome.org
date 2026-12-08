@@ -1,9 +1,9 @@
 import { fig, fx, globe, k, keys, say, stage, view } from '../../../stage/dsl';
-import type { Scene, Vec2, Vec3 } from '../../../stage/script';
+import type { Scene, Vec2 } from '../../../stage/script';
 import { courtier, emperorPanel, FACE, green, guard, PANEL_Z, wall } from './look';
 
 /**
- * the last years: the monks and the silkworms, walked across the globe; his death in 565, lying in
+ * the last years: the silkworms' road from Serinda, drawn across the globe; his death in 565, lying in
  * state as the court poet Corippus saw him; and the coda, back at Ravenna, from his whole court in
  * to his face in the glass, where the story began.
  */
@@ -11,38 +11,31 @@ import { courtier, emperorPanel, FACE, green, guard, PANEL_Z, wall } from './loo
 const SERINDA: Vec2 = [66.96, 39.65];
 const CONSTANTINOPLE: Vec2 = [28.98, 41.01];
 
-/**
- * a monk walking west across the globe's picture, high and on the right of it, so he never walks
- * through Persia or over the capital's name. the cut-outs keep their place on the screen, not on
- * the map, and a phone's picture is scaled differently from a desktop's; with the shot set north
- * and close (see silk) a phone has them on the steppe road above the Caspian and a desktop on the
- * steppe just north of it
- */
-function monk(seed: number, x0: number, x1: number, y: number): ReturnType<typeof fig> {
-  return fig({ kit: 'monk', seed }, keys<Vec3>([0, [x0, y, 0]], [14, [x1, y, 0], 'linear']), { h: 1.6, face: -1, pose: 'walk', motion: { kind: 'walk', speed: 1 } });
-}
-
 export const END: readonly Scene[] = [
   globe('silk', 14, {
     chapter: 'The last years',
     into: { kind: 'fade', dur: 1.2 },
     year: keys([0, 552], [10, 553]),
     roman: 'justinian-527ce',
-    shots: [k(0, { at: [58, 47.5], d: 0.81 }), k(14, { at: [41.5, 47.5], d: 0.73 }, 'inOut')],
+    // the journey is the line: the view goes west with it, from Serinda over the steppe to the
+    // capital, and stands back at the end to take in Persia, the road it went round. (the monks
+    // were once walked over the map as cut-outs, but a cut-out keeps its place on the screen, not
+    // on the map: on a phone they crossed the Caspian)
+    shots: [k(0, { at: [63.5, 42], d: 0.46 }), k(6.6, { at: [49, 44], d: 0.56 }, 'inOut'), k(12, { at: [39.5, 40.5], d: 0.66 }, 'inOut'), k(14, { at: [39, 40.5], d: 0.66 }, 'inOut')],
     // Procopius gives no road; a dashed line north of Persia, the way the Sogdians came in 568
-    routes: [{ id: 'silk', path: [SERINDA, [58, 43.5], [51.5, 46.9], [46, 46.3], [41.7, 42.1], [36.3, 41.6], CONSTANTINOPLE], from: 1.6, to: 13, ink: 'accent', dashed: true }],
+    routes: [{ id: 'silk', path: [SERINDA, [58, 43.5], [51.5, 46.9], [46, 46.3], [41.7, 42.1], [36.3, 41.6], CONSTANTINOPLE], from: 1.6, to: 10.6, ink: 'accent', dashed: true }],
     marks: [
       { id: 'serinda', at: SERINDA, text: 'Serinda?', glyph: 'dot', from: 0.8 },
-      { id: 'constantinople', at: CONSTANTINOPLE, text: 'Constantinople', glyph: 'city', from: 9 },
+      { id: 'constantinople', at: CONSTANTINOPLE, text: 'Constantinople', glyph: 'city', from: 10.2 },
     ],
-    lit: [{ target: { polity: 'sasanian' }, from: 4, ink: 'rival' }],
+    lit: [{ target: { polity: 'sasanian' }, from: 7.2, ink: 'rival' }],
     names: 'story',
-    over: [monk(81, 3.0, 1.5, 3.2), monk(82, 3.9, 2.4, 3.12)],
     captions: [
       say(0.6, 6.4, 'About 552, Procopius says, monks back from a land called Serinda offer him the secret of silk.'),
       say(7.2, 6.7, 'They bring back silkworm eggs, and the empire begins to raise its own silk, so as not to buy from Persia.'),
     ],
-    still: 10,
+    // the road whole, the capital named and Persia lit, before the next scene starts to arrive
+    still: 12,
     sources: ['Procopius, Wars 8.17.1-8', 'Menander Protector, fragment 10, on the Sogdians’ embassy of 568'],
   }),
 

@@ -19,10 +19,9 @@ const HIPPODROME: SetSpec = wall();
  * rows. it is a glow: a phone draws no bloom and all but loses it, so the flames are drawn too
  */
 const BURNING: FxSpec[] = [
+  // no smoke over them: in glass it does not read (the drawn city has none either)
   fx('fire', [-3.1, 2.0, -13], { size: 2.2, width: 3.4, embers: 0.9 }),
-  fx('smoke', [-3.1, 3.0, -13.5], { size: 2.2, height: 18, rise: 0.9, wind: 0.6, amount: 1 }),
   fx('fire', [3.3, 2.2, -15], { size: 2.6, width: 4.2, embers: 1 }),
-  fx('smoke', [3.3, 3.2, -15.5], { size: 2.6, height: 20, rise: 1, wind: 0.6, amount: 1 }),
   // one farther off, over the middle of the crowd, the one an upright phone sees
   fx('fire', [0.3, 2.7, -17], { size: 3.2, width: 4.2, embers: 0.9 }),
 ];
@@ -107,7 +106,6 @@ export const NIKA: readonly Scene[] = [
     fx: [
       fx('smoke', [-3.5, 3.6, -14], { size: 1.6, height: 14, rise: 0.6, wind: 0.4, amount: 0.75 }),
       fx('smoke', [2.6, 3.6, -14.5], { size: 1.9, height: 16, rise: 0.7, wind: 0.4, amount: 0.8 }),
-      fx('fire', [2.6, 3.3, -14.4], { size: 1.2, width: 2.2, embers: 0.5 }),
     ],
     captions: [
       say(0.8, 6.6, 'He stays. Belisarius and Mundus bring their soldiers into the packed Hippodrome by two gates.'),

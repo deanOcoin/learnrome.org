@@ -1,6 +1,6 @@
 import { army, fig, fx, globe, k, say, stage, title, view } from '../../../stage/dsl';
-import type { LitArea, Scene, Vec2 } from '../../../stage/script';
-import { camp, EMPEROR, EYE, outerWall, parapet, people, WALK } from './look';
+import type { LitArea, Scene, Vec2, Vec3 } from '../../../stage/script';
+import { camp, EMPEROR, EYE, people } from './look';
 
 /**
  * the hook: a night on the land walls in April 1453, in first person, the Ottoman camp's fires
@@ -34,12 +34,25 @@ const MOREA: LitArea = {
   border: [[[22.955, 37.95], [23.02, 37.905]]],
 };
 
-const NIGHT_CAMP = camp(-330, 700, 22, 4, -240);
-/** campfires scattered over the plain where the hook looks, a fixed scatter */
-const CAMPFIRES: readonly (readonly [number, number])[] = Array.from({ length: 48 }, (_, i) => {
+// the wall's top is one drawing in perspective (constantine-xi-walk), true from one spot: the eye a
+// step up on the walk (0.7 m, so the plain shows over the merlons), the card 12 m ahead, its
+// horizon 11.52 m above its foot, the wall running away 32 degrees left of straight ahead. the same
+// numbers as WALK_VIEW in the kit file
+const STAND: Vec3 = [0, EYE + 0.7, 2];
+const CARD: Vec3 = [0, EYE + 0.7 - 11.52, -10];
+const WALL_SIN = Math.sin((32 * Math.PI) / 180);
+const WALL_COS = Math.cos((32 * Math.PI) / 180);
+/** a place on the plain: s metres along the wall from where he stands, r metres out from it */
+function plain(s: number, r: number, y = 0): Vec3 {
+  return [r * WALL_COS - s * WALL_SIN, y, STAND[2] - (s * WALL_COS + r * WALL_SIN)];
+}
+
+const NIGHT_CAMP = camp(-330, 700, 22, 4, 250);
+/** campfires scattered over the plain beyond the outer wall, a fixed scatter */
+const CAMPFIRES: readonly Vec3[] = Array.from({ length: 54 }, (_, i) => {
   const a = Math.sin(i * 12.9898) * 43758.5453;
   const b = Math.sin(i * 78.233) * 12345.6789;
-  return [-660 + (a - Math.floor(a)) * 620, -170 - (b - Math.floor(b)) * 480] as const;
+  return plain((a - Math.floor(a)) * 640, 70 + (b - Math.floor(b)) * 430, 1);
 });
 
 // Mistra's hill: the drawing of the Galata ridge without its timber way, 400 m across and 80 high
@@ -56,7 +69,8 @@ export const OPENING: readonly Scene[] = [
     chapter: 'The walls',
     still: 9,
     set: {
-      sky: { preset: 'night', moon: { az: -62, el: 11, phase: 0.6 }, stars: 0.9, clouds: 0.25 },
+      // the moon over the wall's line, on the left, where the light comes from
+      sky: { preset: 'night', moon: { az: -10, el: 9, phase: 0.6 }, stars: 0.9, clouds: 0.25 },
       ground: { kind: 'dry' },
       fog: { density: 0.3 },
       far: [
@@ -65,38 +79,40 @@ export const OPENING: readonly Scene[] = [
       ],
       light: { from: 'left', strength: 0.8 },
     },
-    // first person, walking the inner wall's walk: the battlements and the towers run away to the
-    // left along the wall, and out over them burn the fires of the camp
+    // first person on the inner wall's walk, a step up so the eye clears the merlons. he stands
+    // where the drawing is true and turns his head: from the towers running away along the wall,
+    // out over the battlements to the plain and the fires of the camp
     camera: {
-      // a step up on the walk, so the eye clears the merlons and finds the plain beyond
-      keys: [k(0, view([5, EYE + 0.9, 3.2], [-115, 7, -80], 46)), k(15, view([-3, EYE + 0.9, 3.2], [-125, 6, -70], 46), 'linear')],
-      rig: { kind: 'walk', amount: 0.45 },
-      keep: [150, 50],
+      keys: [k(0, view(STAND, [-2.6, STAND[1] - 0.9, CARD[2]], 46)), k(15, view(STAND, [1.4, STAND[1] - 1.3, CARD[2]], 46), 'inOut')],
+      rig: { kind: 'walk', amount: 0.3 },
+      // a phone keeps a tower, the battlements and the plain over them. the card reaches 21 m left
+      // of him and 15 m right: enough for a phone on its side, the widest view, at both ends of the turn
+      keep: [8, 4.6],
     },
     cast: [
-      ...parapet(-0.4, 'left', 30, -24),
-      // the inner wall's towers along the walk, every sixty metres, rising over the battlements
-      ...[-34, -94, -154, -214].map((x, i) => fig({ kit: 'tower', seed: 2 + (i % 2) }, [x, WALK, -1.2], { h: 10 })),
-      ...outerWall(-19),
+      // the walk, the battlements, the towers and the outer wall below, as he sees them
+      fig('constantine-xi-walk', CARD, { flat: true }),
       ...NIGHT_CAMP.cast,
       // the great gun, dark on the plain, and the sultan's tent with its banner
-      fig('bombard', [-120, 0, -200], { h: 4 }),
-      fig({ kit: 'tent', seed: 40 }, [-210, 0, -460], { h: 10 }),
-      fig('banner', [-206, 10, -460], { pose: 'fly', h: 6, motion: { kind: 'sway', speed: 0.3, amount: 2 } }),
+      fig('bombard', plain(80, 110), { h: 4 }),
+      fig({ kit: 'tent', seed: 40 }, plain(250, 190), { h: 10 }),
+      fig('banner', plain(250, 194, 10), { pose: 'fly', h: 6, motion: { kind: 'sway', speed: 0.3, amount: 2 } }),
     ],
     fx: [
       ...NIGHT_CAMP.fx,
+      // the nearer fires, each far enough out to stand clear above the merlon it is seen over (he
+      // only turns his head, so nothing slides: a fire at a merlon's top edge would sit on it)
       ...[
-        [-100, -220],
-        [-170, -260],
-        [-60, -300],
-        [-230, -240],
-        [-140, -330],
-        [-300, -300],
-      ].map(([x, z]) => fx('fire', [x, 0, z], { size: 3.4, width: 3, embers: 0.6 })),
+        [60, 100],
+        [112, 120],
+        [40, 124],
+        [164, 132],
+        [92, 176],
+        [224, 112],
+      ].map(([s, r]) => fx('fire', plain(s, r), { size: 3.4, width: 3, embers: 0.6 })),
       // the camp's fires by the hundred across the plain, and their glow on the sky
-      ...CAMPFIRES.map(([x, z]) => fx('glow', [x, 1, z], { size: 10, colour: 'fire', strength: 0.85, flicker: 0.45 })),
-      fx('glow', [-260, 30, -900], { size: 700, strength: 0.5, colour: 'ember', flicker: 0.1 }),
+      ...CAMPFIRES.map((at) => fx('glow', at, { size: 10, colour: 'fire', strength: 0.85, flicker: 0.45 })),
+      fx('glow', [180, 30, -900], { size: 700, strength: 0.5, colour: 'ember', flicker: 0.1 }),
     ],
     captions: [
       title(0.8, 3.6, 'Constantinople, April 1453'),

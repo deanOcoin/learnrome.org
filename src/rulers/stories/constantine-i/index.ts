@@ -18,6 +18,9 @@ import { SIGN } from './sign';
 export const story: Story = {
   id: 'constantine-i',
   style: 'cinema',
+  // the coda's mosaic in finer stones where something is drawn (140 across the field by default),
+  // so the close view of his face has enough of them to be a face
+  tune: { uCellsBusy: 220 },
   scenes: [...RISE, ...SIGN, ...ROME_SCENES, ...EAST_SCENES, ...END],
   sources: [
     'Lactantius, On the Deaths of the Persecutors',

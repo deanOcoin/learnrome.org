@@ -3,7 +3,7 @@ import { P, arch, boxed, circle, detail, ell, flame, glow, lightThrough, opt, po
 
 /**
  * drawings made for Constantine XI's story, 1453: the battlements of the land walls held in the
- * foreground, the breach patched with barrels and earth, Mehmed's fortress on the Bosporus, the
+ * foreground, the wall's top as a man walking it sees it, the breach patched with barrels and earth, Mehmed's fortress on the Bosporus, the
  * boom across the Golden Horn, the hill the ships were hauled over, Hagia Sophia from inside (its
  * east end and dome, its two storeys of columns, its hanging lamps, the dome seen from below), the
  * Golden Gate, and the marble emperor of the legend asleep under it. the kit finds this file by
@@ -98,6 +98,143 @@ const OUTER: KitArt = boxed({
     const sh = P();
     sh.rect(o.light > 0 ? tx - 22 : tx + 8, 8, 14, 92);
     shade(pen, sh, [0, 0, W, 100], 0.2);
+  },
+});
+
+/* ------------------------------------------------------------------ the wall's top, from its walk */
+
+/**
+ * where the picture of the wall's top is seen from, and so how it must be staged: the eye 2.3 m
+ * above the walk (a step up, so the plain shows over the merlons, which stand 1.7 m) and 3.4 m in
+ * from the battlements, looking 32 degrees outward of the wall's own line, at a card 12 m away.
+ * along a wall the gaps between merlons close up to the eye within ten metres or so, as they do in
+ * life: the near ones are open, the rest a line. the picture is 16 m tall, its horizon 28 units down from
+ * its top (11.52 m above its foot), and 36 m wide: 21 m to the left of the eye, where the wall
+ * runs away and a wide screen sees farthest, and 15 m to its right (`centre`, which is also the
+ * drawing's anchor). a camera standing on that spot sees a true perspective however it turns its
+ * head; one that walks off it does not
+ */
+export const WALK_VIEW = { h: 16, aspect: 2.25, centre: 21 / 36, horizon: 28, eye: 2.3, off: 12, yaw: (32 * Math.PI) / 180 } as const;
+/** the battlements' inner face and outer face, metres outward of the eye; the walk's inner edge */
+const WV_IN = 3.4;
+const WV_OUT = 3.8;
+const WV_EDGE = -1.4;
+const WV_SIN = Math.sin(WALK_VIEW.yaw);
+const WV_COS = Math.cos(WALK_VIEW.yaw);
+
+/** a point of the wall on the card, in units: s metres along the wall, r metres outward of the eye, y metres above the walk */
+function onCard(s: number, r: number, y: number): [number, number] {
+  const depth = Math.max(0.5, s * WV_COS + r * WV_SIN);
+  const k = (WALK_VIEW.off / depth) * (100 / WALK_VIEW.h);
+  return [WALK_VIEW.aspect * 100 * WALK_VIEW.centre + (r * WV_COS - s * WV_SIN) * k, WALK_VIEW.horizon - (y - WALK_VIEW.eye) * k];
+}
+
+/** the outline of points seen together, always wound the same way so shapes in one path add up */
+function hull(pts: [number, number][]): number[] {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: [number, number][] = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  const upper: [number, number][] = [];
+  for (const q of [...p].reverse()) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)].flat();
+}
+
+/** a block of the wall (a merlon, a tower, a stretch of curtain) as the eye on the walk sees it */
+function block(p: Path2D, s0: number, s1: number, r0: number, r1: number, y0: number, y1: number): void {
+  const pts: [number, number][] = [];
+  for (const s of [s0, s1]) for (const r of [r0, r1]) for (const y of [y0, y1]) pts.push(onCard(s, r, y));
+  poly(p, hull(pts));
+}
+
+/** a tower standing out from a wall, its top ringed with merlons */
+function towerBlock(p: Path2D, s0: number, len: number, r0: number, r1: number, foot: number, top: number, tooth: number): void {
+  block(p, s0, s0 + len, r0, r1, foot, top);
+  const step = tooth * 1.9;
+  for (let r = r0; r + tooth <= r1 + 0.01; r += step) {
+    block(p, s0, s0 + tooth * 0.6, r, r + tooth, top, top + tooth);
+    block(p, s0 + len - tooth * 0.6, s0 + len, r, r + tooth, top, top + tooth);
+  }
+  for (let s = s0; s + tooth <= s0 + len + 0.01; s += step) {
+    block(p, s, s + tooth, r0, r0 + tooth * 0.6, top, top + tooth);
+    block(p, s, s + tooth, r1 - tooth * 0.6, r1, top, top + tooth);
+  }
+}
+
+const WALK: KitArt = boxed({
+  id: 'constantine-xi-walk',
+  kind: 'building',
+  h: WALK_VIEW.h,
+  aspect: WALK_VIEW.aspect,
+  anchor: [WALK_VIEW.centre, 1],
+  poses: { still: 1 },
+  about:
+    "the top of Constantinople's inner land wall as a man standing on its walk sees it, in perspective: the paved walk under him, the battlements at his right hand, the near merlons apart and the plain seen over them and between them, running away to a point on the horizon; the great towers standing out of the wall, each smaller than the last; and on his left, inside the wall, the roofs and domes of the city. everything right of the battlements and above them is left clear for the plain and the sky. a flat card, true only from one spot: stand the camera as WALK_VIEW says (the card 12 m ahead, its anchor straight in front of the eye, its horizon 11.52 m above its foot)",
+  draw(pen, o) {
+    const W = WALK_VIEW.aspect * 100;
+    const rnd = rng(o.seed, 5);
+    const [vx, vy] = onCard(1e7, 0, WALK_VIEW.eye);
+
+    // the towers, the nearest 40 m along, running away to the vanishing point; a far one lets a
+    // little of the night through, as a far wall stands paler than a near one
+    for (let i = 5; i >= 0; i--) {
+      const t = P();
+      towerBlock(t, 40 + i * 58, 10.5, WV_IN - 0.4, WV_IN + 9, -12, 7.6, 1.2);
+      pen.part(t, 'stone');
+      if (i > 0) lightThrough(pen, t, Math.min(0.3, i * 0.08));
+    }
+
+    // inside the wall: the city's roofs and domes against the sky, dark down to the walk's edge
+    const city = P();
+    city.moveTo(-60, 130);
+    city.lineTo(-5, vy - 3.6);
+    let x = -5;
+    while (x < vx - 4) {
+      const w = 2.4 + rnd() * 4.4;
+      const top = vy - 3.6 - rnd() * 2.4 * (1 - (0.5 * Math.max(0, x)) / vx);
+      const kind = rnd();
+      city.lineTo(x, top);
+      if (kind < 0.5) city.lineTo(x + w / 2, top - w * 0.2);
+      else if (kind > 0.82) city.arc(x + w / 2, top, w / 2, Math.PI, 0);
+      city.lineTo(x + w, top);
+      x += w;
+    }
+    city.lineTo(vx - 1.5, vy - 2.2);
+    city.lineTo(vx, vy + 0.4);
+    city.lineTo(...onCard(5, WV_EDGE, 0));
+    city.closePath();
+    pen.part(city, 'earth');
+
+    // the walk itself, from under his feet to the vanishing point
+    const walk = P();
+    poly(walk, [...onCard(2, WV_EDGE, 0), ...onCard(-0.6, WV_IN, 0), ...onCard(1e5, WV_IN, 0), ...onCard(1e5, WV_EDGE, 0)]);
+    pen.part(walk, 'stone');
+
+    // the battlements along the walk's field side: the breastwork, then merlon after merlon
+    const para = P();
+    block(para, -0.6, 900, WV_IN, WV_OUT, -0.3, 0.9);
+    for (let s = 0.6; s < 200; s += 2.4) block(para, s, s + 1.2, WV_IN, WV_OUT, 0.85, 1.7 - rnd() * 0.08);
+    block(para, 200, 900, WV_IN, WV_OUT, 0.85, 1.4);
+    pen.part(para, 'stone');
+
+    // the paving: joints along the walk and across it, closing up with distance
+    const L = P();
+    for (const r of [-0.2, 1, 2.2]) seg(L, ...onCard(2.4, r, 0), vx, vy);
+    let gap = 1.2;
+    for (let s = 3; s < 90; s += gap) {
+      seg(L, ...onCard(s, WV_EDGE, 0), ...onCard(s, WV_IN, 0));
+      gap *= 1.16;
+    }
+    detail(pen, L, 5, 0.4, 0.9);
+    // the walk a shade paler than the stone that stands on it
+    lightThrough(pen, walk, 0.1);
+    shade(pen, city, [0, 0, W, 100], 0.2);
   },
 });
 
@@ -840,4 +977,4 @@ const MARBLE: KitArt = {
   },
 };
 
-export const ARTS: readonly KitArt[] = [PARAPET, OUTER, STOCKADE, FORTRESS, BOOM, GALATA, HILL, APSE, ARCADE, LAMP, DOME, GOLDEN_GATE, CAVE, MARBLE, SULTAN];
+export const ARTS: readonly KitArt[] = [PARAPET, OUTER, WALK, STOCKADE, FORTRESS, BOOM, GALATA, HILL, APSE, ARCADE, LAMP, DOME, GOLDEN_GATE, CAVE, MARBLE, SULTAN];

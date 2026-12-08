@@ -488,20 +488,11 @@ const BURNING: KitArt = {
   anchor: [0.5, 1],
   poses: { still: 1, burn: 4 },
   about:
-    "the heart of Constantinople burning in the Nika riot, seen over the Hippodrome's crowd: dark roofs, domes and towers, flames standing up from them and smoke going up into the gold; burn moves the flames",
+    "the heart of Constantinople burning in the Nika riot, seen over the Hippodrome's crowd: dark roofs, domes and towers, flames standing up from them into the gold; burn moves the flames",
   draw(pen, o) {
     const ph = o.pose === 'burn' ? (o.frame / Math.max(1, o.frames)) * Math.PI * 2 : 0;
-    // the smoke first, behind everything: a few columns over the worst of the fires, widening as
-    // they climb and leaning with the wind
-    const smoke = new Path2D();
-    for (const [i, x0] of [52, 148, 230, 322].entries()) {
-      for (let j = 0; j < 4; j++) {
-        const y = 52 - j * 13;
-        oval(x0 + j * j * 2.2 + Math.sin(ph + i * 2 + j) * 1.5, y, 7 + j * 3.2, 6 + j * 1.8, 0, smoke);
-      }
-    }
-    pen.part(smoke, 'dark', { alpha: 0.42 });
-    // the flames, two layers: the outer fire, then the hot heart
+    // no smoke: its columns set as brown lumps in the glass, over the fire they came from. the
+    // flames, two layers: the outer fire, then the hot heart
     const outer = new Path2D();
     const inner = new Path2D();
     ROOFS.forEach(([x, w, h], i) => {
