@@ -230,6 +230,11 @@ ${mark}
     return `<a rel="${rel}" href="/events/${e.id}/"><small>${word}</small>${esc(plain(e.title))}, ${esc(formatEventDate(e))}</a>`;
   }
 
+  // what the gold button on an entry's page says it shows: the entry's own year, as the app writes
+  // it. an entry that runs longer than a century ('476 to 1453 CE') is no one year, and naming its
+  // first would be true and odd, so there it is just "it"
+  const seen = (e) => (e.yearEnd != null && e.yearEnd - e.year > 100 ? 'it' : esc(formatYear(e.year)));
+
   function page(e, before, next) {
     const date = formatEventDate(e);
     const title = `${plain(e.title)}, ${date} · LearnRome`;
@@ -270,7 +275,7 @@ ${top(`/?e=${e.id}`, 'Open on the globe')}
 <p class="lr-page-date">${esc(date)} · ${esc(eraName(e.era))} · ${reliability(e)}</p>
 <h1>${inline(e.title)}</h1>
 <p class="lr-page-lead">${inline(e.headline)}</p>
-<p class="lr-page-watch"><a class="lr-page-see" href="/?e=${e.id}">See ${esc(formatYear(e.year))} on the globe</a></p>
+<p class="lr-page-watch"><a class="lr-page-see" href="/?e=${e.id}">See ${seen(e)} on the globe</a></p>
 ${paragraphs(e.body)}
 <h2>Why it matters</h2>
 ${paragraphs(e.whyItMatters)}
@@ -489,7 +494,7 @@ ${s.story.sources.map((x) => `<li>${inline(x)}</li>`).join('\n')}
       : '';
     return `${head({ title, description, canonical: rulerAddress(r.id), extra: social })}
 <body class="lr-page">
-${top(`/?r=${r.id}`, 'Open on the globe')}
+${top(`/?r=${r.id}`, 'Open in the app')}
 <main class="lr-page-main">
 <div class="lr-page-hero">
 ${coinImg(r, 'coin.svg', false)}
@@ -545,7 +550,7 @@ ${items.join('\n')}
       canonical: `${site}/rulers/`,
     })}
 <body class="lr-page">
-${top('/?r=', 'Open on the globe')}
+${top('/?r=', 'Open in the app')}
 <main class="lr-page-main">
 <h1>Every ruler</h1>
 <p class="lr-page-lead">${esc(lead)}</p>

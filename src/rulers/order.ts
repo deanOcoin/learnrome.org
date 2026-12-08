@@ -35,6 +35,20 @@ export function rulerById(id: string): Ruler | undefined {
 }
 
 /** every featured ruler, in time order */
+/**
+ * the order the stories are told in: by the year each reign ended, a tie in the roster's order.
+ * the roster runs by when a reign began, which would tell Cleopatra's story (Caesar, Antony,
+ * Octavian) before Caesar's own; a story is about a whole reign, so it comes when the reign is
+ * over. where "Play them in order" starts and where it goes next both read this one list
+ */
+export function storyOrder(roster: readonly Ruler[] = ROSTER): Ruler[] {
+  return roster
+    .map((r, i) => ({ r, i }))
+    .filter((x) => x.r.tier === 'featured')
+    .sort((a, b) => a.r.to - b.r.to || a.i - b.i)
+    .map((x) => x.r);
+}
+
 export function featured(): readonly Ruler[] {
   return FEATURED;
 }

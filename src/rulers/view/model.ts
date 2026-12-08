@@ -1,4 +1,4 @@
-import { ENDINGS, byEnding, endingCounts, groups, measure, sortRulers, type RulerGroup, type SortKey } from '../order';
+import { ENDINGS, byEnding, endingCounts, groups, measure, sortRulers, storyOrder, type RulerGroup, type SortKey } from '../order';
 import type { StyleId } from '../../stage/script';
 import type { Deaths, Ending, Ruler } from '../types';
 
@@ -218,9 +218,14 @@ export function endingChips(roster: readonly Ruler[]): { how: Ending; label: str
   return ENDINGS.filter((e) => counts[e.how] > 0).map((e) => ({ how: e.how, label: e.label, count: counts[e.how] }));
 }
 
+// "In order" is the list's own order: its groups one after another (the Greeks come between the
+// kings and the Republic, so it is not one run of years from top to bottom), and time order inside
+// each group
+const IN_ORDER = 'Group by group, from Rome’s kings to the fall of Constantinople, each group in time order.';
+
 /** what each measure is, said once under the sort: what it counts, and that it is an estimate */
 export const MEASURE_NOTES: Readonly<Record<SortKey, string>> = {
-  time: 'In time order, from Romulus to the fall of Constantinople. The rulers in grey have a short card instead of a story.',
+  time: `${IN_ORDER} The rulers in grey have a short card instead of a story.`,
   land: 'Land taken from foreign powers, in square kilometres, with a note where it was won before the reign. Every figure is an estimate, most of them rough sums of modern areas, and land won back from other Romans doesn\'t count.',
   deaths: 'The dead of a reign\'s wars and massacres as the sources give them. Most are ancient claims that historians think too high, and each page says what was counted and what historians make of it.',
   years: 'Counted from the day they took power to the day they lost it, where the sources give the dates. The legendary kings come last, since their reigns come from tradition alone.',
@@ -228,7 +233,7 @@ export const MEASURE_NOTES: Readonly<Record<SortKey, string>> = {
 
 /** the note under the sort: with only the stories kept there are no grey rows to explain */
 export function measureNote(key: SortKey, storied: boolean): string {
-  return key === 'time' && storied ? 'In time order, from Romulus to the fall of Constantinople. Each of these has a story.' : MEASURE_NOTES[key];
+  return key === 'time' && storied ? `${IN_ORDER} Each of these has a story.` : MEASURE_NOTES[key];
 }
 
 /** what the noughts are called under each measure */
@@ -246,15 +251,16 @@ export const UNKNOWN_TITLES: Readonly<Record<Exclude<SortKey, 'time'>, string>> 
   years: 'The legendary kings',
 };
 
-/** the rulers the chain plays, in the roster's order: every one whose story is written */
+/** the rulers the chain plays, in the order it plays them (storyOrder): every one whose story is written */
 function chainLine(roster: readonly Ruler[], has: (id: string) => boolean): Ruler[] {
-  return roster.filter((r) => r.tier === 'featured' && has(r.id));
+  return storyOrder(roster).filter((r) => has(r.id));
 }
 
 /**
  * the ruler the chain starts from: the page that's open, else the first story not yet seen to its
  * end (all of them run over two hours, so nobody sees them in one sitting), else, with every one
- * seen, the first again
+ * seen, the first again. "first" is by the order the stories are told in (storyOrder), which is
+ * also where the player goes next (nextStory in player/model.ts)
  */
 export function chainStart(roster: readonly Ruler[], open: string | null, has: (id: string) => boolean, finished: ReadonlySet<string> = new Set()): string | null {
   const line = chainLine(roster, has);

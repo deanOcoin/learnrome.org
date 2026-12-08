@@ -1,5 +1,6 @@
 import type { Scene, Story } from '../../stage/script';
 import type { CaptionAt, Layout } from '../../stage/timeline/layout';
+import { storyOrder } from '../order';
 import type { Ruler } from '../types';
 
 /**
@@ -225,12 +226,15 @@ export function storyName(name: string): string {
   return `${name}’s story`;
 }
 
-/** the next featured ruler after this one, in time order, whose story can play */
+/**
+ * the next story after this ruler's whose story can play, in the order the stories are told
+ * (storyOrder: by the end of each reign), the same list the rulers' sheet starts the chain from
+ */
 export function nextStory(roster: readonly Ruler[], id: string, has: (id: string) => boolean): Ruler | null {
-  const i = roster.findIndex((r) => r.id === id);
+  const line = storyOrder(roster);
+  const i = line.findIndex((r) => r.id === id);
   if (i < 0) return null;
-  for (let j = i + 1; j < roster.length; j++) if (roster[j].tier === 'featured' && has(roster[j].id)) return roster[j];
-  return null;
+  return line.slice(i + 1).find((r) => has(r.id)) ?? null;
 }
 
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
@@ -267,7 +271,11 @@ export function chainNote(roster: readonly Ruler[], fromId: string, toId: string
   const a = roster.findIndex((r) => r.id === fromId);
   const b = roster.findIndex((r) => r.id === toId);
   if (a < 0 || b < 0 || b - a < 2) return null;
-  const between = roster.slice(a + 1, b);
+  // only those with no story of their own: the chain plays in the order reigns ended (storyOrder),
+  // so a featured ruler can stand between two stories in the roster and be the story after next
+  // (Cleopatra, between Sulla and Caesar) or the one just played (Caesar, between her and Augustus)
+  const between = roster.slice(a + 1, b).filter((r) => r.tier !== 'featured');
+  if (!between.length) return null;
   const shown = between.length > 6 ? [...between.slice(0, 5).map((r) => r.name), `${count(between.length - 5)} more`] : between.map((r) => r.name);
   const from = Math.min(...between.map((r) => r.from));
   const to = Math.max(...between.map((r) => r.to));

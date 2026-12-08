@@ -89,13 +89,18 @@ export function StoryCard({ offer, watched, onPlay, className = '' }: { offer: S
       type="button"
       onClick={onPlay}
       {...warm(offer.id)}
-      className={`story-card surface-accent group flex w-full items-center gap-3 rounded-[14px] pl-2.5 pr-3 text-left ${className}`}
+      // a container, so the card fits its words to its own width and not the window's: a phone's
+      // reading is narrower than a narrow desktop reader. under 360 px the play mark goes (the
+      // whole card is the button, and "Watch Tarquin the Proud’s story" was cut by two pixels on
+      // a 390 px phone); under 300 px the verb is said but not shown, so the longest names fit
+      className={`story-card surface-accent group @container flex w-full items-center gap-3 rounded-[14px] pl-2.5 pr-3 text-left ${className}`}
       style={{ height: CARD_H }}
     >
       <StoryCoin id={offer.id} size={42} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold leading-snug tracking-[-0.006em] text-ink">
-          {place === null ? 'Watch' : 'Carry on'} {offer.name}’s story
+          <span className="@max-[300px]:sr-only">{place === null ? 'Watch' : 'Carry on'} </span>
+          {offer.name}’s story
         </span>
         <span className="mt-0.5 block truncate text-[12.5px] leading-snug text-ink-dim">
           {place !== null && (
@@ -113,7 +118,7 @@ export function StoryCard({ offer, watched, onPlay, className = '' }: { offer: S
           {place === null && offer.told && `, ${offer.told}`}
         </span>
       </span>
-      <span aria-hidden="true" className="story-card-play flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-accent">
+      <span aria-hidden="true" className="story-card-play flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-accent @max-[360px]:hidden">
         <svg width="11" height="11" viewBox="0 0 12 12">
           <path d="M3.4 1.6v8.8L10.4 6Z" fill="currentColor" />
         </svg>

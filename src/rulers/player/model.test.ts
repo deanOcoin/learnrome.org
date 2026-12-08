@@ -172,10 +172,27 @@ describe('the chain', () => {
     expect(nextStory(ROSTER, last.id, () => true)).toBeNull();
   });
 
+  it('goes by the end of each reign, so a story never comes before the one it leans on', () => {
+    // Cleopatra's reign began before Caesar's and outlived it: her story (Caesar, Antony, Octavian)
+    // comes after his, not before it as the roster's own order would have it
+    expect(nextStory(ROSTER, 'pyrrhus', () => true)?.id).toBe('sulla');
+    expect(nextStory(ROSTER, 'sulla', () => true)?.id).toBe('julius-caesar');
+    expect(nextStory(ROSTER, 'julius-caesar', () => true)?.id).toBe('cleopatra');
+    expect(nextStory(ROSTER, 'cleopatra', () => true)?.id).toBe('augustus');
+    // a story that cannot play is stepped over, in the same order
+    expect(nextStory(ROSTER, 'sulla', (id) => id !== 'julius-caesar')?.id).toBe('cleopatra');
+    // a ruler with no story is nowhere in the line
+    expect(nextStory(ROSTER, 'galba', () => true)).toBeNull();
+  });
+
   it('names the rulers in between, in a line', () => {
     expect(chainNote(ROSTER, 'nero', 'vespasian')).toBe('Then Galba, Otho and Vitellius, three emperors in one year.');
     expect(chainNote(ROSTER, 'domitian', 'trajan')).toMatch(/^Then Nerva, emperor, 96 to 98 CE\.$/);
     expect(chainNote(ROSTER, 'augustus', 'tiberius')).toBeNull();
+    // a ruler with a story of their own is never named as someone passed over
+    expect(chainNote(ROSTER, 'sulla', 'julius-caesar')).toBeNull();
+    expect(chainNote(ROSTER, 'julius-caesar', 'cleopatra')).toBeNull();
+    expect(chainNote(ROSTER, 'cleopatra', 'augustus')).toBeNull();
     const crowd = chainNote(ROSTER, 'elagabalus', 'valerian')!;
     expect(crowd.startsWith('Then Severus Alexander, ')).toBe(true);
     expect(crowd).toMatch(/ more, [a-z0-9]+ (emperors|rulers) in [a-z0-9]+ years\.$/);

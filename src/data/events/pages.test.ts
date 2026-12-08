@@ -517,7 +517,9 @@ describe('reading pages from the corpus', () => {
       expect(page, e.id).toContain(`<a class="lr-page-open" href="/?e=${e.id}">Open on the globe</a>`);
       // the way into the app under the first paragraph names the entry's own year, and the foot's
       // link carries the entry too: neither drops a reader at the opening
-      expect(page, e.id).toContain(`<p class="lr-page-watch"><a class="lr-page-see" href="/?e=${e.id}">See ${formatYear(e.year)} on the globe</a></p>`);
+      // an entry longer than a century is no one year: its button says "it"
+      const seen = e.yearEnd != null && e.yearEnd - e.year > 100 ? 'it' : formatYear(e.year);
+      expect(page, e.id).toContain(`<p class="lr-page-watch"><a class="lr-page-see" href="/?e=${e.id}">See ${seen} on the globe</a></p>`);
       expect(page.slice(page.indexOf('<footer')), e.id).toContain(`<a href="/?e=${e.id}">Open the globe</a>`);
       expect(page, e.id).not.toContain('noindex');
       expect(count(page, /<h2>Sources<\/h2>/g), e.id).toBe(e.sources.length ? 1 : 0);
@@ -525,6 +527,19 @@ describe('reading pages from the corpus', () => {
     }
     expect(count(files.get('events/index.html')!, /<h1>/g)).toBe(1);
     expect(count(files.get('404.html')!, /<h1>/g)).toBe(1);
+  });
+
+  it('names the year on the way into the app, except for an entry longer than a century', () => {
+    expect(pageOf('cannae-216bce')).toContain('>See 216 BCE on the globe</a>');
+    const long = FULL_EVENTS.filter((e) => e.yearEnd != null && e.yearEnd - e.year > 100);
+    expect(long.length).toBeGreaterThan(0);
+    for (const e of long) {
+      expect(pageOf(e.id), e.id).toContain(`<a class="lr-page-see" href="/?e=${e.id}">See it on the globe</a>`);
+      expect(pageOf(e.id), e.id).not.toMatch(/>See \d+ (?:BCE|CE) on the globe</);
+    }
+    // a span of a century or less keeps its first year
+    const short = FULL_EVENTS.find((e) => e.yearEnd != null && e.yearEnd !== e.year && e.yearEnd - e.year <= 100)!;
+    expect(pageOf(short.id), short.id).toContain(`>See ${formatYear(short.year)} on the globe</a>`);
   });
 
   it('is made of the templates and nothing else, and the coins of shapes and colours', () => {
@@ -666,7 +681,8 @@ describe("the rulers' pages from the roster and the stories", () => {
       expect(page, r.id).toContain(`<h1>${esc(r.name)}</h1>`);
       expect(page, r.id).toContain(`<link rel="canonical" href="${SITE}/rulers/${r.id}/">`);
       expect(page, r.id).toContain(`<meta property="og:url" content="${SITE}/rulers/${r.id}/">`);
-      expect(page, r.id).toContain(`<a class="lr-page-open" href="/?r=${r.id}">Open on the globe</a>`);
+      // the address opens the rulers' sheet over the globe, so the button promises the app, not the globe
+      expect(page, r.id).toContain(`<a class="lr-page-open" href="/?r=${r.id}">Open in the app</a>`);
       expect(page, r.id).toContain(`<title>${esc(r.name)}, ${esc(words.reignRange(r))} · LearnRome</title>`);
       expect(page, r.id).not.toContain('noindex');
       // the story to watch, only where there is one written
@@ -749,7 +765,7 @@ describe("the rulers' pages from the roster and the stories", () => {
     const page = files.get('rulers/index.html')!;
     expect(page).toContain('<title>Every ruler · LearnRome</title>');
     expect(page).toContain(`<link rel="canonical" href="${SITE}/rulers/">`);
-    expect(page).toContain('<a class="lr-page-open" href="/?r=">Open on the globe</a>');
+    expect(page).toContain('<a class="lr-page-open" href="/?r=">Open in the app</a>');
     expect(count(page, /<h1>/g)).toBe(1);
     const body = main(page);
     const sheet = groups();

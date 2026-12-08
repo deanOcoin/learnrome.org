@@ -4,7 +4,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../roster';
-import { rulerById } from '../order';
+import { rulerById, storyOrder } from '../order';
+import { nextStory } from '../player/model';
 import type { Ruler } from '../types';
 import {
   LOOKS,
@@ -265,6 +266,20 @@ describe('the chain', () => {
     expect(chainStart(ROSTER, null, has, new Set(['nobody']))).toBe('romulus');
   });
 
+  it('starts and goes on in one order, the stories\' own: by the end of each reign', () => {
+    const all = () => true;
+    const line = storyOrder(ROSTER).map((r) => r.id);
+    // walking the player's "next" from the sheet's start visits every story once, in that order
+    const walked: string[] = [];
+    for (let at = chainStart(ROSTER, null, all); at; at = nextStory(ROSTER, at, all)?.id ?? null) walked.push(at);
+    expect(walked).toEqual(line);
+    // with some seen, the sheet starts at the first unseen in the same line
+    for (let n = 0; n < line.length; n++) expect(chainStart(ROSTER, null, all, new Set(line.slice(0, n))), `after ${n}`).toBe(line[n]);
+    // Caesar's story before Cleopatra's, whose reign began first and ended last
+    expect(chainStart(ROSTER, null, all, new Set(line.slice(0, line.indexOf('sulla') + 1)))).toBe('julius-caesar');
+    expect(chainWords(ROSTER, 'julius-caesar', all)).toBe('Play them in order, from Julius Caesar');
+  });
+
   it('says where it starts only when that is not the first story', () => {
     const has = (id: string) => id === 'romulus' || id === 'tarquin-the-proud' || id === 'trajan';
     expect(chainWords(ROSTER, 'romulus', has)).toBe('Play them in order');
@@ -286,7 +301,23 @@ describe('the filter for a story', () => {
   it('drops the note about grey rows when none are shown', () => {
     expect(measureNote('time', false)).toBe(MEASURE_NOTES.time);
     expect(measureNote('time', true)).not.toMatch(/grey/);
+    expect(measureNote('time', true)).toMatch(/Each of these has a story\.$/);
     expect(measureNote('land', true)).toBe(MEASURE_NOTES.land);
+  });
+
+  it('says the list runs group by group, which is what it does', () => {
+    // the Greeks sit between the kings and the Republic, so the list is not one run of years
+    const firsts = listModel(ROSTER, 'time', null);
+    if (firsts.kind !== 'groups') throw new Error('not groups');
+    const all = firsts.groups.flatMap((g) => g.rulers);
+    expect(all.some((r, i) => i > 0 && r.from < all[i - 1].from)).toBe(true);
+    for (const g of firsts.groups) expect(g.rulers.every((r, i) => i === 0 || r.from >= g.rulers[i - 1].from), g.era).toBe(true);
+    for (const on of [false, true]) {
+      expect(measureNote('time', on)).toMatch(/^Group by group, from Rome’s kings to the fall of Constantinople, each group in time order\. /);
+      expect(measureNote('time', on)).not.toMatch(/^In time order/);
+    }
+    expect(firsts.groups[0].era).toBe('kings');
+    expect(all[all.length - 1].id).toBe('constantine-xi');
   });
 });
 

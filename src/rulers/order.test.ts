@@ -16,6 +16,7 @@ import {
   rulerById,
   sortRulers,
   spanYears,
+  storyOrder,
 } from './order';
 import { ROSTER } from './roster';
 import type { Ending, Ruler } from './types';
@@ -245,6 +246,24 @@ describe('finding a ruler', () => {
     const f = featured();
     expect(f).toHaveLength(34);
     expect(ids(f)).toEqual(ids(ROSTER.filter((r) => r.tier === 'featured')));
+  });
+
+  it('tells the stories in the order the reigns ended, a tie in the roster\'s order', () => {
+    const line = storyOrder();
+    expect(ids(line)).toEqual([
+      'romulus', 'numa', 'tarquin-the-proud', 'philip-ii', 'alexander', 'pyrrhus', 'sulla', 'julius-caesar', 'cleopatra', 'augustus',
+      'tiberius', 'caligula', 'claudius', 'nero', 'vespasian', 'titus', 'domitian', 'trajan', 'hadrian', 'marcus-aurelius', 'commodus',
+      'septimius-severus', 'caracalla', 'elagabalus', 'valerian', 'aurelian', 'diocletian', 'constantine-i', 'julian', 'theodosius-i',
+      'honorius', 'romulus-augustulus', 'justinian-i', 'constantine-xi',
+    ]);
+    // every featured ruler once, and never a later ending before an earlier one
+    expect([...ids(line)].sort()).toEqual([...ids(featured())].sort());
+    for (let i = 1; i < line.length; i++) expect(line[i].to, line[i].id).toBeGreaterThanOrEqual(line[i - 1].to);
+    // a tie keeps the roster's order, whatever order the list came in
+    const tie = (id: string, to: number) => ({ ...rulerById('trajan')!, id, to });
+    expect(ids(storyOrder([tie('b', 5), tie('a', 5), tie('c', 1)]))).toEqual(['c', 'b', 'a']);
+    // and it is not the roster's order: Cleopatra's reign began before Caesar's and ended after it
+    expect(ids(line)).not.toEqual(ids(featured()));
   });
 
   it('knows the neighbours in time and the nearest featured ones', () => {
