@@ -199,6 +199,8 @@ const KEYS = [
   'learnrome:reading-size', // the september build's type size, only ever removed
   'learnrome:recent', // the entries opened lately
   'learnrome:resume', // the september build's last address, only ever removed
+  'learnrome:story-pace', // how fast the rulers' stories play: slower, as written or faster
+  'learnrome:story-places', // where a story left part way was left, to carry on from
   'learnrome:timeline', // the timeline's frame, era or all
   'learnrome:visited', // whether this is a first visit
   'learnrome:watched', // which rulers' stories have been watched

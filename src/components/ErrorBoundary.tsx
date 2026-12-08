@@ -5,7 +5,9 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { removeStored } from '../lib/storage';
 import { dropLegacyKeys } from '../lib/legacyKeys';
 
-const START_KEYS = ['learnrome:last-event', 'learnrome:paths', 'learnrome:recent', 'learnrome:depth', 'learnrome:timeline'];
+// the stories' pace and the places stories were left at go too: a story that crashed at the place
+// it would carry on from must not come back to it
+const START_KEYS = ['learnrome:last-event', 'learnrome:paths', 'learnrome:recent', 'learnrome:depth', 'learnrome:timeline', 'learnrome:story-places', 'learnrome:story-pace'];
 
 interface Props {
   children: ReactNode;

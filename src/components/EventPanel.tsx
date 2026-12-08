@@ -19,6 +19,7 @@ import { useWorld } from '../lib/worldContext';
 import { peekFindTarget, takeFindTarget, useFindTargetVersion } from '../lib/findTarget';
 import { ERAS, STATUS_PHRASE, formatEventDate, formatEventRange, formatSpan, formatYear, type ControlStatus, type RegionId, type RomeEvent, type Tag } from '../types';
 import Inline, { plain } from './Inline';
+import { useTermLinks } from '../lib/terms';
 import { STATUS_SWATCH } from '../lib/statusStyle';
 import { ArrowGlyph } from './ui';
 import { useNeighbours } from './Reader';
@@ -596,6 +597,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   };
   const placeLinks: PlaceLinks = { list: placesFor(event, diff), seen: new Set(), onPick: pickPlace };
   const bodyLinks: PlaceLinks = { list: placesInBody(event, diff, prose?.cities), seen: placeLinks.seen, onPick: pickPlace };
+  // the Roman words the body uses as if known, each marked once with its note (lib/terms.ts)
+  const terms = useTermLinks(event.id);
 
   // the zones word of the wider world reached the Mediterranean from by now: said only where there
   // is a globe to show them on, and known at first render, so nothing above the body moves
@@ -952,7 +955,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           )}
           {paragraphs.map((p, i) => (
             <p key={`${event.id}.${i}`} data-find={`body:${i}`} className={i > 0 ? 'mt-[0.9em]' : ''}>
-              <Inline text={p} places={bodyLinks} />
+              <Inline text={p} places={bodyLinks} terms={terms} />
             </p>
           ))}
           {keepReading > 0 && (

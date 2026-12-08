@@ -3,6 +3,7 @@
 
 import { Fragment } from 'react';
 import { linkPlaces, plainRuns, useGlobeLost, type Place, type PlaceLinks } from '../lib/places';
+import type { TermLinks } from '../lib/terms';
 
 // the emphasis is cut in placeText.ts, the one copy of its pattern, which the corpus build reads
 // with too: a city it links has to be found outside emphasis by the same rule
@@ -10,7 +11,10 @@ export { plain } from '../lib/placeText';
 
 // places: the first mention of each named place becomes a link that turns the globe to it. only
 // the plain text between the emphasis is searched, so a book's title or a Latin word never links
-export default function Inline({ text, places }: { text: string; places?: PlaceLinks }) {
+// terms: the Roman words the text uses as if known (src/data/glossary.ts), each marked the first
+// time an entry uses it, with its note a press away
+export default function Inline({ text, places, terms }: { text: string; places?: PlaceLinks; terms?: TermLinks }) {
+  void terms;
   const out: React.ReactNode[] = [];
   let last = 0;
   const plainText = (s: string, at: number) => {

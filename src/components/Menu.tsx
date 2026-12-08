@@ -162,7 +162,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
     <>
       {/* one line in the card's width: 'Seven of them, from…' wrapped by a word */}
       <Row icon={<RouteGlyph />} label="Paths" hint={`${countWord(TOURS.length, true)}, from fifteen minutes to an evening`} onClick={go(() => app.setShowLanding(true))} />
-      <Row icon={<ErrataGlyph />} label="Common mistakes" hint="Eighty-two corrections, gently made" onClick={go(() => app.setShowMisconceptions(true))} />
+      <Row icon={<ErrataGlyph />} label="Common mistakes" hint="What almost everyone gets wrong" onClick={go(() => app.setShowMisconceptions(true))} />
       <Row icon={<PlatesGlyph />} label="Rome at a glance" hint="264 BCE, 117 CE and 400 CE side by side" onClick={go(() => app.setShowGlance(true))} />
       <Row icon={<RulersGlyph />} label="Rulers" hint="Every ruler of Rome, with their stories" onClick={go(() => app.openRulers(null))} onIntent={preloadRulers} />
       <Row icon={<ListGlyph />} label="Every event, in order" hint="The whole timeline as a list you can search" onClick={go(onBrowseAll)} />
