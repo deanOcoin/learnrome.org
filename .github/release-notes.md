@@ -6,12 +6,19 @@ New in 3.0:
 
 - Rulers. Every ruler of Rome from the kings to 476, with Philip of Macedon, Alexander, Pyrrhus and Cleopatra, and Justinian and Constantine XI at Constantinople: in time order, or sorted by land won, deaths in war (the ancient figure, who gives it, and what historians make of it) or years on the throne. Open it from the top bar, the menu, search or the key R.
 - A first visit starts at the beginning. One press follows the story in time order, from the first huts above the Tiber to 1453, and the first stops show how the globe, the timeline and the reading work, while Rome's reach grows on the globe behind the opening card.
-- The stories come up as you go: a card in the reading at a ruler's events, coins at the start of each era and on the timeline, an offer at each path's stops, and a pause in Play through history when it reaches one.
+- The stories come up as you go: a card in the reading at a ruler's events, coins at the start of each era and on the timeline, an offer at each path's stops, and in Play through history, which offers each story as it reaches it and then goes on by itself.
 - Thirty-four of them have a story: a few minutes of drawn and animated pictures with captions, each in a look from its ruler's own world. Trajan's climbs his column, Augustus's is carved as he speaks, Caligula's is a farce on a lit stage, Commodus's is a gladiator mosaic, Justinian's is gold glass, Constantine XI's ends on the land walls in 1453. The campaigns are flown on the globe itself. After each story come the questions a reader asks about what came next. Silent, with captions, a "Read instead" text version, and stills for anyone who asks for less motion.
 - Alexander's story is the longest, eleven minutes in four acts, on a red-figure pot, with the Alexander Mosaic for Issus and seven scenes seen through his own eyes.
 - The Greeks: 32 new events, from the first Olympic games and the colonies in Italy that gave Rome its alphabet to Alexander, the kingdoms after him and what Rome took from them, and an eighth guided path, "Greece and Rome".
-- A truer map of the east. From Severus to Jovian, Rome holds northern Mesopotamia, not Babylonia, and northern Mesopotamia, Corduene and the middle Euphrates are regions of their own. Spain goes back to Claudius II in 269, who has an event of his own. 257 events in all.
+- A truer map of the east. From Severus to Jovian, Rome holds northern Mesopotamia, not Babylonia, and northern Mesopotamia, Corduene and the middle Euphrates are regions of their own. Spain goes back to Claudius II in 269, who has an event of his own.
 - Every ruler has a plain page of their own at `/rulers/<id>/`, with the story told as text and its questions, and a list at `/rulers/`.
+- A story carries on where you left it, and plays slower or faster if you like.
+- Plain notes on Roman words. The first time an entry says "consul", "tribune" or "legion", press the word for a short note and the entry where the story explains it.
+- Under the year, the era's name says what it means, and a line says who ruled Rome that year. On a phone that line is in the reading.
+- Search answers the questions people ask: type "first emperor" or "why did Rome fall" and the answer comes first. A wrong letter is forgiven.
+- On a phone the reading moves with your thumb on the text, and has Short and Full beside the date.
+- Share an entry or a ruler as its plain page's address, wherever your device has a share sheet.
+- An entry for Elagabalus, 218 to 222, so every story has its place on the timeline. 258 events in all.
 
 New in 2.1:
 

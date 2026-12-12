@@ -117,6 +117,12 @@ the viewport is where the reader docks:
 The choice is made from the viewport, never the user-agent, so "Request
 Desktop Site" works. `?dock=side` or `?dock=bottom` pins it for testing.
 
+The phone and the desktop need not be served the same. Where something only
+half fits on a phone, the phone gets its own simpler form rather than one
+component bent to do both: the phone's timeline sheet says '12 stories' in an
+era's heading instead of a coin over every event, the path's bar is two rows,
+and the line saying who ruled sits in the reading instead of under the year.
+
 **The opening.** A first visit opens on the planet whole, from space, with the
 reading folded away (the side reader to its card, the sheet to a peek): the
 globe is the thing to see first, and the paths used to cover it. Once it has had
@@ -126,12 +132,15 @@ animated story on the way, and three ways in, 'Start at the beginning' lit gold
 (the first path from its first stop), 'Choose a path' and 'Explore on my own'.
 The top bar's Paths lights to match. On a phone held sideways the card takes the
 folded reader card's place at the top right while it is up, and the planet
-stands beside it. While the card waits, Rome grows behind it: the globe and the
-big year step through eight moments from the first consuls to 476, a few seconds
-each, and come back to rest on the year the app opened with (about thirty
-seconds in all). It is only a look. The address, the reading and what has been
-read never move, and the first press, touch, key or wheel stops it for good; it
-never runs for reduced motion or in a hidden page. A phone's year lives in its
+stands beside it. While the card waits, Rome grows behind it: the globe looks at
+the Mediterranean and the big year steps through eight moments from the first
+consuls to 476, a few seconds each, three times round, then rests on Rome at its
+widest under Trajan until the reader chooses. Rome's own name stands on its
+land, as every other power's does. It is only a look. The address, the reading
+and what has been read never move, and the first press, touch, key or wheel
+stops it for good (Tab alone does not: moving the focus to the card is not a
+choice yet); it never runs for reduced motion or in a hidden page. A phone's
+year lives in its
 sheet, which stays with the reading, so while it runs the big year stands over
 the phone's globe too. The paths are the same dialog as ever, and closing it
 goes back to the card. The first choice ends the opening and brings the reading
@@ -144,7 +153,12 @@ past the events that carry the best of the rulers' stories, and its first seven
 stops teach the app as they go: a path can give a stop one line (`notes` in
 `src/data/tours.ts`), shown in the bar under the path's name (the gold and the
 other colours, the stories, Short and Full, the timeline, the key, the dim lands,
-a power pressed). At a stop whose event offers a story the bar offers it,
+a power pressed). Each line says only what is on screen at that stop; a line
+that talks about something the reader cannot see teaches nothing. On a phone the
+bar is two rows: the path's name whole, then '3 of 30', the progress line,
+Previous, Next and Leave as 40 px targets, and the stop's line under them. The
+count opens a list of the path's stops (a list under the bar on a desktop, a
+sheet on a phone). At a stop whose event offers a story the bar offers it,
 'Watch Romulus's story, 3.5 min'; the path waits while it plays, and closing it
 comes back to the same stop. The chooser shows each path's coins and how many
 stories it passes, and the recap names them and offers the ones not yet watched.
@@ -199,6 +213,10 @@ the reader; the switch at the bar's end ('One era', 'Whole story') goes between
 the opened view and every event at one even scale, one half always lit, and
 that choice is kept. The bar holds still under a drag and opens the era the
 drag ended in when it is let go.
+
+Anything that can be pressed shows a hand under the pointer, on the globe and
+off it (`index.css`, in the base layer, so a drag handle's grab or a disabled
+button's arrow still wins).
 
 Buttons come in three kinds with one behaviour each (`index.css`): `.btn-ghost`
 for bare icons, `.btn-glass` for the pills over the globe, `.btn-accent` for the
@@ -269,15 +287,19 @@ button (beside Paths on a desktop, named in words on a phone). An event that
 carries a story has a card high in the reading, after the summary and before
 'On the globe': the ruler's coin, 'Watch Trajan's story', its length and how it
 is told ('carved in marble relief'). Its room is kept from the first paint, so
-nothing under it moves when it comes, and once the story has been watched it is
-the quiet row 'Watch Trajan's story again'. The first event of an era lists the
+nothing under it moves when it comes. It has three states: 'Watch Trajan's
+story'; 'Carry on Trajan's story', 'from 1:08' under it, once it has been left
+part way; and, once watched to its end, the quiet row 'Watch Trajan's story
+again'. The first event of an era lists the
 era's rulers' stories as coins with names (wrapped in the side reader, one row
 that scrolls sideways on a phone). On the timeline a small coin stands over the
 event that carries each story in an opened-up era or a path's stretch, named on
 hover or focus like an event, and none in the whole story, where they would sit
-a pixel apart. Play through history stops the first time it reaches each ruler's
-story and offers it in the path bar's place, 'Watch Julius Caesar's story, 6 min'
-or 'Keep going'. What has been watched stays in the browser with what has been
+a pixel apart. Play through history offers each ruler's story the first time it
+reaches it, in the path bar's place, 'Watch Julius Caesar's story, 6 min' lit
+gold beside 'Keep going', which fills as a short wait runs out; then it goes on
+by itself. The wait holds while a pointer rests on the offer or focus is in it.
+What has been watched stays in the browser with what has been
 read, and 'Forget what I've read' clears both.
 
 Each story wears a look from its ruler's own world and uses it as a device, not
@@ -298,6 +320,16 @@ humour lives in the drawing and in true or traditional anecdotes, aimed at the
 powerful, never at the dead; killing is never shown. Under
 `prefers-reduced-motion` a story is a sequence of stills that change with the
 captions, with cuts instead of flights.
+
+The player's controls stay few. One pace button says the pace in words ('Usual
+pace', 'Slower', 'Faster') and goes round them on a press, with - and + on the
+keyboard. While a story plays a quote names only its author, cut at the first
+comma, so the doubt goes first ('Brutus as Livy tells it'); paused, the whole
+reference shows. At the end the card holds the questions, 'Read the story' (its
+text in the questions' place), the way back and, in a chain, the next story,
+which starts after a few seconds, says so, and waits while the card is in use;
+'Stay here' stops it. On a small screen the card itself scrolls, each part
+opening at its top.
 
 ## Helping people learn
 
@@ -321,6 +353,15 @@ Small things that orient a reader, all derived from data the app already has:
   with a recap. All of it stays in the browser's localStorage, and 'Forget what
   I've read' in About clears it.
 - Places the text names turn the globe to them.
+- A Roman word the reading uses as if known ('consul', 'tribune') is marked the
+  first time it appears in an entry, with a line of fine dots in the text's own
+  color: quieter than a place's solid gold line, and the word keeps its face
+  and color. A press opens a short note card under the line, with the entry
+  where the story explains the word.
+- Under the year, the era's name is a button that says what the name means, and
+  a quiet line names who ruled that year, each name opening that ruler.
+- On a phone the reading has Short and Full beside its date, and the sheet
+  follows a thumb on the text.
 
 ## Voice
 

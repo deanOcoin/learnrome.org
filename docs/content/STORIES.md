@@ -41,16 +41,28 @@ Three kinds, each with its `captions`, its `sources` and an optional `chapter`:
 - **globe**: the app's own globe. The world layer's `year` (never 0), Rome's
   lands as after a corpus event (`roman`), camera `shots` (flown between at the
   key's ease), `routes` that grow along great circles, `marks` with glyphs,
-  `lit` polities or regions, and which `names` show.
+  `lit` polities or regions, and which `names` show. Where the app has no region
+  or power of the shape the story needs (the Morea in 1449: the one region there,
+  Achaea, takes in Athens and Thebes), `lit` takes an `area`, a `LitArea`: a ring
+  of lon, lat drawn loosely round the land (the globe lights only the land inside,
+  so it may run out to sea) and the stretches of its edge worth a line (a land
+  border; a coast needs none). Its id names one shape for the whole story. Use it
+  only where no region or polity will do.
 - **card**: words over the look's own ground: a title, lines, or a `figure` with
   what it counts and how far to trust it.
 
 `src/stage/dsl.ts` keeps all of this short (keys, camera moves, sets, crowds,
 caption helpers); the existing stories show every pattern. A drawing the kit
-lacks goes in `src/stage/kit/extra/<id>.ts` (exporting `ARTS`, ids prefixed with
-the story's id when they belong to it), an effect in
+lacks goes in `src/stage/kit/extra/<id>.ts` (or `<id>-<n>.ts`, exporting `ARTS`,
+ids prefixed with the story's id when they belong to it), an effect in
 `src/stage/fx/special/<kind>.ts` with its `<kind>.doc.ts`: both are found by
-glob.
+glob. Each file of drawings is its own chunk, fetched with its story and no
+other. To use a drawing from another story's file, name your story under that
+file in `LENT` (`src/stage/kit/index.ts`): it then fetches the whole file, and
+`stories.test.ts` fails for a borrow that is not listed, or a listing that
+borrows nothing. A drawing most stories want belongs in the shared kit instead.
+If a file of drawings fails to arrive the player tells the story in words, so
+the captions must make sense without the pictures.
 
 ## What the engine does for you, and what to watch
 
@@ -61,7 +73,13 @@ glob.
   gives a straight shore.
 - **The keep box** is kept inside the look's frame (the stone frame takes about a
   quarter of an upright phone's width), so never widen it to make up for the frame.
-  Without one, the middle 60% of the 16:9 picture is kept.
+  Without one, the middle 60% of the 16:9 picture is kept. A keep box only widens
+  the view on a narrow screen, so narrowing one to fit a phone changes nothing on
+  a desktop. In a look with a frame of its own (the architect's sheet), the keep
+  box sets the size on screen, not the camera's distance: moving the camera back
+  moves things, it does not make room.
+- **Stills**: under reduced motion each scene is one still, its `still` time or
+  its middle. Pick a moment that sits inside its captions and shows the subject.
 - **First person on an upright screen**: what is held stands on a dark floor at the
   foot of the picture, and the captions sit in it. The floor grows with the scene's
   longest caption, so the hands keep still through a scene. In the film look the
@@ -108,6 +126,11 @@ Everything in `VOICE.md` applies, and a few things more:
 - The story agrees with the app's own events and corrects what the app
   corrects: read the events about the ruler and the "Common mistakes" first.
 - No Greek letters in source: transliterate, or escape them.
+- A quote's `who:` puts its doubt before the first comma or bracket ("Brutus as
+  Livy tells it (1.59)", not "Livy 1.59, telling the story of Brutus"). While a story
+  plays the caption shows only the words before the first comma or bracket
+  (`shortWho`), so a hedge after it is lost to anyone watching.
+  `src/rulers/player/quotes.test.ts` lists what a viewer sees for every quote.
 
 ## Questions
 
@@ -124,7 +147,10 @@ the same voice, with the corpus events they touch in `events`.
   questions of the right length with real event ids, and keeps the voice.
 - In the dev server, `?dev=stage&story=<id>&t=<seconds>&paused=1` shows any
   moment (`aspect=wide|portrait`), `?dev=player&story=<id>` plays it in the real
-  player, and `?dev=kit&paint=style:<look>` shows every drawing in a look.
+  player, `?dev=kit&paint=style:<look>` shows every drawing in a look and
+  `?dev=kit&only=<art id>` one drawing. With `?debug=story` (the dev server, or a
+  `VITE_GLOBE_DEBUG=1` build) `window.__story.seek(t)` moves the real player and
+  globe to any time, so a script can photograph every scene at both sizes.
 - Look at every scene at a desktop size and on an upright phone before calling a
   story finished: the subject inside the phone's frame, nothing cut by the
   captions, the look's device in the picture, the caption true to what is shown.

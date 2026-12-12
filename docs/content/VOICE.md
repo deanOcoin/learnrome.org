@@ -70,6 +70,9 @@ old corpus had two or three of them.
   to be careful.
 - Titles change only if they are stilted. Ids, years, control, tags,
   markers, connects, weight and reliability never change.
+- American spelling in every word a reader sees ('honor', 'color',
+  'center'), as the corpus was first written; ids, keys and names keep theirs
+  (`'theatre'` is a look's id).
 
 ## An example
 
@@ -151,4 +154,6 @@ After:
 The same person wrote the buttons. Short, plain, friendly, never cute.
 "Keep reading" rather than "Expand"; "What changed on the map" is fine;
 "Outside the story" becomes "Not part of the story yet". Sentence case
-everywhere except proper names.
+everywhere except proper names. An apostrophe in the interface is the curly one
+(’): 'Watch Trajan’s story', 'Forget what I’ve read'. The corpus and most of the
+stories still use the straight one.

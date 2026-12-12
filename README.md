@@ -35,7 +35,8 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   who asks for less motion; every ruler also has a plain page of their own.
   You meet the stories along the way, not only in the Rulers list: the first
   path stops at them, the reading offers one wherever its ruler belongs, the
-  timeline marks them with coins, and Play through history pauses to offer each.
+  timeline marks them with coins, and Play through history offers each and goes
+  on. A story carries on where you left it and plays at three paces.
 - **A way in.** A first visit opens on the planet, with Rome growing across it
   from the Republic to 476 while a card offers to start at the beginning, choose
   one of eight paths, or explore alone. The first path walks the whole story in
@@ -68,16 +69,24 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   when word of it reached the Mediterranean world, and who brought it. Press a
   city named in the reading and the globe turns to it with a card saying what
   it was and what it is called today.
-- **Search** across events, people, places and polities, and through the whole
-  text: type "tribune" and, after the events, it lists the sentences that use
+- **Plain notes on Roman words.** The first time an entry uses 'consul',
+  'tribune' or 'legion', a press on the word gives a short note and the entry
+  where the story explains it. Under the year, the era's name says what it
+  means and a line says who ruled.
+- **Search** that answers the questions people ask ("first emperor", "why did
+  Rome fall"), forgives a wrong letter, and goes across events, people, places
+  and polities, and through the whole text: type "tribune" and, after the
+  events, it lists the sentences that use
   the word, starting with the one where the story explains it; choose
   "Chang'an" and the globe flies there.
 - **Rome's extent at a glance**: how much of the map Rome held at every one of
   the 258 events, as one curve, with the third century's breakaway states drawn
   as a split rather than a loss.
 - **One layout for every screen.** The reader docks beside the globe when
-  there's room and becomes a sheet underneath it when there isn't; nothing
-  else changes.
+  there's room and becomes a sheet underneath it when there isn't, a sheet
+  that follows your thumb on the text and has Short and Full. Where a phone is
+  better served by something simpler, it gets that. Where the device has a share
+  sheet, an entry or a ruler can be shared as its plain page's address.
 
 Everything is static. There is no server, no account, no analytics and no
 network call to anywhere but the site itself.

@@ -14,6 +14,8 @@ src/
     Reader.tsx            the side panel; BottomSheet.tsx is the narrow-screen dock
     EventPanel.tsx        an event; RegionHistoryPanel / PolityPanel for selections
     Timeline.tsx          the timeline bar; MobileTimelineRail.tsx its compact form
+    YearCaption.tsx       the big year; CaptionNotes.tsx (lazy) the era's meaning, who ruled
+    TourBar.tsx           a path's bar; PathStops.tsx its list of stops (both lazy)
     MapView.tsx           the old flat map, kept only as the fallback without WebGL2
   globe/
     Globe.tsx             React wrapper, lazy loaded with everything below
@@ -46,11 +48,13 @@ src/
     dsl.ts                helpers that keep stories short
   lib/
     useAppState.ts        ALL app state, exposed through context
+    watchLog.ts           which stories were watched, where one was left, the pace
     useViewport.ts        which way the reader docks (viewport, never user-agent)
     resolveControl.ts     folds control deltas into state per event
   data/
     events/*.ts           13 authored era modules, the source of truth
     events/generated/     built from them, never hand-edited
+    glossary.ts           the Roman words a reading marks, each with a plain note
     world/regions/*.ts    the world layer, authored by region
     world/horizon.ts      how far the Mediterranean world could see, and when
     world/generated/      compiled by npm run build:world
@@ -69,6 +73,11 @@ reading depth, overlays. `AppShell` is presentation over it. On a wide screen
 the reader docks at the side; on a narrow one it becomes a bottom sheet. The
 components are the same, so a tour's position or a selection survives a window
 being resized across the line.
+
+A part may still look different on a phone and a desktop where that is simpler
+and serves each as well: the phone's timeline sheet says '12 stories' in an
+era's heading instead of drawing every coin. Which one shows is keyed on the
+viewport (`useViewport.ts`), never the user-agent.
 
 It also knows how the reader got where they are. `arrival` is the index they
 came from and the kind of move (a step, playback, a timeline drag, a jump, the
@@ -102,11 +111,15 @@ shell keeps its height (or, on a short side layout, its width) clear in the
 globe's insets and in the globe card's room. While the card is up and the globe
 has drawn, `useRomeGrows` (`src/lib/useRomeGrows.ts`; the run itself is
 `romeGrowsRun.ts`, a chunk fetched only then) steps an index through `GROWTH`
-and back to null. The shell hands that event to the globe, the key and the year
-caption in place of the open one (`shownEvent`, `shownControl`); the reading,
+three times round, then rests on Trajan's map (`GROWTH_REST`). The globe frames
+the empire (`frameEmpire()`) and takes the `still` prop: the map changes, the
+camera flies nowhere. `src/globe/romeName.ts` writes Rome's name on its land.
+The shell hands that event to the globe, the key and the year caption
+in place of the open one (`shownEvent`, `shownControl`); the reading,
 the address, the timeline and the read log never see it. A pointerdown,
-touchstart, keydown or wheel anywhere stops it for good, as does the page being
-hidden part way; `motionOK()` false means it never starts. The first choice ends
+touchstart, keydown (but Tab or Shift alone) or wheel anywhere stops it for
+good, even before the card is up, as does the page being hidden part way;
+`motionOK()` false means it never starts. The first choice ends
 the opening: 'Start at the beginning', a path,
 'Explore on my own', Escape, play, any move to another event, a region or a
 power selected, a sentence chosen in search, or opening the reading by hand.
@@ -139,9 +152,13 @@ least the chosen speed, and at least that minus 700 ms after landing.
 
 What a browser remembers between visits lives in small localStorage stores
 built on `src/lib/localStore.ts`: the read log (`readLog.ts`, an event counts
-after 8 s open with the page visible), recent events (`recent.ts`) and how far
-each path got (`tourMemory.ts`). Every access goes through `storage.ts`, so
-private mode just means nothing persists. Nothing leaves the browser.
+after 8 s open with the page visible), recent events (`recent.ts`), how far
+each path got (`tourMemory.ts`), and the stories (`watchLog.ts`: those
+watched to their end, where one was left, the pace). Every access goes through
+`storage.ts`, so private mode just means nothing persists. Nothing leaves the
+browser. Every key is registered in `src/security.test.ts` (`KEYS`) and
+`ErrorBoundary.tsx` (`START_KEYS`), or 'Forget what I've read' and the start-over
+would leave it behind.
 
 Styles that belong to one part of the app (the reader's frame, its content,
 the stage, the timeline, the dialogs, the paths) live in `src/styles/<part>.css`,
@@ -235,6 +252,10 @@ stylesheet (the policy allows no inline styles) and take their look from
 the app imports them. `src/data/events/moved.ts` lists addresses that are no
 longer events of their own and the entry each belongs to now; the app's `?e=` and
 the reading pages both read it, so an old link still opens the right place.
+An entry's page leads into the app with a gold 'See 216 BCE on the globe', a
+ruler's with 'Open in the app'. The pages and the app link a web manifest and
+icons for a phone's home screen, hence `manifest-src 'self'` in all three copies
+of the policy.
 
 The script is in two parts. `scripts/lib/pages.mjs` is the words: functions that
 take the corpus, the moved map, the site's origin and the built stylesheet's name
@@ -323,18 +344,90 @@ app finds the stories through `offers.gen.ts` (a few kilobytes, loaded at idle,
 never the roster; `src/lib/rulers.ts` `useRulerIndex`): the reading's story card
 and the era's coins (`StoryCard.tsx`), the timeline's coins, the path bar's offer
 at a stop, the chooser's coins and the recap (`src/lib/pathStories.ts`), and
-Play through history, which stops at the first event of each ruler's story it
-reaches (`playOffer` in `useAppState.ts`, offered by `PlayStoryOffer.tsx`). The
+Play through history (below). The
 reading knows at first paint which events offer a story from
 `src/lib/storyEvents.gen.ts` (written by `npm run build:rulers` with the index),
 keeps the card's room from the start and asks for the index at once
-(`loadStoryIndex`). A story counts as watched once its player opens on it
-(`src/lib/watchLog.ts`, localStorage, cleared by `forgetReading`), and its card
-becomes the quiet 'Watch again' row. A path's stop can carry a line for the bar
+(`loadStoryIndex`). A story counts as watched once it is seen to its end
+(`src/lib/watchLog.ts`, cleared by `forgetReading`). Left part way, its card
+says 'Carry on' and the player starts where it was left; once watched it becomes
+the quiet 'Watch again' row. A path's stop can carry a line for the bar
 (`Tour.notes`). The coins are the built `/rulers/<id>/coin-small.svg`, plain
 images, so none of this brings the stage. Each ruler also has a static page, `/rulers/<id>/`,
 built like the reading pages: no script, the story told as text, the questions
 and the measures with their sources.
+
+**Drawings per story.** The shared kit (`SHARED` in `src/stage/kit/index.ts`)
+comes with the stage. A drawing made for one story lives in
+`src/stage/kit/extra/<story>.ts`, found by glob, each file a chunk of its own; a
+story that borrows from another's file is named under it in `LENT` and fetches
+the whole file (`stories.test.ts` fails for a borrow not listed there).
+`loadStory` (`src/rulers/stories/index.ts`) fetches the words and, through
+`loadArts`, the drawings, and answers only when both are in, so no scene is built
+with a stand-in. `loadStoryWords` is the words alone: a ruler's page and its
+questions, and the player's fallback when drawings do not arrive, which tells the
+story in words, says so and offers 'Try again'.
+
+**The player** plays at three paces (`PACES` in `watchLog.ts`, kept as a
+setting) and carries on from a kept place. At the end come the questions (or the
+story's text in their place, and Escape goes back to the questions before it
+closes the story), then what next. While a story plays, a quote's attribution is
+cut at its first comma or bracket (`shortWho`, `src/rulers/player/model.ts`), so
+a hedge must stand before the first comma ('Brutus as Livy tells it (1.59)');
+`src/rulers/player/quotes.test.ts` lists what a viewer sees.
+
+**A lit land that is not a region**, where the app has no shape for it (the
+Morea in 1449; the one region there takes in Athens), is a `LitArea`
+(`src/stage/script.ts`, `{ kind: 'area' }` in `src/globe/storyTypes.ts`): a ring
+drawn loosely round the land, since the globe lights only the land inside, and
+the stretches of its edge worth a line.
+
+## More help where the reader is
+
+- **Roman words.** `src/data/glossary.ts` holds 48 terms with a plain note each.
+  The reading marks a term's first use in an entry and opens the note in place,
+  linked to where the story explains the word (`src/data/terms.ts`). A term must
+  mean one thing in this corpus; the known exceptions are data (`notBefore`,
+  `notIn`, `from`). First paint carries only `src/lib/terms.ts`, which fetches
+  `src/lib/termNotes.tsx` once the page has settled: when it comes only an
+  underline is added. `GLOSSARY_MARKS=<file> npx vitest run
+  src/data/glossary.test.ts` writes every marked sentence for a person to read.
+- **Under the year.** `YearCaption.tsx` is in first paint and fetches
+  `CaptionNotes.tsx` at rest: the era's name becomes a button saying what it means
+  (`ERA_MEANS` in `src/data/eras.ts`), and a line names who ruled (`ruledIn` in
+  `src/rulers/offers.ts`, from the index's reigns). It says only what the roster's
+  years say: up to four names, the first two 'and others' past that with no
+  count, an emperor in the East after any other from 395, 'The Republic' from 509
+  to 44 BCE and nothing for the triumvirs. On a phone the line is in the reading
+  (`EventPanel.tsx`), its room kept from first paint only where one is coming.
+- **Search.** `src/lib/searchAsk.ts` runs before the ranking in `fuzzy.ts`: the
+  questions newcomers type, pinned to their answers, and a ruler's own row first.
+  A word a slip from a ruler's name counts only if the site does not use it as
+  typed and it is not an ordinary word. `dateParser.ts` takes the era either side
+  of the year and has no year 0.
+- **Share** (`src/lib/share.ts`) uses the device's share sheet, else the
+  clipboard, and sends the static page's address. There is no `execCommand`
+  fallback: `public/_headers` denies the clipboard, and where there is no share
+  sheet either the button is left out.
+
+**Paths and playing through.** A path's stops can be marked as about the globe
+(`Tour.globe`: a phone opens them with the reading at a peek), the reading
+(`Tour.reading`) or the whole world (`Tour.wide`), and the first path's lines
+(`Tour.notes`) say only what is on screen at that stop. `TourBar.tsx` is fetched
+at idle and `PathStops.tsx` when first opened. Play through history offers each
+story the first time it reaches one (`playOffer` in `useAppState.ts`,
+`PlayStoryOffer.tsx`), waits a few seconds (`playOfferWait`; `holdPlayOffer`
+while a pointer or focus is on it) and goes on; after a story watched from it
+(`watchPlayOffer`) playback carries on. While playing the reading shows Short
+(`shownDepth`; `ownDepth` is the reader's choice); a press on Short or Full, or
+the tab hidden, stops it.
+
+**The phone's sheet** follows a thumb on the text (`readingDrag` in
+`BottomSheet.tsx`, decided once in the first few pixels, since the browser's
+scroll and the sheet's drag cannot share a gesture): at half a push up grows the
+sheet and a pull down from the text's top lowers it; at full only a pull down from
+the very top is the sheet's. A finger takes the sheet from where it is, mid-glide
+too.
 
 ## Control as deltas
 
@@ -411,8 +504,10 @@ as they land, and the world layer (2.2 MB, mostly geometry) follows. The two
 whole-planet hemispheres of imagery and their children are asked for first,
 then whatever the view needs. Prose arrives per era, neighbours prefetched at
 idle. The rulers, their stories and the stage stay out of first paint: the
-sheet and the player load when asked for, each story with its own chunk, and
-the stories' fonts and stylesheets with them. There are no italic faces: a late one relays out every line in its family,
+sheet and the player load when asked for, each story with its own chunk and
+its own drawings, and the stories' fonts and stylesheets with them. The
+glossary's notes and the caption's notes wait until the page has settled, and a
+path's bar is fetched at idle. There are no italic faces: a late one relays out every line in its family,
 and a phone's browser counts that repaint as the page's largest paint. Search's
 chunk is warmed a few seconds after load, so the first Cmd-K finds its field
 ready.
@@ -458,3 +553,9 @@ sizes. The workbenches `?dev=kit`, `?dev=stage`, `?dev=style`, `?dev=rulers` and
   looks' paints, the one place outside `@theme` a colour may be written.
 - Ruler ids are permanent, like event ids: they are `/?r=` and `/rulers/<id>/`.
 - No Greek letters in source: transliterate, or escape them.
+- A story is still told when its drawings do not arrive (`loadStoryWords`), and
+  nothing but `loadStory` needs the kit.
+- A quote's hedge stands before the first comma of its `who:`; a glossary term
+  means one thing in this corpus, or it is not a term.
+- Every storage key is registered in `src/security.test.ts` and `ErrorBoundary.tsx`.
+- American spelling in every word a reader sees; ids and keys keep theirs.
