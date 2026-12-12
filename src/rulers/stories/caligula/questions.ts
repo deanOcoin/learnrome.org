@@ -4,12 +4,12 @@ import type { QA } from '../../types';
 export const QUESTIONS: readonly QA[] = [
   {
     q: 'Did Caligula really make his horse a consul?',
-    a: 'No source says he did. Suetonius, writing about eighty years later, lists the marble stall, the ivory manger, the purple blankets and the jewelled collar, and adds only that Gaius is said to have planned a consulship for the horse. Cassius Dio, nearly two centuries on, says he promised it and would have done it had he lived longer. The lists of consuls for these years name no horse. Many historians read it as one of his jokes at the senate’s expense: the office had become so empty that his horse could fill it.',
+    a: 'No source says he did. Suetonius, writing about eighty years later, lists the marble stall, the ivory manger, the purple blankets and the jeweled collar, and adds only that Gaius is said to have planned a consulship for the horse. Cassius Dio, nearly two centuries on, says he promised it and would have done it had he lived longer. The lists of consuls for these years name no horse. Many historians read it as one of his jokes at the senate’s expense: the office had become so empty that his horse could fill it.',
     events: ['caligula-37ce'],
   },
   {
     q: 'Was he mad?',
-    a: 'Nobody can say. The illness of late 37 was real, and Philo, who lived through it, dates the change in him to it, but no ancient writer names the disease, and modern guesses such as epilepsy or a thyroid disorder can’t be tested. The stories were written down by the class he humiliated, and they pile up without sorting rumour from fact. Some historians, Aloys Winterling the best known, see a method in it: a young autocrat dropping Augustus’s pretence that the emperor was only the first senator, and making senators act out their servility in public.',
+    a: 'Nobody can say. The illness of late 37 was real, and Philo, who lived through it, dates the change in him to it, but no ancient writer names the disease, and modern guesses such as epilepsy or a thyroid disorder can’t be tested. The stories were written down by the class he humiliated, and they pile up without sorting rumor from fact. Some historians, Aloys Winterling the best known, see a method in it: a young autocrat dropping Augustus’s pretense that the emperor was only the first senator, and making senators act out their servility in public.',
     events: ['caligula-37ce'],
   },
   {
@@ -33,7 +33,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Who tells us all this, and can we trust them?',
-    a: 'Two men who knew him wrote about him: Philo of Alexandria, who led a Jewish embassy to him in 40, and the philosopher Seneca, whom Gaius nearly had put to death. Both loathed him. Josephus, writing some fifty years on, gives the fullest account of the murder. Suetonius wrote about eighty years later and Cassius Dio almost two centuries later, both from the senators’ side, and the books of Tacitus on these years are lost. Some stories, like the murder, are well attested. Others, like the horse, read more like the rumours of a frightened court.',
+    a: 'Two men who knew him wrote about him: Philo of Alexandria, who led a Jewish embassy to him in 40, and the philosopher Seneca, whom Gaius nearly had put to death. Both loathed him. Josephus, writing some fifty years on, gives the fullest account of the murder. Suetonius wrote about eighty years later and Cassius Dio almost two centuries later, both from the senators’ side, and the books of Tacitus on these years are lost. Some stories, like the murder, are well attested. Others, like the horse, read more like the rumors of a frightened court.',
     events: ['caligula-37ce'],
   },
 ];

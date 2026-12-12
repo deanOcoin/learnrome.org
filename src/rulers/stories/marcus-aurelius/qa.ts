@@ -9,7 +9,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'What really happened in the rain miracle?',
-    a: 'A storm broke over a Roman army cut off and dying of thirst, in about 172, and every ancient account treats it as more than weather. They differ on whose god sent it. Dio, a pagan, credits an Egyptian magician travelling with Marcus, Arnuphis, who called on Hermes. The monk Xiphilinus, who made the summary of Dio we read, objected that it was the prayers of Christian soldiers, and Tertullian and Eusebius say Marcus wrote a letter admitting as much. The letter that survives is a forgery. On the column, the rain falls from a winged god of its own.',
+    a: 'A storm broke over a Roman army cut off and dying of thirst, in about 172, and every ancient account treats it as more than weather. They differ on whose god sent it. Dio, a pagan, credits an Egyptian magician traveling with Marcus, Arnuphis, who called on Hermes. The monk Xiphilinus, who made the summary of Dio we read, objected that it was the prayers of Christian soldiers, and Tertullian and Eusebius say Marcus wrote a letter admitting as much. The letter that survives is a forgery. On the column, the rain falls from a winged god of its own.',
     events: ['marcomannic-166ce', 'christian-growth-170ce'],
   },
   {

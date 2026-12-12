@@ -35,7 +35,7 @@ export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, o
   if (minimal) {
     return (
       <div className="glass ctl-col hit-col flex flex-col rounded-full text-ink-dim" role="group" aria-label="Globe">
-        <button type="button" className={frame} onClick={onFrame} aria-label={wandered ? `${show} on the globe again` : 'Centre the globe on this event'}>
+        <button type="button" className={frame} onClick={onFrame} aria-label={wandered ? `${show} on the globe again` : 'Center the globe on this event'}>
           <FrameGlyph />
           {hint}
         </button>
@@ -58,7 +58,7 @@ export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, o
         </svg>
       </button>
       <span className="ctl-sep mx-2 h-px" aria-hidden="true" />
-      <button type="button" className={frame} onClick={onFrame} aria-label={wandered ? `${show} on the globe again` : 'Centre the globe on this event'} title="Centre the globe on this event (F)">
+      <button type="button" className={frame} onClick={onFrame} aria-label={wandered ? `${show} on the globe again` : 'Center the globe on this event'} title="Center the globe on this event (F)">
         <FrameGlyph />
         {hint}
       </button>

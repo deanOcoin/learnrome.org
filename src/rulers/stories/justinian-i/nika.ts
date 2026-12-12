@@ -83,7 +83,7 @@ export const NIKA: readonly Scene[] = [
       ...green(-8.7),
     ],
     captions: [
-      say(0.6, 5.4, 'In the palace his council talks of escape. Ships wait at the harbour below.'),
+      say(0.6, 5.4, 'In the palace his council talks of escape. Ships wait at the harbor below.'),
       quote(7.2, 7, 'As for me, I agree with an old saying: royalty is a good burial shroud.', 'Theodora to the council, in Procopius (Wars 1.24.37)'),
     ],
     // once the camera has come to her: at 11 an upright phone cut her in half as she speaks

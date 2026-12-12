@@ -35,7 +35,7 @@ export const FAVOURITES: readonly Scene[] = [
       crowd('citizen', [2, 0, -18], 10, { spread: 1.8, seed: 66 }),
     ],
     captions: [
-      say(0.8, 6.8, 'He leaves the work to favourites: first the guard prefect Perennis, then Cleander, a freed slave.'),
+      say(0.8, 6.8, 'He leaves the work to favorites: first the guard prefect Perennis, then Cleander, a freed slave.'),
       say(8.2, 6.3, 'Cleander sells offices, Dio says, so briskly that the year 190 has twenty-five consuls.'),
     ],
     still: 11,

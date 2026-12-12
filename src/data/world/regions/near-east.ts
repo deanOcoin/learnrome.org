@@ -907,7 +907,7 @@ export const polities: WorldPolity[] = [
     kind: 'kingdom',
     rank: 3,
     summary:
-      'The Mannaeans farmed the valleys south of Lake Urmia and spent their history squeezed between Assyria, Urartu and the Medes, usually paying one of them. The last we hear of them is in 616 BCE, fighting on the Assyrian side, and soon afterwards the Medes absorbed them.',
+      'The Mannaeans farmed the valleys south of Lake Urmia and spent their history squeezed between Assyria, Urartu and the Medes, usually paying one of them. The last we hear of them is in 616 BCE, fighting on the Assyrian side, and soon afterward the Medes absorbed them.',
     sources: ['Sargon II, Letter to Ashur (the Eighth Campaign)', 'Fall of Nineveh Chronicle (ABC 3)'],
     phases: [{ from: -830, to: -613, rings: [R_MANNAEA] }],
   },
@@ -1154,7 +1154,7 @@ export const polities: WorldPolity[] = [
     rank: 3,
     knownFrom: -800,
     summary:
-      'The Edomites lived in the rugged country south of the Dead Sea, with their capital at Bozrah. The copper mines of the Arabah had their busiest years in the tenth and ninth centuries, and later the caravan trade from Arabia made Edom prosperous. Nabonidus campaigned against Edom around 552 BCE, and afterwards many Edomites settled in southern Judah, the region later called Idumaea.',
+      'The Edomites lived in the rugged country south of the Dead Sea, with their capital at Bozrah. The copper mines of the Arabah had their busiest years in the tenth and ninth centuries, and later the caravan trade from Arabia made Edom prosperous. Nabonidus campaigned against Edom around 552 BCE, and afterward many Edomites settled in southern Judah, the region later called Idumaea.',
     sources: ['Bienkowski (ed.), Early Edom and Moab', 'Nabonidus Chronicle (ABC 7)'],
     phases: [{ from: -800, to: -552, rings: [R_EDOM] }],
   },

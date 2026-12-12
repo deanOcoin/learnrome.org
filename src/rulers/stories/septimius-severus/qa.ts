@@ -4,7 +4,7 @@ import type { QA } from '../../types';
 export const QUESTIONS: readonly QA[] = [
   {
     q: 'What happened to Geta?',
-    a: "His brother had him killed in December 211, ten months after their father died. Dio says Caracalla asked their mother to bring them together to make peace, and when Geta came, centurions cut him down as he clung to her. Caracalla claimed Geta had plotted against him, and Dio says some 20,000 of Geta's household and soldiers, men and women alike, were killed after him. Geta's name was chiselled off inscriptions across the empire, the arch in the Forum among them, and his face was scraped from portraits like the round panel in Berlin. Caracalla's own story tells what came next.",
+    a: "His brother had him killed in December 211, ten months after their father died. Dio says Caracalla asked their mother to bring them together to make peace, and when Geta came, centurions cut him down as he clung to her. Caracalla claimed Geta had plotted against him, and Dio says some 20,000 of Geta's household and soldiers, men and women alike, were killed after him. Geta's name was chiseled off inscriptions across the empire, the arch in the Forum among them, and his face was scraped from portraits like the round panel in Berlin. Caracalla's own story tells what came next.",
     events: ['citizenship-212ce', 'severus-193ce'],
   },
   {

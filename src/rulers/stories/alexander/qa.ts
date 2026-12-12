@@ -8,7 +8,7 @@ import type { QA } from '../../types';
 export const QUESTIONS: readonly QA[] = [
   {
     q: 'How do we know any of this?',
-    a: "Mostly from writers who lived long after him. The histories written by men who knew him are lost, among them the memoirs of Ptolemy and Aristobulus, who marched with him. The oldest account we have, Diodorus's, was written nearly three centuries after his death. Arrian, the most careful, wrote under Hadrian, more than four centuries after, from those two lost memoirs. Plutarch collected anecdotes for what they show of character, and Curtius and Justin, writing in Latin, keep the colour of a more sensational lost tradition. Coins, inscriptions, the cities he founded and the Babylonian astronomers' diaries, which date Gaugamela by its eclipse, let us check them, and pictures such as the Alexander Mosaic show how he was remembered.",
+    a: "Mostly from writers who lived long after him. The histories written by men who knew him are lost, among them the memoirs of Ptolemy and Aristobulus, who marched with him. The oldest account we have, Diodorus's, was written nearly three centuries after his death. Arrian, the most careful, wrote under Hadrian, more than four centuries after, from those two lost memoirs. Plutarch collected anecdotes for what they show of character, and Curtius and Justin, writing in Latin, keep the color of a more sensational lost tradition. Coins, inscriptions, the cities he founded and the Babylonian astronomers' diaries, which date Gaugamela by its eclipse, let us check them, and pictures such as the Alexander Mosaic show how he was remembered.",
     events: ['alexander-336bce', 'issus-333bce', 'gaugamela-331bce'],
   },
   {
@@ -18,7 +18,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Was Alexander poisoned?',
-    a: "There is no good evidence that he was. The rumour went round at once, with a story that the sons of Antipater, his regent in Macedon, brought poison to Babylon in a mule's hoof, and it suited several of the men fighting over his empire to tell it. Arrian and Plutarch both report it and reject it. What they describe, about ten days of rising fever after a night of heavy drinking, fits an illness far better than any poison known at the time, perhaps malaria or typhoid.",
+    a: "There is no good evidence that he was. The rumor went round at once, with a story that the sons of Antipater, his regent in Macedon, brought poison to Babylon in a mule's hoof, and it suited several of the men fighting over his empire to tell it. Arrian and Plutarch both report it and reject it. What they describe, about ten days of rising fever after a night of heavy drinking, fits an illness far better than any poison known at the time, perhaps malaria or typhoid.",
     events: ['alexander-death-323bce'],
   },
   {

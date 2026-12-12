@@ -93,7 +93,7 @@ export const FOUNDING: readonly Scene[] = [
     ],
     captions: lines(
       0.6,
-      'Romulus yokes a bull and a cow to a plough with a bronze share and cuts a furrow round the Palatine.',
+      'Romulus yokes a bull and a cow to a plow with a bronze share and cuts a furrow round the Palatine.',
       'Where it runs the wall will stand. Romans keep the day, 21 April, as the city’s birthday.',
     ),
     sources: ['Plutarch, Romulus 11-12', 'Livy 1.7.3', 'Tacitus, Annals 12.24', 'Ovid, Fasti 4.819-836'],

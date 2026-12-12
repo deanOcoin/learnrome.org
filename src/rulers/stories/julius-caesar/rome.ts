@@ -42,7 +42,7 @@ export const ROME_SCENES: readonly Scene[] = [
     cast: [fig({ kit: 'coin', v: { beard: 'none', hair: 'short', crown: 'laurel', nose: 'hooked', age: 'old', face: 'lean', metal: 'silver' } }, [0, 0, 0], { h: 7.4, flat: true })],
     captions: [
       say(0.8, 6.4, "Early in 44 he is made dictator for life. His head goes on the coins, the first living Roman's."),
-      say(7.6, 6.6, 'Of all his honours, Suetonius says, he liked best the right to wear a laurel wreath. He was going bald.'),
+      say(7.6, 6.6, 'Of all his honors, Suetonius says, he liked best the right to wear a laurel wreath. He was going bald.'),
       say(14.6, 6.8, 'At a festival in February, Antony offers him a crown three times. The crowd groans, and he refuses it.'),
     ],
     sources: ['Suetonius, Caesar 45 and 76-79', 'Cicero, Philippics 2.84-87', 'Plutarch, Caesar 57 and 61', 'Crawford, Roman Republican Coinage 480'],

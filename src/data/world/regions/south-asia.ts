@@ -344,7 +344,7 @@ export const polities: WorldPolity[] = [
     kind: 'peoples',
     rank: 2,
     summary:
-      'In the later Vedic texts the Kurus and their eastern neighbours the Panchalas sit at the centre of things. Their kings sponsored the great sacrifices, and Michael Witzel has argued that the Kuru kingdom was the first real state in South Asia. Nobody recorded their borders, so take this outline as the rough country of the Painted Grey Ware villages, which the Nanda kings absorbed in the 4th century BCE.',
+      'In the later Vedic texts the Kurus and their eastern neighbors the Panchalas sit at the center of things. Their kings sponsored the great sacrifices, and Michael Witzel has argued that the Kuru kingdom was the first real state in South Asia. Nobody recorded their borders, so take this outline as the rough country of the Painted Grey Ware villages, which the Nanda kings absorbed in the 4th century BCE.',
     sources: [
       'Witzel, Early Sanskritization: Origins and Development of the Kuru State (1995)',
       'Shatapatha Brahmana',
@@ -486,7 +486,7 @@ export const polities: WorldPolity[] = [
     rank: 3,
     knownFrom: -300,
     summary:
-      "Surasena was the kingdom of the Yamuna round Mathura, one of the sixteen great kingdoms in the Buddhist lists. A sutta set at Mathura names its king Avantiputta, a generation after the Buddha, and Megasthenes later heard of the Sourasenoi, who honoured a god the Greeks took for Herakles, with their cities Methora and Kleisobora. Its borders are guesswork, and the Nanda kings absorbed it in the 4th century BCE.",
+      "Surasena was the kingdom of the Yamuna round Mathura, one of the sixteen great kingdoms in the Buddhist lists. A sutta set at Mathura names its king Avantiputta, a generation after the Buddha, and Megasthenes later heard of the Sourasenoi, who honored a god the Greeks took for Herakles, with their cities Methora and Kleisobora. Its borders are guesswork, and the Nanda kings absorbed it in the 4th century BCE.",
     sources: [
       'Anguttara Nikaya',
       'Majjhima Nikaya 84 (Madhura Sutta)',
@@ -662,7 +662,7 @@ export const polities: WorldPolity[] = [
     rank: 2,
     knownFrom: 50,
     summary:
-      "The Western Satraps were Sakas, kin of the Indo-Scythians, who held Gujarat and Malwa for more than three centuries, first under the Kshaharata line and then under Chashtana's family at Ujjayini. I've given them the Indian colour, because within a generation they bore Indian names, and Rudradaman's inscription at Junagadh of 150 CE is the earliest long inscription in Sanskrit we have. Chandragupta II of the Guptas ended the line around 400 CE.",
+      "The Western Satraps were Sakas, kin of the Indo-Scythians, who held Gujarat and Malwa for more than three centuries, first under the Kshaharata line and then under Chashtana's family at Ujjayini. I've given them the Indian color, because within a generation they bore Indian names, and Rudradaman's inscription at Junagadh of 150 CE is the earliest long inscription in Sanskrit we have. Chandragupta II of the Guptas ended the line around 400 CE.",
     sources: [
       'Junagadh inscription of Rudradaman',
       'Nashik cave inscriptions of Ushavadata',
@@ -695,7 +695,7 @@ export const polities: WorldPolity[] = [
     rank: 2,
     knownFrom: 150,
     summary:
-      'The Cholas held the Kaveri delta, the richest rice country in the south, with an inland capital at Uraiyur and a great port at Puhar. Ashoka names them among his independent southern neighbours, and the Tamil poems of the Sangam collections remember kings like Karikala, said to have embanked the Kaveri. After about 300 CE the old line sinks out of view for several centuries.',
+      'The Cholas held the Kaveri delta, the richest rice country in the south, with an inland capital at Uraiyur and a great port at Puhar. Ashoka names them among his independent southern neighbors, and the Tamil poems of the Sangam collections remember kings like Karikala, said to have embanked the Kaveri. After about 300 CE the old line sinks out of view for several centuries.',
     sources: [
       'Ashoka, Rock Edict II',
       'Ptolemy, Geography 7.1',
@@ -1410,7 +1410,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'port',
     modern: 'probably Banbhore, near Karachi, Pakistan (site uncertain)',
-    note: 'The port at the mouth of the Indus in the Periplus, where cargoes were unloaded and carried upriver to the capital, Minnagara, then held by quarrelling Parthian princes.',
+    note: 'The port at the mouth of the Indus in the Periplus, where cargoes were unloaded and carried upriver to the capital, Minnagara, then held by quarreling Parthian princes.',
     knownFrom: 50,
   },
   {
@@ -1655,7 +1655,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'port',
     modern: 'Mantai, near Mannar, Sri Lanka',
-    note: "Anuradhapura's main harbour, facing India across the narrow strait, where excavators have found pottery from the Roman and Persian worlds.",
+    note: "Anuradhapura's main harbor, facing India across the narrow strait, where excavators have found pottery from the Roman and Persian worlds.",
   },
   {
     id: 'mahagama',
@@ -1826,7 +1826,7 @@ export const checks: WorldCheck[] = [
   { year: -255, at: AT.kandahar, expect: 'maurya', why: "Ashoka's edict in Greek and Aramaic stands at Kandahar, in the land Seleucus ceded." },
   { year: -250, at: AT.dhauli, expect: 'maurya', why: "Ashoka's edict at Dhauli addresses his officers at Tosali." },
   { year: -250, at: AT.brahmagiri, expect: 'maurya', why: "Ashoka's southernmost edicts stand here." },
-  { year: -250, at: AT.madurai, expect: 'pandya', why: 'Ashoka names the Pandyas among his independent southern neighbours.' },
+  { year: -250, at: AT.madurai, expect: 'pandya', why: 'Ashoka names the Pandyas among his independent southern neighbors.' },
   { year: -160, at: AT.mahagama, expect: 'anuradhapura', why: 'Dutthagamani of Ruhuna now rules the whole island from Anuradhapura.' },
   { year: -150, at: AT.vidisha, expect: 'shunga', why: 'Vidisha is the Shunga second city, where Agnimitra was viceroy.' },
   { year: -50, at: AT.pratishthana, expect: 'satavahana', why: 'Pratishthana is the Satavahana capital.' },
@@ -1836,7 +1836,7 @@ export const checks: WorldCheck[] = [
   { year: 350, at: AT.pataliputra, expect: 'gupta', why: "Pataliputra is in the Gupta heartland under Samudragupta." },
   { year: 420, at: AT.ujjayini, expect: 'gupta', why: 'Chandragupta II has taken Malwa from the Western Satraps.' },
   { year: 450, at: AT.kanchi, expect: 'pallava', why: 'Kanchi is the Pallava capital.' },
-  { year: -900, at: AT.taxila, expect: 'vedic-punjab', why: 'The Gandhari and their neighbours west of the Kurus, in the later Vedic texts.' },
+  { year: -900, at: AT.taxila, expect: 'vedic-punjab', why: 'The Gandhari and their neighbors west of the Kurus, in the later Vedic texts.' },
   { year: -650, at: AT.varanasi, expect: 'kashi', why: 'Ajatashatru of Kashi is a king in his own right in the Brihadaranyaka Upanishad.' },
   { year: -650, at: AT.vaishali, expect: 'vajji', why: 'Videha is a kingdom of the later Vedic texts, before the Vajji league.' },
   { year: -509, at: AT.mathura, expect: 'surasena', why: 'Mathura is the chief city of Surasena, one of the sixteen great kingdoms.' },

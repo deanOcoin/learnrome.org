@@ -9,7 +9,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Was he really the last emperor in the west?',
-    a: 'In law, no. Constantinople never recognised him. To the eastern court the western emperor was still Julius Nepos, whom Orestes had driven out in 475, and who went on ruling Dalmatia from Salona. The emperor Zeno told the senate’s envoys to take Nepos back, and Odoacer even struck coins in his name, while making sure he never crossed the Adriatic. Nepos was murdered by his own men near Salona in 480, and some historians date the end of the western line from then. Tradition has kept the better story, the boy with the names of Rome’s founder and its first emperor.',
+    a: 'In law, no. Constantinople never recognized him. To the eastern court the western emperor was still Julius Nepos, whom Orestes had driven out in 475, and who went on ruling Dalmatia from Salona. The emperor Zeno told the senate’s envoys to take Nepos back, and Odoacer even struck coins in his name, while making sure he never crossed the Adriatic. Nepos was murdered by his own men near Salona in 480, and some historians date the end of the western line from then. Tradition has kept the better story, the boy with the names of Rome’s founder and its first emperor.',
     events: ['nepos-480ce', 'odoacer-476ce'],
   },
   {

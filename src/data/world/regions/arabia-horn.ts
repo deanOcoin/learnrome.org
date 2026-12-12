@@ -493,7 +493,7 @@ export const polities: WorldPolity[] = [
     rank: 3,
     knownFrom: -325,
     summary:
-      'The mountains and oases of south-eastern Arabia were farmed in the Iron Age with underground water channels, and an Assyrian text of about 640 BCE names one of its kings: Pade, king of Qade, who lived at Izki. Later a kingdom centred on Mleiha minted its own coins, and from the 3rd century CE the Sasanian kings held the coast, which they called Mazun.',
+      'The mountains and oases of south-eastern Arabia were farmed in the Iron Age with underground water channels, and an Assyrian text of about 640 BCE names one of its kings: Pade, king of Qade, who lived at Izki. Later a kingdom centered on Mleiha minted its own coins, and from the 3rd century CE the Sasanian kings held the coast, which they called Mazun.',
     sources: [
       "Ashurbanipal's inscriptions (Pade of Qade)",
       'Arrian, Indica 32',
@@ -560,7 +560,7 @@ export const polities: WorldPolity[] = [
       {
         from: -249,
         to: -73,
-        note: 'Dedan declines, and Hegra, just to the north, becomes the centre of the region.',
+        note: 'Dedan declines, and Hegra, just to the north, becomes the center of the region.',
         rings: [
           [[37.55, 26.25], [38.3, 26.25], [38.45, 26.75], [38.2, 27.05], [37.7, 27], [37.5, 26.6]],
         ],
@@ -1095,7 +1095,7 @@ export const places: WorldPlace[] = [
     kind: 'port',
     modern: 'Bir Ali, Yemen',
     note:
-      "Hadramawt's harbour on the Indian Ocean, where frankincense was stored and shipped. The Periplus calls it Kane.",
+      "Hadramawt's harbor on the Indian Ocean, where frankincense was stored and shipped. The Periplus calls it Kane.",
     knownFrom: 50,
   },
   {
@@ -1119,7 +1119,7 @@ export const places: WorldPlace[] = [
     kind: 'port',
     modern: 'Aden, Yemen',
     note:
-      'The harbour just outside the mouth of the Red Sea where, the Periplus says, ships from Egypt and India used to meet before sailors learned to cross the open ocean.',
+      'The harbor just outside the mouth of the Red Sea where, the Periplus says, ships from Egypt and India used to meet before sailors learned to cross the open ocean.',
     knownFrom: 50,
   },
   {
@@ -1221,7 +1221,7 @@ export const places: WorldPlace[] = [
     kind: 'port',
     modern: 'ed-Dur, Umm al-Quwain, UAE',
     note:
-      'A busy Gulf harbour around the 1st century CE, possibly the Omana that Pliny and the Periplus mention.',
+      'A busy Gulf harbor around the 1st century CE, possibly the Omana that Pliny and the Periplus mention.',
   },
   {
     id: 'aksum',
@@ -1257,7 +1257,7 @@ export const places: WorldPlace[] = [
     kind: 'port',
     modern: 'near Aqiq, Sudan (site not certain)',
     note:
-      "Ptolemy II's officer Eumedes founded it as the main base for the elephant hunts, where war elephants were gathered for the voyage north to Egypt. By the Periplus's day it was a small trading post with no proper harbour.",
+      "Ptolemy II's officer Eumedes founded it as the main base for the elephant hunts, where war elephants were gathered for the voyage north to Egypt. By the Periplus's day it was a small trading post with no proper harbor.",
     knownFrom: -270,
   },
   {
@@ -1304,7 +1304,7 @@ export const places: WorldPlace[] = [
     kind: 'port',
     modern: 'Tanzanian coast (site unknown)',
     note:
-      'The last market town of Azania in the Periplus. Its site is lost; the dot is a rough guess near the Rufiji delta, and Pangani is the other favourite.',
+      'The last market town of Azania in the Periplus. Its site is lost; the dot is a rough guess near the Rufiji delta, and Pangani is the other favorite.',
     knownFrom: 50,
   },
 ];

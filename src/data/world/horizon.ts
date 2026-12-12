@@ -84,7 +84,7 @@ export const zones: HorizonZone[] = [
     name: "Elam",
     gloss: "Khuzestan, the valleys behind Susa and the head of the Gulf",
     knownFrom: -701,
-    how: "Elam was Babylon's ancient neighbour, so Mesopotamia always knew it. The first word of it from the Mediterranean side comes from Isaiah, writing of the crisis of 701 BCE, who counts the archers of Elam among the armies that threatened Jerusalem. The water off its coast is dated with it: in 694 Sennacherib sent ships built by Syrian craftsmen down to the Gulf, crewed by captive sailors from Tyre, Sidon and Ionia, and they crossed to Nagitu on the Elamite shore.",
+    how: "Elam was Babylon's ancient neighbor, so Mesopotamia always knew it. The first word of it from the Mediterranean side comes from Isaiah, writing of the crisis of 701 BCE, who counts the archers of Elam among the armies that threatened Jerusalem. The water off its coast is dated with it: in 694 Sennacherib sent ships built by Syrian craftsmen down to the Gulf, crewed by captive sailors from Tyre, Sidon and Ionia, and they crossed to Nagitu on the Elamite shore.",
     source: "Isaiah 22:6; the annals of Sennacherib",
     rings: [
       [
@@ -382,9 +382,9 @@ export const zones: HorizonZone[] = [
   {
     id: "cimmerian-bosporus",
     name: "the Cimmerian Bosporus",
-    gloss: "the Taman peninsula and the Sindic harbour, on the Asian side of the Kerch strait",
+    gloss: "the Taman peninsula and the Sindic harbor, on the Asian side of the Kerch strait",
     knownFrom: -580,
-    how: "Greek settlers founded Kepoi and Hermonassa on the Taman side of the strait in the 580s and 570s BCE, and Teos founded Phanagoria about 543. Later in the century Greeks settled at the Sindic harbour, Anapa, which became Gorgippia. The sea around it was sailed earlier, but the land is dated from the first of those towns.",
+    how: "Greek settlers founded Kepoi and Hermonassa on the Taman side of the strait in the 580s and 570s BCE, and Teos founded Phanagoria about 543. Later in the century Greeks settled at the Sindic harbor, Anapa, which became Gorgippia. The sea around it was sailed earlier, but the land is dated from the first of those towns.",
     source: "Pseudo-Scymnus 886; Strabo, Geography 11.2.10",
     rings: [
       [
@@ -1539,7 +1539,7 @@ export const zones: HorizonZone[] = [
     name: "the Arctic",
     gloss: "the Arctic Ocean and the polar ice",
     knownFrom: null,
-    how: "Pytheas reported a frozen sea a day's sail beyond Thule, but Polybius and Strabo dismissed his voyage as a traveller's tale, and no one from the Mediterranean followed him north to see it.",
+    how: "Pytheas reported a frozen sea a day's sail beyond Thule, but Polybius and Strabo dismissed his voyage as a traveler's tale, and no one from the Mediterranean followed him north to see it.",
     source: "Strabo, Geography 1.4.2-3 and 2.4.1-2 (citing Polybius)",
     rings: [
       [

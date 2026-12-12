@@ -136,7 +136,7 @@ export const END: readonly Scene[] = [
   }),
 
   stage('deathbed', 16, {
-    chapter: 'Baptised',
+    chapter: 'Baptized',
     into: { kind: 'dip', dur: 1.2 },
     still: 10,
     set: {
@@ -166,8 +166,8 @@ export const END: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Near Nicomedia, May 337'),
-      say(1.2, 6.6, 'Preparing a war against Persia, he falls ill, and asks at last to be baptised.'),
-      say(8.2, 7, 'Eusebius of Nicomedia, a bishop of the party that lost at Nicaea, baptises him. He dies in white on 22 May.'),
+      say(1.2, 6.6, 'Preparing a war against Persia, he falls ill, and asks at last to be baptized.'),
+      say(8.2, 7, 'Eusebius of Nicomedia, a bishop of the party that lost at Nicaea, baptizes him. He dies in white on 22 May.'),
     ],
     sources: ['Eusebius, Life of Constantine 4.56-64', 'Jerome, Chronicle, year 337', 'Socrates Scholasticus, Ecclesiastical History 1.39'],
   }),

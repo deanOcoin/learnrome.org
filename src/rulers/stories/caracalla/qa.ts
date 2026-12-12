@@ -9,7 +9,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Why was Geta erased?',
-    a: "Because Caracalla needed his murder to look like self-defence. He told the soldiers and the senate that Geta had plotted against him, and a brother who was a traitor could not be honoured. So Geta's memory was condemned. His name was cut from inscriptions, his face scraped from paintings, and coins with his face were melted down. Dio says people were put to death just for writing or saying his name. The hollows give him away, though. On his father's arch in the Forum you can still see where his line was cut out and new words put in its place.",
+    a: "Because Caracalla needed his murder to look like self-defense. He told the soldiers and the senate that Geta had plotted against him, and a brother who was a traitor could not be honored. So Geta's memory was condemned. His name was cut from inscriptions, his face scraped from paintings, and coins with his face were melted down. Dio says people were put to death just for writing or saying his name. The hollows give him away, though. On his father's arch in the Forum you can still see where his line was cut out and new words put in its place.",
     events: ['severus-193ce'],
   },
   {

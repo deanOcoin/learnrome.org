@@ -106,7 +106,7 @@ export const SON: readonly Scene[] = [
     ],
     captions: [
       say(0.8, 6.8, 'Pompeianus, married to his sister, begs him to stay and finish the war his father almost won.'),
-      say(8.2, 6.4, "His young friends talk of Rome's baths and theatres, Herodian says. By October he is home."),
+      say(8.2, 6.4, "His young friends talk of Rome's baths and theaters, Herodian says. By October he is home."),
     ],
     still: 10,
     sources: ['Herodian 1.6.1-9', 'Cassius Dio 73.1-2', 'Historia Augusta, Commodus 3.5-6 and 12.7'],

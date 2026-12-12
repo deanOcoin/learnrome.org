@@ -8,7 +8,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Did he really heal a blind man at Alexandria?',
-    a: "Tacitus and Suetonius both report it, and Tacitus adds that people who were there still told the story when lying could gain them nothing. In his telling, Vespasian first laughed, then asked doctors, who said the sight was not wholly gone and the hand could be set right, so a success would be his and a failure the sufferers'. Historians read the scene as theatre for a new ruler with no ancestry, staged in Egypt, where kings had long been treated as gods. Egypt mattered for another reason. It fed Rome, and holding its grain gave him a hold on the capital before his armies reached it.",
+    a: "Tacitus and Suetonius both report it, and Tacitus adds that people who were there still told the story when lying could gain them nothing. In his telling, Vespasian first laughed, then asked doctors, who said the sight was not wholly gone and the hand could be set right, so a success would be his and a failure the sufferers'. Historians read the scene as theater for a new ruler with no ancestry, staged in Egypt, where kings had long been treated as gods. Egypt mattered for another reason. It fed Rome, and holding its grain gave him a hold on the capital before his armies reached it.",
     events: ['four-emperors-69ce', 'egypt-annexed-30bce'],
   },
   {
@@ -23,7 +23,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Was the Colosseum really paid for by the war?',
-    a: "Probably. In 1995 the epigraphist Géza Alföldy read the holes left by the bronze letters of an inscription found in the amphitheatre, and recovered a dedication saying Vespasian had ordered the new amphitheatre built from the spoils of war. The spoils that fit are Jerusalem's. He built it on the bed of the lake in Nero's Golden House, giving the private palace's ground back to the public. He didn't live to see it opened. Titus opened it in 80 with a hundred days of games, and Domitian finished it. It held perhaps fifty thousand people, about a third of the crowd the Circus Maximus held for the races. The name Colosseum came centuries later, probably from Nero's colossal statue nearby.",
+    a: "Probably. In 1995 the epigraphist Géza Alföldy read the holes left by the bronze letters of an inscription found in the amphitheater, and recovered a dedication saying Vespasian had ordered the new amphitheater built from the spoils of war. The spoils that fit are Jerusalem's. He built it on the bed of the lake in Nero's Golden House, giving the private palace's ground back to the public. He didn't live to see it opened. Titus opened it in 80 with a hundred days of games, and Domitian finished it. It held perhaps fifty thousand people, about a third of the crowd the Circus Maximus held for the races. The name Colosseum came centuries later, probably from Nero's colossal statue nearby.",
     events: ['jerusalem-70ce', 'fire-64ce', 'chariot-racing-50ce'],
   },
   {

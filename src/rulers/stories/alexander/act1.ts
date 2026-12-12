@@ -291,7 +291,7 @@ export const ACT1: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'Aigai, 336 BCE'),
-      say(1.2, 6.8, "At his daughter's wedding Philip enters the theatre behind statues of the twelve gods, and his own."),
+      say(1.2, 6.8, "At his daughter's wedding Philip enters the theater behind statues of the twelve gods, and his own."),
       say(8.4, 6.4, 'One of his bodyguards, Pausanias, stabs him. The army hails Alexander king, at twenty.'),
     ],
     sources: ['Diodorus 16.91-94', 'Aristotle, Politics 1311b', 'Plutarch, Alexander 10.4-6', 'Arrian, Anabasis 1.1.1'],

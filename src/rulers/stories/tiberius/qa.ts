@@ -9,7 +9,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Did Tiberius have Germanicus poisoned?',
-    a: "Nobody has ever shown it. Germanicus died at Antioch in October 19, convinced that Piso, the governor of Syria, had poisoned him, and rumour blamed Tiberius and his mother Livia. Piso was tried before the senate and killed himself before the verdict. The senate's own decree on him survives, cut in bronze, found in Spain in the 1980s. It condemns Piso above all for defying Germanicus and stirring up civil war in Syria, and Tacitus admits the charge of poisoning could not be proved. Most historians think Germanicus simply died of an illness.",
+    a: "Nobody has ever shown it. Germanicus died at Antioch in October 19, convinced that Piso, the governor of Syria, had poisoned him, and rumor blamed Tiberius and his mother Livia. Piso was tried before the senate and killed himself before the verdict. The senate's own decree on him survives, cut in bronze, found in Spain in the 1980s. It condemns Piso above all for defying Germanicus and stirring up civil war in Syria, and Tacitus admits the charge of poisoning could not be proved. Most historians think Germanicus simply died of an illness.",
     events: ['tiberius-14ce'],
   },
   {
@@ -29,7 +29,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Can you still see where he lived on Capri?',
-    a: "Yes. The ruins of the Villa Jovis still crown Monte Tiberio, the island's eastern height, above a cliff that drops some three hundred metres to the sea. You can still see its great vaulted cisterns, which collected rainwater for a house with no spring, and see what is thought to be the base of the lighthouse that Suetonius says an earthquake threw down a few days before Tiberius died. Tacitus says he had twelve villas on the island. The lurid stories told about it come from Suetonius, writing long afterwards from gossip.",
+    a: "Yes. The ruins of the Villa Jovis still crown Monte Tiberio, the island's eastern height, above a cliff that drops some three hundred meters to the sea. You can still see its great vaulted cisterns, which collected rainwater for a house with no spring, and see what is thought to be the base of the lighthouse that Suetonius says an earthquake threw down a few days before Tiberius died. Tacitus says he had twelve villas on the island. The lurid stories told about it come from Suetonius, writing long afterward from gossip.",
   },
   {
     q: 'Who came after Tiberius?',

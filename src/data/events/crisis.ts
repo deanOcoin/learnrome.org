@@ -230,7 +230,7 @@ His grandmother saw where this was going. In 221 she had him adopt his twelve-ye
       {
         author: 'Herodian',
         work: 'History of the Empire after Marcus',
-        note: "Another contemporary, less hostile and more interested in what could be seen: the priest's robes, the dancing, the midsummer procession in which the emperor ran backwards before his god's chariot. Careless with dates.",
+        note: "Another contemporary, less hostile and more interested in what could be seen: the priest's robes, the dancing, the midsummer procession in which the emperor ran backward before his god's chariot. Careless with dates.",
       },
       {
         author: 'Historia Augusta',
@@ -637,7 +637,7 @@ In 270 a pestilence that had followed the Gothic war into the army killed Claudi
       {
         author: 'Eutropius',
         work: 'Breviarium',
-        note: 'A fourth-century epitome and the plainest account we have: a great battle against the Goths who were ravaging Illyricum and Macedonia, death from disease within two years, and the honours that followed. It gives no place or date for the battle.',
+        note: 'A fourth-century epitome and the plainest account we have: a great battle against the Goths who were ravaging Illyricum and Macedonia, death from disease within two years, and the honors that followed. It gives no place or date for the battle.',
       },
       {
         author: 'Zosimus',

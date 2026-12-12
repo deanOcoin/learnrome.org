@@ -47,8 +47,8 @@ export const IDES: readonly Scene[] = [
     fx: [fx('light-shaft', [9, 16, -10], { angle: 28, length: 24, width: 5, strength: 0.6, shafts: 4 })],
     captions: [
       title(2.6, 3.6, 'Rome, 15 March 44 BCE'),
-      say(1.2, 6.4, "The senate meets in a hall of Pompey's theatre. In three days he leaves for a war in Parthia."),
-      say(8, 6.4, 'Some sixty senators have daggers under their togas. They gather round him as if to ask a favour.'),
+      say(1.2, 6.4, "The senate meets in a hall of Pompey's theater. In three days he leaves for a war in Parthia."),
+      say(8, 6.4, 'Some sixty senators have daggers under their togas. They gather round him as if to ask a favor.'),
       say(14.8, 4.8, 'When he sees the daggers, Suetonius says, he pulls his toga over his head.'),
     ],
     sources: ['Suetonius, Caesar 80-82', 'Plutarch, Caesar 66', 'Appian, Civil Wars 2.111-117', 'Nicolaus of Damascus, Life of Augustus 24'],
@@ -71,7 +71,7 @@ export const IDES: readonly Scene[] = [
     fx: [fx('light-shaft', [8, 15, -8], { angle: 30, length: 22, width: 4, strength: 0.7, shafts: 3 })],
     captions: [
       say(1.2, 6.4, "He falls at the foot of Pompey's statue with twenty-three wounds. The killers run out crying liberty."),
-      aside(7.9, 6.5, '*Et tu, Brute?* is Shakespeare\'s line. Suetonius reports only a rumour of Greek: You too, child?'),
+      aside(7.9, 6.5, '*Et tu, Brute?* is Shakespeare\'s line. Suetonius reports only a rumor of Greek: You too, child?'),
     ],
     sources: ['Suetonius, Caesar 82', 'Plutarch, Caesar 66 and Brutus 17', 'Appian, Civil Wars 2.117-119', 'Shakespeare, Julius Caesar 3.1'],
   }),

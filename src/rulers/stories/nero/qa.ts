@@ -4,7 +4,7 @@ import type { QA } from '../../types';
 export const QUESTIONS: readonly QA[] = [
   {
     q: 'Did Nero really play music while Rome burned?',
-    a: "Probably not, and never on a fiddle, which wasn't invented for another thousand years. When the fire started he was at Antium, thirty-five miles away, and once back he ran the relief, opening his gardens and the public buildings to the homeless and bringing in cheap grain. Tacitus, our earliest full account, reports only a rumour that he sang of the fall of Troy on a private stage while the city burned. Suetonius and Dio, writing later, turn the rumour into a scene. It stuck because he really was a performer, and the picture fit him too well for anyone to check.",
+    a: "Probably not, and never on a fiddle, which wasn't invented for another thousand years. When the fire started he was at Antium, thirty-five miles away, and once back he ran the relief, opening his gardens and the public buildings to the homeless and bringing in cheap grain. Tacitus, our earliest full account, reports only a rumor that he sang of the fall of Troy on a private stage while the city burned. Suetonius and Dio, writing later, turn the rumor into a scene. It stuck because he really was a performer, and the picture fit him too well for anyone to check.",
     events: ['fire-64ce'],
   },
   {
@@ -14,7 +14,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'What happened to the Golden House?',
-    a: "His successors took it apart and gave the ground back to the city. Vespasian drained the lake and began the Flavian amphitheatre on its bed, paid for with the spoils of Jerusalem. By the Middle Ages it was called the Colosseum, probably after Nero's colossus, which Hadrian moved beside it, rededicated to the Sun. After a fire in 104, Trajan filled the rooms on the Esquiline with earth to carry his own great baths. Buried, their paintings survived, and when painters found them around 1480, the grotesques they copied spread across Renaissance Europe, as far as Raphael's loggias in the Vatican.",
+    a: "His successors took it apart and gave the ground back to the city. Vespasian drained the lake and began the Flavian amphitheater on its bed, paid for with the spoils of Jerusalem. By the Middle Ages it was called the Colosseum, probably after Nero's colossus, which Hadrian moved beside it, rededicated to the Sun. After a fire in 104, Trajan filled the rooms on the Esquiline with earth to carry his own great baths. Buried, their paintings survived, and when painters found them around 1480, the grotesques they copied spread across Renaissance Europe, as far as Raphael's loggias in the Vatican.",
     events: ['jerusalem-70ce', 'fire-64ce'],
   },
   {
@@ -29,7 +29,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Why were the Christians blamed, and how many died?',
-    a: "Tacitus says Nero needed culprits to kill the rumour that he had ordered the fire, and chose a group people already disliked, the followers of a man executed in Judaea under Pontius Pilate. He gives no number, only a great multitude, convicted less of arson than of hatred of the human race. Later Christian tradition puts the deaths of the apostles Peter and Paul in Rome under Nero. It was the first time the Roman state and the Christians noticed each other. Until 250, though, action against Christians stayed local and sporadic.",
+    a: "Tacitus says Nero needed culprits to kill the rumor that he had ordered the fire, and chose a group people already disliked, the followers of a man executed in Judaea under Pontius Pilate. He gives no number, only a great multitude, convicted less of arson than of hatred of the human race. Later Christian tradition puts the deaths of the apostles Peter and Paul in Rome under Nero. It was the first time the Roman state and the Christians noticed each other. Until 250, though, action against Christians stayed local and sporadic.",
     events: ['fire-64ce', 'christian-growth-170ce', 'persecution-decius-250ce'],
   },
   {

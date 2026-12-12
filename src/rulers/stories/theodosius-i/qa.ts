@@ -4,12 +4,12 @@ import type { QA } from '../../types';
 export const QUESTIONS: readonly QA[] = [
   {
     q: 'Did Theodosius make Christianity the religion of the Roman state?',
-    a: "Yes, and he often loses the credit to Constantine, who legalised and favoured Christianity in 313. It was Theodosius's edict of 380 that made one kind of Christianity, the faith of the council of Nicaea, the religion of the state. Its first targets were other Christians, the Arians who held most churches in the east, and in 381 his council at Constantinople restated the creed. The worship of the old gods stayed lawful for another decade, until his laws of 391 and 392 closed the temples and forbade every offering, down to incense for the household gods.",
+    a: "Yes, and he often loses the credit to Constantine, who legalized and favored Christianity in 313. It was Theodosius's edict of 380 that made one kind of Christianity, the faith of the council of Nicaea, the religion of the state. Its first targets were other Christians, the Arians who held most churches in the east, and in 381 his council at Constantinople restated the creed. The worship of the old gods stayed lawful for another decade, until his laws of 391 and 392 closed the temples and forbade every offering, down to incense for the household gods.",
     events: ['thessalonica-380ce', 'milan-313ce', 'nicaea-325ce', 'pagan-ban-392ce'],
   },
   {
     q: 'How could a bishop make an emperor do penance?',
-    a: "Because Theodosius believed it mattered. He had been baptised, which most emperors before him put off until they were dying, so being kept from communion shut him out of the church and, as he understood it, out of salvation. Ambrose had used the same lever two years before. In 388 Christians burned a synagogue at Callinicum on the Euphrates, and the emperor ordered their bishop to pay for a new one. Ambrose refused to go on with the service until he cancelled the order, and he did. Medieval churchmen pointed back to Milan when they faced down kings.",
+    a: "Because Theodosius believed it mattered. He had been baptized, which most emperors before him put off until they were dying, so being kept from communion shut him out of the church and, as he understood it, out of salvation. Ambrose had used the same lever two years before. In 388 Christians burned a synagogue at Callinicum on the Euphrates, and the emperor ordered their bishop to pay for a new one. Ambrose refused to go on with the service until he canceled the order, and he did. Medieval churchmen pointed back to Milan when they faced down kings.",
     events: ['bishops-elite-350ce'],
   },
   {
@@ -24,7 +24,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Was the Frigidus the last stand of the old gods?',
-    a: "Christian writers of the next generation told it that way, and many historians now, Alan Cameron among them, see a civil war over the throne with the religion added afterwards. Eugenius was himself a Christian, a former teacher raised up by the general Arbogast after Valentinian II's death, though leading pagan senators backed him and he was friendlier to them than Theodosius had been. Christian writers made the wind a sign from God. Claudian, a pagan poet at the western court, praised the same wind for fighting on Theodosius's side, and Augustine quoted him for it.",
+    a: "Christian writers of the next generation told it that way, and many historians now, Alan Cameron among them, see a civil war over the throne with the religion added afterward. Eugenius was himself a Christian, a former teacher raised up by the general Arbogast after Valentinian II's death, though leading pagan senators backed him and he was friendlier to them than Theodosius had been. Christian writers made the wind a sign from God. Claudian, a pagan poet at the western court, praised the same wind for fighting on Theodosius's side, and Augustine quoted him for it.",
     events: ['pagan-ban-392ce', 'theodosius-division-395ce'],
   },
   {

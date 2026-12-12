@@ -41,7 +41,7 @@ export const REIGN: readonly Scene[] = [
       title(0.6, 3.4, 'Rome, September 14 CE'),
       say(1.2, 7, 'Augustus is dead. Tiberius already holds his powers, yet tells the senate only Augustus could bear the load.'),
       quote(8.4, 4.4, 'Which part of the state, Caesar, do you want entrusted to you?', 'Asinius Gallus, in Tacitus (Annals 1.12)'),
-      say(13, 3.8, 'He gives way at last. Tacitus reads it all as pretence.'),
+      say(13, 3.8, 'He gives way at last. Tacitus reads it all as pretense.'),
     ],
     sources: ['Tacitus, Annals 1.11-13', 'Suetonius, Tiberius 24-25', 'Cassius Dio 57.2-3', 'Velleius Paterculus 2.124'],
     still: 9,

@@ -1492,7 +1492,7 @@ export const polities: WorldPolity[] = [
     rank: 2,
     knownFrom: -322,
     summary:
-      "After Alexander died, his old general Antipater held Macedon and crushed the Greek revolt known as the Lamian War. Antipater's son Cassander fought his way to the throne, had Alexander's mother, widow and young son put to death, and took the title of king around 305 BCE; he founded Thessalonica and Cassandreia. His sons quarrelled after his death in 297, and Demetrius the Besieger seized the kingdom in 294.",
+      "After Alexander died, his old general Antipater held Macedon and crushed the Greek revolt known as the Lamian War. Antipater's son Cassander fought his way to the throne, had Alexander's mother, widow and young son put to death, and took the title of king around 305 BCE; he founded Thessalonica and Cassandreia. His sons quarreled after his death in 297, and Demetrius the Besieger seized the kingdom in 294.",
     sources: ['Diodorus 18–20', 'Plutarch, Demetrius', 'Hammond and Walbank, A History of Macedonia, vol. III', 'Errington, A History of the Hellenistic World'],
     phases: [
       {
@@ -2630,7 +2630,7 @@ export const polities: WorldPolity[] = [
     rank: 3,
     knownFrom: 171,
     summary:
-      "The Hasdings were one of the two great branches of the Vandals, the one their later kings came from. Cassius Dio says a band of them, the Astingi, came to the northern frontier of Roman Dacia in 171 asking for land, and the archaeology puts them on the plain of the upper Tisza from late in that century. Their neighbours the Victohali are harder to place: Eutropius, writing around 370, puts them with the Taifali and the Tervingi in the old province of Dacia itself. Jordanes, writing two centuries later, places the Vandals a little further south, by the Mureș and the Criș, and says Constantine settled them in Pannonia after the Goths beat them, which most historians doubt. Around 401 the Hasdings moved west, and at the end of 406 they crossed the Rhine on the road that took them to Spain and Africa.",
+      "The Hasdings were one of the two great branches of the Vandals, the one their later kings came from. Cassius Dio says a band of them, the Astingi, came to the northern frontier of Roman Dacia in 171 asking for land, and the archaeology puts them on the plain of the upper Tisza from late in that century. Their neighbors the Victohali are harder to place: Eutropius, writing around 370, puts them with the Taifali and the Tervingi in the old province of Dacia itself. Jordanes, writing two centuries later, places the Vandals a little further south, by the Mureș and the Criș, and says Constantine settled them in Pannonia after the Goths beat them, which most historians doubt. Around 401 the Hasdings moved west, and at the end of 406 they crossed the Rhine on the road that took them to Spain and Africa.",
     sources: ['Cassius Dio 72.12', 'Eutropius 8.2', 'Jordanes, Getica 22', 'Merrills and Miles, The Vandals'],
     phases: [
       {

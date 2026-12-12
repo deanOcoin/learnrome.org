@@ -14,7 +14,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Did Rome ever fight the army Philip built?',
-    a: "Yes, though never in his lifetime. Alexander took Philip's army into Asia in 334 and won with it at the Granicus, Issus and Gaugamela, and the kingdoms his generals carved out afterwards all fought the Macedonian way, with pike phalanxes and heavy cavalry. Rome first met that way of war in Pyrrhus's battles in Italy, then in Macedon itself. At Cynoscephalae in 197 the legions caught a phalanx on broken ground, and at Pydna in 168 they destroyed the army of Perseus, the last king of Macedon. Polybius, who lived through it, wrote a famous comparison of the legion and the phalanx.",
+    a: "Yes, though never in his lifetime. Alexander took Philip's army into Asia in 334 and won with it at the Granicus, Issus and Gaugamela, and the kingdoms his generals carved out afterward all fought the Macedonian way, with pike phalanxes and heavy cavalry. Rome first met that way of war in Pyrrhus's battles in Italy, then in Macedon itself. At Cynoscephalae in 197 the legions caught a phalanx on broken ground, and at Pydna in 168 they destroyed the army of Perseus, the last king of Macedon. Polybius, who lived through it, wrote a famous comparison of the legion and the phalanx.",
     events: ['issus-333bce', 'gaugamela-331bce', 'pyrrhus-280bce', 'cynoscephalae-197bce', 'pydna-168bce'],
   },
   {
@@ -24,7 +24,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'What became of Philippi and his gold?',
-    a: "Philippi, the mining town he named after himself, is where Antony and Octavian beat Brutus and Cassius in 42 BCE, and where, about a century later, Paul founded the church he wrote to in his letter to the Philippians. His gold staters, Apollo on one side and the racing chariot on the other, went on being struck long after he died and travelled far. The Celts of Gaul made their first gold coins as copies of them, the face and the chariot growing stranger with every copy, and those copies crossed to Britain, where the first coins struck on the island descend from them.",
+    a: "Philippi, the mining town he named after himself, is where Antony and Octavian beat Brutus and Cassius in 42 BCE, and where, about a century later, Paul founded the church he wrote to in his letter to the Philippians. His gold staters, Apollo on one side and the racing chariot on the other, went on being struck long after he died and traveled far. The Celts of Gaul made their first gold coins as copies of them, the face and the chariot growing stranger with every copy, and those copies crossed to Britain, where the first coins struck on the island descend from them.",
     events: ['philippi-42bce', 'chaeronea-338bce'],
   },
   {

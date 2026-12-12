@@ -40,7 +40,7 @@ export const HERCULES_SCENES: readonly Scene[] = [
     ],
     captions: [
       say(0.8, 6.8, "He calls himself Hercules, son of Jupiter, Herodian says, and goes about in a lion's skin with a club."),
-      say(8.2, 6.8, 'On the colossus by the amphitheatre he puts his own head, Dio says, with a club and a bronze lion.'),
+      say(8.2, 6.8, 'On the colossus by the amphitheater he puts his own head, Dio says, with a club and a bronze lion.'),
     ],
     still: 13,
     sources: ['Herodian 1.14.8', 'Cassius Dio 73.15.2-6 and 73.22.3', 'Historia Augusta, Commodus 17.9-10'],

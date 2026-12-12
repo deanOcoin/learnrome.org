@@ -19,7 +19,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'What happened to Hagia Sophia?',
-    a: "It has stood for nearly fifteen hundred years, though not untouched. Earthquakes cracked the first dome and it fell in 558, and Justinian had it rebuilt, steeper and about six metres higher, by 562. It was the cathedral of Constantinople for more than nine centuries, looted by the crusaders in 1204, and after the city fell in 1453 Mehmed II made it a mosque, and minarets rose round it. Turkey made it a museum in 1934 and a mosque again in 2020. The story that Justinian cried 'Solomon, I have outdone you' is a legend written down some three centuries later.",
+    a: "It has stood for nearly fifteen hundred years, though not untouched. Earthquakes cracked the first dome and it fell in 558, and Justinian had it rebuilt, steeper and about six meters higher, by 562. It was the cathedral of Constantinople for more than nine centuries, looted by the crusaders in 1204, and after the city fell in 1453 Mehmed II made it a mosque, and minarets rose round it. Turkey made it a museum in 1934 and a mosque again in 2020. The story that Justinian cried 'Solomon, I have outdone you' is a legend written down some three centuries later.",
     events: ['east-continues-1453'],
   },
   {
@@ -34,7 +34,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Was Belisarius really blinded and left to beg?',
-    a: "No, that's a legend first told about five hundred years later, and made famous by painters in the eighteenth century. The truth is sadder in a quieter way. Justinian never quite trusted his best general. He called him home from Italy in 540, just after Ravenna fell, sent him back later with too few men, and in 562 let him be accused in a plot against the emperor's life. Belisarius lost his honours for some months and then had them back. He died early in 565, the same year as the emperor.",
+    a: "No, that's a legend first told about five hundred years later, and made famous by painters in the eighteenth century. The truth is sadder in a quieter way. Justinian never quite trusted his best general. He called him home from Italy in 540, just after Ravenna fell, sent him back later with too few men, and in 562 let him be accused in a plot against the emperor's life. Belisarius lost his honors for some months and then had them back. He died early in 565, the same year as the emperor.",
     events: ['justinian-527ce'],
   },
 ];

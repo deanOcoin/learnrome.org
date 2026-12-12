@@ -51,7 +51,7 @@ export const FALL: readonly Scene[] = [
       ...GATE_TORCHES.map((t) => t[0]),
     ],
     fx: [...GATE_TORCHES.map((t) => t[1]), curtainUp(GATE_CAM, { ahead: 4, width: 16, height: 10 })],
-    captions: lines(1.0, 'Cassius Chaerea, the young officer from the Rhine, is now an ageing tribune of the guard.', 'Asked for the watchword, Gaius gives him words picked to make the other guards laugh at him.'),
+    captions: lines(1.0, 'Cassius Chaerea, the young officer from the Rhine, is now an aging tribune of the guard.', 'Asked for the watchword, Gaius gives him words picked to make the other guards laugh at him.'),
     sources: ['Suetonius, Caligula 56.2', 'Josephus, Jewish Antiquities 19.21-31', 'Cassius Dio 59.29.2'],
   }),
 

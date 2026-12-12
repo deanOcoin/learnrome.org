@@ -8,7 +8,7 @@ import type { Scene } from '../../../stage/script';
 
 export const WORKS: readonly Scene[] = [
   stage('portus', 15, {
-    chapter: 'The harbour and the lake',
+    chapter: 'The harbor and the lake',
     set: {
       sky: { preset: 'morning', sun: { az: -60, el: 42 }, clouds: 0.3 },
       // a strip of quay underfoot, then the new basin out to the harbour mouth
@@ -43,7 +43,7 @@ export const WORKS: readonly Scene[] = [
     captions: [
       say(0.8, 6.8, 'When grain runs short, a crowd in the Forum pelts him with crusts. Rome lives on grain brought by sea.'),
       // no "so": the harbour was begun in 42, and Tacitus dates the crusts to 51
-      say(7.8, 7, 'He digs a deep harbour at Ostia. Its lighthouse stands on a giant ship, sunk and filled with concrete.'),
+      say(7.8, 7, 'He digs a deep harbor at Ostia. Its lighthouse stands on a giant ship, sunk and filled with concrete.'),
     ],
     sources: ['Suetonius, Claudius 18.2 and 20.3', 'Pliny the Elder, Natural History 16.201-202 and 36.70', 'Cassius Dio 60.11'],
   }),

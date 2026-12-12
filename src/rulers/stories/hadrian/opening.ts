@@ -39,7 +39,7 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(2.6, 3.6, 'Rome, about 125'),
-      say(1.2, 6.4, "Hadrian's Pantheon: a concrete dome forty-three metres across, open to the sky at its crown."),
+      say(1.2, 6.4, "Hadrian's Pantheon: a concrete dome forty-three meters across, open to the sky at its crown."),
       say(8, 5.6, 'It is exactly as high as it is wide. Draw the circle, and a whole sphere fits inside.'),
     ],
     still: 11,

@@ -84,7 +84,7 @@ export const CITY: readonly Scene[] = [
     ],
     captions: lines(
       0.8,
-      'No neighbour will marry a daughter into this town. Romulus holds games and invites them.',
+      'No neighbor will marry a daughter into this town. Romulus holds games and invites them.',
       'At a signal the young Romans seize the Sabine women and carry them off. Their parents flee.',
     ),
     sources: ['Livy 1.9', 'Plutarch, Romulus 14', 'Dionysius of Halicarnassus 2.30'],

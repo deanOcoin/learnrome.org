@@ -14,7 +14,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Was it a mistake to give up the war on the Danube?',
-    a: "People at the time were divided, and historians still are. Marcus had spent fourteen years fighting the Marcomanni, Quadi and their neighbours, and the Historia Augusta claims he meant to make new provinces across the river, though that source invents freely. Commodus settled within months, with subsidies, recruits for the army and a cleared strip along the bank. You can read that as the sensible end of a war nobody could finish, or as throwing away a conquest that was nearly complete. The Danube provinces settled back into garrison routine for decades.",
+    a: "People at the time were divided, and historians still are. Marcus had spent fourteen years fighting the Marcomanni, Quadi and their neighbors, and the Historia Augusta claims he meant to make new provinces across the river, though that source invents freely. Commodus settled within months, with subsidies, recruits for the army and a cleared strip along the bank. You can read that as the sensible end of a war nobody could finish, or as throwing away a conquest that was nearly complete. The Danube provinces settled back into garrison routine for decades.",
     events: ['marcomannic-166ce', 'marcus-death-180ce'],
   },
   {
@@ -24,7 +24,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Were gladiator fights the most popular show in Rome?',
-    a: "No, though it's the picture most of us carry. Chariot racing drew bigger crowds by every measure. The Circus Maximus held about three times as many people as the Colosseum, race days came far more often than games, and the best-paid performers in the empire were the drivers. Emperors were expected to give games. What scandalised Rome about Commodus was the emperor himself down on the sand. His own fights, by Dio's account, were sparring bouts with a wooden sword, and of course he won them.",
+    a: "No, though it's the picture most of us carry. Chariot racing drew bigger crowds by every measure. The Circus Maximus held about three times as many people as the Colosseum, race days came far more often than games, and the best-paid performers in the empire were the drivers. Emperors were expected to give games. What scandalized Rome about Commodus was the emperor himself down on the sand. His own fights, by Dio's account, were sparring bouts with a wooden sword, and of course he won them.",
     events: ['chariot-racing-50ce', 'commodus-180ce'],
   },
   {

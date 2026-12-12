@@ -33,7 +33,7 @@ export const HORSE: readonly Scene[] = [
       fig({ ...LEGION, seed: 22 }, [4.3, 0, -2.4], { face: 1 }),
     ],
     fx: [...STALL_LAMPS.map((l) => l.light), curtainUp(STALL_CAM, { ahead: 4, width: 18, height: 10 })],
-    captions: lines(0.9, 'His racehorse Incitatus has a marble stall, an ivory manger, purple blankets and a jewelled collar.', 'Before race days, soldiers order the whole neighbourhood to keep quiet so the horse can rest.'),
+    captions: lines(0.9, 'His racehorse Incitatus has a marble stall, an ivory manger, purple blankets and a jeweled collar.', 'Before race days, soldiers order the whole neighborhood to keep quiet so the horse can rest.'),
     sources: ['Suetonius, Caligula 55.3', 'Cassius Dio 59.14.7'],
   }),
 

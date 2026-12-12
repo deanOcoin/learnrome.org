@@ -50,7 +50,7 @@ export const SEJANUS_SCENES: readonly Scene[] = [
     ],
     captions: [
       say(0.8, 6.2, 'Sejanus, prefect of the guard, gathers its nine cohorts into one camp at the edge of Rome.'),
-      quote(7.6, 4.6, 'My partner in my labours.', 'Tiberius on Sejanus, in Tacitus (Annals 4.2)'),
+      quote(7.6, 4.6, 'My partner in my labors.', 'Tiberius on Sejanus, in Tacitus (Annals 4.2)'),
     ],
     sources: ['Tacitus, Annals 4.1-3', 'Suetonius, Tiberius 37.1', 'Cassius Dio 57.19.6'],
     still: 9,
@@ -106,7 +106,7 @@ export const SEJANUS_SCENES: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Rome, 18 October 31'),
-      say(1.2, 6.2, 'Sejanus comes to the senate expecting new honours. A long letter from Capri is read out.'),
+      say(1.2, 6.2, 'Sejanus comes to the senate expecting new honors. A long letter from Capri is read out.'),
       say(7.7, 6.6, 'It wanders, Dio says, from a word against Sejanus to other business and back. The men by him edge away.'),
       say(14.6, 6.3, 'It ends by ordering his arrest. He is strangled the same day, and the crowd pulls down his statues.'),
     ],

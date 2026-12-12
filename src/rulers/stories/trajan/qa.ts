@@ -24,7 +24,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Was Trajan really the best of the emperors?',
-    a: "The Senate thought so. In 114 it gave him the title *Optimus*, the best, and two and a half centuries later it was still wishing each new emperor would be better than Trajan. Some of that he earned. He was courteous to senators, built roads, harbours and a forum, and paid for food for poor children in the towns of Italy. Some of it is the sources. Pliny's speech of praise was given to his face, and Dio's account of these years survives only in a later summary. And the adoption that made him emperor was forced on Nerva by the guard.",
+    a: "The Senate thought so. In 114 it gave him the title *Optimus*, the best, and two and a half centuries later it was still wishing each new emperor would be better than Trajan. Some of that he earned. He was courteous to senators, built roads, harbors and a forum, and paid for food for poor children in the towns of Italy. Some of it is the sources. Pliny's speech of praise was given to his face, and Dio's account of these years survives only in a later summary. And the adoption that made him emperor was forced on Nerva by the guard.",
     events: ['nerva-trajan-96ce', 'dacian-wars-101ce'],
   },
   {

@@ -118,7 +118,7 @@ export const VESUVIUS_SCENES: readonly Scene[] = [
       say(0.8, 6.6, 'As they near the mountain, ash falls on the ships, hotter and thicker, then pumice and blackened stones.'),
       // first person wants a slower line: this one ran at 18 characters a second
       say(7.6, 5.9, 'The sea runs shallow and rubble blocks the shore. The helmsman urges him to turn back.'),
-      quote(13.6, 4.2, 'Fortune favours the brave. Make for Pomponianus.', 'Pliny the Elder to his helmsman as his nephew tells it (Letters 6.16)'),
+      quote(13.6, 4.2, 'Fortune favors the brave. Make for Pomponianus.', 'Pliny the Elder to his helmsman as his nephew tells it (Letters 6.16)'),
     ],
     sources: ['Pliny the Younger, Letters 6.16.9-12'],
   }),

@@ -33,11 +33,11 @@ export const MONEY: readonly Scene[] = [
     ],
     captions: [
       say(0.6, 6.8, 'Nero’s Golden House took a great stretch of the city, with a lake of its own. Vespasian drains it.'),
-      say(7.8, 6, 'On its bed he begins an amphitheatre for the people, paid for with the spoils of Jerusalem.'),
+      say(7.8, 6, 'On its bed he begins an amphitheater for the people, paid for with the spoils of Jerusalem.'),
       say(14.0, 3.6, 'We call it the Colosseum.'),
     ],
     still: 12,
-    sources: ['Suetonius, Vespasian 9.1 and Nero 31', 'Martial, On the Spectacles 2', 'the amphitheatre’s dedication, as reconstructed by Géza Alföldy (CIL VI 40454a)'],
+    sources: ['Suetonius, Vespasian 9.1 and Nero 31', 'Martial, On the Spectacles 2', 'the amphitheater’s dedication, as reconstructed by Géza Alföldy (CIL VI 40454a)'],
   }),
 
   stage('urine', 19, {

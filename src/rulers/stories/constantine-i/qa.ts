@@ -9,7 +9,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Did Constantine make Christianity the religion of the empire?',
-    a: "No, though he made it the emperor's favourite. The letter he agreed with Licinius in 313 let everyone worship as they chose and gave the Christians back what had been taken from them. After that his favour went to the church: the Lateran basilica, the first St Peter's, clergy freed from costly civic duties. But most temples stayed open, the sun god stayed on his coins into the 320s, and he was baptised only on his deathbed. Nicene Christianity became the state's religion under Theodosius in 380, sixty-seven years after Milan.",
+    a: "No, though he made it the emperor's favorite. The letter he agreed with Licinius in 313 let everyone worship as they chose and gave the Christians back what had been taken from them. After that his favor went to the church: the Lateran basilica, the first St Peter's, clergy freed from costly civic duties. But most temples stayed open, the sun god stayed on his coins into the 320s, and he was baptized only on his deathbed. Nicene Christianity became the state's religion under Theodosius in 380, sixty-seven years after Milan.",
     events: ['milan-313ce', 'thessalonica-380ce'],
   },
   {
@@ -18,8 +18,8 @@ export const QUESTIONS: readonly QA[] = [
     events: ['nicaea-325ce'],
   },
   {
-    q: 'Why did he wait until he was dying to be baptised?',
-    a: "It was common then. Baptism was believed to wash away every sin once, so many Christians put it off until death was near, above all men in office, whose duties meant judging, punishing and making war. Eusebius says Constantine had hoped to be baptised in the Jordan, as Christ was. The bishop who baptised him at last, Eusebius of Nicomedia, belonged to the party that had lost at Nicaea; by then Constantine had recalled Arius and sent Athanasius into exile. After the rite, his biographer Eusebius says, he wore only white and never put on the purple again.",
+    q: 'Why did he wait until he was dying to be baptized?',
+    a: "It was common then. Baptism was believed to wash away every sin once, so many Christians put it off until death was near, above all men in office, whose duties meant judging, punishing and making war. Eusebius says Constantine had hoped to be baptized in the Jordan, as Christ was. The bishop who baptized him at last, Eusebius of Nicomedia, belonged to the party that had lost at Nicaea; by then Constantine had recalled Arius and sent Athanasius into exile. After the rite, his biographer Eusebius says, he wore only white and never put on the purple again.",
     events: ['nicaea-325ce', 'constantine-sons-337ce'],
   },
   {

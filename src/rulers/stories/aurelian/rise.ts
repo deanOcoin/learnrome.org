@@ -87,7 +87,7 @@ export const RISE: readonly Scene[] = [
     captions: [
       title(0.5, 3.4, 'Rome, 271'),
       // the title gives the year, so the caption needn't
-      say(0.9, 7, 'Rome has built no new wall in more than six centuries. Now he begins one, nineteen kilometres of brick.'),
+      say(0.9, 7, 'Rome has built no new wall in more than six centuries. Now he begins one, nineteen kilometers of brick.'),
       say(8.1, 6.6, 'The city’s guilds build it, John Malalas says. Finished after his death, much of it still stands.'),
     ],
     still: 9,

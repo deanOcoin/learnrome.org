@@ -24,7 +24,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Who paid for the Colosseum?',
-    a: "Jerusalem, in large part. Vespasian began the amphitheatre on the bed of the lake in Nero's Golden House, handing the ground back to the public, and Titus opened it in 80. Its dedication, pieced together by the scholar Géza Alföldy from the holes left by its bronze letters, said the emperor had it built from the spoils of war, and the war was the Jewish one. Many of its labourers were probably Jewish captives. It held about 50,000 people, a third of what the Circus Maximus held. The name Colosseum came centuries later, probably from Nero's colossal statue nearby.",
+    a: "Jerusalem, in large part. Vespasian began the amphitheater on the bed of the lake in Nero's Golden House, handing the ground back to the public, and Titus opened it in 80. Its dedication, pieced together by the scholar Géza Alföldy from the holes left by its bronze letters, said the emperor had it built from the spoils of war, and the war was the Jewish one. Many of its laborers were probably Jewish captives. It held about 50,000 people, a third of what the Circus Maximus held. The name Colosseum came centuries later, probably from Nero's colossal statue nearby.",
     events: ['jerusalem-70ce', 'chariot-racing-50ce'],
   },
   {

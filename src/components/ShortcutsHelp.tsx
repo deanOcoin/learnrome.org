@@ -47,7 +47,7 @@ const GROUPS: { name: string; rows: Row[] }[] = [
   {
     name: 'The globe',
     rows: [
-      { keys: ['F'], action: 'Centre the globe on this event' },
+      { keys: ['F'], action: 'Center the globe on this event' },
       { keys: ['W'], action: 'Pull back to see the whole world' },
       { keys: ['N'], action: 'Turn north up and look straight down' },
       { keys: ['+'], say: 'Plus', action: 'Closer' },

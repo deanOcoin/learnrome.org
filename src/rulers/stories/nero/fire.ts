@@ -54,7 +54,7 @@ export const FIRE: readonly Scene[] = [
       army('crowd-person', [-22, 0, -12], 16, { kind: 'run', speed: 3, dir: [1, 0, 0.12], shape: 'scatter', gap: [1.8, 1.8], jitter: 0.6, seed: 9, variants: people(8, 40) }),
     ],
     fx: [...BLOCKS.flatMap((b) => b.fx), fx('glow', [0, 22, -60], { size: 70, strength: 0.5, colour: 'ember', flicker: 0.4 })],
-    captions: [title(0.6, 3.4, 'Rome, 19 July 64'), ...lines(1.2, 'Fire breaks out in the shops by the Circus Maximus. Through the crowded streets it burns for nine days.', 'Of Rome’s fourteen districts, three are levelled and seven badly damaged.')],
+    captions: [title(0.6, 3.4, 'Rome, 19 July 64'), ...lines(1.2, 'Fire breaks out in the shops by the Circus Maximus. Through the crowded streets it burns for nine days.', 'Of Rome’s fourteen districts, three are leveled and seven badly damaged.')],
     // the nine days are the altars' own figure: Tacitus has six and then a second outbreak
     sources: ['Tacitus, Annals 15.38-41', 'Suetonius, Nero 38', 'Cassius Dio 62.16-18', 'an altar of the fire set up under Domitian (CIL VI 826)'],
   }),
@@ -103,7 +103,7 @@ export const FIRE: readonly Scene[] = [
       0.8,
       // Tacitus has him come back only when the fire nears his own house (Annals 15.39)
       'Nero is at Antium when it starts. He comes back, opens his gardens to the homeless and brings in grain.',
-      'Still a rumour spreads, Tacitus says, that as Rome burned he sang of the fall of Troy.',
+      'Still a rumor spreads, Tacitus says, that as Rome burned he sang of the fall of Troy.',
     ),
     still: 12,
     sources: ['Tacitus, Annals 15.39', 'Suetonius, Nero 38', 'Cassius Dio 62.18'],

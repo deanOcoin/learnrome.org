@@ -27,8 +27,8 @@ export const QUESTIONS: readonly QA[] = [
     events: ['fire-64ce', 'nero-death-68ce'],
   },
   {
-    q: 'What is left of his harbour, his lake and his aqueducts?',
-    a: "Far more than of his books. The two aqueducts he finished in 52, the Aqua Claudia and the Anio Novus, still stride on their arches across the countryside southeast of Rome, and their channels ride over the Porta Maggiore, whose inscription carries his name. His harbour at Ostia silted up long ago and now lies inland, by Fiumicino airport, part of it under the airport's grounds. The Fucine lake was only partly drained in his day. It was finally emptied in the 1870s, by a tunnel driven along the line of his, and the Roman tunnel can still be visited.",
+    q: 'What is left of his harbor, his lake and his aqueducts?',
+    a: "Far more than of his books. The two aqueducts he finished in 52, the Aqua Claudia and the Anio Novus, still stride on their arches across the countryside southeast of Rome, and their channels ride over the Porta Maggiore, whose inscription carries his name. His harbor at Ostia silted up long ago and now lies inland, by Fiumicino airport, part of it under the airport's grounds. The Fucine lake was only partly drained in his day. It was finally emptied in the 1870s, by a tunnel driven along the line of his, and the Roman tunnel can still be visited.",
     events: ['annona-fleet-30ce'],
   },
   {

@@ -561,7 +561,7 @@ export const polities: WorldPolity[] = [
     rank: 3,
     knownFrom: -814,
     summary:
-      "Before Carthage led them, the Phoenician towns of the west were independent daughters of Tyre, each holding little more than its harbour and a strip of farmland: Utica, Hadrumetum and Carthage in Africa, Lixus on the Atlantic coast of Morocco, Motya, Panormus and Solus in Sicily, Sulcis and Nora in Sardinia, and from 654 Ebusus on Ibiza. Carthage took the lead among them from about 540; Lixus, far out beyond the Straits, seems to have gone its own way, and a Greek sailing guide of the 4th century still calls it simply a Phoenician city.",
+      "Before Carthage led them, the Phoenician towns of the west were independent daughters of Tyre, each holding little more than its harbor and a strip of farmland: Utica, Hadrumetum and Carthage in Africa, Lixus on the Atlantic coast of Morocco, Motya, Panormus and Solus in Sicily, Sulcis and Nora in Sardinia, and from 654 Ebusus on Ibiza. Carthage took the lead among them from about 540; Lixus, far out beyond the Straits, seems to have gone its own way, and a Greek sailing guide of the 4th century still calls it simply a Phoenician city.",
     sources: ['Thucydides 6.2.6', 'Velleius Paterculus 1.2.4', 'Diodorus Siculus 5.16', 'Sallust, The Jugurthine War 19', 'Pseudo-Scylax, Periplus', 'María Eugenia Aubet, The Phoenicians and the West (2nd ed., 2001)'],
     phases: [
       {

@@ -24,7 +24,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Did Rome pull its legions out of Britain in 410?',
-    a: "That's the usual story, but there was no evacuation. Britain's soldiers had already left piecemeal with a string of usurpers, the last of them Constantine III, who crossed to Gaul in 407. In 409, Zosimus says, the Britons threw out the remaining Roman officials and defended themselves. The famous letter of 410 in which Honorius tells the cities to see to their own defence may not even be about Britain: some scholars think it was meant for Bruttium, in southern Italy. If it was about Britain, it only accepted what had already happened.",
+    a: "That's the usual story, but there was no evacuation. Britain's soldiers had already left piecemeal with a string of usurpers, the last of them Constantine III, who crossed to Gaul in 407. In 409, Zosimus says, the Britons threw out the remaining Roman officials and defended themselves. The famous letter of 410 in which Honorius tells the cities to see to their own defense may not even be about Britain: some scholars think it was meant for Bruttium, in southern Italy. If it was about Britain, it only accepted what had already happened.",
     events: ['britain-exit-410ce', 'rhine-crossing-406ce'],
   },
   {

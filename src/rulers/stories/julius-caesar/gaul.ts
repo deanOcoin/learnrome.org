@@ -141,7 +141,7 @@ export const GAUL: readonly Scene[] = [
       fig('sword', [2.3, 0, -10.0], { from: 8.6 }),
     ],
     captions: [
-      say(0.8, 6.8, "Vercingetorix rides out in his finest armour, Plutarch says, and lays his arms at Caesar's feet."),
+      say(0.8, 6.8, "Vercingetorix rides out in his finest armor, Plutarch says, and lays his arms at Caesar's feet."),
       say(8.2, 5.2, "He is kept six years to walk in Caesar's triumph, then put to death."),
     ],
     sources: ['Plutarch, Caesar 27.8-10', 'Caesar, Gallic War 7.89', 'Cassius Dio 40.41 and 43.19'],

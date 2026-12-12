@@ -824,7 +824,7 @@ export const polities: WorldPolity[] = [
     kind: 'peoples',
     rank: 2,
     summary:
-      "The Olmec built the first great centres of Mesoamerica in the wet lowlands of the Gulf coast, first at San Lorenzo and then, from about 900 BCE, at La Venta. We don't know what they called themselves: 'Olmec' is a Nahuatl name for the people of the rubber country, which archaeologists borrowed about a century ago. The seventeen colossal stone heads they left are most likely portraits of their rulers.",
+      "The Olmec built the first great centers of Mesoamerica in the wet lowlands of the Gulf coast, first at San Lorenzo and then, from about 900 BCE, at La Venta. We don't know what they called themselves: 'Olmec' is a Nahuatl name for the people of the rubber country, which archaeologists borrowed about a century ago. The seventeen colossal stone heads they left are most likely portraits of their rulers.",
     sources: [
       'Michael D. Coe and Richard A. Diehl, In the Land of the Olmec (1980)',
       "Richard A. Diehl, The Olmecs: America's First Civilization (2004)",
@@ -870,7 +870,7 @@ export const polities: WorldPolity[] = [
     kind: 'peoples',
     rank: 2,
     summary:
-      "In the Middle Preclassic, the centuries before about 350 BCE, the Maya lowlands were a country of farming villages, and some of them joined to build very large ceremonial platforms and plazas. At Aguada Fénix in Tabasco, people raised a platform about 1.4 kilometres long between roughly 1000 and 800 BCE, Ceibal had its own plaza by about 950 BCE, and Nakbe's pyramids followed over the next few centuries. Kings are hard to find in all this, a carving or two at Nakbe at most, and the city-states and their rulers belong to the Late Preclassic that follows.",
+      "In the Middle Preclassic, the centuries before about 350 BCE, the Maya lowlands were a country of farming villages, and some of them joined to build very large ceremonial platforms and plazas. At Aguada Fénix in Tabasco, people raised a platform about 1.4 kilometers long between roughly 1000 and 800 BCE, Ceibal had its own plaza by about 950 BCE, and Nakbe's pyramids followed over the next few centuries. Kings are hard to find in all this, a carving or two at Nakbe at most, and the city-states and their rulers belong to the Late Preclassic that follows.",
     sources: [
       'Takeshi Inomata et al., "Early Ceremonial Constructions at Ceibal, Guatemala, and the Origins of Lowland Maya Civilization" (Science, 2013)',
       'Takeshi Inomata et al., "Monumental Architecture at Aguada Fénix and the Rise of Maya Civilization" (Nature, 2020)',
@@ -893,7 +893,7 @@ export const polities: WorldPolity[] = [
     kind: 'city-states',
     rank: 1,
     summary:
-      "The Maya were never one state. What you see here is a land of many small kingdoms in the forests of Yucatán and the highlands to the south, most of them ruling a single city and the farms within a day or two's walk. Some Preclassic centres were enormous, El Mirador above all, and from the 3rd century CE kings at Tikal, Calakmul, Copán and dozens of other cities recorded their reigns in a script we can now read for the most part.",
+      "The Maya were never one state. What you see here is a land of many small kingdoms in the forests of Yucatán and the highlands to the south, most of them ruling a single city and the farms within a day or two's walk. Some Preclassic centers were enormous, El Mirador above all, and from the 3rd century CE kings at Tikal, Calakmul, Copán and dozens of other cities recorded their reigns in a script we can now read for the most part.",
     sources: [
       'Robert J. Sharer and Loa P. Traxler, The Ancient Maya (6th ed., 2006)',
       'Simon Martin and Nikolai Grube, Chronicle of the Maya Kings and Queens (2nd ed., 2008)',
@@ -904,7 +904,7 @@ export const polities: WorldPolity[] = [
       {
         from: -350,
         to: 249,
-        note: 'The Late Preclassic: huge pyramids at El Mirador, until many great centres empty out in the 2nd century CE',
+        note: 'The Late Preclassic: huge pyramids at El Mirador, until many great centers empty out in the 2nd century CE',
         rings: [MAYA],
       },
       {
@@ -922,7 +922,7 @@ export const polities: WorldPolity[] = [
     kind: 'kingdom',
     rank: 2,
     summary:
-      "Around 500 BCE the Zapotecs of the Valley of Oaxaca founded a new centre on a levelled mountaintop, Monte Albán, and over the next four centuries it grew into the capital of a state that ruled the whole valley and reached well beyond it. Its early rulers set up hundreds of carved slabs showing slain captives, nicknamed Danzantes, 'dancers', long before anyone understood what they showed. The Zapotecs also kept one of the oldest writing systems in the Americas.",
+      "Around 500 BCE the Zapotecs of the Valley of Oaxaca founded a new center on a leveled mountaintop, Monte Albán, and over the next four centuries it grew into the capital of a state that ruled the whole valley and reached well beyond it. Its early rulers set up hundreds of carved slabs showing slain captives, nicknamed Danzantes, 'dancers', long before anyone understood what they showed. The Zapotecs also kept one of the oldest writing systems in the Americas.",
     sources: [
       'Joyce Marcus and Kent V. Flannery, Zapotec Civilization (1996)',
       'Richard E. Blanton, Monte Albán: Settlement Patterns at the Ancient Zapotec Capital (1978)',
@@ -941,13 +941,13 @@ export const polities: WorldPolity[] = [
       {
         from: -100,
         to: 199,
-        note: 'Monte Albán II: the state reaches north into the Cuicatlán Cañada and south through the valleys towards the coast',
+        note: 'Monte Albán II: the state reaches north into the Cuicatlán Cañada and south through the valleys toward the coast',
         rings: [[...ZAP_CANADA, ...ZAP_SOUTH]],
       },
       {
         from: 200,
         to: 600,
-        note: 'The Cañada is given up; Monte Albán keeps the valley and its southern neighbours, and the city is at its biggest after 500',
+        note: 'The Cañada is given up; Monte Albán keeps the valley and its southern neighbors, and the city is at its biggest after 500',
         rings: [[[-96.95, 17.4], ...ZAP_SOUTH]],
       },
     ],
@@ -1011,7 +1011,7 @@ export const polities: WorldPolity[] = [
     kind: 'peoples',
     rank: 3,
     summary:
-      'The Adena people of the middle Ohio valley buried their honoured dead in log tombs under earth mounds, adding burials and layers over generations until some mounds stood nearly twenty metres high. They grew native plants such as squash, sunflower and goosefoot alongside their hunting and gathering, and they traded for copper from Lake Superior and shells from the Gulf coast. The name comes from Adena, the Ohio estate where one of their mounds was dug in 1901.',
+      'The Adena people of the middle Ohio valley buried their honored dead in log tombs under earth mounds, adding burials and layers over generations until some mounds stood nearly twenty meters high. They grew native plants such as squash, sunflower and goosefoot alongside their hunting and gathering, and they traded for copper from Lake Superior and shells from the Gulf coast. The name comes from Adena, the Ohio estate where one of their mounds was dug in 1901.',
     sources: [
       'William S. Webb and Charles E. Snow, The Adena People (1945)',
       'George R. Milner, The Moundbuilders: Ancient Peoples of Eastern North America (2004)',
@@ -1090,7 +1090,7 @@ export const polities: WorldPolity[] = [
     kind: 'peoples',
     rank: 3,
     summary:
-      'Along the Gila and Salt rivers in the Sonoran Desert, the way of life archaeologists call Hohokam took shape from around 450 CE, in villages that grew maize, beans, squash and cotton with water led in by canals. Over the following centuries they dug the largest canal system in North America before modern times, hundreds of kilometres of it round what is now Phoenix. Canal farming in this desert is much older still: at Las Capas, near Tucson, there are irrigation ditches from about 1200 BCE.',
+      'Along the Gila and Salt rivers in the Sonoran Desert, the way of life archaeologists call Hohokam took shape from around 450 CE, in villages that grew maize, beans, squash and cotton with water led in by canals. Over the following centuries they dug the largest canal system in North America before modern times, hundreds of kilometers of it round what is now Phoenix. Canal farming in this desert is much older still: at Las Capas, near Tucson, there are irrigation ditches from about 1200 BCE.',
     sources: [
       'Emil W. Haury, The Hohokam: Desert Farmers and Craftsmen (1976)',
       'Suzanne K. Fish and Paul R. Fish (eds.), The Hohokam Millennium (2007)',
@@ -1112,7 +1112,7 @@ export const polities: WorldPolity[] = [
     kind: 'peoples',
     rank: 3,
     summary:
-      'The Dorset lived along the coasts of the eastern Canadian Arctic, and until about 200 CE in West Greenland too, hunting seals, walrus and caribou, apparently without dogs or bows for most of their history, and they carved small, lively figures in ivory. Their name comes from Cape Dorset on Baffin Island, now Kinngait, where the tools were found that Diamond Jenness recognised in 1925 as the work of a culture of their own. Inuit tradition remembers them as the Tuniit, a strong and shy people who were in the land before the Inuit came.',
+      'The Dorset lived along the coasts of the eastern Canadian Arctic, and until about 200 CE in West Greenland too, hunting seals, walrus and caribou, apparently without dogs or bows for most of their history, and they carved small, lively figures in ivory. Their name comes from Cape Dorset on Baffin Island, now Kinngait, where the tools were found that Diamond Jenness recognized in 1925 as the work of a culture of their own. Inuit tradition remembers them as the Tuniit, a strong and shy people who were in the land before the Inuit came.',
     sources: [
       'Diamond Jenness, "A New Eskimo Culture in Hudson Bay" (Geographical Review, 1925)',
       'Moreau S. Maxwell, Prehistory of the Eastern Arctic (1985)',
@@ -1186,7 +1186,7 @@ export const polities: WorldPolity[] = [
       {
         from: -1000,
         to: -401,
-        note: 'Temple centres from the Jequetepeque to the Virú, with Huacaloma and Kuntur Wasi in the highlands',
+        note: 'Temple centers from the Jequetepeque to the Virú, with Huacaloma and Kuntur Wasi in the highlands',
         rings: [CUPISNIQUE],
       },
     ],
@@ -1198,7 +1198,7 @@ export const polities: WorldPolity[] = [
     kind: 'peoples',
     rank: 2,
     summary:
-      "Chavín de Huántar, high in the Andes of north-central Peru, was a temple that drew pilgrims from far away, and the fanged gods carved on its stones turn up across much of Peru, on gold, pottery and painted cloth. Most scholars see it as a religious centre, perhaps a famous oracle, whose influence travelled with pilgrims and traders, so the area shown here is where that influence ran strongest. Richard Burger dates its widest reach to about 400 to 200 BCE; John Rick's more recent excavations suggest the temple's great days were already over by 500 BCE.",
+      "Chavín de Huántar, high in the Andes of north-central Peru, was a temple that drew pilgrims from far away, and the fanged gods carved on its stones turn up across much of Peru, on gold, pottery and painted cloth. Most scholars see it as a religious center, perhaps a famous oracle, whose influence traveled with pilgrims and traders, so the area shown here is where that influence ran strongest. Richard Burger dates its widest reach to about 400 to 200 BCE; John Rick's more recent excavations suggest the temple's great days were already over by 500 BCE.",
     sources: [
       'Richard L. Burger, Chavín and the Origins of Andean Civilization (1992)',
       'John W. Rick, "Context, Construction, and Ritual in the Development of Authority at Chavín de Huántar" (in Chavín: Art, Architecture and Culture, 2008)',
@@ -1248,7 +1248,7 @@ export const polities: WorldPolity[] = [
     kind: 'peoples',
     rank: 2,
     summary:
-      'The Nasca grew out of the Paracas tradition in the same valleys of the south coast of Peru. They are best known for the lines and great figures, a hummingbird and a monkey among them, that they made on the desert plain by clearing away the dark surface stones. Their ceremonial centre at Cahuachi seems to have been a place where people came for festivals and offerings, with few living there all year, and their pottery, painted in many colours before firing, is some of the finest in the Andes.',
+      'The Nasca grew out of the Paracas tradition in the same valleys of the south coast of Peru. They are best known for the lines and great figures, a hummingbird and a monkey among them, that they made on the desert plain by clearing away the dark surface stones. Their ceremonial center at Cahuachi seems to have been a place where people came for festivals and offerings, with few living there all year, and their pottery, painted in many colors before firing, is some of the finest in the Andes.',
     sources: [
       'Helaine Silverman, Cahuachi in the Ancient Nasca World (1993)',
       'Helaine Silverman and Donald A. Proulx, The Nasca (2002)',
@@ -1258,7 +1258,7 @@ export const polities: WorldPolity[] = [
       {
         from: -100,
         to: 600,
-        note: 'From the Ica valley south to Acarí, with Cahuachi as the ceremonial centre until about 450',
+        note: 'From the Ica valley south to Acarí, with Cahuachi as the ceremonial center until about 450',
         rings: [NAZCA],
       },
     ],
@@ -1316,7 +1316,7 @@ export const polities: WorldPolity[] = [
     kind: 'peoples',
     rank: 3,
     summary:
-      'Pukara, on the plains north of Lake Titicaca, was one of the first great centres of the high Andean plateau, with sunken courts, carved stone stelae and fine painted pottery. Its people farmed potatoes and quinoa and herded llamas and alpacas at nearly four thousand metres. Its art left a mark on Tiwanaku, which grew up later at the southern end of the lake.',
+      'Pukara, on the plains north of Lake Titicaca, was one of the first great centers of the high Andean plateau, with sunken courts, carved stone stelae and fine painted pottery. Its people farmed potatoes and quinoa and herded llamas and alpacas at nearly four thousand meters. Its art left a mark on Tiwanaku, which grew up later at the southern end of the lake.',
     sources: [
       'Charles Stanish, Ancient Titicaca: The Evolution of Complex Society in Southern Peru and Northern Bolivia (2003)',
       'Alfred Kidder II, Some Early Sites in the Northern Lake Titicaca Basin (1943)',
@@ -1339,7 +1339,7 @@ export const polities: WorldPolity[] = [
     kind: 'peoples',
     rank: 3,
     summary:
-      "South of Lake Titicaca, in the centuries archaeologists call the Late Formative, the people of the Taraco peninsula and the Tiwanaku and Machaca valleys gathered at several rival ceremonial centres, each with its sunken court and carved stone stelae. Khonkho Wankane, in the Machaca hills, was among the largest. Tiwanaku itself was founded in the 2nd century CE and was at first one centre among several, before it outgrew them all.",
+      "South of Lake Titicaca, in the centuries archaeologists call the Late Formative, the people of the Taraco peninsula and the Tiwanaku and Machaca valleys gathered at several rival ceremonial centers, each with its sunken court and carved stone stelae. Khonkho Wankane, in the Machaca hills, was among the largest. Tiwanaku itself was founded in the 2nd century CE and was at first one center among several, before it outgrew them all.",
     sources: [
       'John Wayne Janusek, Ancient Tiwanaku (2008)',
       'Charles Stanish, Ancient Titicaca: The Evolution of Complex Society in Southern Peru and Northern Bolivia (2003)',
@@ -1349,7 +1349,7 @@ export const polities: WorldPolity[] = [
       {
         from: -200,
         to: 499,
-        note: 'Rival ceremonial centres round the southern lake, Khonkho Wankane and later Tiwanaku among them',
+        note: 'Rival ceremonial centers round the southern lake, Khonkho Wankane and later Tiwanaku among them',
         rings: [TIWANAKU],
       },
     ],
@@ -1382,7 +1382,7 @@ export const polities: WorldPolity[] = [
     kind: 'peoples',
     rank: 3,
     summary:
-      'In the Callejón de Huaylas and the valleys round the snowy Cordillera Blanca, the Recuay lived in fortified hilltop villages, honoured their ancestors in stone tombs and carved warriors and women on stone slabs. Their potters worked a fine white kaolin clay, and many vessels show a chief among his llamas and attendants. Their largest known stronghold, Yayno, sits on a ridge more than 4,000 metres up.',
+      'In the Callejón de Huaylas and the valleys round the snowy Cordillera Blanca, the Recuay lived in fortified hilltop villages, honored their ancestors in stone tombs and carved warriors and women on stone slabs. Their potters worked a fine white kaolin clay, and many vessels show a chief among his llamas and attendants. Their largest known stronghold, Yayno, sits on a ridge more than 4,000 meters up.',
     sources: [
       'George F. Lau, Andean Expressions: Art and Archaeology of the Recuay Culture (2011)',
       'Wendell C. Bennett, The North Highlands of Peru (1944)',
@@ -1512,7 +1512,7 @@ export const polities: WorldPolity[] = [
     kind: 'peoples',
     rank: 3,
     summary:
-      "The Mariana Islands were settled by about 1500 BCE, by people who seem to have sailed from the Philippines across more than 2,000 kilometres of open sea, perhaps the longest voyage anyone had made by then, and their red-slipped pottery with stamped, lime-filled patterns looks much like Philippine wares. Palau was settled by about 1000 BCE. Chuuk, Pohnpei, Kosrae, the Marshalls and the Gilberts, further east, were reached later, around the turn of the era, by people whose languages seem closest to those of the south-east Solomons and Vanuatu.",
+      "The Mariana Islands were settled by about 1500 BCE, by people who seem to have sailed from the Philippines across more than 2,000 kilometers of open sea, perhaps the longest voyage anyone had made by then, and their red-slipped pottery with stamped, lime-filled patterns looks much like Philippine wares. Palau was settled by about 1000 BCE. Chuuk, Pohnpei, Kosrae, the Marshalls and the Gilberts, further east, were reached later, around the turn of the era, by people whose languages seem closest to those of the south-east Solomons and Vanuatu.",
     sources: [
       'Hsiao-chun Hung et al., "The First Settlement of Remote Oceania: The Philippines to the Marianas" (Antiquity, 2011)',
       'Mike T. Carson, First Settlement of Remote Oceania: Earliest Sites in the Mariana Islands (2014)',
@@ -1551,7 +1551,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'city',
     modern: 'San Lorenzo Tenochtitlán, Veracruz, Mexico',
-    note: 'The first great Olmec centre, at its height between about 1200 and 1000 BCE; ten of the colossal heads come from here.',
+    note: 'The first great Olmec center, at its height between about 1200 and 1000 BCE; ten of the colossal heads come from here.',
   },
   {
     id: 'la-venta',
@@ -1561,7 +1561,7 @@ export const places: WorldPlace[] = [
     rank: 1,
     kind: 'city',
     modern: 'La Venta, Tabasco, Mexico',
-    note: 'The great Olmec centre after San Lorenzo, on an island in the marshes, with a clay pyramid about 30 metres high and tons of serpentine blocks buried in deep pits as offerings.',
+    note: 'The great Olmec center after San Lorenzo, on an island in the marshes, with a clay pyramid about 30 meters high and tons of serpentine blocks buried in deep pits as offerings.',
   },
   {
     id: 'tres-zapotes',
@@ -1580,7 +1580,7 @@ export const places: WorldPlace[] = [
     rank: 1,
     kind: 'city',
     modern: 'El Mirador, Petén, Guatemala',
-    note: 'The greatest of the Preclassic Maya cities, joined to its neighbours by raised causeways; its La Danta pyramid rises some 70 metres above the forest floor.',
+    note: 'The greatest of the Preclassic Maya cities, joined to its neighbors by raised causeways; its La Danta pyramid rises some 70 meters above the forest floor.',
   },
   {
     id: 'tikal',
@@ -1631,7 +1631,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'city',
     modern: 'Tlalpan, Mexico City',
-    note: 'Its round platform, more than 100 metres across, still stands where the lava of Xitle flowed round it.',
+    note: 'Its round platform, more than 100 meters across, still stands where the lava of Xitle flowed round it.',
   },
   {
     id: 'monte-alban',
@@ -1641,7 +1641,7 @@ export const places: WorldPlace[] = [
     rank: 1,
     kind: 'city',
     modern: 'Monte Albán, Oaxaca, Mexico',
-    note: 'The Zapotec capital, built on a levelled mountaintop some 400 metres above the Valley of Oaxaca; at its largest perhaps 25,000 people lived here.',
+    note: 'The Zapotec capital, built on a leveled mountaintop some 400 meters above the Valley of Oaxaca; at its largest perhaps 25,000 people lived here.',
   },
   {
     id: 'newark-earthworks',
@@ -1661,7 +1661,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'sanctuary',
     modern: 'Chavín de Huántar, Áncash, Peru',
-    note: 'Inside the temple, dark stone galleries lead to the Lanzón, a carved granite shaft of a fanged god about 4.5 metres tall that few people would ever have seen.',
+    note: 'Inside the temple, dark stone galleries lead to the Lanzón, a carved granite shaft of a fanged god about 4.5 meters tall that few people would ever have seen.',
   },
   {
     id: 'cahuachi',
@@ -1704,7 +1704,7 @@ export const places: WorldPlace[] = [
     rank: 1,
     kind: 'city',
     modern: 'Tiahuanaco, La Paz, Bolivia',
-    note: 'At 3,850 metres, near Lake Titicaca, with the Kalasasaya platform and a sunken court whose walls are set with carved stone heads.',
+    note: 'At 3,850 meters, near Lake Titicaca, with the Kalasasaya platform and a sunken court whose walls are set with carved stone heads.',
   },
   {
     id: 'teouma',
@@ -1747,7 +1747,7 @@ export const places: WorldPlace[] = [
 ];
 
 export const checks: WorldCheck[] = [
-  { year: -900, at: [-94.04, 18.1], expect: 'olmec', why: 'La Venta, the leading Olmec centre after San Lorenzo' },
+  { year: -900, at: [-94.04, 18.1], expect: 'olmec', why: 'La Venta, the leading Olmec center after San Lorenzo' },
   { year: -300, at: [-94.04, 18.1], expect: null, why: 'La Venta after its abandonment, when the eastern Olmec country lay nearly empty' },
   { year: -200, at: [-51.1, 69.2], expect: 'dorset', why: 'the Disko Bay coast by Ilulissat, where Early Dorset sites in Greenland are thickest' },
   { year: 400, at: [-89.62, 17.22], expect: 'maya', why: "Tikal a generation after Siyaj K'ak' arrived" },
@@ -1765,7 +1765,7 @@ export const checks: WorldCheck[] = [
   { year: -600, at: [-90.06, 16.51], expect: 'early-maya', why: 'Ceibal in the Middle Preclassic, before there were Maya kings to see' },
   { year: -300, at: [-89.92, 17.75], expect: 'maya', why: 'El Mirador in the Late Preclassic' },
   { year: -900, at: [-78.92, -8.03], expect: 'cupisnique', why: 'Caballo Muerto and Huaca de los Reyes in the Moche valley' },
-  { year: 260, at: [-68.67, -16.55], expect: 'titicaca-late-formative', why: 'Tiwanaku while it was still one Late Formative centre among several' },
+  { year: 260, at: [-68.67, -16.55], expect: 'titicaca-late-formative', why: 'Tiwanaku while it was still one Late Formative center among several' },
   { year: -500, at: [144.79, 13.45], expect: 'micronesians', why: 'Guam, settled with the rest of the Marianas by about 1500 BCE' },
   { year: -300, at: [158.22, 6.88], expect: null, why: 'Pohnpei before its first settlers' },
   { year: 400, at: [158.22, 6.88], expect: 'micronesians', why: 'Pohnpei after its settlement around the turn of the era' },

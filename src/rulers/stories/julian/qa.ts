@@ -4,7 +4,7 @@ import type { QA } from '../../types';
 export const QUESTIONS: readonly QA[] = [
   {
     q: 'Did Julian persecute the Christians?',
-    a: "Not in the way his reputation suggests. He knew what persecution had done for the church, and he pointedly refused to make martyrs. He worked through money, law and mockery instead. He took away the church's subsidies and the clergy's privileges, gave the temples back their lands, and barred Christians from teaching the classics. He also called home the bishops Constantius had exiled, partly, Ammianus suspected, because he knew no wild beasts are as savage to one another as quarrelling Christians. He did little, though, to stop pagan crowds that attacked Christians in some cities, and the church remembered him as a persecutor all the same.",
+    a: "Not in the way his reputation suggests. He knew what persecution had done for the church, and he pointedly refused to make martyrs. He worked through money, law and mockery instead. He took away the church's subsidies and the clergy's privileges, gave the temples back their lands, and barred Christians from teaching the classics. He also called home the bishops Constantius had exiled, partly, Ammianus suspected, because he knew no wild beasts are as savage to one another as quarreling Christians. He did little, though, to stop pagan crowds that attacked Christians in some cities, and the church remembered him as a persecutor all the same.",
     events: ['julian-361ce', 'great-persecution-303ce'],
   },
   {
@@ -14,7 +14,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'What is the Misopogon?',
-    a: "A satire Julian wrote in Antioch early in 363, and its title means the Beard-Hater. The city had greeted him badly. Its people were mostly Christian and liked their theatre and races, while he was strict, sacrificed constantly and tried to fix the price of grain during a shortage, which only made it worse. At the New Year festival they sang verses about his beard, likening it to a goat's, and called him a butcher for all his sacrifices. He answered by mocking himself, beard and lice included, and through the jokes he scolded them. John Malalas, much later, says he posted it up outside the palace.",
+    a: "A satire Julian wrote in Antioch early in 363, and its title means the Beard-Hater. The city had greeted him badly. Its people were mostly Christian and liked their theater and races, while he was strict, sacrificed constantly and tried to fix the price of grain during a shortage, which only made it worse. At the New Year festival they sang verses about his beard, likening it to a goat's, and called him a butcher for all his sacrifices. He answered by mocking himself, beard and lice included, and through the jokes he scolded them. John Malalas, much later, says he posted it up outside the palace.",
     events: ['julian-361ce'],
   },
   {

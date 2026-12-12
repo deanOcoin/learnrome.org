@@ -9,7 +9,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Was Augustus a great general?',
-    a: "Not on the battlefield. At Philippi the winning was Antony's, while Octavian, ill, lost his camp to Brutus. Against Sextus Pompey at sea he was beaten more than once, and the victory at Naulochus in 36 BCE was Agrippa's, as was the command of the fleet at Actium. His gifts were choosing men like Agrippa, picking his moments and telling the story afterwards. The Res Gestae claims every victory as his own, and by Roman custom that was fair, since his commanders fought under his authority and his auspices.",
+    a: "Not on the battlefield. At Philippi the winning was Antony's, while Octavian, ill, lost his camp to Brutus. Against Sextus Pompey at sea he was beaten more than once, and the victory at Naulochus in 36 BCE was Agrippa's, as was the command of the fleet at Actium. His gifts were choosing men like Agrippa, picking his moments and telling the story afterward. The Res Gestae claims every victory as his own, and by Roman custom that was fair, since his commanders fought under his authority and his auspices.",
     events: ['philippi-42bce', 'naulochus-36bce', 'actium-31bce'],
   },
   {
@@ -29,12 +29,12 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Who came after Augustus, and did Livia poison him?',
-    a: "Tiberius, his stepson, though only after a long run of heirs had died before him: his nephew Marcellus, his friend Agrippa and his grandsons Gaius and Lucius. He adopted Tiberius in 4 CE, and by 14 Tiberius already held the powers that mattered, so the handover was smooth. There was no law of succession because, on paper, there was no throne to inherit. Cassius Dio repeats a rumour that Livia smeared poison on figs still on the tree, which he picked and ate, and few historians believe it. His last grandson, Agrippa Postumus, was killed by his guard straight after his death, on orders no one admitted giving.",
+    a: "Tiberius, his stepson, though only after a long run of heirs had died before him: his nephew Marcellus, his friend Agrippa and his grandsons Gaius and Lucius. He adopted Tiberius in 4 CE, and by 14 Tiberius already held the powers that mattered, so the handover was smooth. There was no law of succession because, on paper, there was no throne to inherit. Cassius Dio repeats a rumor that Livia smeared poison on figs still on the tree, which he picked and ate, and few historians believe it. His last grandson, Agrippa Postumus, was killed by his guard straight after his death, on orders no one admitted giving.",
     events: ['augustus-dies-14ce', 'tiberius-14ce'],
   },
   {
     q: "What is left of Augustus's Rome?",
-    a: "A good deal. The Ara Pacis was pieced together from fragments dug up over nearly four centuries and has stood since 1938 beside his Mausoleum, which opened to visitors again in 2021. The temple of Mars the Avenger still rises at the back of his forum, the Theatre of Marcellus carries apartments on its arches, and the Pantheon still bears Agrippa's name, though Hadrian rebuilt it. His statue from Prima Porta, now in the Vatican, shows on its breastplate the standards Parthia handed back in 20 BCE. And every August carries his name.",
+    a: "A good deal. The Ara Pacis was pieced together from fragments dug up over nearly four centuries and has stood since 1938 beside his Mausoleum, which opened to visitors again in 2021. The temple of Mars the Avenger still rises at the back of his forum, the Theater of Marcellus carries apartments on its arches, and the Pantheon still bears Agrippa's name, though Hadrian rebuilt it. His statue from Prima Porta, now in the Vatican, shows on its breastplate the standards Parthia handed back in 20 BCE. And every August carries his name.",
     events: ['concrete-engineering-20bce'],
   },
 ];

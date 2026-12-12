@@ -152,7 +152,7 @@ export const SIEGE: readonly Scene[] = [
     ],
     captions: [
       title(0.8, 3.4, 'The Golden Horn'),
-      say(1.4, 6.2, "A great chain on floating logs closes the city's harbour, from its sea wall across to Galata."),
+      say(1.4, 6.2, "A great chain on floating logs closes the city's harbor, from its sea wall across to Galata."),
       say(8, 5.6, 'The Ottoman fleet attacks it in April and cannot break through.'),
     ],
     sources: ['Nicolò Barbaro, Diary of the Siege of Constantinople (April 1453)', 'Kritoboulos, History of Mehmed the Conqueror 1', 'George Sphrantzes, Chronicle 35'],

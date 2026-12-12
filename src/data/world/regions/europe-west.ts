@@ -967,7 +967,7 @@ export const polities: WorldPolity[] = [
     rank: 3,
     knownFrom: -800,
     summary:
-      "Sicily's own peoples were the Sicels in the east, the Sicani in the centre and the Elymians around Segesta and Eryx. Thucydides says the Sicels had crossed from Italy, and their language seems to have been Italic. The Greeks pushed them inland, and in the 450s a Sicel leader, Ducetius, built a league against them that did not last.",
+      "Sicily's own peoples were the Sicels in the east, the Sicani in the center and the Elymians around Segesta and Eryx. Thucydides says the Sicels had crossed from Italy, and their language seems to have been Italic. The Greeks pushed them inland, and in the 450s a Sicel leader, Ducetius, built a league against them that did not last.",
     sources: ['Thucydides 6.2', 'Diodorus 5.6', 'Diodorus 11.76-91'],
     phases: [
       {
@@ -1278,7 +1278,7 @@ export const polities: WorldPolity[] = [
     rank: 2,
     knownFrom: -800,
     summary:
-      'Tartessos was a rich culture centred on the lower Guadalquivir and the mining country of Huelva, and its influence reached up the Guadiana and across southern Portugal. Phoenician traders came there for silver from the ninth or eighth century BCE, and Herodotus tells of a king, Arganthonios, who reigned eighty years and befriended the Greeks of Phocaea. Tartessos fades from view after about 500, and nobody has found the city itself, if there was one.',
+      'Tartessos was a rich culture centered on the lower Guadalquivir and the mining country of Huelva, and its influence reached up the Guadiana and across southern Portugal. Phoenician traders came there for silver from the ninth or eighth century BCE, and Herodotus tells of a king, Arganthonios, who reigned eighty years and befriended the Greeks of Phocaea. Tartessos fades from view after about 500, and nobody has found the city itself, if there was one.',
     sources: [
       'Herodotus 1.163',
       'Herodotus 4.152',
@@ -1356,7 +1356,7 @@ export const polities: WorldPolity[] = [
     rank: 2,
     knownFrom: -800,
     summary:
-      "The Iberians lived along Spain's Mediterranean coast, up the Ebro and inland to La Mancha, in walled towns under local kings, and wrote their language in scripts we can read but not understand. They were not Celts, though the colour here groups them with the other native peoples of the far west. Carthage's Barcid generals conquered the south from 237, and after 206 Rome took over the rest and spent a decade putting down revolts.",
+      "The Iberians lived along Spain's Mediterranean coast, up the Ebro and inland to La Mancha, in walled towns under local kings, and wrote their language in scripts we can read but not understand. They were not Celts, though the color here groups them with the other native peoples of the far west. Carthage's Barcid generals conquered the south from 237, and after 206 Rome took over the rest and spent a decade putting down revolts.",
     sources: ['Strabo 3.4', 'Polybius 3.13-17 and 10.34-40', 'Livy, books 21-34'],
     phases: [
       {
@@ -1515,7 +1515,7 @@ export const polities: WorldPolity[] = [
     rank: 2,
     knownFrom: -450,
     summary:
-      "The Celtiberians were Celtic-speaking peoples of Spain's central plateau, with hilltop towns and a fearsome name as fighters, and the Romans copied their sword. Numantia held off Roman armies for twenty years until Scipio Aemilianus starved it out in 133. This zone also takes in their neighbours on the Meseta, the Vaccaei, Vettones and Carpetani, and from about 500 the Celtici south of the Tagus.",
+      "The Celtiberians were Celtic-speaking peoples of Spain's central plateau, with hilltop towns and a fearsome name as fighters, and the Romans copied their sword. Numantia held off Roman armies for twenty years until Scipio Aemilianus starved it out in 133. This zone also takes in their neighbors on the Meseta, the Vaccaei, Vettones and Carpetani, and from about 500 the Celtici south of the Tagus.",
     sources: ['Strabo 3.4.12-13', 'Polybius 35.1-5', 'Appian, Iberica 44-98'],
     phases: [
       {
@@ -1872,7 +1872,7 @@ export const polities: WorldPolity[] = [
     rank: 2,
     knownFrom: -600,
     summary:
-      'Named after a salt-mining village in Austria, the Hallstatt culture ran from eastern France across southern Germany to Bohemia and the eastern Alps, and its chieftains were buried with wagons, gold and Greek bronzes. The krater from Vix in Burgundy, more than a metre and a half tall, shows how far Mediterranean goods were travelling by about 500 BCE. It grew out of the Bronze Age Urnfield culture, named for its cemeteries of cremation urns, and most of these people probably spoke Celtic languages, though they left no writing to tell us.',
+      'Named after a salt-mining village in Austria, the Hallstatt culture ran from eastern France across southern Germany to Bohemia and the eastern Alps, and its chieftains were buried with wagons, gold and Greek bronzes. The krater from Vix in Burgundy, more than a meter and a half tall, shows how far Mediterranean goods were traveling by about 500 BCE. It grew out of the Bronze Age Urnfield culture, named for its cemeteries of cremation urns, and most of these people probably spoke Celtic languages, though they left no writing to tell us.',
     sources: [
       'Herodotus 2.33',
       'Anthony Harding, European Societies in the Bronze Age (2000)',
@@ -2204,7 +2204,7 @@ export const polities: WorldPolity[] = [
     rank: 2,
     knownFrom: -325,
     summary:
-      "Ireland was never part of the Roman Empire, but traders knew its harbours, and Ptolemy's map names its rivers and peoples. Irish raiders, the Scotti, harried Roman Britain from the fourth century, and one of their captives, Patrick, came back to convert them. By the sixth century the kingdom of Dál Riata ruled on both sides of the North Channel.",
+      "Ireland was never part of the Roman Empire, but traders knew its harbors, and Ptolemy's map names its rivers and peoples. Irish raiders, the Scotti, harried Roman Britain from the fourth century, and one of their captives, Patrick, came back to convert them. By the sixth century the kingdom of Dál Riata ruled on both sides of the North Channel.",
     sources: [
       'Tacitus, Agricola 24',
       'Ptolemy, Geography 2.2',
@@ -2301,7 +2301,7 @@ export const polities: WorldPolity[] = [
     rank: 3,
     knownFrom: 98,
     summary:
-      "The ancestors of today's Sami hunted and fished across the far north. Tacitus's Fenni, who had no houses and tipped their arrows with bone, were probably their forebears or close neighbours, and in the 550s Procopius and Jordanes describe the Scrithiphini, the skiing Finns, unmistakably.",
+      "The ancestors of today's Sami hunted and fished across the far north. Tacitus's Fenni, who had no houses and tipped their arrows with bone, were probably their forebears or close neighbors, and in the 550s Procopius and Jordanes describe the Scrithiphini, the skiing Finns, unmistakably.",
     sources: ['Tacitus, Germania 46', 'Procopius, Wars 6.15', 'Jordanes, Getica 21'],
     phases: [
       {
@@ -2352,7 +2352,7 @@ export const polities: WorldPolity[] = [
     rank: 3,
     knownFrom: 60,
     summary:
-      "The Baltic peoples of the south-east Baltic coast and its forests, ancestors of the Lithuanians, Latvians and Old Prussians, gathered the amber that travelled south to Rome. In Nero's reign a Roman knight went to their coast to buy it, and Tacitus calls them the Aestii. Centuries later Theodoric's chancery wrote to thank them for a gift of amber.",
+      "The Baltic peoples of the south-east Baltic coast and its forests, ancestors of the Lithuanians, Latvians and Old Prussians, gathered the amber that traveled south to Rome. In Nero's reign a Roman knight went to their coast to buy it, and Tacitus calls them the Aestii. Centuries later Theodoric's chancery wrote to thank them for a gift of amber.",
     sources: ['Pliny, Natural History 37.45', 'Tacitus, Germania 45', 'Cassiodorus, Variae 5.2'],
     phases: [
       {
@@ -3100,7 +3100,7 @@ export const polities: WorldPolity[] = [
       {
         from: 454,
         to: 600,
-        note: 'Saxons spread west towards the Ems',
+        note: 'Saxons spread west toward the Ems',
         rings: [
           [
             [7.1, 53.7], [7.2, 53.32], [7.45, 53.23], [7.29, 52.69], [7.6, 52.4], [8.05, 52.15],
@@ -3148,7 +3148,7 @@ export const polities: WorldPolity[] = [
     rank: 3,
     knownFrom: 77,
     summary:
-      "By the late third century the Burgundians, an East Germanic people, had come west to the middle Main, beside the Alamanni. Ammianus says their king was called the hendinos and could be deposed if the harvest failed or a war went badly, while their chief priest, the sinistus, held office for life; he also says they quarrelled with the Alamanni over salt springs and borders. In 406 or soon after they crossed the Rhine.",
+      "By the late third century the Burgundians, an East Germanic people, had come west to the middle Main, beside the Alamanni. Ammianus says their king was called the hendinos and could be deposed if the harvest failed or a war went badly, while their chief priest, the sinistus, held office for life; he also says they quarreled with the Alamanni over salt springs and borders. In 406 or soon after they crossed the Rhine.",
     sources: [
       'Pliny, Natural History 4.99',
       'Ammianus Marcellinus 28.5.9-14',

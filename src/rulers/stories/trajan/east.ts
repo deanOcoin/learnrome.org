@@ -145,7 +145,7 @@ export const EAST: readonly Scene[] = [
     captions: lines(
       0.6,
       'At Hatra, Dio says, Trajan rides past the walls without his purple, so as not to be known.',
-      'His grey hair gives him away. The archers miss him, and kill the trooper at his side.',
+      'His gray hair gives him away. The archers miss him, and kill the trooper at his side.',
     ),
     sources: ['Cassius Dio 68.31'],
   }),

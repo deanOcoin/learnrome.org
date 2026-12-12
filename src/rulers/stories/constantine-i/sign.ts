@@ -221,7 +221,7 @@ export const SIGN: readonly Scene[] = [
     captions: [
       title(0.6, 3.4, 'The Milvian Bridge, 28 October 312'),
       say(1.2, 7, 'Maxentius comes out to meet him north of Rome, with the Tiber at his back and a bridge of boats behind him.'),
-      say(8.4, 5.4, 'His line breaks. The bridge gives way, and he drowns in the river in his armour.'),
+      say(8.4, 5.4, 'His line breaks. The bridge gives way, and he drowns in the river in his armor.'),
       aside(14, 5, 'The Sibylline books had told him the enemy of the Romans would die that day.'),
     ],
     sources: ['Lactantius, On the Deaths of the Persecutors 44.7-9', 'Eusebius, Life of Constantine 1.38', 'Zosimus, New History 2.15-16', 'Latin Panegyrics 12(9).16-18'],

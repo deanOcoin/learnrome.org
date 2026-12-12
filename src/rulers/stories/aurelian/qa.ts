@@ -9,7 +9,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Why did Rome need a wall in 271?',
-    a: "Because the Juthungi had just shown that raiders could cross the Alps and come within reach of the city. Rome had long outgrown its old republican wall, and for centuries the empire's frontiers had been its defence. Aurelian's wall ran for nineteen kilometres, with a square tower every hundred Roman feet, about thirty metres, and gates on the main roads. At first it was built to stop raiding bands rather than an army with siege engines. Probus finished it, and later emperors doubled its height. Much of it still stands, and the Porta San Sebastiano, where the Appian Way leaves the city, still shows its towers.",
+    a: "Because the Juthungi had just shown that raiders could cross the Alps and come within reach of the city. Rome had long outgrown its old republican wall, and for centuries the empire's frontiers had been its defense. Aurelian's wall ran for nineteen kilometers, with a square tower every hundred Roman feet, about thirty meters, and gates on the main roads. At first it was built to stop raiding bands rather than an army with siege engines. Probus finished it, and later emperors doubled its height. Much of it still stands, and the Porta San Sebastiano, where the Appian Way leaves the city, still shows its towers.",
     events: ['walls-cities-250ce', 'aurelian-270ce', 'milvian-312ce'],
   },
   {

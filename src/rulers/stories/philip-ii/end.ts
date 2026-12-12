@@ -64,7 +64,7 @@ export const END: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Aigai, 336 BCE'),
-      say(0.8, 6.2, 'His daughter marries at Aigai. At dawn the twelve gods’ statues are carried into the theatre.'),
+      say(0.8, 6.2, 'His daughter marries at Aigai. At dawn the twelve gods’ statues are carried into the theater.'),
       say(7.2, 4.8, 'A thirteenth follows, his own. He walks in alone, his guards kept back.'),
       say(12.1, 4.8, 'One of them, Pausanias, runs at him and stabs him. Philip is forty-six.'),
     ],

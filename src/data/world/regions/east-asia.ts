@@ -1453,7 +1453,7 @@ const ZHOU_WORLD: Entry[] = [
     kind: 'kingdom',
     rank: 3,
     summary:
-      'After 771 BCE the Zhou kings lived on at Luoyang, honoured by every lord as the Son of Heaven and obeyed by almost none of them. Their domain shrank to a pocket of land round the city, and in 256 BCE Qin took even that and, Sima Qian says, carried off the nine bronze cauldrons that stood for the right to rule.',
+      'After 771 BCE the Zhou kings lived on at Luoyang, honored by every lord as the Son of Heaven and obeyed by almost none of them. Their domain shrank to a pocket of land round the city, and in 256 BCE Qin took even that and, Sima Qian says, carried off the nine bronze cauldrons that stood for the right to rule.',
     sources: ['Sima Qian, Shiji 4', 'Zuozhuan', 'Hsu Cho-yun, Ancient China in Transition (1965)'],
     notes: { [-770]: 'King Ping moves the court east to Luoyi', [-635]: 'King Xiang gives the land north of the river to Jin, a reward for restoring him to his throne' },
   },
@@ -1464,10 +1464,10 @@ const ZHOU_WORLD: Entry[] = [
     kind: 'city-states',
     rank: 3,
     summary:
-      'Between the great powers lay dozens of older, smaller states: Zheng, Song, Wey, Lu, Chen, Cai and many more, each a walled capital with its farmland and its proud genealogy. They gave the age many of its diplomats and thinkers (Confucius was a man of Lu), and their bigger neighbours swallowed them one by one. Wey lasted longest, as a Qin dependency, until 209 BCE.',
+      'Between the great powers lay dozens of older, smaller states: Zheng, Song, Wey, Lu, Chen, Cai and many more, each a walled capital with its farmland and its proud genealogy. They gave the age many of its diplomats and thinkers (Confucius was a man of Lu), and their bigger neighbors swallowed them one by one. Wey lasted longest, as a Qin dependency, until 209 BCE.',
     sources: ['Zuozhuan', 'Sima Qian, Shiji 33, 37, 38 and 42', 'Hsu Cho-yun, Ancient China in Transition (1965)'],
     notes: {
-      [-770]: 'Zheng, Song, Wey, Lu, Chen, Cai and their neighbours on the plain',
+      [-770]: 'Zheng, Song, Wey, Lu, Chen, Cai and their neighbors on the plain',
       [-688]: 'Chu takes Shen and Deng, south of the Funiu hills',
       [-655]: 'Jin swallows Guo and Yu',
       [-640]: 'Qin takes Liang and Rui, west of the Yellow River',
@@ -1526,7 +1526,7 @@ const ZHOU_WORLD: Entry[] = [
     kind: 'kingdom',
     rank: 2,
     summary:
-      'Chu was the great power of the south, centred on the middle Yangzi and the lakes of Hubei, and its rulers called themselves kings when the northern lords were still dukes. Its culture had a flavour all its own, from its lacquerware to the shamanic poems of the Chuci, and its armies pushed north to the Huai and east to the sea. Qin drove it from its capital Ying in 278 BCE and conquered the rest in 223.',
+      'Chu was the great power of the south, centered on the middle Yangzi and the lakes of Hubei, and its rulers called themselves kings when the northern lords were still dukes. Its culture had a flavor all its own, from its lacquerware to the shamanic poems of the Chuci, and its armies pushed north to the Huai and east to the sea. Qin drove it from its capital Ying in 278 BCE and conquered the rest in 223.',
     sources: ['Sima Qian, Shiji 40', 'Zuozhuan', 'C. Cook and J. Major (eds), Defining Chu (1999)'],
     notes: {
       [-1000]: 'a small fief in the hills of the Ju and Zhang, between the Han and the gorges; where its capital Danyang stood is argued over',
@@ -1609,7 +1609,7 @@ const ZHOU_WORLD: Entry[] = [
     kind: 'kingdom',
     rank: 2,
     summary:
-      'Wu was a kingdom of the lower Yangzi whose rulers claimed descent from a Zhou prince, though its people cut their hair short and tattooed their bodies, as northern writers never tired of mentioning. It burst into the wider world in the sixth century, sacked the Chu capital in 506 BCE under King Helü, and was destroyed in 473 by its southern neighbour Yue.',
+      'Wu was a kingdom of the lower Yangzi whose rulers claimed descent from a Zhou prince, though its people cut their hair short and tattooed their bodies, as northern writers never tired of mentioning. It burst into the wider world in the sixth century, sacked the Chu capital in 506 BCE under King Helü, and was destroyed in 473 by its southern neighbor Yue.',
     sources: ['Sima Qian, Shiji 31 and 41', 'Zuozhuan', 'E. Brindley, Ancient China and the Yue (2015)'],
     notes: {
       [-585]: 'King Shoumeng, the first Wu king the northern states take notice of',
@@ -1700,7 +1700,7 @@ const ZHOU_WORLD: Entry[] = [
     kind: 'kingdom',
     rank: 3,
     summary:
-      'Zhongshan was a kingdom of the Xianyu, a Di people, in the hills on the western edge of the Hebei plain, and it took on its neighbours\' ways so thoroughly that its kings were buried with bronzes as fine as any in China. Wei conquered it in 406 BCE, it rose again around 380, and Zhao swallowed it for good in 296.',
+      'Zhongshan was a kingdom of the Xianyu, a Di people, in the hills on the western edge of the Hebei plain, and it took on its neighbors\' ways so thoroughly that its kings were buried with bronzes as fine as any in China. Wei conquered it in 406 BCE, it rose again around 380, and Zhao swallowed it for good in 296.',
     sources: ['Sima Qian, Shiji 43', 'Zhanguo ce', 'Hebei Provincial Institute of Cultural Relics, Cuo mu (1995)'],
     notes: { [-414]: 'Duke Wu, the first ruler of Zhongshan the records name', [-380]: 'Zhongshan is restored after a generation under Wei' },
   },
@@ -1800,7 +1800,7 @@ const NEIGHBOURS: Entry[] = [
     kind: 'kingdom',
     rank: 2,
     summary:
-      "Shu was a kingdom on the Chengdu plain with a bronze culture all its own: the masks and bronze trees of Sanxingdui and Jinsha, with their great staring eyes, look like nothing else in ancient China. Ba was its neighbour downriver, round modern Chongqing, famous for its boatmen and its war dances. Qin conquered both in 316 BCE, and once the Dujiangyan weir had tamed the Min river the Chengdu plain became the granary that fed Qin's wars.",
+      "Shu was a kingdom on the Chengdu plain with a bronze culture all its own: the masks and bronze trees of Sanxingdui and Jinsha, with their great staring eyes, look like nothing else in ancient China. Ba was its neighbor downriver, round modern Chongqing, famous for its boatmen and its war dances. Qin conquered both in 316 BCE, and once the Dujiangyan weir had tamed the Min river the Chengdu plain became the granary that fed Qin's wars.",
     sources: ['Chang Qu, Huayang guozhi', 'Sima Qian, Shiji 70', 'S. Sage, Ancient Sichuan and the Unification of China (1992)'],
     notes: {
       [-1000]: 'the Chengdu plain and the Yangzi valley below it',
@@ -1934,7 +1934,7 @@ const QIN_HAN: Entry[] = [
     rank: 1,
     knownFrom: -30,
     summary:
-      "Liu Bang, a village official turned rebel, founded the Han and built Chang'an as its capital, and under Emperor Wu (141 to 87 BCE) it reached from Korea to central Vietnam and out into the Tarim basin. Its silk travelled west from hand to hand, and in Rome Virgil and Horace wrote of the Seres, the silk people at the far edge of the world. Neither empire knew the other as a state; to the Han, the lands of the Romans were a rumour from somewhere beyond Parthia.",
+      "Liu Bang, a village official turned rebel, founded the Han and built Chang'an as its capital, and under Emperor Wu (141 to 87 BCE) it reached from Korea to central Vietnam and out into the Tarim basin. Its silk traveled west from hand to hand, and in Rome Virgil and Horace wrote of the Seres, the silk people at the far edge of the world. Neither empire knew the other as a state; to the Han, the lands of the Romans were a rumor from somewhere beyond Parthia.",
     sources: ['Sima Qian, Shiji', 'Hanshu', 'Virgil, Georgics 2.121', 'M. Loewe, in The Cambridge History of China, vol. 1 (1986)'],
     notes: {
       [-206]: 'Liu Bang is made King of Han, with Hanzhong and Sichuan',
@@ -2028,7 +2028,7 @@ const SOUTH_AND_EAST: Entry[] = [
     kind: 'kingdom',
     rank: 3,
     summary:
-      'Minyue was a Yue kingdom of the mountains and harbours of modern Fujian. Its king Wuzhu had helped Liu Bang against Xiang Yu and was confirmed as king in 202 BCE; his successors fought their Yue neighbours and played the Han court off against Nanyue, until they rebelled once too often. The Han conquered Minyue in 110 and moved its people north, leaving the land nearly empty.',
+      'Minyue was a Yue kingdom of the mountains and harbors of modern Fujian. Its king Wuzhu had helped Liu Bang against Xiang Yu and was confirmed as king in 202 BCE; his successors fought their Yue neighbors and played the Han court off against Nanyue, until they rebelled once too often. The Han conquered Minyue in 110 and moved its people north, leaving the land nearly empty.',
     sources: ['Sima Qian, Shiji 114', 'Hanshu 95'],
     notes: { [-202]: 'Wuzhu, king of Minyue, rules from Dongye' },
   },
@@ -2039,9 +2039,9 @@ const SOUTH_AND_EAST: Entry[] = [
     kind: 'kingdom',
     rank: 3,
     summary:
-      "Dong'ou, the Eastern Ou, was a small Yue kingdom round the Ou river at modern Wenzhou, whose ruler Yao was recognised as king by the Han in 192 BCE. Squeezed by Minyue, its people asked in 138 to be moved inside the empire, and the Han resettled them between the Yangzi and the Huai.",
+      "Dong'ou, the Eastern Ou, was a small Yue kingdom round the Ou river at modern Wenzhou, whose ruler Yao was recognized as king by the Han in 192 BCE. Squeezed by Minyue, its people asked in 138 to be moved inside the empire, and the Han resettled them between the Yangzi and the Huai.",
     sources: ['Sima Qian, Shiji 114', 'Hanshu 95'],
-    notes: { [-192]: 'Yao is recognised as king by the Han' },
+    notes: { [-192]: 'Yao is recognized as king by the Han' },
   },
   {
     id: 'van-lang',
@@ -2050,7 +2050,7 @@ const SOUTH_AND_EAST: Entry[] = [
     kind: 'peoples',
     rank: 3,
     summary:
-      'Vietnamese tradition tells of Văn Lang, the land of the eighteen Hùng kings in the Red River delta, but the stories were written down many centuries later and their dates cannot be right. What the ground shows is the Đông Sơn culture, rice farmers and seafarers whose great bronze drums, decorated with boats, birds and feathered dancers, travelled across south-east Asia.',
+      'Vietnamese tradition tells of Văn Lang, the land of the eighteen Hùng kings in the Red River delta, but the stories were written down many centuries later and their dates cannot be right. What the ground shows is the Đông Sơn culture, rice farmers and seafarers whose great bronze drums, decorated with boats, birds and feathered dancers, traveled across south-east Asia.',
     sources: ['Đại Việt sử ký toàn thư', 'K. W. Taylor, The Birth of Vietnam (1983)', 'C. Higham, Early Mainland Southeast Asia (2014)'],
     notes: { [-700]: 'the Đông Sơn chiefdoms of the Red River and the Ma' },
   },
@@ -2072,7 +2072,7 @@ const SOUTH_AND_EAST: Entry[] = [
     kind: 'kingdom',
     rank: 3,
     summary:
-      'In 40 CE Trưng Trắc and her sister Trưng Nhị, daughters of a Lạc lord, rose against the Han governor of Jiaozhi, sixty-five towns rallied to them, and Trưng Trắc ruled as queen at Mê Linh. The general Ma Yuan crushed the rising in 43. The Han records say the sisters were beheaded, while Vietnamese tradition says they drowned themselves, and they are among the most honoured figures in Vietnamese history.',
+      'In 40 CE Trưng Trắc and her sister Trưng Nhị, daughters of a Lạc lord, rose against the Han governor of Jiaozhi, sixty-five towns rallied to them, and Trưng Trắc ruled as queen at Mê Linh. The general Ma Yuan crushed the rising in 43. The Han records say the sisters were beheaded, while Vietnamese tradition says they drowned themselves, and they are among the most honored figures in Vietnamese history.',
     sources: ['Hou Hanshu 24 and 86', 'K. W. Taylor, The Birth of Vietnam (1983)'],
     notes: { [40]: 'the sisters drive out the Han governor' },
   },
@@ -2145,7 +2145,7 @@ const SOUTH_AND_EAST: Entry[] = [
     kind: 'peoples',
     rank: 3,
     summary:
-      "By 1000 BCE farmers and seafarers speaking Austronesian languages, whose ancestors had sailed south from Taiwan, had settled the Philippines and much of eastern Indonesia, among Negrito hunter-gatherers in the Philippines and peoples who spoke Papuan languages in Halmahera and Timor; in Borneo, Java and Sumatra they mixed with older peoples, and how early they arrived there is less clear. Their boats carried jade from Taiwan across the South China Sea, and later bronze drums from the Red River delta, and by about the turn of the era Indian pottery and glass beads were reaching harbours at Buni in western Java and Sembiran on Bali. Ptolemy's Iabadiou is probably Java, though no Greek or Roman writer knew the people themselves. The oldest inscriptions in Indonesia, from around 400, are Sanskrit verses cut on stone sacrificial posts for a king called Mulavarman at Kutai, in eastern Borneo.",
+      "By 1000 BCE farmers and seafarers speaking Austronesian languages, whose ancestors had sailed south from Taiwan, had settled the Philippines and much of eastern Indonesia, among Negrito hunter-gatherers in the Philippines and peoples who spoke Papuan languages in Halmahera and Timor; in Borneo, Java and Sumatra they mixed with older peoples, and how early they arrived there is less clear. Their boats carried jade from Taiwan across the South China Sea, and later bronze drums from the Red River delta, and by about the turn of the era Indian pottery and glass beads were reaching harbors at Buni in western Java and Sembiran on Bali. Ptolemy's Iabadiou is probably Java, though no Greek or Roman writer knew the people themselves. The oldest inscriptions in Indonesia, from around 400, are Sanskrit verses cut on stone sacrificial posts for a king called Mulavarman at Kutai, in eastern Borneo.",
     sources: [
       'P. Bellwood, Prehistory of the Indo-Malaysian Archipelago (2007)',
       'H.-C. Hung et al., "Ancient jades map 3,000 years of prehistoric exchange in Southeast Asia", PNAS 104 (2007)',
@@ -2214,10 +2214,10 @@ const KOREA_JAPAN: Entry[] = [
     kind: 'kingdom',
     rank: 2,
     summary:
-      "Joseon, now called Gojoseon, 'Old Joseon', is the earliest Korean state the Chinese records name, and its ruler took the title king around 320 BCE; where its early centre lay is still argued over. Around 194 BCE Wiman, a refugee from Yan, seized the throne at Wanggeom, near modern Pyongyang, and when his grandson Ugeo blocked the southern peoples from dealing with the Han, Emperor Wu invaded. Wanggeom fell in 108 BCE.",
+      "Joseon, now called Gojoseon, 'Old Joseon', is the earliest Korean state the Chinese records name, and its ruler took the title king around 320 BCE; where its early center lay is still argued over. Around 194 BCE Wiman, a refugee from Yan, seized the throne at Wanggeom, near modern Pyongyang, and when his grandson Ugeo blocked the southern peoples from dealing with the Han, Emperor Wu invaded. Wanggeom fell in 108 BCE.",
     sources: ['Sima Qian, Shiji 115', 'Hanshu 95', 'Yu Huan, Weilüe (in Sanguozhi 30)', 'M. Byington (ed.), The Han Commanderies in Early Korean History (2013)'],
     notes: {
-      [-400]: 'the Taedong valley and the land towards the Yalu',
+      [-400]: 'the Taedong valley and the land toward the Yalu',
       [-300]: 'Yan takes two thousand li of its western land, the Weilüe says',
       [-194]: 'Wiman seizes the throne and takes in the borderland the Han have left empty',
     },
@@ -2348,7 +2348,7 @@ const KOREA_JAPAN: Entry[] = [
     kind: 'confederation',
     rank: 3,
     summary:
-      'Gaya was a league of small kingdoms on the lower Nakdong river, led first by Geumgwan Gaya at modern Gimhae and later by Daegaya at Goryeong. Its iron, its armour and its harbours made it a prize between Baekje, Silla and the Wa, and Silla absorbed it piece by piece between 532 and 562.',
+      'Gaya was a league of small kingdoms on the lower Nakdong river, led first by Geumgwan Gaya at modern Gimhae and later by Daegaya at Goryeong. Its iron, its armor and its harbors made it a prize between Baekje, Silla and the Wa, and Silla absorbed it piece by piece between 532 and 562.',
     sources: ['Kim Busik, Samguk sagi', 'Iryeon, Samguk yusa', 'Nihon shoki'],
     notes: { [300]: 'the Byeonhan states become the Gaya league' },
   },
@@ -2752,7 +2752,7 @@ const NORTH_AND_SOUTH: Entry[] = [
     kind: 'kingdom',
     rank: 3,
     summary:
-      'The Southern Liang was the kingdom of the Tufa, a branch of the Xianbei, in the Huang valley round modern Xining. Its kings fought each of their neighbours in turn, held Guzang for a few years, and were conquered by the Western Qin in 414.',
+      'The Southern Liang was the kingdom of the Tufa, a branch of the Xianbei, in the Huang valley round modern Xining. Its kings fought each of their neighbors in turn, held Guzang for a few years, and were conquered by the Western Qin in 414.',
     sources: ['Jinshu 126', 'Weishu 99'],
     notes: { [397]: 'Tufa Wugu breaks away from the Later Liang', [406]: 'Guzang, given by the Later Qin', [412]: 'Guzang falls to the Northern Liang' },
   },
@@ -2793,7 +2793,7 @@ const NORTH_AND_SOUTH: Entry[] = [
     kind: 'kingdom',
     rank: 3,
     summary:
-      'Li Gao, a Chinese official of Dunhuang, declared his own state in 400 at the far end of the Gansu corridor and later moved his capital to Jiuquan. His small kingdom was a centre of Chinese learning on the edge of the desert, and it fell to the Northern Liang in 420 and 421.',
+      'Li Gao, a Chinese official of Dunhuang, declared his own state in 400 at the far end of the Gansu corridor and later moved his capital to Jiuquan. His small kingdom was a center of Chinese learning on the edge of the desert, and it fell to the Northern Liang in 420 and 421.',
     sources: ['Jinshu 87', 'Weishu 99'],
     notes: { [400]: 'Li Gao rules at Dunhuang, and from 405 at Jiuquan', [401]: 'Jiuquan comes over from the Northern Liang' },
   },
@@ -2994,7 +2994,7 @@ const NORTH_AND_SOUTH: Entry[] = [
     rank: 2,
     knownFrom: -30,
     summary:
-      "Gao Huan's son Gao Yang dropped the pretence in 550 and made himself emperor of Qi at Ye. The Northern Qi was rich and strong, but its later emperors were notorious for cruelty or neglect, and the Northern Zhou conquered it in 577.",
+      "Gao Huan's son Gao Yang dropped the pretense in 550 and made himself emperor of Qi at Ye. The Northern Qi was rich and strong, but its later emperors were notorious for cruelty or neglect, and the Northern Zhou conquered it in 577.",
     sources: ['Bei Qi shu', 'Beishi'],
     notes: { [550]: 'Gao Yang takes the throne', [573]: 'the land between the Huai and the Yangzi is lost to the Chen' },
   },
@@ -3055,7 +3055,7 @@ export const places: WorldPlace[] = [
   { id: 'ying', at: [112.18, 30.42], names: [{ name: 'Ying' }, { name: 'Jiangling', from: -278, note: "after Qin took Ying, its new commandery seat close by was called Jiangling" }], spans: [[-689, null]], rank: 1, kind: 'city', modern: 'Jingzhou', note: 'The Chu capital for four hundred years, until Bai Qi took it in 278 BCE.' },
   { id: 'yong', at: [107.38, 34.51], names: [{ name: 'Yong' }], spans: [[-677, null]], rank: 3, kind: 'city', modern: 'Fengxiang', note: "Qin's capital from 677 to 383 BCE, whose altars Qin and Han emperors still came to use." },
   { id: 'wu-city', at: [120.62, 31.32], names: [{ name: 'Wu' }], spans: [[-514, null]], rank: 2, kind: 'city', modern: 'Suzhou', note: 'The capital King Helü built in 514 BCE; Suzhou still stands on the same ground.' },
-  { id: 'kuaiji', at: [120.58, 30.0], names: [{ name: 'Kuaiji' }, { name: 'Shanyin', from: -222, note: 'Qin makes it Shanyin county; Kuaiji becomes the name of the commandery, governed from Wu until 129 CE' }, { name: 'Kuaiji', from: 589, note: 'the Sui fold Shanyin and its neighbours into one county and call it Kuaiji' }], spans: [[-490, null]], rank: 2, kind: 'city', modern: 'Shaoxing', note: "Goujian's capital, founded in 490 BCE, then the seat of Kuaiji commandery from 129 CE and a favourite retreat of the Jin aristocracy; Wang Xizhi dated his Orchid Pavilion preface of 353 at 'Shanyin in Kuaiji'." },
+  { id: 'kuaiji', at: [120.58, 30.0], names: [{ name: 'Kuaiji' }, { name: 'Shanyin', from: -222, note: 'Qin makes it Shanyin county; Kuaiji becomes the name of the commandery, governed from Wu until 129 CE' }, { name: 'Kuaiji', from: 589, note: 'the Sui fold Shanyin and its neighbors into one county and call it Kuaiji' }], spans: [[-490, null]], rank: 2, kind: 'city', modern: 'Shaoxing', note: "Goujian's capital, founded in 490 BCE, then the seat of Kuaiji commandery from 129 CE and a favorite retreat of the Jin aristocracy; Wang Xizhi dated his Orchid Pavilion preface of 353 at 'Shanyin in Kuaiji'." },
   { id: 'shouchun', at: [116.78, 32.58], names: [{ name: 'Zhoulai' }, { name: 'Xiacai', from: -493, note: 'Cai moves its court here under Wu protection' }, { name: 'Shouchun', from: -241, note: 'Chu moves its capital here, under the town\'s Warring States name' }], rank: 3, kind: 'fort', modern: 'Shou county', note: 'Zhoulai, a little state on the Huai, then Xiacai, the last seat of Cai, and the last Chu capital from 241 BCE; for centuries after, the key fortress of the Huai frontier. Zhoulai and Xiacai are put either here or at Fengtai, across the river, the same spot at this scale.' },
   { id: 'chen-huaiyang', at: [114.88, 33.73], names: [{ name: 'Chen' }], rank: 2, kind: 'city', modern: 'Huaiyang', note: "The capital of the state of Chen until Chu destroyed it in 478 BCE, then Chu's own capital from 278, when Bai Qi took Ying, until the court moved to Juyang in 253; in 209 Chen Sheng made it the capital of his rising, which he called Zhang Chu." },
 
@@ -3093,12 +3093,12 @@ export const places: WorldPlace[] = [
   { id: 'wiryeseong', at: [127.12, 37.53], names: [{ name: 'Wiryeseong' }], spans: [[250, 475]], rank: 2, kind: 'city', modern: 'Seoul', note: 'The Baekje capital on the Han river; tradition dates it to 18 BCE, and the great earthen walls at Pungnap went up in the third century.' },
   { id: 'ungjin', at: [127.12, 36.46], names: [{ name: 'Ungjin' }], spans: [[475, null]], rank: 3, kind: 'city', modern: 'Gongju', note: "Baekje's refuge capital from 475 to 538, where the tomb of King Muryeong was found untouched in 1971." },
   { id: 'saro', at: [129.21, 35.83], names: [{ name: 'Saro' }], spans: [[-57, null]], rank: 2, kind: 'city', modern: 'Gyeongju', note: 'The seat of the Silla kings, whose tombs under great round mounds held crowns of gold hung with jade.' },
-  { id: 'geumgwan', at: [128.88, 35.23], names: [{ name: 'Geumgwan' }], spans: [[-100, null]], rank: 3, kind: 'port', modern: 'Gimhae', note: 'The harbour kingdom at the mouth of the Nakdong that led the Gaya league, trading iron to the Wa and to Lelang.' },
+  { id: 'geumgwan', at: [128.88, 35.23], names: [{ name: 'Geumgwan' }], spans: [[-100, null]], rank: 3, kind: 'port', modern: 'Gimhae', note: 'The harbor kingdom at the mouth of the Nakdong that led the Gaya league, trading iron to the Wa and to Lelang.' },
 
   // ---- Japan
   { id: 'yoshinogari', at: [130.38, 33.33], names: [{ name: 'Yoshinogari' }], spans: [[-400, 300]], rank: 2, kind: 'site', note: 'A Yayoi town ringed by ditches and watchtowers, much like the stockaded settlements of the Wa that the Chinese histories describe.' },
   { id: 'makimuku', at: [135.84, 34.55], names: [{ name: 'Makimuku' }], spans: [[180, 350]], rank: 2, kind: 'site', note: "A large planned settlement at the foot of Mount Miwa, beside the Hashihaka tomb, which some scholars think was Himiko's." },
-  { id: 'mozu', at: [135.49, 34.56], names: [{ name: 'Mozu' }], spans: [[400, null]], rank: 3, kind: 'site', modern: 'Sakai', note: 'The fifth-century tomb field of the Yamato kings near Osaka Bay; the Daisen mound is close to half a kilometre long.' },
+  { id: 'mozu', at: [135.49, 34.56], names: [{ name: 'Mozu' }], spans: [[400, null]], rank: 3, kind: 'site', modern: 'Sakai', note: 'The fifth-century tomb field of the Yamato kings near Osaka Bay; the Daisen mound is close to half a kilometer long.' },
   { id: 'inariyama', at: [139.48, 36.13], names: [{ name: 'Inariyama' }], spans: [[470, null]], rank: 3, kind: 'site', modern: 'Gyoda', note: 'A Kanto chief\'s tomb whose iron sword, inlaid in gold and dated 471, names the great king Wakatakeru.' },
 
   // ---- Vietnam and the mainland south-east

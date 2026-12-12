@@ -10,7 +10,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: "Did Hadrian's Wall keep the Scots out of England?",
-    a: "No. There was no Scotland or England for centuries yet, and the Wall lies wholly inside modern England. It had a gate every mile, and its garrison lived in forts rather than on the parapet, so it worked less as a defence against invasion than as a way to control who crossed, to watch, disarm and tax them, while Roman patrols ranged far to the north. Twenty years later Antoninus Pius pushed the frontier north to a turf wall between the Forth and the Clyde, then gave it up.",
+    a: "No. There was no Scotland or England for centuries yet, and the Wall lies wholly inside modern England. It had a gate every mile, and its garrison lived in forts rather than on the parapet, so it worked less as a defense against invasion than as a way to control who crossed, to watch, disarm and tax them, while Roman patrols ranged far to the north. Twenty years later Antoninus Pius pushed the frontier north to a turf wall between the Forth and the Clyde, then gave it up.",
     events: ['hadrians-wall-122ce', 'antonine-wall-142ce'],
   },
   {
@@ -20,12 +20,12 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'What happened in Judaea after the war?',
-    a: "Rome set out to erase it. The province was renamed Syria Palaestina, and Jews were barred from Jerusalem, now the Roman colony of Aelia Capitolina, on pain of death. The countryside of Judaea was emptied, and the centre of Jewish life moved north to Galilee and out into the diaspora. There the rabbis rebuilt Judaism around study, law and the synagogue, a faith that no longer needed the Temple or the land, and the Christians, whom bar Kosiba's men had treated as traitors, went their own way.",
+    a: "Rome set out to erase it. The province was renamed Syria Palaestina, and Jews were barred from Jerusalem, now the Roman colony of Aelia Capitolina, on pain of death. The countryside of Judaea was emptied, and the center of Jewish life moved north to Galilee and out into the diaspora. There the rabbis rebuilt Judaism around study, law and the synagogue, a faith that no longer needed the Temple or the land, and the Christians, whom bar Kosiba's men had treated as traitors, went their own way.",
     events: ['bar-kokhba-132ce', 'jerusalem-70ce'],
   },
   {
     q: 'Who came after Hadrian?',
-    a: "Antoninus, a rich and steady senator of fifty-one. His first choice of heir, Lucius Aelius, died at the start of 138, and Hadrian then adopted Antoninus on condition that he adopt two boys in turn: the teenage Marcus, later Marcus Aurelius, and Aelius's young son, Lucius Verus. So the succession was planned two reigns deep. The senate, which had hated Hadrian since four ex-consuls were put to death in 118, wanted to refuse him the honours of a god. Antoninus made them grant it, and that, the story goes, is how he earned his name, Pius.",
+    a: "Antoninus, a rich and steady senator of fifty-one. His first choice of heir, Lucius Aelius, died at the start of 138, and Hadrian then adopted Antoninus on condition that he adopt two boys in turn: the teenage Marcus, later Marcus Aurelius, and Aelius's young son, Lucius Verus. So the succession was planned two reigns deep. The senate, which had hated Hadrian since four ex-consuls were put to death in 118, wanted to refuse him the honors of a god. Antoninus made them grant it, and that, the story goes, is how he earned his name, Pius.",
     events: ['antoninus-138ce', 'marcus-death-180ce'],
   },
   {

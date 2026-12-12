@@ -1607,7 +1607,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'city',
     modern: 'Plataies, Greece',
-    note: 'The small Boeotian city that stood beside Athens at Marathon, and where the Greeks beat the Persian army in 479 BCE. Its neighbours razed it twice, and Philip II restored it.',
+    note: 'The small Boeotian city that stood beside Athens at Marathon, and where the Greeks beat the Persian army in 479 BCE. Its neighbors razed it twice, and Philip II restored it.',
   },
   {
     id: 'chalcis',

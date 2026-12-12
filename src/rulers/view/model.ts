@@ -225,8 +225,8 @@ const IN_ORDER = 'Group by group, from Rome’s kings to the fall of Constantino
 
 /** what each measure is, said once under the sort: what it counts, and that it is an estimate */
 export const MEASURE_NOTES: Readonly<Record<SortKey, string>> = {
-  time: `${IN_ORDER} The rulers in grey have a short card instead of a story.`,
-  land: 'Land taken from foreign powers, in square kilometres, with a note where it was won before the reign. Every figure is an estimate, most of them rough sums of modern areas, and land won back from other Romans doesn\'t count.',
+  time: `${IN_ORDER} The rulers in gray have a short card instead of a story.`,
+  land: 'Land taken from foreign powers, in square kilometers, with a note where it was won before the reign. Every figure is an estimate, most of them rough sums of modern areas, and land won back from other Romans doesn\'t count.',
   deaths: 'The dead of a reign\'s wars and massacres as the sources give them. Most are ancient claims that historians think too high, and each page says what was counted and what historians make of it.',
   years: 'Counted from the day they took power to the day they lost it, where the sources give the dates. The legendary kings come last, since their reigns come from tradition alone.',
 };

@@ -375,7 +375,7 @@ export const polities: WorldPolity[] = [
     rank: 2,
     knownFrom: -500,
     summary:
-      "Chorasmia was the irrigated delta of the lower Oxus, a ribbon of fields and fortified farmsteads between two deserts. It was a Persian province, but it seems to have slipped free before Alexander came, because its king Pharasmanes came to Alexander's winter quarters in Bactria in 328 BCE to offer an alliance. After that it stayed independent under its own kings, which is remarkable when you look at what happened to its neighbours.",
+      "Chorasmia was the irrigated delta of the lower Oxus, a ribbon of fields and fortified farmsteads between two deserts. It was a Persian province, but it seems to have slipped free before Alexander came, because its king Pharasmanes came to Alexander's winter quarters in Bactria in 328 BCE to offer an alliance. After that it stayed independent under its own kings, which is remarkable when you look at what happened to its neighbors.",
     sources: ['Athenaeus 2.70, quoting Hecataeus', 'Herodotus 3.93', 'Arrian, Anabasis 4.15', 'al-Biruni, Chronology of Ancient Nations'],
     phases: [
       {
@@ -394,7 +394,7 @@ export const polities: WorldPolity[] = [
     kind: 'peoples',
     rank: 3,
     summary:
-      "Long before Persia came, the valleys of the Oxus, the Zarafshan and the Murghab were irrigated farmland with fortified centres: archaeologists call this the Yaz culture, and its walled sites include Kyzyl-tepe, Koktepe, the first ramparts of Afrasiab at Samarkand and Erk-kala at Merv. Darius's Behistun inscription lists Bactria, Sogdia and Margiana as countries in their own right, and the Avesta names them among the good lands. Whether any of them was a kingdom before Cyrus we don't know, so the globe draws them as peoples.",
+      "Long before Persia came, the valleys of the Oxus, the Zarafshan and the Murghab were irrigated farmland with fortified centers: archaeologists call this the Yaz culture, and its walled sites include Kyzyl-tepe, Koktepe, the first ramparts of Afrasiab at Samarkand and Erk-kala at Merv. Darius's Behistun inscription lists Bactria, Sogdia and Margiana as countries in their own right, and the Avesta names them among the good lands. Whether any of them was a kingdom before Cyrus we don't know, so the globe draws them as peoples.",
     sources: [
       'Darius I, Behistun inscription',
       'Avesta, Vendidad 1',
@@ -451,7 +451,7 @@ export const polities: WorldPolity[] = [
     rank: 2,
     knownFrom: -245,
     summary:
-      "In the 240s BCE Diodotus, the Seleucid governor of Bactria, broke away and made himself king, and for about a century Greek kings ruled here from cities with theatres, gymnasia and Greek inscriptions. Their coins carry some of the finest portraits ever struck. Nomads from the north brought it down around 130 BCE, and the Chinese envoy Zhang Qian, arriving soon after, found no great king at all, only a chief in each walled town.",
+      "In the 240s BCE Diodotus, the Seleucid governor of Bactria, broke away and made himself king, and for about a century Greek kings ruled here from cities with theaters, gymnasia and Greek inscriptions. Their coins carry some of the finest portraits ever struck. Nomads from the north brought it down around 130 BCE, and the Chinese envoy Zhang Qian, arriving soon after, found no great king at all, only a chief in each walled town.",
     sources: ['Polybius 10.49', 'Polybius 11.34', 'Strabo 11.11', 'Justin, Epitome 41.4-6', 'Sima Qian, Shiji 123', 'F. L. Holt, Thundering Zeus (1999)'],
     phases: [
       { from: -245, to: -171, rings: [BACTRIA, SOGDIA, MARGIANA, ARIA], note: 'Diodotus breaks away from the Seleucids' },
@@ -651,7 +651,7 @@ export const polities: WorldPolity[] = [
     rank: 1,
     knownFrom: 484,
     summary:
-      "The Hephthalites turn up north of the Hindu Kush in the middle of the fifth century (where they came from before that is still argued over), and within a few decades they were the strongest power in Central Asia. In 484 they destroyed a Persian army and killed the shah Peroz, and for years afterwards Persia paid them tribute. Procopius calls them White Huns and says, a little to his own surprise, that unlike other Huns they lived in cities under one king and had laws.",
+      "The Hephthalites turn up north of the Hindu Kush in the middle of the fifth century (where they came from before that is still argued over), and within a few decades they were the strongest power in Central Asia. In 484 they destroyed a Persian army and killed the shah Peroz, and for years afterward Persia paid them tribute. Procopius calls them White Huns and says, a little to his own surprise, that unlike other Huns they lived in cities under one king and had laws.",
     sources: ['Procopius, Wars 1.3-4', 'Joshua the Stylite, Chronicle', 'Liangshu 54', 'Weishu 102'],
     phases: [
       { from: 450, to: 467, rings: [BADAKHSHAN], note: 'their first base, on one reading of thin evidence, in the hills of the upper Oxus' },
@@ -737,7 +737,7 @@ export const polities: WorldPolity[] = [
     kind: 'kingdom',
     rank: 3,
     summary:
-      "Dayuan is the Chinese name for the Ferghana valley, a rich country of walled towns, vineyards and lucerne fields, famous for its 'heavenly horses' that were said to sweat blood. The emperor Wu wanted those horses badly enough to send an army more than 3,000 kilometres for them, and after one failed campaign the Han besieged the capital in 101 BCE and came home with the horses.",
+      "Dayuan is the Chinese name for the Ferghana valley, a rich country of walled towns, vineyards and lucerne fields, famous for its 'heavenly horses' that were said to sweat blood. The emperor Wu wanted those horses badly enough to send an army more than 3,000 kilometers for them, and after one failed campaign the Han besieged the capital in 101 BCE and came home with the horses.",
     sources: ['Sima Qian, Shiji 123', 'Hanshu 61', 'Hanshu 96A', 'Weishu 102'],
     phases: [
       { from: -200, to: 399, rings: [FERGHANA], note: 'Zhang Qian finds more than seventy walled towns here' },
@@ -783,7 +783,7 @@ export const polities: WorldPolity[] = [
     summary:
       "The Gansu corridor, the string of oases between the Qilian mountains and the desert, was farmed and grazed all through the first millennium BCE. Archaeologists call the main culture here Shajing, after a site near Minqin, with walled villages and herds of sheep and horses. Sima Qian says the Yuezhi lived here before the Xiongnu rose, but whether these were already the Yuezhi nobody can say.",
     sources: ['Sima Qian, Shiji 123', 'C. Benjamin, The Yuezhi (2007)'],
-    phases: [{ from: -1000, to: -301, rings: [GANSU], note: 'the Shajing culture and its neighbours, between the Qilian and the desert' }],
+    phases: [{ from: -1000, to: -301, rings: [GANSU], note: 'the Shajing culture and its neighbors, between the Qilian and the desert' }],
   },
   {
     id: 'plateau-herders',
@@ -846,7 +846,7 @@ export const polities: WorldPolity[] = [
     kind: 'kingdom',
     rank: 3,
     summary:
-      "Gaochang, in the Turfan oasis, was a Chinese town among Tocharian and Iranian neighbours: a Han military colony that became a commandery in 327 and, after the Northern Liang fell to the Wei, a state of its own, and from 460 a kingdom. The last Northern Liang princes took it in 442 and Jushi in 450; Wuhui died in 444, and in 460 the Rouran killed his brother Anzhou and made Kan Bozhou king, and after him came the Zhang, the Ma and, from about 500, the Qu family, who ruled until the Tang conquest in 640. Its kings paid tribute to whichever steppe power was strongest, and the dry ground has kept thousands of their documents.",
+      "Gaochang, in the Turfan oasis, was a Chinese town among Tocharian and Iranian neighbors: a Han military colony that became a commandery in 327 and, after the Northern Liang fell to the Wei, a state of its own, and from 460 a kingdom. The last Northern Liang princes took it in 442 and Jushi in 450; Wuhui died in 444, and in 460 the Rouran killed his brother Anzhou and made Kan Bozhou king, and after him came the Zhang, the Ma and, from about 500, the Qu family, who ruled until the Tang conquest in 640. Its kings paid tribute to whichever steppe power was strongest, and the dry ground has kept thousands of their documents.",
     sources: ['Weishu 101', 'Beishi 97', 'Songshu 98', 'Suishu 83', 'Zizhi tongjian', 'V. Hansen, The Silk Road: A New History (2012)'],
     phases: [
       {
@@ -890,7 +890,7 @@ export const polities: WorldPolity[] = [
     kind: 'empire',
     rank: 1,
     summary:
-      "The Xiongnu built the first great empire of the eastern steppe. In 209 BCE Modu killed his father to become chanyu, and within a few years he had crushed the Donghu, driven off the Yuezhi and trapped the founder of the Han dynasty in the hills at Baideng; for two generations afterwards the Han bought peace with silk, grain and princesses. Whether they had anything to do with the Huns who reached Europe five centuries later is still argued over, and the honest answer is that we don't know.",
+      "The Xiongnu built the first great empire of the eastern steppe. In 209 BCE Modu killed his father to become chanyu, and within a few years he had crushed the Donghu, driven off the Yuezhi and trapped the founder of the Han dynasty in the hills at Baideng; for two generations afterward the Han bought peace with silk, grain and princesses. Whether they had anything to do with the Huns who reached Europe five centuries later is still argued over, and the honest answer is that we don't know.",
     sources: ['Sima Qian, Shiji 110', 'Hanshu 94', 'Hou Hanshu 89', 'N. Di Cosmo, Ancient China and Its Enemies (2002)'],
     phases: [
       { from: -209, to: -207, rings: [XN_EARLY], note: 'Modu kills his father Touman and makes himself chanyu' },
@@ -1217,7 +1217,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'city',
     modern: 'Ai-Khanoum, Afghanistan',
-    note: 'A Greek city on the Oxus, perhaps Alexandria on the Oxus, with a theatre, a gymnasium and Delphic maxims carved in stone. Nomads sacked it around 145 BCE.',
+    note: 'A Greek city on the Oxus, perhaps Alexandria on the Oxus, with a theater, a gymnasium and Delphic maxims carved in stone. Nomads sacked it around 145 BCE.',
   },
   {
     id: 'merv',
@@ -1342,7 +1342,7 @@ export const places: WorldPlace[] = [
     rank: 1,
     kind: 'city',
     modern: 'Peshawar, Pakistan',
-    note: "Kanishka's capital, whose great stupa amazed Chinese pilgrims for centuries afterwards.",
+    note: "Kanishka's capital, whose great stupa amazed Chinese pilgrims for centuries afterward.",
   },
   {
     id: 'kashgar',
@@ -1532,9 +1532,9 @@ export const checks: WorldCheck[] = [
   { year: -250, at: [118.0, 45.0], expect: 'donghu', why: 'the eastern grasslands before Modu destroyed the Donghu' },
   { year: 170, at: [105.0, 47.5], expect: 'xianbei', why: 'central Mongolia under Tanshihuai' },
   { year: 450, at: [103.0, 47.0], expect: 'rouran', why: 'central Mongolia under the Rouran khagans' },
-  { year: -616, at: [66.9, 36.76], expect: 'oxus-peoples', why: 'Bactra, a walled oasis centre a lifetime before Cyrus' },
+  { year: -616, at: [66.9, 36.76], expect: 'oxus-peoples', why: 'Bactra, a walled oasis center a lifetime before Cyrus' },
   { year: -350, at: [60.4, 41.4], expect: 'chorasmia', why: 'Khwarazm under its own kings, free of Persia before Alexander' },
-  { year: 60, at: [67.52, 24.75], expect: 'indo-parthians', why: 'Barbarikon, the port of Minnagara, under the quarrelling Parthian princes of the Periplus' },
+  { year: 60, at: [67.52, 24.75], expect: 'indo-parthians', why: 'Barbarikon, the port of Minnagara, under the quarreling Parthian princes of the Periplus' },
   { year: 224, at: [61.6, 31.0], expect: 'indo-parthians', why: 'Sakastan under its own kings, the year before Ardashir’s Persians take it' },
   { year: 451, at: [69.29, 35.01], expect: 'alchon', why: 'Kapisa under the Alchon Huns, between the Persians and the Kidarites' },
   { year: 455, at: [89.53, 42.85], expect: 'gaochang', why: 'Gaochang under Juqu Anzhou, the last Northern Liang prince, who has taken Jushi too' },

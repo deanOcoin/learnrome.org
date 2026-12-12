@@ -114,7 +114,7 @@ export const ROME_SCENES: readonly Scene[] = [
       fig(PRIEST, [k(0, [-1.2, 0, -3.2]), k(6.5, [1.2, 0, -3.2], 'inOut'), k(15.2, [-0.4, 0, -3.2], 'inOut')], { pose: 'cheer', motion: { kind: 'bob', speed: 1.5, amount: 0.04 } }),
     ],
     fx: [fx('glow', [0, 1.3, -5.4], { size: 2.4, colour: 'fire', strength: 0.6, flicker: 0.45 }), fx('smoke', [0, 1.2, -5.4], { size: 0.6, height: 8, rise: 0.6, wind: 0.2, amount: 0.4 })],
-    captions: lines(0.8, 'He builds his god a temple on the Palatine, and puts him above Jupiter, Dio complains.', 'Officials in Syrian robes carry his offerings. The senate looks on like a theatre audience, says Herodian.'),
+    captions: lines(0.8, 'He builds his god a temple on the Palatine, and puts him above Jupiter, Dio complains.', 'Officials in Syrian robes carry his offerings. The senate looks on like a theater audience, says Herodian.'),
     sources: ['Herodian 5.5.8-10', 'Cassius Dio 80.11.1', 'Historia Augusta, Heliogabalus 3.4', 'the remains of the temple on the Palatine (the Vigna Barberini)'],
     // while he dances clear of the stone, not in front of it
     still: 8.6,
@@ -201,7 +201,7 @@ export const ROME_SCENES: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Rome, midsummer'),
-      say(1.2, 6.4, 'He runs ahead of the chariot backwards, holding the reins and gazing up at his god.'),
+      say(1.2, 6.4, 'He runs ahead of the chariot backward, holding the reins and gazing up at his god.'),
       // in Herodian 5.6.8 the gold dust and the guards both keep him from stumbling
       say(8.0, 6.1, 'Gold dust is strewn so he won’t slip, and guards hold him up, Herodian says.'),
     ],

@@ -36,7 +36,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'city',
     modern: 'Isola Farnese, near Rome, Italy',
-    note: "Rome's rich Etruscan neighbour, less than 20 kilometres up the road. Camillus took it in 396 BCE after a siege that tradition stretched to ten years, like Troy's.",
+    note: "Rome's rich Etruscan neighbor, less than 20 kilometers up the road. Camillus took it in 396 BCE after a siege that tradition stretched to ten years, like Troy's.",
   },
   {
     id: 'ostia',
@@ -113,7 +113,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'sanctuary',
     modern: 'Santa Severa, Italy',
-    note: "Caere's harbour and sanctuary, where three gold tablets of about 500 BCE, two in Etruscan and one in Phoenician, record a ruler of Caere's gift to a goddess.",
+    note: "Caere's harbor and sanctuary, where three gold tablets of about 500 BCE, two in Etruscan and one in Phoenician, record a ruler of Caere's gift to a goddess.",
   },
   {
     id: 'vulci',
@@ -251,7 +251,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'port',
     modern: 'Genoa, Italy',
-    note: "A Ligurian harbour that traded with Etruscans and Greeks. Hannibal's brother Mago destroyed it in 205 BCE, and Rome rebuilt it.",
+    note: "A Ligurian harbor that traded with Etruscans and Greeks. Hannibal's brother Mago destroyed it in 205 BCE, and Rome rebuilt it.",
   },
   {
     id: 'augusta-praetoria',
@@ -297,7 +297,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'sanctuary',
     modern: 'Pietrabbondante, Molise, Italy',
-    note: "The Samnites' great hillside sanctuary, with a theatre set below a temple. It fell out of use after the Social War of 91 to 88 BCE, and we don't know its ancient name.",
+    note: "The Samnites' great hillside sanctuary, with a theater set below a temple. It fell out of use after the Social War of 91 to 88 BCE, and we don't know its ancient name.",
   },
   {
     id: 'capua',
@@ -348,7 +348,7 @@ export const places: WorldPlace[] = [
     at: [14.12, 40.82],
     names: [
       { name: 'Dicaearchia' },
-      { name: 'Puteoli', from: -194, note: 'A Roman colony, named, the ancients said, for its wells or for the reek of its sulphur springs' },
+      { name: 'Puteoli', from: -194, note: 'A Roman colony, named, the ancients said, for its wells or for the reek of its sulfur springs' },
     ],
     spans: [[-531, null]],
     rank: 2,
@@ -410,7 +410,7 @@ export const places: WorldPlace[] = [
     rank: 1,
     kind: 'port',
     modern: 'Taranto, Italy',
-    note: 'Founded by Spartans in 706 BCE on the best harbour in southern Italy. The Greeks called it Taras, and its quarrel with Rome brought Pyrrhus over from Epirus in 280.',
+    note: 'Founded by Spartans in 706 BCE on the best harbor in southern Italy. The Greeks called it Taras, and its quarrel with Rome brought Pyrrhus over from Epirus in 280.',
   },
   {
     id: 'metapontum',
@@ -476,7 +476,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'port',
     modern: 'Reggio Calabria, Italy',
-    note: 'A Chalcidian city on the strait, facing Messana across a few kilometres of fast water. In 280 BCE the Campanian legion Rome sent to guard it seized it for themselves.',
+    note: 'A Chalcidian city on the strait, facing Messana across a few kilometers of fast water. In 280 BCE the Campanian legion Rome sent to guard it seized it for themselves.',
   },
   {
     id: 'brundisium',
@@ -485,7 +485,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'port',
     modern: 'Brindisi, Italy',
-    note: "The Messapians' 'stag's head', named for the shape of its harbour, and Rome's port for Greece and the east at the end of the Appian Way.",
+    note: "The Messapians' 'stag's head', named for the shape of its harbor, and Rome's port for Greece and the east at the end of the Appian Way.",
   },
 
   // ------------------------------------------------------------ Sicily and Malta
@@ -518,7 +518,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'city',
     modern: 'Taormina, Sicily, Italy',
-    note: 'A hill town above the ruins of Naxos, where Naxian survivors gathered in 358 BCE. The historian Timaeus was born here, and its theatre looks straight across at Etna.',
+    note: 'A hill town above the ruins of Naxos, where Naxian survivors gathered in 358 BCE. The historian Timaeus was born here, and its theater looks straight across at Etna.',
   },
   {
     id: 'catana',
@@ -582,7 +582,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'port',
     modern: 'Palermo, Sicily, Italy',
-    note: "A Phoenician harbour whose Greek name means 'all harbour'. One of Carthage's chief bases in Sicily, it fell to Rome in 254 BCE.",
+    note: "A Phoenician harbor whose Greek name means 'all harbor'. One of Carthage's chief bases in Sicily, it fell to Rome in 254 BCE.",
   },
   {
     id: 'motya',
@@ -652,7 +652,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'port',
     modern: 'Messina, Sicily, Italy',
-    note: "Its first name meant 'sickle', for the curve of its harbour. Mercenaries called the Mamertines seized it about 288 BCE, and their appeal to Rome in 264 started the First Punic War.",
+    note: "Its first name meant 'sickle', for the curve of its harbor. Mercenaries called the Mamertines seized it about 288 BCE, and their appeal to Rome in 264 started the First Punic War.",
   },
   {
     id: 'melite',
@@ -674,7 +674,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'port',
     modern: 'Cagliari, Sardinia, Italy',
-    note: "A Phoenician harbour that became Carthage's main port on Sardinia, and under Rome the island's chief city.",
+    note: "A Phoenician harbor that became Carthage's main port on Sardinia, and under Rome the island's chief city.",
   },
   {
     id: 'nora',
@@ -737,7 +737,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'port',
     modern: 'Málaga, Spain',
-    note: "A Phoenician harbour east of the Strait; Strabo says it still looked like a Phoenician town in his day. Its Flavian town charter survives on bronze tablets found in 1851.",
+    note: "A Phoenician harbor east of the Strait; Strabo says it still looked like a Phoenician town in his day. Its Flavian town charter survives on bronze tablets found in 1851.",
   },
   {
     id: 'sexi',
@@ -757,7 +757,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'port',
     modern: 'Adra, Spain',
-    note: 'A Phoenician harbour on the hill of Montecristo above Adra. Its coins under Tiberius show a temple whose columns are two tunny fish.',
+    note: 'A Phoenician harbor on the hill of Montecristo above Adra. Its coins under Tiberius show a temple whose columns are two tunny fish.',
   },
   {
     id: 'carthago-nova',
@@ -770,7 +770,7 @@ export const places: WorldPlace[] = [
     rank: 1,
     kind: 'port',
     modern: 'Cartagena, Spain',
-    note: "Hasdrubal's 'New City', built around 227 BCE as the Barcids' capital in Spain, with a fine harbour and silver mines in the hills behind.",
+    note: "Hasdrubal's 'New City', built around 227 BCE as the Barcids' capital in Spain, with a fine harbor and silver mines in the hills behind.",
   },
   {
     id: 'saguntum',
@@ -933,7 +933,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'port',
     modern: 'A Coruña, Spain',
-    note: "A harbour at Spain's far north-western corner. Its Roman lighthouse, the Tower of Hercules, still stands and still guides ships.",
+    note: "A harbor at Spain's far north-western corner. Its Roman lighthouse, the Tower of Hercules, still stands and still guides ships.",
   },
   {
     id: 'legio-leon',
@@ -972,7 +972,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'port',
     modern: 'Huelva, Spain',
-    note: 'A harbour where Phoenician traders were dealing in metals by the ninth century BCE. Many think it lay at the heart of Tartessos, the rich land of Greek legend.',
+    note: 'A harbor where Phoenician traders were dealing in metals by the ninth century BCE. Many think it lay at the heart of Tartessos, the rich land of Greek legend.',
   },
 
   // ------------------------------------------------------------ Gaul
@@ -1125,7 +1125,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'city',
     modern: 'Bourges, France',
-    note: 'The town of the Bituriges, already a rich Celtic centre around 500 BCE. Caesar stormed it in 52 BCE and says that only 800 of its 40,000 people escaped.',
+    note: 'The town of the Bituriges, already a rich Celtic center around 500 BCE. Caesar stormed it in 52 BCE and says that only 800 of its 40,000 people escaped.',
   },
   {
     id: 'mont-lassois',
@@ -1135,7 +1135,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'fort',
     modern: 'Vix, Burgundy, France',
-    note: 'A Celtic hillfort above the upper Seine. Its princess, the Lady of Vix, was buried around 500 BCE with a Greek bronze mixing bowl 1.63 metres tall.',
+    note: 'A Celtic hillfort above the upper Seine. Its princess, the Lady of Vix, was buried around 500 BCE with a Greek bronze mixing bowl 1.63 meters tall.',
   },
   {
     id: 'lutetia',
@@ -1375,7 +1375,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'city',
     modern: 'Manching, Bavaria, Germany',
-    note: "One of the biggest Celtic towns north of the Alps, inside a wall more than seven kilometres round. We don't know what its people called it.",
+    note: "One of the biggest Celtic towns north of the Alps, inside a wall more than seven kilometers round. We don't know what its people called it.",
   },
   {
     id: 'hallstatt',
@@ -1434,7 +1434,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'site',
     modern: 'Trenčín, Slovakia',
-    note: 'An inscription cut into the castle rock records 855 soldiers of the Second Legion wintering here in 179 to 180, in the lands of the Quadi more than a hundred kilometres north of the Danube.',
+    note: 'An inscription cut into the castle rock records 855 soldiers of the Second Legion wintering here in 179 to 180, in the lands of the Quadi more than a hundred kilometers north of the Danube.',
   },
 
   // ------------------------------------------------------------ Pannonia, Dalmatia and Illyria
@@ -1477,7 +1477,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'fort',
     modern: 'Óbuda, Budapest, Hungary',
-    note: 'The legionary base and capital of Lower Pannonia, on the Danube where Budapest stands now. It had two amphitheatres, one for the soldiers and one for the town.',
+    note: 'The legionary base and capital of Lower Pannonia, on the Danube where Budapest stands now. It had two amphitheaters, one for the soldiers and one for the town.',
   },
   {
     id: 'savaria',
@@ -1497,7 +1497,7 @@ export const places: WorldPlace[] = [
     rank: 2,
     kind: 'port',
     modern: 'Solin, near Split, Croatia',
-    note: 'The capital of Dalmatia and a great Christian city in late antiquity. Diocletian, born nearby, retired in 305 to the palace he had built a few kilometres away, where Split later grew.',
+    note: 'The capital of Dalmatia and a great Christian city in late antiquity. Diocletian, born nearby, retired in 305 to the palace he had built a few kilometers away, where Split later grew.',
   },
   {
     id: 'issa',
@@ -1712,7 +1712,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'city',
     modern: 'El Djem, Tunisia',
-    note: 'An olive-oil town that built one of the biggest amphitheatres in the empire. In 238 its landowners proclaimed the elderly governor Gordian emperor.',
+    note: 'An olive-oil town that built one of the biggest amphitheaters in the empire. In 238 its landowners proclaimed the elderly governor Gordian emperor.',
   },
   {
     id: 'thugga',
@@ -1851,7 +1851,7 @@ export const places: WorldPlace[] = [
     rank: 3,
     kind: 'port',
     modern: 'Sabratha, Libya',
-    note: 'A Phoenician trading post on the Libyan coast that grew into a Roman city with a three-storey theatre. Apuleius was tried for witchcraft here around 158 CE.',
+    note: 'A Phoenician trading post on the Libyan coast that grew into a Roman city with a three-story theater. Apuleius was tried for witchcraft here around 158 CE.',
   },
   {
     id: 'oea',

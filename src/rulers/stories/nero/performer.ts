@@ -66,7 +66,7 @@ export const PERFORMER: readonly Scene[] = [
       fig({ kit: 'nero-greens', seed: 54 }, keys<Vec3>([0, [-20, 0, -14]], [9.2, [24, 0, -14]]), { pose: 'gallop', motion: { kind: 'gallop', speed: 4.8 } }),
     ],
     fx: [fx('dust-cloud', keys<Vec3>([0, [-27, 0, -16]], [9.2, [15, 0, -16]]), { width: 12, size: 2.2, amount: 0.5, drift: -1, colour: 'green-earth' })],
-    captions: [say(0.8, 7, 'He races chariots too. Pliny saw the Circus sand strewn green with copper dust, to match his colours.')],
+    captions: [say(0.8, 7, 'He races chariots too. Pliny saw the Circus sand strewn green with copper dust, to match his colors.')],
     sources: ['Tacitus, Annals 14.14', 'Suetonius, Nero 22', 'Pliny the Elder, Natural History 33.90'],
   }),
 ];

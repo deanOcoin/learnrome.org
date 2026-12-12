@@ -95,8 +95,8 @@ export const EAST: readonly Scene[] = [
       army(ARMOURED, [-2.85, 0, -10], 2, { kind: 'stand', pose: 'walk', shape: 'line', gap: [2.1, 0], seed: 5, from: TURN, variants: [ARMOURED, { kit: 'cataphract', seed: 9 }] }),
     ],
     captions: [
-      say(0.6, 6.5, 'Her horsemen ride armoured from head to hoof. At Immae his lighter cavalry ride away from them.'),
-      say(7.3, 6, 'In the heat the armoured horses tire, and his riders turn on them, Zosimus says.'),
+      say(0.6, 6.5, 'Her horsemen ride armored from head to hoof. At Immae his lighter cavalry ride away from them.'),
+      say(7.3, 6, 'In the heat the armored horses tire, and his riders turn on them, Zosimus says.'),
     ],
     still: 9,
     sources: ['Zosimus 1.50', 'Festus, Breviarium 24'],

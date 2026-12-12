@@ -24,7 +24,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'What is left of the walls, the chain and the fortress?',
-    a: 'Most of the land walls still stand, about six kilometres of them, ruined in places and rebuilt in others. The Golden Gate is inside the castle of the Seven Towers that Mehmed built against it in 1458. Rumeli Hisarı still stands on the Bosporus, now a museum. Links of a great chain, said to be the boom of 1453, are shown in Istanbul\'s museums. The historic areas of Istanbul, the land walls among them, have been a World Heritage site since 1985.',
+    a: 'Most of the land walls still stand, about six kilometers of them, ruined in places and rebuilt in others. The Golden Gate is inside the castle of the Seven Towers that Mehmed built against it in 1458. Rumeli Hisarı still stands on the Bosporus, now a museum. Links of a great chain, said to be the boom of 1453, are shown in Istanbul\'s museums. The historic areas of Istanbul, the land walls among them, have been a World Heritage site since 1985.',
     events: ['east-continues-1453', 'constantinople-330ce'],
   },
   {

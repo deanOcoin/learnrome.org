@@ -9,7 +9,7 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Was she really smuggled to Caesar in a carpet?',
-    a: "In a sack, Plutarch says. His word means a bag for carrying bedding, and he tells how her friend Apollodorus tied it up with a cord and carried it in through the doors to Caesar. The carpet belongs to later retellings and to the films. Plutarch is our only source for the sack, writing about a century and a half afterwards, so it can't be checked. What is certain is that she reached Caesar, and that he took her side against her brother.",
+    a: "In a sack, Plutarch says. His word means a bag for carrying bedding, and he tells how her friend Apollodorus tied it up with a cord and carried it in through the doors to Caesar. The carpet belongs to later retellings and to the films. Plutarch is our only source for the sack, writing about a century and a half afterward, so it can't be checked. What is certain is that she reached Caesar, and that he took her side against her brother.",
     events: ['alexandrian-war-48bce'],
   },
   {

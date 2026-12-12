@@ -77,7 +77,7 @@ export const EAST: readonly Scene[] = [
     fx: [carve('CVNCTOS POPVLOS', { from: 7.2, time: 3.6, y: 0.115, size: 0.044 })],
     captions: [
       title(0.6, 3.4, 'Thessalonica, 380'),
-      say(1.0, 5.6, 'Gravely ill, he is baptised, a step most emperors put off until they are dying.'),
+      say(1.0, 5.6, 'Gravely ill, he is baptized, a step most emperors put off until they are dying.'),
       quote(7.0, 7.2, 'All peoples shall keep the faith the apostle Peter gave the Romans. The rest we judge demented and insane.', 'his edict of 27 February 380 (Theodosian Code 16.1.2)'),
     ],
     sources: ['Theodosian Code 16.1.2 (Cunctos populos)', 'Socrates, Church History 5.6', 'Sozomen, Church History 7.4', 'The Missorium of Theodosius, Madrid (388)'],

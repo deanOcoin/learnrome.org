@@ -74,7 +74,7 @@ export const ACT3: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.8, 'Darius has spent two years raising the army of the whole east, and has levelled a plain for his chariots.'),
+      say(0.6, 6.8, 'Darius has spent two years raising the army of the whole east, and has leveled a plain for his chariots.'),
       say(7.8, 7, "Eleven nights before the battle the moon is eclipsed. Babylon's astronomers write it down, so we know the day."),
     ],
     sources: ['Arrian, Anabasis 3.6-3.8 (3.7.6 for the eclipse)', 'Plutarch, Alexander 31', 'Curtius 4.9-10', 'A. J. Sachs and H. Hunger, Astronomical Diaries 1, no. -330'],

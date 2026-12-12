@@ -113,9 +113,9 @@ export const GAMES: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Rome, 80'),
-      say(1, 6.8, 'On the bed of Nero’s lake stands a new amphitheatre, built, its inscription says, from the spoils of war.'),
+      say(1, 6.8, 'On the bed of Nero’s lake stands a new amphitheater, built, its inscription says, from the spoils of war.'),
     ],
-    sources: ['Martial, On the Spectacles 2', 'the amphitheatre’s dedication (CIL VI 40454a)', 'Suetonius, Vespasian 9'],
+    sources: ['Martial, On the Spectacles 2', 'the amphitheater’s dedication (CIL VI 40454a)', 'Suetonius, Vespasian 9'],
   }),
 
   // inside: the tiers rising from the sand, the crowd on its feet, the emperor in his box
@@ -172,7 +172,7 @@ export const GAMES: readonly Scene[] = [
     fx: LAMPS.map((l) => l.light),
     captions: [
       // a still beat at the table first: the line is his, and needs the quiet before it
-      quote(2.6, 5.2, 'Friends, I have lost a day.', 'Titus at dinner, recalling he had done no one a favour all day (Suetonius, Titus 8)'),
+      quote(2.6, 5.2, 'Friends, I have lost a day.', 'Titus at dinner, recalling he had done no one a favor all day (Suetonius, Titus 8)'),
     ],
     sources: ['Suetonius, Titus 8.1'],
   }),

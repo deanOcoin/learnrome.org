@@ -19,17 +19,17 @@ export const QUESTIONS: readonly QA[] = [
   },
   {
     q: 'Were the Tarquins Etruscan conquerors of Rome?',
-    a: 'Probably not conquerors. The legend makes the first Tarquin the son of Demaratus, a Corinthian who settled at Tarquinii, and has him move to Rome to make his way. That fits what archaeology shows of the time: aristocrats moved between cities, and the leading families of Rome, Etruria and Latium shared one culture. The Etruscans kept their own memory of the family. A painted tomb at Vulci, from the fourth century BCE, shows a warrior killing a man labelled Cneve Tarchunies Rumach, Gnaeus Tarquinius of Rome.',
+    a: 'Probably not conquerors. The legend makes the first Tarquin the son of Demaratus, a Corinthian who settled at Tarquinii, and has him move to Rome to make his way. That fits what archaeology shows of the time: aristocrats moved between cities, and the leading families of Rome, Etruria and Latium shared one culture. The Etruscans kept their own memory of the family. A painted tomb at Vulci, from the fourth century BCE, shows a warrior killing a man labeled Cneve Tarchunies Rumach, Gnaeus Tarquinius of Rome.',
     events: ['tarquinius-priscus-616bce', 'servius-tullius-578bce'],
   },
   {
     q: 'Is anything left of Tarquin’s Rome?',
-    a: 'Some of the biggest things are. The platform of the temple of Jupiter on the Capitol, more than fifty metres across, survives in part, and blocks of its foundations can be seen inside the Capitoline Museums. Livy says a consul of the new Republic, Marcus Horatius, dedicated the temple in its first year, and Polybius saw a treaty with Carthage, kept on bronze beside that temple, dated to the same year. The Cloaca Maxima, the drain the story says he made the people dig, still runs under the Forum, though the vaulted channel you can see is much later work.',
+    a: 'Some of the biggest things are. The platform of the temple of Jupiter on the Capitol, more than fifty meters across, survives in part, and blocks of its foundations can be seen inside the Capitoline Museums. Livy says a consul of the new Republic, Marcus Horatius, dedicated the temple in its first year, and Polybius saw a treaty with Carthage, kept on bronze beside that temple, dated to the same year. The Cloaca Maxima, the drain the story says he made the people dig, still runs under the Forum, though the vaulted channel you can see is much later work.',
     events: ['tarquinius-priscus-616bce', 'consuls-509bce'],
   },
   {
     q: 'Why did Lucretia’s story matter so much?',
-    a: 'For the Romans it explained why they had no kings: a crime by a king’s son, and an oath sworn over a dead woman. Livy tells it as a model of a wife’s honour, and later writers kept arguing with it. Augustine asked why she should die for another man’s crime. Shakespeare’s poem The Rape of Lucrece, Rembrandt’s paintings of her and Britten’s opera all go back to a few pages of Livy and Ovid. The Brutus of the story mattered too: Marcus Brutus, who helped kill Caesar in 44 BCE, was proud to claim him as an ancestor.',
+    a: 'For the Romans it explained why they had no kings: a crime by a king’s son, and an oath sworn over a dead woman. Livy tells it as a model of a wife’s honor, and later writers kept arguing with it. Augustine asked why she should die for another man’s crime. Shakespeare’s poem The Rape of Lucrece, Rembrandt’s paintings of her and Britten’s opera all go back to a few pages of Livy and Ovid. The Brutus of the story mattered too: Marcus Brutus, who helped kill Caesar in 44 BCE, was proud to claim him as an ancestor.',
     events: ['expulsion-509bce', 'assassination-44bce'],
   },
   {

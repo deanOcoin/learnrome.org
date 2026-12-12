@@ -71,7 +71,7 @@ export const ARMY: readonly Scene[] = [
     ],
     captions: [
       say(0.8, 6.0, 'Polyaenus says he marches his men 300 stades, about 55 km, carrying their arms and food.'),
-      say(6.9, 6.4, 'He drills farmers into a phalanx sixteen deep, with the *sarissa*, a pike five metres long or more.'),
+      say(6.9, 6.4, 'He drills farmers into a phalanx sixteen deep, with the *sarissa*, a pike five meters long or more.'),
     ],
     // halted, the front ranks' pikes down
     still: 10.6,

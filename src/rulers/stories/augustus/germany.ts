@@ -38,7 +38,7 @@ export const GERMANY: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      quote(0.6, 6.8, 'I enlarged the frontiers of every province that had as neighbours peoples not subject to our rule.', 'Augustus, Res Gestae 26'),
+      quote(0.6, 6.8, 'I enlarged the frontiers of every province that had as neighbors peoples not subject to our rule.', 'Augustus, Res Gestae 26'),
       say(7.8, 6.6, 'His stepsons carry the frontier to the Danube, and armies cross the Rhine to make Germany a province.'),
       say(14.6, 6.6, 'In 9 CE its governor, Varus, consul in the altar year, marches three legions into an ambush.'),
     ],
