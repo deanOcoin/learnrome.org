@@ -1029,3 +1029,13 @@ svg path[data-region]:focus-visible {
     opacity: 1;
   }
 }
+
+/* iOS Safari zooms the whole page into a field typed in at under 16px, and leaves it zoomed. on a
+   touch screen every field is 16px (unlayered, so it wins over the utilities that size them) */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
