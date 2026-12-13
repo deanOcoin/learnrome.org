@@ -1,6 +1,11 @@
 The complete site as static files: HTML, JS, CSS, fonts, the event corpus, the globe's imagery tiles and a reading page for every event. Unzip it onto any static host (or run `npx serve .` inside the folder) and it works as-is. There is no server, no analytics and no network call at runtime.
 
-Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.0.0-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.0.1-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+
+In 3.0.1:
+
+- On an iPhone, tapping into search, the date box or a filter no longer zooms the page in.
+- The Elagabalus entry no longer claims his grandmother, mother and aunt held more power than any Roman women before them; Livia and Agrippina are a match for them.
 
 New in 3.0:
 
