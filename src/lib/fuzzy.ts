@@ -188,7 +188,7 @@ function typo(qw: QueryWord, tw: string): boolean {
   if (tw.length < n - k) return false;
   if (tw[0] !== w[0] && !(tw[0] === w[1] && tw[1] === w[0])) return false;
   if (Math.abs(tw.length - n) <= k && damerau(w, tw, k) <= k) return true;
-  if (vowelSlips(w, tw)) return true;
+  if (vowelSlips(w, tw) || doubleSlips(w, tw)) return true;
   if (!qw.partial) return false;
   for (let len = n - k; len <= n + k; len++) {
     if (len >= tw.length) continue;
@@ -209,6 +209,13 @@ const VOWELS = /[aeiouy]/g;
 function vowelSlips(w: string, tw: string): boolean {
   if (w.length < 6 || w.length > 7 || Math.abs(tw.length - w.length) > 1) return false;
   return w.replace(VOWELS, '') === tw.replace(VOWELS, '') && damerau(w, tw, 2) <= 2;
+}
+
+// "atilla" for Attila: the letter doubled is the wrong one, two edits apart but the same word once
+// every double is written single. five letters up, never more than one letter longer or shorter
+const single = (s: string) => s.replace(/(.)\1+/g, '$1');
+function doubleSlips(w: string, tw: string): boolean {
+  return w.length >= 5 && Math.abs(tw.length - w.length) <= 1 && w !== tw && single(w) === single(tw);
 }
 
 /**

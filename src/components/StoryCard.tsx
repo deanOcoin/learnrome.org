@@ -155,7 +155,10 @@ export function StoryCardRoom({ watched, className = '' }: { watched: boolean; c
  * the era's rulers who have a story, at its opening: a coin and a name each, a press plays it. on a
  * phone one row that scrolls sideways, so the band stays the height it was
  */
-export function EraStories({ offers, watched, onPlay, top }: { offers: readonly StoryOffer[]; watched: ReadonlySet<string>; onPlay: (id: string) => void; top: boolean }) {
+/** what the era's row needs of a story, known at first paint (ERA_STORIES) */
+export type EraStory = Pick<StoryOffer, 'id' | 'name' | 'minutes'>;
+
+export function EraStories({ offers, watched, onPlay, top }: { offers: readonly EraStory[]; watched: ReadonlySet<string>; onPlay: (id: string) => void; top: boolean }) {
   const places = useStoryPlaces();
   if (!offers.length) return null;
   return (

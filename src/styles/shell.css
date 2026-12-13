@@ -493,7 +493,7 @@
 
 /* playback's offer of a story (PlayStoryOffer.tsx): 'Keep going' fills with gold over the seconds
    the offer waits, and stands when the wait does (the component pauses it). its length and how far
-   in it starts come from the element. under reduced motion nothing fills: the wait still runs */
+   in it starts come from the element. under reduced motion it fills in five steps, not a glide */
 .offer-fill {
   position: absolute;
   inset: 0;
@@ -504,7 +504,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .offer-fill {
-    display: none;
+    animation-duration: var(--wait) !important;
+    animation-timing-function: steps(5, end);
   }
 }
 @media (forced-colors: active) {

@@ -2,8 +2,8 @@
 // else the address on the clipboard. nothing goes anywhere but to the device itself: no service,
 // no request, no count of what was shared.
 //
-// a host can deny a page the clipboard (Permissions-Policy: clipboard-write=(), which
-// public/_headers sends). that header is obeyed, never worked round: where it is set and the
+// a host can deny a page the clipboard (Permissions-Policy: clipboard-write=(); public/_headers
+// allows it for the site itself). that header is obeyed, never worked round: where it is set and the
 // device has no share sheet, there is nothing a press could do, canShareHere() says so and the
 // button is left out. no older way of copying is tried in its place.
 //
@@ -125,11 +125,11 @@ export async function share(what: Shared, nav: Device | null = device(), page: P
 
 /**
  * what a Share button says for a moment after a press; null when it should say what it always
- * does. only a copy is said: a share sheet speaks for itself, and when nothing could be done the
- * button stays as it was rather than claim anything
+ * does. a share sheet speaks for itself, and one put away needs no word; a copy is said, and so is
+ * a press that could do nothing, rather than leave the reader guessing
  */
 export function shareSaid(outcome: ShareOutcome | null): string | null {
-  return outcome === 'copied' ? 'Link copied' : null;
+  return outcome === 'copied' ? 'Link copied' : outcome === 'none' ? 'Couldn’t share' : null;
 }
 
 /**

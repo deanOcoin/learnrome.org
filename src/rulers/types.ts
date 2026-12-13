@@ -114,6 +114,9 @@ export interface Ruler {
   readonly story?: { readonly minutes: number; readonly style: StyleId };
   /** sons and partners folded into this entry */
   readonly with?: readonly string[];
+  /** years the line under the year names someone under this entry beyond its own reign: a partner
+   *  folded in ('Gordian II', 238), or the ruler himself in law (Julius Nepos, 476 to 480) */
+  readonly lineYears?: readonly (readonly [name: string, from: number, to: number])[];
 }
 
 /** a question a reader might ask after the story, and its answer (*emphasis* allowed) */

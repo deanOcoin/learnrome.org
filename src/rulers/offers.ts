@@ -79,7 +79,10 @@ const ROMES_OWN: ReadonlySet<RulerEra> = new Set<RulerEra>(['kings', 'republic',
 
 /** the table of reigns from the roster, in its order */
 export function reignsOf(roster: readonly Ruler[]): ReignRow[] {
-  return roster.filter((r) => ROMES_OWN.has(r.era)).map((r) => (r.legend ? [r.id, r.name, r.role, r.from, r.to, 1] : [r.id, r.name, r.role, r.from, r.to]));
+  // a folded partner's years come after the entry's own, and a press on the name opens the entry
+  return roster
+    .filter((r) => ROMES_OWN.has(r.era))
+    .flatMap((r): ReignRow[] => [r.legend ? [r.id, r.name, r.role, r.from, r.to, 1] : [r.id, r.name, r.role, r.from, r.to], ...(r.lineYears ?? []).map(([name, from, to]): ReignRow => [r.id, name, r.role, from, to])]);
 }
 
 // the Republic's years, from the eras that carry its name: 509 to 44 BCE. the Triumviral years after
@@ -128,8 +131,8 @@ export function ruledIn(reigns: readonly ReignRow[], year: number): Ruled | null
   }
   // three or four are each named, so the ruler an entry is about is never the one left out
   // ('Claudius Gothicus, Quintillus and 1 more' hid Aurelian in his own entry) and each can be
-  // opened. past four the line would not fit, and it gives no number: the roster keeps some
-  // colleagues inside another's row (Gordian II, Balbinus), so a count would be short
+  // opened. past four the line would not fit, and it gives no number: the roster folds some
+  // co-rulers into another's entry without years (Geta, Saloninus), so a count could be short
   if (now.length <= 4) {
     const last = now.length - 1;
     return line(now.flatMap((r, i) => (i === 0 ? [name(r)] : [{ text: i === last ? ' and ' : ', ' }, name(r)])));

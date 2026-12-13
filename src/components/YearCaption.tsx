@@ -200,13 +200,19 @@ export default function YearCaption({ top, left }: { top: number; left: number }
     // 114): a step back there is set, not counted, or the year ran down a thousand years in full
     // ink beside a map that was showing none of them
     const round = romeGrowsGoing() && year < from;
+    // how long the year counts: a new era's name waits for it, so it never stands under a year of
+    // the era before ('900 BCE, Early Republic' on the way from 1000 to 509)
+    let counting = 0;
     if (quick || brisk || round || !motionOK() || from === year) {
       show(year);
       letGo();
+      // a new era's name that was waiting for a count this step cut short shows at once
+      if (quick) for (const el of [eraRef.current, ruleRef.current]) el?.getAnimations().forEach((a) => a.cancel());
     } else {
       const a = toLine(from);
       const b = toLine(year);
       const ms = countMs(b - a);
+      counting = ms;
       const t0 = performance.now();
       const tick = (t: number) => {
         const p = Math.max(0, Math.min(1, (t - t0) / ms));
@@ -226,7 +232,7 @@ export default function YearCaption({ top, left }: { top: number; left: number }
     }
 
     if (eraId !== prev.era && !quick) {
-      play(eraRef.current, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], 300, EASE_GLIDE);
+      play(eraRef.current, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], 300, EASE_GLIDE, counting);
       // the rule draws, holds while the eye finds it, and goes. at rest it is invisible
       play(
         ruleRef.current,
@@ -237,7 +243,8 @@ export default function YearCaption({ top, left }: { top: number; left: number }
           { transform: 'scaleX(1)', opacity: 0 },
         ],
         RULE_MS,
-        'linear'
+        'linear',
+        counting
       );
     }
 

@@ -27,11 +27,11 @@ import { lazyOr } from '../lib/lazyOr';
 import { eraPhrase } from './YearCaption';
 import { ON_THE_GLOBE_ID } from '../lib/globeCard';
 import { loadStoryIndex, preloadRulers, useRulerIndex } from '../lib/rulers';
-import type { StoryIndex, StoryOffer } from '../lib/rulerIndex';
+import type { StoryIndex } from '../lib/rulerIndex';
 import type { Ruled } from '../rulers/offers';
-import { STORY_EVENTS } from '../lib/storyEvents.gen';
+import { ERA_STORIES, STORY_EVENTS } from '../lib/storyEvents.gen';
 import { useWatchLog } from '../lib/watchLog';
-import { EraStories, StoryCard, StoryCardRoom } from './StoryCard';
+import { EraStories, StoryCard, StoryCardRoom, type EraStory } from './StoryCard';
 
 // the quiet row lives with the card; the tour bar and a power's panel still take it from here
 export { WatchStory } from './StoryCard';
@@ -64,7 +64,8 @@ const ShareEntry = lazyOr<{ id: string; title: string }>(
 // one that fails is asked for again by the next entry
 let eraMeans: Readonly<Record<EraId, string>> | null = null;
 let eraMeansAsked: Promise<void> | null = null;
-function useEraMeans(now: boolean) {
+// asked again at each era's opening, so a download that failed once is tried at the next one
+function useEraMeans(now: boolean, era: string | undefined) {
   const [, landed] = useState(0);
   useEffect(() => {
     if (eraMeans) return;
@@ -79,7 +80,7 @@ function useEraMeans(now: boolean) {
       now ? 0 : 4000
     );
     return () => window.clearTimeout(t);
-  }, [now]);
+  }, [now, era]);
   return eraMeans;
 }
 
@@ -655,7 +656,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   const facts = era ? eraFacts(app.timeline, events, era.id) : null;
   const eraStart = facts && facts.first === index ? facts : null;
   const opensEra = !!eraStart;
-  const means = useEraMeans(opensEra);
+  const means = useEraMeans(opensEra, eraStart?.era.id);
   useEffect(() => {
     if (offersStory || opensEra) loadStoryIndex();
   }, [offersStory, opensEra]);
@@ -824,7 +825,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       tight={!compact && viewH <= 720}
       clearFold={!compact && !sheet}
       onPick={follow}
-      stories={rulerIndex ? rulerIndex.within(eraStart.era.start, eraStart.era.end) : []}
+      // known at first paint, so nothing under the band moves when the rulers' index comes in
+      stories={(ERA_STORIES[eraStart.era.id] ?? []).map(([id, name, minutes]) => ({ id, name, minutes }))}
       watched={watchedLog}
       onStory={(id) => app.playStory(id)}
     />
@@ -1152,7 +1154,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         {prose && (
           <div className="mt-3 flex min-h-[40px] items-center">
             <Suspense fallback={null}>
-              <ShareEntry id={event.id} title={event.title} />
+              {/* keyed, so a 'Link copied' never carries on to the next entry */}
+              <ShareEntry key={event.id} id={event.id} title={event.title} />
             </Suspense>
           </div>
         )}
@@ -1207,7 +1210,7 @@ function EraBand({
   clearFold: boolean;
   onPick: (id: string, el: HTMLElement) => void;
   /** the stories of the rulers whose reigns run into the era, once the rulers' index is in */
-  stories: readonly StoryOffer[];
+  stories: readonly EraStory[];
   watched: ReadonlySet<string>;
   onStory: (id: string) => void;
 }) {

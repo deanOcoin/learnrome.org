@@ -4,7 +4,7 @@
 // story, since it is what the wait is for. 'Keep going' fills as the wait runs out, and stands
 // while a pointer rests on the offer or focus is inside it
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { StoryOffer } from '../lib/rulerIndex';
 import { preloadStory } from '../lib/rulers';
 import { coinSrc } from '../lib/pathStories';
@@ -66,8 +66,9 @@ export default function PlayStoryOffer({ offer, wait, running, onWatch, onKeepGo
         e.stopPropagation();
         onClose();
       }}
-      onPointerEnter={(e) => {
-        if (e.pointerType !== 'mouse') return;
+      // a mouse that moves on it, not one the offer appeared under: that one would hold it for good
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse' || over.current) return;
         over.current = true;
         tell();
       }}
@@ -123,7 +124,10 @@ function WaitFill({ wait, running }: { wait: { ms: number; began: number }; runn
   // how far in the wait already was when this drew (the offer's code can arrive a moment after
   // the wait began), read once: read again on a later render it would restart the fill
   const [gone] = useState(() => Math.max(0, performance.now() - wait.began));
-  return <span className="offer-fill" style={{ animationDuration: `${wait.ms}ms`, animationDelay: `-${gone}ms`, animationPlayState: running ? 'running' : 'paused' }} />;
+  // the length again as a variable: the global reduced-motion rule cuts every animation short, and the
+  // stepped fill there takes its length back from this
+  const style = { animationDuration: `${wait.ms}ms`, animationDelay: `-${gone}ms`, animationPlayState: running ? 'running' : 'paused', '--wait': `${wait.ms}ms` } as CSSProperties;
+  return <span className="offer-fill" style={style} />;
 }
 
 // how fast history plays, offered beside the pause button while it plays (the menu has it too).

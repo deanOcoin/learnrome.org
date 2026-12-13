@@ -382,16 +382,20 @@ export function useAppState() {
       // not watched yet: the player marks a story once it has reached its end (StoryPlayer.tsx)
       const now = layersRef.current;
       const bare = now.story ? now.story.bare : !now.rulers;
-      moveLayers({ rulers: bare ? null : { ruler }, story: { id: ruler, chain: !!o?.chain, bare } });
+      // a chain remembers the page (or the list) it was started from, however far it plays on
+      const from = now.story ? now.story.from : o?.chain ? (now.rulers?.ruler ?? null) : undefined;
+      moveLayers({ rulers: bare ? null : { ruler }, story: { id: ruler, chain: !!o?.chain, bare, from } });
     },
     [moveLayers]
   );
-  /** a story closes to the page of its ruler, or to the app it was opened over */
+  /** a story closes to the page of its ruler, or to the app it was opened over; stories played in
+   *  order close to where they were started (the list, or a ruler's page), not to whichever ruler
+   *  they had reached */
   const closeStory = useCallback(() => {
     const s = layersRef.current.story;
     // already gone from the address (left for a move): only the drawing goes
     if (!s) return moveLayers(layersRef.current);
-    moveLayers(s.bare ? NO_LAYERS : { rulers: { ruler: s.id }, story: null });
+    moveLayers(s.bare ? NO_LAYERS : { rulers: { ruler: s.chain ? (s.from ?? null) : s.id }, story: null });
   }, [moveLayers]);
   /** the globe's story port, once the globe is up; null before, and where there is no globe */
   const storyGlobe = useCallback((): GlobeStoryPort | null => globeSource.current?.() ?? null, []);

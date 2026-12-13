@@ -26,7 +26,7 @@ const written = readdirSync(stories, { withFileTypes: true })
 
 const bundle = await build({
   stdin: {
-    contents: `export { ROSTER } from './src/rulers/roster.ts';\nexport { offersOf } from './src/rulers/offers.ts';\n`,
+    contents: `export { ROSTER } from './src/rulers/roster.ts';\nexport { offersOf } from './src/rulers/offers.ts';\nexport { ERAS } from './src/types.ts';\n`,
     resolveDir: root,
     loader: 'ts',
   },
@@ -36,7 +36,7 @@ const bundle = await build({
   platform: 'node',
   logLevel: 'silent',
 });
-const { ROSTER, offersOf } = await importBundle(bundle.outputFiles[0].text);
+const { ROSTER, offersOf, ERAS } = await importBundle(bundle.outputFiles[0].text);
 const data = offersOf(ROSTER, (id) => written.includes(id));
 
 // one line per entry, so a change to the roster reads as a change to a line or two
@@ -64,6 +64,9 @@ ${data.reigns.map((r) => `    ${JSON.stringify(r)},`).join('\n')}
 writeFileSync(out, text, 'utf8');
 // one string split at load, 'event:ruler,ruler' a pair: shorter than a list of quoted ids, and an
 // id has no spaces, colons or commas
+const eraStories = Object.fromEntries(
+  ERAS.map((era) => [era.id, Object.entries(data.stories).filter(([, s]) => s[2] < era.end && s[3] > era.start).map(([id, s]) => [id, s[0], s[1]])]).filter(([, l]) => l.length)
+);
 const pairs = Object.keys(data.events)
   .sort()
   .map((e) => `${e}:${data.events[e].join(',')}`)
@@ -82,6 +85,10 @@ export const STORY_EVENTS: ReadonlyMap<string, readonly string[]> = new Map(
     return [e, ids.split(',')];
   })
 );
+
+// each era's stories (id, name, minutes), as the index's within() gives them: the row at an era's
+// opening is drawn from the first paint, so the entry under it never moves when the index comes in
+export const ERA_STORIES: Readonly<Record<string, readonly (readonly [id: string, name: string, minutes: number])[]>> = ${JSON.stringify(eraStories)};
 `,
   'utf8'
 );

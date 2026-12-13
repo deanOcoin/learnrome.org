@@ -136,6 +136,9 @@ describe('unified search', () => {
       expect(first('justinean')).toMatch(/Justinian/);
       expect(first('hadrien')).toMatch(/Hadrian/);
       expect(hitTitles('cleopatria')).toContain('The Alexandrian War and Cleopatra');
+      // the letter doubled is the wrong one
+      expect(first('atilla')).toBe(first('attila'));
+      expect(first('atilla')).not.toBe('');
     });
 
     it('finds an event by its whole name with a word its headline does not say', () => {

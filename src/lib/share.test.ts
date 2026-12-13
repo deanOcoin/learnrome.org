@@ -68,11 +68,11 @@ describe('share', () => {
     expect(canShareHere(null)).toBe(false);
   });
 
-  it('says so only when the address was copied, and claims nothing when nothing was done', () => {
+  it('says when the address was copied, and when nothing could be done', () => {
     expect(shareSaid('copied')).toBe('Link copied');
     expect(shareSaid('shared')).toBeNull();
     expect(shareSaid('dismissed')).toBeNull();
-    expect(shareSaid('none')).toBeNull();
+    expect(shareSaid('none')).toBe('Couldn’t share');
     expect(shareSaid(null)).toBeNull();
   });
 
@@ -120,12 +120,12 @@ describe('share', () => {
       expect(await share(what, sheet, denied)).toBe('shared');
     });
 
-    it('a copy refused all the same ends quietly too, with nothing said', async () => {
+    it('a copy refused all the same says it could not share', async () => {
       // the policy could not be read (or said yes) and the browser refused the write anyway
       const nav = { clipboard: { writeText: vi.fn(async () => Promise.reject(named('NotAllowedError'))) } };
       const outcome = await share(what, nav, allowed);
       expect(outcome).toBe('none');
-      expect(shareSaid(outcome)).toBeNull();
+      expect(shareSaid(outcome)).toBe('Couldn’t share');
     });
 
     it('has no other way of copying in it', async () => {

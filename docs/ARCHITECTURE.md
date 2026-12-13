@@ -407,8 +407,9 @@ the stretches of its edge worth a line.
   of the year and has no year 0.
 - **Share** (`src/lib/share.ts`) uses the device's share sheet, else the
   clipboard, and sends the static page's address. There is no `execCommand`
-  fallback: `public/_headers` denies the clipboard, and where there is no share
-  sheet either the button is left out.
+  fallback: where a host denies the clipboard (`clipboard-write=()`) and there is
+  no share sheet either, the button is left out. `public/_headers` allows it for
+  the site itself, as the live host does.
 
 **Paths and playing through.** A path's stops can be marked as about the globe
 (`Tour.globe`: a phone opens them with the reading at a peek), the reading

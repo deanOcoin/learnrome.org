@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../rulers/roster';
 import { TOLD, offersOf, reignsOf, ruledIn, storyIndexOf } from '../rulers/offers';
 import { OFFERS } from '../rulers/offers.gen';
-import { STORY_EVENTS } from './storyEvents.gen';
+import { ERA_STORIES, STORY_EVENTS } from './storyEvents.gen';
 import { STYLE_IDS } from '../stage/styles';
 import { ERAS } from '../types';
 import { hasStory } from '../rulers/stories';
@@ -92,6 +92,11 @@ describe('the rulers’ index', () => {
       const o = small.forEvent(e.id, e.year);
       expect(STORY_EVENTS.has(e.id), e.id).toBe(o !== null);
       if (o) expect(STORY_EVENTS.get(e.id), e.id).toContain(o.id);
+    }
+    // and each era's row of stories, as the index would give it
+    for (const era of ERAS) {
+      const want = small.within(era.start, era.end).map((o) => [o.id, o.name, o.minutes]);
+      expect(ERA_STORIES[era.id] ?? [], era.id).toEqual(want);
     }
   });
 
@@ -183,7 +188,7 @@ describe('the rulers’ index', () => {
     [161, 'Antoninus Pius, Marcus Aurelius and Lucius Verus'],
     [165, 'Marcus Aurelius and Lucius Verus'],
     [193, 'Pertinax, Didius Julianus and Septimius Severus'], // Commodus's last year is 192
-    [238, 'Maximinus Thrax, Gordian I, Pupienus and Gordian III'], // Gordian II and Balbinus are inside their colleagues' rows
+    [238, 'Maximinus Thrax, Gordian I and others'], // six: Gordian II and Balbinus come from their colleagues' entries
     [260, 'Valerian and Gallienus'],
     [285, 'Carinus and Diocletian'],
     [293, 'Diocletian and Maximian'], // the Caesars of 293 enter the roster as emperors in 305
@@ -200,8 +205,9 @@ describe('the rulers’ index', () => {
     [410, 'Honorius and Theodosius II'],
     [455, 'Valentinian III, Petronius Maximus, Avitus and Marcian'], // Marcian, in the East, last
     [466, 'Leo I, emperor in the East'], // no emperor in the West between Libius Severus and Anthemius
-    [476, 'Romulus Augustulus, Zeno and Basiliscus'],
-    [480, 'Zeno, emperor in the East'],
+    [474, 'Glycerius, Julius Nepos and others'], // Leo I, Leo II (in Zeno's entry) and Zeno too
+    [476, 'Julius Nepos, Romulus Augustulus, Zeno and Basiliscus'], // Nepos is the western emperor in law until 480
+    [480, 'Julius Nepos and Zeno'],
     [500, null],
     [527, 'Justinian, emperor in the East'],
     [565, 'Justinian, emperor in the East'],
@@ -227,10 +233,11 @@ describe('the rulers’ index', () => {
     for (const r of ROSTER) expect(ids.has(r.id), r.id).toBe(r.era !== 'greeks');
     // a ruler of another realm carries its polity; none of Rome's does
     for (const r of ROSTER) if (r.polity) expect(ids.has(r.id), r.id).toBe(false);
-    for (const [id, name, role, from, to, legend] of reigns) {
-      const r = ROSTER.find((x) => x.id === id)!;
-      expect([name, role, from, to, !!legend], id).toEqual([r.name, r.role, r.from, r.to, !!r.legend]);
-    }
+    const expected = ROSTER.filter((r) => r.era !== 'greeks').flatMap((r) => [
+      [r.id, r.name, r.role, r.from, r.to, !!r.legend],
+      ...(r.lineYears ?? []).map(([name, from, to]) => [r.id, name, r.role, from, to, false]),
+    ]);
+    expect(reigns.map(([id, name, role, from, to, legend]) => [id, name, role, from, to, !!legend])).toEqual(expected);
   });
 
   it('never says something the roster does not, for any event of the corpus or any year', () => {
@@ -240,7 +247,8 @@ describe('the rulers’ index', () => {
     for (const year of years) {
       // the roster's order, and from the division of 395 an emperor in the East after any other
       const eastLast = (r: (typeof ROSTER)[number]) => (year >= 395 && /in the East$/.test(r.role) ? 1 : 0);
-      const reigning = ROSTER.filter((r) => r.era !== 'greeks' && year >= r.from && year <= r.to).sort((a, b) => eastLast(a) - eastLast(b));
+      const rows = ROSTER.filter((r) => r.era !== 'greeks').flatMap((r) => [r, ...(r.lineYears ?? []).map(([name, from, to]) => ({ ...r, name, from, to, legend: undefined }))]);
+      const reigning = rows.filter((r) => year >= r.from && year <= r.to).sort((a, b) => eastLast(a) - eastLast(b));
       const said = ix.ruledIn(year);
       if (!reigning.length) {
         // no one man: the Republic in its own years, and otherwise no line at all

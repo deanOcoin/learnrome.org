@@ -28,7 +28,7 @@ const LINES: [string, string | null][] = [
   ['aurelian-270ce', 'Claudius Gothicus, Quintillus and Aurelian'],
   ['tetrarchy-293ce', 'Diocletian and Maximian'],
   ['theodosius-division-395ce', 'Theodosius I, Honorius and Arcadius'],
-  ['odoacer-476ce', 'Romulus Augustulus, Zeno and Basiliscus'],
+  ['odoacer-476ce', 'Julius Nepos, Romulus Augustulus, Zeno and Basiliscus'],
   ['justinian-527ce', 'Justinian, emperor in the East'],
 ];
 

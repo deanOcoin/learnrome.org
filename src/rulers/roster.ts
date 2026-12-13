@@ -1188,6 +1188,7 @@ export const ROSTER: readonly Ruler[] = [
     events: ['crisis-begins-235ce'],
     coin: { beard: 'short', hair: 'short', crown: 'laurel', age: 'old', face: 'lean', metal: 'silver' },
     with: ['Gordian II'],
+    lineYears: [['Gordian II', 238, 238]],
   },
   {
     id: 'pupienus',
@@ -1211,6 +1212,7 @@ export const ROSTER: readonly Ruler[] = [
     events: ['crisis-begins-235ce'],
     coin: { beard: 'full', hair: 'short', crown: 'laurel', age: 'old', face: 'lean', metal: 'silver' },
     with: ['Balbinus'],
+    lineYears: [['Balbinus', 238, 238]],
   },
   {
     id: 'gordian-iii',
@@ -2364,6 +2366,7 @@ export const ROSTER: readonly Ruler[] = [
     events: ['odoacer-476ce', 'nepos-480ce'],
     coin: late({ crown: 'helmet', age: 'grown', face: 'lean' }),
     with: ['Leo II'],
+    lineYears: [['Leo II', 474, 474]],
   },
   {
     id: 'julius-nepos',
@@ -2386,6 +2389,7 @@ export const ROSTER: readonly Ruler[] = [
     land: unmoved('Fourteen months in Italy; no frontier moved.'),
     events: ['puppet-emperors-455ce', 'nepos-480ce'],
     coin: late({ age: 'grown', face: 'lean' }),
+    lineYears: [['Julius Nepos', 476, 480]],
   },
   {
     id: 'basiliscus',

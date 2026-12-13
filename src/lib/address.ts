@@ -57,7 +57,8 @@ export interface Over {
  */
 export interface Layers {
   readonly rulers: { readonly ruler: string | null } | null;
-  readonly story: { readonly id: string; readonly chain: boolean; readonly bare: boolean } | null;
+  /** from: the ruler's page a chain of stories began on (null the list), where it closes to */
+  readonly story: { readonly id: string; readonly chain: boolean; readonly bare: boolean; readonly from?: string | null } | null;
 }
 
 export const NO_LAYERS: Layers = { rulers: null, story: null };

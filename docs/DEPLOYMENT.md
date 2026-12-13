@@ -67,7 +67,8 @@ host, send the same values. It holds:
   tag: the text files, the icon opened on its own, an error page.
 - the three above, and `Referrer-Policy: no-referrer` to match the tag.
 - `Permissions-Policy` turning off every feature browsers ship that the app does
-  not use (37 of them: camera, clipboard, fullscreen, geolocation and the rest).
+  not use (36 of them: camera, reading the clipboard, fullscreen, geolocation and the
+  rest; writing the clipboard is allowed for the site itself, for Share).
   Experimental names are left out, since one a browser later drops becomes a
   console warning on every page.
 - `Cross-Origin-Opener-Policy: same-origin`, so a page that opened the site
