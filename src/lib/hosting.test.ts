@@ -62,9 +62,10 @@ describe('public/_headers', () => {
     expect(value('x-permitted-cross-domain-policies')).toBe('none');
     // every shipped feature the app does not use, which is all of them. experimental names are
     // left out: one a browser later drops turns into a console line on every page load
-    expect(value('permissions-policy')).toBe(DENIED.map((f) => `${f}=()`).join(', '));
-    // the device's own share sheet is what Share uses (src/lib/share.ts), so it is never named
-    // here. writing the clipboard stays denied: where there is no sheet, Share is not offered
+    // but writing the clipboard, for this site alone: Share copies the address where there is no
+    // share sheet (most desktops), as it does on the live host, which never denied it
+    expect(value('permissions-policy')).toBe(DENIED.map((f) => (f === 'clipboard-write' ? `${f}=(self)` : `${f}=()`)).join(', '));
+    // the device's own share sheet is what Share uses (src/lib/share.ts), so it is never named here
     expect(value('permissions-policy')).not.toMatch(/web-share/);
     expect(value('strict-transport-security')).toMatch(/^max-age=\d{8,}/);
     // preload is a promise for every subdomain that takes months to take back
