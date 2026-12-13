@@ -7,13 +7,13 @@ The reference for how LearnRome looks and sounds, and why.
 The first version was a surveyor's instrument: a dark-field map of the
 Mediterranean where the land itself was bronze and saturation meant Roman
 control. That argument still holds. What changed is the ground under it. The
-map is now the real Earth, seen from space, and the colours are laid *into* the
+map is now the real Earth, seen from space, and the colors are laid *into* the
 land rather than painted over it, so a province takes the light of the terrain
 it covers and the Apennines still show through Roman gold.
 
 Everything else floats on glass over that planet. The globe always fills the
 window; the reading, the timeline and the handful of controls sit on panels you
-can see the Earth through, and the globe re-centres itself in whatever space
+can see the Earth through, and the globe re-centers itself in whatever space
 they leave.
 
 The chrome was once dressed as a surveyor's sheet too: serif type, corner
@@ -28,7 +28,7 @@ the timeline and every control are where they were.
 - **Surface.** NASA's Blue Marble from July 2004: the Mediterranean is dry and
   gold, Europe green, the Sahel in its rains. Relief comes from ETOPO1 and is
   exaggerated more from orbit than up close, so mountains read at every scale
-  without turning into cliffs. Shallow seas take their colour from the depth.
+  without turning into cliffs. Shallow seas take their color from the depth.
 - **Light.** A studio light from the upper left, fixed to the camera rather
   than the calendar. Whatever you look at is lit, mountains are shaded the way
   cartographers have always shaded them, and the terminator falls across the
@@ -46,10 +46,10 @@ the timeline and every control are where they were.
   of the imagery. Coastlines that have moved since antiquity are not; that is
   noted in "How to read the globe".
 
-## Colour
+## Color
 
 One rule from the start survives intact: **warm means Rome, cool means everyone
-else.** All colour lives in `src/index.css` `@theme`; the globe reads it from
+else.** All color lives in `src/index.css` `@theme`; the globe reads it from
 there at start-up.
 
 | Token | Role |
@@ -68,9 +68,9 @@ of an outline.
 **Everyone else** is a cool or neutral hue by family. The six rival hues of the
 corpus (Carthage, Hellenistic, Parthian and Persian, Celtic, Germanic, steppe)
 double as the families they name, so Ptolemaic Egypt in the corpus and the
-Ptolemies in the world layer are the same colour. The other thirteen families
+Ptolemies in the world layer are the same color. The other thirteen families
 (`--color-world-*`) cover the rest of the planet; the Iberians and their
-neighbours have one of their own, so they don't read as Celts. Peoples rather
+neighbors have one of their own, so they don't read as Celts. Peoples rather
 than states get a dotted, softer edge.
 
 **The veil.** What the Mediterranean world hadn't heard of yet is desaturated
@@ -152,7 +152,7 @@ hand.
 past the events that carry the best of the rulers' stories, and its first seven
 stops teach the app as they go: a path can give a stop one line (`notes` in
 `src/data/tours.ts`), shown in the bar under the path's name (the gold and the
-other colours, the stories, Short and Full, the timeline, the key, the dim lands,
+other colors, the stories, Short and Full, the timeline, the key, the dim lands,
 a power pressed). Each line says only what is on screen at that stop; a line
 that talks about something the reader cannot see teaches nothing. On a phone the
 bar is two rows: the path's name whole, then '3 of 30', the progress line,
@@ -167,7 +167,7 @@ The title is said once. In the side reader, a slim strip with the year and the
 title takes over at the top as the heading scrolls away, with a hairline that
 shows how far you've read; clicking it goes back to the top. On the phone the
 sheet's header works like iOS's large titles: while the heading is on screen
-its arrows carry the neighbouring years, and the compact year and title appear
+its arrows carry the neighboring years, and the compact year and title appear
 only once the heading has scrolled under it. At peek the sheet is exactly its
 header and the timeline, with no sliver of text.
 
@@ -187,7 +187,7 @@ this, in one place and one set of words: a second 'Back to' card at the end of
 a look, tried for a few hours, read as another feature. The row's arrow turns
 back on itself, so it is never taken for the plain arrow that means the event
 before. Around it, the timeline marks the place with a ring, the folded reader
-keeps the row under its card, and the globe's 'Centre on this event' button
+keeps the row under its card, and the globe's 'Center on this event' button
 lights gold and says what it will show ('Show Cannae') once the view has been
 turned away: that one is about the view, not the place.
 
@@ -218,7 +218,7 @@ Anything that can be pressed shows a hand under the pointer, on the globe and
 off it (`index.css`, in the base layer, so a drag handle's grab or a disabled
 button's arrow still wins).
 
-Buttons come in three kinds with one behaviour each (`index.css`): `.btn-ghost`
+Buttons come in three kinds with one behavior each (`index.css`): `.btn-ghost`
 for bare icons, `.btn-glass` for the pills over the globe, `.btn-accent` for the
 gold ones that move you on, lit with a gradient, a bright top edge and a soft
 glow. Gold on hover only for what is already gold. The top bar's three text
@@ -307,7 +307,7 @@ a filter: Trajan's story climbs his column, Augustus speaks as his own account
 is carved, Caligula's is a farce on a lit stage, Commodus is a gladiator mosaic,
 Diocletian is drawn up on an architect's sheet, Justinian stands in gold glass,
 and Romulus Augustulus is told in the same shadow puppets as the Romulus he was
-named after. No two neighbours in time share a look. Where Rome faces someone,
+named after. No two neighbors in time share a look. Where Rome faces someone,
 Rome is warm and the other side cool, as on the map.
 
 A story is a diorama of cut paper filmed by a slow camera: big shapes first,

@@ -163,7 +163,7 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 layer), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and
 [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md).
 
-## Licence
+## License
 
 MIT, by [Dean Mostafa](https://github.com/deanOcoin). The imagery (NASA,
 NOAA), map data (Natural Earth) and star catalogue (Yale) are in the public

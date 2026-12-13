@@ -8,7 +8,7 @@
   this project, and shallow seas recoloured from depth.
 - **NOAA ETOPO1** (Ice Surface, grid registered), NOAA National Centers for
   Environmental Information. Elevation and bathymetry for relief and sea
-  colour. Public domain.
+  color. Public domain.
 - **Natural Earth** (naturalearthdata.com): land at 1:10m and 1:50m (version
   4.1.0, via the `world-atlas` package), lakes, reservoirs and rivers at 1:10m
   (version 5.1.2). Public domain.
@@ -40,7 +40,7 @@ a pinned SHA-256, and `scripts/build-earth.mjs` rebuilds the tiles.
   flat fallback map and the glance plates; commander (MIT) comes with
   topojson-client.
 
-Every bundled package's licence notice ships with the site in
+Every bundled package's license notice ships with the site in
 `/licenses/dependency-licenses.txt`, beside the typefaces' licences and
 `NOTICE.txt`. `npm run build:licenses` regenerates them after a dependency
 changes, and `src/lib/licenses.test.ts` fails until it has been run.

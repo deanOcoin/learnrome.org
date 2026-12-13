@@ -181,7 +181,7 @@ imported by `index.css`; the tokens and anything shared stay in `index.css`.
    horizon or outside the frustum are skipped. Every patch draws with the
    deepest texture already loaded, scaled to a quarter or a sixteenth as
    needed, so the globe never shows a hole while tiles stream in. The fragment
-   shader reads the territory target at its own pixel and lays the colour into
+   shader reads the territory target at its own pixel and lays the color into
    the land (masked by the water channel of the terrain tile), applies the
    knowledge veil, lights the result with exaggerated relief, adds the sun's
    glint on open water, and finally the haze between camera and ground.
@@ -201,7 +201,7 @@ imported by `index.css`; the tokens and anything shared stay in `index.css`.
 5. **Names** are DOM text, positioned each frame, faded at the limb, packed
    greedily by priority and kept clear of the chrome (the reader, the timeline,
    the phone sheet). Two territory names on one line need a real gap or the
-   second is dropped, so neighbours never read as one name; a pinned event
+   second is dropped, so neighbors never read as one name; a pinned event
    marker that would cover another puts its name on the other side of its
    point, or a line above or below it, with its mark still on the place. The corpus regions are named for Roman provinces, which is wrong
    before there was a province, so a region a rival holds takes its holder's
@@ -240,7 +240,7 @@ being built, the first three seconds) and the frame after one don't.
 
 86% of the corpus by bytes is prose, which only the reading panel needs.
 `scripts/build-corpus.mjs` splits the era modules into a light index (loaded at
-once) and ten per-era prose chunks (loaded on demand, neighbours prefetched at
+once) and ten per-era prose chunks (loaded on demand, neighbors prefetched at
 idle). `generated.test.ts` fails if the generated files drift from the source.
 
 `scripts/build-pages.mjs` runs at the end of `npm run build` and writes the same
@@ -323,12 +323,12 @@ not play exactly as written.
 
 The stage (`src/stage/engine`) draws a diorama: flat cut-outs, drawn by code,
 standing in a real 3D space with a moving camera, so depth is parallax and fog.
-Drawings never choose colours: the kit (`src/stage/kit`) draws parts by role
+Drawings never choose colors: the kit (`src/stage/kit`) draws parts by role
 (skin, cloth, metal) and a look's paint decides how they show, one black shape
-with scratched lines on a vase, flat colours on a fresco, ink on papyrus. Each of
+with scratched lines on a vase, flat colors on a fresco, ink on papyrus. Each of
 the fifteen looks (`src/stage/styles`) adds a finishing pass in GLSL over the
 whole frame: tesserae, a carved relief, a struck coin, a lit stage. The stage
-works in display colour throughout and has no loop of its own; it draws when
+works in display color throughout and has no loop of its own; it draws when
 the player asks (`render(t)`).
 
 The player owns the clock and the one frame loop. On a globe beat it does not
@@ -503,7 +503,7 @@ chunk (engine and three.js) loads straight after, framing the opening event
 before anything has arrived; then the Roman regions (about 80 KB) draw as soon
 as they land, and the world layer (2.2 MB, mostly geometry) follows. The two
 whole-planet hemispheres of imagery and their children are asked for first,
-then whatever the view needs. Prose arrives per era, neighbours prefetched at
+then whatever the view needs. Prose arrives per era, neighbors prefetched at
 idle. The rulers, their stories and the stage stay out of first paint: the
 sheet and the player load when asked for, each story with its own chunk and
 its own drawings, and the stories' fonts and stylesheets with them. The
@@ -518,7 +518,7 @@ ready.
 `npm test` runs the corpus validators (control state pinned at seventeen
 checkpoint years against the manifests), the generated-file drift tests, the
 world layer's checkpoints and drift test, the globe's maths (projection,
-flights, picking geometry), search and the licence notices. `npm run typecheck` must
+flights, picking geometry), search and the license notices. `npm run typecheck` must
 be clean. Rendering, layout and input can only be checked in a real browser:
 headless Chrome through puppeteer-core renders the globe, `?debug=globe` makes
 it drawable on demand (in the dev server, and in builds made with
@@ -540,7 +540,7 @@ sizes. The workbenches `?dev=kit`, `?dev=stage`, `?dev=style`, `?dev=rulers` and
 - The manifests in `docs/content/` are the territorial ground truth.
 - Never hand-edit anything under a `generated/` folder.
 - The app never imports `src/data/events/full.ts`.
-- All colour lives in `src/index.css` `@theme`, and the globe reads it there.
+- All color lives in `src/index.css` `@theme`, and the globe reads it there.
 - Event ids are permanent: they are URLs, tour steps and `connects` targets.
 - Region geometry is generated only by `npm run build:regions`.
 - Docking is keyed on the viewport, never the user-agent.
@@ -550,8 +550,8 @@ sizes. The workbenches `?dev=kit`, `?dev=stage`, `?dev=style`, `?dev=rulers` and
 - A story is data: the stage draws only when told and owns no clock, and the
   globe is driven from inside its own loop.
 - Nothing under `src/rulers`, `src/stage` or a story loads with the first paint.
-- A story's art takes its colours only from `src/stage/paint/pigments.ts` and the
-  looks' paints, the one place outside `@theme` a colour may be written.
+- A story's art takes its colors only from `src/stage/paint/pigments.ts` and the
+  looks' paints, the one place outside `@theme` a color may be written.
 - Ruler ids are permanent, like event ids: they are `/?r=` and `/rulers/<id>/`.
 - No Greek letters in source: transliterate, or escape them.
 - A story is still told when its drawings do not arrive (`loadStoryWords`), and

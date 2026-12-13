@@ -34,7 +34,7 @@ Three kinds, each with its `captions`, its `sources` and an optional `chapter`:
   a city's skyline, fog, weather, the side the light comes from), a `camera`
   (keys of position, look and field of view, eased; a `keep` box that must show
   on any screen; a first-person `rig` with what the viewer holds), a `cast` of
-  drawings from the kit placed in metres (y up, the camera looking down -z),
+  drawings from the kit placed in meters (y up, the camera looking down -z),
   each with tracks for where it stands, how big, how lit, its pose and a
   motion, or copied into a crowd, and `fx` (fire, smoke, dust, arrows, a sign
   in the sky).
@@ -104,13 +104,13 @@ used as a device: black-figure and red-figure pottery, relief, mosaic, gold
 mosaic, fresco, coin, papyrus, ink, theatre, shadow puppets, blueprint, stone,
 woodcut and cinema. A scene may wear another look where the story needs it
 (Alexander's Issus is the Alexander Mosaic; his first-person scenes are film).
-No two neighbours in time share a primary look. `Story.tune` sets a look's own
+No two neighbors in time share a primary look. `Story.tune` sets a look's own
 values for one story (Vespasian's coins are bronze; the gold mosaic's stones are
 `uCells`, 60 across the field, and `uCellsBusy`, 140 where something is drawn).
 
-The art takes its colours only from the pigments in
+The art takes its colors only from the pigments in
 `src/stage/paint/pigments.ts`, by name; a drawing names roles (skin, cloth,
-metal) and the look decides what they look like. No colour is ever written out
+metal) and the look decides what they look like. No color is ever written out
 in a story.
 
 ## Words

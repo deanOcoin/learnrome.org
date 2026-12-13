@@ -59,9 +59,9 @@ year 0 (1 BCE is -1, the next year is 1).
   those years. Use it for a real change of standing (a kingdom that became an
   empire, a league that became a kingdom), not for a change of dynasty or
   spelling.
-- **Where the name sits.** The build writes a phase's name at the centre of
+- **Where the name sits.** The build writes a phase's name at the center of
   the largest piece of its land, and readers take the name to mean the land
-  under it. When a state conquers more than its homeland, that centre can
+  under it. When a state conquers more than its homeland, that center can
   leave home: in 326 BCE it wrote "Macedon" in Afghanistan, and from 237 to
   206 "Carthage" in Andalusia. Either name the phase for what it became
   ("Alexander's empire") or pin `label` on the land the name means.
@@ -74,7 +74,7 @@ year 0 (1 BCE is -1, the next year is 1).
 - **`knownFrom`** is the year the Mediterranean world first had concrete
   knowledge of this people: a named report, an embassy, trade it understood
   as trade with them. Omit it if that never happened in range.
-- **Families** set the colour. Use the six shared with the Roman layer
+- **Families** set the color. Use the six shared with the Roman layer
   (`hellenistic`, `iranian`, `carthage`, `celtic`, `germanic`, `steppe`)
   whenever the polity is that power or its kin, so Ptolemaic Egypt and the
   Seleucids read the same as the corpus's Hellenistic rivals. The peoples of
@@ -117,7 +117,7 @@ capital at the polity's height, a frontier town on the right side of the line.
 ## Where your region ends
 
 Each module owns the polities whose heartland lies in its region, drawn whole
-even when they spread into a neighbour's (the Achaemenid Empire belongs to
+even when they spread into a neighbor's (the Achaemenid Empire belongs to
 `near-east`, all the way to the Indus). Places belong to the module whose
 area contains them; the two Roman-world place modules own everything inside
 lon -12 to 45, lat 20 to 62, split at 19.5°E.
@@ -171,7 +171,7 @@ checks overlaps between modules and writes the compiled file.
 The world layer was written by one author per module, each checked afterwards
 by a skeptical second reader, and that is still the way to change it in bulk:
 
-- One writer per module file at any moment. Neighbouring modules share edges
+- One writer per module file at any moment. Neighboring modules share edges
   (a Roman frontier, a desert line), so after changing an edge, run the full
   build and look at the overlap report.
 - Build big modules in pieces: a few polities per edit. A module written in a

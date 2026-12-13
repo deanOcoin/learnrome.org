@@ -155,5 +155,6 @@ The same person wrote the buttons. Short, plain, friendly, never cute.
 "Keep reading" rather than "Expand"; "What changed on the map" is fine;
 "Outside the story" becomes "Not part of the story yet". Sentence case
 everywhere except proper names. An apostrophe in the interface is the curly one
-(’): 'Watch Trajan’s story', 'Forget what I’ve read'. The corpus and most of the
-stories still use the straight one.
+(’): 'Watch Trajan’s story', 'Forget what I’ve read'. The corpus and the stories
+keep the straight one they were written with: changing some 2,500 marks would touch
+every entry and what search matches, for nothing a reader misses.
