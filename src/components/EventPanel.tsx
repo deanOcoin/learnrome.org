@@ -8,6 +8,7 @@ import { useProse } from '../lib/prose';
 import type { Prose } from '../data/events/full';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { reportThreadAt, reportThreadOpen, useLanding } from '../lib/landing';
+import { threadEnds } from '../lib/eventPlace';
 import { useReadLog } from '../lib/readLog';
 import { gapPhrase, lasted } from '../lib/timeWords';
 import { useViewport } from '../lib/useViewport';
@@ -683,6 +684,20 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
     app.requestGlobe({ at: place.at, distance: 0.45, describe: row ? { kind: 'place', id: row.id } : undefined });
     bringBack(from);
   };
+  // in the phone's sheet the globe is behind the reading: an open row whose event has a place of
+  // its own offers to show the two together, and the sheet comes down to half as it does for a
+  // place named in the text (AppShell). beside the reader the thread is in view already
+  const showThread =
+    sheet && globeAvailable()
+      ? (c: RomeEvent) => {
+          const ends = threadEnds(event, c);
+          if (!ends) return undefined;
+          return (from: HTMLElement) => {
+            app.requestGlobe({ at: ends.there.at, and: ends.here.at });
+            bringBack(from);
+          };
+        }
+      : undefined;
   const placeLinks: PlaceLinks = { list: placesFor(event, diff), seen: new Set(), onPick: pickPlace };
   const bodyLinks: PlaceLinks = { list: placesInBody(event, diff, prose?.cities), seen: placeLinks.seen, onPick: pickPlace };
   // the Roman words the body uses as if known, each marked once with its note (lib/terms.ts)
@@ -1137,14 +1152,14 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         {!brief && prose && connects.length > 0 && (
           <section className="mt-6" aria-label="What led here">
             <div className="eyebrow">What led here</div>
-            <Thread key={event.id} items={connects} year={event.year} read={read} onPick={follow} />
+            <Thread key={event.id} items={connects} year={event.year} read={read} onPick={follow} onShow={showThread} />
           </section>
         )}
 
         {!brief && prose && cameOf.length > 0 && (
           <section className="mt-5" aria-label="What came of it">
             <div className="eyebrow">What came of it</div>
-            <Thread key={event.id} items={cameOf} year={event.year} read={read} cap onPick={follow} />
+            <Thread key={event.id} items={cameOf} year={event.year} read={read} cap onPick={follow} onShow={showThread} />
           </section>
         )}
 
@@ -1506,6 +1521,7 @@ function Thread({
   read,
   cap = false,
   onPick,
+  onShow,
 }: {
   items: RomeEvent[];
   year: number;
@@ -1514,6 +1530,8 @@ function Thread({
    *  a row saying '1 more' would only take the room of the row it hid */
   cap?: boolean;
   onPick: (id: string, el: HTMLElement) => void;
+  /** for a row's event, the press that shows its thread on the globe, where there is one to show */
+  onShow?: (c: RomeEvent) => ((from: HTMLElement) => void) | undefined;
 }) {
   const base = useId();
   const [open, setOpen] = useState<string | null>(null);
@@ -1584,7 +1602,7 @@ function Thread({
             </button>
             {/* always there, so the button's aria-controls names something while it is closed */}
             <div id={panel} hidden={!isOpen}>
-              {isOpen && <Peek event={c} onOpen={(el) => onPick(c.id, el)} />}
+              {isOpen && <Peek event={c} onOpen={(el) => onPick(c.id, el)} onShow={onShow?.(c)} />}
             </div>
           </li>
         );
@@ -1612,7 +1630,7 @@ function Thread({
 }
 
 /** what a row of a thread opens: the event in two short paragraphs, and the way to it */
-function Peek({ event, onOpen }: { event: RomeEvent; onOpen: (el: HTMLElement) => void }) {
+function Peek({ event, onOpen, onShow }: { event: RomeEvent; onOpen: (el: HTMLElement) => void; onShow?: (el: HTMLElement) => void }) {
   const { prose, failed } = useProse(event);
   const why = prose?.whyItMatters.split(/\n\s*\n/)[0];
   const ref = useRef<HTMLDivElement>(null);
@@ -1638,17 +1656,24 @@ function Peek({ event, onOpen }: { event: RomeEvent; onOpen: (el: HTMLElement) =
           </div>
         )
       )}
-      <button
-        type="button"
-        onClick={(e) => onOpen(e.currentTarget)}
-        className="group/open mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium text-accent underline-offset-[3px] hover:underline"
-      >
-        Open this event
-        <span className="sr-only">: {event.title}</span>
-        <span className="rc-lean-right">
-          <ArrowGlyph dir="right" size={10} />
-        </span>
-      </button>
+      <div className="mt-1 flex flex-wrap items-center gap-x-5">
+        <button
+          type="button"
+          onClick={(e) => onOpen(e.currentTarget)}
+          className="group/open inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium text-accent underline-offset-[3px] hover:underline"
+        >
+          Open this event
+          <span className="sr-only">: {event.title}</span>
+          <span className="rc-lean-right">
+            <ArrowGlyph dir="right" size={10} />
+          </span>
+        </button>
+        {onShow && (
+          <button type="button" onClick={(e) => onShow(e.currentTarget)} className="inline-flex min-h-[44px] items-center text-[13px] font-medium text-ink/85">
+            Show on the globe
+          </button>
+        )}
+      </div>
     </div>
   );
 }

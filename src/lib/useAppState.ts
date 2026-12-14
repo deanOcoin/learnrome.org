@@ -84,6 +84,8 @@ export interface GlobeRequest {
   distance?: number;
   /** with `at`: when the camera lands, raise the globe's card for this place or zone */
   describe?: CardTarget;
+  /** with `at`: a second place to hold in view with it (the two ends of a thread) */
+  and?: [number, number];
   nonce: number;
 }
 

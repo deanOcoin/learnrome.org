@@ -15,12 +15,14 @@ import { cardFor, cardSaid, cardPosition, type Card, type CardFit } from './card
 import { handBack } from './story';
 import type { GlobeStoryPort } from './storyTypes';
 import { buildControlTimeline } from '../lib/resolveControl';
-import { eventPlace, km } from '../lib/eventPlace';
+import { threadEnds } from '../lib/eventPlace';
 import { useThread } from '../lib/landing';
 
 export interface GlobeHandle {
   /** turn to a point; with `describe`, raise that place's or zone's card when the camera lands */
   flyTo: (at: [number, number], distance?: number, describe?: CardTarget) => void;
+  /** fly to hold these places in the free area together */
+  frame: (points: [number, number][]) => void;
   zoomIn: () => void;
   zoomOut: () => void;
   /** a step's turn from the keyboard, in screen directions: 1, 0 looks further right */
@@ -115,9 +117,6 @@ const EMPIRE: LonLat[] = [
 // as a jolt, and after two quick presses as a camera that froze before going on. the same measure
 // as useStepCadence's 'fast'
 const PASSING_MS = 350;
-
-// two events closer than this happened in one place as the globe draws it: no thread between them
-const THREAD_KM = 40;
 
 const samePick = (a: Pick, b: Pick) => a.kind === b.kind && ('id' in a ? a.id : '') === ('id' in b ? b.id : '');
 const FITS: CardFit[] = ['full', 'short', 'bare'];
@@ -414,9 +413,9 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (!engine || !dataReady || engine.storyActive) return;
     const { event, events, still } = propsRef.current;
     const other = thread && !still ? events.find((e) => e.id === thread.id) : undefined;
-    const here = eventPlace(event);
-    const there = other ? eventPlace(other) : null;
-    if (!other || !here || !there || km(here.at, there.at) < THREAD_KM) return engine.setThread(null);
+    const ends = other ? threadEnds(event, other) : null;
+    if (!other || !ends) return engine.setThread(null);
+    const { here, there } = ends;
     const [from, to] = other.year < event.year ? [there.at, here.at] : [here.at, there.at];
     engine.setThread({ from, to, at: there.at, text: there.said, mark: there.mark }, thread!.held);
   }, [thread, dataReady]);
@@ -459,6 +458,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       },
       zoomIn: () => free()?.zoom(1 / 1.8),
       zoomOut: () => free()?.zoom(1.8),
+      frame: (points) => free()?.frame(points, { min: 0.3 }),
       turn: (dx, dy) => free()?.turn(dx, dy),
       northUp: () => free()?.northUp(),
       frameEvent,

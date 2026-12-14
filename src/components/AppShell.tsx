@@ -336,6 +336,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       return;
     }
     if (r.home || !r.at) g?.home();
+    else if (r.and) g?.frame([r.at, r.and]);
     else g?.flyTo(r.at, r.distance, r.describe);
     // somewhere other than the event is on the globe now, as if the reader had turned it there
     reportWandered(true);

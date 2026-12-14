@@ -41,3 +41,13 @@ export function eventPlace(e: RomeEvent): EventPlace | null {
   // named as the globe names it that year: Southern Iberia under the Barcids, Hispania Baetica under Rome
   return { at, said: `${regionName(first, e.control[first] ?? 'unshown', meta.name, e.year)}, ${when}` };
 }
+
+// two events closer than this happened in one place as the globe draws it: no thread between them
+const THREAD_KM = 40;
+
+/** the two ends of the thread between an event and one it is tied to: null where either has no place, or both have the same one */
+export function threadEnds(here: RomeEvent, other: RomeEvent): { here: EventPlace; there: EventPlace } | null {
+  const a = eventPlace(here);
+  const b = eventPlace(other);
+  return a && b && km(a.at, b.at) >= THREAD_KM ? { here: a, there: b } : null;
+}
