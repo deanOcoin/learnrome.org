@@ -710,8 +710,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const avoid = useMemo(() => {
     // the top bar: its wordmark, search and buttons sit on the globe without a backing
     const r: { x: number; y: number; w: number; h: number }[] = [{ x: 0, y: 0, w: vp.w, h: topH }];
-    // the year: always there on a side dock, and on a phone while the opening counts Rome's years
-    if (side || app.opening || phonePlay) r.push({ x: 0, y: topH, w: 210, h: 84 });
+    // the year: always there on a side dock, and on a phone while the opening counts Rome's years.
+    // on a side dock it has who ruled under it, two lines of them in a year of four emperors
+    if (side || app.opening || phonePlay) r.push({ x: 0, y: topH, w: 210, h: side ? 122 : 84 });
     const ctlH = side ? 188 : 92;
     r.push({ x: vp.w - controlsRight - 48, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH });
     r.push({ x: 0, y: vp.h - controlsBottom - 40, w: side && app.tagFilter !== 'all' ? 260 : 120, h: 40 });
