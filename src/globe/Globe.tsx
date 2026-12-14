@@ -104,6 +104,14 @@ const EMPIRE: LonLat[] = [
   [25, 48.5],
 ];
 
+// events that come quicker than this are someone passing through (a drag along the timeline, a
+// held key): the map keeps up with each, whole, and the camera sets off for the one they rest on.
+// it used to begin a flight for every event passed, none of which got anywhere, and ask for each
+// place's imagery on the way. a flight already under way is left to land: stopping it dead showed
+// as a jolt, and after two quick presses as a camera that froze before going on. the same measure
+// as useStepCadence's 'fast'
+const PASSING_MS = 350;
+
 const samePick = (a: Pick, b: Pick) => a.kind === b.kind && ('id' in a ? a.id : '') === ('id' in b ? b.id : '');
 const FITS: CardFit[] = ['full', 'short', 'bare'];
 
@@ -127,6 +135,9 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const lastEvent = useRef<string | null>(null);
   // the event the globe showed when `still` began: going back to it when still ends is no flight
   const stillFrom = useRef<string | null>(null);
+  // when the event last changed, and the look at it that waits for the reader to rest there
+  const steppedAt = useRef(-Infinity);
+  const rest = useRef(0);
 
   // one engine for the life of the component
   useEffect(() => {
@@ -193,6 +204,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       // only once the view has really moved: a press that moved nothing lit the way back to an
       // event the globe was still showing
       moved: () => {
+        // a hand on the globe is the reader's own look: the one waiting for them to rest is off
+        window.clearTimeout(rest.current);
         if (!quiet()) propsRef.current.onExplore?.();
       },
       ready: () => {
@@ -343,8 +356,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const engine = engineRef.current;
     if (!engine || !dataReady || engine.storyActive) return;
     const { changed } = propsRef.current;
-    engine.setYear(event.year);
     const first = lastEvent.current == null;
+    const now = performance.now();
+    const passing = !first && now - steppedAt.current < PASSING_MS;
+    steppedAt.current = now;
+    engine.setYear(event.year, passing);
     // while still, and on the step back to the event it began from, the camera is left alone
     const still = !!propsRef.current.still;
     if (still && stillFrom.current == null) stillFrom.current = lastEvent.current ?? event.id;
@@ -352,17 +368,31 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (!still) stillFrom.current = null;
     // the flight is planned first, so the change flash can be timed to land with the camera
     if (!first && lastEvent.current !== event.id && !still && !back) {
-      const pts = focusPoints(event, changed, engine);
-      // an event with nothing to point at goes back to the whole Mediterranean, rather than
-      // leaving the last event's place on screen under this one's title
-      if (pts.length) engine.frame(pts, { min: 0.3 });
-      else engine.home();
-      propsRef.current.onLanding?.(Math.max(0, engine.landsAt() - performance.now()));
+      const look = () => {
+        if (engine.storyActive || propsRef.current.still) return false;
+        const pts = focusPoints(event, changed, engine);
+        // an event with nothing to point at goes back to the whole Mediterranean, rather than
+        // leaving the last event's place on screen under this one's title
+        if (pts.length) engine.frame(pts, { min: 0.3 });
+        else engine.home();
+        propsRef.current.onLanding?.(Math.max(0, engine.landsAt() - performance.now()));
+        return true;
+      };
+      if (passing)
+        rest.current = window.setTimeout(() => {
+          // the one they rested on: its change flashes as any step's does, timed to this landing
+          if (look()) engine.setRoman(control, changed, false);
+        }, PASSING_MS);
+      else look();
     }
-    engine.setRoman(control, changed, first);
+    // passed through, the map is this event's at once: a fade begun on every step left it
+    // showing a blend of the last few, behind the year under the pointer
+    engine.setRoman(control, changed, first || passing);
     // while still the look is at Rome's lands: no event's markers or journeys over them
     engine.setEvent(still ? { id: event.id, markers: [], movements: [], focus: [], changed } : graphicsOf(event, changed));
     lastEvent.current = event.id;
+    // the next event, or the globe going, takes the look that was waiting for this one
+    return () => window.clearTimeout(rest.current);
   }, [event, control, dataReady]);
 
   useEffect(() => {
