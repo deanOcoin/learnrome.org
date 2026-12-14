@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gapPhrase, lasted, timePassed, yearsBetween } from './timeWords';
+import { gapPhrase, lasted, timePassed, witnessGap, yearsBetween } from './timeWords';
 
 describe('time in words', () => {
   it('counts across the change of era without a year 0', () => {
@@ -36,5 +36,21 @@ describe('time in words', () => {
     expect(gapPhrase(-216, -300)).toBe('84 years before');
     expect(gapPhrase(-216, -338)).toBe('about a century before');
     expect(gapPhrase(-216, 14)).toBe('about 2 centuries later');
+  });
+
+  it('says how far a writer stands from an event, in round numbers', () => {
+    // Polybius, Livy and Plutarch on Cannae
+    expect(witnessGap(-216, undefined, [-167, -118])).toBe('about 70 years later');
+    expect(witnessGap(-216, undefined, [-27, 17])).toBe('about 200 years later');
+    expect(witnessGap(-216, undefined, [96, 120])).toBe('about 300 years later');
+    // Caesar on his own war in Gaul, and Josephus on the revolt he fought in
+    expect(witnessGap(-58, -50, [-58, -44])).toBe('at the time');
+    expect(witnessGap(66, 73, [75, 95])).toBe('about 10 years later');
+    expect(witnessGap(66, 73, [75, 79])).toBe('within a decade');
+    expect(witnessGap(14, undefined, [29, 30])).toBe('about 15 years later');
+    // Livy on the villages of 1000 BCE
+    expect(witnessGap(-1000, undefined, [-27, 17])).toBe('about 1,000 years later');
+    // Seneca, dead in 65, cited in an entry dated 80
+    expect(witnessGap(80, undefined, [41, 65])).toBe('');
   });
 });

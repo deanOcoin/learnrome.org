@@ -12,6 +12,7 @@ import { motionOK } from '../lib/motion';
 import { eventAddress, useShare } from '../lib/share';
 import type { Tag } from '../types';
 import Inline from './Inline';
+import Written from './Written';
 import { FilterChip } from './ui';
 
 /**
@@ -73,7 +74,19 @@ export function ShareEntry({ id, title }: { id: string; title: string }) {
  * the sources that carry a note, every one in the authored order, each set as the sources fold
  * sets it: author, comma, work, full stop, the note. in Full, a last line points to the fold
  */
-export default function SourceNotes({ sources, full, onSources }: { sources: Prose['sources']; full: boolean; onSources: (from: HTMLElement) => void }) {
+export default function SourceNotes({
+  sources,
+  year,
+  yearEnd,
+  full,
+  onSources,
+}: {
+  sources: Prose['sources'];
+  year: number;
+  yearEnd?: number;
+  full: boolean;
+  onSources: (from: HTMLElement) => void;
+}) {
   const noted = sources.filter((s) => s.note?.trim());
   if (!noted.length) return null;
   return (
@@ -82,6 +95,7 @@ export default function SourceNotes({ sources, full, onSources }: { sources: Pro
         {noted.map((s, i) => (
           <li key={i}>
             <span className="font-medium text-ink">{s.author}</span>, <cite className="not-italic text-ink/80">{s.work}</cite>
+            <Written source={s} year={year} yearEnd={yearEnd} />
             <span>
               . <Inline text={s.note!} />
             </span>

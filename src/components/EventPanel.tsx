@@ -32,6 +32,7 @@ import type { Ruled } from '../rulers/offers';
 import { ERA_STORIES, STORY_EVENTS } from '../lib/storyEvents.gen';
 import { useWatchLog } from '../lib/watchLog';
 import { EraStories, StoryCard, StoryCardRoom, type EraStory } from './StoryCard';
+import Written from './Written';
 
 // the quiet row lives with the card; the tour bar and a power's panel still take it from here
 export { WatchStory } from './StoryCard';
@@ -919,7 +920,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         <p>{rel.hint}</p>
         {hintOpen && doubtful && prose && (
           <Suspense fallback={null}>
-            <SourceNotes key={event.id} sources={prose.sources} full={!brief} onSources={toSources} />
+            <SourceNotes key={event.id} sources={prose.sources} year={event.year} yearEnd={event.yearEnd} full={!brief} onSources={toSources} />
           </Suspense>
         )}
       </div>
@@ -1147,7 +1148,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           </section>
         )}
 
-        {!brief && prose && <Sources key={event.id} sources={prose.sources} open={sourcesOpen} setOpen={(o) => setSourcesFor(o ? event.id : null)} />}
+        {!brief && prose && <Sources key={event.id} sources={prose.sources} year={event.year} yearEnd={event.yearEnd} open={sourcesOpen} setOpen={(o) => setSourcesFor(o ? event.id : null)} />}
 
         {/* the entry's last quiet action, Short or Full: send someone its page. its room is kept
             while its code comes, so nothing under it moves */}
@@ -1657,7 +1658,7 @@ function Peek({ event, onOpen }: { event: RomeEvent; onOpen: (el: HTMLElement) =
  * open under them. a list of three or four notes at the foot of every entry was a lot to pass on
  * the way to the next one, and the names alone say most of it
  */
-function Sources({ sources, open, setOpen }: { sources: Prose['sources']; open: boolean; setOpen: (open: boolean) => void }) {
+function Sources({ sources, year, yearEnd, open, setOpen }: { sources: Prose['sources']; year: number; yearEnd?: number; open: boolean; setOpen: (open: boolean) => void }) {
   // open or shut by the entry: the evidence pill's last line opens it from above
   const id = useId();
   const authors = [...new Set(sources.map((s) => s.author))];
@@ -1687,6 +1688,7 @@ function Sources({ sources, open, setOpen }: { sources: Prose['sources']; open: 
           <li key={i}>
             {/* the work is told apart by its colour, upright like the rest */}
             <span className="font-medium text-ink">{s.author}</span>, <cite className="not-italic text-ink/80">{s.work}</cite>
+            <Written source={s} year={year} yearEnd={yearEnd} />
             {s.note && (
               <span>
                 . <Inline text={s.note} />
