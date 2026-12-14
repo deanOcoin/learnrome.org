@@ -730,6 +730,7 @@ He asked the Senate for two ordinary things: ratification of his eastern settlem
 Cato and his allies believed they were defending the Republic by humbling its over-mighty citizens, and each refusal could be defended on its own. Together, though, they showed the three most powerful men in Rome that the constitution, worked in this spirit, was a machine for denying them everything they had earned, as long as they stood apart.`,
     whyItMatters: `I'd call this the Republic's great unforced error. Pompey disbanding his army was the system's dream outcome, the indispensable man submitting to law, and the Senate punished him for it, which taught every observer that obeying cost you your leverage and extortion paid. The First Triumvirate is often told as a conspiracy against a healthy constitution, but the optimates themselves manufactured it, taking three men with separate grievances that could each have been satisfied and welding them into a bloc. Cato's principled obstruction, aimed at saving the Republic from dynasts, is what created the dynasts' cartel, and it's the cleanest demonstration in Roman history that a constitution which cannot say yes will be bypassed by men who can.`,
     control: {},
+    markers: [{ type: 'political', label: 'Brundisium', at: [17.94, 40.64] }],
     connects: ['pompey-east-66bce', 'marius-reform-107bce', 'sulla-march-88bce'],
     sources: [
       { author: 'Plutarch', work: 'Life of Pompey', note: 'He shapes the return as the tragedy of a man too respectful of rules his rivals ignored.' },

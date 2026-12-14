@@ -222,6 +222,7 @@ For the first time, Rome had a neighbor it couldn't swallow. The frontier settle
 Pompey restored order his own way. Milo was tried for the murder under a new emergency procedure, with troops ringing the court. Cicero, who was defending him, lost his nerve in front of the soldiers, and Milo went into exile at Massilia. There, the story goes, he said he was glad Cicero had never actually delivered the speech he later published, or he would never have tasted the local mullet. For years the city's politics had been fought out between organized street armies, and by now the Republic could no longer hold an election or a trial, or even a funeral, without one man's legions standing by.`,
     whyItMatters: `The year 52 is a dress rehearsal for monarchy, staged by the people who would later oppose the monarchy. The same constitutionalists who refused Caesar everything set aside the Republic's oldest rule, that there are always two colleagues, the moment order required it, and they found that government by one indispensable man worked. Every argument they later made against Caesar had already been given up in Pompey's case. What 52 taught Rome was that legality bends to whoever is indispensable, and both dynasts were taking notes.`,
     control: {},
+    markers: [{ type: 'political', label: 'Bovillae', at: [12.62, 41.76] }],
     sources: [
       { author: 'Asconius', work: 'Commentary on the Pro Milone', note: 'Dry and drawn from the official record, which makes this the best-documented street murder in Roman history.' },
       { author: 'Cicero', work: 'Pro Milone', note: "The polished speech we have isn't the one that faltered in court. Even the defense comes to us revised." },
@@ -328,6 +329,7 @@ In March Caesar reached Brundisium and tried to bottle up the harbor with a mole
 That same season his officers took Massilia by siege, and Further Spain changed sides without a fight. Within a year of the Rubicon, Caesar held Italy, Gaul and Spain, the whole western Mediterranean. The almost bloodless Spanish campaign was his best advertisement, competence and clemency set against a party that was promising proscriptions.`,
     whyItMatters: `Ilerda showed that a civil war could be won with logistics and mercy instead of massacre, and the discovery was a weapon in itself. Every soldier Caesar released walked home as living proof that surrender was survivable, and that dissolved enemy armies before any battle could happen. It also took away Pompey's oldest recruiting ground, since his Spanish clients dated back to the Sertorian war, and it made sure the decisive campaign of 48 would be fought on a single front, on ground Caesar chose.`,
     control: {},
+    markers: [{ type: 'battle', label: 'Ilerda', at: [0.62, 41.62] }],
     sources: [
       { author: 'Caesar', work: 'Bellum Civile 1', note: "The only detailed account is the winner's own, and the theme of clemency is as much its argument as its record." },
       { author: 'Appian', work: 'Civil Wars 2' },

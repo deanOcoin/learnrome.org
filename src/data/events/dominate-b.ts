@@ -25,6 +25,7 @@ He never got that unity. Within a few years Constantine had recalled Arius and e
         "The canon of the Bible was never on the agenda, and the story that the council settled it is a modern myth. Nicaea dealt with Arius's teaching about the Son, the date of Easter and church discipline. The canon of scripture took shape gradually over centuries; the closest thing to a decisive list, Athanasius's festal letter naming the 27 New Testament books, came in 367, and no ecumenical council of antiquity ever fixed it.",
     },
     control: {},
+    markers: [{ type: 'political', label: 'Nicaea', at: [29.72, 40.43] }],
     sources: [
       {
         author: 'Eusebius',
@@ -342,6 +343,7 @@ The circumstances explain the hurry. Theodosius, made emperor after Adrianople t
         "Constantine legalized and favored Christianity in 313, and it became the established religion only in 380 under Theodosius, sixty-seven years later. Even then the edict's first targets were other Christians, the Arians who dominated the eastern churches, and paganism, which the edict of 380 doesn't mention, stayed lawful for another decade.",
     },
     control: {},
+    markers: [{ type: 'political', label: 'Thessalonica', at: [22.94, 40.64] }],
     sources: [
       {
         author: 'Codex Theodosianus',

@@ -43,17 +43,17 @@ Misconception quota: ≥3.
 - `galerius-mesopotamia-298ce` | 298 | w1 | Galerius humiliates Persia; Nisibis and the Tigris lands taken | mesopotamia-north: provincial, osroene: provincial, armenia: client, corduene: client
 - `bureaucracy-tax-300ce` | c. 300 | w1 [T] | Taxation in kind: the census, the indiction, and the weight of the late state | — (economic, legal; spatialFocus aegyptus, syria, gallia-lugdunensis)
 - `prices-edict-301ce` | 301 | w1 | The Edict on Maximum Prices: price controls at sword-point, and their failure | —
-- `great-persecution-303ce` | 303 | w2 | The Great Persecution: the old religion's last offensive | —
-- `abdication-305ce` | 305 | w2 | Diocletian abdicates to grow cabbages; the Tetrarchy collapses within months | —
+- `great-persecution-303ce` | 303 | w2 | The Great Persecution: the old religion's last offensive | — (marker: political Nicomedia [29.92, 40.76])
+- `abdication-305ce` | 305 | w2 | Diocletian abdicates to grow cabbages; the Tetrarchy collapses within months | — (marker: political Nicomedia [29.92, 40.76])
 - `milvian-312ce` | 312 | w2 | The Milvian Bridge: Constantine wins under a Christian sign | — (marker: battle Milvian Bridge [12.47, 41.94])
 - `solidus-312ce` | 312 (dateNote 'c.') | w1 | The solidus: the gold coin that outlives the western empire by centuries | —
-- `milan-313ce` | 313 | w1 | The Edict of Milan: legality, restitution, favor | —
-- `constantine-sole-324ce` | 324 | w2 | Constantine sole ruler; the dynasty and the new capital begin | —
+- `milan-313ce` | 313 | w1 | The Edict of Milan: legality, restitution, favor | — (marker: political Milan [9.19, 45.46])
+- `constantine-sole-324ce` | 324 | w2 | Constantine sole ruler; the dynasty and the new capital begin | — (marker: battle Chrysopolis [29.02, 41.02])
 
 ## File: src/data/events/dominate-b.ts — export DOMINATE_B_EVENTS (era: 'dominate')
 Misconception quota: ≥4.
 
-- `nicaea-325ce` | 325 | w2 | Nicaea: the emperor convenes the church — the fusion that defines the next millennium | —
+- `nicaea-325ce` | 325 | w2 | Nicaea: the emperor convenes the church — the fusion that defines the next millennium | — (marker: political Nicaea [29.72, 40.43])
 - `constantinople-330ce` | 330 | w3 | New Rome on the Bosporus: the decision that decides 476 | — (marker: founding Constantinople [28.98, 41.01])
 - `constantine-sons-337ce` | 337..353 | w1 | Constantine's sons fight it out; Constantius II alone | —
 - `bishops-elite-350ce` | c. 350 | w1 [T] | Bishops as the new urban elite: patronage, courts, food, and power | — (religious, social; spatialFocus africa-proconsularis, syria, asia)
@@ -63,7 +63,7 @@ Misconception quota: ≥4.
 - `valentinian-valens-364ce` | 364 | w1 | Valentinian and Valens: the working division before the permanent one | —
 - `goths-admitted-376ce` | 376 | w2 | The Danube opened: refugees admitted, then starved and abused by Roman officials | —
 - `adrianople-378ce` | 378 | w3 | Adrianople: an emperor and an army destroyed by a people already inside | thracia: contested, moesia: contested (marker: battle Adrianople [26.56, 41.67])
-- `thessalonica-380ce` | 380 | w2 | Nicene Christianity becomes the state religion — 380, not 313 | —
+- `thessalonica-380ce` | 380 | w2 | Nicene Christianity becomes the state religion — 380, not 313 | — (marker: political Thessalonica [22.94, 40.64])
 - `foederati-382ce` | 382 | w2 | The Gothic settlement: an armed nation inside the frontier, under its own kings — the precedent that matters | thracia: provincial, moesia: provincial
 - `pagan-ban-392ce` | 392 | w1 | Sacrifice banned; temples close slowly; paganism dies in generations, not a day | —
 - `theodosius-division-395ce` | 395 | w3 | Theodosius dies; the halves never rejoin; east keeps the money, west the long frontier | —
@@ -87,7 +87,7 @@ Misconception quota: ≥6.
 - `vandal-sack-455ce` | 455 | w2 | The Vandal sack: fourteen days, the Temple treasure, an empress carried off | sicilia: contested, sardinia-corsica: rival-germanic (marker: disaster Rome [12.48, 41.89])
 - `end-daily-life-460ce` | c. 460 | w1 [T] | Sidonius's world: villa life, poetry, and bishops while the state dissolves | — (daily-life, culture; spatialFocus gallia-aquitania, gallia-lugdunensis)
 - `puppet-emperors-455ce` | 455..476 | w2 | Nine emperors in 21 years, nearly all puppets; Euric takes Gaul and Spain | hispania-tarraconensis: rival-germanic, hispania-interior: rival-germanic, hispania-baetica: rival-germanic, gallia-narbonensis: rival-germanic, gallia-lugdunensis: rival-germanic, gallia-belgica: rival-germanic
-- `expedition-468ce` | 468 | w2 | The joint armada against Carthage burns at anchor: the last chance, bankrupting both empires | —
+- `expedition-468ce` | 468 | w2 | The joint armada against Carthage burns at anchor: the last chance, bankrupting both empires | — (marker: battle Cape Bon [11.04, 37.09])
 - `odoacer-476ce` | 476 | w3 | Odoacer deposes Romulus Augustulus and mails the regalia east; nobody thinks the empire ended | latium: rival-germanic, etruria: rival-germanic, umbria: rival-germanic, picenum: rival-germanic, samnium: rival-germanic, campania: rival-germanic, apulia: rival-germanic, lucania-bruttium: rival-germanic, magna-graecia: rival-germanic, cisalpina: rival-germanic, liguria: rival-germanic, venetia: rival-germanic, sicilia: rival-germanic, raetia: lost, noricum: lost (marker: political Ravenna [12.2, 44.42])
 - `nepos-480ce` | 480 | w1 | Julius Nepos murdered in Dalmatia — technically the better end date | dalmatia: rival-germanic
 - `east-continues-1453` | 476..1453 | w3 (era: 'epilogue') | The empire that didn't fall: Rhomaioi to 1453; "Byzantine" coined 1557 | —

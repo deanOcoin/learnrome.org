@@ -57,7 +57,7 @@ Misconception quota: ≥4.
 - `cynoscephalae-197bce` | -200..-197 | w2 | Second Macedonian War; legion beats phalanx | — (marker: battle Cynoscephalae [22.57, 39.42])
 - `magnesia-190bce` | -192..-188 | w2 | Antiochus III; Magnesia; Treaty of Apamea — Anatolia enters Rome's orbit | bithynia-pontus: rival-hellenistic, cappadocia: rival-hellenistic, cilicia: rival-hellenistic, galatia: rival-celtic (marker: battle Magnesia [27.43, 38.62])
 - `pydna-168bce` | -171..-168 | w2 | Third Macedonian War; Pydna; Macedon broken into client republics | macedonia: client, epirus: client, illyricum-north: client (marker: battle Pydna [22.61, 40.37])
-- `eleusis-168bce` | -168 | w2 | The Day of Eleusis: a circle in the sand — naked power without administration | —
+- `eleusis-168bce` | -168 | w2 | The Day of Eleusis: a circle in the sand — naked power without administration | — (marker: political Eleusis [29.95, 31.2])
 - `greek-absorption-160bce` | c. -160 | w1 [T] | Captive Greece captures Rome: tutors, art, philosophy, the backlash | — (culture; spatialFocus latium, achaea)
 - `viriathus-147bce` | -147..-139 | w1 | Viriathus and the Lusitanian war; a shepherd humiliates consuls; murdered by bribed envoys | lusitania: provincial
 - `numantia-143bce` | -143..-133 | w1 | Numantia: dirty war on the Meseta ends with Scipio Aemilianus | hispania-interior: provincial

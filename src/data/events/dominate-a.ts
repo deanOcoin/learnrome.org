@@ -269,6 +269,7 @@ There's a lovely irony in those stones. The law failed, and yet the edict is the
     headline:
       'On a February morning in 303 the church facing Diocletian’s palace is torn down, the first act in the empire’s last and largest attempt to erase Christianity.',
     tags: ['religious'],
+    markers: [{ type: 'political', label: 'Nicomedia', at: [29.92, 40.76] }],
     control: {},
     body: `On February 23, 303, soldiers demolished the Christian church that stood in full view of Diocletian's palace at Nicomedia. An edict came the next day. Churches were to be destroyed, scriptures handed over and burned, and Christians stripped of their rank and their legal protections. More edicts followed through the year, each harsher than the last. Clergy were arrested until, Eusebius says, the prisons had no room left for real criminals, and then they were forced to sacrifice. In 304 a fourth edict ordered every inhabitant of the empire to sacrifice to the gods on pain of death. It was the first empire-wide persecution since Valerian's, half a century earlier, and it was far more systematic.
 
@@ -307,6 +308,7 @@ It ended with an admission. In 311 the dying Galerius issued an edict of grudgin
     headline:
       'On May 1, 305, the most powerful man in the world resigns on schedule, retires to a fortified palace on the Dalmatian coast, and watches his system tear itself apart within the year.',
     tags: ['succession', 'constitutional'],
+    markers: [{ type: 'political', label: 'Nicomedia', at: [29.92, 40.76] }],
     control: {},
     body: `On May 1, 305, in matching ceremonies at Nicomedia and Milan, Diocletian and a visibly reluctant Maximian laid down the purple. It was the first voluntary resignation of power in Roman imperial history. The Caesars Constantius and Galerius were promoted to Augusti, and two new Caesars were installed, Severus and Maximinus Daia, both of them Galerius's men. Standing in the crowd at Nicomedia, passed over, was Constantine, son of the new senior Augustus Constantius. Passed over in Italy was Maxentius, son of Maximian. Lactantius paints the scene on the parade ground, with the army craning toward Constantine until the moment Daia's name was read out. He's a partisan witness, but there's no doubt about the exclusions, and the armies noticed them.
 
@@ -415,6 +417,7 @@ The achievement had a social limit. The base-metal small change that ordinary pe
     headline:
       'Constantine and Licinius grant every cult the freedom to worship and order confiscated Christian property returned, offering toleration to all and compensation to one.',
     tags: ['religious', 'legal'],
+    markers: [{ type: 'political', label: 'Milan', at: [9.19, 45.46] }],
     control: {},
     body: `Early in 313 Constantine met Licinius at Milan, sealed the alliance by marrying his half-sister Constantia to Licinius, and agreed on a common religious policy. The text we have survives as a letter from Licinius to his governors, posted at Nicomedia that June. Christians and everyone else were to be free to practice their religion without restriction, in carefully neutral wording that invokes 'whatever divinity sits in heaven.' Every church, meeting house and property confiscated in the persecution was to go back to the Christian communities at once, and the treasury would compensate anyone who had bought them.
 
@@ -452,6 +455,7 @@ The even-handedness lasted about as long as the ink took to dry. Within a few ye
     headline:
       'Constantine destroys Licinius at Adrianople and Chrysopolis, and for the first time in forty years one man rules the whole empire, a Christian who is laying out a new capital on the Bosporus.',
     tags: ['succession', 'military', 'constitutional'],
+    markers: [{ type: 'battle', label: 'Chrysopolis', at: [29.02, 41.02] }],
     control: {},
     body: `The partnership made at Milan went bad the way shared supreme power always had. A first war in 316 stripped Licinius of most of the Balkans, and a second, in 324, finished him. Constantine presented it as a rescue. Licinius, who ruled the Christian-dense east, had drifted into a low-grade repression, purging Christians from his palace and army and restricting the councils of bishops. Or so our sources claim, and they are Constantine's sources. The campaign was short and complete. Licinius was beaten at Adrianople in July, his fleet lost the Hellespont to Constantine's eldest son Crispus, and in September the last Licinian army broke at Chrysopolis, on the Asian shore of the Bosporus. Constantia negotiated her husband's surrender on the promise of a comfortable retirement. Within a year he was hanged on a charge of treason. For the first time since 285, the empire had a single ruler.
 

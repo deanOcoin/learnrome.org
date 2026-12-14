@@ -322,13 +322,15 @@ export function corpusCityLinks(
       rows.push({ name: city.name, id: c.place.id, at: c.place.at });
       (c.byTable ? byTables : byRules).push({ event: e.id, name: city.name, place: c.place, sentence: sentence(first.get(k)!) });
     }
-    // 3. a marker on a city: exactly one standing place of its name within 25 km, linked on the page
+    // 3. a marker on a city: exactly one standing place of its name within 25 km, linked on the page.
+    // its name that year, or the one the corpus knows it by (the meeting 'at Milan' is at Mediolanum)
     const markers: { row: CityLink; spot: Spot; place: WorldPlace }[] = [];
     for (const m of own) {
       if (m.region) continue;
       const k = sameQuote(m.name);
       if (k === 'Rome' || letters(k) < 4 || notMeant.has(k)) continue;
-      const namesakes = places.filter((pl) => pl.id !== 'rome' && standsIn(pl, y) && sameQuote(nameIn(pl, y)) === k);
+      const known = (pl: WorldPlace) => sameQuote(nameIn(pl, y)) === k || rules.CONVENTIONAL.some((c) => c.place === pl.id && sameQuote(c.name) === k);
+      const namesakes = places.filter((pl) => pl.id !== 'rome' && standsIn(pl, y) && known(pl));
       if (namesakes.length !== 1 || km(m.at, namesakes[0].at) > MARKER_KM) continue;
       const spot = last.get(placeKey(m));
       if (!spot) continue;

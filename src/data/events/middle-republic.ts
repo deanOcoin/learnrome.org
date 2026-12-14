@@ -682,6 +682,7 @@ That same season you can see the method used on friends. Rhodes had dared to off
 Polybius built his whole history around the question of how Rome came to master the known world in fifty-three years, and he dates the completion of that mastery to this moment. It was the year the last independent great powers learned that a Roman letter outranked their armies.`,
     whyItMatters: `Eleusis is naked power with the administration left out. Rome decided the outcome of a war it wasn't fighting, between two kingdoms it didn't rule, with one old man and a stick. A generation earlier it had taken the largest battle of the age to stop Antiochus's father, and stopping the son took a sentence, because Pydna had just shown what the alternative would cost. From now on the Mediterranean was a system with a single veto, and the obedience was in place well before the formal provinces arrived.`,
     control: {},
+    markers: [{ type: 'political', label: 'Eleusis', at: [29.95, 31.2] }],
     connects: ['pydna-168bce', 'magnesia-190bce'],
     sources: [
       {
