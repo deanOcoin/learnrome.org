@@ -1,16 +1,18 @@
-// when each ancient writer the corpus cites was writing, [from, to] (negative is BCE), so a source
-// can say how far it stands from its event: Polybius on Cannae about 70 years later, Livy about
-// 200, Plutarch about 300. approximate by nature, and the reading says 'about'. a writer is only
-// here if the dates are not in dispute (no Homer, no Plato's dialogues, no Justin) and the thing
-// cited is writing (not Trajan's Column). a modern historian has no entry and gets no line.
-// the name is the corpus's own `author`, and witnesses.test.ts fails on one no entry cites
+// when each ancient writer the corpus cites was writing, [from, to] (negative is BCE), in that
+// order, so a source can say how far it stands from its event: Polybius on Cannae about 70 years
+// later, Livy about 200, Plutarch about 300. approximate by nature, and the reading says 'about'.
+// a writer is here only where a round number can be trusted (no Homer, no Plato's dialogues, no
+// Justin) and the thing cited is writing (not Trajan's Column). a modern historian has no entry
+// and gets no line. the name is the corpus's own `author`, and writers.test.ts fails on one no
+// entry cites
 
-import { witnessGap } from '../lib/timeWords';
+import { whenWritten } from '../lib/timeWords';
+import type { RomeEvent, Source } from '../types';
 
 export const WROTE: Readonly<Record<string, readonly [number, number]>> = {
-  Aeschylus: [-472, -472],
   Pindar: [-498, -446],
-  Herodotus: [-450, -425],
+  Aeschylus: [-472, -472],
+  Herodotus: [-440, -425],
   Thucydides: [-431, -400],
   Xenophon: [-380, -354],
   Demosthenes: [-351, -322],
@@ -26,12 +28,13 @@ export const WROTE: Readonly<Record<string, readonly [number, number]>> = {
   Sallust: [-44, -35],
   Virgil: [-42, -19],
   Horace: [-35, -8],
-  'Dionysius of Halicarnassus': [-30, -7],
   Vitruvius: [-30, -20],
+  'Dionysius of Halicarnassus': [-30, -7],
   Livy: [-27, 17],
-  Strabo: [-20, 23],
   // the Res Gestae as he left it, in his seventy-sixth year
   Augustus: [13, 14],
+  // the Geography as it stands was finished under Tiberius, whatever was drafted before
+  Strabo: [17, 23],
   'Velleius Paterculus': [29, 30],
   Seneca: [41, 65],
   // under Claudius or under Vespasian: either way four centuries after Alexander
@@ -50,21 +53,22 @@ export const WROTE: Readonly<Record<string, readonly [number, number]>> = {
   'Simon bar Kosiba': [132, 135],
   'Aelius Aristides': [143, 155],
   Appian: [145, 165],
+  Apuleius: [150, 180],
   Pausanias: [150, 180],
+  Galen: [150, 210],
   // the Institutes
   Gaius: [158, 164],
-  Apuleius: [150, 180],
-  Galen: [150, 210],
-  Lucian: [160, 180],
   'Aulus Gellius': [160, 180],
-  'Marcus Aurelius': [170, 180],
+  Lucian: [160, 180],
   Celsus: [170, 180],
+  'Marcus Aurelius': [170, 180],
   Athenaeus: [190, 230],
   'Cassius Dio': [200, 229],
-  Herodian: [235, 250],
+  Herodian: [244, 251],
   Cyprian: [249, 258],
-  Dexippus: [250, 275],
   'Shapur I': [260, 270],
+  // the Scythica ran down to Aurelian
+  Dexippus: [270, 275],
   'Panegyrici Latini': [289, 321],
   Eusebius: [300, 325],
   'Diocletian and colleagues': [301, 301],
@@ -79,28 +83,29 @@ export const WROTE: Readonly<Record<string, readonly [number, number]>> = {
   Symmachus: [364, 402],
   // it claims to be six men writing under Diocletian and Constantine; it is one, near 400
   'Historia Augusta': [370, 400],
-  // the letters and prefaces of the years around the sack
-  Jerome: [409, 414],
   'Ammianus Marcellinus': [380, 395],
   'John Chrysostom': [380, 407],
   Vegetius: [383, 450],
-  // the City of God
-  Augustine: [413, 426],
   Claudian: [395, 404],
   Macrobius: [400, 435],
+  // the letters and prefaces of the years around the sack
+  Jerome: [409, 414],
+  // the City of God
+  Augustine: [413, 426],
   Possidius: [432, 437],
   'Prosper of Aquitaine': [433, 455],
   'Socrates Scholasticus': [435, 443],
   Sozomen: [439, 450],
   'Salvian of Marseille': [439, 451],
-  Hydatius: [450, 469],
+  'Sidonius Apollinaris': [455, 485],
   // on the embassy to Attila in 449; the history came a generation on
   Priscus: [465, 480],
-  'Sidonius Apollinaris': [455, 485],
+  Hydatius: [468, 469],
   'Victor of Vita': [484, 489],
   Zosimus: [498, 518],
   Gildas: [510, 545],
-  'Marcellinus Comes': [518, 534],
+  // the first edition, which is the one that holds 476 and 480
+  'Marcellinus Comes': [518, 519],
   'Anonymus Valesianus': [527, 550],
   // the Digest, compiled from jurists centuries older
   Justinian: [530, 533],
@@ -109,26 +114,42 @@ export const WROTE: Readonly<Record<string, readonly [number, number]>> = {
 };
 
 // a work written at a known remove from the rest of its author's: looked up first, by how the
-// citation begins. Cicero found Archimedes's tomb in 75 BCE and told of it thirty years on
-const WORKS: Readonly<Record<string, readonly [number, number]>> = {
-  'Cicero, Tusculan Disputations': [-45, -45],
+// citation begins. Cicero found Archimedes's tomb in 75 BCE and told of it thirty years on.
+// null for a work no one date can be put on, which then says nothing
+const WORKS: Readonly<Record<string, readonly [number, number] | null>> = {
+  'Xenophon, Memorabilia': null,
+  'Demosthenes, Philippics': [-351, -341],
   'Cicero, On the Republic': [-54, -51],
+  'Cicero, De Re Publica': [-54, -51],
   'Cicero, Brutus': [-46, -46],
-  'Josephus, Jewish Antiquities': [93, 94],
+  'Cicero, Tusculan Disputations': [-45, -45],
+  'Sallust, The Conspiracy of Catiline': [-42, -41],
+  // summaries made in the fourth century CE of books Livy wrote under Augustus: neither date is theirs
+  'Livy, Periochae': null,
   // the lives of the emperors came before the Parallel Lives, under the Flavians
   'Plutarch, Galba': [79, 96],
+  'Josephus, Jewish Antiquities': [93, 94],
   'Tacitus, Agricola': [98, 98],
   'Tacitus, Germania': [98, 98],
-  'Eusebius, Life of Constantine': [337, 339],
   'Lactantius, On the Deaths of the Persecutors': [314, 315],
+  'Eusebius, Life of Constantine': [337, 339],
+  // the plea for the Altar of Victory, eight years before the law of 392 it is cited under
+  'Symmachus, Relationes': [384, 385],
 };
 
-/** how far a source stands from an event of these years: 'about 70 years later', or '' */
-export function writtenWhen(source: { author: string; work: string }, year: number, yearEnd?: number): string {
+// a note that already says when its source was written, or how near it stood: 'he wrote seven
+// centuries later', 'nearly contemporary', 'a fourth-century epitome', 'from the 360s'. the note's
+// own words are the better ones, and a second figure beside them only quarrels with the first
+const SAYS_WHEN =
+  /\b(?:wr(?:ote|itten|iting)|composed|compiled|published|contemporar\w*|eyewitness\w*|at the time|after the fact|living memory|period itself|later|(?:years?|decades?|centur(?:y|ies)|generations?) (?:after|afterwards?|earlier|before|on|removed|old)|\w+-century|century (?:BCE|CE)|in \d+ (?:BCE|CE)|\d{2,4}s)\b/i;
+
+/** how far a source stands from the entry that cites it: 'about 70 years later'. '' for a writer not dated here, and where the source's note says it already */
+export function writtenWhen(source: Source, entry: Pick<RomeEvent, 'year' | 'yearEnd' | 'dateNote'>): string {
+  if (source.note && SAYS_WHEN.test(source.note)) return '';
   const cited = `${source.author}, ${source.work}`;
   const work = Object.keys(WORKS).find((k) => cited.startsWith(k));
   const wrote = work ? WORKS[work] : WROTE[source.author];
-  return wrote ? witnessGap(year, yearEnd, wrote) : '';
+  return wrote ? whenWritten(entry.year, entry.yearEnd, wrote, entry.dateNote?.startsWith('c.')) : '';
 }
 
 export const DATED_WORKS = Object.keys(WORKS);

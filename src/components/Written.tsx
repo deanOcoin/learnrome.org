@@ -1,17 +1,17 @@
-import { writtenWhen } from '../data/witnesses';
-import type { Source } from '../types';
+import { writtenWhen } from '../data/writers';
+import type { RomeEvent, Source } from '../types';
 
 /**
  * how far a source stands from the entry that cites it, set after its work in both lists of
- * sources: ', written about 70 years later'. in the gold of 'What led here', which says the same
- * kind of thing. nothing for a modern historian
+ * sources and in the work's own tone: ', written about 70 years later'. nothing for a modern
+ * historian, or where the note says it
  */
-export default function Written({ source, year, yearEnd }: { source: Source; year: number; yearEnd?: number }) {
-  const when = writtenWhen(source, year, yearEnd);
+export default function Written({ source, entry }: { source: Source; entry: Pick<RomeEvent, 'year' | 'yearEnd' | 'dateNote'> }) {
+  const when = writtenWhen(source, entry);
   if (!when) return null;
   return (
     <>
-      , <span className="font-medium text-accent/90">written {when}</span>
+      , <span className="text-ink/80">written {when}</span>
     </>
   );
 }

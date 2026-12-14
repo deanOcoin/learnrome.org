@@ -51,16 +51,19 @@ export function gapPhrase(eventYear: number, otherYear: number): string {
  * how far a writer stands from an event, given the years they were writing: 'at the time' where
  * the two overlap, else from the event's end to the middle of the writing, in round numbers, since
  * neither end is known to the year: 'within a decade', 'about 70 years later', 'about 450 years
- * later'. '' for a writer who was done before it began (cited for what came before), and for
- * one writing inside an entry that runs for more than a century
+ * later'. '' for a writer who was done before it began (cited for what came before), for one
+ * writing inside an entry that runs for more than a century, and under two centuries from an
+ * entry dated only 'c.' (`circa`)
  */
-export function witnessGap(year: number, yearEnd: number | undefined, wrote: readonly [number, number]): string {
+export function whenWritten(year: number, yearEnd: number | undefined, wrote: readonly [number, number], circa = false): string {
   const end = yearEnd ?? year;
   if (wrote[1] < year) return '';
   // an entry that runs for centuries has no one time to be written at
   if (wrote[0] <= end) return yearsBetween(year, end) > 100 ? '' : 'at the time';
   const n = yearsBetween(end, Math.round((wrote[0] + wrote[1]) / 2));
+  // a slow change filed under a round year is not a point to count tens of years from
+  if (circa && n < 200) return '';
   if (n < 10) return 'within a decade';
-  const step = n < 30 ? 5 : n < 100 ? 10 : 50;
+  const step = n < 30 ? 5 : n < 200 ? 10 : 50;
   return `about ${(Math.round(n / step) * step).toLocaleString('en-US')} years later`;
 }

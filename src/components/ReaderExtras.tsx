@@ -10,7 +10,7 @@ import { useEffect, useRef } from 'react';
 import type { Prose } from '../data/events/full';
 import { motionOK } from '../lib/motion';
 import { eventAddress, useShare } from '../lib/share';
-import type { Tag } from '../types';
+import type { RomeEvent, Tag } from '../types';
 import Inline from './Inline';
 import Written from './Written';
 import { FilterChip } from './ui';
@@ -76,14 +76,12 @@ export function ShareEntry({ id, title }: { id: string; title: string }) {
  */
 export default function SourceNotes({
   sources,
-  year,
-  yearEnd,
+  entry,
   full,
   onSources,
 }: {
   sources: Prose['sources'];
-  year: number;
-  yearEnd?: number;
+  entry: RomeEvent;
   full: boolean;
   onSources: (from: HTMLElement) => void;
 }) {
@@ -95,7 +93,7 @@ export default function SourceNotes({
         {noted.map((s, i) => (
           <li key={i}>
             <span className="font-medium text-ink">{s.author}</span>, <cite className="not-italic text-ink/80">{s.work}</cite>
-            <Written source={s} year={year} yearEnd={yearEnd} />
+            <Written source={s} entry={entry} />
             <span>
               . <Inline text={s.note!} />
             </span>

@@ -935,7 +935,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         <p>{rel.hint}</p>
         {hintOpen && doubtful && prose && (
           <Suspense fallback={null}>
-            <SourceNotes key={event.id} sources={prose.sources} year={event.year} yearEnd={event.yearEnd} full={!brief} onSources={toSources} />
+            <SourceNotes key={event.id} sources={prose.sources} entry={event} full={!brief} onSources={toSources} />
           </Suspense>
         )}
       </div>
@@ -1163,7 +1163,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           </section>
         )}
 
-        {!brief && prose && <Sources key={event.id} sources={prose.sources} year={event.year} yearEnd={event.yearEnd} open={sourcesOpen} setOpen={(o) => setSourcesFor(o ? event.id : null)} />}
+        {!brief && prose && <Sources key={event.id} sources={prose.sources} entry={event} open={sourcesOpen} setOpen={(o) => setSourcesFor(o ? event.id : null)} />}
 
         {/* the entry's last quiet action, Short or Full: send someone its page. its room is kept
             while its code comes, so nothing under it moves */}
@@ -1683,7 +1683,7 @@ function Peek({ event, onOpen, onShow }: { event: RomeEvent; onOpen: (el: HTMLEl
  * open under them. a list of three or four notes at the foot of every entry was a lot to pass on
  * the way to the next one, and the names alone say most of it
  */
-function Sources({ sources, year, yearEnd, open, setOpen }: { sources: Prose['sources']; year: number; yearEnd?: number; open: boolean; setOpen: (open: boolean) => void }) {
+function Sources({ sources, entry, open, setOpen }: { sources: Prose['sources']; entry: RomeEvent; open: boolean; setOpen: (open: boolean) => void }) {
   // open or shut by the entry: the evidence pill's last line opens it from above
   const id = useId();
   const authors = [...new Set(sources.map((s) => s.author))];
@@ -1713,7 +1713,7 @@ function Sources({ sources, year, yearEnd, open, setOpen }: { sources: Prose['so
           <li key={i}>
             {/* the work is told apart by its colour, upright like the rest */}
             <span className="font-medium text-ink">{s.author}</span>, <cite className="not-italic text-ink/80">{s.work}</cite>
-            <Written source={s} year={year} yearEnd={yearEnd} />
+            <Written source={s} entry={entry} />
             {s.note && (
               <span>
                 . <Inline text={s.note} />
