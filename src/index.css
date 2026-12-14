@@ -704,8 +704,11 @@ svg path[data-region]:focus-visible {
   top: 0;
   white-space: nowrap;
   /* no will-change: on all 530-odd names it held as many compositor layers to show about
-     fifteen. a shown name's translate3d keeps it on its own layer anyway */
-  transition: opacity 220ms ease;
+     fifteen. a shown name's translate3d keeps it on its own layer anyway, and a hidden one gives
+     its layer up: visibility goes with the fade's last frame, and comes back with its first */
+  transition:
+    opacity 220ms ease,
+    visibility 220ms;
   color: var(--color-ink);
   text-shadow:
     0 0 2px var(--color-halo),

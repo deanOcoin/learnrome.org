@@ -125,6 +125,10 @@ export class LabelLayer {
   private measure: Live[] = [];
   private scratch = { x: 0, y: 0, front: false, facing: 0 };
   private tmp = new Vector3();
+  // what the last pass placed the names for: the camera's two matrices, the window, the chrome
+  private seen = new Float64Array(34);
+  private seenAvoid: unknown = null;
+  private stale = true;
 
   constructor(private root: HTMLElement) {
     // a name measured before its web font arrived has the fallback font's width, which puts its
@@ -135,6 +139,7 @@ export class LabelLayer {
 
   private remeasure = () => {
     for (const l of this.live.values()) if (l.laid && !this.measure.includes(l)) this.measure.push(l);
+    this.stale = true;
     this.onChange?.();
   };
 
@@ -142,6 +147,7 @@ export class LabelLayer {
   onChange?: () => void;
 
   set(specs: LabelSpec[]) {
+    this.stale = true;
     const keep = new Set(specs.map((s) => s.id));
     for (const [id, l] of this.live) {
       if (!keep.has(id)) {
@@ -169,6 +175,7 @@ export class LabelLayer {
         el.appendChild(t);
       }
       el.style.opacity = '0';
+      el.style.visibility = 'hidden';
       el.style.display = 'none';
       if (s.instant) el.style.transition = 'none';
       if (s.ink) el.style.setProperty('--color-ink', `var(${s.ink})`);
@@ -179,6 +186,23 @@ export class LabelLayer {
   }
 
   update(cam: GlobeCamera) {
+    // nothing that places a name has changed since the last pass (the camera, the window, the
+    // names, the chrome they keep clear of): they are where they belong. most frames after a step
+    // are like that, a fill fading under a camera that has landed, and this pass was the costliest
+    // script in them. a story's marks take a new opacity every frame and its filter ends without
+    // a word to this layer, so a pass under either always runs, and so does the one after it
+    const pm = cam.cam.projectionMatrix.elements;
+    const vm = cam.cam.matrixWorldInverse.elements;
+    const seen = this.seen;
+    let same = !this.stale && !this.only && !this.alpha.size && this.avoid === this.seenAvoid && seen[32] === cam.width && seen[33] === cam.height;
+    for (let i = 0; same && i < 16; i++) same = seen[i] === pm[i] && seen[16 + i] === vm[i];
+    if (same) return;
+    seen.set(pm);
+    seen.set(vm, 16);
+    seen[32] = cam.width;
+    seen[33] = cam.height;
+    this.seenAvoid = this.avoid;
+    this.stale = !!this.only || this.alpha.size > 0;
     const camPos = cam.position;
     const focal = cam.focalPx();
     const W = cam.width;
@@ -348,6 +372,7 @@ export class LabelLayer {
       }
       const op = c.fade.toFixed(2);
       if (op !== l.op) {
+        if (l.op === '0') l.el.style.visibility = '';
         l.el.style.opacity = op;
         l.op = op;
       }
@@ -367,10 +392,13 @@ export class LabelLayer {
   }
 
   // the state is kept here rather than read back from the element: reading style for every
-  // hidden name, every frame, was a fifth of the label pass
+  // hidden name, every frame, was a fifth of the label pass. hidden as well as clear (once it has
+  // faded, index.css): a name that had ever been placed kept its compositor layer for the rest of
+  // the visit, 250 of them after thirty events to show fifty names
   private hide(l: Live) {
     if (l.op !== '0') {
       l.el.style.opacity = '0';
+      l.el.style.visibility = 'hidden';
       l.op = '0';
     }
     l.shown = false;
