@@ -2,7 +2,8 @@
 // exactly; a flick keeps it spinning and it slows like something with weight; the wheel or a
 // pinch zooms toward what's under the pointer; two fingers twist and tilt; right-drag (or ctrl)
 // turns and tilts with a mouse. a tap waits a moment before it counts, so the first half of a
-// double tap never selects anything
+// double tap never selects anything. a finger that taps and comes straight back down zooms as it
+// slides, for a phone held in one hand; a key pushes the globe the way a flick would
 
 import { Quaternion, Vector3 } from 'three';
 import { frameAt, raySphere } from './geo';
@@ -34,7 +35,7 @@ const DOUBLE_MS = 300;
 export class Controls {
   private ptrs = new Map<number, Ptr>();
   private grab: Vector3 | null = null;
-  private mode: 'none' | 'rotate' | 'turn' | 'pinch' = 'none';
+  private mode: 'none' | 'rotate' | 'turn' | 'pinch' | 'zoom' = 'none';
   private spin: { axis: Vector3; rate: number } | null = null; // radians per ms
   private samples: { t: number; q: Quaternion }[] = [];
   private pinch0 = { d: 0, mx: 0, my: 0, dist: 0, tilt: 0, my0: 0 };
@@ -46,7 +47,13 @@ export class Controls {
   private lastDouble = 0;
   private lastUpWasTap = false;
   private dragOn = false;
+  // a wheel notch's zoom not yet paid out (the log of its factor), and the point it holds still
+  private owed = { z: 0, x: 0, y: 0 };
+  // the distance when a one-thumb zoom began
+  private thumb = 0;
   enabled = true;
+  /** off under reduced motion: a wheel's zoom and a key's push land at once */
+  glide = true;
 
   constructor(
     private el: HTMLElement,
@@ -124,20 +131,26 @@ export class Controls {
     this.el.setPointerCapture(e.pointerId);
     this.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, t0: performance.now(), button: e.button });
     this.spin = null;
+    this.owed.z = 0;
     this.samples = [];
     // a tap still waiting to count: a press right beside it is probably the second half of a
     // double tap, so it's held back; anything else counts it now, before this press moves things
+    let again = false;
     if (this.waiting) {
       if (Math.hypot(x - this.waiting.x, y - this.waiting.y) < 30) {
         clearTimeout(this.pendingTap);
         this.waiting = null;
+        again = e.pointerType !== 'mouse';
       } else this.flushTap();
     }
     this.on.interact();
     if (this.ptrs.size === 1) {
       const turn = e.button === 2 || e.ctrlKey || (e.shiftKey && e.pointerType === 'mouse');
-      this.mode = turn ? 'turn' : 'rotate';
+      // the second press of a double tap, while it stays down, is a zoom under one thumb (move).
+      // lifted where it landed it is the double tap it always was
+      this.mode = again ? 'zoom' : turn ? 'turn' : 'rotate';
       this.grab = turn ? null : this.hit(x, y);
+      this.thumb = this.cam.view.distance;
     } else if (this.ptrs.size === 2) {
       const [a, b] = [...this.ptrs.values()];
       this.mode = 'pinch';
@@ -193,6 +206,11 @@ export class Controls {
       const v = this.cam.view;
       v.heading -= (x - px) * 0.006;
       v.tilt += (y - py) * 0.006;
+      this.on.change();
+    } else if (this.mode === 'zoom') {
+      // down the screen comes closer, as on the maps a phone already has, about the point tapped
+      this.cam.view.distance = this.thumb * Math.exp((p.y0 - y) / 140);
+      if (this.grab) this.pin(this.grab, p.x0, p.y0);
       this.on.change();
     } else if (this.mode === 'pinch' && this.ptrs.size >= 2) {
       const [a, b] = [...this.ptrs.values()];
@@ -290,19 +308,43 @@ export class Controls {
     this.on.change();
   }
 
-  /** advance inertia; true while still spinning */
+  /** advance inertia and a wheel's zoom; true while either still moves */
   step(dtMs: number): boolean {
-    if (!this.spin || this.ptrs.size) return false;
-    const ang = this.spin.rate * dtMs;
-    this.rotateRig(new Quaternion().setFromAxisAngle(this.spin.axis, ang));
-    this.spin.rate *= Math.exp(-dtMs / 420);
-    if (this.spin.rate < 2e-6) this.spin = null;
-    this.on.change();
-    return !!this.spin;
+    if (this.ptrs.size) return false;
+    if (this.owed.z) {
+      // most of what is left each frame, and the last sliver whole
+      const pay = Math.abs(this.owed.z) < 0.004 ? this.owed.z : this.owed.z * (1 - Math.exp(-dtMs / 60));
+      this.owed.z -= pay;
+      this.zoomAt(Math.exp(pay), this.owed.x, this.owed.y);
+    }
+    if (this.spin) {
+      const ang = this.spin.rate * dtMs;
+      this.rotateRig(new Quaternion().setFromAxisAngle(this.spin.axis, ang));
+      this.spin.rate *= Math.exp(-dtMs / 420);
+      if (this.spin.rate < 2e-6) this.spin = null;
+      this.on.change();
+    }
+    return !!this.spin || this.owed.z !== 0;
   }
 
   stopSpin() {
     this.spin = null;
+    this.owed.z = 0;
+  }
+
+  /**
+   * a push from the keyboard, in screen directions (1, 0 looks further right): the globe turns as
+   * under a flick and coasts to rest. a held key's repeats keep it at the same pace
+   */
+  push(dx: number, dy: number) {
+    const axis = this.cam.up.clone().multiplyScalar(dx).addScaledVector(this.cam.right, dy);
+    if (!axis.lengthSq()) return;
+    // one press goes a sixth of the window's height over the ground, and no more than a seventh
+    // of the way to the pole from far out, where the window holds the whole planet
+    const reach = Math.min(0.25, (this.cam.height / 6 / this.cam.focalPx()) * this.cam.view.distance);
+    if (this.glide) this.spin = { axis: axis.normalize(), rate: reach / 420 };
+    else this.rotateRig(new Quaternion().setFromAxisAngle(axis.normalize(), reach));
+    this.on.change();
   }
 
   /** zoom by a factor toward a screen point, keeping it fixed under the pointer */
@@ -322,8 +364,13 @@ export class Controls {
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
     // a trackpad pinch arrives as a ctrl-wheel with small deltas; give it more bite
     const k = e.ctrlKey ? 0.012 : 0.0016;
-    const f = Math.exp(Math.max(-0.6, Math.min(0.6, e.deltaY * unit * k)));
-    this.zoomAt(f, x, y);
+    const z = Math.max(-0.6, Math.min(0.6, e.deltaY * unit * k));
+    // a trackpad's steps are small and stay under the fingers. a mouse wheel's notch is a sixth
+    // of the distance in one event, which drawn in one frame was a jump: it is paid out over the
+    // next few (step), toward the same point
+    if (!this.glide || (Math.abs(z) < 0.05 && !this.owed.z)) return this.zoomAt(Math.exp(z), x, y);
+    this.owed = { z: Math.max(-1.6, Math.min(1.6, this.owed.z + z)), x, y };
+    this.on.change();
   };
 
   // a slower double-click than the touch rule allows: the first click may already have counted

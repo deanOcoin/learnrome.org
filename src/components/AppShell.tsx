@@ -43,6 +43,9 @@ import Opening from './Opening';
 import { DUR, motionOK, useMotionOK } from '../lib/motion';
 import { useFindTargetVersion } from '../lib/findTarget';
 
+// the globe's turns from the keyboard, as screen directions (x to the right, y down)
+const TURN_KEYS: Record<string, [number, number]> = { j: [-1, 0], l: [1, 0], i: [0, -1], k: [0, 1] };
+
 const GlobeUnavailable = forwardRef<GlobeHandle, GlobeProps>(function GlobeUnavailable({ onFailed }, _ref) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => onFailed?.(), []);
@@ -401,7 +404,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     else if (snapRef.current === 'peek') snapOwn('half');
   }, [found]);
 
-  // globe keys: zoom, back to the event, the whole world, north up
+  // globe keys: zoom, back to the event, the whole world, north up, and a turn each way (the
+  // arrows are the story's, so the turns are the four keys under the right hand)
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement;
@@ -422,6 +426,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         reportWandered(true);
       }
       else if (e.key === 'n' || e.key === 'N') g.northUp();
+      else {
+        const turn = TURN_KEYS[e.key.toLowerCase()];
+        if (turn) g.turn(turn[0], turn[1]);
+      }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Vector3 } from 'three';
 import { angleBetween, capOf, densify, inPolygon, toLonLat, toVec } from './geo';
 import { GlobeCamera, planFlight, stepFlight, viewAt, MIN_DISTANCE, MAX_DISTANCE } from './camera';
+import { Controls } from './controls';
 import { skyMatrix } from './stars';
 import { fillGeometry, joinLines, lineBuffers, lineGeometry } from './mesh';
 import { World, drawOrder, type CompiledWorld } from './world';
@@ -138,6 +139,96 @@ describe('camera', () => {
   it('reduced motion means no flight at all', () => {
     const f = planFlight(viewAt(0, 0, 1), viewAt(90, 0, 1), 0, true);
     expect(f.duration).toBe(0);
+  });
+});
+
+describe('the controls', () => {
+  // an element as far as the controls use one, and a camera over Italy
+  function rig() {
+    const handlers = new Map<string, (e: unknown) => void>();
+    const el = {
+      addEventListener: (type: string, f: (e: unknown) => void) => handlers.set(type, f),
+      removeEventListener: () => {},
+      getBoundingClientRect: () => ({ left: 0, top: 0 }),
+      setPointerCapture: () => {},
+      releasePointerCapture: () => {},
+    } as unknown as HTMLElement;
+    const cam = new GlobeCamera();
+    cam.setSize(800, 600);
+    cam.view = viewAt(12, 42, 2);
+    cam.update();
+    const seen = { taps: 0, doubles: 0 };
+    const controls = new Controls(el, cam, { change: () => {}, interact: () => {}, hover: () => {}, leave: () => {}, tap: () => seen.taps++, doubleTap: () => seen.doubles++ });
+    const fire = (type: string, e: object) => handlers.get(type)!({ preventDefault() {}, pointerId: 1, button: 0, pointerType: 'touch', clientX: 400, clientY: 300, ...e });
+    return { cam, controls, fire, seen };
+  }
+  beforeAll(() => vi.stubGlobal('window', globalThis));
+
+  it('a mouse wheel notch is paid out over a few frames and lands where it always did', () => {
+    const { cam, controls, fire } = rig();
+    fire('wheel', { deltaY: 100, deltaMode: 0 });
+    expect(cam.view.distance).toBe(2);
+    expect(controls.step(16)).toBe(true);
+    expect(cam.view.distance).toBeGreaterThan(2);
+    expect(cam.view.distance).toBeLessThan(2 * Math.exp(0.16));
+    let frames = 1;
+    while (controls.step(16)) frames++;
+    expect(close(cam.view.distance, 2 * Math.exp(0.16), 1e-9)).toBe(true);
+    expect(frames).toBeGreaterThan(6);
+    expect(frames).toBeLessThan(40);
+    controls.dispose();
+  });
+
+  it('a trackpad step, and any step under reduced motion, applies at once', () => {
+    const a = rig();
+    a.fire('wheel', { deltaY: 4, deltaMode: 0 });
+    expect(close(a.cam.view.distance, 2 * Math.exp(4 * 0.0016), 1e-9)).toBe(true);
+    expect(a.controls.step(16)).toBe(false);
+    const b = rig();
+    b.controls.glide = false;
+    b.fire('wheel', { deltaY: 100, deltaMode: 0 });
+    expect(close(b.cam.view.distance, 2 * Math.exp(0.16), 1e-9)).toBe(true);
+  });
+
+  it('a second tap held and slid zooms under one thumb; lifted where it landed it is a double tap', () => {
+    const { cam, controls, fire, seen } = rig();
+    const under = controls.hit(402, 300)!;
+    fire('pointerdown', {});
+    fire('pointerup', {});
+    fire('pointerdown', { clientX: 402 });
+    fire('pointermove', { clientX: 402, clientY: 440 });
+    // 140 px down the screen is e times closer, and the point tapped has stayed where it was
+    expect(close(cam.view.distance, 2 / Math.E, 1e-9)).toBe(true);
+    cam.update();
+    expect(controls.hit(402, 300)!.angleTo(under)).toBeLessThan(1e-6);
+    fire('pointerup', { clientX: 402, clientY: 440 });
+    expect(seen.doubles).toBe(0);
+    controls.dispose();
+
+    const again = rig();
+    again.fire('pointerdown', {});
+    again.fire('pointerup', {});
+    again.fire('pointerdown', {});
+    again.fire('pointerup', {});
+    expect(again.seen.doubles).toBe(1);
+    expect(again.cam.view.distance).toBe(2);
+    again.controls.dispose();
+  });
+
+  it('a key pushes the globe the way asked and it coasts to rest', () => {
+    const { cam, controls } = rig();
+    const from = cam.view.target.clone();
+    controls.push(1, 0);
+    let ms = 0;
+    while (controls.step(16)) ms += 16;
+    const [lon] = toLonLat(cam.view.target);
+    expect(lon).toBeGreaterThan(12);
+    // a sixth of the window's height over the ground, give or take what 16 ms steps add
+    const reach = (600 / 6 / cam.focalPx()) * 2;
+    expect(cam.view.target.angleTo(from)).toBeGreaterThan(reach * 0.95);
+    expect(cam.view.target.angleTo(from)).toBeLessThan(reach * 1.03);
+    expect(ms).toBeLessThan(5000);
+    controls.dispose();
   });
 });
 

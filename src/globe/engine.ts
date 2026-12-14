@@ -445,6 +445,7 @@ export class GlobeEngine {
         this.setCursor();
       },
     });
+    this.controls.glide = !this.reduceMotion;
     this.setCursor();
     this.resize();
     this.ro = new ResizeObserver(() => this.resize());
@@ -827,6 +828,13 @@ export class GlobeEngine {
     const to = cloneView(this.cam.view);
     to.distance *= factor;
     this.flyTo(to);
+  }
+
+  /** turn the globe a step from the keyboard, in screen directions */
+  turn(dx: number, dy: number) {
+    if (this.storyOn) return;
+    this.flight = null;
+    this.controls.push(dx, dy);
   }
 
   northUp() {

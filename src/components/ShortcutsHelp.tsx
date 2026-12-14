@@ -52,6 +52,9 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       { keys: ['N'], action: 'Turn north up and look straight down' },
       { keys: ['+'], say: 'Plus', action: 'Closer' },
       { keys: ['−'], say: 'Minus', action: 'Further away' },
+      // either key, not both: the arrows are the story's, so the turns sit under the right hand
+      { keys: ['J', 'L'], say: 'J or L', action: 'Turn the globe left or right' },
+      { keys: ['I', 'K'], say: 'I or K', action: 'Turn it up or down' },
     ],
   },
 ];

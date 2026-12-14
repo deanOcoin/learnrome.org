@@ -21,6 +21,8 @@ export interface GlobeHandle {
   flyTo: (at: [number, number], distance?: number, describe?: CardTarget) => void;
   zoomIn: () => void;
   zoomOut: () => void;
+  /** a step's turn from the keyboard, in screen directions: 1, 0 looks further right */
+  turn: (dx: number, dy: number) => void;
   northUp: () => void;
   frameEvent: () => void;
   home: () => void;
@@ -433,6 +435,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       },
       zoomIn: () => free()?.zoom(1 / 1.8),
       zoomOut: () => free()?.zoom(1.8),
+      turn: (dx, dy) => free()?.turn(dx, dy),
       northUp: () => free()?.northUp(),
       frameEvent,
       home: () => free()?.home(),
