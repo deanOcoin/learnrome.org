@@ -1,9 +1,10 @@
-// a few things the globe and playback share, kept outside React state so reporting them doesn't
-// re-render the app: when the camera lands after a move (the globe reports it when it plans the
-// flight), when playback will take its next step (0 when it isn't playing), and whether the
-// globe has been turned away from the open event (in shell state, the first touch of a drag
-// re-rendered the reader and the timeline under the finger). the few things that show them
-// subscribe. times are performance.now()
+// a few things the globe, the reading and playback share, kept outside React state so reporting
+// them doesn't re-render the app: when the camera lands after a move (the globe reports it when
+// it plans the flight), when playback will take its next step (0 when it isn't playing), whether
+// the globe has been turned away from the open event (in shell state, the first touch of a drag
+// re-rendered the reader and the timeline under the finger), and which row of 'What led here' or
+// 'What came of it' the reader is on. the few things that show them subscribe. times are
+// performance.now()
 
 import { useSyncExternalStore } from 'react';
 
@@ -62,5 +63,42 @@ export function useNextStep(): number {
     subscribe,
     () => nextStepAt,
     () => nextStepAt
+  );
+}
+
+// the event a row of 'What led here' or 'What came of it' names: the one under the pointer or
+// the keyboard, else the one opened last (each list can have one open). the globe draws the way
+// between its place and here
+let rowAt: string | null = null;
+const rowsOpen: string[] = [];
+let thread: { id: string; held: boolean } | null = null;
+function setThread() {
+  const id = rowAt ?? rowsOpen[rowsOpen.length - 1] ?? null;
+  const held = id !== null && rowsOpen.includes(id);
+  if ((thread?.id ?? null) === id && (thread?.held ?? false) === held) return;
+  thread = id ? { id, held } : null;
+  emit();
+}
+
+/** the row under the pointer or the keyboard; null as it leaves */
+export function reportThreadAt(id: string | null): void {
+  rowAt = id;
+  setThread();
+}
+
+/** a row opening in place, or closing */
+export function reportThreadOpen(id: string, open: boolean): void {
+  const i = rowsOpen.indexOf(id);
+  if (i >= 0) rowsOpen.splice(i, 1);
+  if (open) rowsOpen.push(id);
+  setThread();
+}
+
+/** the event whose thread to draw, and whether its row is open (held) rather than only passed over */
+export function useThread(): { id: string; held: boolean } | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => thread,
+    () => null
   );
 }

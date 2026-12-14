@@ -15,6 +15,8 @@ import { cardFor, cardSaid, cardPosition, type Card, type CardFit } from './card
 import { handBack } from './story';
 import type { GlobeStoryPort } from './storyTypes';
 import { buildControlTimeline } from '../lib/resolveControl';
+import { eventPlace, km } from '../lib/eventPlace';
+import { useThread } from '../lib/landing';
 
 export interface GlobeHandle {
   /** turn to a point; with `describe`, raise that place's or zone's card when the camera lands */
@@ -113,6 +115,9 @@ const EMPIRE: LonLat[] = [
 // as a jolt, and after two quick presses as a camera that froze before going on. the same measure
 // as useStepCadence's 'fast'
 const PASSING_MS = 350;
+
+// two events closer than this happened in one place as the globe draws it: no thread between them
+const THREAD_KM = 40;
 
 const samePick = (a: Pick, b: Pick) => a.kind === b.kind && ('id' in a ? a.id : '') === ('id' in b ? b.id : '');
 const FITS: CardFit[] = ['full', 'short', 'bare'];
@@ -398,6 +403,23 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     // the next event, or the globe going, takes the look that was waiting for this one
     return () => window.clearTimeout(rest.current);
   }, [event, control, dataReady]);
+
+  // the row of 'What led here' or 'What came of it' the reader is on, drawn from the earlier
+  // event's place to the later one's. only where both have a place, and not the same one. not
+  // keyed on the event: the lists are their entry's own and take their row back as it changes,
+  // and a row of the last entry paired with this one would send the camera after nothing
+  const thread = useThread();
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine || !dataReady || engine.storyActive) return;
+    const { event, events, still } = propsRef.current;
+    const other = thread && !still ? events.find((e) => e.id === thread.id) : undefined;
+    const here = eventPlace(event);
+    const there = other ? eventPlace(other) : null;
+    if (!other || !here || !there || km(here.at, there.at) < THREAD_KM) return engine.setThread(null);
+    const [from, to] = other.year < event.year ? [there.at, here.at] : [here.at, there.at];
+    engine.setThread({ from, to, at: there.at, text: there.said, mark: there.mark }, thread!.held);
+  }, [thread, dataReady]);
 
   useEffect(() => {
     const engine = engineRef.current;

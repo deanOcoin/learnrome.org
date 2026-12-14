@@ -7,7 +7,7 @@ import type { ControlChange, ControlTimeline } from '../lib/resolveControl';
 import { useProse } from '../lib/prose';
 import type { Prose } from '../data/events/full';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
-import { useLanding } from '../lib/landing';
+import { reportThreadAt, reportThreadOpen, useLanding } from '../lib/landing';
 import { useReadLog } from '../lib/readLog';
 import { gapPhrase, lasted } from '../lib/timeWords';
 import { useViewport } from '../lib/useViewport';
@@ -1536,6 +1536,14 @@ function Thread({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
+  // an open row keeps its thread on the globe; the list goes with its entry, and the thread with
+  // it (a row taken off the page under the pointer is never told the pointer left)
+  useEffect(() => {
+    if (!open) return;
+    reportThreadOpen(open, true);
+    return () => reportThreadOpen(open, false);
+  }, [open]);
+  useEffect(() => () => reportThreadAt(null), []);
   return (
     <ul ref={listRef} className="mt-1">
       {rows.map((c) => {
@@ -1548,6 +1556,12 @@ function Thread({
             <button
               type="button"
               onClick={() => setOpen(isOpen ? null : c.id)}
+              // the globe draws the way between this event's place and that one's while the
+              // pointer or the keyboard is on its row, and while the row is open (Globe.tsx)
+              onPointerEnter={(e) => e.pointerType === 'mouse' && reportThreadAt(c.id)}
+              onPointerLeave={(e) => e.pointerType === 'mouse' && reportThreadAt(null)}
+              onFocus={(e) => e.currentTarget.matches(':focus-visible') && reportThreadAt(c.id)}
+              onBlur={() => reportThreadAt(null)}
               aria-expanded={isOpen}
               aria-controls={panel}
               // named by what and when: its text read in order says the same, less plainly

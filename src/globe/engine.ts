@@ -143,6 +143,9 @@ const STYLES: Record<string, LineStyle> = {
   selection: { colour: '--color-ink', width: 2.2, opacity: 0.95 },
   selectionGlow: { colour: '--color-accent', width: 9, opacity: 0.28 },
   movement: { colour: '--color-ink', width: 2, opacity: 0.92, lit: false },
+  // dotted: a tie between two events, not a road anyone took. cream as the selection is, and for
+  // its reason: most threads cross Roman land
+  thread: { colour: '--color-ink', width: 2, opacity: 0.95, lit: false, dash: [2, 5] },
   migration: { colour: '--color-ink', width: 2.4, opacity: 0.7, lit: false, dash: [7, 4] },
   worldFirm: { colour: '--color-sea', width: 1.1, opacity: 0.6, lit: false },
   worldSoft: { colour: '--color-sea', width: 1.0, opacity: 0.45, lit: false, dash: [2, 4] },
@@ -180,6 +183,8 @@ export class GlobeEngine {
   private romanLines = new Map<string, LineSet>();
   private worldLines: { firm: LineSet; soft: LineSet } | null = null;
   private eventLines: LineSet[] = [];
+  /** the way between this event's place and another's, and the name at its far end */
+  private thread: { line: LineSet; at: LonLat; text: string; mark?: string } | null = null;
   private lamps: Points | null = null;
   private flight: Flight | null = null;
   // the loop draws only when something changed, and parks (no requestAnimationFrame at all)
@@ -571,6 +576,38 @@ export class GlobeEngine {
     this.dirty = true;
   }
 
+  /**
+   * the reading's 'What led here' and 'What came of it' as a line on the globe: from the earlier
+   * event's place to the later one's, drawn in that direction, the far end named. look: fly to
+   * hold both ends if the far one is out of sight (a row opened, not a pointer passing over one)
+   */
+  setThread(t: { from: LonLat; to: LonLat; at: LonLat; text: string; mark?: string } | null, look = false) {
+    if (!t && !this.thread) return;
+    this.thread?.line.dispose();
+    this.thread = null;
+    if (t && !this.storyOn) {
+      const line = new LineSet(this.lineScene, this.shared, STYLES.thread, 7);
+      line.set([[t.from, t.to]]);
+      line.mat.uniforms.uProgress.value = this.reduceMotion ? 1 : 0;
+      line.opacity = line.target;
+      line.mat.uniforms.uOpacity.value = line.target;
+      this.thread = { line, at: t.at, text: t.text, mark: t.mark };
+      if (look && !this.inView(t.at)) {
+        this.frame([t.from, t.to], { min: 0.3 });
+        this.cb.moved?.();
+      }
+    }
+    this.relabel();
+    this.dirty = true;
+  }
+
+  /** whether a place is on this side of the planet and inside the free area */
+  private inView(at: LonLat): boolean {
+    const p = this.cam.project(toVec(at[0], at[1]), { x: 0, y: 0, front: false, facing: 0 });
+    const f = this.cam.free();
+    return p.front && p.facing > 0.2 && p.x > f.x + 24 && p.x < f.x + f.w - 24 && p.y > f.y + 24 && p.y < f.y + f.h - 24;
+  }
+
   /** the regions an event changed, lit softly at once: for events the reader is passing through */
   glow(changed: RegionId[]) {
     if (this.reduceMotion || !changed.length) return;
@@ -951,6 +988,7 @@ export class GlobeEngine {
       // the app's own marks step aside while the story draws its own: its event's journeys and
       // markers, the selection; the story has the whole window, so no insets and nothing to avoid
       this.setEvent({ id: '', markers: [], movements: [], focus: [], changed: [] });
+      this.setThread(null);
       this.setSelection(null);
       this.setInsets({ top: 0, right: 0, bottom: 0, left: 0 }, true);
       this.setAvoid([]);
@@ -1384,6 +1422,11 @@ export class GlobeEngine {
         specs.push({ id: `a:${this.event!.id}:${i}`, at: m.path[m.path.length - 1], text: '', kind: 'arrow', priority: 1600, pinned: true, glyph: 'arrow', angleFrom: m.path[m.path.length - 2] });
       });
     }
+    if (this.thread) {
+      // the mark the event at the far end puts there itself, so it looks as it will on arrival
+      const { at, text, mark } = this.thread;
+      specs.push({ id: 'thread', at, text, kind: 'marker', priority: 1900, pinned: true, glyph: mark && isGlyph(mark) ? mark : 'dot' });
+    }
     if (this.storyLayer.active) specs.push(...this.storyLayer.labelSpecs());
     // called from inside the frame, which places the new names straight away
     this.labels.set(specs);
@@ -1483,6 +1526,11 @@ export class GlobeEngine {
         p.value = Math.min(1, p.value + dt / 1.5);
         animating = true;
       }
+    }
+    const drawn = this.thread?.line.mat.uniforms.uProgress;
+    if (drawn && drawn.value < 1) {
+      drawn.value = Math.min(1, drawn.value + dt / 0.45);
+      animating = true;
     }
     const ins = this.cam.insets;
     const tgt = this.insetTarget;
@@ -1715,6 +1763,7 @@ export class GlobeEngine {
     this.labels.dispose();
     for (const l of this.romanLines.values()) l.dispose();
     for (const l of this.eventLines) l.dispose();
+    this.thread?.line.dispose();
     this.worldLines?.firm.dispose();
     this.worldLines?.soft.dispose();
     this.overlayRT.dispose();

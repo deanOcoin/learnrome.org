@@ -2,7 +2,8 @@
 // corpus gives, where a wrong match would be a wrong fact on the page
 
 import { beforeAll, describe, expect, it } from 'vitest';
-import { corpusCityLinks, km, nameIn, standsIn, type CityLinkRules } from './cityLinks';
+import { corpusCityLinks, nameIn, standsIn, type CityLinkRules } from './cityLinks';
+import { km } from './eventPlace';
 import { candidatesFor } from './placeCandidates';
 import { MAX_PLACE_LINKS, linkPlaces, placeKey, plainRuns, type Place } from './placeText';
 import { buildControlTimeline } from './resolveControl';
