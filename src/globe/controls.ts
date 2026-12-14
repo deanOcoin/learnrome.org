@@ -49,8 +49,8 @@ export class Controls {
   private dragOn = false;
   // a wheel notch's zoom not yet paid out (the log of its factor), and the point it holds still
   private owed = { z: 0, x: 0, y: 0 };
-  // the distance when a one-thumb zoom began
-  private thumb = 0;
+  // the camera's distance when a press came down, which a one-thumb zoom scales from
+  private dist0 = 0;
   enabled = true;
   /** off under reduced motion: a wheel's zoom and a key's push land at once */
   glide = true;
@@ -150,7 +150,7 @@ export class Controls {
       // lifted where it landed it is the double tap it always was
       this.mode = again ? 'zoom' : turn ? 'turn' : 'rotate';
       this.grab = turn ? null : this.hit(x, y);
-      this.thumb = this.cam.view.distance;
+      this.dist0 = this.cam.view.distance;
     } else if (this.ptrs.size === 2) {
       const [a, b] = [...this.ptrs.values()];
       this.mode = 'pinch';
@@ -209,7 +209,7 @@ export class Controls {
       this.on.change();
     } else if (this.mode === 'zoom') {
       // down the screen comes closer, as on the maps a phone already has, about the point tapped
-      this.cam.view.distance = this.thumb * Math.exp((p.y0 - y) / 140);
+      this.cam.view.distance = this.dist0 * Math.exp((p.y0 - y) / 140);
       if (this.grab) this.pin(this.grab, p.x0, p.y0);
       this.on.change();
     } else if (this.mode === 'pinch' && this.ptrs.size >= 2) {
@@ -342,7 +342,8 @@ export class Controls {
     // one press goes a sixth of the window's height over the ground, and no more than a seventh
     // of the way to the pole from far out, where the window holds the whole planet
     const reach = Math.min(0.25, (this.cam.height / 6 / this.cam.focalPx()) * this.cam.view.distance);
-    if (this.glide) this.spin = { axis: axis.normalize(), rate: reach / 420 };
+    // under a hand the coast would wait for the hand to lift (step), so the turn lands at once
+    if (this.glide && !this.ptrs.size) this.spin = { axis: axis.normalize(), rate: reach / 420 };
     else this.rotateRig(new Quaternion().setFromAxisAngle(axis.normalize(), reach));
     this.on.change();
   }
@@ -367,8 +368,8 @@ export class Controls {
     const z = Math.max(-0.6, Math.min(0.6, e.deltaY * unit * k));
     // a trackpad's steps are small and stay under the fingers. a mouse wheel's notch is a sixth
     // of the distance in one event, which drawn in one frame was a jump: it is paid out over the
-    // next few (step), toward the same point
-    if (!this.glide || (Math.abs(z) < 0.05 && !this.owed.z)) return this.zoomAt(Math.exp(z), x, y);
+    // next few (step), toward the same point. not during a drag, when nothing is paid out
+    if (!this.glide || this.ptrs.size || (Math.abs(z) < 0.05 && !this.owed.z)) return this.zoomAt(Math.exp(z), x, y);
     this.owed = { z: Math.max(-1.6, Math.min(1.6, this.owed.z + z)), x, y };
     this.on.change();
   };

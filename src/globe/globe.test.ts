@@ -230,6 +230,22 @@ describe('the controls', () => {
     expect(ms).toBeLessThan(5000);
     controls.dispose();
   });
+
+  it('a wheel notch or a key during a drag lands at once, and nothing is left to play when the hand lifts', () => {
+    const { cam, controls, fire } = rig();
+    fire('pointerdown', { pointerType: 'mouse' });
+    fire('wheel', { deltaY: 100, deltaMode: 0 });
+    expect(close(cam.view.distance, 2 * Math.exp(0.16), 1e-9)).toBe(true);
+    const from = cam.view.target.clone();
+    controls.push(1, 0);
+    expect(cam.view.target.angleTo(from)).toBeGreaterThan(0.01);
+    const at = cam.view.target.clone();
+    fire('pointerup', { pointerType: 'mouse' });
+    expect(controls.step(16)).toBe(false);
+    expect(cam.view.distance).toBeCloseTo(2 * Math.exp(0.16), 9);
+    expect(cam.view.target.angleTo(at)).toBe(0);
+    controls.dispose();
+  });
 });
 
 describe('the sky of the year', () => {

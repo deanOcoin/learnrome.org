@@ -878,6 +878,8 @@ export class GlobeEngine {
   turn(dx: number, dy: number) {
     if (this.storyOn) return;
     this.flight = null;
+    // as under a hand: a card that was to come with the flight has no landing to come on
+    this.cancelCard();
     this.controls.push(dx, dy);
   }
 

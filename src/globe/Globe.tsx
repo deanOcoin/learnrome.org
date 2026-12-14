@@ -143,7 +143,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const stillFrom = useRef<string | null>(null);
   // when the event last changed, and the look at it that waits for the reader to rest there
   const steppedAt = useRef(-Infinity);
-  const rest = useRef(0);
+  const restTimer = useRef(0);
 
   // one engine for the life of the component
   useEffect(() => {
@@ -211,7 +211,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       // event the globe was still showing
       moved: () => {
         // a hand on the globe is the reader's own look: the one waiting for them to rest is off
-        window.clearTimeout(rest.current);
+        window.clearTimeout(restTimer.current);
         if (!quiet()) propsRef.current.onExplore?.();
       },
       ready: () => {
@@ -384,12 +384,16 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         propsRef.current.onLanding?.(Math.max(0, engine.landsAt() - performance.now()));
         return true;
       };
-      if (passing)
-        rest.current = window.setTimeout(() => {
+      if (passing) {
+        const before = lastEvent.current;
+        restTimer.current = window.setTimeout(() => {
           // the one they rested on: its change flashes as any step's does, timed to this landing
           if (look()) engine.setRoman(control, changed, false);
+          // a story began first: the camera is where the entry before left it, so the story's
+          // end frames this one, as it does an entry opened under it
+          else if (engine.storyActive) lastEvent.current = before;
         }, PASSING_MS);
-      else look();
+      } else look();
     }
     // passed through, the map is this event's at once: a fade begun on every step left it
     // showing a blend of the last few, behind the year under the pointer. what it changed glows
@@ -400,7 +404,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     engine.setEvent(still ? { id: event.id, markers: [], movements: [], focus: [], changed } : graphicsOf(event, changed));
     lastEvent.current = event.id;
     // the next event, or the globe going, takes the look that was waiting for this one
-    return () => window.clearTimeout(rest.current);
+    return () => window.clearTimeout(restTimer.current);
   }, [event, control, dataReady]);
 
   // the row of 'What led here' or 'What came of it' the reader is on, drawn from the earlier

@@ -52,9 +52,10 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       { keys: ['N'], action: 'Turn north up and look straight down' },
       { keys: ['+'], say: 'Plus', action: 'Closer' },
       { keys: ['−'], say: 'Minus', action: 'Further away' },
-      // either key, not both: the arrows are the story's, so the turns sit under the right hand
-      { keys: ['J', 'L'], say: 'J or L', action: 'Turn the globe left or right' },
-      { keys: ['I', 'K'], say: 'I or K', action: 'Turn it up or down' },
+      { keys: ['J'], action: 'Look further left' },
+      { keys: ['L'], action: 'Look further right' },
+      { keys: ['I'], action: 'Look further up' },
+      { keys: ['K'], action: 'Look further down' },
     ],
   },
 ];
@@ -73,10 +74,10 @@ export default function ShortcutsHelp({ onClose }: Props) {
       >
         <SheetHeader title="Keyboard shortcuts" subtitle="Everything you can do without the mouse." onClose={exit.close} />
 
-        {/* two columns where there is room: the story's keys beside the reading's and the globe's */}
+        {/* two columns where there is room: the story's keys and the reading's beside the globe's, the longest list */}
         <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">
           {GROUPS.map((g, k) => (
-            <section key={g.name} className={k === 0 ? 'sm:row-span-2' : ''} aria-label={g.name}>
+            <section key={g.name} className={k === 2 ? 'sm:col-start-2 sm:row-span-2 sm:row-start-1' : 'sm:col-start-1'} aria-label={g.name}>
               <h2 className="eyebrow">{g.name}</h2>
               <dl className="mt-1.5">
                 {g.rows.map((r) => (

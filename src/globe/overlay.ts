@@ -90,7 +90,7 @@ interface WorldFill {
 // a second anyway), and a faded one keeps its geometry for a while in case the reader steps back
 const BUILD_MS = 4;
 const BUILD_MS_INSTANT = 12;
-// how bright the flash of a change passed through begins, of a step's 1
+// where the flash of a change begins when it is only passed through; a step that stays begins at 1
 const PASSING_GLOW = 0.6;
 export const KEEP_GEOMETRY = 160;
 
