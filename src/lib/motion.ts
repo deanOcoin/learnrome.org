@@ -52,6 +52,11 @@ export function play(el: Element | null | undefined, keyframes: Keyframe[], ms: 
   return a;
 }
 
+/** cancel what this module is playing on an element: it shows as it would at rest */
+export function stop(el: Element | null | undefined): void {
+  if (el) running.get(el)?.cancel();
+}
+
 /**
  * how fast the reader is moving through time: 'fast' while steps come quicker than one every
  * 350 ms (a scrub, a held key, fast playback), when every transition should cut rather than

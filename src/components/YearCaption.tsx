@@ -7,7 +7,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useApp } from '../lib/useAppState';
-import { DUR, EASE_GLIDE, EASE_LEAVE, motionOK, play } from '../lib/motion';
+import { DUR, EASE_GLIDE, EASE_LEAVE, motionOK, play, stop } from '../lib/motion';
 import { useRulerIndex } from '../lib/rulers';
 import { romeGrowsGoing } from '../lib/useRomeGrows';
 import { timePassed } from '../lib/timeWords';
@@ -206,8 +206,10 @@ export default function YearCaption({ top, left }: { top: number; left: number }
     if (quick || brisk || round || !motionOK() || from === year) {
       show(year);
       letGo();
-      // a new era's name that was waiting for a count this step cut short shows at once
-      if (quick) for (const el of [eraRef.current, ruleRef.current]) el?.getAnimations().forEach((a) => a.cancel());
+      // a new era's name that was waiting for a count this step cut short shows at once. stop()
+      // knows what play() began on them: asking the elements (getAnimations) made the browser work
+      // out every style on the page first, on each step of a held key
+      if (quick) for (const el of [eraRef.current, ruleRef.current]) stop(el);
     } else {
       const a = toLine(from);
       const b = toLine(year);
