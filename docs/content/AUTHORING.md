@@ -35,7 +35,8 @@ automatically) and `npm test`.
   (social, slavery, daily-life, economic, legal, religious, culture, spectacle,
   infrastructure).
 - `markers`: zero to two per event, for battles, sieges, sacks and foundings
-  with a known site. `at: [lon, lat]`, WGS84, two decimals.
+  with a known site, and for an act of state that happened at one (`political`:
+  the Rubicon, the council at Nicaea). `at: [lon, lat]`, WGS84, two decimals.
 
 ## Voice
 

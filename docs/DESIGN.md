@@ -261,9 +261,13 @@ One vocabulary (`--ease-glide` to enter or move, `--ease-leave` to go, and
 five durations from 120 ms for a press to 700 ms for a count) lives in
 `index.css`, and `src/lib/motion.ts` plays the same values from script. It is
 transform and opacity only. When steps come quickly (a scrub, a held key)
-transitions cut rather than queue, nothing animates on the first paint, and
-under `prefers-reduced-motion` flights are cuts, nothing flashes or counts,
-and every final state is right without its animation.
+transitions cut rather than queue and the camera waits for the reader to rest
+on an event before it flies there; what each event passed through changed
+glows for a moment, so a drag through a century shows where the map is being
+redrawn. Nothing animates on the first paint, and under
+`prefers-reduced-motion` flights are cuts, nothing flashes or counts, a wheel's
+zoom and a key's turn land at once, and every final state is right without its
+animation.
 
 The rulers' stories are the one place where motion is the point rather than a
 signal: there the pictures move because they tell, and the rules above govern
@@ -344,10 +348,19 @@ Small things that orient a reader, all derived from data the app already has:
   row opens in place: what happened and why it matters, two short paragraphs,
   so a reader who only wanted to know what a thing was never has to leave the
   entry. 'Open this event' goes there, and keeps the reader's place.
+- A row of those lists is also a line on the globe: dotted, cream, from the
+  cause's place to its effect's, with the far end named and dated ('Cannae, 216
+  BCE'). It shows while the pointer or the keyboard is on the row and stays
+  while the row is open, when the camera pulls back to hold both ends. An end
+  that is a region is set as the globe sets regions. On a phone the reading
+  covers the globe, so the open row has 'Show on the globe'. An event with no
+  one place (a law, a reign) draws nothing.
 - Wherever a look leads, one row at the top of the reader is the way back, and
   the text returns to where it was left.
 - The sources fold under their authors' names; the works and the notes on them
-  open on request.
+  open on request. An ancient source says how far it stands from the event, in
+  the work's own tone and in round numbers ('written about 70 years later'),
+  unless its note already says so. A modern historian gets no such line.
 - Read events are marked quietly on the timeline and in the lists; search
   remembers what you read lately; a path remembers where you stopped and ends
   with a recap. All of it stays in the browser's localStorage, and 'Forget what
@@ -361,7 +374,10 @@ Small things that orient a reader, all derived from data the app already has:
 - Under the year, the era's name is a button that says what the name means, and
   a quiet line names who ruled that year, each name opening that ruler.
 - On a phone the reading has Short and Full beside its date, and the sheet
-  follows a thumb on the text.
+  follows a thumb on the text. A second tap held and slid zooms the globe under
+  one thumb.
+- The arrows are the story's, so J, L, I and K turn the globe from the
+  keyboard.
 
 ## Voice
 
