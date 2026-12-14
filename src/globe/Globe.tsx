@@ -388,8 +388,10 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       else look();
     }
     // passed through, the map is this event's at once: a fade begun on every step left it
-    // showing a blend of the last few, behind the year under the pointer
+    // showing a blend of the last few, behind the year under the pointer. what it changed glows
+    // for a moment, so the eye finds where the map is being redrawn
     engine.setRoman(control, changed, first || passing);
+    if (passing) engine.glow(changed);
     // while still the look is at Rome's lands: no event's markers or journeys over them
     engine.setEvent(still ? { id: event.id, markers: [], movements: [], focus: [], changed } : graphicsOf(event, changed));
     lastEvent.current = event.id;

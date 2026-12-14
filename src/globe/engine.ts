@@ -571,6 +571,13 @@ export class GlobeEngine {
     this.dirty = true;
   }
 
+  /** the regions an event changed, lit softly at once: for events the reader is passing through */
+  glow(changed: RegionId[]) {
+    if (this.reduceMotion || !changed.length) return;
+    this.overlay?.glow(new Set(changed));
+    this.dirty = true;
+  }
+
   /** the event's journeys, focus and markers; drawn: its journeys whole at once (the globe handed back after a story) */
   setEvent(g: EventGraphics, drawn = false) {
     this.event = g;

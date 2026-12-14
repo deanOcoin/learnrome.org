@@ -90,6 +90,8 @@ interface WorldFill {
 // a second anyway), and a faded one keeps its geometry for a while in case the reader steps back
 const BUILD_MS = 4;
 const BUILD_MS_INSTANT = 12;
+// how bright the flash of a change passed through begins, of a step's 1
+const PASSING_GLOW = 0.6;
 export const KEEP_GEOMETRY = 160;
 
 export class OverlayLayer {
@@ -189,6 +191,20 @@ export class OverlayLayer {
       }
       // claim pixels only where the corpus actually says something
       f.mat.stencilWrite = target > 0;
+    }
+  }
+
+  /**
+   * what an event changed as the reader passed through it without stopping: a softer flash than
+   * a step's, at once, so a drag through a century shows where the map is being redrawn
+   */
+  glow(changed: Set<string>) {
+    for (const id of changed) {
+      const f = this.roman.get(id);
+      if (f && f.pulse < PASSING_GLOW) {
+        f.pulse = PASSING_GLOW;
+        f.pulseAt = 0;
+      }
     }
   }
 
