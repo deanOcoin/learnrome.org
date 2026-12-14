@@ -484,7 +484,7 @@ The men who mattered drew their conclusions in different directions. Pompey buil
     sources: [
       { author: 'Plutarch', work: 'Life of Sulla', note: 'The deathbed and funeral scenes draw on Sulla’s memoirs and on Sullan tradition, so the serenity may have been arranged for posterity.' },
       { author: 'Appian', work: 'Civil Wars I', note: 'He tells the story of the boy in the street knowing what Caesar did later, and prophecy after the fact is cheap.' },
-      { author: 'Suetonius', work: 'Life of the Deified Julius', note: 'Our source for Caesar’s verdict that Sulla was a political illiterate for resigning, reported a century later.' },
+      { author: 'Suetonius', work: 'Life of the Deified Julius', note: 'Our source for Caesar’s verdict that Sulla was a political illiterate for resigning, reported two centuries later.' },
     ],
   },
   {

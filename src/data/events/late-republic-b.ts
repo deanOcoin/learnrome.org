@@ -158,7 +158,7 @@ He did this quite deliberately. Greek philosophy had been in Rome for a century,
     spatialFocus: ['latium'],
     sources: [
       { author: 'Cicero', work: 'De Oratore; De Re Publica', note: "The self-portrait is part of what's being sold. Cicero was always his own best publicist." },
-      { author: 'Plutarch', work: 'Life of Cicero', note: 'Fond of anecdotes and of moral lessons, and writing two centuries later.' },
+      { author: 'Plutarch', work: 'Life of Cicero', note: 'Fond of anecdotes and of moral lessons, and writing a century and a half later.' },
     ],
     connects: ['greek-absorption-160bce', 'catiline-63bce', 'triumvirate-60bce', 'philosophers-155bce'],
   },

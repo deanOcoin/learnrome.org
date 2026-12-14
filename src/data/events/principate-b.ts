@@ -443,7 +443,7 @@ He was thirty, and the last of his line. A century of marriage politics and murd
       {
         author: 'Suetonius',
         work: 'Nero',
-        note: 'The deathbed scene, with the artist line and the trembling freedmen, is vivid, but it’s secondhand and forty years after the fact.',
+        note: 'The deathbed scene, with the artist line and the trembling freedmen, is vivid, but it’s secondhand and fifty years after the fact.',
       },
       {
         author: 'Cassius Dio',

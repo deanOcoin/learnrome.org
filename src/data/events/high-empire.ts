@@ -281,7 +281,7 @@ It was one of a family of such statements, along with the oak palisade in German
       {
         author: 'Historia Augusta',
         work: 'Life of Hadrian',
-        note: 'Gives us the only ancient statement of what the Wall was for, written two hundred years after the fact, in a source that makes things up freely elsewhere.',
+        note: 'Gives us the only ancient statement of what the Wall was for, written more than two hundred and fifty years after the fact, in a source that makes things up freely elsewhere.',
       },
       {
         author: 'David Breeze and Brian Dobson',
