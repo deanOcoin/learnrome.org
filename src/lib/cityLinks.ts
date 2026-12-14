@@ -10,8 +10,7 @@
 import { CONVENTIONAL, COMMON, MEANT, NOT_MEANT } from '../data/cityLinkRules';
 import { REGION_META } from '../data/regionMeta';
 import { LOCAL_NAME, regionName } from '../data/regionNames';
-import { km } from './eventPlace';
-import { ENGLISH, candidatesFor } from './placeCandidates';
+import { ENGLISH, candidatesFor, km } from './placeCandidates';
 import { MAX_PLACE_LINKS, linkPlaces, placeKey, placeMentions, plain, plainRuns, type Place } from './placeText';
 import { buildControlTimeline } from './resolveControl';
 import { splitSentences } from './sentences';

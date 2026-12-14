@@ -1576,7 +1576,10 @@ function Thread({
               type="button"
               onClick={() => setOpen(isOpen ? null : c.id)}
               // the globe draws the way between this event's place and that one's while the
-              // pointer or the keyboard is on its row, and while the row is open (Globe.tsx)
+              // pointer or the keyboard is on its row, and while the row is open (Globe.tsx).
+              // a mouse only: a thumb scrolling the list would draw a line for every row it
+              // crossed. and the keyboard's focus only: the focus a click leaves on a row would
+              // hold its line after the pointer had gone
               onPointerEnter={(e) => e.pointerType === 'mouse' && reportThreadAt(c.id)}
               onPointerLeave={(e) => e.pointerType === 'mouse' && reportThreadAt(null)}
               onFocus={(e) => e.currentTarget.matches(':focus-visible') && reportThreadAt(c.id)}

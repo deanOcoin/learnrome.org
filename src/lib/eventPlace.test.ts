@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../data/events';
-import { eventPlace, km } from './eventPlace';
+import { PLACED_BY_HAND, eventPlace } from './eventPlace';
+import { km } from './placeCandidates';
 
 const place = (id: string) => eventPlace(EVENTS.find((e) => e.id === id)!);
 
@@ -24,6 +25,14 @@ describe('where an event happened', () => {
   it('is nowhere for a law, or for lands a sea apart', () => {
     expect(place('twelve-tables-451bce')).toBeNull();
     expect(place('justinian-527ce')).toBeNull();
+  });
+
+  it('is not the province a reign happened to change, and is the land an entry is about where it changed two', () => {
+    expect(PLACED_BY_HAND.filter((id) => !EVENTS.some((e) => e.id === id))).toEqual([]);
+    expect(place('tiberius-14ce')).toBeNull();
+    expect(place('pompey-crassus-70bce')).toBeNull();
+    expect(place('mithridates-88bce')?.said).toBe('Asia, 88 BCE');
+    expect(place('attila-dies-453ce')?.said).toBe('Pannonia, 453 CE');
   });
 
   it('says a name and then one date, for every event that has a place', () => {

@@ -3,7 +3,7 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import { corpusCityLinks, nameIn, standsIn, type CityLinkRules } from './cityLinks';
-import { km } from './eventPlace';
+import { km } from './placeCandidates';
 import { candidatesFor } from './placeCandidates';
 import { MAX_PLACE_LINKS, linkPlaces, placeKey, plainRuns, type Place } from './placeText';
 import { buildControlTimeline } from './resolveControl';

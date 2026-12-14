@@ -88,3 +88,12 @@ export function candidatesFor(event: RomeEvent, diff: readonly ControlChange[], 
   }
   return list;
 }
+
+/** great-circle distance in km */
+export function km(a: readonly [number, number], b: readonly [number, number]): number {
+  const r = Math.PI / 180;
+  const dLat = (b[1] - a[1]) * r;
+  const dLon = (b[0] - a[0]) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}

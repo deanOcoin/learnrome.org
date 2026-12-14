@@ -4,7 +4,7 @@
 
 import { REGION_META } from '../data/regionMeta';
 import { regionName } from '../data/regionNames';
-import { markerName } from './placeCandidates';
+import { km, markerName } from './placeCandidates';
 import { formatEventRange, type MarkerType, type RegionId, type RomeEvent } from '../types';
 
 export interface EventPlace {
@@ -18,14 +18,20 @@ export interface EventPlace {
 // regions whose names sit further apart than this are not one place (Sicily to Sardinia is 480)
 const ONE_PLACE_KM = 700;
 
-/** great-circle distance in km */
-export function km(a: readonly [number, number], b: readonly [number, number]): number {
-  const r = Math.PI / 180;
-  const dLat = (b[1] - a[1]) * r;
-  const dLon = (b[0] - a[0]) * r;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
-}
+// entries whose map change is not where they happened. a reign or a long command in which one
+// province changed hands, and a consulship in the year Spain was settled, have no one place. the
+// Vespers were in Asia, though Bithynia fell first; Attila died beyond the Danube, in the year
+// Venetia came back
+const ELSEWHERE: Readonly<Record<string, RegionId | null>> = {
+  'mithridates-88bce': 'asia',
+  'pompey-crassus-70bce': null,
+  'tiberius-14ce': null,
+  'antoninus-138ce': null,
+  'severus-193ce': null,
+  'aetius-433ce': null,
+  'attila-dies-453ce': 'pannonia',
+};
+export const PLACED_BY_HAND = Object.keys(ELSEWHERE);
 
 export function eventPlace(e: RomeEvent): EventPlace | null {
   const when = formatEventRange(e);
@@ -33,8 +39,8 @@ export function eventPlace(e: RomeEvent): EventPlace | null {
   // a marker dated in its own label is a later year of a long entry: Arausio, 105 BCE, in one that opens in 113
   if (mark) return { at: mark.at, said: /\d/.test(mark.label) ? mark.label : `${markerName(mark.label)}, ${when}`, mark: mark.type };
   const ids = [...new Set([...Object.keys(e.control), ...(e.spatialFocus ?? [])])] as RegionId[];
-  const [first] = ids;
-  const meta = REGION_META[first];
+  const first = e.id in ELSEWHERE ? ELSEWHERE[e.id] : ids[0];
+  const meta = first && REGION_META[first];
   if (!meta) return null;
   const at = meta.labelAnchor;
   if (ids.some((id) => km(REGION_META[id]?.labelAnchor ?? at, at) > ONE_PLACE_KM)) return null;

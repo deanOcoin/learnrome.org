@@ -68,22 +68,22 @@ export function useNextStep(): number {
 
 // the event a row of 'What led here' or 'What came of it' names: the one under the pointer or
 // the keyboard, else the one opened last (each list can have one open). the globe draws the way
-// between its place and here
+// between its place and here. `opened` is true only as its row opens: when the thread comes back
+// to a row left open (the pointer off another, a second row closed) nothing was asked to be shown
 let rowAt: string | null = null;
 const rowsOpen: string[] = [];
-let thread: { id: string; held: boolean } | null = null;
-function setThread() {
+let thread: { id: string; opened: boolean } | null = null;
+function pickThread(opened = false) {
   const id = rowAt ?? rowsOpen[rowsOpen.length - 1] ?? null;
-  const held = id !== null && rowsOpen.includes(id);
-  if ((thread?.id ?? null) === id && (thread?.held ?? false) === held) return;
-  thread = id ? { id, held } : null;
+  if ((thread?.id ?? null) === id && !opened) return;
+  thread = id ? { id, opened } : null;
   emit();
 }
 
 /** the row under the pointer or the keyboard; null as it leaves */
 export function reportThreadAt(id: string | null): void {
   rowAt = id;
-  setThread();
+  pickThread();
 }
 
 /** a row opening in place, or closing */
@@ -91,14 +91,13 @@ export function reportThreadOpen(id: string, open: boolean): void {
   const i = rowsOpen.indexOf(id);
   if (i >= 0) rowsOpen.splice(i, 1);
   if (open) rowsOpen.push(id);
-  setThread();
+  // opened under a pointer that is on another row, it is not the thread on show
+  pickThread(open && (rowAt ?? id) === id);
 }
 
-/** the event whose thread to draw, and whether its row is open (held) rather than only passed over */
-export function useThread(): { id: string; held: boolean } | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => thread,
-    () => null
-  );
+/** the event whose thread to draw, and whether its row has just been opened (rather than passed over, or come back to) */
+export const threadNow = (): { id: string; opened: boolean } | null => thread;
+
+export function useThread() {
+  return useSyncExternalStore(subscribe, threadNow, () => null);
 }

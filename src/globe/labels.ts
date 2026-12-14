@@ -91,6 +91,11 @@ export interface LabelSpec {
    * a place's name to the other side of its dot or a line off it (as a pinned marker's does)
    */
   nudge?: boolean;
+  /**
+   * there to be read (the far end of a thread), so never cut by the window's side: a centred name
+   * is slid along, a marker's goes to the other side of its point
+   */
+  whole?: boolean;
 }
 
 interface Live {
@@ -292,6 +297,7 @@ export class LabelLayer {
       // names: true counts only what has a name (a point under a name still reads; a name over a
       // name does not)
       const hits = (q: [number, number, number, number], names = false) =>
+        (s.whole && (q[0] < pad || q[2] > cam.width - pad)) ||
         placed.some(({ r, k, id }) => {
           if (id === s.id || (names && k === 'point')) return false;
           const gx = wide && (k === 'polity' || k === 'region') ? 12 : pad;
@@ -323,6 +329,12 @@ export class LabelLayer {
         rect = [x - 6, y - 6, x + 6, y + 6];
       } else {
         rect = [x - l.w / 2, y - l.h / 2, x + l.w / 2, y + l.h / 2];
+        if (s.whole) {
+          const dx = Math.max(pad - rect[0], Math.min(0, cam.width - pad - rect[2]));
+          x += dx;
+          rect[0] += dx;
+          rect[2] += dx;
+        }
         // Rome's name beside an entry's own mark (Cannae's, a few pixels east of Latium from far
         // out): a line above it, or below, where it would otherwise not be on the globe at all
         if (s.nudge && hits(rect)) {

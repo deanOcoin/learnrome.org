@@ -144,8 +144,10 @@ const STYLES: Record<string, LineStyle> = {
   selectionGlow: { colour: '--color-accent', width: 9, opacity: 0.28 },
   movement: { colour: '--color-ink', width: 2, opacity: 0.92, lit: false },
   // dotted: a tie between two events, not a road anyone took. cream as the selection is, and for
-  // its reason: most threads cross Roman land
+  // its reason: most threads cross Roman land. the dark line under it is what a story's route
+  // has: cream dots alone are lost on pale desert
   thread: { colour: '--color-ink', width: 2, opacity: 0.95, lit: false, dash: [2, 5] },
+  threadUnder: { colour: '--color-space', width: 4.5, opacity: 0.4, lit: false },
   migration: { colour: '--color-ink', width: 2.4, opacity: 0.7, lit: false, dash: [7, 4] },
   worldFirm: { colour: '--color-sea', width: 1.1, opacity: 0.6, lit: false },
   worldSoft: { colour: '--color-sea', width: 1.0, opacity: 0.45, lit: false, dash: [2, 4] },
@@ -184,7 +186,7 @@ export class GlobeEngine {
   private worldLines: { firm: LineSet; soft: LineSet } | null = null;
   private eventLines: LineSet[] = [];
   /** the way between this event's place and another's, and the name at its far end */
-  private thread: { line: LineSet; at: LonLat; text: string; mark?: string } | null = null;
+  private thread: { lines: LineSet[]; ends: string; drawn: number; at: LonLat; text: string; mark?: string } | null = null;
   private lamps: Points | null = null;
   private flight: Flight | null = null;
   // the loop draws only when something changed, and parks (no requestAnimationFrame at all)
@@ -583,28 +585,41 @@ export class GlobeEngine {
    */
   setThread(t: { from: LonLat; to: LonLat; at: LonLat; text: string; mark?: string } | null, look = false) {
     if (!t && !this.thread) return;
-    this.thread?.line.dispose();
-    this.thread = null;
-    if (t && !this.storyOn) {
-      const line = new LineSet(this.lineScene, this.shared, STYLES.thread, 7);
-      line.set([[t.from, t.to]]);
-      line.mat.uniforms.uProgress.value = this.reduceMotion ? 1 : 0;
-      line.opacity = line.target;
-      line.mat.uniforms.uOpacity.value = line.target;
-      this.thread = { line, at: t.at, text: t.text, mark: t.mark };
-      if (look && !this.inView(t.at)) {
-        this.frame([t.from, t.to], { min: 0.3 });
-        this.cb.moved?.();
+    const ends = t ? `${t.from}>${t.to} ${t.text}` : '';
+    // the row under the pointer, opened: the line it drew stays as it is
+    if (ends !== this.thread?.ends) {
+      this.thread?.lines.forEach((l) => l.dispose());
+      this.thread = null;
+      if (t && !this.storyOn) {
+        const lines = [new LineSet(this.lineScene, this.shared, STYLES.threadUnder, 7), new LineSet(this.lineScene, this.shared, STYLES.thread, 8)];
+        const drawn = this.reduceMotion ? 1 : 0;
+        for (const l of lines) {
+          l.set([[t.from, t.to]]);
+          l.hold(l.style.opacity, drawn);
+        }
+        this.thread = { lines, ends, drawn, at: t.at, text: t.text, mark: t.mark };
       }
+    }
+    if (t && look && this.thread && !this.inView(t.at)) {
+      this.frame([t.from, t.to], { min: 0.3 });
+      this.cb.moved?.();
     }
     this.relabel();
     this.dirty = true;
   }
 
-  /** whether a place is on this side of the planet and inside the free area */
+  /** whether a place is on this side of the planet and inside the free area, from where the camera is or where its flight will land */
   private inView(at: LonLat): boolean {
-    const p = this.cam.project(toVec(at[0], at[1]), { x: 0, y: 0, front: false, facing: 0 });
-    const f = this.cam.free();
+    let c = this.cam;
+    if (this.flight) {
+      c = this.destCam;
+      c.setSize(this.cam.width, this.cam.height);
+      c.insets = { ...this.insetTarget };
+      c.view = cloneView(this.flight.to);
+      c.update();
+    }
+    const p = c.project(toVec(at[0], at[1]), { x: 0, y: 0, front: false, facing: 0 });
+    const f = c.free();
     return p.front && p.facing > 0.2 && p.x > f.x + 24 && p.x < f.x + f.w - 24 && p.y > f.y + 24 && p.y < f.y + f.h - 24;
   }
 
@@ -1425,9 +1440,11 @@ export class GlobeEngine {
       });
     }
     if (this.thread) {
-      // the mark the event at the far end puts there itself, so it looks as it will on arrival
+      // the mark the event at the far end puts there itself, so it looks as it will on arrival.
+      // an event with no mark is placed by its region, and named as a region is
       const { at, text, mark } = this.thread;
-      specs.push({ id: 'thread', at, text, kind: 'marker', priority: 1900, pinned: true, glyph: mark && isGlyph(mark) ? mark : 'dot' });
+      if (mark && isGlyph(mark)) specs.push({ id: 'thread', at, text, kind: 'marker', priority: 1900, pinned: true, whole: true, glyph: mark });
+      else specs.push({ id: 'thread', at, text, kind: 'region', priority: 1900, pinned: true, whole: true });
     }
     if (this.storyLayer.active) specs.push(...this.storyLayer.labelSpecs());
     // called from inside the frame, which places the new names straight away
@@ -1529,9 +1546,10 @@ export class GlobeEngine {
         animating = true;
       }
     }
-    const drawn = this.thread?.line.mat.uniforms.uProgress;
-    if (drawn && drawn.value < 1) {
-      drawn.value = Math.min(1, drawn.value + dt / 0.45);
+    const th = this.thread;
+    if (th && th.drawn < 1) {
+      th.drawn = Math.min(1, th.drawn + dt / 0.45);
+      for (const l of th.lines) l.hold(l.style.opacity, th.drawn);
       animating = true;
     }
     const ins = this.cam.insets;
@@ -1765,7 +1783,7 @@ export class GlobeEngine {
     this.labels.dispose();
     for (const l of this.romanLines.values()) l.dispose();
     for (const l of this.eventLines) l.dispose();
-    this.thread?.line.dispose();
+    this.thread?.lines.forEach((l) => l.dispose());
     this.worldLines?.firm.dispose();
     this.worldLines?.soft.dispose();
     this.overlayRT.dispose();

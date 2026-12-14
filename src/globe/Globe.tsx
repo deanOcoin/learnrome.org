@@ -16,7 +16,7 @@ import { handBack } from './story';
 import type { GlobeStoryPort } from './storyTypes';
 import { buildControlTimeline } from '../lib/resolveControl';
 import { threadEnds } from '../lib/eventPlace';
-import { useThread } from '../lib/landing';
+import { threadNow, useThread } from '../lib/landing';
 
 export interface GlobeHandle {
   /** turn to a point; with `describe`, raise that place's or zone's card when the camera lands */
@@ -144,6 +144,20 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // when the event last changed, and the look at it that waits for the reader to rest there
   const steppedAt = useRef(-Infinity);
   const restTimer = useRef(0);
+  // the row of 'What led here' or 'What came of it' the reader is on, as a line from the cause's
+  // place to its effect's: only where both have a place, and not the same one. read as things
+  // stand, so the story's end (set up once, with the engine) can ask for it too
+  const thread = useThread();
+  const threadLine = () => {
+    const { event, events, still } = propsRef.current;
+    const id = threadNow()?.id;
+    const other = id && !still ? events.find((e) => e.id === id) : undefined;
+    const ends = other && threadEnds(event, other);
+    if (!ends) return null;
+    const { here, there } = ends;
+    const [from, to] = event.connects?.includes(other.id) ? [there.at, here.at] : [here.at, there.at];
+    return { from, to, at: there.at, text: there.said, mark: there.mark };
+  };
 
   // one engine for the life of the component
   useEffect(() => {
@@ -261,6 +275,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
               : null,
           }
         );
+        // a row left open under the story still has its line to show
+        if (!moved) engine.setThread(threadLine());
         if (lastEvent.current !== null) lastEvent.current = P.event.id;
       },
     });
@@ -407,21 +423,12 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     return () => window.clearTimeout(restTimer.current);
   }, [event, control, dataReady]);
 
-  // the row of 'What led here' or 'What came of it' the reader is on, drawn from the earlier
-  // event's place to the later one's. only where both have a place, and not the same one. not
-  // keyed on the event: the lists are their entry's own and take their row back as it changes,
-  // and a row of the last entry paired with this one would send the camera after nothing
-  const thread = useThread();
+  // the reader's thread, as its row changes. not keyed on the event: the lists are their entry's
+  // own and take their row back as it changes, and a row of the last entry paired with this one
+  // would send the camera after nothing
   useEffect(() => {
     const engine = engineRef.current;
-    if (!engine || !dataReady || engine.storyActive) return;
-    const { event, events, still } = propsRef.current;
-    const other = thread && !still ? events.find((e) => e.id === thread.id) : undefined;
-    const ends = other ? threadEnds(event, other) : null;
-    if (!other || !ends) return engine.setThread(null);
-    const { here, there } = ends;
-    const [from, to] = other.year < event.year ? [there.at, here.at] : [here.at, there.at];
-    engine.setThread({ from, to, at: there.at, text: there.said, mark: there.mark }, thread!.held);
+    if (engine && dataReady && !engine.storyActive) engine.setThread(threadLine(), thread?.opened);
   }, [thread, dataReady]);
 
   useEffect(() => {
