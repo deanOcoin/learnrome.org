@@ -73,3 +73,25 @@ export function howFar(here: RomeEvent, other: RomeEvent): string {
   const round = d < 1000 ? Math.round(d / 10) * 10 : Math.round(d / 50) * 50;
   return `${round.toLocaleString('en-US')} km away`;
 }
+
+// entries marked this close together happened at one place, as the globe draws it: a city and its
+// walls, a battlefield and the town it is named for
+const SAME_PLACE_KM = 25;
+// and years this close are one moment, not the same ground at another time
+const OTHER_YEARS = 10;
+
+/**
+ * the other entries the globe marks at this entry's own place, in other years: the founding of
+ * Carthage and its fall, Rome sacked by the Gauls and by the Goths. by each entry's first mark,
+ * so an entry with no mark of its own has none. `skip`: entries already listed as tied to it.
+ * oldest first
+ */
+export function sameGround(e: RomeEvent, events: readonly RomeEvent[], skip: ReadonlySet<string> = new Set()): RomeEvent[] {
+  const here = e.markers?.[0]?.at;
+  if (!here) return [];
+  return events.filter((o) => {
+    if (o.id === e.id || skip.has(o.id) || Math.abs(o.year - e.year) < OTHER_YEARS) return false;
+    const there = o.markers?.[0]?.at;
+    return !!there && km(here, there) <= SAME_PLACE_KM;
+  });
+}

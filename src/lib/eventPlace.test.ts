@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../data/events';
-import { PLACED_BY_HAND, eventPlace, howFar } from './eventPlace';
+import { PLACED_BY_HAND, eventPlace, howFar, sameGround } from './eventPlace';
 import { km } from './placeCandidates';
 
 const place = (id: string) => eventPlace(EVENTS.find((e) => e.id === id)!);
@@ -61,5 +61,19 @@ describe('where an event happened', () => {
     // Rome to Carthage
     expect(km([12.48, 41.89], [10.32, 36.85])).toBeGreaterThan(550);
     expect(km([12.48, 41.89], [10.32, 36.85])).toBeLessThan(620);
+  });
+});
+
+describe('the same ground in other years', () => {
+  const byId = (id: string) => EVENTS.find((e) => e.id === id)!;
+  it('finds the entries marked at an entry\'s own place, centuries apart', () => {
+    expect(sameGround(byId('carthage-corinth-146bce'), EVENTS).map((e) => e.id)).toContain('vandals-africa-429ce');
+    expect(sameGround(byId('cynoscephalae-197bce'), EVENTS).map((e) => e.id)).toContain('pharsalus-48bce');
+  });
+  it('leaves out the entry itself, those it is already tied to, the same moment, and an entry with no mark', () => {
+    const e = byId('carthage-corinth-146bce');
+    expect(sameGround(e, EVENTS).some((o) => o.id === e.id || Math.abs(o.year - e.year) < 10)).toBe(false);
+    expect(sameGround(e, EVENTS, new Set(['vandals-africa-429ce'])).map((o) => o.id)).not.toContain('vandals-africa-429ce');
+    expect(sameGround({ ...e, markers: [] }, EVENTS)).toEqual([]);
   });
 });

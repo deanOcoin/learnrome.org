@@ -8,7 +8,7 @@ import { useProse } from '../lib/prose';
 import type { Prose } from '../data/events/full';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { reportNamed, reportPointed, reportThreadAt, reportThreadOpen, useLanding } from '../lib/landing';
-import { howFar, threadEnds } from '../lib/eventPlace';
+import { howFar, sameGround, threadEnds } from '../lib/eventPlace';
 import { useReadLog } from '../lib/readLog';
 import { gapPhrase, lasted } from '../lib/timeWords';
 import { useViewport } from '../lib/useViewport';
@@ -633,6 +633,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
     .sort((a, b) => b.year - a.year);
   const led = useMemo(() => laterEvents(events), [events]);
   const cameOf = (led.get(event.id) ?? []).filter((e) => e.year >= event.year);
+  // the same ground in other years, past the entries already tied to this one above
+  const ground = useMemo(() => sameGround(event, events, new Set([...connects, ...cameOf].map((c) => c.id))), [event, events, connects, cameOf]);
   const rel = RELIABILITY[event.reliability];
   const minutes = READ_MINUTES[event.id];
   // the hint stays open only for the event it was opened on
@@ -1199,6 +1201,14 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           <section className="mt-5" aria-labelledby={`${hid}c`}>
             <h2 id={`${hid}c`} className="eyebrow">What came of it</h2>
             <Thread key={event.id} items={cameOf} year={event.year} read={read} cap onPick={follow} onShow={showThread} onOpened={rowOpened} far={far} />
+          </section>
+        )}
+
+        {/* the place itself through time: other entries the globe marks here, centuries apart */}
+        {!brief && prose && ground.length > 0 && (
+          <section className="mt-5" aria-labelledby={`${hid}g`}>
+            <h2 id={`${hid}g`} className="eyebrow">Here in other years</h2>
+            <Thread key={event.id} items={ground} year={event.year} read={read} cap onPick={follow} onOpened={rowOpened} far={() => ''} />
           </section>
         )}
 
