@@ -236,12 +236,18 @@ imported by `index.css`; the tokens and anything shared stay in `index.css`.
    shader reads the territory target at its own pixel and lays the color into
    the land (masked by the water channel of the terrain tile), applies the
    knowledge veil, lights the result with exaggerated relief, adds the sun's
-   glint on open water, and finally the haze between camera and ground.
+   glint on open water, and finally the haze between camera and ground. The
+   haze is marched in four steps (six moved the picture by less than half a
+   level in 255 and cost a third of a phone's frame), and the water's ripple
+   noise runs only from heights where it can show.
 3. **Space, after the planet.** The Milky Way (a full-screen pass) and the
    stars sit at the far plane and are depth-tested, so the pixels the planet
-   already covers are rejected before the Milky Way's noise runs: the costliest
-   pass in the frame only pays for the sky you can see. The image is the same as
-   drawing space first (checked pixel for pixel against the old order). City lights draw next, added on top.
+   already covers are rejected. The Milky Way's noise is worked out once, at
+   start, into a picture of the whole sky in equatorial coordinates
+   (`bakeMilky`, 2048 by 1024, one byte a texel), so each frame only looks it
+   up. Where every corner of the window falls on the planet, the space and sky
+   passes are skipped altogether (`planetFills`). City lights draw next, added
+   on top.
 4. **The sky and the lines.** A full-screen pass ray-marches the limb for
    pixels that miss the planet; its transmittance table is filled in slices
    before the first frame, so building it never blocks the page. Borders,
@@ -249,7 +255,9 @@ imported by `index.css`; the tokens and anything shared stay in `index.css`.
    for display as the passes before them are (the world borders, which go into
    the territory target, stay linear). A polity's border lines are kept per
    polity and phase and joined into one buffer, so a step that changes one
-   phase rebuilds one piece.
+   phase rebuilds one piece. Rome's borders are rebuilt only when some region's
+   status changed (`romanKey`); the empire's outer edge is drawn twice, a soft
+   wide band under a firm line.
 5. **Names** are DOM text, positioned each frame, faded at the limb, packed
    greedily by priority and kept clear of the chrome (the reader, the timeline,
    the phone sheet). Two territory names on one line need a real gap or the

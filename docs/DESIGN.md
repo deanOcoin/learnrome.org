@@ -76,7 +76,15 @@ there at start-up.
 **Rome** is one warm hue at four saturations: `core`, `provincial`, `client`,
 `contested`. Breakaway territory is the provincial hue hatched, conquests about
 to be given back are dotted, and former Roman land keeps a dashed ochre ghost
-of an outline.
+of an outline. The colour keeps close to one lightness wherever it lies: the
+land moves it only a little, so its texture and valleys read and the relief
+comes from the light, but forest and sand under the same gold give the same gold.
+(It had followed the land's own brightness so far that a province over Britain
+came out rust and one over Egypt cream, which is how a client state and a core
+land are told apart.) From a distance it is laid on more fully; close over a
+province the land's own texture shows through again. The empire's outer edge is
+a firm gold line with a soft band of gold either side of it, so where Rome ends
+reads from orbit; a province's border is the quiet hairline inside it.
 
 **Everyone else** is a cool or neutral hue by family. The six rival hues of the
 corpus (Carthage, Hellenistic, Parthian and Persian, Celtic, Germanic, steppe)
@@ -149,6 +157,9 @@ the window to itself for a moment, one card rises under it: 'The story of Rome,
 on a globe', a sentence on what the place is and that thirty-four rulers have an
 animated story on the way, and three ways in, 'Start at the beginning' lit gold
 (the first path from its first stop), 'Choose a path' and 'Explore on my own'.
+Under them, a quiet row offers the story of the ruler whose empire is on the
+globe behind the card, Trajan's: the stories are the quickest way in, and a
+first visit used to meet them two menus deep.
 The top bar's Paths lights to match. On a phone held sideways the card takes the
 folded reader card's place at the top right while it is up, and the planet
 stands beside it. While the card waits, Rome grows behind it: the globe looks at
@@ -163,9 +174,17 @@ year lives in its
 sheet, which stays with the reading, so while it runs the big year stands over
 the phone's globe too. The paths are the same dialog as ever, and closing it
 goes back to the card. The first choice ends the opening and brings the reading
-back: 'Start at the beginning', a path, 'Explore on my own', Escape, play, any
-move to another event, a region or a power pressed, or the reading opened by
-hand.
+back: 'Start at the beginning', a path, Escape, play, any move to another event,
+a region or a power pressed, or the reading opened by hand. 'Explore on my own'
+(and Escape, which means the same) begins on the map in front of the reader,
+Rome at its widest after the film, with the reading still folded: it used to
+fly back to the huts of 1000 BCE. A press on the card does not stop Rome growing;
+the choice it makes does.
+
+While the film plays and the card waits, the screen keeps one clock: the
+timeline's playhead and the phone sheet's title follow the year on the globe,
+and the folded reading, which names the reader's own entry, is out of sight until
+a way in is chosen.
 
 **The paths.** The first path is the whole story in time order, thirty stops
 past the events that carry the best of the rulers' stories, and its first seven
@@ -231,7 +250,12 @@ under the pointer. A press on another era's band opens that era without moving
 the reader; the switch at the bar's end ('One era', 'Whole story') goes between
 the opened view and every event at one even scale, one half always lit, and
 that choice is kept. The bar holds still under a drag and opens the era the
-drag ended in when it is let go.
+drag ended in when it is let go. Under its ticks lies the shape of Rome's
+reach, a low gold silhouette of how much of the map Rome held at each event, as
+a share of the most it ever held (the sums At a glance draws, never square
+kilometres): it rises through the Republic, stands highest under Trajan and falls
+away to 476, in whatever stretch the bar is showing. The phone's rail carries it
+along its well.
 
 Anything that can be pressed shows a hand under the pointer, on the globe and
 off it (`index.css`, in the base layer, so a drag handle's grab or a disabled
@@ -302,9 +326,10 @@ One plain sentence stands at the foot for each beat and the big year runs with
 it, standing on any year a sentence names for as long as that sentence is up.
 Only the film's own names show while the years run, and at the end four lands
 are named as the last sentence names them, each on its own ground clear of the
-silk's line. The camera stands a little farther from Italy on a phone. A
-small count of the seconds left sits to the left of the line, above it on a
-narrow phone. The last shot brings the globe to rest where the card will
+silk's line. The camera stands a little farther from Italy on a phone. The
+seconds left stand at the end of the line, a ring that empties as they run with
+the number beside it, and Skip comes in beside them when it is offered (on a
+phone, above the line's right end). The last shot brings the globe to rest where the card will
 leave it room. The map's names come up with the card.
 The reading and the timeline step back, and the globe's buttons and key leave until it is over. A press, a key
 or a scroll does not stop it: the first one brings up a small Skip button by
