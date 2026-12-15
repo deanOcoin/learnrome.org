@@ -15,7 +15,12 @@ interface Row {
   /** said aloud in place of a cap that is only a mark */
   say?: string;
   action: string;
+  /** shown only where it works */
+  only?: () => boolean;
 }
+
+// an arrow key's cap carries a drawn arrow: the type's own arrows came out about 5px tall
+const ARROWS: Record<string, string> = { '→': 'M2 7h10M8.5 3.5 12 7l-3.5 3.5', '←': 'M12 7H2M5.5 3.5 2 7l3.5 3.5' };
 
 const GROUPS: { name: string; rows: Row[] }[] = [
   {
@@ -26,8 +31,8 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       // corpus's last entry by year (565 CE), which is not 1453
       { keys: ['→'], say: 'Right arrow', action: 'The next event, or the next stop on a path' },
       { keys: ['←'], say: 'Left arrow', action: 'The event before, or the stop before' },
-      { keys: ['⇧', '→'], say: 'Shift and right arrow', action: 'The start of the next era' },
-      { keys: ['⇧', '←'], say: 'Shift and left arrow', action: 'The start of the era before' },
+      { keys: ['Shift', '→'], say: 'Shift and right arrow', action: 'The start of the next era' },
+      { keys: ['Shift', '←'], say: 'Shift and left arrow', action: 'The start of the era before' },
       { keys: ['Space'], action: 'Play through history, or pause' },
       { keys: ['Home'], action: 'The first entry, 1000 BCE' },
       { keys: ['End'], action: 'The last entry' },
@@ -39,6 +44,8 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       { keys: ['/'], say: 'Slash', action: 'Search for an event, a person, a place or a year' },
       { keys: ['B'], action: 'Switch between Short and Full' },
       { keys: ['R'], action: 'The rulers, and their stories' },
+      // the reader beside the globe (Reader.tsx); a phone's sheet has its own handle
+      { keys: ['H'], action: 'Fold the reading away, or bring it back' },
       // one at a time: help over the welcome closes to the welcome
       { keys: ['Esc'], say: 'Escape', action: 'Close what’s on top, or go back to where you were reading' },
       { keys: ['?'], say: 'Question mark', action: 'This list' },
@@ -56,6 +63,8 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       { keys: ['L'], action: 'Look further right' },
       { keys: ['I'], action: 'Look further up' },
       { keys: ['K'], action: 'Look further down' },
+      // useAppState's P. dropped where a page can't go full screen (an iPhone)
+      { keys: ['P'], action: 'Full screen, for a projector', only: () => document.fullscreenEnabled },
     ],
   },
 ];
@@ -80,15 +89,21 @@ export default function ShortcutsHelp({ onClose }: Props) {
             <section key={g.name} className={k === 2 ? 'sm:col-start-2 sm:row-span-2 sm:row-start-1' : 'sm:col-start-1'} aria-label={g.name}>
               <h2 className="eyebrow">{g.name}</h2>
               <dl className="mt-1.5">
-                {g.rows.map((r) => (
+                {g.rows.filter((r) => !r.only || r.only()).map((r) => (
                   <div key={r.keys.join('+')} className="flex min-h-[34px] items-center gap-3 py-1">
-                    <dt className="flex w-[66px] shrink-0 items-center gap-1">
+                    <dt className="flex w-[84px] shrink-0 items-center gap-1">
                       {r.say && <span className="sr-only">{r.say}</span>}
                       {r.keys.map((c) => (
                         // a cap as it is drawn everywhere else a key is named; not a button, and
                         // unread where the words above say it better
                         <kbd key={c} aria-hidden={r.say ? true : undefined} className="keycap dlg-key tnum pointer-events-none flex h-7 min-w-7 items-center justify-center px-1.5 text-[11.5px] font-medium text-ink">
-                          {c}
+                          {ARROWS[c] ? (
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                              <path d={ARROWS[c]} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          ) : (
+                            c
+                          )}
                         </kbd>
                       ))}
                     </dt>
@@ -102,8 +117,9 @@ export default function ShortcutsHelp({ onClose }: Props) {
 
         <p className="mt-5 text-[12px] leading-relaxed text-ink-dim">
           {/* true of the reading: with focus in it, these three scroll the entry (useAppState's readerKey) */}
-          While the keyboard is in the reading, Space, Home and End move through the entry itself, as on any page. None of
-          these are needed: everything has a button on screen too. With a mouse, drag the globe to spin it, scroll to come
+          While the keyboard is in the reading, Space, Home and End move through the entry itself, as on any page. A
+          presenter’s clicker works too: away from the reading, Page Down and Page Up step like the arrows. None of these
+          are needed: everything has a button on screen too. With a mouse, drag the globe to spin it, scroll to come
           closer, and right-drag to tilt toward the horizon.
         </p>
       </div>

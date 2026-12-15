@@ -62,13 +62,38 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
   // folding swaps one button for another; keep keyboard focus on whichever is there now. the one
   // going away is inert while it leaves, so focus still inside it counts as lost
   const focusedFor = useRef(open);
+  // folded by H with the keyboard on nothing in particular: nothing was lost, so nothing is moved
+  const keyFromPage = useRef(false);
   useEffect(() => {
     if (focusedFor.current === open) return;
     focusedFor.current = open;
+    const fromPage = keyFromPage.current;
+    keyFromPage.current = false;
+    if (fromPage) return;
     const a = document.activeElement;
     const gone = open ? cardRef.current : asideRef.current;
     if (!a || a === document.body || gone?.contains(a)) (open ? foldRef : openRef).current?.focus();
   }, [open]);
+
+  // H folds the panel and brings it back, for a presenter who wants the globe whole. the same
+  // guards as the app's own keys: never from a field, a dialog, or search on its way in
+  const toggleRef = useRef(onToggle);
+  toggleRef.current = onToggle;
+  const paletteRef = useRef(app.showPalette);
+  paletteRef.current = app.showPalette;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== 'h' && e.key !== 'H') || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
+      if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if (paletteRef.current || document.querySelector('[aria-modal="true"]')) return;
+      keyFromPage.current = !document.activeElement || document.activeElement === document.body;
+      toggleRef.current();
+      // a toggle that changed nothing mustn't leave its mark on the next one
+      window.setTimeout(() => (keyFromPage.current = false), 0);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const { onPath, prev, next, go } = useNeighbours();
   // the scroller remounts with the panel, so it is kept as state: what watches it follows
@@ -108,7 +133,7 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
   // the end of a path is the recap under its last stop. pressed from the keyboard (a click with no
   // pointer, detail 0), focus goes with the eyes to its first stop, so the next Tab walks the recap
   // rather than starting over at the top of the entry. a click leaves it in the reading, as a click
-  // in the text would: Space there reads on, where on a clicked stop it starts playback
+  // in the text would: Space there reads on
   const toRecap = (e: React.MouseEvent) => {
     const el = scrollRef.current;
     if (!el) return;
@@ -168,9 +193,9 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
         onClick={onToggle}
         className="reader-fold btn-ghost hit absolute right-3 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full text-ink-dim short:top-1"
         aria-label="Fold the reading panel away"
-        title="Fold away, keep the globe"
+        title="Fold away, keep the globe (H)"
       >
-        <ArrowGlyph dir="right" />
+        <FoldGlyph />
       </button>
       {/* above the reading, never scrolled away with it: the way back to the reader's place while
           the panel shows anything else. it ends short of the fold button, which sits over its end */}
@@ -236,6 +261,17 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
       {card}
       {aside}
     </>
+  );
+}
+
+/** a panel with its column at the right: the panel folds, rather than an arrow that reads as next */
+function FoldGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <rect x="0.75" y="1.75" width="12.5" height="10.5" rx="2.4" stroke="currentColor" strokeWidth="1.3" />
+      <path d="M8.6 2v10" stroke="currentColor" strokeWidth="1.3" />
+      <path d="M8.6 2.4H11a1.6 1.6 0 0 1 1.6 1.6v6a1.6 1.6 0 0 1-1.6 1.6H8.6z" fill="currentColor" opacity=".3" />
+    </svg>
   );
 }
 
