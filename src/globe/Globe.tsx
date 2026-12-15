@@ -9,7 +9,7 @@ import { REGION_META } from '../data/regionMeta';
 import { regionName } from '../data/regionNames';
 import { STATUS_LABEL, formatEventRange, formatYear, type ControlStatus, type RegionId, type RomeEvent } from '../types';
 import type { Insets } from './camera';
-import type { LonLat } from './geo';
+import { angleBetween, toVec, type LonLat } from './geo';
 import { ON_THE_GLOBE_ID, type CardTarget } from '../lib/globeCard';
 import { cardFor, cardSaid, cardPosition, natureCard, workCard, workInPlaceCard, type Card, type CardFit } from './card';
 import { handBack } from './story';
@@ -18,7 +18,8 @@ import type { GlobeStoryPort } from './storyTypes';
 import type { Work } from '../data/works/types';
 import type { Feature, River } from '../data/terrain/types';
 import { buildControlTimeline } from '../lib/resolveControl';
-import { threadEnds } from '../lib/eventPlace';
+import { eventPlace, threadEnds } from '../lib/eventPlace';
+import { loadEraProse, peekProse } from '../lib/prose';
 import { reportThreadAt, reportWandered, threadNow, useNamed, usePointed, useThread, useWandered } from '../lib/landing';
 import { gapPhrase } from '../lib/timeWords';
 
@@ -175,6 +176,25 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     return { from, to, at: there.at, text: there.said, mark: there.mark, id: other.id };
   };
 
+  // what the camera last framed for the entry, while the camera is still on it: null once anything
+  // else has moved it (a hand, a link, a button, a story, the opening's planet)
+  const looked = useRef<string | null>(null);
+  const lookAt = (engine: GlobeEngine, e: RomeEvent, changed: RegionId[], instant = false) => {
+    const pts = focusPoints(e, changed, loreNow.current.works, worldRef.current);
+    if (pts.length) engine.frame(pts, { min: 0.3, instant });
+    else engine.home(instant);
+    looked.current = `${e.id} ${pts.join(' ')}`;
+  };
+  // what the entry's look takes in came later (its road, the world's cities, its own text): framed
+  // again with it, unless something has moved the camera off the entry since
+  const lookAgain = () => {
+    const engine = engineRef.current;
+    const P = propsRef.current;
+    if (!engine || engine.storyActive || P.still || P.opening || !looked.current?.startsWith(`${P.event.id} `)) return;
+    const pts = focusPoints(P.event, P.changed, loreNow.current.works, worldRef.current);
+    if (`${P.event.id} ${pts.join(' ')}` !== looked.current) lookAt(engine, P.event, P.changed);
+  };
+
   // one engine for the life of the component
   useEffect(() => {
     const host = hostRef.current;
@@ -266,6 +286,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       moved: () => {
         // a hand on the globe is the reader's own look: the one waiting for them to rest is off
         window.clearTimeout(restTimer.current);
+        looked.current = null;
         if (!quiet()) propsRef.current.onExplore?.();
       },
       ready: () => {
@@ -301,6 +322,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         return i < 0 ? null : buildControlTimeline(P.events).stateAt(i);
       },
       storyBegan: () => {
+        looked.current = null;
         if (alive) setTip(null);
       },
       // the story is over: the app's picture as the props hold it now, and the camera back where
@@ -332,9 +354,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
               ? () => engine.frameEmpire()
               : moved
               ? () => {
-                  const pts = focusPoints(P.event, P.changed, engine, loreNow.current.works);
-                  if (pts.length) engine.frame(pts, { min: 0.3, instant: !watched });
-                  else engine.home(!watched);
+                  lookAt(engine, P.event, P.changed, !watched);
                   P.onLanding?.(Math.max(0, engine.landsAt() - performance.now()));
                 }
               : null,
@@ -358,10 +378,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     // visit opens on the whole planet instead: it is the thing to see first
     {
       const P = propsRef.current;
-      const pts = focusPoints(P.event, P.changed, engine, loreNow.current.works);
       if (P.opening) engine.home(true);
-      else if (pts.length) engine.frame(pts, { instant: true, min: 0.3 });
-      else engine.home(true);
+      else lookAt(engine, P.event, P.changed, true);
     }
     engine.init();
 
@@ -390,6 +408,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         if (!engine.storyActive) engine.setYear(propsRef.current.event.year);
         engine.setWorld(w);
         propsRef.current.onWorld?.(w);
+        // a city the entry's title names can be looked at now
+        lookAgain();
       })
       .catch(() => undefined);
     return () => {
@@ -459,15 +479,14 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (still && stillFrom.current == null) stillFrom.current = lastEvent.current ?? event.id;
     const back = !still && stillFrom.current === event.id;
     if (!still) stillFrom.current = null;
+    if (!first && lastEvent.current !== event.id) looked.current = null;
     // the flight is planned first, so the change flash can be timed to land with the camera
     if (!first && lastEvent.current !== event.id && !still && !back) {
       const look = () => {
         if (engine.storyActive || propsRef.current.still) return false;
-        const pts = focusPoints(event, changed, engine, loreNow.current.works);
         // an event with nothing to point at goes back to the whole Mediterranean, rather than
         // leaving the last event's place on screen under this one's title
-        if (pts.length) engine.frame(pts, { min: 0.3 });
-        else engine.home();
+        lookAt(engine, event, changed);
         propsRef.current.onLanding?.(Math.max(0, engine.landsAt() - performance.now()));
         return true;
       };
@@ -558,27 +577,36 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (engine && dataReady && !engine.storyActive) engine.setPoint(pointed);
   }, [pointed, dataReady]);
 
+  // the works came, or the entry's text: look again with them
+  useEffect(() => lookAgain(), [lore.works]);
+  useEffect(() => {
+    if (!peekProse(event)) loadEraProse(event.era).then(lookAgain, () => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [event.id]);
+
   const frameEvent = useCallback(() => {
     const engine = engineRef.current;
     if (!engine || engine.storyActive) return;
     const P = propsRef.current;
-    const pts = focusPoints(P.event, P.changed, engine, loreNow.current.works);
-    if (pts.length) engine.frame(pts, { min: 0.3 });
-    else engine.home();
+    lookAt(engine, P.event, P.changed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // the engine when the app may move it: not while a story has it
+  // the engine when the app may move it: not while a story has it. whatever it is asked to do,
+  // the camera is not the entry's own look from then on
   const free = () => {
     const engine = engineRef.current;
-    return engine && !engine.storyActive ? engine : null;
+    if (!engine || engine.storyActive) return null;
+    looked.current = null;
+    return engine;
   };
 
   useImperativeHandle(
     ref,
     () => ({
       flyTo: (at, distance = 0.22, describe) => {
-        const engine = engineRef.current;
-        if (!engine || engine.storyActive) return;
+        const engine = free();
+        if (!engine) return;
         engine.frame([at], { min: distance, max: distance });
         if (!describe) return;
         // the words are fetched while the camera flies, so the card lands with them
@@ -594,7 +622,16 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       turn: (dx, dy) => free()?.turn(dx, dy),
       northUp: () => free()?.northUp(),
       frameEvent,
-      home: () => free()?.home(),
+      home: () => {
+        const engine = free();
+        if (!engine) return;
+        // the whole planet, turned toward the entry's place where that lies far from the
+        // Mediterranean: seen from over Greece, the Hydaspes sat on the dark limb
+        const at = eventPlace(propsRef.current.event)?.at;
+        const d = engine.cam.globeDistance();
+        if (at && angleBetween(toVec(...at), toVec(...HOME)) > FAR_FROM_HOME) engine.frame([HOME, at], { min: d, max: d });
+        else engine.home();
+      },
       frameEmpire: () => free()?.frameEmpire(),
       story: () => {
         const engine = engineRef.current;
@@ -699,8 +736,13 @@ function graphicsOf(e: RomeEvent, changed: RegionId[]) {
   return { id: e.id, markers: e.markers ?? [], movements: e.movements ?? [], focus: e.nonTerritorial ? e.spatialFocus ?? [] : [], changed };
 }
 
-/** what the camera should look at for an event: its markers, journeys, the road or wall it is about, and the regions it touched */
-function focusPoints(e: RomeEvent, changed: RegionId[], engine: GlobeEngine, works: readonly Work[] = []): LonLat[] {
+// the middle of the engine's home view, and how far (radians) a place may lie from it before the
+// whole planet is turned toward it
+const HOME: LonLat = [22, 30];
+const FAR_FROM_HOME = 0.6;
+
+/** what the camera should look at for an event: its markers, journeys and the road or wall it is about, else the places its own words name; and the regions it touched */
+function focusPoints(e: RomeEvent, changed: RegionId[], works: readonly Work[], world: World | null): LonLat[] {
   const pts: LonLat[] = [];
   for (const m of e.markers ?? []) pts.push(m.at);
   for (const mv of e.movements ?? []) pts.push(...mv.path);
@@ -710,12 +752,33 @@ function focusPoints(e: RomeEvent, changed: RegionId[], engine: GlobeEngine, wor
     for (const s of w.stretches) if (stands(s.from, s.to, e.yearEnd ?? e.year)) pts.push(...s.path);
   }
   const regions = new Set<RegionId>([...changed, ...(e.spatialFocus ?? [])]);
+  if (!pts.length) pts.push(...wordPlaces(e, world, regions.size === 0));
   for (const id of regions) {
     const m = REGION_META[id];
     if (m) pts.push(m.labelAnchor);
   }
-  void engine;
   return pts;
+}
+
+/**
+ * where an entry with no mark of its own is, by its own words: a city its title names (the peace of
+ * 201 is about Carthage, though only Spain changed). with no region to look at either, the cities
+ * its text links, as the reading links them, and failing those Rome, where its text says Rome
+ */
+function wordPlaces(e: RomeEvent, world: World | null, alone: boolean): LonLat[] {
+  const y = e.year;
+  const titled = (world?.data.places ?? []).filter((pl) => {
+    if (pl.id === 'rome' || (pl.spans && !pl.spans.some(([a, b]) => y >= a && (b == null || y <= b)))) return false;
+    // the name it bore that year, as the globe writes it
+    let name = pl.names[0].name;
+    for (const n of pl.names) if ((n.from ?? Infinity) <= y) name = n.name;
+    return name.length > 3 && new RegExp(`(^|[^\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'u').test(e.title);
+  });
+  if (titled.length || !alone) return titled.map((pl) => pl.at);
+  const prose = peekProse(e);
+  if (prose?.cities?.length) return prose.cities.map((c) => c.at);
+  const rome = REGION_META.latium?.labelAnchor;
+  return rome && prose && /\bRome\b/.test(`${e.title} ${prose.body}`) ? [rome] : [];
 }
 
 /** the events tied to this one (what led to it, what came of it) that put a mark of their own on the globe, the nearest in time first, six at most */
