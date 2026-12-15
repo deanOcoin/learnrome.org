@@ -26,7 +26,7 @@ interface Props {
   onExplore: () => void;
   /** words for the app's live region: the offer is said once as it comes up */
   onSay?: (text: string) => void;
-  /** the story of the ruler whose empire the globe rests on, once the stories' index is here */
+  /** the story behind what the globe shows, once the stories' index is here */
   story?: StoryOffer | null;
   onStory?: (id: string) => void;
 }
@@ -122,7 +122,7 @@ export default function Opening({ shown, place, grows: mayGrow, onHeight, onBegi
         </button>
       </div>
       {/* the quickest way to the stories, which a first visit otherwise met two menus deep: the one
-          whose empire is on the globe behind the card. its room is kept while the index comes, so
+          behind what the globe shows. its room is kept while the index comes, so
           the card never grows under the globe that framed itself above it */}
       {onStory && (
         <div className="opening-story mt-3 border-t border-line/60 pt-1.5 short-480:hidden">

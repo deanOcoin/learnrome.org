@@ -85,18 +85,22 @@ void main() {
   // territory steps back as you come in close, the land itself is the point down there
   ov *= uTintFade;
   if (ov.a > 0.002) {
-    // the territory's own colour at close to one lightness wherever it lies: the land moves it a
-    // little, so texture and river valleys still read, and the relief comes from the light. it had
-    // followed the land's brightness so far that Rome's gold was rust over Britain and cream over
-    // Egypt, which is how a province and a client state are told apart
+    // a strong fill (Rome's lands, the corpus's rivals) keeps close to one lightness wherever it
+    // lies: the land moves it a little, so texture and river valleys still read, and the relief
+    // comes from the light. it had followed the land's brightness so far that Rome's gold was rust
+    // over Britain and cream over Egypt, which is how a province and a client state are told
+    // apart. a faint fill (a people, a power the Mediterranean had barely heard of) still follows
+    // the land as before: held at one lightness it stood out of dark forest as a pale slab
     vec3 tint = ov.rgb / ov.a;
     float l = lum(albedo);
-    vec3 tinted = tint * 1.08 * clamp(pow(l / 0.16, 0.22), 0.82, 1.18);
-    // and laid on more fully from a distance, so little of the land's own colour shows through it:
-    // forest and sand under the same gold give the same gold, a faint colour stays faint. coming
-    // in over a province the land's own texture is what there is to see, and it shows again
+    float strong = smoothstep(0.3, 0.55, ov.a);
+    float k = mix(clamp(pow(l / 0.16, 0.55), 0.42, 1.45), 1.08 * clamp(pow(l / 0.16, 0.22), 0.82, 1.18), strong);
+    vec3 tinted = tint * k;
+    // and a strong fill is laid on more fully from a distance, so little of the land's own colour
+    // shows through it: forest and sand under the same gold give the same gold. coming in over a
+    // province the land's own texture is what there is to see, and it shows again
     float a = clamp(ov.a, 0.0, 1.0);
-    a = 1.0 - pow(1.0 - a, 1.0 + 0.3 * clamp((uTintFade - 0.7) / 0.3, 0.0, 1.0));
+    a = 1.0 - pow(1.0 - a, 1.0 + 0.3 * strong * clamp((uTintFade - 0.7) / 0.3, 0.0, 1.0));
     albedo = mix(albedo, tinted, a * land);
   }
 

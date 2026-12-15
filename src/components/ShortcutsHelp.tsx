@@ -44,8 +44,6 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       { keys: ['/'], say: 'Slash', action: 'Search for an event, a person, a place or a year' },
       { keys: ['B'], action: 'Switch between Short and Full' },
       { keys: ['R'], action: 'The rulers, and their stories' },
-      // the reader beside the globe (Reader.tsx); a phone's sheet has its own handle
-      { keys: ['H'], action: 'Fold the reading away, or bring it back' },
       // one at a time: help over the welcome closes to the welcome
       { keys: ['Esc'], say: 'Escape', action: 'Close what’s on top, or go back to where you were reading' },
       { keys: ['?'], say: 'Question mark', action: 'This list' },
@@ -54,6 +52,9 @@ const GROUPS: { name: string; rows: Row[] }[] = [
   {
     name: 'The globe',
     rows: [
+      // the reader beside the globe (Reader.tsx); a phone's sheet has its own handle. with the
+      // globe's keys, since it gives the globe the window: the two columns stay even
+      { keys: ['H'], action: 'Fold the reading away, or bring it back' },
       { keys: ['F'], action: 'Center the globe on this event' },
       { keys: ['W'], action: 'Pull back to see the whole world' },
       { keys: ['N'], action: 'Turn north up and look straight down' },
@@ -91,7 +92,7 @@ export default function ShortcutsHelp({ onClose }: Props) {
               <dl className="mt-1.5">
                 {g.rows.filter((r) => !r.only || r.only()).map((r) => (
                   <div key={r.keys.join('+')} className="flex min-h-[34px] items-center gap-3 py-1">
-                    <dt className="flex w-[84px] shrink-0 items-center gap-1">
+                    <dt className={`flex ${k === 2 ? 'w-[66px]' : 'w-[84px]'} shrink-0 items-center gap-1`}>
                       {r.say && <span className="sr-only">{r.say}</span>}
                       {r.keys.map((c) => (
                         // a cap as it is drawn everywhere else a key is named; not a button, and

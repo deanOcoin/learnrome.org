@@ -640,12 +640,22 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // the globe and the big year on another entry than the reader's: the folded reading, which names
   // the reader's, is out of sight until a way in is chosen (the timeline and the sheet follow the globe)
   const openingLook = app.opening && (filming || growing != null);
-  // the card's story: the ruler of the empire the opening rests on
+  // the card's story: the one behind what the globe shows, the empire the opening rests on, or the
+  // reader's own entry once a skip has put the globe back on it, or the first story after it
+  // (Trajan's over the huts of 1000 BCE was about another map)
   const storyIx = useRulerIndex();
+  const looking = growing != null;
   const restStory = useMemo(() => {
-    const e = app.opening ? app.events[eventIndexById(GROWTH_REST)] : undefined;
-    return e && storyIx ? storyIx.forEvent(e.id, e.year) : null;
-  }, [app.opening, app.events, storyIx]);
+    if (!app.opening || !storyIx) return null;
+    const rest = app.events[eventIndexById(GROWTH_REST)];
+    if (looking) return rest ? storyIx.forEvent(rest.id, rest.year) : null;
+    // the reader's entry, or the first story after it (the huts of 1000 BCE lead to Romulus)
+    for (let i = app.index; i < Math.min(app.events.length, app.index + 40); i++) {
+      const offer = storyIx.forEvent(app.events[i].id, app.events[i].year);
+      if (offer) return offer;
+    }
+    return rest ? storyIx.forEvent(rest.id, rest.year) : null;
+  }, [app.opening, app.events, app.index, storyIx, looking]);
   // the caption keys its count on the index: with the open event's it held still and the years
   // jumped, so it is handed the moment's own, and counts back to rest when the run ends
   const yearApp = useMemo(() => (growing == null ? app : { ...app, event: shownEvent, index: growing }), [app, growing, shownEvent]);

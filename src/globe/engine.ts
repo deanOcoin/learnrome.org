@@ -1977,7 +1977,7 @@ export class GlobeEngine {
     // a name first, then the open event's own marks, then a line, then the land under them all
     const name = this.labels.pressed(x, y);
     if (name === 'thread' && this.thread?.id) return { kind: 'tie', id: this.thread.id, at };
-    if (name?.startsWith('m:') || (!name && this.onOwnMark(x, y))) return { kind: 'mark', at };
+    if (name?.startsWith('m:')) return { kind: 'mark', at };
     if (name) {
       const id = name.slice(2);
       const kind = ({ c: 'place', w: 'work', n: 'nature', t: 'tie' } as const)[name[0] as 'c' | 'w' | 'n' | 't'];
@@ -1985,6 +1985,9 @@ export class GlobeEngine {
     }
     const line = this.lineAt(at);
     if (line) return line;
+    // a fingertip's reach round the entry's own marks comes after a road or a wall under it: one
+    // meeting at the mark (the Via Aemilia at the Rubicon) could not be pressed at all
+    if (!name && this.onOwnMark(x, y)) return { kind: 'mark', at };
     for (const r of this.regions) {
       if (!inBox(at, r.box)) continue;
       if (r.polys.some((p) => inPolygon(at, p))) {

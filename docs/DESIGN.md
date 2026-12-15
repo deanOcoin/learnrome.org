@@ -157,9 +157,9 @@ the window to itself for a moment, one card rises under it: 'The story of Rome,
 on a globe', a sentence on what the place is and that thirty-four rulers have an
 animated story on the way, and three ways in, 'Start at the beginning' lit gold
 (the first path from its first stop), 'Choose a path' and 'Explore on my own'.
-Under them, a quiet row offers the story of the ruler whose empire is on the
-globe behind the card, Trajan's: the stories are the quickest way in, and a
-first visit used to meet them two menus deep.
+Under them, a quiet row offers the story behind what the globe shows: Trajan's
+over his empire after the film, the reader's own entry's after a skip. The stories
+are the quickest way in, and a first visit used to meet them two menus deep.
 The top bar's Paths lights to match. On a phone held sideways the card takes the
 folded reader card's place at the top right while it is up, and the planet
 stands beside it. While the card waits, Rome grows behind it: the globe looks at
