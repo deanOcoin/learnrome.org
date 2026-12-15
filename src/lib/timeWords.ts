@@ -55,7 +55,7 @@ export function gapPhrase(eventYear: number, otherYear: number): string {
  * writing inside an entry that runs for more than a century, and under two centuries from an
  * entry dated only 'c.' (`circa`)
  */
-export function whenWritten(year: number, yearEnd: number | undefined, wrote: readonly [number, number], circa = false): string {
+export function writingGap(year: number, yearEnd: number | undefined, wrote: readonly [number, number], circa = false): string {
   const end = yearEnd ?? year;
   if (wrote[1] < year) return '';
   // an entry that runs for centuries has no one time to be written at

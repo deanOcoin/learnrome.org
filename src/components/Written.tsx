@@ -6,7 +6,7 @@ import type { RomeEvent, Source } from '../types';
  * sources and in the work's own tone: ', written about 70 years later'. nothing for a modern
  * historian, or where the note says it
  */
-export default function Written({ source, entry }: { source: Source; entry: Pick<RomeEvent, 'year' | 'yearEnd' | 'dateNote'> }) {
+export default function Written({ source, entry }: { source: Source; entry: Pick<RomeEvent, 'id' | 'year' | 'yearEnd' | 'dateNote'> }) {
   const when = writtenWhen(source, entry);
   if (!when) return null;
   return (

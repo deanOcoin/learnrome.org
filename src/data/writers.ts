@@ -6,7 +6,7 @@
 // and gets no line. the name is the corpus's own `author`, and writers.test.ts fails on one no
 // entry cites
 
-import { whenWritten } from '../lib/timeWords';
+import { writingGap } from '../lib/timeWords';
 import type { RomeEvent, Source } from '../types';
 
 export const WROTE: Readonly<Record<string, readonly [number, number]>> = {
@@ -124,8 +124,11 @@ const WORKS: Readonly<Record<string, readonly [number, number] | null>> = {
   'Cicero, Brutus': [-46, -46],
   'Cicero, Tusculan Disputations': [-45, -45],
   'Sallust, The Conspiracy of Catiline': [-42, -41],
-  // summaries made in the fourth century CE of books Livy wrote under Augustus: neither date is theirs
+  // summaries made in the fourth century CE of books Livy wrote under Augustus: neither date is
+  // theirs. the same for Zonaras's twelfth-century summary of Dio, where it is the thing cited;
+  // Dio's own books that survive abridged are still his telling, and keep his date
   'Livy, Periochae': null,
+  'Cassius Dio, Roman History (Zonaras epitome)': null,
   // the lives of the emperors came before the Parallel Lives, under the Flavians
   'Plutarch, Galba': [79, 96],
   'Josephus, Jewish Antiquities': [93, 94],
@@ -143,13 +146,28 @@ const WORKS: Readonly<Record<string, readonly [number, number] | null>> = {
 const SAYS_WHEN =
   /\b(?:wr(?:ote|itten|iting)|composed|compiled|published|contemporar\w*|eyewitness\w*|at the time|after the fact|living memory|period itself|later|(?:years?|decades?|centur(?:y|ies)|generations?) (?:after|afterwards?|earlier|before|on|removed|old)|\w+-century|century (?:BCE|CE)|in \d+ (?:BCE|CE)|\d{2,4}s)\b/i;
 
+// cited in an entry for something that happened long after it (Tacitus on Seneca's death, under
+// the trial of Socrates; Livy and Cicero on what Rome took from Solon's laws in the 450s): the
+// years from the entry are not how far the writer stood from what he tells
+const OF_LATER: Readonly<Record<string, readonly string[]>> = {
+  'solon-594bce': ['Livy', 'Cicero'],
+  'parthenon-447bce': ['Suetonius'],
+  'peloponnesian-war-431bce': ['Tacitus'],
+  'socrates-399bce': ['Tacitus'],
+  'alexandria-331bce': ['Suetonius'],
+  'greek-doctors-219bce': ['Suetonius'],
+  'delos-166bce': ['Appian'],
+};
+
 /** how far a source stands from the entry that cites it: 'about 70 years later'. '' for a writer not dated here, and where the source's note says it already */
-export function writtenWhen(source: Source, entry: Pick<RomeEvent, 'year' | 'yearEnd' | 'dateNote'>): string {
+export function writtenWhen(source: Source, entry: Pick<RomeEvent, 'year' | 'yearEnd' | 'dateNote'> & { id?: string }): string {
   if (source.note && SAYS_WHEN.test(source.note)) return '';
+  if (entry.id && OF_LATER[entry.id]?.includes(source.author)) return '';
   const cited = `${source.author}, ${source.work}`;
   const work = Object.keys(WORKS).find((k) => cited.startsWith(k));
   const wrote = work ? WORKS[work] : WROTE[source.author];
-  return wrote ? whenWritten(entry.year, entry.yearEnd, wrote, entry.dateNote?.startsWith('c.')) : '';
+  return wrote ? writingGap(entry.year, entry.yearEnd, wrote, entry.dateNote?.startsWith('c.')) : '';
 }
 
 export const DATED_WORKS = Object.keys(WORKS);
+export const CITED_FOR_LATER = Object.entries(OF_LATER).flatMap(([id, authors]) => authors.map((author) => [id, author] as const));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FULL_EVENTS } from './events/full';
-import { DATED_WORKS, WROTE, writtenWhen } from './writers';
+import { CITED_FOR_LATER, DATED_WORKS, WROTE, writtenWhen } from './writers';
 
 describe('when the ancient writers wrote', () => {
   it('names only writers and works the corpus cites, as it cites them', () => {
@@ -8,6 +8,8 @@ describe('when the ancient writers wrote', () => {
     const cited = new Set(sources.map((s) => s.author));
     expect(Object.keys(WROTE).filter((a) => !cited.has(a))).toEqual([]);
     expect(DATED_WORKS.filter((w) => !sources.some((s) => `${s.author}, ${s.work}`.startsWith(w)))).toEqual([]);
+    const byId = new Map(FULL_EVENTS.map((e) => [e.id, e]));
+    expect(CITED_FOR_LATER.filter(([id, author]) => !byId.get(id)?.sources.some((s) => s.author === author))).toEqual([]);
   });
 
   it('gives each a span of years in order', () => {
@@ -41,7 +43,15 @@ describe('when the ancient writers wrote', () => {
     expect(writtenWhen({ author: 'Demosthenes', work: 'Philippics' }, { year: -338 })).toBe('');
     // a summary of the fourth century CE is not Livy's book, and not his date
     expect(writtenWhen({ author: 'Livy', work: 'Periochae 61' }, { year: -121 })).toBe('');
+    expect(writtenWhen({ author: 'Cassius Dio', work: 'Roman History (Zonaras epitome)' }, { year: -272 })).toBe('');
     expect(writtenWhen({ author: 'Livy', work: 'History of Rome 22' }, { year: -216 })).toBe('about 200 years later');
+  });
+
+  it('says nothing where a writer is cited for something long after the entry', () => {
+    // Seneca's death under Nero, told in the entry on the trial of Socrates
+    const annals = { author: 'Tacitus', work: 'Annals 15.64' };
+    expect(writtenWhen(annals, { id: 'socrates-399bce', year: -399, yearEnd: -387 })).toBe('');
+    expect(writtenWhen(annals, { id: 'nero-death-68ce', year: 68 })).toBe('about 40 years later');
   });
 
   it('counts no tens of years from an entry dated c.', () => {
