@@ -1,10 +1,14 @@
 The complete site as static files: HTML, JS, CSS, fonts, the event corpus, the globe's imagery tiles and a reading page for every event. Unzip it onto any static host (or run `npx serve .` inside the folder) and it works as-is. There is no server, no analytics and no network call at runtime.
 
-Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.1.0-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.1.1-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+
+In 3.1.1:
+
+- The opening no longer stops at a press or a drag. The first press, key or scroll brings up a small Skip button, and Skip or Escape leaves the film; until then it plays on. On a phone the Skip button holds still while the captions change.
 
 New in 3.1:
 
-- A first visit opens with twenty-five seconds played on the globe itself: the huts above the Tiber, the founding, Rome's first great road, Hannibal over the Alps, Rome at its widest under Trajan, and the empires east of it joined by the Silk Road. Any press skips it, and "Watch the opening again" is at the foot of How to read the globe.
+- A first visit opens with twenty-five seconds played on the globe itself: the huts above the Tiber, the founding, Rome's first great road, Hannibal over the Alps, Rome at its widest under Trajan, and the empires east of it joined by the Silk Road. A press brings up a Skip button, and "Watch the opening again" is at the foot of How to read the globe.
 - Roads, walls and trade routes in the years they stood: 35 roads, 8 trade routes and 7 frontier walls. The Via Appia reaches Capua in 312 BCE and Brundisium two stages later, Hadrian's Wall goes up in 122 CE, the Silk Road opens stretch by stretch. A road draws itself along its course as you step into its year.
 - 61 single works, from the Great Pyramid and the Pharos to the Colosseum and Hagia Sophia. A city where one stood wears a small arch: press it for what stood there, and again for each one's own card.
 - 41 rivers and the seas, straits and ranges around them, under the names the ancient world used. Press any road, wall, river or sea for what it was, how long, and what it is called now. Search finds them by either name ("Rhine" finds Rhenus), and the key lists what stands in the year on screen.
