@@ -93,8 +93,11 @@ void main() {
     // the Rhine stood out of dark forest as a pale box
     vec3 tint = ov.rgb / ov.a;
     float l = lum(albedo);
-    // Rome's: warm, red over blue and over green, and laid on strongly
-    float warm = smoothstep(0.35, 0.6, (tint.r - tint.b) / max(tint.r, 1e-3)) * step(tint.g, tint.r);
+    // Rome's: warm, red well over blue and over green, and laid on strongly. green against red is
+    // what parts Rome's golds and browns (0.5 to 0.8 of red) from the African kingdoms' olive (0.96),
+    // which red over blue alone took for half Rome's
+    float rg = tint.g / max(tint.r, 1e-3);
+    float warm = smoothstep(0.35, 0.6, (tint.r - tint.b) / max(tint.r, 1e-3)) * (1.0 - smoothstep(0.82, 0.9, rg));
     float strong = smoothstep(0.3, 0.55, ov.a) * warm;
     float k = mix(clamp(pow(l / 0.16, 0.55), 0.42, 1.45), 1.08 * clamp(pow(l / 0.16, 0.22), 0.82, 1.18), strong);
     vec3 tinted = tint * k;
@@ -165,7 +168,7 @@ void main() {
   float tStart = max(0.0, ta.x);
   vec3 trans;
   // four steps: six cost a third of a phone's frame on this alone, and the picture moved by less
-  // than half a level in 255 on average (night-haze.mjs, 2026-12-15)
+  // than half a level in 255 on average (measured 2026-12-15)
   vec3 haze = scatter(uCamPos, rd, tStart, max(tStart, tEnd), uSun, 4, trans);
   // the real thing washes the ground out more than a map can afford; keep a third of it,
   // which still thickens properly toward the limb
