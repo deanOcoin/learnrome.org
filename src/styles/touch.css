@@ -1,0 +1,47 @@
+/* a finger's reach for the small controls a thumb missed: on a touch screen each gets a 44px hit
+   area from an invisible pseudo-element, and the drawing stays the size it is. unlayered, so it
+   wins over a utility on the same element. tokens only, no hex */
+
+@media (pointer: coarse) {
+  /* the film's Skip, 32px tall: up and down into the empty room round it */
+  .prelude-skip {
+    position: relative;
+  }
+  .prelude-skip::after {
+    content: '';
+    position: absolute;
+    inset: -7px -2px;
+  }
+
+  /* play, 40px across (already relative; the inset is from inside its border): up and to the
+     sides, not down onto the steps under it on a phone held sideways */
+  .btn-accent.play-btn::after {
+    content: '';
+    position: absolute;
+    inset: -7px -3px 1px;
+  }
+
+  /* Short and Full beside the reading (a phone on its side), 25px tall: each half reaches up and
+     down. the track lets them out; its halves are round already, so nothing it clipped shows */
+  .rc-seg:not(.rc-seg-thumb) {
+    overflow: visible;
+  }
+  .rc-seg:not(.rc-seg-thumb) > button {
+    position: relative;
+  }
+  .rc-seg:not(.rc-seg-thumb) > button::after {
+    content: '';
+    position: absolute;
+    inset: -10px 0;
+  }
+  /* Full is the narrower word: it reaches a little to its right too, short of the fold's reach */
+  .rc-seg:not(.rc-seg-thumb) > button:last-child::after {
+    right: -6px;
+  }
+
+  /* a story's coin, 13px: wide, and up into the empty band over it rather than down onto the
+     ticks under it, which a finger aims at too */
+  .tl-coin::before {
+    inset: -25px -16px -6px;
+  }
+}

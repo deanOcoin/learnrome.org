@@ -16,6 +16,7 @@
 @import './styles/globe-card.css';
 @import './styles/search-reading.css';
 @import './styles/extent.css';
+@import './styles/touch.css';
 @source './';
 @source '../index.html';
 
