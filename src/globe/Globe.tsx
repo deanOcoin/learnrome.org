@@ -106,18 +106,6 @@ interface Tip {
 
 type KeyBox = { left: number; right: number; bottom: number; h: number };
 
-// the empire of 117 CE, by its corners: Hadrian's wall country, Cape St Vincent, the Atlas coast,
-// the First Cataract, the head of the Gulf, the Caspian side of Armenia, and Dacia's north
-const EMPIRE: LonLat[] = [
-  [-3, 55.5],
-  [-9.5, 37],
-  [-8, 32],
-  [33, 24],
-  [50, 30],
-  [50, 40.5],
-  [25, 48.5],
-];
-
 // events that come quicker than this are someone passing through (a drag along the timeline, a
 // held key): the map keeps up with each, whole, and the camera sets off for the one they rest on.
 // it used to begin a flight for every event passed, none of which got anywhere, and ask for each
@@ -333,7 +321,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
             view: back,
             watched,
             reframe: rest
-              ? () => engine.frameWithin(EMPIRE, 0.92)
+              ? () => engine.frameEmpire()
               : moved
               ? () => {
                   const pts = focusPoints(P.event, P.changed, engine, loreNow.current.works);
@@ -599,7 +587,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       northUp: () => free()?.northUp(),
       frameEvent,
       home: () => free()?.home(),
-      frameEmpire: () => free()?.frameWithin(EMPIRE, 0.92),
+      frameEmpire: () => free()?.frameEmpire(),
       story: () => {
         const engine = engineRef.current;
         return engine?.isReady ? engine.story() : null;

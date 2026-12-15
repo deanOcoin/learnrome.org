@@ -119,7 +119,7 @@ void main() {
   vec3 L = albedo / PI * (sunAtGround * ndl + skyAmbient) + albedo * night;
 
   // open water: a GGX sun glint and a little sky at grazing angles
-  vec3 V = normalize(uCamPos - vPos);
+  vec3 V = normalize(uCamPos - up);
   if (water > 0.01) {
     float fine = clamp(uPxPerRad / 40000.0, 0.0, 1.0);
     vec3 q = vPos * 5000.0;
@@ -142,9 +142,9 @@ void main() {
     L += water * Fv * vec3(0.08, 0.14, 0.26) * dayness;
   }
 
-  // aerial perspective: the haze between the camera and this point
-  vec3 rd = normalize(vPos - uCamPos);
-  float tEnd = length(vPos - uCamPos);
+  // end the haze on the sphere. the flat triangles dip below it, leaving a dark grid at sea
+  vec3 rd = -V;
+  float tEnd = length(up - uCamPos);
   vec2 ta = raySphere(uCamPos, rd, RT);
   float tStart = max(0.0, ta.x);
   vec3 trans;

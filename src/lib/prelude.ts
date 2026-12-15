@@ -12,7 +12,8 @@ import { useSyncExternalStore } from 'react';
 export type PreludePhase = 'idle' | 'playing' | 'landing' | 'over';
 
 let phase: PreludePhase = 'idle';
-let line = '';
+const blank = { line: '', seconds: 0, leaving: false };
+let caption = blank;
 const heard = new Set<() => void>();
 const subscribe = (f: () => void) => {
   heard.add(f);
@@ -35,15 +36,17 @@ export function usePreludePhase(): PreludePhase {
   return useSyncExternalStore(subscribe, preludePhase, () => 'idle');
 }
 
-/** the line the film is saying now, '' between lines */
-export function setPreludeLine(text: string): void {
-  if (text === line) return;
-  line = text;
+// the line and the count share a frame, even when the caption arrives late
+export function setPreludeLine(line: string, seconds: number, leaving = false): void {
+  if (line === caption.line && seconds === caption.seconds && leaving === caption.leaving) return;
+  caption = { line, seconds, leaving };
   tell();
 }
 
-export function usePreludeLine(): string {
-  return useSyncExternalStore(subscribe, () => line, () => '');
+export const preludeLine = () => caption;
+
+export function usePreludeLine() {
+  return useSyncExternalStore(subscribe, preludeLine, () => blank);
 }
 
 // the year the film has reached. told many times a second, so it has listeners of its own and
@@ -59,7 +62,9 @@ export function setFilmYear(y: number | null): void {
 
 /** called with each year as the film reaches it, and with null when the film is over */
 export function onFilmYear(f: (y: number | null) => void): () => void {
+  // a phone turned to its other dock gets a new caption, even while the year stands still
   yearHeard.add(f);
+  if (year != null) f(year);
   return () => {
     yearHeard.delete(f);
   };

@@ -19,6 +19,7 @@ import {
   ShaderMaterial,
   type BufferGeometry,
   type IUniform,
+  type Vector3,
 } from 'three';
 import { FILL_FRAG, FILL_VERT } from './shaders';
 import { fillGeometry } from './mesh';
@@ -154,7 +155,6 @@ export class OverlayLayer {
   private makeFill(g: BufferGeometry, order: number): Fill {
     const mat = this.material();
     const mesh = new Mesh(g, mat);
-    mesh.frustumCulled = false;
     mesh.renderOrder = order;
     return { mesh, mat, strength: 0, target: 0, colour: [0, 0, 0], colourTo: [0, 0, 0], mixT: 1, pulse: 0, pulseAt: 0 };
   }
@@ -311,8 +311,19 @@ export class OverlayLayer {
     this.selectionMat.uniforms.uStrength.value = 0.2;
     this.selection = new Mesh(g, this.selectionMat);
     this.selection.renderOrder = 5;
-    this.selection.frustumCulled = false;
     this.scene.add(this.selection);
+  }
+
+  // the shader drops the far side. skip the whole draw when even the nearest edge
+  // of the bound is beyond it, leaving room for the curve across a triangle
+  cull(camera: Vector3) {
+    const distance = camera.length();
+    const check = (f: Fill) => {
+      const b = f.mesh.geometry.boundingSphere!;
+      f.mesh.visible = (f.strength > 0.002 || f.pulse > 0) && b.center.dot(camera) + b.radius * distance >= 0.99;
+    };
+    this.roman.forEach(check);
+    this.world.forEach(check);
   }
 
   /** advance fades; true while anything is still moving */
@@ -334,11 +345,9 @@ export class OverlayLayer {
         if (now >= f.pulseAt) f.pulse = Math.max(0, f.pulse - dt / 1.5);
         active = true;
       }
-      const c = this.currentColour(f);
-      f.mat.uniforms.uColor.value = c;
+      f.mat.uniforms.uColor.value = f.mixT === 1 ? f.colourTo : this.currentColour(f);
       f.mat.uniforms.uStrength.value = f.strength;
       f.mat.uniforms.uPulse.value = f.pulse * f.pulse;
-      f.mesh.visible = f.strength > 0.002 || f.pulse > 0;
     };
     for (const f of this.roman.values()) step(f, 0.22);
     for (const [k, f] of this.world) {

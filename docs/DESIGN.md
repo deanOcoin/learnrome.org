@@ -302,8 +302,11 @@ One plain sentence stands at the foot for each beat and the big year runs with
 it, standing on any year a sentence names for as long as that sentence is up.
 Only the film's own names show while the years run, and at the end four lands
 are named as the last sentence names them, each on its own ground clear of the
-silk's line. The reading and the timeline step
-back, and the globe's buttons and key leave until it is over. A press, a key
+silk's line. The camera stands a little farther from Italy on a phone. A
+small count of the seconds left sits to the left of the line, above it on a
+narrow phone. The last shot brings the globe to rest where the card will
+leave it room. The map's names come up with the card.
+The reading and the timeline step back, and the globe's buttons and key leave until it is over. A press, a key
 or a scroll does not stop it: the first one brings up a small Skip button by
 the sentence (beside it, or above its end on a phone), where it stays. Only
 Skip or Escape leaves the film early, and until it is over the rest of the page

@@ -30,7 +30,7 @@ const SILK: LonLat[] = [LUOYANG, [108.94, 34.27], [103.83, 36.06], [98.51, 39.74
 export const SILK_WAY = (course: string): boolean => /south of the Taklamakan|by Bactra/.test(course);
 
 // where the camera has come to at each moment, seconds in. it flies from each to the next. the
-// first is wherever the app left the globe, so the film begins without a cut
+// ends come from the globe, where it stands and where the card will leave it room
 const SHOTS: { t: number; view: StoryView | null }[] = [
   { t: 0, view: null },
   // the Mediterranean from high up, then down to Latium
@@ -44,7 +44,7 @@ const SHOTS: { t: number; view: StoryView | null }[] = [
   { t: 18.2, view: { at: [17, 40.5], d: 1.62 } },
   // Rome to China, from over the Pamirs so that both ends are in the light, and back to Rome
   { t: 22.6, view: { at: [78, 36], d: 2.6 } },
-  { t: PRELUDE_S, view: { at: [17, 40.5], d: 1.62 } },
+  { t: PRELUDE_S, view: null },
 ];
 
 // the year at each moment. it stands on the year a line names for as long as that line is read,
@@ -83,14 +83,14 @@ const LINES: [number, number, string][] = [
   [10.3, 12.7, '218 BCE. Hannibal brings an army over the Alps.'],
   [12.95, 15.75, '146 BCE. Rome destroys Carthage and Corinth in the same year.'],
   [16.15, 19.7, 'Trajan marches east. By 116 Rome, at its widest, stands on the Persian Gulf.'],
-  [19.9, 24.4, 'East of Rome stand Parthia, the Kushans and Han China. Silk crosses all three on its way west.'],
+  [19.9, PRELUDE_S, 'East of Rome stand Parthia, the Kushans and Han China. Silk crosses all three on its way west.'],
 ];
 
 // the names on the globe: the app's own while the planet is whole, at the start and as the film
 // hands the globe back; only the film's own while the years run, when any other would last a
 // blink, and at the end, where four lands are named in the line's own words
 const NAMES_OFF = 4.0;
-const NAMES_BACK = 23.6;
+const NAMES_BACK = PRELUDE_S;
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 /** 0 before a, 1 after b */
@@ -140,6 +140,10 @@ export function trunkOf(stretches: readonly { readonly path: readonly LonLat[]; 
 
 export interface PreludeAt {
   frame: GlobeFrame;
+  seconds: number;
+  leaving: boolean;
+  /** the share of the card’s room kept clear at either end */
+  card: number;
   /** the year to show, which runs smoothly where the world's own (frame.year) steps */
   year: number;
   /** what it is saying, '' between lines */
@@ -158,8 +162,12 @@ export interface Prelude {
  * entry that changes the map, up to the one it ends on) and the two battlefields; `silk` is the
  * Silk Road's course where the works have one, so the film's line runs on the globe's own
  */
-export function makePrelude(o: { start: StoryView; events: readonly RomeEvent[]; silk?: readonly LonLat[] }): Prelude {
-  const shots = SHOTS.map((s) => ({ t: s.t, view: s.view ?? o.start }));
+export function makePrelude(o: { start: StoryView; end: StoryView; compact?: boolean; events: readonly RomeEvent[]; silk?: readonly LonLat[] }): Prelude {
+  const shots = SHOTS.map(({ t, view }) => {
+    if (!view) return { t, view: t === 0 ? o.start : o.end };
+    // give Italy a little more room on a phone. keep the four names on the silk road at full size
+    return { t, view: o.compact && view.d <= 1.05 ? { ...view, d: view.d * 1.14 } : view };
+  });
   const site = (id: string, fallback: LonLat): LonLat => o.events.find((e) => e.id === id)?.markers?.[0]?.at ?? fallback;
   const cannae = site('cannae-216bce', [16.13, 41.31]);
   const march: LonLat[] = [...(MOVEMENTS['hannibal-alps-218bce']?.[0]?.path ?? []), site('trasimene-217bce', [12.1, 43.13]), cannae];
@@ -210,8 +218,12 @@ export function makePrelude(o: { start: StoryView; events: readonly RomeEvent[];
     let roman: string | null = o.events[0]?.id ?? null;
     for (const s of steps) if (s.year <= year) roman = s.id;
     const lit = (from: number) => ({ o: span(t, from, from + 0.8, 23.0, 24.2), pulse: 1 - ramp(t, from + 0.4, from + 1.8) });
+    const room = span(t, 0, 1.3, 23.05, PRELUDE_S);
     return {
       year,
+      seconds: Math.ceil((PRELUDE_S * 1000 - t * 1000) / 1000),
+      leaving: t >= PRELUDE_S - 0.16,
+      card: 1 - room * room * (3 - 2 * room),
       line: LINES.find(([from, to]) => t >= from && t < to)?.[2] ?? '',
       frame: {
         view: { from: a.view, to: b.view, u: ease(ramp(t, a.t, b.t)) },

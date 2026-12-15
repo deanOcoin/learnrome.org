@@ -189,7 +189,7 @@ export default function YearCaption({ top, left }: { top: number; left: number }
   // caption says the year React has for it again
   const rest = useRef({ year, era: era?.name ?? '' });
   rest.current = { year, era: era?.name ?? '' };
-  useEffect(() => {
+  useLayoutEffect(() => {
     let on = false;
     let widest = 0;
     const named = (text: string) => {

@@ -10,6 +10,7 @@ import { skyMatrix } from './stars';
 import { fillGeometry, joinLines, lineBuffers, lineGeometry } from './mesh';
 import { World, drawOrder, type CompiledWorld } from './world';
 import { TileSource, validManifest } from './tiles';
+import { OverlayLayer } from './overlay';
 import { isGlyph } from './labels';
 import raw from '../data/world/generated/world.gen.json';
 
@@ -298,6 +299,20 @@ describe('meshes', () => {
       }
     }
     expect(worst).toBeLessThan(1.8);
+  });
+
+  it('keeps a fill that crosses the horizon and brings it back after a turn', () => {
+    const layer = new OverlayLayer({}, { latium: [[[[57, -1], [66, -1], [66, 1], [57, 1], [57, -1]]]] });
+    layer.glow(new Set(['latium']));
+    const mesh = layer.scene.children[0];
+    layer.cull(toVec(180, 0, undefined, 2));
+    expect(mesh.visible).toBe(false);
+    // at two radii the horizon lies sixty degrees away
+    layer.cull(toVec(0, 0, undefined, 2));
+    expect(mesh.visible).toBe(true);
+    layer.cull(toVec(60, 0, undefined, 2));
+    expect(mesh.visible).toBe(true);
+    layer.dispose();
   });
 
   it('lines get two vertices per point and a running length', () => {

@@ -8,11 +8,14 @@ import { useRef } from 'react';
 import { skipPrelude, usePreludeLine, usePreludeSkip } from '../lib/prelude';
 
 export default function PreludeLine({ place }: { place: React.CSSProperties }) {
-  const line = usePreludeLine();
+  const { line, seconds, leaving } = usePreludeLine();
   const offered = usePreludeSkip();
   const pressed = useRef(false);
   return (
-    <section aria-label="Opening film" className="prelude pointer-events-none absolute z-30" style={place}>
+    <section aria-label="Opening film" className="prelude pointer-events-none absolute z-30" data-leaving={leaving ? '' : undefined} style={place}>
+      <span aria-hidden="true" className="prelude-time tnum select-none text-[12px] font-medium text-ink">
+        {seconds} s left
+      </span>
       <p aria-hidden="true" className="prelude-line text-balance text-center text-[15px] font-medium leading-snug text-ink">
         {/* keyed by its words, so each line comes in as a new one */}
         {line && <span key={line}>{line}</span>}

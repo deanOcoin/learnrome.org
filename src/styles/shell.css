@@ -578,6 +578,21 @@
   opacity: 1;
   transform: none;
 }
+/* where the card needs the sheet's place, keep the sheet measured for the first choice */
+@media (max-height: 540px) {
+  .opening ~ .reader-sheet {
+    visibility: hidden;
+  }
+}
+/* on a small phone a third row of buttons left the year sitting on the card */
+@media (max-width: 359px) {
+  .opening {
+    padding-inline: 12px;
+  }
+  .opening .dlg-btn {
+    padding-inline: 10px;
+  }
+}
 .opening-title {
   font-family: var(--font-display);
   font-weight: 640;
@@ -599,9 +614,25 @@
   align-items: end;
   column-gap: 14px;
   min-height: 3.25rem;
+  transition: opacity var(--dur-quick) ease;
+}
+.prelude[data-leaving] {
+  opacity: 0;
+}
+.prelude-time {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: end;
+  align-self: end;
+  margin-bottom: 8px;
+  width: 4em;
+  white-space: nowrap;
 }
 .prelude-line {
   grid-column: 2;
+}
+.prelude-time,
+.prelude-line {
   /* a deeper halo than a name's: the line crosses pale desert, where the names' own was thin */
   text-shadow:
     0 0 2px var(--color-halo),
@@ -641,10 +672,14 @@
    kept for the line, the most it takes on the narrowest phone, filled or not: the button holds
    still as the lines come and go, where it had moved by more than its own height under a thumb
    on its way to it */
-@media (max-width: 639px) {
+@media (max-width: 479px), (max-width: 639px) and (height > 480px) {
   .prelude {
     grid-template-columns: 1fr;
     row-gap: 10px;
+  }
+  .prelude-time {
+    justify-self: start;
+    margin-left: max(8px, env(safe-area-inset-left, 0px));
   }
   .prelude-line,
   .prelude-skip {
@@ -660,6 +695,12 @@
   .prelude-skip {
     grid-row: 1;
     justify-self: end;
+  }
+}
+@media (min-width: 480px) and (max-width: 639px) and (max-height: 480px) {
+  .prelude {
+    grid-template-columns: 52px 1fr 56px;
+    column-gap: 8px;
   }
 }
 /* the top bar's Paths, lit while the opening offers them: the same way in, up here */

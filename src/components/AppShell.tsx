@@ -124,7 +124,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // the reader has pulled the sheet up during this path: a short screen stops folding it at every stop
   const pulledUp = useRef(false);
   // start from the sheet's own opening height so nothing jumps when it reports in
-  const [sheetH, setSheetH] = useState(() => Math.round(window.innerHeight * SNAP_FRACTION[firstSnap]));
+  const [measuredSheetH, setSheetH] = useState(() => Math.round(window.innerHeight * SNAP_FRACTION[firstSnap]));
+  // on a short bottom dock even the folded sheet would put the card over the top bar
+  const sheetH = app.opening && vp.h <= 540 ? 0 : measuredSheetH;
   const [menu, setMenu] = useState(false);
   const [list, setList] = useState(false);
   // the list of the path's stops, opened from the count in its bar
@@ -253,7 +255,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // render never sets it back, as it does `mayFilm`
   const mayFilm = useRef(false);
   const filmRefused = useRef(false);
-  const filmRoom = useRef({ insets: NO_INSETS, avoid: NO_AVOID });
+  const filmRoom = useRef({ insets: NO_INSETS, card: NO_INSETS, cardAvoid: NO_AVOID, avoid: NO_AVOID, compact: false });
   const [globeDrawn, setGlobeDrawn] = useState(false);
   const { events } = app;
   const onGlobeReady = useCallback(() => {
@@ -819,7 +821,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     const r: { x: number; y: number; w: number; h: number; film?: true }[] = [{ x: 0, y: 0, w: vp.w, h: topH }];
     // the year: always there on a side dock, and on a phone while the opening counts Rome's years.
     // on a side dock it has who ruled under it, two lines of them in a year of four emperors
-    if (side || app.opening || phonePlay) r.push({ x: 0, y: topH, w: 210, h: side ? 122 : 84 });
+    if (side || app.opening || phonePlay) r.push({ x: 0, y: topH, w: app.opening ? 176 : 210, h: app.opening ? 76 : side ? 122 : 84 });
     const ctlH = side ? 188 : 92;
     r.push({ x: vp.w - controlsRight - 48, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH, film: true });
     r.push({ x: 0, y: vp.h - controlsBottom - 40, w: side && app.tagFilter !== 'all' ? 260 : 120, h: 40, film: true });
@@ -846,14 +848,25 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // it and takes the app's own back at the hand-back, from the props as they are by then
   const globeInsets = storyMode ? NO_INSETS : insets;
   const globeAvoid = storyMode ? NO_AVOID : avoid;
-  // the film's line is far shorter than the card whose room the globe already keeps: the planet has
-  // the room down to the line while it plays, and rises as the card does when it ends
-  const lineH = side ? 64 : 96;
-  filmRoom.current = { insets: { ...insets, bottom: insets.bottom - openingRoomH + lineH }, avoid: avoid.filter((a) => !a.film) };
+  // the film takes the room down to its line, including the space to the right on a
+  // sideways phone. its last shot makes room for the card before it comes up
+  // on a sideways phone keep the Silk Road's ends below the year and the top bar
+  const stacked = vp.w < 480 || (vp.w < 640 && vp.h > 480);
+  const lineH = stacked ? 96 : vp.h > 480 ? 64 : side ? 24 : GAP;
+  // a wide line takes two rows. holding a third made Parthia step up a row and back
+  const band = stacked ? 120 : vp.w >= 768 && vp.h <= 480 ? 56 : 68;
+  const filmBottom = insets.bottom - openingRoomH + lineH;
+  filmRoom.current = {
+    insets: { ...insets, right: 0, bottom: filmBottom },
+    card: insets,
+    cardAvoid: avoid,
+    avoid: [...avoid.filter((a) => !a.film), { x: 0, y: vp.h - openingBottom - band, w: vp.w, h: band }],
+    compact: vp.compact,
+  };
   // a window resized or a phone turned while it plays: the film takes its new room
   useEffect(() => {
     if (filming) fitPrelude();
-  }, [filming, insets, avoid, openingRoomH, lineH]);
+  }, [filming, insets, avoid, filmBottom, vp.compact, openingBottom, band]);
   const spot = useMemo(() => globeSpot(globeInsets, vp.w, vp.h), [globeInsets, vp.w, vp.h]);
   const stage = webgl && !glFailed ? (
     !globeGo ? (
@@ -965,7 +978,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             shown={openingShown}
             place={openingPlace}
             // after the film the map behind it rests on Trajan's: nothing grows, so it does not say so
-            grows={webgl && !glFailed && motionOK() && !filmed.current}
+            grows={webgl && !glFailed && motionOK() && !filming && !filmed.current}
             onHeight={setOpeningH}
             onBegin={() => {
               handOnToBar();

@@ -6,7 +6,8 @@ import { PRELUDE_ENDS_ON, PRELUDE_S, PRELUDE_YEARS, SILK_WAY, makePrelude, prelu
 import { GROWTH_REST } from './useRomeGrows';
 
 const start = { at: [22, 30] as const, d: 3.2 };
-const film = makePrelude({ start, events: EVENTS });
+const end = { at: [17, 40.5] as const, d: 1.62 };
+const film = makePrelude({ start, end, events: EVENTS });
 const times = Array.from({ length: Math.round(PRELUDE_S * 20) + 1 }, (_, i) => i / 20);
 const frames = times.map((t) => ({ t, ...film.at(t) }));
 
@@ -45,6 +46,40 @@ describe("the opening's film", () => {
     }
     expect(film.shots.map((s) => s.t)).toEqual([...film.shots.map((s) => s.t)].sort((a, b) => a - b));
     expect(film.shots[film.shots.length - 1].t).toBe(PRELUDE_S);
+  });
+
+  it('counts down the film’s own seconds, including the first fraction of one', () => {
+    expect(film.at(0).seconds).toBe(25);
+    for (let left = 24; left >= 0; left--) {
+      const t = PRELUDE_S - left;
+      expect(film.at(t - 0.001).seconds).toBe(left + 1);
+      expect(film.at(t).seconds).toBe(left);
+    }
+    expect(film.at(30).seconds).toBe(0);
+    expect(film.at(5).seconds).toBe(20);
+  });
+
+  it('stands back a little for Italy on a phone and flies to the card’s own view on both', () => {
+    const phone = makePrelude({ start, end, compact: true, events: EVENTS });
+    phone.shots.forEach(({ t, view }, i) => {
+      const usual = film.shots[i].view;
+      expect(view.at).toEqual(usual.at);
+      if (t >= 6 && t <= 15) {
+        expect(view.d).toBeGreaterThan(usual.d);
+        expect(view.d).toBeLessThan(usual.d * 1.2);
+      } else expect(view.d).toBe(usual.d);
+    });
+    for (const f of [film, phone]) {
+      expect(f.at(PRELUDE_S).frame.view).toMatchObject({ to: end, u: 1 });
+      expect(f.at(0).card).toBe(1);
+      expect(f.at(22.6).card).toBe(0);
+      expect(f.at(PRELUDE_S).card).toBe(1);
+      const home = times.filter((t) => t > 22.6).map((t) => f.at(t));
+      for (let i = 1; i < home.length; i++) {
+        expect(home[i].card - home[i - 1].card).toBeGreaterThanOrEqual(0);
+        expect(home[i].card - home[i - 1].card).toBeLessThan(0.05);
+      }
+    }
   });
 
   it('leaves nothing of its own on the globe as it begins or as it ends', () => {
@@ -105,7 +140,7 @@ describe("the opening's film", () => {
     expect(silk.path[silk.path.length - 1][0]).toBeLessThan(40);
     // the works' own course is taken where there is one, from Luoyang
     const own = [[108.87, 34.31], [36.16, 36.2]] as const;
-    expect(makePrelude({ start, events: EVENTS, silk: own }).cast.routes.find((r) => r.id === 'silk')!.path).toEqual([[112.62, 34.72], ...own]);
+    expect(makePrelude({ start, end, events: EVENTS, silk: own }).cast.routes.find((r) => r.id === 'silk')!.path).toEqual([[112.62, 34.72], ...own]);
   });
 
   it('follows the Silk Road the globe draws, one way through its branches, from Chang’an to Antioch', () => {

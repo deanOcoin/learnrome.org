@@ -59,6 +59,18 @@ import type { SiteWork, Work } from '../data/works/types';
 import type { Feature, River } from '../data/terrain/types';
 import { RIVAL_FAMILY, regionName } from '../data/regionNames';
 
+// the empire of 117 CE, by its corners: Hadrian's wall country, Cape St Vincent, the Atlas coast,
+// the First Cataract, the head of the Gulf, the Caspian side of Armenia, and Dacia's north
+const EMPIRE: LonLat[] = [
+  [-3, 55.5],
+  [-9.5, 37],
+  [-8, 32],
+  [33, 24],
+  [50, 30],
+  [50, 40.5],
+  [25, 48.5],
+];
+
 export type Pick =
   | { kind: 'region'; id: RegionId; at: LonLat }
   | { kind: 'polity'; id: string; phase: number; at: LonLat }
@@ -906,17 +918,14 @@ export class GlobeEngine {
     } else this.flyTo(to);
   }
 
-  /**
-   * fly to hold every point inside the free area, `pad` of its width and height. frame() fits a
-   * cap into the area's shorter side, which leaves a wide window half empty and overflows a phone's
-   * narrow one when what is framed is wider than tall; this fits the rectangle itself
-   */
-  frameWithin(points: LonLat[], pad = 0.9) {
-    const cap = capOf(points);
-    if (!cap) return;
+  // fit the rectangle the card leaves, as the empire is much wider than it is tall
+  private empireView(insets: Insets): ViewState {
+    const points = EMPIRE;
+    const pad = 0.92;
+    const cap = capOf(points)!;
     const c = this.destCam;
     c.setSize(this.cam.width, this.cam.height);
-    c.insets = { ...this.insetTarget };
+    c.insets = insets;
     const f = c.free();
     const hw = (f.w * pad) / 2;
     const hh = (f.h * pad) / 2;
@@ -964,7 +973,15 @@ export class GlobeEngine {
       target.copy(origin.addScaledVector(dir, t)).normalize();
       d = nearest();
     }
-    this.flyTo({ target, distance: d, heading: 0, tilt: 0 });
+    return { target, distance: d, heading: 0, tilt: 0 };
+  }
+
+  frameEmpire() {
+    const to = this.empireView(this.insetTarget);
+    const v = this.cam.view;
+    // the film has already landed here. a second flight would keep drawing the same view
+    if (!this.flight && !v.tilt && !v.heading && v.target.distanceToSquared(to.target) < 1e-16 && Math.abs(v.distance - to.distance) < 1e-8) return;
+    this.flyTo(to);
   }
 
   /** when the camera will have landed (performance.now() time): now if nothing is flying */
@@ -1144,6 +1161,10 @@ export class GlobeEngine {
   story(): GlobeStoryPort {
     if (this.port) return this.port;
     const ready = () => this.isReady;
+    const view = (v: ViewState): StoryView => {
+      const [lon, lat] = toLonLat(v.target);
+      return { at: [lon, lat], d: v.distance / keepScale(this.cam.width, this.cam.height), heading: (v.heading * 180) / Math.PI, tilt: (v.tilt * 180) / Math.PI };
+    };
     this.port = {
       get ready() {
         return ready();
@@ -1156,10 +1177,11 @@ export class GlobeEngine {
       },
       prefetch: (v) => this.storyPrefetch(v),
       prewarm: (years) => this.storyPrewarm(years),
-      view: () => {
-        const v = this.cam.view;
-        const [lon, lat] = toLonLat(v.target);
-        return { at: [lon, lat], d: v.distance / keepScale(this.cam.width, this.cam.height), heading: (v.heading * 180) / Math.PI, tilt: (v.tilt * 180) / Math.PI };
+      view: () => view(this.cam.view),
+      empire: (insets) => {
+        // on a turn the shell may ask for the new fit before the resize observer runs
+        if (this.cam.width !== this.host.clientWidth || this.cam.height !== this.host.clientHeight) this.resize();
+        return view(this.empireView(insets));
       },
       project: (at) => {
         const p = this.cam.project(toVec(at[0], at[1], this.projVec), this.projScratch);
@@ -1249,7 +1271,9 @@ export class GlobeEngine {
     }
     // a lit polity's shape follows the year even when its light doesn't change
     if (d.layers || d.year != null) {
+      const filtered = !!this.labels.only;
       this.storyLayer.apply(f, this.year, this.labels);
+      if (filtered !== !!this.labels.only) this.relabel();
       changed = true;
     }
     return changed;
@@ -1355,6 +1379,8 @@ export class GlobeEngine {
     const watched = !this.suspended;
     this.storyOn = false;
     this.storyLayer.clear(this.labels);
+    // the filter has gone. leaving the old marks in place for one frame shows every one at full ink
+    this.labelsBuiltAt = -Infinity;
     this.frameState.reset();
     this.cancelWarm();
     this.warmedYears.clear();
@@ -1675,6 +1701,11 @@ export class GlobeEngine {
   }
 
   private rebuildLabels() {
+    // a story can pass through dozens of years without showing a single name from the map
+    if (this.labels.only) {
+      this.labels.set(this.storyLayer.labelSpecs());
+      return;
+    }
     const specs: LabelSpec[] = [];
     const statusRank: Record<string, number> = { core: 60, provincial: 50, client: 40, contested: 45, transient: 42, breakaway: 44 };
     const shown = (s: string) => s !== 'unshown' && s !== 'lost';
@@ -2159,6 +2190,7 @@ export class GlobeEngine {
 
     const r = this.renderer;
     if (this.overlay) {
+      this.overlay.cull(cam.position);
       r.setRenderTarget(this.overlayRT);
       r.setClearColor(0x000000, 0);
       r.clear(true, true, true);

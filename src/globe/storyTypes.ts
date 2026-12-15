@@ -104,6 +104,8 @@ export interface GlobeStoryPort {
   prewarm(years: readonly number[]): void;
   /** where the camera is now, as a view a story could ask for on this screen: a film that begins from wherever the app left the globe */
   view(): StoryView;
+  /** the opening's last shot fits the same ground as the card that follows it */
+  empire(insets: { top: number; right: number; bottom: number; left: number }): StoryView;
   /** where a place is on the screen (css pixels in the globe's box), and whether it faces us */
   project(at: LonLat): { readonly x: number; readonly y: number; readonly front: boolean };
   /** called after each frame the globe draws; returns the way to stop */

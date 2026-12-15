@@ -15,7 +15,8 @@ import type { GlobeStoryPort } from '../globe/storyTypes';
 import type { RomeEvent } from '../types';
 
 type Rect = { x: number; y: number; w: number; h: number };
-type Room = { insets: { top: number; right: number; bottom: number; left: number }; avoid: Rect[] };
+type Insets = { top: number; right: number; bottom: number; left: number };
+type Room = { insets: Insets; card: Insets; cardAvoid: Rect[]; avoid: Rect[]; compact: boolean };
 
 /** a shot's imagery is asked for this long before the camera sets off for it, seconds */
 const AHEAD_S = 2.5;
@@ -23,13 +24,34 @@ const AHEAD_S = 2.5;
 export function runPrelude(o: { port: GlobeStoryPort; events: readonly RomeEvent[]; room: () => Room }): void {
   const { port } = o;
   const silk = WORKS.find((w) => w.id === 'silk-road');
-  const film = makePrelude({ start: port.view(), events: o.events, silk: silk && silk.kind !== 'site' ? trunkOf(silk.stretches, SILK_WAY) : undefined });
+  const start = port.view();
+  const first = o.room();
+  let room = first;
+  const route = silk && silk.kind !== 'site' ? trunkOf(silk.stretches, SILK_WAY) : undefined;
+  const compose = (r: Room) => makePrelude({ start, end: port.empire(r.card), compact: r.compact, events: o.events, silk: route });
+  let film = compose(room);
   port.begin(film.cast);
+  let share = -1;
+  let lastAvoid: Rect[] | undefined;
   const fit = () => {
-    const r = o.room();
-    port.chrome(r.insets, r.avoid);
+    room = o.room();
+    film = compose(room);
+    share = -1;
   };
-  fit();
+  const place = (card: Insets, k: number, landed = false) => {
+    const avoid = landed ? room.cardAvoid : room.avoid;
+    if (share === k && avoid === lastAvoid) return;
+    lastAvoid = avoid;
+    share = k;
+    const { insets } = room;
+    port.chrome({
+      ...insets,
+      right: card.right * k,
+      bottom: insets.bottom + (card.bottom - insets.bottom) * k,
+    }, avoid);
+  };
+  place(first.card, 1);
+  setPreludeLine('', Math.ceil(PRELUDE_S));
   port.prewarm(PRELUDE_YEARS);
   const t0 = performance.now();
   let asked = 0;
@@ -49,7 +71,7 @@ export function runPrelude(o: { port: GlobeStoryPort; events: readonly RomeEvent
     setPreludePhase('over');
     setPreludeHands(null);
     setFilmYear(null);
-    setPreludeLine('');
+    setPreludeLine('', 0);
     port.end();
   };
   // the reader's own way out: nothing grows behind the card that follows, as after any hand on the page
@@ -92,8 +114,11 @@ export function runPrelude(o: { port: GlobeStoryPort; events: readonly RomeEvent
     // each shot's imagery a little before the camera sets off for it (it leaves from the shot before)
     while (asked < film.shots.length - 1 && film.shots[asked].t - AHEAD_S <= t) port.prefetch(film.shots[++asked].view);
     const now = film.at(t);
+    // keep the starting view through the card's change of words, but not a turn of the phone
+    const sameDock = room.insets.bottom === first.insets.bottom && room.card.right === first.card.right;
+    place(t < PRELUDE_S / 2 && sameDock ? first.card : room.card, now.card, t >= PRELUDE_S);
     setFilmYear(now.year);
-    setPreludeLine(now.line);
+    setPreludeLine(now.line, now.seconds, now.leaving);
     // at its end the last frame stays up, and the shell is told once
     if (t >= PRELUDE_S) setPreludePhase('landing');
     return now.frame;

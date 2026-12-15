@@ -97,7 +97,7 @@ export function fillGeometry(polys: LonLat[][][]): BufferGeometry | null {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(pos, 3));
   g.setIndex(out);
-  g.boundingSphere = new Sphere(new Vector3(), 1.01);
+  g.computeBoundingSphere();
   return g;
 }
 

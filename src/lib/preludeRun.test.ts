@@ -41,12 +41,24 @@ function send(type: string, o: { key?: string; on?: string; finger?: number; mou
 }
 
 async function begin() {
-  const port = { begin: vi.fn(), drive: vi.fn(), prefetch: vi.fn(), prewarm: vi.fn(), chrome: vi.fn(), end: vi.fn(), view: () => ({ at: [22, 30] as const, d: 3.2 }) };
+  const port = {
+    begin: vi.fn(), drive: vi.fn(), prefetch: vi.fn(), prewarm: vi.fn(), chrome: vi.fn(), end: vi.fn(),
+    empire: () => ({ at: [17, 40.5] as const, d: 1.62 }),
+    view: () => ({ at: [22, 30] as const, d: 3.2 }),
+  };
   // the wait behind the card listens from the moment it loads, as it does in the page
   const grows = await import('./useRomeGrows');
   const film = await import('./prelude');
   const { runPrelude } = await import('./preludeRun');
-  runPrelude({ port: port as unknown as GlobeStoryPort, events: EVENTS, room: () => ({ insets: { top: 0, right: 0, bottom: 0, left: 0 }, avoid: [] }) });
+  const insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  runPrelude({
+    port: port as unknown as GlobeStoryPort,
+    events: EVENTS,
+    room: () => ({
+      insets, card: { ...insets, bottom: 180 }, compact: false,
+      cardAvoid: [{ x: 0, y: 440, w: 360, h: 180 }], avoid: [],
+    }),
+  });
   return { port, grows, film, frame: port.drive.mock.calls[0][0] as () => unknown };
 }
 
@@ -100,6 +112,39 @@ it('holds the page while it plays: a press, a key or the wheel changes nothing a
   expect(grows.romeGrowsWaiting()).toBe(false);
 });
 
+it('takes the count and the room for the card from the frame, and clears both on Skip', async () => {
+  const { port, film, frame } = await begin();
+  expect(film.preludeLine().seconds).toBe(25);
+  now += 9000;
+  frame();
+  expect(film.preludeLine().seconds).toBe(16);
+  expect(port.chrome.mock.lastCall?.[0].bottom).toBe(0);
+  now += 14800;
+  frame();
+  expect(film.preludeLine().seconds).toBe(1);
+  const bottom = port.chrome.mock.lastCall?.[0].bottom;
+  expect(bottom).toBeGreaterThan(0);
+  expect(bottom).toBeLessThan(180);
+  film.skipPrelude();
+  expect(film.preludeLine()).toMatchObject({ line: '', seconds: 0 });
+  expect(port.end).toHaveBeenCalledOnce();
+});
+
+it('gives a new caption the year the film is holding when a phone turns', async () => {
+  const { film, frame } = await begin();
+  now += 21000;
+  frame();
+  const caption = vi.fn();
+  const off = film.onFilmYear(caption);
+  expect(caption).toHaveBeenCalledWith(114);
+  now += 800;
+  frame();
+  expect(caption).toHaveBeenCalledOnce();
+  film.skipPrelude();
+  expect(caption).toHaveBeenLastCalledWith(null);
+  off();
+});
+
 it('is left by Skip, for good', async () => {
   const { port, grows, film } = await begin();
   film.skipPrelude();
@@ -123,6 +168,9 @@ it('played out, holds its last frame until the map that follows is up', async ()
   now += (PRELUDE_S + 0.1) * 1000;
   frame();
   expect(film.preludePhase()).toBe('landing');
+  expect(film.preludeLine().seconds).toBe(0);
+  expect(port.chrome.mock.lastCall?.[0].bottom).toBe(180);
+  expect(port.chrome.mock.lastCall?.[1]).toEqual([{ x: 0, y: 440, w: 360, h: 180 }]);
   expect(port.end).not.toHaveBeenCalled();
   film.endPrelude();
   expect(film.preludePhase()).toBe('over');

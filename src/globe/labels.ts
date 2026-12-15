@@ -197,7 +197,8 @@ export class LabelLayer {
     this.stale = true;
     const keep = new Set(specs.map((s) => s.id));
     for (const [id, l] of this.live) {
-      if (!keep.has(id)) {
+      // keep the map's own names through their fade while only the story's marks are being set
+      if (!keep.has(id) && !(this.only && !l.spec.instant)) {
         l.el.remove();
         this.live.delete(id);
       }
@@ -261,9 +262,14 @@ export class LabelLayer {
     const pm = cam.cam.projectionMatrix.elements;
     const vm = cam.cam.matrixWorldInverse.elements;
     const seen = this.seen;
-    let same = !this.stale && !this.only && !this.alpha.size && this.avoid === this.seenAvoid && seen[32] === cam.width && seen[33] === cam.height;
+    const resized = seen[32] !== cam.width || seen[33] !== cam.height;
+    let same = !this.stale && !this.only && !this.alpha.size && this.avoid === this.seenAvoid && !resized;
     for (let i = 0; same && i < 16; i++) same = seen[i] === pm[i] && seen[16 + i] === vm[i];
     if (same) return;
+    // the film's four lands can change type size when a phone turns
+    if (resized && this.only) {
+      for (const l of this.live.values()) if (l.laid && l.spec.instant && l.spec.kind === 'polity') this.measure.push(l);
+    }
     seen.set(pm);
     seen.set(vm, 16);
     seen[32] = cam.width;
@@ -385,7 +391,8 @@ export class LabelLayer {
         (whole && (q[0] < lo || q[2] > hi)) ||
         placed.some(({ r, k, id }) => {
           if (id === s.id || (names && k === 'point')) return false;
-          const gx = wide && (k === 'polity' || k === 'region' || k === 'feature') ? 12 : pad;
+          // the film's four short names stand closer than a map's long ones on a narrow phone
+          const gx = wide && (k === 'polity' || k === 'region' || k === 'feature') ? (s.instant ? 6 : 12) : pad;
           return q[0] - gx < r[2] && q[2] + gx > r[0] && q[1] - pad < r[3] && q[3] + pad > r[1];
         });
       if (s.kind === 'place' || s.kind === 'marker') {

@@ -159,7 +159,7 @@ drawn, hands those frames to the globe through the port a ruler's story uses
 (`begin`, `drive`, `end` in `src/globe/storyTypes.ts`), so nothing runs a second
 loop; `begin({ works: true })` keeps the roads on the land under it, and they
 draw in as its years pass. The first paint carries only `src/lib/prelude.ts`:
-the phase (`idle`, `playing`, `landing`, `over`), the caption and the film's
+the phase (`idle`, `playing`, `landing`, `over`), the caption with the seconds left and the film's
 year, each a small store outside React state. `YearCaption.tsx` writes the
 film's year into its own nodes, and the caption with its Skip button is
 `PreludeLine.tsx`. While it plays it holds the page: everything over the globe
@@ -176,6 +176,13 @@ for, if it cannot begin, or if its frames stop being asked for (a watchdog in
 `preludeRun.ts`), the card comes without it. The shell refits it when the
 window changes (`fitPrelude`). Whatever entry the app has open, it begins on
 the first entry's map.
+
+The seconds left come from the same frame as the year. The last shot ends at
+the view the globe fits to the room above or beside the card (`empire` on
+the port). Along the way `chrome` gives the card its room back a little at a
+time. The map's own names come back once the camera is still. While only the
+film's names show, a change of year rebuilds none of the map's names.
+
 A returning visitor and `prefers-reduced-motion` never see it. 'Watch
 the opening again' in About (`replayOpening()` in `useAppState.ts`) forgets the
 visit and reloads at the root: the read marks and the reader's event stay.
@@ -280,7 +287,8 @@ a little history.
 
 **Fills** for a new year are built a few milliseconds per frame, and the
 geometry of fills that faded out is kept for a while, so stepping back and
-forth rebuilds nothing.
+forth rebuilds nothing. A sphere around each fill lets the renderer skip
+those outside the view and those wholly beyond the horizon.
 
 **Resolution adapts** while something moves: a frame counts as slow if it comes
 more than 1.6 times later than the device's own best pace (never taken as faster
