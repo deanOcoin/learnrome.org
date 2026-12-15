@@ -1,7 +1,7 @@
 // every event that ever changed this region's status, as jump links, under the whole arc of it on
 // the timeline's own scale, with where the story stands now marked in both
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { REGION_META } from '../data/regionMeta';
 import { regionName } from '../data/regionNames';
 import type { ControlTimeline } from '../lib/resolveControl';
@@ -37,6 +37,7 @@ export default function RegionHistoryPanel({
   away = false,
   bare = false,
 }: Props) {
+  const hid = useId();
   const meta = REGION_META[region];
   const history = timeline.historyOf(region);
   const nowStatus = timeline.stateAt(currentIndex)[region];
@@ -94,71 +95,73 @@ export default function RegionHistoryPanel({
       </div>
       {history.length > 0 && <RegionArc history={history} events={events} year={year} status={nowStatus} fast={fast} />}
 
-      <div className="eyebrow mt-5">Everything that ever happened to it</div>
-      {history.length === 0 ? (
-        <p className="prose-body mt-2 text-[13.5px] text-ink-dim">
-          Nothing changes here in the whole story. It stays on the edge of things, watching.
-        </p>
-      ) : (
-        <ol className="mt-2 space-y-2.5">
-          {history.flatMap((h, k) => {
-            const e = events[h.index];
-            const isNow = h.index === currentIndex;
-            const isLater = k >= nowAt;
-            const row = (
-              <li key={h.index}>
-                {/* always the same button: a row that turned into something else as it became
-                    the one on screen took the focus of whoever had just pressed it to the page */}
-                <button
-                  type="button"
-                  onClick={() => onJump(h.index)}
-                  aria-current={isNow ? 'true' : undefined}
-                  className={`history-row w-full rounded-[14px] border px-3 py-2 text-left ${isNow ? 'surface-accent' : 'surface'} ${isLater ? 'region-later' : ''}`}
-                >
-                  <div className="flex items-baseline justify-between gap-3">
-                    {/* on the gold of the row on screen, ink: gold on gold was hard to read */}
-                    <span className={`tnum text-[11px] font-medium tracking-[0.02em] ${isNow ? 'text-ink' : 'text-accent'}`}>{formatYear(e.year)}</span>
-                    {isLater && <span className="history-later">Later</span>}
-                  </div>
-                  <div className="text-[13.5px] font-semibold tracking-[-0.005em] text-ink">{e.title}</div>
-                  <div className={`mt-0.5 text-[12px] ${isNow ? 'text-ink/80' : 'text-ink-dim'}`}>
-                    {STATUS_LABEL[h.from]}
-                    {/* a drawn arrow, not a typed one, read out as the word it stands for */}
-                    <span className="mx-1 inline-block align-[-0.05em] opacity-80">
-                      <ArrowGlyph dir="right" size={9} />
-                    </span>
-                    <span className="sr-only">to </span>
-                    <span className="whitespace-nowrap text-ink">
-                      <Swatch s={h.to} />
-                      {STATUS_LABEL[h.to]}
-                    </span>
-                  </div>
-                </button>
-                {/* a row pressed moves the globe to its moment and keeps this history open. while
-                    the reader is looking away like that, the moment's own entry is one press on
-                    from the row. at their own place the row above the reading does it */}
-                {isNow && away && (
+      <section aria-labelledby={hid}>
+        <h2 id={hid} className="eyebrow mt-5">Everything that ever happened to it</h2>
+        {history.length === 0 ? (
+          <p className="prose-body mt-2 text-[13.5px] text-ink-dim">
+            Nothing changes here in the whole story. It stays on the edge of things, watching.
+          </p>
+        ) : (
+          <ol className="mt-2 space-y-2.5">
+            {history.flatMap((h, k) => {
+              const e = events[h.index];
+              const isNow = h.index === currentIndex;
+              const isLater = k >= nowAt;
+              const row = (
+                <li key={h.index}>
+                  {/* always the same button: a row that turned into something else as it became
+                      the one on screen took the focus of whoever had just pressed it to the page */}
                   <button
-                    ref={readRef}
                     type="button"
-                    onClick={(ev) => {
-                      (ev.currentTarget.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
-                      onClose();
-                    }}
-                    // the margins: room for the fade at the foot of the reading, and the row above it
-                    className="ml-3 mt-1 inline-flex min-h-[32px] scroll-mb-14 scroll-mt-24 items-center gap-1.5 text-[12.5px] font-medium text-accent underline-offset-[3px] hover:underline pointer-coarse:min-h-[44px]"
+                    onClick={() => onJump(h.index)}
+                    aria-current={isNow ? 'true' : undefined}
+                    className={`history-row w-full rounded-[14px] border px-3 py-2 text-left ${isNow ? 'surface-accent' : 'surface'} ${isLater ? 'region-later' : ''}`}
                   >
-                    Read this event
-                    <ArrowGlyph dir="right" size={10} />
+                    <div className="flex items-baseline justify-between gap-3">
+                      {/* on the gold of the row on screen, ink: gold on gold was hard to read */}
+                      <span className={`tnum text-[11px] font-medium tracking-[0.02em] ${isNow ? 'text-ink' : 'text-accent'}`}>{formatYear(e.year)}</span>
+                      {isLater && <span className="history-later">Later</span>}
+                    </div>
+                    <div className="text-[13.5px] font-semibold tracking-[-0.005em] text-ink">{e.title}</div>
+                    <div className={`mt-0.5 text-[12px] ${isNow ? 'text-ink/80' : 'text-ink-dim'}`}>
+                      {STATUS_LABEL[h.from]}
+                      {/* a drawn arrow, not a typed one, read out as the word it stands for */}
+                      <span className="mx-1 inline-block align-[-0.05em] opacity-80">
+                        <ArrowGlyph dir="right" size={9} />
+                      </span>
+                      <span className="sr-only">to </span>
+                      <span className="whitespace-nowrap text-ink">
+                        <Swatch s={h.to} />
+                        {STATUS_LABEL[h.to]}
+                      </span>
+                    </div>
                   </button>
-                )}
-              </li>
-            );
-            return k === nowAt ? [now, row] : [row];
-          })}
-          {nowAt === history.length && now}
-        </ol>
-      )}
+                  {/* a row pressed moves the globe to its moment and keeps this history open. while
+                      the reader is looking away like that, the moment's own entry is one press on
+                      from the row. at their own place the row above the reading does it */}
+                  {isNow && away && (
+                    <button
+                      ref={readRef}
+                      type="button"
+                      onClick={(ev) => {
+                        (ev.currentTarget.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
+                        onClose();
+                      }}
+                      // the margins: room for the fade at the foot of the reading, and the row above it
+                      className="ml-3 mt-1 inline-flex min-h-[32px] scroll-mb-14 scroll-mt-24 items-center gap-1.5 text-[12.5px] font-medium text-accent underline-offset-[3px] hover:underline pointer-coarse:min-h-[44px]"
+                    >
+                      Read this event
+                      <ArrowGlyph dir="right" size={10} />
+                    </button>
+                  )}
+                </li>
+              );
+              return k === nowAt ? [now, row] : [row];
+            })}
+            {nowAt === history.length && now}
+          </ol>
+        )}
+      </section>
     </div>
   );
 }

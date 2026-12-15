@@ -603,6 +603,8 @@ function ChangeLines({
 
 export default function EventPanel({ event, diff, events, onJumpToEvent, depth, onDepthChange, chosenDepth = depth, sheet = false, bare = false }: Props) {
   const app = useApp();
+  // each section is named by its own heading: said once, and listed with the headings
+  const hid = useId();
   // the open event's place in the corpus (the shell always shows the current one)
   const index = events[app.index]?.id === event.id ? app.index : events.findIndex((e) => e.id === event.id);
   const era = ERAS.find((e) => e.id === event.era);
@@ -1063,8 +1065,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       {story}
 
       {/* what changed, straight from the control delta */}
-      <section ref={cardRef} id={ON_THE_GLOBE_ID} className="surface mt-5 rounded-[14px] px-4 py-3" aria-label="On the globe">
-        <div className="eyebrow">On the globe</div>
+      <section ref={cardRef} id={ON_THE_GLOBE_ID} className="surface mt-5 rounded-[14px] px-4 py-3" aria-labelledby={`${hid}g`}>
+        <h2 id={`${hid}g`} className="eyebrow">On the globe</h2>
         {app.jumpFrom != null && (
           <JourneyNote
             key={journeyKey}
@@ -1156,8 +1158,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         {prose && (
           // gold, lit from its left edge where the old rule stood. a 1px edge all round, so the
           // padding gives back what the 3px rule took: the text sits where it did
-          <section className="surface-accent mt-6 rounded-[14px] py-[13px] pl-[18px] pr-[15px]" aria-label="Why it matters">
-            <div className="eyebrow text-gold">Why it matters</div>
+          <section className="surface-accent mt-6 rounded-[14px] py-[13px] pl-[18px] pr-[15px]" aria-labelledby={`${hid}w`}>
+            <h2 id={`${hid}w`} className="eyebrow text-gold">Why it matters</h2>
             <div className="prose-body mt-1.5 text-[15px] leading-[1.6] text-ink">
               {prose.whyItMatters.split(/\n\s*\n/).map((p, i) => (
                 <p key={`${event.id}.${i}`} data-find={`why:${i}`} className={i > 0 ? 'mt-[0.8em]' : ''}>
@@ -1169,8 +1171,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         )}
 
         {prose?.misconception && (
-          <section className="surface-patina mt-4 rounded-[14px] px-4 py-3.5" aria-label="A common mistake">
-            <div className="eyebrow">A common mistake</div>
+          <section className="surface-patina mt-4 rounded-[14px] px-4 py-3.5" aria-labelledby={`${hid}m`}>
+            <h2 id={`${hid}m`} className="eyebrow">A common mistake</h2>
             {/* the claim is said in its quotes, set back in grey; the correction beside its rule */}
             <p key={`${event.id}.claim`} data-find="claim:0" className="prose-body mt-1.5 text-[14px] text-ink-dim">
               “<Inline text={prose.misconception.claim} />”
@@ -1184,15 +1186,15 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         {/* both lists wait for the text: drawn under its placeholder, they were pushed down when it
             arrived, which counts as the page shifting under the reader */}
         {!brief && prose && connects.length > 0 && (
-          <section className="mt-6" aria-label="What led here">
-            <div className="eyebrow">What led here</div>
+          <section className="mt-6" aria-labelledby={`${hid}l`}>
+            <h2 id={`${hid}l`} className="eyebrow">What led here</h2>
             <Thread key={event.id} items={connects} year={event.year} read={read} onPick={follow} onShow={showThread} onOpened={rowOpened} far={far} />
           </section>
         )}
 
         {!brief && prose && cameOf.length > 0 && (
-          <section className="mt-5" aria-label="What came of it">
-            <div className="eyebrow">What came of it</div>
+          <section className="mt-5" aria-labelledby={`${hid}c`}>
+            <h2 id={`${hid}c`} className="eyebrow">What came of it</h2>
             <Thread key={event.id} items={cameOf} year={event.year} read={read} cap onPick={follow} onShow={showThread} onOpened={rowOpened} far={far} />
           </section>
         )}
@@ -1264,6 +1266,7 @@ function EraBand({
   watched: ReadonlySet<string>;
   onStory: (id: string) => void;
 }) {
+  const id = useId();
   const ahead = turningPointsAhead(facts, index);
   const regions = (n: number) => `${n} region${n === 1 ? '' : 's'}`;
   // the first count is the map the reader is looking at; the last is dated by the era's last
@@ -1278,15 +1281,17 @@ function EraBand({
   const kicker = first ? 'The first era' : 'A new era';
   const count = `${facts.count} event${facts.count === 1 ? '' : 's'}.`;
   return (
-    <section className={`era-start text-[12px] leading-[1.5] text-ink-dim ${top ? 'mb-4' : 'mt-5'}`} aria-label={`${kicker}: ${eraSaid(facts.era)}`}>
-      {/* wraps rather than cutting the dates off, which keep together */}
-      <p className={clearFold ? 'pr-9' : ''}>
+    <section className={`era-start text-[12px] leading-[1.5] text-ink-dim ${top ? 'mb-4' : 'mt-5'}`} aria-labelledby={id}>
+      {/* wraps rather than cutting the dates off, which keep together. the dot is for the eye, a
+          colon for the ear */}
+      <h2 id={id} className={clearFold ? 'pr-9' : ''}>
         <span className="eyebrow rc-gold">{kicker}</span>
-        <span aria-hidden="true" className="text-ink-dim"> · </span>
+        <span className="sr-only">:</span>{' '}
+        <span aria-hidden="true" className="text-ink-dim">·</span>{' '}
         <span className="font-medium text-ink">
           {eraSaid(facts.era)}, <span className="tnum whitespace-nowrap">{formatSpan(facts.era.start, facts.era.end)}</span>
         </span>
-      </p>
+      </h2>
       {/* what the name means, the first thing a newcomer wants of it. two lines of room while the
           sentence is on its way (most are two), so the entry under it hardly moves. on a short
           screen the count of events runs on from it, and that is all the band says in words */}
@@ -1742,22 +1747,25 @@ function Sources({ sources, entry, open, setOpen }: { sources: Prose['sources'];
   const said = sources.some((s) => s.note) ? `${names}, with notes` : names;
   return (
     // a hairline that fades in place of the rule: the 1px it drew is padding now
-    <section className="rc-fade-t mb-1 mt-5 pt-[7px]" aria-label="Where this comes from" data-sources="">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        aria-controls={id}
-        className="rc-row group flex min-h-[44px] w-full items-center gap-3 py-1.5 text-left"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="eyebrow block">Where this comes from</span>
-          {!open && <span className="mt-0.5 block truncate text-[12.5px] leading-snug text-ink-dim">{said}</span>}
-        </span>
-        <span className="rc-chevron shrink-0 text-ink-dim group-hover:text-ink">
-          <ArrowGlyph dir="down" size={11} />
-        </span>
-      </button>
+    <section className="rc-fade-t mb-1 mt-5 pt-[7px]" aria-labelledby={`${id}h`} data-sources="">
+      {/* the heading holds the fold's button, as a heading can't sit inside one */}
+      <h2>
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-controls={id}
+          className="rc-row group flex min-h-[44px] w-full items-center gap-3 py-1.5 text-left"
+        >
+          <span className="min-w-0 flex-1">
+            <span id={`${id}h`} className="eyebrow block">Where this comes from</span>
+            {!open && <span className="mt-0.5 block truncate text-[12.5px] leading-snug text-ink-dim">{said}</span>}
+          </span>
+          <span className="rc-chevron shrink-0 text-ink-dim group-hover:text-ink">
+            <ArrowGlyph dir="down" size={11} />
+          </span>
+        </button>
+      </h2>
       <ul id={id} hidden={!open} className="mt-1 space-y-2 pb-1 text-[12.5px] leading-snug text-ink-dim">
         {sources.map((s, i) => (
           <li key={i}>
@@ -1784,6 +1792,7 @@ function Sources({ sources, entry, open, setOpen }: { sources: Prose['sources'];
 function NextCard({ index }: { index: number }) {
   const app = useApp();
   const { onPath, next, go } = useNeighbours();
+  const id = useId();
   // a look ends as any reading does, with what comes next. the way back is the row over the
   // reading and nothing else: a second 'Back to' here, beside a second 'Next', read as two more
   // features and not as the same press
@@ -1792,8 +1801,10 @@ function NextCard({ index }: { index: number }) {
     // with a theme on, the end of the theme isn't the end of the story
     const filtered = app.tagFilter !== 'all' && index < app.events.length - 1;
     return (
-      <section className="surface-accent mt-8 rounded-2xl px-4 py-3.5" aria-label="The end">
-        <div className="eyebrow rc-gold">{filtered ? 'The last of this theme' : 'The end'}</div>
+      <section className="surface-accent mt-8 rounded-2xl px-4 py-3.5" aria-labelledby={id}>
+        <h2 id={id} className="eyebrow rc-gold">
+          {filtered ? 'The last of this theme' : 'The end'}
+        </h2>
         <p className="mt-1 font-display text-[19px] font-semibold leading-tight tracking-[-0.02em] text-ink">
           {filtered ? `That's the last of the ${TAG_EVENTS[app.tagFilter as Tag]}` : "That's the end of the story"}
         </p>

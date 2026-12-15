@@ -1,6 +1,7 @@
 // a power beyond the corpus, picked on the globe: who they were, when, and whether anyone
 // around the Mediterranean had heard of them yet
 
+import { useId } from 'react';
 import { useWorld } from '../lib/worldContext';
 import { useApp } from '../lib/useAppState';
 import { seedSearch } from '../lib/searchSeed';
@@ -26,6 +27,8 @@ const asHeading = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export default function PolityPanel({ id, year }: Props) {
   const world = useWorld();
   const app = useApp();
+  // each section is named by its own heading
+  const hid = useId();
   // the words (the summary, the notes, the sources) are a file of their own, asked for here if
   // nothing has yet; the name, the dates and the shape of its life are already in hand
   const notes = useWorldNotes(world);
@@ -117,8 +120,8 @@ export default function PolityPanel({ id, year }: Props) {
       )}
       {watch && <WatchStory offer={watch} onPlay={() => app.playStory(watch.id)} className="mt-1.5" />}
       {p.phases.length > 1 && (
-        <>
-          <div className="eyebrow mt-6">How its shape changed</div>
+        <section aria-labelledby={`${hid}s`}>
+          <h2 id={`${hid}s`} className="eyebrow mt-6">How its shape changed</h2>
           <ol className="mt-2 space-y-2">
             {p.phases.map((ph, i) => (
               <li key={i} className={`rounded-xl border px-3 py-2 ${now === ph ? 'surface-patina phase-now' : 'surface'}`}>
@@ -130,17 +133,17 @@ export default function PolityPanel({ id, year }: Props) {
               </li>
             ))}
           </ol>
-        </>
+        </section>
       )}
       {p.sources && p.sources.length > 0 && (
-        <div className="fade-rule mt-6 pt-3">
-          <div className="eyebrow">Where this comes from</div>
+        <section className="fade-rule mt-6 pt-3" aria-labelledby={`${hid}w`}>
+          <h2 id={`${hid}w`} className="eyebrow">Where this comes from</h2>
           <ul className="mt-1.5 space-y-1 text-[12px] text-ink-dim">
             {p.sources.map((s) => (
               <li key={s}>{s}</li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
     </div>
   );
