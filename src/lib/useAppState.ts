@@ -8,7 +8,7 @@ import { TOURS } from '../data/tours';
 import { snapToEvent } from './dateParser';
 import { ERAS, type RegionId, type Tag } from '../types';
 import type { ReadingDepth } from '../components/EventPanel';
-import { readStored, writeStored } from './storage';
+import { readStored, removeStored, writeStored } from './storage';
 import { markRead } from './readLog';
 import { pushRecent } from './recent';
 import { noteTourStop, restartTour, tourFurthest } from './tourMemory';
@@ -124,6 +124,16 @@ export function opensOnOpening(search: string, visited: boolean): boolean {
   const id = new URLSearchParams(search).get('e');
   if (id) return resolveEventId(id) < 0;
   return !visited;
+}
+
+/**
+ * the page opens again as a first visit does: the film, then the three ways in. the reading's
+ * marks stay, and with them the event the reader was on. '/' and not location.pathname, as the
+ * start-over has it: the app only ever lives at the root
+ */
+export function replayOpening(): void {
+  removeStored(LS_VISITED);
+  window.location.assign('/');
 }
 
 /** whether the event a page opens on is the reader's place from the start (a link, or a returning visitor) */

@@ -5,6 +5,9 @@ import { useState } from 'react';
 import { useExit } from '../lib/useExit';
 import { forgetReading } from '../lib/readLog';
 import { dropLegacyKeys } from '../lib/legacyKeys';
+import { replayOpening } from '../lib/useAppState';
+import { globeAvailable } from '../lib/places';
+import { motionOK } from '../lib/motion';
 import { Veil, SheetHeader } from './ui';
 
 interface Props {
@@ -58,6 +61,14 @@ export default function AboutMap({ onClose }: Props) {
             yet, and it lifts as merchants, soldiers and travelers bring word home: India after Alexander, the silk
             people in the first century BCE, the coast of East Africa with the monsoon trade. You can switch it off in the
             menu.
+          </p>
+          <p>
+            <b>Roads, walls and routes.</b> A road appears in the year it was laid, where anyone recorded one. Its line
+            joins the towns it passed through, so it shows the course and may sit a little off the paving itself. A
+            frontier wall is drawn as a row of stones. A trade route was never a single track, so its line is broken,
+            the corridor that caravans and ships kept to. Rivers, seas and mountains carry the names the Romans knew
+            them by. Press any of them to see what it was. A city that wears a small arch lists what stood in it, and
+            a press on it again goes through them.
           </p>
           <p className="text-ink-dim">
             Dates follow the usual chronology. Where tradition and evidence part company, the event text says so, and
@@ -123,6 +134,15 @@ export default function AboutMap({ onClose }: Props) {
           <span role="status" className="sr-only">
             {forgotten ? 'Done. The read marks, the recent events and how far you got on each path are cleared.' : ''}
           </span>
+          {/* only where it would play: it needs the globe, and motion that is welcome */}
+          {globeAvailable() && motionOK() && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <button type="button" onClick={replayOpening} className="dlg-btn tap rounded-full px-3 py-1.5 text-[12.5px]">
+                Watch the opening again
+              </button>
+              <span className="text-[11.5px] text-ink-dim">Twenty-five seconds, from the first huts to Trajan. Your place is kept.</span>
+            </div>
+          )}
         </div>
       </div>
     </Veil>

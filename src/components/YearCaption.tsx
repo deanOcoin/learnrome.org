@@ -10,6 +10,7 @@ import { useApp } from '../lib/useAppState';
 import { DUR, EASE_GLIDE, EASE_LEAVE, motionOK, play, stop } from '../lib/motion';
 import { useRulerIndex } from '../lib/rulers';
 import { romeGrowsGoing } from '../lib/useRomeGrows';
+import { onFilmYear } from '../lib/prelude';
 import { timePassed } from '../lib/timeWords';
 import { useViewport } from '../lib/useViewport';
 import { ERAS } from '../types';
@@ -68,6 +69,7 @@ export default function YearCaption({ top, left }: { top: number; left: number }
   const numRef = useRef<HTMLSpanElement>(null);
   const markRef = useRef<HTMLSpanElement>(null);
   const eraRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLSpanElement>(null);
   const ruleRef = useRef<HTMLSpanElement>(null);
   const probeRef = useRef<HTMLSpanElement>(null);
   // where the time-passed chip sits, while one shows
@@ -182,6 +184,43 @@ export default function YearCaption({ top, left }: { top: number; left: number }
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
+  // the opening's film runs through its own years (prelude.ts), many a second: they are written
+  // straight here, with the room a count has, and the era's name with them. when it ends the
+  // caption says the year React has for it again
+  const rest = useRef({ year, era: era?.name ?? '' });
+  rest.current = { year, era: era?.name ?? '' };
+  useEffect(() => {
+    let on = false;
+    let widest = 0;
+    const named = (text: string) => {
+      if (nameRef.current && nameRef.current.textContent !== text) nameRef.current.textContent = text;
+    };
+    return onFilmYear((y) => {
+      if (y == null) {
+        if (!on) return;
+        on = false;
+        show(rest.current.year);
+        named(rest.current.era);
+        settle();
+        return;
+      }
+      if (!on) {
+        on = true;
+        cancelAnimationFrame(raf.current);
+        raf.current = 0;
+        const kids = probeRef.current?.children;
+        widest = kids && kids.length >= DIGITS.length ? Math.max(...DIGITS.map((_, i) => kids[i].getBoundingClientRect().width)) : 0;
+        if (markRef.current && kids && kids.length >= DIGITS.length + 2) markRef.current.style.minWidth = `${Math.max(kids[DIGITS.length].getBoundingClientRect().width, kids[DIGITS.length + 1].getBoundingClientRect().width)}px`;
+      }
+      show(y);
+      // room for the widest year of as many digits, so the mark beside it holds still while they
+      // run and steps in only when a digit goes (room for all four left 114 CE a word apart)
+      if (numRef.current) numRef.current.style.minWidth = `${widest * String(Math.abs(y)).length}px`;
+      named(ERAS.find((e) => y >= e.start && y < e.end)?.name ?? '');
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // a layout effect, so the old year is back on screen before the new one can paint
   useLayoutEffect(() => {
     const prev = last.current;
@@ -277,7 +316,7 @@ export default function YearCaption({ top, left }: { top: number; left: number }
           {chip && <Passed key={chip.key} text={chip.text} spot={spotRef} onDone={() => setChip((c) => (c?.key === chip.key ? null : c))} />}
         </div>
         <div ref={eraRef} className="era-line relative mt-1.5 w-fit text-[13px] font-medium leading-[1.2] tracking-[-0.005em] text-ink/85">
-          {noted && era ? <noted.EraName era={era} open={noteOpen} noteId={noteId} btn={eraBtn} onToggle={() => setNoteOpen((o) => !o)} /> : <span>{era?.name}</span>}
+          {noted && era ? <noted.EraName era={era} open={noteOpen} noteId={noteId} btn={eraBtn} onToggle={() => setNoteOpen((o) => !o)} /> : <span ref={nameRef}>{era?.name}</span>}
           <span ref={ruleRef} className="era-rule" />
         </div>
         {noted && era && (

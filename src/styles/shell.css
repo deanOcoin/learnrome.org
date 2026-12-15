@@ -589,6 +589,62 @@
     transition: opacity var(--dur-quick) linear;
   }
 }
+/* the opening's film says its lines where the card will stand, in the halo the globe's names
+   have, so they read over snow and over the night side alike. the line keeps the middle of the
+   window and its way out stands beside it, in a column of a fixed width: between lines nothing
+   moves. each line comes in as a new one */
+.prelude {
+  display: grid;
+  grid-template-columns: 1fr min(34rem, 62vw) 1fr;
+  align-items: end;
+  column-gap: 14px;
+  min-height: 3.25rem;
+}
+.prelude-line {
+  grid-column: 2;
+  /* a deeper halo than a name's: the line crosses pale desert, where the names' own was thin */
+  text-shadow:
+    0 0 2px var(--color-halo),
+    0 0 4px var(--color-halo),
+    0 0 10px var(--color-halo),
+    0 0 20px color-mix(in srgb, var(--color-halo) 70%, transparent),
+    0 1px 1px var(--color-halo);
+}
+.prelude-line > span {
+  display: inline-block;
+  animation: prelude-line var(--dur-move) var(--ease-glide) both;
+}
+@keyframes prelude-line {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* it waits a moment, so the first thing seen is the planet */
+.prelude-skip {
+  grid-column: 3;
+  justify-self: start;
+  animation: veil-in 400ms ease-out 900ms both;
+}
+/* a phone's line needs the whole width: the button stands above its right end */
+@media (max-width: 639px) {
+  .prelude {
+    grid-template-columns: 1fr;
+    row-gap: 10px;
+  }
+  .prelude-line,
+  .prelude-skip {
+    grid-column: 1;
+  }
+  .prelude-skip {
+    grid-row: 1;
+    justify-self: end;
+  }
+}
 /* the top bar's Paths, lit while the opening offers them: the same way in, up here */
 .top-seg.top-pill-lit {
   color: var(--color-accent);

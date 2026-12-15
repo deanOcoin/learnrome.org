@@ -15,8 +15,8 @@
 //    build target, which takes the whole chunk down), an address on another host. that last is
 //    a string check and cannot be complete: a host put together at run time, or encoded, passes
 //    it. it is a first line only; the policy pinned in section 1 is what stops the request
-//  - three.js, the prose, or the rulers (their sheet, the story player, the roster, the stage) in
-//    what index.html loads before anything is asked for
+//  - three.js, the prose, the rulers (their sheet, the story player, the roster, the stage), the
+//    roads and rivers or the opening's film in what index.html loads before anything is asked for
 //  - a ruler's coin that is anything but shapes and colours: the build draws them from numbers
 //    (scripts/lib/coin-svg.mjs), and an svg can carry a script, a handler or an address
 //  - a file nobody wrote, or a missing one: what is in the folder is public/, what vite wrote
@@ -183,12 +183,15 @@ else {
   for (const p of first) {
     // by name: the globe's chunks, and the rulers' (the sheet, the player, the index that brings
     // the roster, the stage and its lab), each a chunk of its own that only a press should fetch
-    if (/^assets\/(three|Globe|prose|world\.gen|regions-globe|RulersSheet|StoryPlayer|rulerIndex|roster|Stage|stage|DevLab)[-.]/.test(p)) bad(`first paint loads ${p}`);
+    if (/^assets\/(three|Globe|prose|world\.gen|regions-globe|RulersSheet|StoryPlayer|rulerIndex|roster|Stage|stage|DevLab|preludeRun)[-.]/.test(p)) bad(`first paint loads ${p}`);
     else if (has.has(p) && /WebGLRenderer|\bTHREE\b/.test(text(p))) bad(`first paint loads three.js, in ${p}`);
     // and by what is in them, for a chunk named after something else (a shared one is named after
     // its first module): the looks a story can take are named in the roster, the stage's styles
     // and every story, and nowhere a first paint needs them
     else if (has.has(p) && /\bgold-mosaic\b|\bvase-black\b/.test(text(p))) bad(`first paint loads the rulers' roster, the stage or a story, in ${p}`);
+    // the roads and works and the rivers' courses are a quarter of a megabyte the globe asks for
+    // once it is up: an id and a name only they carry
+    else if (has.has(p) && /\bgreat-wall-of-qin\b|\bBorysthenes\b/.test(text(p))) bad(`first paint loads the works or the rivers, in ${p}`);
   }
   const bytes = [...first].filter((p) => has.has(p)).reduce((n, p) => n + statSync(join(dist, p)).size, 0);
   console.log(`first paint: ${first.size} scripts, ${bytes} bytes`);

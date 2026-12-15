@@ -8,7 +8,8 @@ import { forwardRef, Suspense, useCallback, useEffect, useLayoutEffect, useMemo,
 import type { PathLeftProps, PathStageProps } from './TourBar';
 import { lazyOr } from '../lib/lazyOr';
 import { AppProvider, useApp } from '../lib/useAppState';
-import { useRomeGrows } from '../lib/useRomeGrows';
+import { romeGrowsWaiting, useRomeGrows } from '../lib/useRomeGrows';
+import { fitPrelude, landPrelude, onPreludeLift, preludePress, skipPrelude, usePreludePhase } from '../lib/prelude';
 import { tourFurthest, useTourMemory, type TourMark } from '../lib/tourMemory';
 import { TOURS } from '../data/tours';
 import { eventIndexById } from '../data/events';
@@ -76,6 +77,8 @@ const TourBar = lazyOr(loadTourBar, () => null);
 const PathStage = lazyOr<PathStageProps>(() => loadTourBar().then((m) => ({ default: m.PathStage as ComponentType<PathStageProps> })), () => null);
 const PathLeft = lazyOr<PathLeftProps>(() => loadTourBar().then((m) => ({ default: m.PathLeft as ComponentType<PathLeftProps> })), () => null);
 const MobileTimelineSheet = lazyOr(() => import('./MobileTimelineSheet'), NotLoaded);
+// what the opening's film says, and its way out: a first visit only
+const PreludeLine = lazyOr<{ place: React.CSSProperties }>(() => import('./PreludeLine'), () => null);
 // the list of a path's stops, opened from the count in its bar
 const PathStops = lazyOr(() => import('./PathStops'), NotLoaded);
 
@@ -203,15 +206,96 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // keeps the way in hidden. the offer's height is room the globe frames itself above
   const [openingH, setOpeningH] = useState(0);
   const [planetSeen, setPlanetSeen] = useState(false);
+  // the opening's film (prelude.ts): where the planet is up before its card and nothing has been
+  // pressed, the globe plays Rome's rise first and the card waits for its end. `filmComing`: its
+  // code has been asked for. `filmed`: it played to its end, so what follows it is its rest
+  const preludePhase = usePreludePhase();
+  const filming = preludePhase === 'playing' || preludePhase === 'landing';
+  const [filmComing, setFilmComing] = useState(false);
+  const filmed = useRef(false);
   useEffect(() => {
-    if (!app.opening || planetSeen) return;
-    const t = window.setTimeout(() => setPlanetSeen(true), webgl && !glFailed ? 3500 : 400);
+    if (!app.opening || planetSeen || filming) return;
+    // while the film's code is on its way the wait starts over, and still ends: a request that
+    // stalls must not keep the way in hidden. the film is refused from that moment, not from the
+    // render that follows it: its code landing in between would start it under the card
+    const t = window.setTimeout(
+      () => {
+        filmRefused.current = true;
+        setPlanetSeen(true);
+      },
+      !webgl || glFailed ? 400 : filmComing ? 4000 : 3500
+    );
     return () => window.clearTimeout(t);
-  }, [app.opening, planetSeen, webgl, glFailed]);
+  }, [app.opening, planetSeen, webgl, glFailed, filmComing, filming]);
+  useEffect(() => {
+    if (preludePhase === 'landing') filmed.current = true;
+    if (preludePhase !== 'landing' && preludePhase !== 'over') return;
+    setFilmComing(false);
+    // played out, or stopped by a key, a wheel or a hidden tab: the card at once
+    if (filmed.current || preludePress() === 'none') return setPlanetSeen(true);
+    // stopped by a press: the card waits for that finger to lift, and a moment more. up at once,
+    // it stood under the finger, and the click went to whichever of its buttons was there (Skip
+    // stands where the card's buttons come). a press never let go still gets the card, from the
+    // wait above, which begins again now that the film is over
+    let t = 0;
+    const show = () => {
+      t = window.setTimeout(() => setPlanetSeen(true), 120);
+    };
+    let off: (() => void) | undefined;
+    if (preludePress() === 'lifted') show();
+    else off = onPreludeLift(show);
+    return () => {
+      window.clearTimeout(t);
+      off?.();
+    };
+  }, [preludePhase]);
+  // whether the film may begin, and the room it has, as they stand when it is asked. `filmRefused`
+  // is for good (the card is on its way, or the film's code was asked for once already): the
+  // render never sets it back, as it does `mayFilm`
+  const mayFilm = useRef(false);
+  const filmRefused = useRef(false);
+  const filmRoom = useRef({ insets: NO_INSETS, avoid: NO_AVOID });
   const [globeDrawn, setGlobeDrawn] = useState(false);
+  const { events } = app;
   const onGlobeReady = useCallback(() => {
     setGlobeDrawn(true);
-    window.setTimeout(() => setPlanetSeen(true), 1100);
+    const card = () => {
+      filmRefused.current = true;
+      window.setTimeout(() => setPlanetSeen(true), 1100);
+    };
+    const may = () => !filmRefused.current && mayFilm.current && motionOK() && !document.hidden && romeGrowsWaiting();
+    if (!may()) return void card();
+    // asked for once: a globe that comes back after a lost context does not ask again
+    filmRefused.current = true;
+    setFilmComing(true);
+    // its rest, too, so nothing is waited for when it lands
+    void import('../lib/romeGrowsRun').catch(() => undefined);
+    import('../lib/preludeRun').then(
+      (m) => {
+        const port = globeRef.current?.story();
+        // a press, a dialog, a hidden tab or a lost context in the moment its code took to come:
+        // no film, and the card as soon as it would have come without one
+        if (!port || !port.ready || !mayFilm.current || !motionOK() || document.hidden || !romeGrowsWaiting()) {
+          setFilmComing(false);
+          return void card();
+        }
+        try {
+          m.runPrelude({ port, events, room: () => filmRoom.current });
+          say('A short film of Rome’s rise is playing on the globe. Escape or the Skip button stops it.');
+        } catch {
+          // it could not begin: the globe is handed back, and the card comes
+          skipPrelude();
+          port.end();
+          setFilmComing(false);
+          card();
+        }
+      },
+      () => {
+        setFilmComing(false);
+        card();
+      }
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // under the planet as a rule. a phone held sideways (the side layout, but short) has no height
   // to spare under it, so there the offer takes the folded reader card's place at the top right
@@ -476,7 +560,19 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // Rome growing behind the opening's card (useRomeGrows): the globe, the year and the key show
   // another event for a while; the reading, the address and the timeline stay where they are
   const openingShown = planetSeen && !app.showLanding && !app.showGlance && !app.showMisconceptions && !app.showAbout && !app.showPalette && !app.showHelp && !app.rulers && !app.story && !menu && !list;
-  const growing = useRomeGrows(app.opening && openingShown && globeDrawn && webgl && !glFailed && !sheetTall);
+  mayFilm.current = app.opening && !planetSeen && !sheetTall && webgl && !glFailed && !app.showLanding && !app.showGlance && !app.showMisconceptions && !app.showAbout && !app.showPalette && !app.showHelp && !app.rulers && !app.story && !menu && !list;
+  const growing = useRomeGrows(app.opening && openingShown && globeDrawn && webgl && !glFailed && !sheetTall, filmed.current);
+  // the film played to its end holds its last frame until Rome's widest map is on the globe to
+  // take its place, then lets go; and lets go anyway, if that map never comes
+  useEffect(() => {
+    if (preludePhase !== 'landing') return;
+    if (growing != null) {
+      landPrelude();
+      return;
+    }
+    const t = window.setTimeout(landPrelude, 1800);
+    return () => window.clearTimeout(t);
+  }, [preludePhase, growing]);
   const shownEvent = growing == null ? app.event : app.events[growing];
   const shownControl = useMemo(() => (growing == null ? app.control : app.timeline.stateAt(growing)), [growing, app.control, app.timeline]);
   const shownLastChanged = useMemo(() => (growing == null ? app.lastChanged : app.timeline.lastChangedAt(growing)), [growing, app.lastChanged, app.timeline]);
@@ -521,14 +617,14 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // while it runs the running year is the only year in full ink: the folded reading, the phone's
   // peek row and the timeline, which stay with the open event, step back, and are back the moment
   // it stops
-  const steppedBack = growing != null ? { opacity: 0.4, transition: 'opacity 600ms ease' } : undefined;
+  const steppedBack = growing != null || filming ? { opacity: 0.4, transition: 'opacity 600ms ease' } : undefined;
   // the caption keys its count on the index: with the open event's it held still and the years
   // jumped, so it is handed the moment's own, and counts back to rest when the run ends
   const yearApp = useMemo(() => (growing == null ? app : { ...app, event: shownEvent, index: growing }), [app, growing, shownEvent]);
   // a phone's year comes in softly as the run starts and, when it ends or a touch stops it, stays
   // while it fades, counting back to rest with the globe under it: it had popped in and out
   // and the same while history plays on a phone, whose sheet is folded then
-  const yearUp = growing != null || phonePlay;
+  const yearUp = growing != null || phonePlay || filming;
   const [yearFading, setYearFading] = useState(false);
   const [yearWasUp, setYearWasUp] = useState(false);
   if (yearUp !== yearWasUp) {
@@ -710,13 +806,14 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // where the chrome floats over the globe, so names on the planet keep clear of it
   const avoid = useMemo(() => {
     // the top bar: its wordmark, search and buttons sit on the globe without a backing
-    const r: { x: number; y: number; w: number; h: number }[] = [{ x: 0, y: 0, w: vp.w, h: topH }];
+    // (`film`: something the opening's film hides, so its names need not keep clear of it)
+    const r: { x: number; y: number; w: number; h: number; film?: true }[] = [{ x: 0, y: 0, w: vp.w, h: topH }];
     // the year: always there on a side dock, and on a phone while the opening counts Rome's years.
     // on a side dock it has who ruled under it, two lines of them in a year of four emperors
     if (side || app.opening || phonePlay) r.push({ x: 0, y: topH, w: 210, h: side ? 122 : 84 });
     const ctlH = side ? 188 : 92;
-    r.push({ x: vp.w - controlsRight - 48, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH });
-    r.push({ x: 0, y: vp.h - controlsBottom - 40, w: side && app.tagFilter !== 'all' ? 260 : 120, h: 40 });
+    r.push({ x: vp.w - controlsRight - 48, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH, film: true });
+    r.push({ x: 0, y: vp.h - controlsBottom - 40, w: side && app.tagFilter !== 'all' ? 260 : 120, h: 40, film: true });
     // the reader and the timeline: a name running under the edge of a panel was cut in half
     // ("Thes" for Thessalonica beside the reader), and half a name reads worse than none
     if (side) {
@@ -728,7 +825,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     }
     // the path row, on either dock: a name under its glass could be neither read nor told apart
     if (rowShown) r.push({ x: barX, y: tourTop, w: barW, h: tourH });
-    if (openingUp) r.push(openingAside ? { x: vp.w - GAP - openingW, y: openingTop, w: openingW, h: openingH } : { x: openingLeft, y: vp.h - openingBottom - openingH, w: openingW, h: openingH });
+    // (not up while the film plays: its room is the film's own then)
+    if (openingUp) r.push({ ...(openingAside ? { x: vp.w - GAP - openingW, y: openingTop, w: openingW, h: openingH } : { x: openingLeft, y: vp.h - openingBottom - openingH, w: openingW, h: openingH }), film: true });
     return r;
   }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingBottom, openingH, foldedAway, app.opening, phonePlay]);
 
@@ -739,6 +837,14 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // it and takes the app's own back at the hand-back, from the props as they are by then
   const globeInsets = storyMode ? NO_INSETS : insets;
   const globeAvoid = storyMode ? NO_AVOID : avoid;
+  // the film's line is far shorter than the card whose room the globe already keeps: the planet has
+  // the room down to the line while it plays, and rises as the card does when it ends
+  const lineH = side ? 64 : 96;
+  filmRoom.current = { insets: { ...insets, bottom: insets.bottom - openingRoomH + lineH }, avoid: avoid.filter((a) => !a.film) };
+  // a window resized or a phone turned while it plays: the film takes its new room
+  useEffect(() => {
+    if (filming) fitPrelude();
+  }, [filming, insets, avoid, openingRoomH, lineH]);
   const spot = useMemo(() => globeSpot(globeInsets, vp.w, vp.h), [globeInsets, vp.w, vp.h]);
   const stage = webgl && !glFailed ? (
     !globeGo ? (
@@ -774,12 +880,22 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           reportWandered(true);
           if (phonePlayRef.current) app.setPlaying(false);
         }}
-        onFailed={() => setGlFailed(true)}
+        onFailed={() => {
+          // a film on a globe that is gone would hold the page: it ends, and the card comes
+          skipPrelude();
+          setGlFailed(true);
+        }}
         onLost={() => {
+          skipPrelude();
           clearTimeout(lostTimer.current);
-          lostTimer.current = window.setTimeout(() => setGlFailed(true), 8000);
+          lostTimer.current = window.setTimeout(() => {
+            skipPrelude();
+            setGlFailed(true);
+          }, 8000);
         }}
         onRestored={() => {
+          // the globe that comes back is a new one: nothing of the old one's film goes on under it
+          skipPrelude();
           clearTimeout(lostTimer.current);
           setGlobeGen((g) => g + 1);
         }}
@@ -826,11 +942,18 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       {/* a first visit's offer of the paths, over the planet: first in the page while it is up
           (it is placed absolutely, so its place here is free), so the first Tab finds its buttons
           and a screen reader meets it before the top bar */}
+      {/* gone once it has played out: the card comes up where its line and Skip stood */}
+      {preludePhase === 'playing' && (
+        <Suspense fallback={null}>
+          <PreludeLine place={{ left: GAP, right: GAP, bottom: openingBottom }} />
+        </Suspense>
+      )}
       {app.opening && !sheetTall && (
           <Opening
             shown={openingShown}
             place={openingPlace}
-            grows={webgl && !glFailed && motionOK()}
+            // after the film the map behind it rests on Trajan's: nothing grows, so it does not say so
+            grows={webgl && !glFailed && motionOK() && !filmed.current}
             onHeight={setOpeningH}
             onBegin={() => {
               handOnToBar();
@@ -886,10 +1009,14 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         <div
           ref={ctlRef}
           className="pointer-events-auto absolute z-10"
+          // gone while the opening's film has the globe, and out of reach: they do nothing then,
+          // and on a phone they stood over the film's own names
+          inert={filming}
           style={{
             right: `calc(${controlsRight}px + env(safe-area-inset-right, 0px))`,
             bottom: controlsBottom,
-            transition: 'right 260ms cubic-bezier(0.2,0.7,0.3,1), bottom 260ms cubic-bezier(0.2,0.7,0.3,1)',
+            opacity: filming ? 0 : undefined,
+            transition: 'right 260ms cubic-bezier(0.2,0.7,0.3,1), bottom 260ms cubic-bezier(0.2,0.7,0.3,1), opacity 600ms ease',
           }}
         >
           <GlobeControls
@@ -917,7 +1044,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         // the key, and beside it in the side dock the theme filter if one is on (the phone's rail
         // carries its own), so the shorter timeline is never a mystery. and while history plays,
         // how fast: just above the pause button, where a reader who finds it too fast looks
-        <div ref={keyRef} className="pad-x-safe pointer-events-none absolute z-10 flex items-end gap-2" style={{ left: GAP, bottom: controlsBottom, transition: 'bottom 260ms cubic-bezier(0.2,0.7,0.3,1)' }}>
+        <div ref={keyRef} inert={filming} className="pad-x-safe pointer-events-none absolute z-10 flex items-end gap-2" style={{ left: GAP, bottom: controlsBottom, opacity: filming ? 0 : undefined, transition: 'bottom 260ms cubic-bezier(0.2,0.7,0.3,1), opacity 600ms ease' }}>
           {keyShown && (
             <Legend
               year={shownEvent.year}

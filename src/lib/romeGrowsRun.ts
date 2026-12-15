@@ -18,7 +18,8 @@ const END_HOLD_MS = 2600;
  * for as long as the card waits. the first press, key or wheel, or the page hidden part way, stops
  * it for good: `show` goes back to null and `done` is called. returns a stop that only puts it away
  * (the card went: a choice, or something opened over it): the caller decides whether that was its
- * moment.
+ * moment. atRest: the run itself is skipped (the opening's film played it in full) and the rest
+ * begins at once.
  *
  * a press on the globe that stops it does only that. the map under the finger is the run's (Roman
  * Africa in 114 CE), and by the time the globe answered the press it would be the open event's
@@ -26,7 +27,7 @@ const END_HOLD_MS = 2600;
  * opens no card and starts no drag. a press anywhere else (the card's buttons, the top bar, the
  * timeline) stops the run and does its own job as well
  */
-export function runRomeGrows(show: (i: number | null) => void, done: () => void): () => void {
+export function runRomeGrows(show: (i: number | null) => void, done: () => void, atRest = false): () => void {
   const steps = GROWTH.map(eventIndexById).filter((i) => i >= 0);
   const rest = eventIndexById(GROWTH_REST);
   let timer = 0;
@@ -58,6 +59,12 @@ export function runRomeGrows(show: (i: number | null) => void, done: () => void)
   };
   const start = () => {
     window.clearTimeout(timer);
+    // the opening's film has just shown all of this: it goes straight to its rest, still listening
+    if (atRest) {
+      k = steps.length - 1;
+      run = RUNS;
+      return show(rest >= 0 ? rest : null);
+    }
     timer = window.setTimeout(next, SETTLE_MS);
   };
   // a page opened behind another tab waits to be seen; one hidden part way stops

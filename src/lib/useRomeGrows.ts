@@ -65,6 +65,9 @@ export function useRomeGrowsOver(): boolean {
 /** a moment of the run is on the globe now (its rest on 114 CE included) */
 export const romeGrowsGoing = () => phase === 'going';
 
+/** nothing has been pressed yet and the run has not begun: the opening's film may play first */
+export const romeGrowsWaiting = () => phase === 'waiting';
+
 // before the run starts, from the first moment the page can hear: a press, a drag, a key or the
 // wheel in the planet's first seconds is the reader's hand on the page, and the run never begins
 if (typeof window !== 'undefined') {
@@ -80,9 +83,10 @@ if (typeof window !== 'undefined') {
 /**
  * the event (an index) the globe and the year show in place of the open one, or null. `ready`: a
  * first visit's opening, its card up and the globe drawn. once it has been stopped, or the card has
- * gone while it ran or rested, it never comes back in this page. the run itself is fetched only then, so it costs the first paint nothing
+ * gone while it ran or rested, it never comes back in this page. the run itself is fetched only then, so it costs the first paint nothing.
+ * `atRest`, read as it becomes ready: the opening's film has played the run already, and it goes straight to its rest
  */
-export function useRomeGrows(ready: boolean): number | null {
+export function useRomeGrows(ready: boolean, atRest = false): number | null {
   const [at, setAt] = useState<number | null>(null);
   useEffect(() => {
     if (!ready || phase === 'over') return;
@@ -100,7 +104,8 @@ export function useRomeGrows(ready: boolean): number | null {
             if (i != null) setPhase('going');
             setAt(i);
           },
-          () => setPhase('over')
+          () => setPhase('over'),
+          atRest
         );
       },
       () => undefined
