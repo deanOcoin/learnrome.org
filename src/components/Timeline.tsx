@@ -927,10 +927,11 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
 
 
   return (
-    <div ref={wrapRef} className="relative w-full select-none" onMouseLeave={() => setHover(null)}>
+    <div ref={wrapRef} className="relative w-full select-none" role="region" aria-label="Timeline" onMouseLeave={() => setHover(null)}>
       {/* touch-none on the svg itself: chrome ignores touch-action on an svg child, so with it only
-          on the strip a finger's drag turned into a pan and the scrub was cancelled after a few px */}
-      <svg ref={svgRef} width={w} height={H} className="block touch-none" role="group" aria-label="Timeline">
+          on the strip a finger's drag turned into a pan and the scrub was cancelled after a few px.
+          the region round it is named, so the svg's group isn't */}
+      <svg ref={svgRef} width={w} height={H} className="block touch-none" role="group">
         {/* the light: hairlines that fade at their ends, ticks lit at the tip, fills that fade down
             and a soft glow on the current thing. a gradient sized to its shape (the default) needs a
             shape with width and height, so lines that would have neither are drawn as thin rects */}
@@ -1299,7 +1300,8 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
             // the name holds what the band prints, so a reader who says what they see finds it: a short
             // form ('Mid. Rep.', 'Triumv.') follows the era's own name
             const short = fit && !fit.text.toLowerCase().includes(era.name.toLowerCase()) && !era.name.toLowerCase().includes(fit.text.toLowerCase()) ? ` (${fit.text})` : '';
-            const name = `Look closer at ${eraPhrase(era.name)}${short}`;
+            // the name says what a press does now: opened up, it goes back out
+            const name = zoomedHere ? `Back to the whole story from ${eraPhrase(era.name)}${short}` : `Look closer at ${eraPhrase(era.name)}${short}`;
             return (
               <g
                 key={era.id}
@@ -1308,12 +1310,8 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 className="era-band group no-ring cursor-pointer"
                 tabIndex={0}
                 role="button"
-                // a toggle keeps one name and says its state with aria-pressed; only the tooltip flips.
                 // the title below is the name: an aria-label saying the same made the title a description
-                // too, read after the name. opened up, the label holds the name and the title says what a
-                // press does now
-                aria-label={zoomedHere ? name : undefined}
-                aria-pressed={zoomedHere}
+                // too, read after the name
                 // a click shouldn't take focus: Space after a click plays, as it does everywhere else
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={toggle}
@@ -1327,7 +1325,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
               >
                 {/* the band's own name, so hovering names the era (the bands too narrow to print it most
                     of all) */}
-                <title>{zoomedHere ? 'Back to the whole story at one scale' : name}</title>
+                <title>{name}</title>
                 {/* under a finger the band reaches up into the gap over it and down to the dock's
                     edge: 16px was too little to hit, and a near miss landed on the strip's magnet */}
                 {coarse && <rect x={x0} y={ERA_Y - 6} width={Math.max(0, x1 - x0)} height={ERA_H + 13} fill="transparent" />}

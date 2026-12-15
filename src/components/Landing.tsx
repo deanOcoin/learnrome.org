@@ -38,6 +38,8 @@ interface Card extends Tour {
   stories: StoryOffer[];
 }
 
+const HEADING = 'Where would you like to start?';
+
 export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance, onMisconceptions, onExplore, onClose }: Props) {
   const app = useApp();
   const exit = useExit(onClose);
@@ -77,7 +79,8 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
   const start = (c: Card, fromStop: number) => leaveFor(() => onStartTour(c.id, fromStop));
 
   return (
-    <Veil exit={exit} label={firstVisit ? 'Welcome' : 'Paths'} initialFocus="heading">
+    // named by its heading, which it opens on
+    <Veil exit={exit} label={HEADING} initialFocus="heading">
       {/* on a short screen (a small phone, a landscape laptop, 200% zoom) the introduction and
           the buttons left the paths a strip of about 64px. there the introduction and the paths
           scroll together, and the buttons below stay put, so the way out is always in view. the
@@ -92,7 +95,7 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
         <div className="welcome-scroll scroll-slim flex min-h-0 flex-1 flex-col low:overflow-y-auto max-sm:overflow-y-auto max-sm:[mask-image:linear-gradient(to_bottom,black_calc(100%-26px),transparent)]">
         <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-6">
           <SheetHeader
-            title="Where would you like to start?"
+            title={HEADING}
             subtitle={
               firstVisit ? (
                 <>
