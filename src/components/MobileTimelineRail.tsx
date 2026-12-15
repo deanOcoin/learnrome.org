@@ -255,7 +255,7 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   }
 
   return (
-    <div className={`flex w-full items-start ${app.playing ? 'is-playing' : ''}`}>
+    <div role="region" aria-label="Timeline" className={`flex w-full items-start ${app.playing ? 'is-playing' : ''}`}>
     {playBtn}
     <div ref={wrapRef} className="relative min-w-0 flex-1 select-none">
       {/* readout floats above the rail, a thumb covers anything printed under it. solid, clear of
