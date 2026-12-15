@@ -156,7 +156,10 @@ const WARM_SLICE_MS = 4;
 
 const STYLES: Record<string, LineStyle> = {
   province: { colour: '--color-ink', width: 0.8, opacity: 0.2 },
-  frontier: { colour: '--color-status-core', width: 1.5, opacity: 0.75 },
+  // the empire's outer edge: a firm gold line with a soft band of gold either side of it, so the
+  // edge of Rome reads from orbit (as a hairline it was no heavier than a province's border)
+  frontier: { colour: '--color-status-core', width: 1.7, opacity: 0.9 },
+  frontierGlow: { colour: '--color-status-core', width: 8, opacity: 0.2 },
   contested: { colour: '--color-status-core', width: 1.3, opacity: 0.85, dash: [5, 3.5] },
   rival: { colour: '--color-ink', width: 0.9, opacity: 0.26 },
   lost: { colour: '--color-status-lost-outline', width: 1.3, opacity: 0.85, dash: [5, 4] },
@@ -620,7 +623,7 @@ export class GlobeEngine {
     this.romeLands = romeLands(this.regions, (id) => meta[id as RegionId]?.labelAnchor);
     this.overlay = new OverlayLayer(this.shared, globe.fills);
     this.overlay.setKeepLimit(this.keepLimit);
-    for (const k of ['province', 'frontier', 'contested', 'rival', 'lost', 'focus', 'selectionGlow', 'selection', 'point']) {
+    for (const k of ['province', 'frontierGlow', 'frontier', 'contested', 'rival', 'lost', 'focus', 'selectionGlow', 'selection', 'point']) {
       this.romanLines.set(k, new LineSet(this.lineScene, this.shared, STYLES[k], k === 'selection' || k === 'point' ? 4 : k === 'selectionGlow' ? 3 : 1));
     }
     const firm = new LineSet(this.overlay.scene, this.shared, STYLES.worldFirm, 4, 'overlay');
@@ -1439,6 +1442,7 @@ export class GlobeEngine {
     }
     for (const r of this.regions) if (this.control[r.id] === 'lost') groups.lost.push(...this.outlineOf(r.id as RegionId));
     for (const [k, lines] of Object.entries(groups)) this.romanLines.get(k)?.set(lines);
+    this.romanLines.get('frontierGlow')?.set(groups.frontier);
   }
 
   private applyYear(instant: boolean) {
