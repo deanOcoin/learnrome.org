@@ -76,7 +76,7 @@ export const PRELUDE_YEARS = [-1000, -753, -509, -396, -343, -312, -290, -272, -
 // what it says, from when to when: a quarter of a second a word at the least
 // the year stands at 114, where the corpus dates Trajan's eastern war from: the Gulf itself was
 // reached in 116, so the line says when
-const LINES: [number, number, string][] = [
+export const LINES: [number, number, string][] = [
   [0.5, 4.0, 'About 1000 BCE. Huts on the hills above the Tiber, and no Rome yet.'],
   [4.4, 6.9, '753 BCE, by Rome’s own count. A city is founded.'],
   [7.2, 9.75, '312 BCE. Rome’s first great road runs south to Capua.'],

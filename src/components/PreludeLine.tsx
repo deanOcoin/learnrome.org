@@ -1,11 +1,14 @@
 // what the opening's film is saying, where the card that follows it will stand, how long it has
 // left, and its one control. the film holds the page while it plays (preludeRun.ts), and Skip comes
 // up beside the count at the first press, key or wheel: until then it is there for the keyboard and
-// a screen reader, which find it without one. the words are for the eye, timed to the picture; the
-// shell's live region says once that a film is playing
+// a screen reader, which find it without one. the timed words are for the eye; a screen reader has
+// the whole script as a list to read at its own pace, and the shell's live region says once that a
+// film is playing
 
 import { useRef } from 'react';
 import { skipPrelude, usePreludeLine, usePreludeSkip } from '../lib/prelude';
+// this chunk is fetched only as the film starts, with the script already in
+import { LINES } from '../lib/preludeScript';
 
 // the ring's circumference, for a radius of 5.5
 const RING = 2 * Math.PI * 5.5;
@@ -24,6 +27,11 @@ export default function PreludeLine({ place }: { place: React.CSSProperties }) {
         {/* keyed by its words, so each line comes in as a new one */}
         {line && <span key={line}>{line}</span>}
       </p>
+      <ol className="sr-only">
+        {LINES.map(([, , words]) => (
+          <li key={words}>{words}</li>
+        ))}
+      </ol>
       {/* the count and the way out stand together, the count where it always was and Skip beside it */}
       <div className="prelude-side">
         <span aria-hidden="true" className="prelude-time tnum select-none">
