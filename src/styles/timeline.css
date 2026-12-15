@@ -323,8 +323,9 @@
   pointer-events: none;
 }
 .tl-rail-slider:focus-visible > .tl-rail-ring {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
+  box-shadow: 0 0 0 5.5px var(--color-halo);
 }
 
 /* a story's coin over its tick (Timeline.tsx), named in the strip's own card under the pointer or
@@ -339,9 +340,7 @@
 .tl-coin img {
   transition: box-shadow var(--dur-quick) ease;
 }
-.tl-coin:focus-visible img {
-  box-shadow: 0 0 0 1.5px var(--color-accent);
-}
+/* the coin wears the page's focus ring (index.css) on its own round edge; the face stays as it is */
 @media (hover: hover) {
   .tl-coin:hover img {
     box-shadow:

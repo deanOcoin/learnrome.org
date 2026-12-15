@@ -274,14 +274,35 @@ body {
 /* Visible keyboard focus, everywhere. */
 /* no border-radius here: outlines follow the element's own corners, and a radius set here
    (unlayered) squared every round button the moment it took the keyboard */
+/* an ivory ring held off the control between two dark edges: it reads on sand and on the sea
+   alike (gold read 1.1:1 on sand), and nothing else is drawn this way, so it never passes for a
+   chosen state, which is a fill. the shadow paints the gap and the outer edge; the outline sits
+   over it */
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
+  box-shadow: 0 0 0 5.5px var(--color-halo);
 }
 /* ...except a text field that fills its own sheet: the caret says enough. Unlayered on
    purpose, a Tailwind utility can't beat the unlayered rule above. */
 .no-ring:focus-visible {
   outline: none;
+  box-shadow: none;
+}
+/* rings drawn inside their control (reader-shell.css, dialogs.css, and the Short or Full switch,
+   whose track clips) sit on dark glass, where the ivory reads alone: an outer edge there would
+   fall across what is next to them */
+.rc-seg > button:focus-visible {
+  outline-offset: -2px;
+}
+.rc-seg > button:focus-visible,
+.reader-scroll:focus-visible,
+.sheet-scroll:focus-visible,
+.reader-strip-title:focus-visible,
+.way-back-btn:focus-visible,
+.way-back-stay:focus-visible,
+.dlg-row:focus-visible {
+  box-shadow: none;
 }
 
 /* Era bands brighten as one unit on hover — they are zoom targets, and the
