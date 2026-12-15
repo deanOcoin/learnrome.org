@@ -326,7 +326,15 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     wasOpening.current = false;
     // the map stays, and is fitted to the room the card has left it: the planet had stood where the
     // card's room kept it, high and small over the empty space below
-    if (explored.current) return void globeRef.current?.frameEmpire();
+    if (explored.current) {
+      globeRef.current?.frameEmpire();
+      // the pressed button is gone with the card: the keyboard's place goes to what names the
+      // reader's place now, the folded reading (a phone: its sheet's head), not back to the page
+      if (!document.activeElement || document.activeElement === document.body) {
+        document.querySelector<HTMLElement>(sideRef.current ? '.reader-card-btn' : '[data-sheet-toggle]')?.focus({ preventScroll: true });
+      }
+      return;
+    }
     setReaderOpen(true);
     if (!sideRef.current && snapNow.current === 'peek') snapOwn('half');
     if (app.event.id === openedOn.current && !app.selectedRegion && !app.selectedPolity) frameEvent();
@@ -1021,7 +1029,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
               // with the reading still folded: it was the first entry, a flight back to Italy in
               // 1000 BCE, and a page of reading over the globe they had chosen to look at
               explored.current = true;
-              if (growing != null && growing !== app.index) app.jumpToEventId(app.events[growing].id);
+              if (growing != null && growing !== app.index) app.jumpToEventId(app.events[growing].id, { replace: true });
               else app.endOpening();
             }}
             onSay={say}
@@ -1029,7 +1037,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             onStory={(id) => {
               // the story is watched from the map behind the card: the reader is left on it after
               explored.current = true;
-              if (growing != null && growing !== app.index) app.jumpToEventId(app.events[growing].id);
+              if (growing != null && growing !== app.index) app.jumpToEventId(app.events[growing].id, { replace: true });
               else app.endOpening();
               app.playStory(id);
             }}
@@ -1280,8 +1288,12 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
                 if (app.playing) app.setPlaying(false);
               }
             }
-            // pulling the sheet up to read is a choice: the opening gives way to it
-            if (id !== 'peek' && app.opening) app.endOpening();
+            // pulling the sheet up to read is a choice: the opening gives way to it, and the reading
+            // that opens is the one its head was naming, the entry the globe shows
+            if (id !== 'peek' && app.opening) {
+              if (growing != null && growing !== app.index) app.jumpToEventId(app.events[growing].id, { replace: true });
+              else app.endOpening();
+            }
             setSnap(id);
             setSheetH(px);
           }}

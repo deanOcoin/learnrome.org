@@ -60,7 +60,8 @@ describe('a first visit’s opening', () => {
     expect(opensOnOpening('?e=no-such-event', true)).toBe(false);
     expect(missedLink('?e=caesar-crosses-rubicon')).toBe('caesar crosses rubicon');
     expect(missedLink('?e=%3Cb%3EHi%3C%2Fb%3E')).toBe('b hi b');
-    expect(missedLink('?e=%3C%3E')).toBe('');
+    // nothing to search for: no search, the page as it would open
+    expect(missedLink('?e=%3C%3E')).toBeNull();
     for (const q of ['', '?e=', cannae, '?e=cannae-216', '?e=no-such-event&r=trajan']) expect(missedLink(q), q).toBe(q === '?e=cannae-216' ? 'cannae 216' : null);
   });
 

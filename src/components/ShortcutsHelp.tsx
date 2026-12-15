@@ -2,6 +2,7 @@
 // drawn keyboard, each key saying its use only under the pointer: fourteen things to hover over
 // one at a time to learn what was there)
 
+import { dockFor } from '../lib/useViewport';
 import { useExit } from '../lib/useExit';
 import { Veil, SheetHeader } from './ui';
 
@@ -54,7 +55,7 @@ const GROUPS: { name: string; rows: Row[] }[] = [
     rows: [
       // the reader beside the globe (Reader.tsx); a phone's sheet has its own handle. with the
       // globe's keys, since it gives the globe the window: the two columns stay even
-      { keys: ['H'], action: 'Fold the reading away, or bring it back' },
+      { keys: ['H'], action: 'Fold the reading away, or bring it back', only: () => dockFor(window.innerWidth, window.innerHeight) === 'side' },
       { keys: ['F'], action: 'Center the globe on this event' },
       { keys: ['W'], action: 'Pull back to see the whole world' },
       { keys: ['N'], action: 'Turn north up and look straight down' },

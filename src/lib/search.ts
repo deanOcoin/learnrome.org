@@ -77,9 +77,11 @@ export type Stood = readonly (readonly [number, number | undefined])[];
  * entry nearest the open one inside its years. -1 to stay where the reader is
  */
 export function whenStood(events: readonly RomeEvent[], open: number, stood: Stood, own?: string): number {
-  const mine = own ? events.findIndex((e) => e.id === own) : -1;
-  if (mine >= 0) return mine;
   const inside = (y: number) => stood.some(([from, to]) => from <= y && (to == null || y <= to));
+  // its own entry, if it stood in that entry's year: the Parthenon's dates its building from 447,
+  // and the temple stands from 438, so its card would point at nothing there
+  const mine = own ? events.findIndex((e) => e.id === own) : -1;
+  if (mine >= 0 && inside(events[mine].year)) return mine;
   const now = events[open]?.year ?? 0;
   if (inside(now)) return -1;
   let best = -1;

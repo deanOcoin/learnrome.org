@@ -13,9 +13,10 @@
     inset: -7px -2px;
   }
 
-  /* play, 40px across (already relative; the inset is from inside its border): up and to the
-     sides, not down onto the steps under it on a phone held sideways */
-  .btn-accent.play-btn::after {
+  /* the side dock's play, 40px across (already relative; the inset is from inside its border): up
+     and to the sides, not down onto the steps under it on a phone held sideways. the phone rail's
+     play is 44px already and not relative: there the reach covered the whole dock */
+  .btn-accent.play-btn:not([data-play-rail])::after {
     content: '';
     position: absolute;
     inset: -7px -3px 1px;
@@ -23,25 +24,26 @@
 
   /* Short and Full beside the reading (a phone on its side), 25px tall: each half reaches up and
      down. the track lets them out; its halves are round already, so nothing it clipped shows */
-  .rc-seg:not(.rc-seg-thumb) {
+  .rc-seg:not(.rc-seg-thumb):not(.rl-seg) {
     overflow: visible;
   }
-  .rc-seg:not(.rc-seg-thumb) > button {
+  .rc-seg:not(.rc-seg-thumb):not(.rl-seg) > button {
     position: relative;
   }
-  .rc-seg:not(.rc-seg-thumb) > button::after {
+  .rc-seg:not(.rc-seg-thumb):not(.rl-seg) > button::after {
     content: '';
     position: absolute;
     inset: -10px 0;
   }
   /* Full is the narrower word: it reaches a little to its right too, short of the fold's reach */
-  .rc-seg:not(.rc-seg-thumb) > button:last-child::after {
+  .rc-seg:not(.rc-seg-thumb):not(.rl-seg) > button:last-child::after {
     right: -6px;
   }
 
-  /* a story's coin, 13px: wide, and up into the empty band over it rather than down onto the
-     ticks under it, which a finger aims at too */
+  /* a story's coin, 13px: up into the empty band over it rather than down onto the ticks under
+     it, which a finger aims at too. not wider at the sides: coins stand 16px apart in a crowded
+     stretch, and a wider reach took the face of the coin beside it */
   .tl-coin::before {
-    inset: -25px -16px -6px;
+    inset: -25px -6px -6px;
   }
 }

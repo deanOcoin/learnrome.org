@@ -134,7 +134,8 @@ export function missedLink(search: string): string | null {
   if (rulersAddressed(search)) return null;
   const id = new URLSearchParams(search).get('e');
   if (!id || resolveEventId(id) >= 0) return null;
-  return id.slice(0, 100).replace(/[^a-z0-9]+/gi, ' ').trim().toLowerCase();
+  // a link with no letters or digits has nothing to offer search
+  return id.slice(0, 100).replace(/[^a-z0-9]+/gi, ' ').trim().toLowerCase() || null;
 }
 
 /**
@@ -838,11 +839,12 @@ export function useAppState() {
   // trail: the jump is a link followed from inside the reading (What led here, What came of it),
   // so the reader's place is kept however briefly the event had been open
   const jumpToEventId = useCallback(
-    (id: string, opts?: { trail?: boolean }) => {
+    (id: string, opts?: { trail?: boolean; replace?: boolean }) => {
       const i = eventIndexById(id);
       if (i >= 0) {
         setSelectedRegion(null);
-        setIndex(i, true, { anchor: opts?.trail });
+        // replace: the opening's own choice of where to begin, which leaves no entry behind it for Back
+        setIndex(i, !opts?.replace, { anchor: opts?.trail });
       }
     },
     [setIndex]
@@ -1055,6 +1057,7 @@ export function useAppState() {
   useEffect(() => {
     let tabbing = false;
     let pressed: Node | null = null;
+    let chosen: Element | null = null;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Tab') tabbing = true;
     };
@@ -1063,7 +1066,10 @@ export function useAppState() {
     const onFocus = (e: FocusEvent) => {
       const el = e.target as Element;
       // a press counts for the control under it, not for wherever its click then sends focus
-      ownFocus.current = tabbing || (!!pressed && el.contains(pressed));
+      // and focus given back to a control the reader had chosen (a dialog closing onto its opener)
+      // keeps its standing: Space presses it, as it did before the dialog opened
+      ownFocus.current = tabbing || (!!pressed && el.contains(pressed)) || el === chosen;
+      if (ownFocus.current) chosen = el;
       tabbing = false;
       pressed = null;
     };

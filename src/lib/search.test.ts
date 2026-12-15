@@ -336,6 +336,12 @@ describe('what stood only in some years', () => {
   it('opens the entry about it, where it names one', () => {
     expect(whenStood(EVENTS, first, [[122, 410]], 'hadrians-wall-122ce')).toBe(at('hadrians-wall-122ce'));
   });
+  it('passes over its own entry when it did not stand yet in that entry\'s year', () => {
+    // the Parthenon: its entry is dated from the building's start, the temple from its finish
+    expect(whenStood(EVENTS, at('hadrians-wall-122ce'), [[-438, undefined]], 'parthenon-447bce')).toBe(-1);
+    const from = whenStood(EVENTS, first, [[-438, undefined]], 'parthenon-447bce');
+    expect(EVENTS[from].year).toBeGreaterThanOrEqual(-438);
+  });
   it('stays where it stood already, and otherwise goes to the nearest entry inside its years', () => {
     const colosseum: Stood = [[80, undefined]];
     expect(whenStood(EVENTS, at('hadrians-wall-122ce'), colosseum)).toBe(-1);

@@ -125,7 +125,7 @@ export default function Opening({ shown, place, grows: mayGrow, onHeight, onBegi
           behind what the globe shows. its room is kept while the index comes, so
           the card never grows under the globe that framed itself above it */}
       {onStory && (
-        <div className="opening-story mt-3 border-t border-line/60 pt-1.5 short-480:hidden">
+        <div className="opening-story mt-3 border-t border-line/60 pt-1.5 low-700:hidden">
           {story ? <WatchStory offer={story} onPlay={() => onStory(story.id)} /> : <div className="min-h-[44px]" aria-hidden="true" />}
         </div>
       )}

@@ -446,7 +446,10 @@ function useBringBack(key: string) {
       // the side reader's strip covers its top, and its scroll padding says how far
       const top = s.top + (parseFloat(getComputedStyle(sc).scrollPaddingTop) || 0);
       if (r.top >= top && r.bottom <= s.bottom) return;
-      const by = foot ? r.bottom - s.bottom + 12 : r.top - top - (s.bottom - top - r.height) / 3;
+      // the actions' foot to the reading's, but never the row's own name above the reading's top:
+      // where the whole row is taller than the window it stays at the top and reads down
+      const head = el.closest('li')?.getBoundingClientRect().top ?? r.top;
+      const by = foot ? Math.min(r.bottom - s.bottom + 12, head - top) : r.top - top - (s.bottom - top - r.height) / 3;
       sc.scrollTo({ top: sc.scrollTop + by, behavior: motionOK() ? 'smooth' : 'auto' });
     };
     kinds.forEach((k) => sc.addEventListener(k, end, { passive: true }));
