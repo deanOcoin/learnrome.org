@@ -176,10 +176,10 @@ const STYLES: Record<string, LineStyle> = {
   point: { colour: '--color-ink', width: 1.6, opacity: 0.9 },
   movement: { colour: '--color-ink', width: 2, opacity: 0.92, lit: false },
   // dotted: a tie between two events, not a road anyone took. cream as the selection is, and for
-  // its reason: most threads cross Roman land. the dark line under it is what a story's route
-  // has: cream dots alone are lost on pale desert
-  thread: { colour: '--color-ink', width: 2, opacity: 0.95, lit: false, dash: [2, 5] },
-  threadUnder: { colour: '--color-space', width: 4.5, opacity: 0.4, lit: false },
+  // its reason: most threads cross Roman land. the dark band under it carries the dots over gold
+  // and pale desert alike, where two px of cream at 0.4 under them was lost
+  thread: { colour: '--color-ink', width: 2.6, opacity: 1, lit: false, dash: [2.6, 4.4] },
+  threadUnder: { colour: '--color-space', width: 6, opacity: 0.5, lit: false },
   migration: { colour: '--color-ink', width: 2.4, opacity: 0.7, lit: false, dash: [7, 4] },
   worldFirm: { colour: '--color-sea', width: 1.1, opacity: 0.6, lit: false },
   worldSoft: { colour: '--color-sea', width: 1.0, opacity: 0.45, lit: false, dash: [2, 4] },
@@ -701,12 +701,24 @@ export class GlobeEngine {
       this.thread?.lines.forEach((l) => l.dispose());
       this.thread = null;
       if (t && !this.storyOn) {
-        const lines = [new LineSet(this.lineScene, this.shared, STYLES.threadUnder, 7), new LineSet(this.lineScene, this.shared, STYLES.thread, 8)];
+        // which way it runs, earlier to later: a solid chevron at its middle, sized to the thread
+        const a = toVec(t.from[0], t.from[1]);
+        const b = toVec(t.to[0], t.to[1]);
+        const mid = a.clone().add(b).normalize();
+        const along = b.clone().addScaledVector(mid, -b.dot(mid)).normalize();
+        const side = mid.clone().cross(along).normalize();
+        const h = Math.min(a.angleTo(b) * 0.05, 0.012);
+        const at = (f: number, s: number) => toLonLat(mid.clone().addScaledVector(along, h * f).addScaledVector(side, h * s).normalize());
+        const chevron = [at(-0.35, 0.45), at(0.35, 0), at(-0.35, -0.45)];
+        const under = new LineSet(this.lineScene, this.shared, STYLES.threadUnder, 7);
+        const dots = new LineSet(this.lineScene, this.shared, STYLES.thread, 8);
+        const head = new LineSet(this.lineScene, this.shared, { ...STYLES.thread, dash: undefined }, 8);
+        under.set([[t.from, t.to], chevron]);
+        dots.set([[t.from, t.to]]);
+        head.set([chevron]);
+        const lines = [under, dots, head];
         const drawn = this.reduceMotion || atOnce ? 1 : 0;
-        for (const l of lines) {
-          l.set([[t.from, t.to]]);
-          l.hold(l.style.opacity, drawn);
-        }
+        for (const l of lines) l.hold(l.style.opacity, drawn);
         this.thread = { lines, ends, drawn, at: t.at, text: t.text, mark: t.mark, id: t.id };
       }
     }
