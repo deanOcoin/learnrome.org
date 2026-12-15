@@ -325,6 +325,8 @@ export class GlobeEngine {
   private knownKey = '';
   private dpr = 1;
   private dprLimit = 2;
+  /** the lowest drawing ratio that proved too slow this visit */
+  private tooSlowAt = Infinity;
   private slowFrames = 0;
   private reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private hoverAt: { x: number; y: number } | null = null;
@@ -409,7 +411,8 @@ export class GlobeEngine {
       return t;
     });
 
-    this.overlayRT = new WebGLRenderTarget(1, 1, { samples: 4, stencilBuffer: true, depthBuffer: true });
+    // only the colour is ever read: the depth and stencil were resolved and stored every frame for nothing
+    this.overlayRT = new WebGLRenderTarget(1, 1, { samples: 4, stencilBuffer: true, depthBuffer: true, resolveDepthBuffer: false, resolveStencilBuffer: false, storeMultisampledDepthBuffer: false });
     this.shared = {
       uSun: { value: new Vector3(0.5, 0.5, 0.7).normalize() },
       uCamPos: { value: new Vector3() },
@@ -564,7 +567,7 @@ export class GlobeEngine {
       });
       if (this.disposed) return;
       this.shared.uSlopeK.value = manifest.slopeK;
-      this.tiles = new TileLayer(`${base}/earth`, manifest, this.shared, Math.min(8, this.renderer.capabilities.getMaxAnisotropy()), () => (this.dirty = true), smallScreen());
+      this.tiles = new TileLayer(`${base}/earth`, manifest, this.shared, Math.min(smallScreen() ? 4 : 8, this.renderer.capabilities.getMaxAnisotropy()), () => (this.dirty = true), smallScreen());
       this.tiles.preload();
       // compile the heavy shaders in the background (KHR_parallel_shader_compile where the GPU
       // driver has it), so the first frame doesn't freeze the page while they build
@@ -2151,12 +2154,15 @@ export class GlobeEngine {
       this.fastFrames++;
     }
     if (this.slowFrames > 20 && this.dpr > 1) {
+      // a ratio that proved too slow is not tried again this visit: a borderline phone went back
+      // and forth through the film, each switch reallocating the canvas and its targets
+      this.tooSlowAt = Math.min(this.tooSlowAt, this.dpr);
       this.dprLimit = Math.max(1, this.dpr - 0.5);
       this.slowFrames = 0;
       this.fastFrames = 0;
       this.intervals.length = 0;
       this.resize();
-    } else if (this.fastFrames > 300 && this.dprLimit < 2 && (window.devicePixelRatio || 1) > this.dpr) {
+    } else if (this.fastFrames > 300 && this.dprLimit < 2 && this.dprLimit + 0.5 < this.tooSlowAt && (window.devicePixelRatio || 1) > this.dpr) {
       // five seconds of smooth motion: one bad patch (a tab switch, a busy page) wasn't the device
       this.dprLimit = Math.min(2, this.dprLimit + 0.5);
       this.fastFrames = 0;
@@ -2199,11 +2205,14 @@ export class GlobeEngine {
     r.setRenderTarget(null);
     r.setClearColor(0x000000, 1);
     r.clear(true, true, true);
-    // the planet first, writing depth; then space only where the planet isn't; then the lights
+    // the planet first, writing depth; then space only where the planet isn't; then the lights.
+    // where the planet fills the whole window (a phone held close, most of the film) the stars and
+    // the air around the limb have no pixel to draw in: their passes are skipped, not shaded and thrown away
     r.render(this.globeScene, cam.cam);
-    r.render(this.spaceScene, cam.cam);
+    const open = !this.planetFills();
+    if (open) r.render(this.spaceScene, cam.cam);
     r.render(this.lampScene, cam.cam);
-    r.render(this.skyScene, cam.cam);
+    if (open) r.render(this.skyScene, cam.cam);
     r.render(this.lineScene, cam.cam);
     if (this.storyLayer.active) r.render(this.storyLayer.screen, cam.cam);
     if (this.labelsDirty) {
@@ -2230,6 +2239,18 @@ export class GlobeEngine {
       this.gaveUp = true;
       this.cb.failed('imagery');
     }
+  }
+
+  /** every corner of the window looks at the planet: it covers all of it (its outline is convex) */
+  private planetFills(): boolean {
+    const { width: w, height: h } = this.cam;
+    for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]]) {
+      const { origin, dir } = this.cam.ray(x, y);
+      // a corner must reach the ground itself (a hair inside it): one that only crosses the air
+      // above the limb still shows the sky's glow
+      if (raySphere(origin, dir, 0.999) < 0) return false;
+    }
+    return true;
   }
 
   // keeping the context lets the browser give it back after a gpu reset or a long spell in a

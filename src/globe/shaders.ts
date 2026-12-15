@@ -126,9 +126,14 @@ void main() {
   vec3 V = normalize(uCamPos - up);
   if (water > 0.01) {
     float fine = clamp(uPxPerRad / 40000.0, 0.0, 1.0);
-    vec3 q = vPos * 5000.0;
-    vec3 wave = vec3(noise(q) - 0.5, 0.0, noise(q + 17.0) - 0.5) * 0.18 * fine;
-    vec3 nw = normalize(up + east * wave.x + north * wave.z);
+    // the ripples are scaled by how close the view is, and from most heights they would move the
+    // normal by less than a level: the two noise lookups (sixteen hashes) run only where they show
+    vec3 nw = up;
+    if (fine > 0.02) {
+      vec3 q = vPos * 5000.0;
+      vec3 wave = vec3(noise(q) - 0.5, 0.0, noise(q + 17.0) - 0.5) * 0.18 * fine;
+      nw = normalize(up + east * wave.x + north * wave.z);
+    }
     vec3 Hh = normalize(V + uSun);
     float ndh = max(0.0, dot(nw, Hh));
     float rough = mix(0.3, 0.14, fine);
@@ -152,7 +157,9 @@ void main() {
   vec2 ta = raySphere(uCamPos, rd, RT);
   float tStart = max(0.0, ta.x);
   vec3 trans;
-  vec3 haze = scatter(uCamPos, rd, tStart, max(tStart, tEnd), uSun, 6, trans);
+  // four steps: six cost a third of a phone's frame on this alone, and the picture moved by less
+  // than half a level in 255 on average (night-haze.mjs, 2026-12-15)
+  vec3 haze = scatter(uCamPos, rd, tStart, max(tStart, tEnd), uSun, 4, trans);
   // the real thing washes the ground out more than a map can afford; keep a third of it,
   // which still thickens properly toward the limb
   L = L * mix(vec3(1.0), trans, 0.42) + haze * 0.3;
