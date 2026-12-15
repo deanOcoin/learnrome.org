@@ -407,7 +407,9 @@ export class LabelLayer {
     // clear of every mark, mark's name and arrowhead, or not at all. where it stands is then held
     // too: with Rome's point held, the Allia's name went up a line onto "Brennus to Rome" (390 BCE).
     // stories have no routes named this way, so their layouts are unchanged
-    const held: Rect[] = [...this.avoid, ...points.map((p) => p.r), ...claims.map((p) => p.r)];
+    // gathered only when a journey has a name to place: built every frame for nothing, it was a
+    // sixth of the pass's cost on an entry with no journey
+    let held: Rect[] | null = null;
     const beside = new Map<Live, [number, number] | null>();
     const routes: { r: Rect; k: string; id: string }[] = [];
     for (const c of cands) {
@@ -415,13 +417,14 @@ export class LabelLayer {
       if (!s.pinned || s.kind !== 'movement' || !s.text) continue;
       let at: [number, number] | null = [c.x, c.y];
       if (s.along) {
+        held ??= [...this.avoid, ...points.map((p) => p.r), ...claims.map((p) => p.r), ...routes.map((p) => p.r)];
         const line = s.along.map((a) => cam.project(toVec(a[0], a[1], this.tmp), { x: 0, y: 0, front: false, facing: 0 })).filter((p) => p.front);
         at = besideLine(line, c.l.w, c.l.h, held);
         beside.set(c.l, at);
       }
       if (!at) continue;
       const r: Rect = [at[0] - c.l.w / 2, at[1] - c.l.h / 2, at[0] + c.l.w / 2, at[1] + c.l.h / 2];
-      held.push(r);
+      held?.push(r);
       routes.push({ r, k: 'claim', id: s.id });
     }
     const placed: { r: [number, number, number, number]; k: string; id?: string }[] = [...this.avoid.map((r) => ({ r, k: 'avoid' })), ...points, ...claims, ...routes];

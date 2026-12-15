@@ -767,6 +767,14 @@ function focusPoints(e: RomeEvent, changed: RegionId[], works: readonly Work[], 
  * 201 is about Carthage, though only Spain changed). with no region to look at either, the cities
  * its text links, as the reading links them, and failing those Rome, where its text says Rome
  */
+const wordPatterns = new Map<string, RegExp>();
+/** a name as a whole word, made once */
+function wholeWord(name: string): RegExp {
+  let re = wordPatterns.get(name);
+  if (!re) wordPatterns.set(name, (re = new RegExp(`(^|[^\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'u')));
+  return re;
+}
+
 function wordPlaces(e: RomeEvent, world: World | null, alone: boolean): LonLat[] {
   const y = e.year;
   const titled = (world?.data.places ?? []).filter((pl) => {
@@ -774,7 +782,9 @@ function wordPlaces(e: RomeEvent, world: World | null, alone: boolean): LonLat[]
     // the name it bore that year, as the globe writes it
     let name = pl.names[0].name;
     for (const n of pl.names) if ((n.from ?? Infinity) <= y) name = n.name;
-    return name.length > 3 && new RegExp(`(^|[^\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'u').test(e.title);
+    // the plain test first: a pattern built for every place in the world at every step was most
+    // of a step's cost on a slow phone
+    return name.length > 3 && e.title.includes(name) && wholeWord(name).test(e.title);
   });
   if (titled.length || !alone) return titled.map((pl) => pl.at);
   const prose = peekProse(e);
