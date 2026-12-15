@@ -99,10 +99,12 @@ function placeCard(id: string, world: World, year: number, fit: CardFit, here: r
   if (here.length && fit === 'full') {
     for (const w of here.slice(0, 3)) lines.push({ text: `${w.name}: ${lowerFirst(w.what)}, ${built(w)}.`, tone: 'ink' });
     const rest = here.slice(3).map((w) => inLine(w.name));
-    lines.push({ text: `${rest.length ? `Also ${listed(rest)}. ` : ''}Press ${title} again to read about ${here.length > 1 ? 'each' : 'it'}.`, tone: 'dim' });
+    // a single work may have a plural name (the Long Walls, the Colossi of Memnon): no 'it' for it
+    lines.push({ text: `${rest.length ? `Also ${listed(rest)}. ` : ''}Press ${title} again to read ${here.length > 1 ? 'about each' : 'more'}.`, tone: 'dim' });
   } else if (here.length) {
     const named = listed(here.slice(0, 3).map((w) => inLine(w.name)));
-    lines.push({ text: `Here ${here.length > 1 ? 'are' : 'is'} ${named}${others ? `, and ${others}` : ''}. Press again for ${here.length > 1 ? 'each' : 'it'}.`, tone: 'ink' });
+    // 'stood' agrees with one work or many, and with a plural name
+    lines.push({ text: `Here stood ${named}${others ? `, and ${others}` : ''}. Press again ${here.length > 1 ? 'for each' : 'to read more'}.`, tone: 'ink' });
   }
   return { title, lines };
 }
