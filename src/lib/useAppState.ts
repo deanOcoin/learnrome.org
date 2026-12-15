@@ -1047,16 +1047,36 @@ export function useAppState() {
     setPlaying(false);
   }, [moveLayers]);
 
-  // whether the keyboard, rather than a click, put focus where it is. Space presses a button you
-  // tabbed to; otherwise it plays and pauses as it always has. read at focus time, because
-  // chrome marks a clicked button :focus-visible as soon as any key goes down
-  const kbFocus = useRef(false);
+  // whether the person put focus where it is (Tab, Shift+Tab, a press on that very control) rather
+  // than the app. Space presses a control they chose; anywhere the app put focus (the fold button
+  // after Explore, a path's Next, Back to the path) it plays and pauses. :focus-visible can't tell:
+  // chrome lights focus the app places after any key
+  const ownFocus = useRef(false);
   useEffect(() => {
-    const onFocus = (e: FocusEvent) => {
-      kbFocus.current = (e.target as Element | null)?.matches?.(':focus-visible') ?? false;
+    let tabbing = false;
+    let pressed: Node | null = null;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') tabbing = true;
     };
+    const onKeyUp = () => (tabbing = false);
+    const onPress = (e: PointerEvent) => (pressed = e.target as Node);
+    const onFocus = (e: FocusEvent) => {
+      const el = e.target as Element;
+      // a press counts for the control under it, not for wherever its click then sends focus
+      ownFocus.current = tabbing || (!!pressed && el.contains(pressed));
+      tabbing = false;
+      pressed = null;
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('pointerdown', onPress, true);
     document.addEventListener('focusin', onFocus);
-    return () => document.removeEventListener('focusin', onFocus);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('pointerdown', onPress, true);
+      document.removeEventListener('focusin', onFocus);
+    };
   }, []);
 
   // what floated over the page when Escape went down, read before any other listener hears the
@@ -1105,7 +1125,7 @@ export function useAppState() {
       const target = e.target as HTMLElement;
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') return;
       // in the reader these keys scroll the entry, as they would on any page of text. Space on a
-      // control in it goes on to the rule below: pressed if tabbed to, play if clicked
+      // control in it goes on to the rule below: pressed if the reader chose it, play if not
       const readerKey = e.key === ' ' || e.key === 'Home' || e.key === 'End' || e.key === 'PageUp' || e.key === 'PageDown';
       if (readerKey && target.closest?.('[data-reader-scroll]') && !(e.key === ' ' && target.closest('button, summary, [role="button"]'))) return;
       // a held key replaces rather than pushing, so Back doesn't walk through every event it passed
@@ -1114,15 +1134,19 @@ export function useAppState() {
         // on a path's stop the arrows walk the path. off it they step through the story, as the
         // reader's own Before and Next say they will: the way back to the path is the row and
         // the bar (they used to jump to the stop nearest the look, which was neither)
+        // a presenter's clicker sends Page Up and Page Down: away from the reading they step as
+        // the arrows do
         case 'ArrowLeft':
+        case 'PageUp':
           e.preventDefault();
-          if (e.shiftKey) jumpEra(-1, push);
+          if (e.shiftKey && e.key === 'ArrowLeft') jumpEra(-1, push);
           else if (tour && tourPos >= 0) tourStep(-1, push);
           else step(-1, push);
           break;
         case 'ArrowRight':
+        case 'PageDown':
           e.preventDefault();
-          if (e.shiftKey) jumpEra(1, push);
+          if (e.shiftKey && e.key === 'ArrowRight') jumpEra(1, push);
           else if (tour && tourPos >= 0) tourStep(1, push);
           else step(1, push);
           break;
@@ -1135,7 +1159,7 @@ export function useAppState() {
           setIndex(EVENTS.length - 1, push);
           break;
         case ' ':
-          if (kbFocus.current && target.closest('button, summary, [role="button"]')) break;
+          if (ownFocus.current && target.closest('button, summary, [role="button"]')) break;
           e.preventDefault();
           setPlaying((p) => !p);
           break;
@@ -1154,6 +1178,13 @@ export function useAppState() {
         case 'R':
           // a held key opens it once
           if (!e.repeat) openRulers(null);
+          break;
+        case 'p':
+        case 'P':
+          // full screen for a projector, and out again. an iPhone has none for a page
+          if (e.repeat || !document.fullscreenEnabled) break;
+          if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+          else void document.documentElement.requestFullscreen().catch(() => undefined);
           break;
       }
     }
