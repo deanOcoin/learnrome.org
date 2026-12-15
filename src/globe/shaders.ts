@@ -85,14 +85,18 @@ void main() {
   // territory steps back as you come in close, the land itself is the point down there
   ov *= uTintFade;
   if (ov.a > 0.002) {
-    // colour blend: the territory's hue and saturation, the land's own brightness, so the
-    // relief and the river valleys still read through it
+    // the territory's own colour at close to one lightness wherever it lies: the land moves it a
+    // little, so texture and river valleys still read, and the relief comes from the light. it had
+    // followed the land's brightness so far that Rome's gold was rust over Britain and cream over
+    // Egypt, which is how a province and a client state are told apart
     vec3 tint = ov.rgb / ov.a;
     float l = lum(albedo);
-    // the territory's own colour, brightened and darkened by the land under it so relief and
-    // river valleys still read through, but never so far that plum turns pink over a desert
-    vec3 tinted = tint * clamp(pow(l / 0.16, 0.55), 0.42, 1.45);
-    albedo = mix(albedo, tinted, clamp(ov.a, 0.0, 1.0) * land);
+    vec3 tinted = tint * 1.16 * clamp(pow(l / 0.16, 0.22), 0.82, 1.18);
+    // and laid on more fully, so little of the land's own colour shows through it: forest and sand
+    // under the same gold give the same gold, a faint colour stays faint
+    float a = clamp(ov.a, 0.0, 1.0);
+    a = 1.0 - pow(1.0 - a, 1.4);
+    albedo = mix(albedo, tinted, a * land);
   }
 
   // what the Mediterranean world couldn't yet see recedes behind a veil
