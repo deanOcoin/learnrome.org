@@ -1818,6 +1818,11 @@ export class GlobeEngine {
     }
     // the city's word stands in for the land's name wherever that is not drawn
     const owed = rome?.text === 'Rome';
+    // an entry's mark, a tie or a thread that already carries a place's name at that place
+    // ('Granicus', 'Chaeronea, 338 BCE'): the place's own name would print the word twice
+    const marks = [...(this.event?.markers ?? []).map((m) => ({ text: m.label, at: m.at })), ...(this.storyOn ? [] : this.ties), ...(this.thread ? [this.thread] : [])];
+    const near = (a: LonLat, b: LonLat) => Math.abs(a[0] - b[0]) < 0.3 && Math.abs(a[1] - b[1]) < 0.3;
+    const markedAt = (name: string, at: LonLat) => marks.some((m) => (m.text === name || m.text.startsWith(`${name},`)) && near(m.at, at));
     if (this.world) {
       for (const { place, name } of this.world.places(this.year)) {
         const unknown = !this.world.isKnown(place.at, this.year);
@@ -1829,6 +1834,7 @@ export class GlobeEngine {
           specs.push({ id: `c:${place.id}`, at: place.at, text: name, kind: 'place', priority: 1000, pinned: true, muted: unknown, variant: `gl-rank-${place.rank}`, glyph, press: true });
           continue;
         }
+        if (markedAt(name, place.at)) continue;
         specs.push({
           id: `c:${place.id}`,
           at: place.at,
@@ -1842,6 +1848,9 @@ export class GlobeEngine {
           variant: `gl-rank-${place.rank}`,
           glyph,
           press: true,
+          // a great city with a mark on its spot steps to the other side of it rather than go
+          // unnamed (Athens under "Plato's Academy, 399–387 BCE" in 336 BCE)
+          nudge: place.rank <= 2 && marks.some((m) => near(m.at, place.at)),
           ...(place.id === 'rome' && owed ? { group: ROME_NAME_ID, nudge: true } : null),
         });
       }
@@ -1854,7 +1863,7 @@ export class GlobeEngine {
       this.event.movements.forEach((m, i) => {
         if (m.path.length < 2) return;
         const mid = m.path[Math.floor(m.path.length / 2)];
-        specs.push({ id: `v:${this.event!.id}:${i}`, at: mid, text: m.label, kind: 'movement', priority: 1500, pinned: true });
+        specs.push({ id: `v:${this.event!.id}:${i}`, at: mid, text: m.label, kind: 'movement', priority: 1500, pinned: true, along: m.path });
         specs.push({ id: `a:${this.event!.id}:${i}`, at: m.path[m.path.length - 1], text: '', kind: 'arrow', priority: 1600, pinned: true, glyph: 'arrow', angleFrom: m.path[m.path.length - 2] });
       });
     }
@@ -1893,7 +1902,8 @@ export class GlobeEngine {
     const bare = (name: string) => name.replace(/^The (.)/, (_, c: string) => c.toUpperCase());
     for (const w of this.sites.own) {
       const unknown = far(w.at);
-      specs.push({ id: `w:${w.id}`, at: w.at, text: bare(w.name), kind: 'place', priority: 130 + (3 - w.rank) * 45, minZoom: SITE_ZOOM[w.rank - 1] + (unknown && veil ? 30 : 0), muted: unknown, glyph: 'work', variant: 'gl-work', press: true });
+      // a step under a city of its rank: Plato's Academy took Athens' spot in 336 BCE
+      specs.push({ id: `w:${w.id}`, at: w.at, text: bare(w.name), kind: 'place', priority: 100 + (3 - w.rank) * 45, minZoom: SITE_ZOOM[w.rank - 1] + (unknown && veil ? 30 : 0), muted: unknown, glyph: 'work', variant: 'gl-work', press: true });
     }
     for (const { work: w, look, at, off } of this.lineNames) {
       const unknown = far(at);

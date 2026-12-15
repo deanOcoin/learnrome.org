@@ -54,6 +54,50 @@ const cellOf = (at: LonLat) => Math.floor(((((at[0] + 180) % 360) + 360) % 360) 
 const CENTERS = Array.from({ length: COLS * ROWS }, (_, i) => toVec(-180 + ((i % COLS) + 0.5) * CELL, -90 + (Math.floor(i / COLS) + 0.5) * CELL));
 // a cell's corners lie no further than this from its middle (14.2 degrees, on the equator), radians
 const CELL_REACH = (15 * Math.PI) / 180;
+// a name stepped back for the reading is never fainter than this: at 0.42 its halo went with it,
+// and a river or a province on sand could not be read from across a room
+const DIM_FLOOR = 0.6;
+
+type Rect = [number, number, number, number];
+const overlaps = (a: Rect, b: Rect, gap: number) => a[0] - gap < b[2] && a[2] + gap > b[0] && a[1] - gap < b[3] && a[3] + gap > b[1];
+
+/**
+ * where a journey's name stands, as its centre: beside the middle of the line as drawn on screen,
+ * on whichever side keeps clear of what is held (the marks, their names, the arrowheads), upper
+ * side first. null: the line is shorter than the name, or neither side is clear
+ */
+export function besideLine(line: readonly { x: number; y: number }[], w: number, h: number, held: readonly Rect[]): [number, number] | null {
+  let len = 0;
+  for (let i = 1; i < line.length; i++) len += Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y);
+  if (len < w + 12) return null;
+  let left = len / 2;
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1];
+    const b = line[i];
+    const seg = Math.hypot(b.x - a.x, b.y - a.y);
+    if (seg < left || seg === 0) {
+      left -= seg;
+      continue;
+    }
+    const ux = (b.x - a.x) / seg;
+    const uy = (b.y - a.y) / seg;
+    const mx = a.x + ux * left;
+    const my = a.y + uy * left;
+    // the normal, and how far the name's box reaches along it, so its near edge sits a few px off the line
+    const off = (w / 2) * Math.abs(uy) + (h / 2) * Math.abs(ux) + 5;
+    const sides: [number, number][] = [
+      [mx - uy * off, my + ux * off],
+      [mx + uy * off, my - ux * off],
+    ];
+    sides.sort((p, q) => p[1] - q[1]);
+    for (const [x, y] of sides) {
+      const r: Rect = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+      if (!held.some((q) => overlaps(r, q, 3))) return [x, y];
+    }
+    return null;
+  }
+  return null;
+}
 
 export function isGlyph(name: string): name is GlyphName {
   // not "in": that also answers yes to constructor, toString and the rest of Object.prototype
@@ -96,6 +140,8 @@ export interface LabelSpec {
   glyph?: GlyphName;
   /** degrees, for arrowheads */
   angleFrom?: LonLat;
+  /** a journey's line: its name stands beside the line's middle, clear of the marks, and goes where the line is shorter than the name */
+  along?: readonly LonLat[];
   /** always shown, still takes space */
   pinned?: boolean;
   /** drawn over whatever is there and takes no room: the ring round a place the reading points at, whose own name stays */
@@ -266,10 +312,8 @@ export class LabelLayer {
     let same = !this.stale && !this.only && !this.alpha.size && this.avoid === this.seenAvoid && !resized;
     for (let i = 0; same && i < 16; i++) same = seen[i] === pm[i] && seen[16 + i] === vm[i];
     if (same) return;
-    // the film's four lands can change type size when a phone turns
-    if (resized && this.only) {
-      for (const l of this.live.values()) if (l.laid && l.spec.instant && l.spec.kind === 'polity') this.measure.push(l);
-    }
+    // names grow with a wide window (index.css, --gl-u), and the film's four lands change size when a phone turns
+    if (resized) this.measure = [...this.live.values()].filter((l) => l.laid);
     seen.set(pm);
     seen.set(vm, 16);
     seen[32] = cam.width;
@@ -321,7 +365,7 @@ export class LabelLayer {
           this.hide(l);
           continue;
         }
-        cands.push({ l, x: p.x, y: p.y, fade: fade * own * (s.dim ?? 1) });
+        cands.push({ l, x: p.x, y: p.y, fade: fade * own * (s.dim == null ? 1 : Math.max(s.dim, DIM_FLOOR)) });
       }
     }
     // a name left showing in a cell the camera has since turned from was not looked at: it goes
@@ -351,14 +395,32 @@ export class LabelLayer {
     // moved aside never takes a later mark's spot (Bactra's onto the one "Darius dies" needed). a
     // marker's own name may still start at its own point
     const marks = cands.filter((c) => c.l.spec.pinned && c.l.spec.kind === 'marker' && !c.l.spec.over);
-    const points = marks.map((c) => ({ r: [c.x - 7, c.y - 7, c.x + 7, c.y + 7] as [number, number, number, number], k: 'point', id: c.l.spec.id }));
+    // an arrowhead is held as a point is: 'Rubicon' was printed through the head of the march past it
+    const points = [...marks, ...cands.filter((c) => c.l.spec.kind === 'arrow')].map((c) => ({ r: [c.x - 7, c.y - 7, c.x + 7, c.y + 7] as [number, number, number, number], k: 'point', id: c.l.spec.id }));
     const claims = marks.map((c) => ({ r: [c.x - 5, c.y - c.l.h / 2, c.x + c.l.w, c.y + c.l.h / 2] as [number, number, number, number], k: 'claim', id: c.l.spec.id }));
     // a route's name never moves (it is drawn where it falls), so it is held too: with Rome's point
     // held, the Allia's name went up a line onto "Brennus to Rome" (390 BCE). stories have no routes
     // named this way, so their layouts are unchanged
-    const routes = cands
-      .filter((c) => c.l.spec.pinned && c.l.spec.kind === 'movement' && c.l.spec.text)
-      .map((c) => ({ r: [c.x - c.l.w / 2, c.y - c.l.h / 2, c.x + c.l.w / 2, c.y + c.l.h / 2] as [number, number, number, number], k: 'claim', id: c.l.spec.id }));
+    // a journey's name set at the middle point of its path printed over that point's mark and the
+    // arrowhead ('Legio XIII crosses' on the Rubicon, 49 BCE): it stands beside its line instead,
+    // clear of every mark, mark's name and arrowhead, or not at all
+    const held: Rect[] = [...this.avoid, ...points.map((p) => p.r), ...claims.map((p) => p.r)];
+    const beside = new Map<Live, [number, number] | null>();
+    const routes: { r: Rect; k: string; id: string }[] = [];
+    for (const c of cands) {
+      const s = c.l.spec;
+      if (!s.pinned || s.kind !== 'movement' || !s.text) continue;
+      let at: [number, number] | null = [c.x, c.y];
+      if (s.along) {
+        const line = s.along.map((a) => cam.project(toVec(a[0], a[1], this.tmp), { x: 0, y: 0, front: false, facing: 0 })).filter((p) => p.front);
+        at = besideLine(line, c.l.w, c.l.h, held);
+        beside.set(c.l, at);
+      }
+      if (!at) continue;
+      const r: Rect = [at[0] - c.l.w / 2, at[1] - c.l.h / 2, at[0] + c.l.w / 2, at[1] + c.l.h / 2];
+      held.push(r);
+      routes.push({ r, k: 'claim', id: s.id });
+    }
     const placed: { r: [number, number, number, number]; k: string; id?: string }[] = [...this.avoid.map((r) => ({ r, k: 'avoid' })), ...points, ...claims, ...routes];
     this.drawn = [];
     const pad = 3;
@@ -375,6 +437,14 @@ export class LabelLayer {
       }
       let x = c.x;
       let y = c.y;
+      if (beside.has(l)) {
+        const at = beside.get(l);
+        if (!at) {
+          this.hide(l);
+          continue;
+        }
+        [x, y] = at;
+      }
       let rect: [number, number, number, number];
       let flip = false;
       let dy = 0;
