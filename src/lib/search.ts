@@ -56,6 +56,39 @@ function nearestByYear(events: RomeEvent[], year: number, count: number): Search
 // (476 to 1453) holds every later year and is dated to none of them
 const datedTo = (e: RomeEvent, year: number) => yearDistance(e, year) === 0 && (e.yearEnd ?? e.year) - e.year < 100;
 
+// an entry's title and headline, and the names it puts on the globe, which count as its name: the
+// wall's entry is "A Frontier You Can Touch", and Hadrian's Wall is what it draws
+const labelCache = new WeakMap<RomeEvent, string>();
+function eventText(e: RomeEvent): readonly string[] {
+  let labels = labelCache.get(e);
+  if (labels === undefined) {
+    labels = [...new Set([...(e.markers ?? []), ...(e.movements ?? [])].map((m) => m.label))].join(' ');
+    labelCache.set(e, labels);
+  }
+  return [e.title, e.headline, labels];
+}
+
+/** years something stood, from and to, to left out where it outlasted the story */
+export type Stood = readonly (readonly [number, number | undefined])[];
+
+/**
+ * the entry to open for something that stood only in some years (a road, a wall, a town, a sea's
+ * name): the entry about it where it names one, else the open entry if it stood then, else the
+ * entry nearest the open one inside its years. -1 to stay where the reader is
+ */
+export function whenStood(events: readonly RomeEvent[], open: number, stood: Stood, own?: string): number {
+  const mine = own ? events.findIndex((e) => e.id === own) : -1;
+  if (mine >= 0) return mine;
+  const inside = (y: number) => stood.some(([from, to]) => from <= y && (to == null || y <= to));
+  const now = events[open]?.year ?? 0;
+  if (inside(now)) return -1;
+  let best = -1;
+  events.forEach((e, i) => {
+    if (inside(e.year) && (best < 0 || Math.abs(e.year - now) < Math.abs(events[best].year - now))) best = i;
+  });
+  return best;
+}
+
 export function search(
   events: RomeEvent[],
   raw: string,
@@ -90,7 +123,7 @@ export function search(
     }
 
     case 'text': {
-      const matches = fuzzyFind(events, (e) => [e.title, e.headline], parsed.query, limit, undefined, own);
+      const matches = fuzzyFind(events, eventText, parsed.query, limit, undefined, own, true);
       const best = matches[0]?.score ?? 0;
       // words with a year: the entries dated to it that the words also find come first ("fall of
       // rome 410" is Alaric's sack), then the words' own answers as ever. an entry of that year
@@ -98,7 +131,7 @@ export function search(
       const dated = wordsAndYear(parsed.query);
       if (dated) {
         const ofYear = events.filter((e) => dated.years.some((y) => datedTo(e, y)));
-        const lead = fuzzyFind(ofYear, (e) => [e.title, e.headline], dated.words, limit, undefined, own).filter((m) => m.score > SUBSEQUENCE_MAX);
+        const lead = fuzzyFind(ofYear, eventText, dated.words, limit, undefined, own, true).filter((m) => m.score > SUBSEQUENCE_MAX);
         if (lead.length) {
           const first = lead.map((m) => m.item);
           const rest = matches.filter((m) => m.score >= best * 0.45 && m.score > SUBSEQUENCE_MAX && !first.includes(m.item)).map((m) => m.item);

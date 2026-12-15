@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { search } from './search';
+import { search, whenStood, type Stood } from './search';
 import { fuzzyFind } from './fuzzy';
 import { FULL_EVENTS as EVENTS } from '../data/events/full';
 
@@ -99,9 +99,12 @@ describe('unified search', () => {
     it('needs half the words, not all of them', () => {
       // no event says "Julius Caesar"; Caesar's own events should lead, not Julia or Jugurtha
       expect(hitTitles('julius caesar').slice(0, 2).every((t) => t.includes('Caesar'))).toBe(true);
-      // nothing says "Hadrian's Wall" either; Hadrian's own event is the answer
-      expect(hitTitles('hadrian wall')[0]).toBe('Hadrian Trades Conquest for Frontiers');
-      expect(hitTitles("hadrian's wall")[0]).toBe('Hadrian Trades Conquest for Frontiers');
+      // the wall's entry is the one whose globe says "Hadrian's Wall", and Hadrian's own follows it
+      for (const q of ['hadrian wall', "hadrian's wall", 'hadrian’s wall', 'hadrians wall']) {
+        expect(hitTitles(q).slice(0, 2), q).toEqual(['A Frontier You Can Touch', 'Hadrian Trades Conquest for Frontiers']);
+      }
+      // the words side by side lead the ones found apart: Antoninus's wall, not his plague
+      expect(hitTitles('antonine wall')[0]).toBe('Twenty Years Further North');
     });
 
     it('reads a plural as its singular', () => {
@@ -324,5 +327,23 @@ describe('unified search', () => {
       // about half a millisecond on a laptop; the bound leaves room for a loaded test machine
       expect(perKey).toBeLessThan(16);
     });
+  });
+});
+
+describe('what stood only in some years', () => {
+  const at = (id: string) => EVENTS.findIndex((e) => e.id === id);
+  const first = 0;
+  it('opens the entry about it, where it names one', () => {
+    expect(whenStood(EVENTS, first, [[122, 410]], 'hadrians-wall-122ce')).toBe(at('hadrians-wall-122ce'));
+  });
+  it('stays where it stood already, and otherwise goes to the nearest entry inside its years', () => {
+    const colosseum: Stood = [[80, undefined]];
+    expect(whenStood(EVENTS, at('hadrians-wall-122ce'), colosseum)).toBe(-1);
+    const there = whenStood(EVENTS, first, colosseum);
+    expect(EVENTS[there].year).toBeGreaterThanOrEqual(80);
+    expect(EVENTS.every((e) => e.year < 80 || e.year >= EVENTS[there].year)).toBe(true);
+    // from after it: the last entry while it stood
+    const gone = whenStood(EVENTS, at('hadrians-wall-122ce'), [[-312, -100]]);
+    expect(EVENTS.every((e) => e.year > -100 || e.year <= EVENTS[gone].year)).toBe(true);
   });
 });

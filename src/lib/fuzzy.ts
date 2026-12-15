@@ -31,6 +31,9 @@ const TYPO_WEIGHT = 0.75;
 // added when the query's words cover an item's whole name: more than any headline's share of a
 // two-word query can make up, less than what separates a word match from an exact one
 const WHOLE_NAME = 12;
+// added when the query's words stand side by side in the text, in the order typed: "hadrian wall"
+// is the wall's own entry, above the ones that say Hadrian in one place and walls in another
+const PHRASE = 10;
 
 export function fuzzyFind<T>(
   items: T[],
@@ -45,9 +48,12 @@ export function fuzzyFind<T>(
    * words that are words in their own right (the reading uses them): none is read as a slip for
    * another. "trojan" is not Trajan and "several" is not Severus; what a word starts is still found
    */
-  own?: (word: string) => boolean
+  own?: (word: string) => boolean,
+  /** a word found in the last field counts for more too, half what the name's do (an event's names on the globe) */
+  strongLast = false
 ): FuzzyHit<T>[] {
-  const q = query.trim().slice(0, MAX_QUERY).trimEnd().toLowerCase().replace(/\s+/g, ' ');
+  // the apostrophe a phone types is the one a keyboard does
+  const q = query.trim().slice(0, MAX_QUERY).trimEnd().toLowerCase().replace(/\s+/g, ' ').replace(/\u2019/g, "'");
   if (!q) return [];
   // split as the texts are, so "nero's" and "nero’s" (the apostrophe a phone types) are nero
   const all = q.split(/\W+/).filter(Boolean);
@@ -64,7 +70,7 @@ export function fuzzyFind<T>(
   for (const item of items) {
     const raw = text(item);
     const fields = typeof raw === 'string' ? [raw] : raw;
-    const t = fields.join(' ').toLowerCase();
+    const t = fields.join(' ').toLowerCase().replace(/\u2019/g, "'");
     let score = 0;
     const idx = t.indexOf(q);
     if (idx >= 0) {
@@ -72,7 +78,9 @@ export function fuzzyFind<T>(
       score = 100 - Math.min(idx, 50) - Math.min(t.length / 20, 20);
       if (idx === 0 || /\W/.test(t[idx - 1])) score += 15; // word boundary
     } else {
-      score = wordScore(words, t, fields.length > 1 ? tokens(fields[0].toLowerCase()).length : 0, minFound);
+      const nameWords = fields.length > 1 ? tokens(fields[0].toLowerCase()).length : 0;
+      const strongFrom = strongLast && fields.length > 1 ? tokens(t).length - tokens(fields[fields.length - 1].toLowerCase()).length : Infinity;
+      score = wordScore(words, t, nameWords, minFound, strongFrom);
       // scattered letters only make sense for a single word typed fast ("kbd"); across a
       // space they match nearly everything
       if (score === 0 && !multiWord && isSubsequence(q, t)) {
@@ -127,7 +135,7 @@ function weightOf(qw: QueryWord, tw: string): number {
 // minFound of the words, and at least half of them by count. longer words weigh more in the score, being the more specific ones; a
 // word found in the name (the first nameWords words) or more than once counts for a little
 // more, so "hadrian wall" puts Hadrian's own event above headlines that mention walls
-function wordScore(words: QueryWord[], t: string, nameWords: number, minFound: number): number {
+function wordScore(words: QueryWord[], t: string, nameWords: number, minFound: number, strongFrom = Infinity): number {
   const tws = tokens(t);
   let weight = 0;
   let total = 0;
@@ -141,6 +149,8 @@ function wordScore(words: QueryWord[], t: string, nameWords: number, minFound: n
     total += len;
     let best = 0;
     let inName = false;
+    // in the last field, when that counts as the name: half the name's weight, so a title still leads
+    let inLabel = false;
     let count = 0;
     for (let i = 0; i < tws.length; i++) {
       const v = weightOf(qw, tws[i]);
@@ -150,13 +160,13 @@ function wordScore(words: QueryWord[], t: string, nameWords: number, minFound: n
       if (i < nameWords) {
         inName = true;
         if (v === PREFIX_WEIGHT && i < 30) named |= 1 << i;
-      }
+      } else if (i >= strongFrom) inLabel = true;
     }
     if (best > 0) {
       weight += best * len;
       credit += best;
       found++;
-      bonus += ((inName ? 6 : 0) + Math.min(count - 1, 2)) * len;
+      bonus += ((inName ? 6 : inLabel ? 3 : 0) + Math.min(count - 1, 2)) * len;
     }
   }
   const share = weight / total;
@@ -175,7 +185,22 @@ function wordScore(words: QueryWord[], t: string, nameWords: number, minFound: n
     if (named & (1 << i)) said++;
     else whole = false;
   }
-  return 13 + share * (27 - Math.min(t.length / 20, 20)) + bonus / total + (whole && said ? WHOLE_NAME : 0);
+  return 13 + share * (27 - Math.min(t.length / 20, 20)) + bonus / total + (whole && said ? WHOLE_NAME : 0) + (words.length > 1 && sideBySide(words, tws) ? PHRASE : 0);
+}
+
+// every query word starting a word of the text, one after another; a small word between them
+// ("hadrian's wall" is hadrian, s, wall) does not part them
+function sideBySide(words: QueryWord[], tws: string[]): boolean {
+  outer: for (let i = 0; i < tws.length; i++) {
+    let j = i;
+    for (let k = 0; k < words.length; k++) {
+      if (k) while (j < tws.length && STOPWORDS.has(tws[j])) j++;
+      if (j >= tws.length || weightOf(words[k], tws[j]) !== PREFIX_WEIGHT) continue outer;
+      j++;
+    }
+    return true;
+  }
+  return false;
 }
 
 // within the allowed edits of the whole word, or, for the word being typed, of the start of

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askKey, eventWords, grouped, pinnedFor, PINNED, rulersNamed, wholeWords, type Answer } from './searchAsk';
+import { askKey, eventWords, grouped, pinnedFor, PINNED, rulersInRole, rulersNamed, wholeWords, type Answer } from './searchAsk';
 import { buildReadingIndex, readingUses } from './readingSearch';
 import { FULL_EVENTS as EVENTS } from '../data/events/full';
 import { ROSTER } from '../rulers/roster';
@@ -215,5 +215,23 @@ describe('a ruler’s name', () => {
     expect(readingUses('trojan', reading)).toBe(true);
     expect(readingUses('trojans', reading)).toBe(true);
     expect(readingUses('ceaser', reading)).toBe(false);
+  });
+});
+
+describe('an office asked for alone', () => {
+  const role = (q: string) => rulersInRole(q, ROSTER, hasStory).map((r) => r.id);
+  it('puts its first holder first, then the ones with a story', () => {
+    for (const q of ['emperor', 'emperors', 'Roman emperor', 'emperor of rome']) expect(role(q).slice(0, 3), q).toEqual(['augustus', 'tiberius', 'caligula']);
+    expect(role('kings').slice(0, 3)).toEqual(['romulus', 'numa', 'tarquin-the-proud']);
+    expect(role('queen')).toEqual(['cleopatra']);
+    expect(role('dictator')).toEqual(['sulla', 'julius-caesar']);
+  });
+
+  it('is nothing for a name, or an office with more words', () => {
+    for (const q of ['nero', 'emperor nero', 'first emperor', 'caesar', '']) expect(role(q), q).toEqual([]);
+  });
+
+  it('answers spqr with the Republic', () => {
+    expect(pinnedFor('SPQR')?.[0]).toEqual({ event: 'expulsion-509bce' });
   });
 });

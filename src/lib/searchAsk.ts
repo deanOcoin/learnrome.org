@@ -112,6 +112,12 @@ export const PINNED: readonly Pin[] = [
     answers: [event('alaric-sack-410ce'), event('vandal-sack-455ce'), event('gallic-sack-390bce')],
   },
   {
+    // Senatus Populusque Romanus, the Senate and the People of Rome: the Republic's name for its state.
+    // the Republic's beginning, and the law that made the People's votes bind everyone
+    asks: ['spqr', 'senate and people of rome', 'senate and the people of rome', 'senatus populusque romanus'],
+    answers: [event('expulsion-509bce'), event('lex-hortensia-287bce')],
+  },
+  {
     asks: ['elephants', 'elephant', 'war elephants'],
     answers: [event('hannibal-alps-218bce'), event('pyrrhus-280bce'), event('zama-202bce'), event('hydaspes-326bce')],
   },
@@ -226,6 +232,28 @@ export function rulersNamed<T extends Named>(
   };
   // a stable sort: within a rank the roster's order stands
   return [...found].sort((a, b) => rank(a) - rank(b));
+}
+
+// an office named alone ("emperor", "kings", "roman emperor"): the words the roster's roles use
+const ROLES = new Set(['emperor', 'king', 'queen', 'dictator']);
+
+/**
+ * the rulers an office names when it is asked for alone: its first holder in the roster (Augustus
+ * for "emperor", Romulus for "king"), then those with a story to watch, then the rest, each in the
+ * roster's order, which is time's. [] for anything else
+ */
+export function rulersInRole<T extends { readonly id: string; readonly role: string }>(
+  q: string,
+  rulers: readonly T[],
+  hasStory: (id: string) => boolean
+): T[] {
+  const words = split(q.slice(0, 200))
+    .filter((w) => !STOPWORDS.has(w) && w !== 'roman' && w !== 'rome')
+    .map(singular);
+  if (words.length !== 1 || !ROLES.has(words[0])) return [];
+  const [first, ...rest] = rulers.filter((r) => split(r.role).includes(words[0]));
+  if (!first) return [];
+  return [first, ...rest.filter((r) => hasStory(r.id)), ...rest.filter((r) => !hasStory(r.id))];
 }
 
 // ordinary words, and a few names, that are one slip from a ruler's name and that the site itself

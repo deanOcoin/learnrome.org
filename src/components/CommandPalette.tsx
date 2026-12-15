@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useModalFocus } from '../lib/useModalFocus';
 import { useExit, useHeld } from '../lib/useExit';
-import { search, type SearchHit } from '../lib/search';
+import { search, whenStood, type SearchHit, type Stood } from '../lib/search';
 import { useApp, TAG_FILTERS } from '../lib/useAppState';
 import { useWorld } from '../lib/worldContext';
 import { useRecent } from '../lib/recent';
@@ -25,7 +25,7 @@ import { useReadingSearch } from '../lib/useReadingSearch';
 import { readingLabel, readingLine, readingUses, type ReadingHit } from '../lib/readingSearch';
 import { heardOf } from '../lib/horizonWords';
 import { preloadRulers, storyMinutes, useRulerIndex } from '../lib/rulers';
-import { eventWords, ordinaryWord, pinnedFor, rulersNamed, wholeWords } from '../lib/searchAsk';
+import { eventWords, ordinaryWord, pinnedFor, rulersInRole, rulersNamed, wholeWords } from '../lib/searchAsk';
 import { StoryCoin } from './StoryCard';
 import { globeAvailable } from '../lib/places';
 import { natureCard, workCard } from '../globe/card';
@@ -44,6 +44,10 @@ interface Place {
   at?: [number, number];
   /** how far in to come, in earth radii */
   distance?: number;
+  /** the years it stood, where it did not stand throughout: chosen, it opens a year it stood in */
+  stood?: Stood;
+  /** the entry about it, opened when it is chosen */
+  event?: string;
 }
 
 // a region's frame follows its size: the ones labelled from far out are the big ones
@@ -64,6 +68,8 @@ function loreRows(works: readonly Work[], rivers: readonly River[], features: re
       // a line is looked at where its name stands, or at the middle of its first stretch
       at: w.kind === 'site' ? w.at : (w.label ?? w.stretches[0].path[Math.floor(w.stretches[0].path.length / 2)]),
       distance: w.kind === 'site' ? 0.14 : LINE_DISTANCE[w.rank],
+      stood: w.kind === 'site' ? [[w.from, w.to]] : w.stretches.map((s) => [s.from, s.to] as const),
+      event: w.event,
     })),
     ...[...rivers, ...features].map((n): Place => ({
       id: `nature:${n.id}`,
@@ -74,6 +80,8 @@ function loreRows(works: readonly Work[], rivers: readonly River[], features: re
       aka: n.today,
       at: 'kind' in n ? n.at : n.label,
       distance: 'kind' in n && (n.kind === 'sea' || n.kind === 'desert') ? WATER_DISTANCE[n.rank] : LINE_DISTANCE[n.rank],
+      // a name younger than the story is unwritten on the globe before it ('our sea')
+      stood: 'kind' in n && n.from != null ? [[n.from, undefined]] : undefined,
     })),
   ];
 }
@@ -88,6 +96,8 @@ interface RulerRow {
   aka?: readonly string[];
   /** a story to watch, as its length is said: '6 min' */
   story?: string;
+  /** the office, as the roster has it: 'emperor in the West' */
+  role: string;
 }
 
 // an event row may carry the name of its own group ('Recently visited'); otherwise it is one of the 'Events'
@@ -155,6 +165,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     el.setSelectionRange(el.value.length, el.value.length);
   }, []);
 
+  // a mouse or a trackpad somewhere, asked of the device: a phone has no keyboard to learn
+  const [fine] = useState(() => typeof window.matchMedia !== 'function' || window.matchMedia('(any-pointer: fine)').matches);
+
   // a path left part way picks up where it stopped, as its card on the welcome does: started over
   // from here, it lost its place
   const tourMemory = useTourMemory();
@@ -175,7 +188,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       },
       { id: 'world', label: 'Show the whole world', group: 'Go', run: close(() => app.requestGlobe({ home: true })) },
       { id: 'about', label: 'How to read the globe', hint: 'And what no map of antiquity can tell you', group: 'Go', run: close(() => app.setShowAbout(true)) },
-      { id: 'keys', label: 'Keyboard shortcuts', group: 'Go', run: close(() => app.setShowHelp(true)) },
+      // only where there is a keyboard to go with a mouse or a trackpad
+      ...(fine ? [{ id: 'keys', label: 'Keyboard shortcuts', group: 'Go', run: close(() => app.setShowHelp(true)) }] : []),
       { id: 'surprise', label: 'Surprise me', hint: 'Somewhere worth a look', group: 'Do', run: close(app.surprise) },
       {
         id: 'play',
@@ -219,7 +233,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         run: close(() => app.setTagFilter(t.value as Tag | 'all')),
       })),
     ];
-  }, [app, leaveWith, tourMemory]);
+  }, [app, leaveWith, tourMemory, fine]);
 
   // the reading answers last and a little late (see `flat`); asked for here, above what reads it
   const reading = useReadingSearch(q, app.events);
@@ -293,6 +307,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         hint: pl.modern ? `Today ${pl.modern}` : 'A place on the globe',
         at: pl.at,
         distance: 0.14,
+        stood: pl.spans?.map(([from, to]) => [from, to ?? undefined] as const),
       });
     }
     // the horizon's zones: found by name alone, since the hint is the same few words on every one
@@ -324,6 +339,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
             full: r.full,
             hint: `${r.role.charAt(0).toUpperCase()}${r.role.slice(1)}, ${formatSpan(r.from, r.to)}`,
             aka: r.aka,
+            role: r.role,
             story: r.story && rulerIndex.playable(r.id) ? storyMinutes(r.story.minutes) : undefined,
           }))
         : [],
@@ -344,7 +360,10 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     const inEvents = eventWords(app.events);
     // a slip is read into a name only once the reading can say the word is not one of its own
     const used = ownWord ? (w: string) => inEvents(w) || placeWord(w) || ownWord(w) : null;
-    return rulersNamed(q, rulerList, rulerIndex.playable, used);
+    const byName = rulersNamed(q, rulerList, rulerIndex.playable, used);
+    // an office alone ("emperor") is its first holder and the rulers with a story, ahead of the
+    // events that only have the word in their titles
+    return byName.length ? byName : rulersInRole(q, rulerList, rulerIndex.playable);
   }, [rulerList, rulerIndex, q, app.events, placeWord, ownWord]);
   const rulerRows = useMemo(
     () => (named.length ? named : rulerFound.map((m) => m.item)).slice(0, 4),
@@ -526,6 +545,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
           const id = p.id.slice(p.kind.length + 1);
           // a zone's spot is asked for now, for the one chosen
           const spot = p.kind === 'zone' ? world?.zoneSpot(id) : { at: p.at!, distance: p.distance! };
+          // a wall, a road or a town is looked at in a year it stood, or the card floats over nothing
+          const then = p.stood || p.event ? whenStood(app.events, app.index, p.stood ?? [], p.event) : -1;
+          if (then >= 0 && then !== app.index) app.jumpFree(then);
           // and the globe says what is there when it lands
           if (spot) app.requestGlobe({ at: spot.at, distance: spot.distance, describe: { kind: p.kind, id } });
         } else app.requestGlobe({ at: p.at!, distance: p.distance! });
@@ -744,14 +766,14 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                         </>
                       ) : row.kind === 'event' ? (
                         <>
-                          {/* the year never wraps; its qualifier ('August 2', 'c.') sits dim beneath,
-                              so every row keeps the same rhythm. 88px: the widest range, '27 BCE –
-                              14 CE', sets at 82 */}
-                          <span className="tnum w-[88px] shrink-0">
+                          {/* the year never wraps; its qualifier ('August 2', 'traditional') sits dim
+                              beneath, so every row keeps the same rhythm. 'c.' is part of the date and
+                              stays on its line: 94px, the widest, 'c. 1000–800 BCE', sets at about 92 */}
+                          <span className="tnum w-[94px] shrink-0">
                             <span className={`block whitespace-nowrap text-[11px] font-medium transition-colors ${active ? 'text-accent' : 'text-ink-dim'}`}>
-                              {formatEventRange(row.hit.event)}
+                              {formatEventNote(row.hit.event) === 'c.' ? `c. ${formatEventRange(row.hit.event)}` : formatEventRange(row.hit.event)}
                             </span>
-                            {formatEventNote(row.hit.event) && (
+                            {formatEventNote(row.hit.event) && formatEventNote(row.hit.event) !== 'c.' && (
                               <span className="block text-[10.5px] leading-tight text-ink-dim">{formatEventNote(row.hit.event)}</span>
                             )}
                           </span>
