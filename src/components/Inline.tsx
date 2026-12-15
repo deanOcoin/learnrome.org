@@ -3,6 +3,7 @@
 
 import { Fragment } from 'react';
 import { linkPlaces, plainRuns, useGlobeLost, type Place, type PlaceLinks } from '../lib/places';
+import { reportPointed } from '../lib/landing';
 import type { TermLinks } from '../lib/terms';
 
 // the emphasis is cut in placeText.ts, the one copy of its pattern, which the corpus build reads
@@ -98,6 +99,12 @@ function PlaceLink({ text, place, onPick, lead }: { text: string; place: Place; 
       type="button"
       className={lead ? 'place-link place-link-lead' : 'place-link'}
       title={`Show ${text} on the globe`}
+      // the globe picks the place out while the pointer or the keyboard is on its name. a mouse
+      // only, and the keyboard's own focus only, as the rows of a thread have it (EventPanel)
+      onPointerEnter={(e) => e.pointerType === 'mouse' && reportPointed({ at: place.at, region: place.region })}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && reportPointed(null)}
+      onFocus={(e) => e.currentTarget.matches(':focus-visible') && reportPointed({ at: place.at, region: place.region })}
+      onBlur={() => reportPointed(null)}
       onClick={(e) => {
         // a click leaves focus in the reading, as a click on the words around it does: a clicked
         // link isn't focus-visible, so on it Space would start the story playing. from the

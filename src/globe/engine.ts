@@ -53,7 +53,10 @@ import { loadStars, skyMatrix } from './stars';
 import { World, drawOrder, type ActivePhase } from './world';
 import { boxOf, capOf, densify, inBox, inPolygon, raySphere, toLonLat, toVec, type Box, type LonLat } from './geo';
 import { romeLands, romeName, type RomeLand } from './romeName';
+import { WORK_LOOKS, besideOf, labelOf, nearestLine, partsOf, sitesIn, stands, type WorkPart } from './works';
 import type { ControlStatus, Marker, Movement, RegionId, RegionMeta, RivalId } from '../types';
+import type { SiteWork, Work } from '../data/works/types';
+import type { Feature, River } from '../data/terrain/types';
 import { RIVAL_FAMILY, regionName } from '../data/regionNames';
 
 export type Pick =
@@ -63,13 +66,20 @@ export type Pick =
   // a horizon zone, described at this point. pick() never returns one: only raiseOnArrival and
   // a tap on dim ground make it
   | { kind: 'zone'; id: string; at: LonLat }
+  // something built (a road, a wall, a wonder), and a piece of the land's own furniture (a river,
+  // a sea, a range): each has a card
+  | { kind: 'work'; id: string; at: LonLat }
+  | { kind: 'nature'; id: string; at: LonLat }
+  // an event tied to the open one, marked at its own place: a press opens it
+  | { kind: 'tie'; id: string; at: LonLat }
   | { kind: 'land'; at: LonLat }
   | { kind: 'sea'; at: LonLat };
 
-type CardPick = Extract<Pick, { kind: 'place' | 'zone' }>;
+type CardPick = Extract<Pick, { kind: 'place' | 'zone' | 'work' | 'nature' }>;
 
 export interface GlobeCallbacks {
-  hover: (p: { x: number; y: number; pick: Pick } | null) => void;
+  /** what the pointer is over, or what a press landed on (pressed), where that has a card and no panel */
+  hover: (p: { x: number; y: number; pick: Pick } | null, pressed?: boolean) => void;
   select: (p: Pick | null) => void;
   interact: () => void;
   /** a hand moved the view (a drag, a pinch, the wheel, a double tap): not a press that moved nothing */
@@ -142,6 +152,8 @@ const STYLES: Record<string, LineStyle> = {
   // cream, not gold: a selected Roman province would vanish against its own fill otherwise
   selection: { colour: '--color-ink', width: 2.2, opacity: 0.95 },
   selectionGlow: { colour: '--color-accent', width: 9, opacity: 0.28 },
+  // the region a link in the reading points at: its edge, plain, for as long as the pointer is on the word
+  point: { colour: '--color-ink', width: 1.6, opacity: 0.9 },
   movement: { colour: '--color-ink', width: 2, opacity: 0.92, lit: false },
   // dotted: a tie between two events, not a road anyone took. cream as the selection is, and for
   // its reason: most threads cross Roman land. the dark line under it is what a story's route
@@ -151,7 +163,45 @@ const STYLES: Record<string, LineStyle> = {
   migration: { colour: '--color-ink', width: 2.4, opacity: 0.7, lit: false, dash: [7, 4] },
   worldFirm: { colour: '--color-sea', width: 1.1, opacity: 0.6, lit: false },
   worldSoft: { colour: '--color-sea', width: 1.0, opacity: 0.45, lit: false, dash: [2, 4] },
+  // what was built. Rome's roads are warm and fine, anyone else's cool, as on the land itself; a
+  // route is broken into short dashes, since nobody built it (dots are the thread's); a wall is
+  // heavier, a row of stones. each has the dark edge a pale line needs over sand. the rivers are
+  // quieter than any of them
+  road: { colour: '--color-road', width: 1.3, opacity: 0.9, rim: 0.9 },
+  roadOther: { colour: '--color-route', width: 1.3, opacity: 0.85, rim: 0.9 },
+  route: { colour: '--color-route', width: 1.6, opacity: 0.88, dash: [4.5, 3.5], rim: 0.9 },
+  wall: { colour: '--color-road', width: 2.4, opacity: 0.9, dash: [2.4, 1.8] },
+  wallOther: { colour: '--color-route', width: 2.4, opacity: 0.85, dash: [2.4, 1.8] },
+  river: { colour: '--color-river', width: 1.15, opacity: 0.62 },
 };
+
+// how wide a view may be, in degrees across the free area, and still draw each rank of work or
+// river. by the view's width rather than its scale, so a phone and a desktop framing the same
+// country draw the same lines. the names beside them go by scale as every name does, since a
+// name needs its room in pixels
+const WORK_SPAN = [120, 70, 30];
+const RIVER_SPAN = [64, 24];
+const SITE_ZOOM = [14, 30, 55];
+const LINE_NAME_ZOOM = [30, 48, 80];
+const RIVER_NAME_ZOOM = [20, 40, 70];
+const FEATURE_ZOOM = [7, 18, 40];
+// roads and rivers have their full width from this many surface px a degree, and narrow to this
+// share of it further out
+const FULL_WIDTH_ZOOM = 22;
+const FAR_WIDTH = 0.55;
+// the events tied to the open one are marked while the view is no wider than this, in degrees:
+// from further out they are six names over the whole planet's
+const TIE_SPAN = 90;
+// how near a line a pointer has to be to mean it, css px
+const LINE_REACH = 7;
+// the least time between two makings of the names, ms
+const NAMES_MS = 100;
+// a stretch opened in the step just taken draws itself along its course in this long, seconds
+const DRAW_IN = 1.6;
+// the reading is about a few places: every other name steps back to this share of its strength,
+// and further while a link in the text is pointed at
+const FOCUS_DIM = 0.42;
+const POINT_DIM = 0.3;
 
 
 export class GlobeEngine {
@@ -186,7 +236,37 @@ export class GlobeEngine {
   private worldLines: { firm: LineSet; soft: LineSet } | null = null;
   private eventLines: LineSet[] = [];
   /** the way between this event's place and another's, and the name at its far end */
-  private thread: { lines: LineSet[]; ends: string; drawn: number; at: LonLat; text: string; mark?: string } | null = null;
+  private thread: { lines: LineSet[]; ends: string; drawn: number; at: LonLat; text: string; mark?: string; id?: string } | null = null;
+  // what was built and the water (works.ts): the stretches standing in the year, drawn by look and
+  // rank; the ones opened in the last step, drawing themselves in; the single works by where they
+  // show; the rivers, the great ones apart from the rest
+  private works: readonly Work[] = [];
+  private workParts: WorkPart[] = [];
+  private standing: WorkPart[] = [];
+  /** null until a year has been drawn: the first one draws nothing in */
+  private workKey: string | null = null;
+  private workLines = new Map<string, LineSet>();
+  /** the stretches each of those sets holds now, by their keys */
+  private workLaid = new Map<string, string>();
+  /** where each standing line's name stands this year: worked out as the lines change, not for every pass over the names */
+  private lineNames: { work: WorkPart['work']; look: WorkPart['look']; at: LonLat; off: readonly [number, number] }[] = [];
+  /** which side of its course each river's name stands on, by the river's id */
+  private riverOff = new Map<string, readonly [number, number]>();
+  /** the stretches a step opened, still drawing themselves in: a batch a step, each with how far it has got */
+  private drawing: { keys: Set<string>; sets: Map<string, LineSet>; drawn: number }[] = [];
+  private sites: { own: SiteWork[]; inPlace: Map<string, SiteWork[]> } = { own: [], inPlace: new Map() };
+  private rivers: { river: River; great: boolean; line: LonLat[]; box: Box }[] = [];
+  private riverNames: readonly River[] = [];
+  private riverLines: LineSet[] = [];
+  private features: readonly Feature[] = [];
+  /** the events tied to the open one that have a mark of their own, each at its place */
+  private ties: { id: string; at: LonLat; text: string; glyph: string }[] = [];
+  /** the places and regions the reading names: their names stand, the rest step back */
+  private focus: { places: ReadonlySet<string>; regions: ReadonlySet<string> } | null = null;
+  /** the place a link in the reading points at, and the region where it is one */
+  private point: { at: LonLat; region?: string } | null = null;
+  /** the story on the globe keeps the works and the rivers under it (the opening's film) */
+  private storyWorks = false;
   private lamps: Points | null = null;
   private flight: Flight | null = null;
   // the loop draws only when something changed, and parks (no requestAnimationFrame at all)
@@ -213,6 +293,7 @@ export class GlobeEngine {
   // names are rebuilt at most once a frame, however many setters ran before it (a step of
   // one event sets the year, the map and the event, and used to rebuild them three times)
   private labelsDirty = false;
+  private labelsBuiltAt = -Infinity;
   // what the world layer last drew, so a step that changes nothing there costs nothing
   private worldKey = '';
   private lampKey = '';
@@ -429,7 +510,7 @@ export class GlobeEngine {
         // empty ground the Mediterranean had not heard of: what it was, and when word came.
         // with something selected the tap only clears it (select, below); the next one asks
         const zone = p && (p.kind === 'land' || p.kind === 'sea') ? this.dimZone(p.at) : null;
-        if (p?.kind === 'place') this.cb.hover({ x, y, pick: p });
+        if (p?.kind === 'place' || p?.kind === 'work' || p?.kind === 'nature') this.cb.hover({ x, y, pick: p }, true);
         else if (p && zone) {
           const pick: CardPick = { kind: 'zone', id: zone, at: p.at };
           this.pendingCard = null;
@@ -524,8 +605,8 @@ export class GlobeEngine {
     this.romeLands = romeLands(this.regions, (id) => meta[id as RegionId]?.labelAnchor);
     this.overlay = new OverlayLayer(this.shared, globe.fills);
     this.overlay.setKeepLimit(this.keepLimit);
-    for (const k of ['province', 'frontier', 'contested', 'rival', 'lost', 'focus', 'selectionGlow', 'selection']) {
-      this.romanLines.set(k, new LineSet(this.lineScene, this.shared, STYLES[k], k === 'selection' ? 4 : k === 'selectionGlow' ? 3 : 1));
+    for (const k of ['province', 'frontier', 'contested', 'rival', 'lost', 'focus', 'selectionGlow', 'selection', 'point']) {
+      this.romanLines.set(k, new LineSet(this.lineScene, this.shared, STYLES[k], k === 'selection' || k === 'point' ? 4 : k === 'selectionGlow' ? 3 : 1));
     }
     const firm = new LineSet(this.overlay.scene, this.shared, STYLES.worldFirm, 4, 'overlay');
     const soft = new LineSet(this.overlay.scene, this.shared, STYLES.worldSoft, 4, 'overlay');
@@ -565,6 +646,7 @@ export class GlobeEngine {
     this.year = year;
     this.shared.uSky.value = skyMatrix(year, 0.8);
     this.applyYear(instant);
+    this.applyWorks(instant);
     this.relabel();
   }
 
@@ -584,7 +666,7 @@ export class GlobeEngine {
    * hold both ends if the far one is out of sight (a row opened, not a pointer passing over one).
    * atOnce: drawn whole, as the event's journeys are when the globe is handed back after a story
    */
-  setThread(t: { from: LonLat; to: LonLat; at: LonLat; text: string; mark?: string } | null, look = false, atOnce = false) {
+  setThread(t: { from: LonLat; to: LonLat; at: LonLat; text: string; mark?: string; id?: string } | null, look = false, atOnce = false) {
     if (!t && !this.thread) return;
     const ends = t ? `${t.from}>${t.to} ${t.text}` : '';
     // the row under the pointer, opened: the line it drew stays as it is
@@ -598,7 +680,7 @@ export class GlobeEngine {
           l.set([[t.from, t.to]]);
           l.hold(l.style.opacity, drawn);
         }
-        this.thread = { lines, ends, drawn, at: t.at, text: t.text, mark: t.mark };
+        this.thread = { lines, ends, drawn, at: t.at, text: t.text, mark: t.mark, id: t.id };
       }
     }
     if (t && look && this.thread && !this.inView(t.at)) {
@@ -631,8 +713,86 @@ export class GlobeEngine {
     this.dirty = true;
   }
 
-  /** the event's journeys, focus and markers; drawn: its journeys whole at once (the globe handed back after a story) */
-  setEvent(g: EventGraphics, drawn = false) {
+  /** the roads, routes, walls and single works: drawn for the year on screen from now on */
+  setWorks(works: readonly Work[]) {
+    this.works = works;
+    this.workParts = partsOf(works);
+    this.workKey = null;
+    // every look and rank has its set from the start, faded with the view like the rest: a stretch
+    // that has drawn itself in joins a set already at its strength, with no blink between
+    for (const look of WORK_LOOKS) for (const rank of [1, 2, 3]) this.workSet(look, rank);
+    this.applyWorks(true);
+    this.warmWorks();
+    this.relabel();
+  }
+
+  /**
+   * every stretch's buffers are built in idle time, so the first run through the centuries does
+   * not stop to build each road as it opens. asked again when a story ends, which drops whatever
+   * was still waiting (a part already built is passed over)
+   */
+  private warmWorks() {
+    for (const p of this.workParts) this.warmWork.push(() => this.workSet(p.look, p.work.rank).warm(p.key, () => [p.line]));
+    this.scheduleWarm(0);
+  }
+
+  /** the set of lines for one look and rank of work */
+  private workSet(look: WorkPart['look'], rank: number): LineSet {
+    let set = this.workLines.get(look + rank);
+    if (!set) this.workLines.set(look + rank, (set = new LineSet(this.lineScene, this.shared, STYLES[look], 2)));
+    return set;
+  }
+
+  /** the rivers, with their courses (flat lon, lat runs, as the build writes them), and the seas, straits and ranges */
+  setTerrain(rivers: readonly River[], courses: Readonly<Record<string, number[][]>>, features: readonly Feature[]) {
+    this.riverNames = rivers;
+    this.features = features;
+    this.rivers = rivers.flatMap((river) =>
+      (courses[river.id] ?? []).map((flat) => {
+        const line = pairsOf(flat);
+        return { river, great: river.rank === 1, line, box: boxOf([line]) };
+      })
+    );
+    this.riverOff = new Map(rivers.map((r) => [r.id, besideOf(r.label, this.rivers.filter((x) => x.river === r).map((x) => x.line))]));
+    for (const l of this.riverLines) l.dispose();
+    // under the borders and the roads: a river is the ground, not a mark on it
+    this.riverLines = [true, false].map((great) => {
+      const l = new LineSet(this.lineScene, this.shared, STYLES.river, 0);
+      // unseen until the view is close enough for them (gateLines)
+      l.set(this.rivers.filter((r) => r.great === great).map((r) => r.line), 0);
+      return l;
+    });
+    this.relabel();
+  }
+
+  /** the events tied to the open one, each marked at its place and named as it will be on arrival */
+  setTies(ties: { id: string; at: LonLat; text: string; glyph: string }[]) {
+    if (!ties.length && !this.ties.length) return;
+    this.ties = ties;
+    this.relabel();
+  }
+
+  /** the world places (by id) and regions the reading names, whose names stand while the rest step back; null for none */
+  setFocus(focus: { places: readonly string[]; regions: readonly string[] } | null) {
+    const next = focus && (focus.places.length || focus.regions.length) ? { places: new Set(focus.places), regions: new Set(focus.regions) } : null;
+    if (!next && !this.focus) return;
+    this.focus = next;
+    this.relabel();
+  }
+
+  /** the place a link in the reading points at: a ring on it, or its outline where it is a region; null as the pointer leaves */
+  setPoint(point: { at: LonLat; region?: string } | null) {
+    if (!point && !this.point) return;
+    this.point = point;
+    this.romanLines.get('point')?.set(point?.region && !this.storyOn ? this.outlineOf(point.region as RegionId) : []);
+    this.relabel();
+  }
+
+  /**
+   * the event's journeys, focus and markers. drawn: its journeys whole at once (the globe handed
+   * back after a story). passing: an entry on the way to another, whose own road stays as it stands
+   */
+  setEvent(g: EventGraphics, drawn = false, passing = false) {
     this.event = g;
     for (const l of this.eventLines) l.dispose();
     this.eventLines = [];
@@ -646,8 +806,30 @@ export class GlobeEngine {
     }
     const focus = this.romanLines.get('focus');
     focus?.set(g.focus.flatMap((id) => this.outlineOf(id)));
+    if (!drawn && !passing) this.drawOwn(g.id);
     this.relabel();
     this.dirty = true;
+  }
+
+  /**
+   * the road or the wall an entry is about draws itself as the entry opens, however the reader
+   * came to rest on it. unseen: only what the view is not showing yet (the reader came to rest
+   * after passing through, and a road already whole in front of them would blink to be redrawn)
+   */
+  drawOwn(event: string, unseen = false) {
+    if (!event || this.reduceMotion || this.storyOn) return;
+    const busy = new Set(this.drawing.flatMap((b) => [...b.keys]));
+    // (in the view as it is now, not where a flight just planned will land)
+    const f = this.cam.free();
+    const here = (at: LonLat) => {
+      const q = this.cam.project(toVec(at[0], at[1]), { x: 0, y: 0, front: false, facing: 0 });
+      return q.front && q.facing > 0.2 && q.x > f.x && q.x < f.x + f.w && q.y > f.y && q.y < f.y + f.h;
+    };
+    const shown = (p: WorkPart) => (this.workLines.get(p.look + p.work.rank)?.opacity ?? 0) > 0.05 && p.line.some(here);
+    const own = this.standing.filter((p) => p.work.event === event && !busy.has(p.key) && !(unseen && shown(p)));
+    if (!own.length) return;
+    this.drawIn(own);
+    this.layWorks();
   }
 
   setSelection(sel: { kind: 'region' | 'polity'; id: string } | null) {
@@ -680,9 +862,17 @@ export class GlobeEngine {
 
   /** the part of the screen the chrome leaves free; the planet glides to centre itself in it */
   setInsets(i: Insets, instant = false) {
+    const zoom = this.tieZoom();
     this.insetTarget = { ...i };
     if (instant || this.reduceMotion || !this.ready) this.cam.insets = { ...i };
+    // the ties show by the width of the free area: the reader folded or opened changes it by a third
+    if (this.ties.length && this.tieZoom() !== zoom) this.relabel();
     this.dirty = true;
+  }
+
+  /** how close the view has to be for the tied events' marks: by the room the globe will have once its insets settle */
+  private tieZoom(): number {
+    return Math.max(1, this.cam.width - this.insetTarget.left - this.insetTarget.right) / TIE_SPAN;
   }
 
   /** chrome over the globe that names should keep clear of, css px */
@@ -807,8 +997,8 @@ export class GlobeEngine {
     this.dirty = true;
   }
 
-  /** show the card for a place or a zone at `pick.at` once the camera has landed (on the next frame if nothing is flying) */
-  raiseOnArrival(pick: Extract<Pick, { kind: 'place' | 'zone' }>): void {
+  /** show the card for a place, a zone, a work or a river at `pick.at` once the camera has landed (on the next frame if nothing is flying) */
+  raiseOnArrival(pick: CardPick): void {
     const had = this.cardPlace();
     if (this.raisedCard) {
       this.raisedCard = null;
@@ -910,6 +1100,8 @@ export class GlobeEngine {
   debugFrames(n = 1) {
     for (let i = 0; i < n; i++) {
       this._dirty = true;
+      // a test's frames come back to back, and it reads the names straight after: none are held over
+      this.labelsBuiltAt = -Infinity;
       this.last = performance.now() - 50;
       cancelAnimationFrame(this.raf);
       this.raf = 0;
@@ -938,9 +1130,9 @@ export class GlobeEngine {
 
   // ------------------------------------------------------------ a story on the globe
 
-  /** the first frame with the whole planet's imagery is up */
+  /** the first frame with the whole planet's imagery is up, and there is a context to draw on: a story begun on a lost one would never be asked for a frame */
   get isReady(): boolean {
-    return this.ready && !this.disposed;
+    return this.ready && !this.disposed && !this.contextLost;
   }
 
   /** a story has the globe (between its begin and its end): the app's own setters should wait */
@@ -964,6 +1156,11 @@ export class GlobeEngine {
       },
       prefetch: (v) => this.storyPrefetch(v),
       prewarm: (years) => this.storyPrewarm(years),
+      view: () => {
+        const v = this.cam.view;
+        const [lon, lat] = toLonLat(v.target);
+        return { at: [lon, lat], d: v.distance / keepScale(this.cam.width, this.cam.height), heading: (v.heading * 180) / Math.PI, tilt: (v.tilt * 180) / Math.PI };
+      },
       project: (at) => {
         const p = this.cam.project(toVec(at[0], at[1], this.projVec), this.projScratch);
         return { x: p.x, y: p.y, front: p.front };
@@ -987,8 +1184,9 @@ export class GlobeEngine {
     return this.port;
   }
 
-  private storyBegin(cast: { readonly routes: readonly StoryRoute[]; readonly marks: readonly StoryMark[]; readonly lit: readonly StoryLit[] }) {
+  private storyBegin(cast: { readonly routes: readonly StoryRoute[]; readonly marks: readonly StoryMark[]; readonly lit: readonly StoryLit[]; readonly works?: boolean }) {
     if (this.disposed) return;
+    this.storyWorks = !!cast.works;
     if (!this.storyOn) {
       this.storyOn = true;
       this.cb.storyBegan?.();
@@ -1007,6 +1205,7 @@ export class GlobeEngine {
       // markers, the selection; the story has the whole window, so no insets and nothing to avoid
       this.setEvent({ id: '', markers: [], movements: [], focus: [], changed: [] });
       this.setThread(null);
+      this.romanLines.get('point')?.set([]);
       this.setSelection(null);
       this.setInsets({ top: 0, right: 0, bottom: 0, left: 0 }, true);
       this.setAvoid([]);
@@ -1159,6 +1358,7 @@ export class GlobeEngine {
     this.frameState.reset();
     this.cancelWarm();
     this.warmedYears.clear();
+    if (this.workParts.length) this.warmWorks();
     this.keepLimit = KEEP_GEOMETRY;
     this.overlay?.setKeepLimit(KEEP_GEOMETRY);
     this.tiles?.release();
@@ -1249,6 +1449,150 @@ export class GlobeEngine {
     this.worldLines?.soft.setParts(soft);
   }
 
+  /**
+   * the roads, routes and walls standing in the year, and the single works. a stretch opened by
+   * the step just taken draws itself along its course; the first year drawn, a year passed
+   * through and reduced motion have every stretch whole. the opening's film is about them, so
+   * under it they draw in however fast its years go by
+   */
+  private applyWorks(instant: boolean) {
+    if (!this.works.length) return;
+    this.sites = sitesIn(this.works, this.year);
+    const standing = this.workParts.filter((p) => stands(p.from, p.to, this.year));
+    const key = standing.map((p) => p.key).join(',');
+    if (key === this.workKey) return;
+    const had = this.workKey == null ? null : new Set(this.standing.map((p) => p.key));
+    // only what the view is close enough to draw: a road opened out of sight is simply there
+    const span = this.viewSpan();
+    const opened = had && !this.reduceMotion && this.extras && (!instant || this.storyOn) ? standing.filter((p) => !had.has(p.key) && span <= WORK_SPAN[p.work.rank - 1]) : [];
+    this.workKey = key;
+    this.standing = standing;
+    this.lineNames = [];
+    const seen = new Set<string>();
+    for (const p of standing) {
+      if (seen.has(p.work.id)) continue;
+      seen.add(p.work.id);
+      const at = labelOf(p.work, this.year);
+      // beside the stretch it stands on, clear of the line's own stroke
+      if (at) this.lineNames.push({ work: p.work, look: p.look, at, off: besideOf(at, standing.filter((s) => s.work === p.work).map((s) => s.line)) });
+    }
+    // a step back in time took away a stretch that was still being drawn: its batch goes, and what is left of it stands whole
+    const there = new Set(standing.map((p) => p.key));
+    this.drawing = this.drawing.filter((b) => {
+      const whole = [...b.keys].every((k) => there.has(k));
+      if (!whole) for (const l of b.sets.values()) l.dispose();
+      return whole;
+    });
+    if (opened.length) this.drawIn(opened);
+    this.layWorks();
+    this.dirty = true;
+  }
+
+  /** these stretches leave the standing lines and draw themselves along their courses, as one batch: a set of lines for each look and rank among them, under the id of the standing set it will join */
+  private drawIn(parts: WorkPart[]) {
+    const sets = new Map<string, LineSet>();
+    for (const look of WORK_LOOKS) {
+      for (const rank of [1, 2, 3]) {
+        const lines = parts.filter((p) => p.look === look && p.work.rank === rank).map((p) => p.line);
+        if (!lines.length) continue;
+        const l = new LineSet(this.lineScene, this.shared, STYLES[look], 2);
+        l.set(lines);
+        l.hold(0, 0);
+        sets.set(look + rank, l);
+      }
+    }
+    this.drawing.push({ keys: new Set(parts.map((p) => p.key)), sets, drawn: 0 });
+  }
+
+  /** every standing stretch that is not still drawing itself in, as one set of lines for each look and rank. a set whose stretches are the ones it has is left as it is */
+  private layWorks() {
+    const busy = new Set(this.drawing.flatMap((b) => [...b.keys]));
+    for (const look of WORK_LOOKS) {
+      for (const rank of [1, 2, 3]) {
+        const parts = this.standing.filter((p) => p.look === look && p.work.rank === rank && !busy.has(p.key));
+        const id = look + rank;
+        const laid = parts.map((p) => p.key).join(',');
+        if (laid === (this.workLaid.get(id) ?? '')) continue;
+        this.workLaid.set(id, laid);
+        this.workSet(look, rank).setParts(parts.map((p) => ({ key: p.key, lines: () => [p.line] })));
+      }
+    }
+  }
+
+  /**
+   * the stretches drawing themselves in move on; one that has arrived joins the rest. each shows as
+   * strongly as the standing set it will join, which the view fades, so nothing pops as it joins,
+   * and it draws only while it can be seen: a flight in from far away finds the road still to
+   * draw. true while any is on its way
+   */
+  private drawWorks(dt: number): boolean {
+    if (!this.drawing.length) return false;
+    const on = this.extras;
+    for (const b of this.drawing) {
+      let seen = 0;
+      for (const [id, l] of b.sets) {
+        const o = this.workLines.get(id)?.opacity ?? 0;
+        seen = Math.max(seen, o);
+        l.hold(o, b.drawn);
+      }
+      // a ruler's story took the globe part way, or the view is too wide for it and no flight is
+      // bringing the camera closer: finished unseen
+      if (!on || (seen < 0.05 && !this.flight)) b.drawn = 1;
+      else if (seen >= 0.05) b.drawn = Math.min(1, b.drawn + dt / DRAW_IN);
+    }
+    if (this.drawing.some((b) => b.drawn >= 1)) {
+      for (const b of this.drawing) if (b.drawn >= 1) for (const l of b.sets.values()) l.dispose();
+      this.drawing = this.drawing.filter((b) => b.drawn < 1);
+      this.layWorks();
+    }
+    return true;
+  }
+
+  /** how many degrees the free area spans across, at the scale of what the camera looks at */
+  private viewSpan(): number {
+    return this.cam.free().w / Math.max(1e-6, this.cam.pxPerDegree());
+  }
+
+  /** whether the works and the rivers are on the globe: always but under a ruler's story, which has the land to itself */
+  private get extras(): boolean {
+    return !this.storyOn || this.storyWorks;
+  }
+
+  /**
+   * fade each set of lines in or out as the view comes close enough for it, or goes too wide, and
+   * draw them finer from far out: at a province's scale a road is a line, at a continent's the
+   * same width is a rope
+   */
+  private gateLines() {
+    const span = this.viewSpan();
+    const on = this.extras;
+    const fine = Math.min(1, Math.max(FAR_WIDTH, this.cam.pxPerDegree() / FULL_WIDTH_ZOOM));
+    const size = (l: LineSet) => {
+      l.mat.uniforms.uWidth.value = l.style.width * fine;
+      l.mat.uniforms.uRim.value = (l.style.rim ?? 0) * fine;
+    };
+    for (const [id, l] of this.workLines) {
+      l.target = on && span <= WORK_SPAN[Number(id.slice(-1)) - 1] ? l.style.opacity : 0;
+      size(l);
+    }
+    for (const b of this.drawing) b.sets.forEach(size);
+    this.riverLines.forEach((l, i) => {
+      l.target = on && span <= RIVER_SPAN[i] ? l.style.opacity : 0;
+      size(l);
+    });
+  }
+
+  /** the road, wall or river a point of the ground is on, to within a few pixels: only among those the view draws */
+  private lineAt(at: LonLat): Pick | null {
+    if (!this.extras) return null;
+    const reach = LINE_REACH / Math.max(1e-6, this.cam.pxPerDegree());
+    const span = this.viewSpan();
+    const part = nearestLine(at, this.standing.filter((p) => span <= WORK_SPAN[p.work.rank - 1]), reach);
+    if (part) return { kind: 'work', id: part.work.id, at };
+    const river = nearestLine(at, this.rivers.filter((r) => span <= RIVER_SPAN[r.great ? 0 : 1]), reach);
+    return river ? { kind: 'nature', id: river.river.id, at } : null;
+  }
+
   private updateLamps() {
     if (!this.world) return;
     const lit = this.world.places(this.year).filter((p) => p.place.rank <= 2);
@@ -1337,6 +1681,8 @@ export class GlobeEngine {
     // a corpus region held by someone other than Rome is named for whoever held it, when the
     // world layer knows them (Carthage, not "Africa Proconsularis", in 216 BCE)
     const takenOver = new Set<string>();
+    // the power whose name stands in for a region's, by its label's id
+    const standsFor = new Map<string, string>();
     const polityLabels: LabelSpec[] = [];
     if (this.world) {
       for (const a of this.world.active(this.year)) {
@@ -1349,6 +1695,7 @@ export class GlobeEngine {
           const rival = s.startsWith('rival-') ? (s.slice(6) as RivalId) : null;
           if (!rival || RIVAL_FAMILY[rival] !== a.polity.family) continue;
           takenOver.add(host.id);
+          standsFor.set(`p:${a.polity.id}`, host.id);
         }
         // the world isn't labelled from the start: a people the Mediterranean hadn't heard of
         // keeps its name until you come close enough to go looking for it. that goes by the
@@ -1388,6 +1735,7 @@ export class GlobeEngine {
     }
     specs.push(...polityLabels);
     const carded = this.cardPlace();
+    const extras = this.extras;
     // Rome, named as the powers are. above every province and city it could meet, so at the widths
     // it shows at nothing of the app's takes its place; an event's markers and journeys (pinned)
     // still do. when the city of Rome's card is up, its dot says "Rome" at any zoom: the land's
@@ -1409,8 +1757,10 @@ export class GlobeEngine {
         const unknown = !this.world.isKnown(place.at, this.year);
         const veiled = unknown && this.shared.uVeil.value > 0.5;
         // the place a card describes keeps its dot and name under the card, at any zoom
+        // a city with a work standing in it that year wears the works' mark in place of its dot
+        const glyph = extras && this.sites.inPlace.has(place.id) ? 'work' : 'dot';
         if (place.id === carded) {
-          specs.push({ id: `c:${place.id}`, at: place.at, text: name, kind: 'place', priority: 1000, pinned: true, muted: unknown, variant: `gl-rank-${place.rank}`, glyph: 'dot' });
+          specs.push({ id: `c:${place.id}`, at: place.at, text: name, kind: 'place', priority: 1000, pinned: true, muted: unknown, variant: `gl-rank-${place.rank}`, glyph, press: true });
           continue;
         }
         specs.push({
@@ -1424,11 +1774,13 @@ export class GlobeEngine {
           minZoom: place.id === 'rome' && owed ? 0 : (place.rank === 1 ? 16 : place.rank === 2 ? 30 : 55) + (veiled ? 30 : 0),
           muted: unknown,
           variant: `gl-rank-${place.rank}`,
-          glyph: 'dot',
+          glyph,
+          press: true,
           ...(place.id === 'rome' && owed ? { group: ROME_NAME_ID, nudge: true } : null),
         });
       }
     }
+    if (extras) this.extraLabels(specs);
     if (this.event) {
       this.event.markers.forEach((m, i) => {
         specs.push({ id: `m:${this.event!.id}:${i}`, at: m.at, text: m.label, kind: 'marker', priority: 2000, pinned: true, glyph: isGlyph(m.type) ? m.type : undefined, variant: `gl-${m.type}` });
@@ -1443,13 +1795,87 @@ export class GlobeEngine {
     if (this.thread) {
       // the mark the event at the far end puts there itself, so it looks as it will on arrival.
       // an event with no mark is placed by its region, and named as a region is
-      const { at, text, mark } = this.thread;
-      if (mark && isGlyph(mark)) specs.push({ id: 'thread', at, text, kind: 'marker', priority: 1900, pinned: true, whole: true, glyph: mark });
-      else specs.push({ id: 'thread', at, text, kind: 'region', priority: 1900, pinned: true, whole: true, nudge: true });
+      // a press on the name opens the event it names, as a press on its mark does before the thread is drawn
+      const { at, text, mark, id } = this.thread;
+      if (mark && isGlyph(mark)) specs.push({ id: 'thread', at, text, kind: 'marker', priority: 1900, pinned: true, whole: true, glyph: mark, press: !!id });
+      else specs.push({ id: 'thread', at, text, kind: 'region', priority: 1900, pinned: true, whole: true, nudge: true, press: !!id });
+    }
+    if (!this.storyOn) {
+      // the events tied to this one, each at its place: quieter than the entry's own marks, and
+      // not the one a thread already names in full
+      // by the view's width, as the roads are, so a phone and a desktop framing the same sea agree
+      const tieZoom = this.tieZoom();
+      for (const t of this.ties) {
+        if (this.thread && this.thread.at[0] === t.at[0] && this.thread.at[1] === t.at[1]) continue;
+        specs.push({ id: `t:${t.id}`, at: t.at, text: t.text, kind: 'marker', priority: 1700, minZoom: tieZoom, glyph: isGlyph(t.glyph) ? t.glyph : 'tie', variant: 'gl-tie', press: true, nudge: true });
+      }
+      this.stepBack(specs, standsFor);
+      const pt = this.point;
+      if (pt && !pt.region) specs.push({ id: 'point', at: pt.at, text: '', kind: 'marker', priority: 2600, pinned: true, over: true, glyph: 'ring', variant: 'gl-point' });
     }
     if (this.storyLayer.active) specs.push(...this.storyLayer.labelSpecs());
     // called from inside the frame, which places the new names straight away
     this.labels.set(specs);
+  }
+
+  /** the single works with a mark of their own, the names of roads, routes and walls, the rivers, the seas and the ranges */
+  private extraLabels(specs: LabelSpec[]) {
+    const veil = this.shared.uVeil.value > 0.5;
+    // what the Mediterranean had not heard of keeps its name until you come close, as a place does
+    const far = (at: LonLat) => !!this.world && !this.world.isKnown(at, this.year);
+    // without its article, and with a capital of its own where the article had it ('The grain run from Alexandria')
+    const bare = (name: string) => name.replace(/^The (.)/, (_, c: string) => c.toUpperCase());
+    for (const w of this.sites.own) {
+      const unknown = far(w.at);
+      specs.push({ id: `w:${w.id}`, at: w.at, text: bare(w.name), kind: 'place', priority: 130 + (3 - w.rank) * 45, minZoom: SITE_ZOOM[w.rank - 1] + (unknown && veil ? 30 : 0), muted: unknown, glyph: 'work', variant: 'gl-work', press: true });
+    }
+    for (const { work: w, look, at, off } of this.lineNames) {
+      const unknown = far(at);
+      specs.push({ id: `w:${w.id}`, at, off, text: bare(w.name), kind: 'feature', priority: 80 + (3 - w.rank) * 30, minZoom: LINE_NAME_ZOOM[w.rank - 1] + (unknown && veil ? 30 : 0), muted: unknown, variant: `gl-line gl-${look}`, press: true });
+    }
+    for (const r of this.riverNames) {
+      const unknown = far(r.label);
+      specs.push({ id: `n:${r.id}`, at: r.label, off: this.riverOff.get(r.id), text: r.name, kind: 'feature', priority: 70 + (3 - r.rank) * 25, minZoom: RIVER_NAME_ZOOM[r.rank - 1] + (unknown && veil ? 30 : 0), muted: unknown, variant: 'gl-river', press: true });
+    }
+    for (const f of this.features) {
+      if (f.from != null && this.year < f.from) continue;
+      const unknown = far(f.at);
+      specs.push({ id: `n:${f.id}`, at: f.at, text: f.name, kind: 'feature', priority: 60 + (3 - f.rank) * 25, minZoom: FEATURE_ZOOM[f.rank - 1] + (unknown && veil ? 30 : 0), muted: unknown, variant: `gl-${f.kind}`, press: true });
+    }
+  }
+
+  /**
+   * the reading names a few places: their names stand, at any scale, and every other name steps
+   * back, so the eye finds them. further back while a link in the text is pointed at, when only
+   * that place keeps its full strength. the entry's own marks and journeys, a thread and Rome's
+   * own name are never stepped back: they are what the entry is about
+   */
+  private stepBack(specs: LabelSpec[], standsFor: ReadonlyMap<string, string>) {
+    const f = this.focus;
+    const pt = this.point;
+    if (!f && !pt) return;
+    const named = (s: LabelSpec) => {
+      if (!f) return false;
+      if (s.kind === 'place') return s.id.startsWith('c:') && f.places.has(s.id.slice(2));
+      if (s.kind === 'region') return f.regions.has(s.id.slice(2));
+      return s.kind === 'polity' && f.regions.has(standsFor.get(s.id) ?? '');
+    };
+    const pointed = (s: LabelSpec) => !!pt && (pt.region ? s.id === `r:${pt.region}` || standsFor.get(s.id) === pt.region : s.at[0] === pt.at[0] && s.at[1] === pt.at[1]);
+    const mine = specs.filter(named);
+    // nothing of what it names is on the globe this year: nothing to step back for
+    if (!mine.length && !pt) return;
+    for (const s of specs) {
+      if (s.pinned || s.kind === 'marker' || s.kind === 'movement' || s.kind === 'arrow' || s.group === ROME_NAME_ID) continue;
+      const on = mine.includes(s);
+      if (on) {
+        s.minZoom = 0;
+        s.priority += 600;
+        s.nudge = true;
+        s.strong = true;
+      }
+      if (pt) s.dim = pointed(s) ? 1 : on ? 0.7 : POINT_DIM;
+      else if (!on) s.dim = FOCUS_DIM;
+    }
   }
 
   // ------------------------------------------------------------ picking
@@ -1458,8 +1884,16 @@ export class GlobeEngine {
     const g = this.controls.hit(x, y);
     if (!g) return null;
     const at = toLonLat(g);
-    const place = this.labels.hitPlace(x, y);
-    if (place) return { kind: 'place', id: place.slice(2), at };
+    // a name first, then a line, then the land under both
+    const name = this.labels.pressed(x, y);
+    if (name === 'thread' && this.thread?.id) return { kind: 'tie', id: this.thread.id, at };
+    if (name) {
+      const id = name.slice(2);
+      const kind = ({ c: 'place', w: 'work', n: 'nature', t: 'tie' } as const)[name[0] as 'c' | 'w' | 'n' | 't'];
+      if (kind) return { kind, id, at };
+    }
+    const line = this.lineAt(at);
+    if (line) return line;
     for (const r of this.regions) {
       if (!inBox(at, r.box)) continue;
       if (r.polys.some((p) => inPolygon(at, p))) {
@@ -1487,6 +1921,7 @@ export class GlobeEngine {
     this.renderer.domElement.style.width = `${w}px`;
     this.renderer.domElement.style.height = `${h}px`;
     this.cam.setSize(w, h);
+    if (this.ties.length) this.relabel();
     const bw = Math.round(w * this.dpr);
     const bh = Math.round(h * this.dpr);
     this.overlayRT.setSize(bw, bh);
@@ -1547,6 +1982,15 @@ export class GlobeEngine {
         animating = true;
       }
     }
+    if (this.drawWorks(dt)) animating = true;
+    this.gateLines();
+    // a set the view has faded out is not drawn at all: clear, it still cost its draw every frame
+    const fade = (l: LineSet) => {
+      if (l.animate(dt)) animating = true;
+      if (l.mesh) l.mesh.visible = l.opacity > 0.002;
+    };
+    this.workLines.forEach(fade);
+    this.riverLines.forEach(fade);
     const th = this.thread;
     if (th && th.drawn < 1) {
       th.drawn = Math.min(1, th.drawn + dt / 0.45);
@@ -1632,7 +2076,7 @@ export class GlobeEngine {
     this.hoverAt = null;
     const p = this.pick(x, y);
     // a press here opens something: a land with a history, a power, a city, or dim ground's card
-    this.pressable = !!p && (p.kind === 'region' || p.kind === 'polity' || p.kind === 'place' || ((p.kind === 'land' || p.kind === 'sea') && this.dimZone(p.at) !== null));
+    this.pressable = !!p && (((p.kind === 'land' || p.kind === 'sea') && this.dimZone(p.at) !== null) || (p.kind !== 'land' && p.kind !== 'sea'));
     this.setCursor();
     // the same thing under the pointer only needs its card moved, and only every few pixels
     const key = p ? `${p.kind}:${'id' in p ? p.id : ''}:${Math.round(x / 4)}:${Math.round(y / 4)}` : '';
@@ -1731,8 +2175,17 @@ export class GlobeEngine {
     r.render(this.lineScene, cam.cam);
     if (this.storyLayer.active) r.render(this.storyLayer.screen, cam.cam);
     if (this.labelsDirty) {
-      this.labelsDirty = false;
-      this.rebuildLabels();
+      // the names are made again at most every NAMES_MS: events passed through faster than that
+      // (a drag along the timeline) each asked for all of them, and making and placing them was a
+      // quarter of such a step. the one a reader rests on always gets its own, a moment later at
+      // the most. a story's marks come with their frame, so a story is never made to wait
+      const now = performance.now();
+      if (!this.storyOn && now - this.labelsBuiltAt < NAMES_MS) this.dirty = true;
+      else {
+        this.labelsDirty = false;
+        this.labelsBuiltAt = now;
+        this.rebuildLabels();
+      }
     }
     this.labels.update(cam);
 
@@ -1785,6 +2238,9 @@ export class GlobeEngine {
     for (const l of this.romanLines.values()) l.dispose();
     for (const l of this.eventLines) l.dispose();
     this.thread?.lines.forEach((l) => l.dispose());
+    for (const l of this.workLines.values()) l.dispose();
+    for (const b of this.drawing) for (const l of b.sets.values()) l.dispose();
+    for (const l of this.riverLines) l.dispose();
     this.worldLines?.firm.dispose();
     this.worldLines?.soft.dispose();
     this.overlayRT.dispose();

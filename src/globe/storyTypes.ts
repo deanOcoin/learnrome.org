@@ -42,8 +42,10 @@ export interface StoryMark {
   readonly id: string;
   readonly at: LonLat;
   readonly text?: string;
-  /** a glyph from the globe's label glyphs */
+  /** a glyph from the globe's label glyphs; 'land' for a name with no mark, set as the globe sets a power's own */
   readonly glyph?: string;
+  /** a CSS custom property for the name's colour, where it is not the names' own (Rome's gold) */
+  readonly ink?: string;
 }
 
 export interface StoryLit {
@@ -91,6 +93,8 @@ export interface GlobeStoryPort {
     readonly routes: readonly StoryRoute[];
     readonly marks: readonly StoryMark[];
     readonly lit: readonly StoryLit[];
+    /** keep the app's roads, walls and rivers on the globe under the story (the opening's film); a ruler's story has the land to itself */
+    readonly works?: boolean;
   }): void;
   /** the story's frame, asked for by the globe's loop each time it draws; null stops driving */
   drive(frame: (() => GlobeFrame | null) | null): void;
@@ -98,6 +102,8 @@ export interface GlobeStoryPort {
   prefetch(view: StoryView): void;
   /** build these years' world shapes ahead of time, a little each frame */
   prewarm(years: readonly number[]): void;
+  /** where the camera is now, as a view a story could ask for on this screen: a film that begins from wherever the app left the globe */
+  view(): StoryView;
   /** where a place is on the screen (css pixels in the globe's box), and whether it faces us */
   project(at: LonLat): { readonly x: number; readonly y: number; readonly front: boolean };
   /** called after each frame the globe draws; returns the way to stop */

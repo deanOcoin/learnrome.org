@@ -13,6 +13,7 @@ export interface LineStyle {
   opacity: number;
   dash?: [number, number]; // css px on, off
   lit?: boolean; // dims on the night side
+  rim?: number; // css px of dark edge either side, for a pale line over pale land
 }
 
 export class LineSet {
@@ -42,6 +43,7 @@ export class LineSet {
         uSun: shared.uSun,
         uPxPerRad: shared.uPxPerRad,
         uWidth: { value: style.width },
+        uRim: { value: style.rim ?? 0 },
         uLift: { value: 1.0 },
         uColor: { value: cssLinear(style.colour) },
         uOpacity: { value: 0 },

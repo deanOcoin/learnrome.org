@@ -543,6 +543,12 @@ export class StoryLayer {
     }
     const rank = new Map(markOrder(this.marks).map((i, r) => [i, r]));
     const marks = this.marks.map((m, i): LabelSpec => {
+      // a land's name: no mark, centred on its point, in a power's own type. it steps a line up or
+      // down for a neighbor's (on a phone two lands' names are wider than the lands), and is not
+      // pinned: where it still has no room it is left out, since one name over another reads as neither
+      if (m.glyph === 'land') {
+        return { id: `s:${m.id}`, at: [m.at[0], m.at[1]] as LonLat, text: m.text ?? '', kind: 'polity', priority: 3000 + (this.marks.length - (rank.get(i) ?? i)), nudge: true, instant: true, variant: 'gl-story gl-rank-1', ink: m.ink };
+      }
       const glyph = m.glyph && isGlyph(m.glyph) ? m.glyph : 'dot';
       return {
         id: `s:${m.id}`,
@@ -593,8 +599,10 @@ export class StoryLayer {
       const raw = f.marks[m.id];
       const o = raw === undefined ? 0 : Math.min(1, Math.max(0, raw));
       labels.alpha.set(`s:${m.id}`, o);
-      if (this.rings && this.rings.k[i] !== o) {
-        this.rings.k[i] = o;
+      // the ring that opens round a mark as it lands: none round a land's name, which marks no point
+      const k = m.glyph === 'land' ? 0 : o;
+      if (this.rings && this.rings.k[i] !== k) {
+        this.rings.k[i] = k;
         landing = true;
       }
     });

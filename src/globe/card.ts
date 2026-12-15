@@ -5,7 +5,8 @@
 import type { World } from './world';
 import type { Insets } from './camera';
 import type { WorldPlace } from '../data/world/types';
-import type { CardTarget } from '../lib/globeCard';
+import type { LineWork, SiteWork, Work } from '../data/works/types';
+import type { Feature, River } from '../data/terrain/types';
 import { capFirst, heardOf, howShort, sourceShort, STORY_START } from '../lib/horizonWords';
 import { splitSentences } from '../lib/sentences';
 import { formatSpan, formatYear } from '../types';
@@ -44,9 +45,12 @@ export function stood(spans: WorldPlace['spans']): string {
   return `Stood ${out}.`;
 }
 
-/** what the globe says about a place or a zone in a year; null when the id is unknown */
-export function cardFor(target: CardTarget, world: World, year: number, fit: CardFit = 'full'): Card | null {
-  return target.kind === 'zone' ? zoneCard(target.id, world, fit) : placeCard(target.id, world, year, fit);
+/**
+ * what the globe says about a place or a zone in a year; null when the id is unknown. `here`: the
+ * works standing in the place that year (the Pharos at Alexandria), which its card names
+ */
+export function cardFor(target: { kind: 'place' | 'zone'; id: string }, world: World, year: number, fit: CardFit = 'full', here: readonly SiteWork[] = []): Card | null {
+  return target.kind === 'zone' ? zoneCard(target.id, world, fit) : placeCard(target.id, world, year, fit, here);
 }
 
 function zoneCard(id: string, world: World, fit: CardFit): Card | null {
@@ -64,7 +68,7 @@ function zoneCard(id: string, world: World, fit: CardFit): Card | null {
   return { title: capFirst(z.name), lines };
 }
 
-function placeCard(id: string, world: World, year: number, fit: CardFit): Card | null {
+function placeCard(id: string, world: World, year: number, fit: CardFit, here: readonly SiteWork[]): Card | null {
   const pl = world.placeById(id);
   if (!pl) return null;
   let idx = 0;
@@ -86,7 +90,102 @@ function placeCard(id: string, world: World, year: number, fit: CardFit): Card |
     const note = fit === 'full' ? pl.note : splitSentences(pl.note)[0];
     if (note) lines.push({ text: note, tone: 'note' });
   }
-  return { title: pl.names[idx].name, lines };
+  // what stands here that year. the dot wears the works' mark, so every fit says at least their
+  // names, the best known three; a press on the city again goes through them all, and it says so
+  const title = pl.names[idx].name;
+  const others = here.length > 3 ? `${here.length - 3} ${here.length === 4 ? 'other' : 'others'}` : '';
+  if (here.length && fit === 'full') {
+    for (const w of here.slice(0, 3)) lines.push({ text: `${w.name}: ${lowerFirst(w.what)}, ${built(w)}.`, tone: 'ink' });
+    lines.push({ text: `${others ? `And ${others}. ` : ''}Press ${title} again to read about ${here.length > 1 ? 'each' : 'it'}.`, tone: 'dim' });
+  } else if (here.length) {
+    const named = listed(here.slice(0, 3).map((w) => inLine(w.name)));
+    lines.push({ text: `Here ${here.length > 1 ? 'are' : 'is'} ${named}${others ? `, and ${others}` : ''}. Press again for ${here.length > 1 ? 'each' : 'it'}.`, tone: 'ink' });
+  }
+  return { title, lines };
+}
+
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** a name or a course as it reads inside a sentence: only a leading 'The' loses its capital ("Trajan's Bridge" keeps its own) */
+const inLine = (s: string) => s.replace(/^The /, 'the ');
+const listed = (names: string[]) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+const yearOf = (y: number, approx?: boolean) => `${approx ? 'about ' : ''}${formatYear(y)}`;
+/** a year after a verb: 'built in 80 CE', 'built about 600 BCE' */
+const inYear = (y: number, approx?: boolean) => (approx ? yearOf(y, true) : `in ${formatYear(y)}`);
+const built = (w: SiteWork) => `from ${yearOf(w.from, w.approx)}`;
+const count = (n: number) => Math.round(n).toLocaleString('en-US');
+/** a length in Roman miles, no finer than the km it is turned from: to 5 under a hundred, to 10 under a thousand, to 50 past it */
+const romanMiles = (km: number) => {
+  const m = km / ROMAN_MILE_KM;
+  const to = m < 100 ? 5 : m < 1000 ? 10 : 50;
+  return count(Math.round(m / to) * to);
+};
+
+/** the Roman mile, a thousand paces, in km */
+export const ROMAN_MILE_KM = 1.481;
+
+const LINE_WORD: Record<LineWork['kind'], string> = { road: 'A road', route: 'A trade route', wall: 'A frontier wall' };
+
+/** what the globe says about a road, a route, a wall or a single work */
+export function workCard(w: Work, fit: CardFit = 'full'): Card {
+  const lines: CardLine[] = [];
+  const by = w.by ? ` by ${w.by}` : '';
+  if (w.kind === 'site') {
+    // 'worked from' and the like carry their own 'from': no 'in' after them
+    const made = w.made ?? 'built';
+    lines.push({ text: `${w.what}, ${made} ${/ from$/.test(made) ? yearOf(w.from, w.approx) : inYear(w.from, w.approx)}${by}.`, tone: 'dim' });
+    // gone in the year it was made (a bridge of boats, a bridge cut down behind an army): what became of it says so
+    if (w.to != null && w.end) lines.push({ text: w.to === w.from ? w.end : `Lasted until ${yearOf(w.to, w.toApprox ?? w.approx)}. ${w.end}`, tone: 'dim' });
+  } else {
+    // by the years, not the order written: the first stretch opened, the last one opened, and
+    // the end of the whole only where every stretch has one. each with its own 'about'
+    const about = (s: { approx?: boolean }) => s.approx ?? w.approx;
+    const opened = [...w.stretches].sort((a, b) => a.from - b.from);
+    const first = opened[0];
+    const last = opened[opened.length - 1];
+    const closing = w.stretches.every((s) => s.to != null) ? [...w.stretches].sort((a, b) => b.to! - a.to!)[0] : null;
+    const endAbout = closing ? w.toApprox ?? about(closing) : false;
+    lines.push({ text: `${w.what ?? (w.kind === 'route' && w.sea ? 'A trade route by sea' : LINE_WORD[w.kind])}, ${inLine(w.course)}.`, tone: 'dim' });
+    if (w.kind === 'route') {
+      // a route was never built, and grew by no one's plan: when it was first in use, and when it stopped if all of it did
+      lines.push({ text: `In use from ${yearOf(first.from, about(first))}${closing ? ` until ${yearOf(closing.to!, endAbout)}` : ''}.`, tone: 'ink' });
+    } else {
+      // a road carried on in stages was begun, and says how long the rest took (a year or two is one building)
+      const staged = last.from - first.from > 3;
+      const on = staged ? `, and carried on in stages to ${yearOf(last.from, about(last))}` : '';
+      // a wall was given up; a road was kept up until the power that kept it fell
+      const gone = closing ? ` ${w.kind === 'wall' ? 'Given up' : 'Kept up until'} ${w.kind === 'wall' ? inYear(closing.to!, endAbout) : yearOf(closing.to!, endAbout)}.` : '';
+      lines.push({ text: `${w.made ?? (staged ? 'Begun' : 'Built')} ${inYear(first.from, about(first))}${by}${on}.${gone}`, tone: 'ink' });
+    }
+    if (w.km != null) lines.push({ text: w.rome ? `${count(w.km)} km, about ${romanMiles(w.km)} Roman miles` : `${count(w.km)} km`, tone: 'dim' });
+  }
+  if (fit !== 'bare') {
+    const note = fit === 'full' ? w.note : splitSentences(w.note)[0];
+    if (note) lines.push({ text: note, tone: 'note' });
+  }
+  return { title: w.name, lines };
+}
+
+/**
+ * one of the works standing in a city, reached by pressing the city again: its own card, then
+ * where it is among them and what the next press brings (the city itself after the last)
+ */
+export function workInPlaceCard(here: readonly SiteWork[], i: number, place: string, fit: CardFit = 'full'): Card {
+  const card = workCard(here[i], fit);
+  const next = here[i + 1];
+  const where = here.length > 1 ? `${i + 1} of ${here.length} in ${place}.` : `In ${place}.`;
+  card.lines.push({ text: `${where} Press again for ${next ? inLine(next.name) : place}.`, tone: 'dim' });
+  return card;
+}
+
+const NATURE_WORD: Record<Feature['kind'], string> = { sea: 'A sea', strait: 'A strait', range: 'A mountain range', desert: 'A desert' };
+
+/** what the globe says about a river, a sea, a strait or a range: the name is Rome's, so the card gives ours, unless ours is the same */
+export function natureCard(n: River | Feature, fit: CardFit = 'full'): Card {
+  const what = 'kind' in n ? n.word ?? NATURE_WORD[n.kind] : 'A river';
+  const same = n.today.replace(/^the /, '') === n.name;
+  const lines: CardLine[] = [{ text: same ? `${what}.` : `${what}, today ${n.today}.`, tone: 'dim' }];
+  if (fit !== 'bare') lines.push({ text: n.note, tone: 'note' });
+  return { title: n.name, lines };
 }
 
 const SPARE = 8;

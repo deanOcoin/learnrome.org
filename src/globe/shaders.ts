@@ -299,6 +299,7 @@ attribute float side;
 attribute float along;
 uniform vec2 uViewport;
 uniform float uWidth;
+uniform float uRim;
 uniform float uLift;
 varying float vSide;
 varying float vAlong;
@@ -319,7 +320,7 @@ void main() {
   vec2 t = normalize(d1 + d2 + vec2(1e-6, 0.0));
   vec2 nrm = vec2(-t.y, t.x);
   float miter = 1.0 / max(0.35, dot(nrm, vec2(-d1.y, d1.x)));
-  float hw = uWidth * 0.5 + 1.0;
+  float hw = uWidth * 0.5 + uRim + 1.0;
   c.xy += nrm * side * hw * miter / (uViewport * 0.5) * c.w;
   gl_Position = c;
   vSide = side * hw;
@@ -340,6 +341,7 @@ uniform float uLength;
 uniform vec3 uSun;
 uniform float uLit;
 uniform float uTail; // px of line behind its head drawn hotter (a story's route); 0 for none
+uniform float uRim; // px of dark edge either side of the line (a road, which is pale on pale land); 0 for none
 varying float vSide;
 varying float vAlong;
 varying vec3 vPos;
@@ -347,13 +349,15 @@ void main() {
   if (dot(normalize(vPos), uCamPos) < 0.995) discard;
   if (vAlong > uProgress * uLength) discard;
   float edge = clamp(uWidth * 0.5 + 0.5 - abs(vSide), 0.0, 1.0);
-  float a = uOpacity * edge;
+  // with no rim this is the line's own coverage, as it always was
+  float cover = clamp(uWidth * 0.5 + uRim + 0.5 - abs(vSide), 0.0, 1.0);
+  float a = uOpacity * (edge + (cover - edge) * 0.5);
   if (uDash.y > 0.0) {
     float d = mod(vAlong * uPxPerRad, uDash.x + uDash.y);
     a *= smoothstep(uDash.x + 0.8, uDash.x, d) * smoothstep(0.0, 0.8, d);
   }
   float day = mix(1.0, smoothstep(-0.2, 0.15, dot(normalize(vPos), uSun)) * 0.75 + 0.25, uLit);
-  vec3 c = uColor * day;
+  vec3 c = uColor * day * (edge / max(cover, 1e-4));
   if (uTail > 0.0) {
     float behind = (uProgress * uLength - vAlong) * uPxPerRad;
     float hot = clamp(1.0 - behind / uTail, 0.0, 1.0);

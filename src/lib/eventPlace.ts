@@ -57,3 +57,19 @@ export function threadEnds(here: RomeEvent, other: RomeEvent): { here: EventPlac
   const b = eventPlace(other);
   return a && b && km(a.at, b.at) >= THREAD_KM ? { here: a, there: b } : null;
 }
+
+/**
+ * how far from one event another happened, for the reading's rows: '1,050 km away'. only where
+ * each has a mark at a known site: the middle of a region is nobody's distance. '' otherwise, and
+ * for two the globe draws in one place
+ */
+export function howFar(here: RomeEvent, other: RomeEvent): string {
+  const a = eventPlace(here);
+  const b = eventPlace(other);
+  if (!a?.mark || !b?.mark) return '';
+  const d = km(a.at, b.at);
+  if (d < THREAD_KM) return '';
+  // to the nearest ten, and past a thousand the nearest fifty: a site is known to a few km, not one
+  const round = d < 1000 ? Math.round(d / 10) * 10 : Math.round(d / 50) * 50;
+  return `${round.toLocaleString('en-US')} km away`;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../data/events';
-import { PLACED_BY_HAND, eventPlace } from './eventPlace';
+import { PLACED_BY_HAND, eventPlace, howFar } from './eventPlace';
 import { km } from './placeCandidates';
 
 const place = (id: string) => eventPlace(EVENTS.find((e) => e.id === id)!);
@@ -40,6 +40,20 @@ describe('where an event happened', () => {
       const p = eventPlace(e);
       if (p) expect(p.said, e.id).toMatch(/^[^,\d]+, \d[^,]*(?:BCE|CE)$/);
     }
+  });
+
+  it('says how far away another event happened, where each has a site', () => {
+    const e = (id: string) => EVENTS.find((x) => x.id === id)!;
+    // Cannae to Zama, across the Tyrrhenian Sea and Sicily
+    expect(howFar(e('zama-202bce'), e('cannae-216bce'))).toBe('800 km away');
+    // past a thousand, to the nearest fifty: Cannae to the Trebia is short of it, Zama to Cynoscephalae is not
+    expect(howFar(e('zama-202bce'), e('cynoscephalae-197bce'))).toMatch(/^1,[0-9][05]0 km away$/);
+    expect(howFar(e('cannae-216bce'), e('zama-202bce'))).toBe(howFar(e('zama-202bce'), e('cannae-216bce')));
+    // a region's middle is nobody's distance, and a law happened nowhere
+    expect(howFar(e('cannae-216bce'), e('first-punic-264bce'))).toBe('');
+    expect(howFar(e('cannae-216bce'), e('twelve-tables-451bce'))).toBe('');
+    // the same place as the globe draws it
+    expect(howFar(e('cannae-216bce'), e('cannae-216bce'))).toBe('');
   });
 
   it('measures the way between two places in km', () => {

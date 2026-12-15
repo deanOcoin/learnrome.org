@@ -7,16 +7,20 @@ import { World, type CompiledWorld } from './world';
 import { useWorldNotesState, wantWorldNotes } from '../lib/worldNotes';
 import { REGION_META } from '../data/regionMeta';
 import { regionName } from '../data/regionNames';
-import { STATUS_LABEL, formatYear, type ControlStatus, type RegionId, type RomeEvent } from '../types';
+import { STATUS_LABEL, formatEventRange, formatYear, type ControlStatus, type RegionId, type RomeEvent } from '../types';
 import type { Insets } from './camera';
 import type { LonLat } from './geo';
 import { ON_THE_GLOBE_ID, type CardTarget } from '../lib/globeCard';
-import { cardFor, cardSaid, cardPosition, type Card, type CardFit } from './card';
+import { cardFor, cardSaid, cardPosition, natureCard, workCard, workInPlaceCard, type Card, type CardFit } from './card';
 import { handBack } from './story';
+import { sitesIn, stands } from './works';
 import type { GlobeStoryPort } from './storyTypes';
+import type { Work } from '../data/works/types';
+import type { Feature, River } from '../data/terrain/types';
 import { buildControlTimeline } from '../lib/resolveControl';
 import { threadEnds } from '../lib/eventPlace';
-import { threadNow, useThread } from '../lib/landing';
+import { reportThreadAt, threadNow, useNamed, usePointed, useThread, useWandered } from '../lib/landing';
+import { gapPhrase } from '../lib/timeWords';
 
 export interface GlobeHandle {
   /** turn to a point; with `describe`, raise that place's or zone's card when the camera lands */
@@ -55,6 +59,8 @@ export interface GlobeProps {
   avoid?: { x: number; y: number; w: number; h: number }[];
   onSelectRegion: (id: RegionId | null) => void;
   onSelectPolity: (id: string | null) => void;
+  /** an event tied to the open one was pressed at its place on the globe */
+  onOpenEvent?: (id: string) => void;
   /** the reader moved the view by hand (called for every such move: keep it cheap) */
   onExplore?: () => void;
   /** the globe could not start; the shell shows its fallback */
@@ -91,6 +97,8 @@ interface Tip {
   held: boolean;
   /** how much a place's or a zone's card says: steps down while it is taller than its room */
   fit: CardFit;
+  /** a city's card pressed again: which of the works standing there it shows now, counted from 1 (0 or absent, the city itself) */
+  sub?: number;
   /** set when even the barest card had no room above the key: placed as if there were no key,
    *  for as long as the room and the key it was decided against stay as they were */
   keyless?: { room: Insets; key: KeyBox };
@@ -121,6 +129,14 @@ const PASSING_MS = 350;
 const samePick = (a: Pick, b: Pick) => a.kind === b.kind && ('id' in a ? a.id : '') === ('id' in b ? b.id : '');
 const FITS: CardFit[] = ['full', 'short', 'bare'];
 
+/** what was built and the land's own names, for the cards: they come once the globe is up */
+interface Lore {
+  works: readonly Work[];
+  work: ReadonlyMap<string, Work>;
+  nature: ReadonlyMap<string, River | Feature>;
+}
+const NO_LORE: Lore = { works: [], work: new Map(), nature: new Map() };
+
 const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const hostRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
@@ -129,10 +145,18 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const [ready, setReady] = useState(false);
   const [dataReady, setDataReady] = useState(false);
   const [tip, setTip] = useState<Tip | null>(null);
+  const [lore, setLore] = useState(NO_LORE);
+  const loreNow = useRef(lore);
+  loreNow.current = lore;
+  // the tied event under the pointer, whose thread the globe draws as its row in the reading would
+  const tieAt = useRef<string | null>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   // the card showing, for the engine's callbacks (which outlive any one render)
   const tipNow = useRef(tip);
   tipNow.current = tip;
+  // the card that was up as a press began: the press itself puts every card away, so a press on
+  // the same city again has to be told from a first one by what it found
+  const downTip = useRef<Tip | null>(null);
   /** the card that came on arrival and is still to be said */
   const sayRef = useRef<Pick | null>(null);
   const propsRef = useRef(props);
@@ -144,6 +168,10 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // when the event last changed, and the look at it that waits for the reader to rest there
   const steppedAt = useRef(-Infinity);
   const restTimer = useRef(0);
+  // false while events go by faster than anyone reads them: what belongs to one entry alone (its
+  // tied events' marks, the names its text picks out) waits for the one the reader rests on
+  const [rested, setRested] = useState(true);
+  const changedAt = useRef(-Infinity);
   // the row of 'What led here' or 'What came of it' the reader is on, as a line from the cause's
   // place to its effect's: only where both have a place, and not the same one. read as things
   // stand, so the story's end (set up once, with the engine) can ask for it too
@@ -156,7 +184,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (!ends) return null;
     const { here, there } = ends;
     const [from, to] = event.connects?.includes(other.id) ? [there.at, here.at] : [here.at, there.at];
-    return { from, to, at: there.at, text: there.said, mark: there.mark };
+    return { from, to, at: there.at, text: there.said, mark: there.mark, id: other.id };
   };
 
   // one engine for the life of the component
@@ -169,8 +197,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     // wandering off) comes from it until the story ends
     const quiet = () => engineRef.current?.storyActive === true;
     const engine: GlobeEngine = new GlobeEngine(host, labels, {
-      hover: (h) => {
+      hover: (h, pressed) => {
         if (quiet()) return;
+        const tie = h?.pick.kind === 'tie' ? h.pick.id : null;
+        if (tie !== tieAt.current) {
+          tieAt.current = tie;
+          reportThreadAt(tie);
+        }
         // a pointer over the globe is someone about to ask what something is: the words the
         // cards say come now, ahead of the first card (they are a file of their own, see
         // worldNotes.ts). someone who never touches the globe never fetches them
@@ -179,9 +212,19 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
           // something with a card of its own under the pointer takes the place of whatever shows,
           // except the very thing a held card already describes (its name stays under the card)
           const now = tipNow.current;
+          // (kept through a pointer's own reports: the press is told 300 ms after it lifts, and a
+          // mouse that drifts meanwhile reports the same city again)
+          const was = pressed ? downTip.current : null;
+          if (pressed) downTip.current = null;
+          // a city pressed while its card is up: the works standing in it, one card to a press, and
+          // round to the city again
+          if (was && h.pick.kind === 'place' && samePick(was.pick, h.pick)) {
+            const n = sitesIn(loreNow.current.works, propsRef.current.event.year).inPlace.get(h.pick.id)?.length ?? 0;
+            if (n) return setTip({ ...h, held: false, fit: 'full', sub: ((was.sub ?? 0) + 1) % (n + 1) });
+          }
           if (now?.held && samePick(now.pick, h.pick)) return;
           if (now?.held) engineRef.current?.cancelCard();
-          setTip({ ...h, held: false, fit: 'full' });
+          setTip({ ...h, held: false, fit: 'full', sub: now && samePick(now.pick, h.pick) ? now.sub : 0 });
         } else setTip((t) => (t?.held ? t : null));
       },
       card: (c, by) => {
@@ -195,9 +238,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
           return;
         }
         const w = worldRef.current;
-        const target = c.pick.kind === 'place' || c.pick.kind === 'zone' ? { kind: c.pick.kind, id: c.pick.id } : null;
         // nothing to say about it (the world has not arrived, an id it does not know): no card
-        if (!w || !target || !cardFor(target, w, propsRef.current.event.year)) {
+        if (!cardOf(c.pick, w, loreNow.current, propsRef.current.event.year)) {
           engineRef.current?.cancelCard();
           return;
         }
@@ -209,7 +251,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       select: (p) => {
         if (quiet()) return;
         const P = propsRef.current;
-        if (p?.kind === 'place') return;
+        if (p?.kind === 'tie') return void P.onOpenEvent?.(p.id);
+        if (p?.kind === 'place' || p?.kind === 'work' || p?.kind === 'nature') return;
         if (!p || p.kind === 'land' || p.kind === 'sea') {
           P.onSelectRegion(null);
           P.onSelectPolity(null);
@@ -218,6 +261,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       },
       interact: () => {
         if (quiet()) return;
+        downTip.current = tipNow.current;
         setTip(null);
         wantWorldNotes(worldRef.current);
       },
@@ -232,6 +276,24 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         if (!alive) return;
         setReady(true);
         propsRef.current.onReady?.();
+        // what was built and the lay of the land come now, behind the first frame: small files,
+        // and a globe they never reach says nothing wrong without them
+        void import('../data/works').then(
+          (m) => {
+            if (!alive) return;
+            setLore((l) => ({ ...l, works: m.WORKS, work: new Map(m.WORKS.map((w) => [w.id, w])) }));
+            engine.setWorks(m.WORKS);
+          },
+          () => undefined
+        );
+        void import('../data/terrain').then(
+          (m) => {
+            if (!alive) return;
+            setLore((l) => ({ ...l, nature: new Map<string, River | Feature>([...m.RIVERS, ...m.FEATURES].map((n) => [n.id, n])) }));
+            engine.setTerrain(m.RIVERS, m.COURSES, m.FEATURES);
+          },
+          () => undefined
+        );
       },
       failed: () => propsRef.current.onFailed?.(),
       lost: () => propsRef.current.onLost?.(),
@@ -251,6 +313,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         if (!alive) return;
         const P = propsRef.current;
         const moved = lastEvent.current !== null && lastEvent.current !== P.event.id;
+        // the opening's film ends on Rome at its widest, which the shell has on the globe by now as
+        // a look that is not the entry's (still): the camera holds the empire, as when that look
+        // begins by itself, and the step back to the entry it left will be no flight
+        const rest = !!P.still;
+        if (rest && stillFrom.current == null) stillFrom.current = lastEvent.current ?? P.event.id;
         handBack(
           engine,
           {
@@ -259,15 +326,17 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
             veil: P.veil ?? true,
             year: P.event.year,
             control: P.control,
-            graphics: graphicsOf(P.event, P.changed),
+            graphics: rest ? { id: P.event.id, markers: [], movements: [], focus: [], changed: P.changed } : graphicsOf(P.event, P.changed),
             selection: P.selectedRegion ? { kind: 'region', id: P.selectedRegion } : P.selectedPolity ? { kind: 'polity', id: P.selectedPolity } : null,
           },
           {
             view: back,
             watched,
-            reframe: moved
+            reframe: rest
+              ? () => engine.frameWithin(EMPIRE, 0.92)
+              : moved
               ? () => {
-                  const pts = focusPoints(P.event, P.changed, engine);
+                  const pts = focusPoints(P.event, P.changed, engine, loreNow.current.works);
                   if (pts.length) engine.frame(pts, { min: 0.3, instant: !watched });
                   else engine.home(!watched);
                   P.onLanding?.(Math.max(0, engine.landsAt() - performance.now()));
@@ -278,6 +347,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         // a row left open under the story still has its line to show, whole, as the entry's own
         // journeys come back
         if (!moved) engine.setThread(threadLine(), false, true);
+        engine.setTies(P.still || P.opening || !restedNow.current ? [] : tiesOf(P.event, P.events));
+        // and the names the reading picks out, which changed under the story unseen (the film ends on
+        // a map that is not the entry's: every name at its own strength)
+        engine.setFocus(P.still ? null : focusNow.current);
+        engine.setPoint(pointedNow.current);
         if (lastEvent.current !== null) lastEvent.current = P.event.id;
       },
     });
@@ -288,7 +362,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     // visit opens on the whole planet instead: it is the thing to see first
     {
       const P = propsRef.current;
-      const pts = focusPoints(P.event, P.changed, engine);
+      const pts = focusPoints(P.event, P.changed, engine, loreNow.current.works);
       if (P.opening) engine.home(true);
       else if (pts.length) engine.frame(pts, { instant: true, min: 0.3 });
       else engine.home(true);
@@ -393,7 +467,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (!first && lastEvent.current !== event.id && !still && !back) {
       const look = () => {
         if (engine.storyActive || propsRef.current.still) return false;
-        const pts = focusPoints(event, changed, engine);
+        const pts = focusPoints(event, changed, engine, loreNow.current.works);
         // an event with nothing to point at goes back to the whole Mediterranean, rather than
         // leaving the last event's place on screen under this one's title
         if (pts.length) engine.frame(pts, { min: 0.3 });
@@ -405,7 +479,12 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         const before = lastEvent.current;
         restTimer.current = window.setTimeout(() => {
           // the one they rested on: its change flashes as any step's does, timed to this landing
-          if (look()) engine.setRoman(control, changed, false);
+          if (look()) {
+            engine.setRoman(control, changed, false);
+            // and the road it is about draws itself now, as on a step straight to it, unless it
+            // is already whole in front of the reader
+            engine.drawOwn(event.id, true);
+          }
           // a story began first: the camera is where the entry before left it, so the story's
           // end frames this one, as it does an entry opened under it
           else if (engine.storyActive) lastEvent.current = before;
@@ -418,7 +497,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     engine.setRoman(control, changed, first || passing);
     if (passing) engine.glow(changed);
     // while still the look is at Rome's lands: no event's markers or journeys over them
-    engine.setEvent(still ? { id: event.id, markers: [], movements: [], focus: [], changed } : graphicsOf(event, changed));
+    engine.setEvent(still ? { id: event.id, markers: [], movements: [], focus: [], changed } : graphicsOf(event, changed), false, passing);
     lastEvent.current = event.id;
     // the next event, or the globe going, takes the look that was waiting for this one
     return () => window.clearTimeout(restTimer.current);
@@ -438,11 +517,56 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     engine.setSelection(selectedRegion ? { kind: 'region', id: selectedRegion } : selectedPolity ? { kind: 'polity', id: selectedPolity } : null);
   }, [selectedRegion, selectedPolity, dataReady]);
 
+  // an entry that came hard on the last is being passed through: rested again once nothing has
+  // followed it for as long (the same measure the camera waits by)
+  useEffect(() => {
+    const now = performance.now();
+    const quick = now - changedAt.current < PASSING_MS;
+    changedAt.current = now;
+    if (!quick) return setRested(true);
+    setRested(false);
+    const t = window.setTimeout(() => setRested(true), PASSING_MS);
+    return () => window.clearTimeout(t);
+  }, [event.id]);
+
+  // the events tied to this one, each at its place: a press there opens it, as its row in the
+  // reading does. not while the map is another moment's (Rome growing behind the opening)
+  // nor over the whole planet a first visit opens on, where six dated names would be the picture
+  const still = !!props.still;
+  const opening = !!props.opening;
+  const restedNow = useRef(rested);
+  restedNow.current = rested;
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (engine && dataReady && !engine.storyActive) engine.setTies(still || opening || !rested ? [] : tiesOf(event, propsRef.current.events));
+  }, [event, still, opening, rested, dataReady]);
+
+  // the places the entry's text names keep their names on the globe while the rest step back.
+  // only for the entry the globe shows, and only while the globe is on it: a reader who has
+  // turned it away is reading the map, and has every name at its own strength
+  const wandered = useWandered();
+  const focus = useNamed(!still && !opening && !wandered && rested ? event.id : null);
+  const focusNow = useRef(focus);
+  focusNow.current = focus;
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (engine && dataReady && !engine.storyActive) engine.setFocus(focus);
+  }, [focus, dataReady]);
+
+  // and the one a link under the pointer names is picked out
+  const pointed = usePointed();
+  const pointedNow = useRef(pointed);
+  pointedNow.current = pointed;
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (engine && dataReady && !engine.storyActive) engine.setPoint(pointed);
+  }, [pointed, dataReady]);
+
   const frameEvent = useCallback(() => {
     const engine = engineRef.current;
     if (!engine || engine.storyActive) return;
     const P = propsRef.current;
-    const pts = focusPoints(P.event, P.changed, engine);
+    const pts = focusPoints(P.event, P.changed, engine, loreNow.current.works);
     if (pts.length) engine.frame(pts, { min: 0.3 });
     else engine.home();
   }, []);
@@ -488,7 +612,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // up when the notes arrive gains its line
   const notes = useWorldNotesState();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const tipBody = useMemo(() => (tip ? describe(tip.pick, props, worldRef.current, tip.fit) : null), [tip, props, notes]);
+  const tipBody = useMemo(() => (tip ? describe(tip.pick, props, worldRef.current, lore, tip.fit, tip.sub) : null), [tip, props, notes, lore]);
 
   // a card that came on arrival is said once, when its words are in (or could not come)
   const { onSay } = props;
@@ -496,13 +620,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const said = sayRef.current;
     if (!said) return;
     const w = worldRef.current;
-    if (!tip?.held || !samePick(tip.pick, said) || !w || (said.kind !== 'place' && said.kind !== 'zone')) {
+    if (!tip?.held || !samePick(tip.pick, said)) {
       sayRef.current = null;
       return;
     }
     if (notes === 'loading') return;
     sayRef.current = null;
-    const card = cardFor({ kind: said.kind, id: said.id }, w, propsRef.current.event.year);
+    const card = cardOf(said, w, loreNow.current, propsRef.current.event.year);
     if (card) onSay?.(cardSaid(card));
   }, [tip, notes, onSay]);
 
@@ -579,11 +703,16 @@ function graphicsOf(e: RomeEvent, changed: RegionId[]) {
   return { id: e.id, markers: e.markers ?? [], movements: e.movements ?? [], focus: e.nonTerritorial ? e.spatialFocus ?? [] : [], changed };
 }
 
-/** what the camera should look at for an event: its markers, journeys and the regions it touched */
-function focusPoints(e: RomeEvent, changed: RegionId[], engine: GlobeEngine): LonLat[] {
+/** what the camera should look at for an event: its markers, journeys, the road or wall it is about, and the regions it touched */
+function focusPoints(e: RomeEvent, changed: RegionId[], engine: GlobeEngine, works: readonly Work[] = []): LonLat[] {
   const pts: LonLat[] = [];
   for (const m of e.markers ?? []) pts.push(m.at);
   for (const mv of e.movements ?? []) pts.push(...mv.path);
+  // as much of the entry's own work as stood by its end
+  for (const w of works) {
+    if (w.event !== e.id || w.kind === 'site') continue;
+    for (const s of w.stretches) if (stands(s.from, s.to, e.yearEnd ?? e.year)) pts.push(...s.path);
+  }
   const regions = new Set<RegionId>([...changed, ...(e.spatialFocus ?? [])]);
   for (const id of regions) {
     const m = REGION_META[id];
@@ -593,10 +722,54 @@ function focusPoints(e: RomeEvent, changed: RegionId[], engine: GlobeEngine): Lo
   return pts;
 }
 
-function describe(p: Pick, props: GlobeProps, world: World | null, fit: CardFit) {
-  if ((p.kind === 'place' || p.kind === 'zone') && world) {
-    const card = cardFor({ kind: p.kind, id: p.id }, world, props.event.year, fit);
+/** the events tied to this one (what led to it, what came of it) that put a mark of their own on the globe, the nearest in time first, six at most */
+function tiesOf(e: RomeEvent, events: RomeEvent[]) {
+  const tied = events.filter((o) => e.connects?.includes(o.id) || o.connects?.includes(e.id));
+  return tied
+    .map((o) => ({ o, there: threadEnds(e, o)?.there }))
+    .filter((t) => t.there?.mark)
+    .sort((a, b) => Math.abs(a.o.year - e.year) - Math.abs(b.o.year - e.year))
+    .slice(0, 6)
+    .map(({ o, there }) => ({ id: o.id, at: there!.at, text: there!.said, glyph: there!.mark! }));
+}
+
+/** the card for whatever has one of its own words: a place, a zone, a work, a river or a sea. null where there is nothing to say yet */
+function cardOf(p: Pick, world: World | null, lore: Lore, year: number, fit: CardFit = 'full', sub = 0): Card | null {
+  if (p.kind === 'place' || p.kind === 'zone') {
+    if (!world) return null;
+    const here = p.kind === 'place' ? sitesIn(lore.works, year).inPlace.get(p.id) : undefined;
+    const card = cardFor({ kind: p.kind, id: p.id }, world, year, fit, here);
+    // the city pressed again: one of the works standing in it, under the city's name that year
+    return card && here && sub > 0 && sub <= here.length ? workInPlaceCard(here, sub - 1, card.title, fit) : card;
+  }
+  if (p.kind === 'work') {
+    const w = lore.work.get(p.id);
+    return w ? workCard(w, fit) : null;
+  }
+  if (p.kind === 'nature') {
+    const n = lore.nature.get(p.id);
+    return n ? natureCard(n, fit) : null;
+  }
+  return null;
+}
+
+function describe(p: Pick, props: GlobeProps, world: World | null, lore: Lore, fit: CardFit, sub = 0) {
+  if (p.kind === 'place' || p.kind === 'zone' || p.kind === 'work' || p.kind === 'nature') {
+    const card = cardOf(p, world, lore, props.event.year, fit, sub);
     return card ? <CardBody card={card} /> : null;
+  }
+  if (p.kind === 'tie') {
+    const e = props.events.find((x) => x.id === p.id);
+    if (!e) return null;
+    return (
+      <>
+        <div className="font-semibold text-ink">{e.title}</div>
+        <div className="tnum text-ink-dim">
+          {formatEventRange(e)}, {gapPhrase(props.event.year, e.year)}
+        </div>
+        <div className="mt-1 text-ink">Press to open it</div>
+      </>
+    );
   }
   if (p.kind === 'region') {
     const meta = REGION_META[p.id];

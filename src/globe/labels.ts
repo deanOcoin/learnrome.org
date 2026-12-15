@@ -6,10 +6,11 @@ import { Vector3 } from 'three';
 import { toVec, type LonLat } from './geo';
 import type { GlobeCamera } from './camera';
 
-export type LabelKind = 'region' | 'polity' | 'place' | 'marker' | 'movement' | 'arrow';
+// a feature is a name set on the thing itself with no point of its own: a sea, a range, a river, a road
+export type LabelKind = 'region' | 'polity' | 'place' | 'marker' | 'movement' | 'arrow' | 'feature';
 
 /** the small marks drawn before a name: a city's dot, an event marker's symbol, an arrowhead, a story's marks */
-export type GlyphName = 'dot' | 'battle' | 'siege' | 'political' | 'founding' | 'disaster' | 'arrow' | 'death' | 'crown' | 'ship' | 'city';
+export type GlyphName = 'dot' | 'battle' | 'siege' | 'political' | 'founding' | 'disaster' | 'arrow' | 'death' | 'crown' | 'ship' | 'city' | 'work' | 'tie' | 'ring';
 
 // the marks are built with DOM calls from this table rather than parsed from markup, so no
 // string ever becomes HTML here (and a Trusted Types policy would have nothing to object to)
@@ -35,7 +36,24 @@ const SHAPES: Record<Exclude<GlyphName, 'dot'>, { tag: 'path' | 'circle'; attrs:
   ],
   // a walled town: towers either side of a gate
   city: [{ tag: 'path', attrs: { d: 'M -5 4.4 V -3.4 H -2.6 V -1 H 2.6 V -3.4 H 5 V 4.4 Z M -1.1 4.4 V 1.6 H 1.1 V 4.4' } }],
+  // something built: an arch on its two piers
+  work: [{ tag: 'path', attrs: { d: 'M -4.2 4.6 V -0.4 A 4.2 4.2 0 0 1 4.2 -0.4 V 4.6 M -5.6 4.6 H -2.8 M 2.8 4.6 H 5.6' } }],
+  // an event tied to the open one, where it has no mark of its own: a small open ring
+  tie: [{ tag: 'circle', attrs: { r: '3.2' } }],
+  // the place a link in the reading points at
+  ring: [{ tag: 'circle', attrs: { r: '5' } }],
 };
+
+// the planet in cells of this many degrees a side. a pass asks only the names in the cells the
+// camera can see, and from a province's height that is a few of them: the cities of the rest of
+// the world, which is most of the list, are not asked about at all
+const CELL = 20;
+const COLS = 360 / CELL;
+const ROWS = 180 / CELL;
+const cellOf = (at: LonLat) => Math.floor(((((at[0] + 180) % 360) + 360) % 360) / CELL) + COLS * Math.min(ROWS - 1, Math.max(0, Math.floor((at[1] + 90) / CELL)));
+const CENTERS = Array.from({ length: COLS * ROWS }, (_, i) => toVec(-180 + ((i % COLS) + 0.5) * CELL, -90 + (Math.floor(i / COLS) + 0.5) * CELL));
+// a cell's corners lie no further than this from its middle (14.2 degrees, on the equator), radians
+const CELL_REACH = (15 * Math.PI) / 180;
 
 export function isGlyph(name: string): name is GlyphName {
   // not "in": that also answers yes to constructor, toString and the rest of Object.prototype
@@ -80,6 +98,14 @@ export interface LabelSpec {
   angleFrom?: LonLat;
   /** always shown, still takes space */
   pinned?: boolean;
+  /** drawn over whatever is there and takes no room: the ring round a place the reading points at, whose own name stays */
+  over?: boolean;
+  /**
+   * a centred name set off its point, as [across, up] in halves of its own box and a few px more:
+   * the name of a road, a wall or a river stands beside its line, where the line's own stroke
+   * does not run through it (works.ts besideOf)
+   */
+  off?: readonly [number, number];
   /** no css fade: its opacity is set every frame by its owner (a story's marks) */
   instant?: boolean;
   /** a css colour variable its ink takes instead of the names' own (a story's arrowhead in its route's colour) */
@@ -97,6 +123,12 @@ export interface LabelSpec {
    * point itself is clear of the side
    */
   whole?: boolean;
+  /** a press on it opens something (a card, an event): found by pressed() */
+  press?: boolean;
+  /** stepped back, at this share of its strength: the reading is about other places */
+  dim?: number;
+  /** one of the places the reading is about: set a little stronger. a class on the name it already has, so it never blinks as that changes */
+  strong?: boolean;
 }
 
 interface Live {
@@ -116,12 +148,20 @@ interface Live {
   dy: number;
   /** in the page's layout: a name enters it only once it is first in view (see update) */
   laid: boolean;
+  /** its place in the list it was given in: between two of one priority, the earlier has the room */
+  order: number;
+  /** the last pass that looked at it */
+  pass: number;
 }
 
 export class LabelLayer {
   private live = new Map<string, Live>();
+  /** the names by cell of the planet (cellOf), and the ones the last pass left showing */
+  private cells = new Map<number, Live[]>();
+  private showing: Live[] = [];
+  private pass = 0;
   /** what was drawn last frame, for hit-testing names under the pointer */
-  private drawn: { id: string; kind: LabelKind; rect: [number, number, number, number] }[] = [];
+  private drawn: { id: string; press: boolean; rect: [number, number, number, number] }[] = [];
   /** screen rectangles the chrome sits in (the year, the key, the buttons): names keep clear */
   avoid: [number, number, number, number][] = [];
   /** names that may show; the rest are hidden (a story's cinematic shot quiets the app's names). null: all */
@@ -131,6 +171,7 @@ export class LabelLayer {
   private measure: Live[] = [];
   private scratch = { x: 0, y: 0, front: false, facing: 0 };
   private tmp = new Vector3();
+  private tmp2 = new Vector3();
   // what the last pass placed the names for: the camera's two matrices, the window, the chrome
   private seen = new Float64Array(34);
   private seenAvoid: unknown = null;
@@ -163,14 +204,25 @@ export class LabelLayer {
     }
     for (const s of specs) {
       const cur = this.live.get(s.id);
-      if (cur && cur.spec.text === s.text && cur.spec.variant === s.variant && cur.spec.muted === s.muted && cur.spec.glyph === s.glyph && cur.spec.instant === s.instant && cur.spec.ink === s.ink) {
+      if (cur && cur.spec.text === s.text && cur.spec.variant === s.variant && cur.spec.muted === s.muted && !cur.spec.glyph === !s.glyph && cur.spec.instant === s.instant && cur.spec.ink === s.ink) {
+        if (s.glyph && cur.spec.glyph !== s.glyph) {
+          // a city's dot becomes the works' arch, and back, on the name it already has: remade, the
+          // name blinked for every such city as a story began and ended
+          cur.el.replaceChild(glyphElement(s.glyph), cur.el.firstElementChild!);
+          if (cur.laid && !this.measure.includes(cur)) this.measure.push(cur);
+        }
+        if (!cur.spec.strong !== !s.strong) {
+          cur.el.classList.toggle('gl-named', !!s.strong);
+          // a heavier face is a wider name
+          if (cur.laid && !this.measure.includes(cur)) this.measure.push(cur);
+        }
         cur.spec = s;
         toVec(s.at[0], s.at[1], cur.pos);
         continue;
       }
       cur?.el.remove();
       const el = document.createElement('div');
-      el.className = `gl-label gl-${s.kind}${s.variant ? ` ${s.variant}` : ''}${s.muted ? ' gl-muted' : ''}`;
+      el.className = `gl-label gl-${s.kind}${s.variant ? ` ${s.variant}` : ''}${s.muted ? ' gl-muted' : ''}${s.strong ? ' gl-named' : ''}`;
       el.setAttribute('aria-hidden', 'true');
       if (s.glyph) el.appendChild(glyphElement(s.glyph));
       let t: HTMLSpanElement | undefined;
@@ -186,9 +238,18 @@ export class LabelLayer {
       if (s.instant) el.style.transition = 'none';
       if (s.ink) el.style.setProperty('--color-ink', `var(${s.ink})`);
       this.root.appendChild(el);
-      const l: Live = { spec: s, el, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false, op: '0', tf: '', flip: false, t, dy: 0, laid: false };
+      const l: Live = { spec: s, el, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false, op: '0', tf: '', flip: false, t, dy: 0, laid: false, order: 0, pass: 0 };
       this.live.set(s.id, l);
     }
+    this.cells.clear();
+    specs.forEach((s, i) => {
+      const l = this.live.get(s.id)!;
+      l.order = i;
+      const cell = cellOf(s.at);
+      const list = this.cells.get(cell);
+      if (list) list.push(l);
+      else this.cells.set(cell, [l]);
+    });
   }
 
   update(cam: GlobeCamera) {
@@ -216,32 +277,50 @@ export class LabelLayer {
     const cands: { l: Live; x: number; y: number; fade: number }[] = [];
     const only = this.only;
     const alphas = this.alpha.size ? this.alpha : null;
-    for (const l of this.live.values()) {
-      const own = alphas?.get(l.spec.id) ?? 1;
-      if ((only && !only(l.spec)) || own <= 0.004) {
-        this.hide(l);
-        continue;
+    const height = Math.max(1e-6, camPos.length() - 1);
+    const pass = ++this.pass;
+    // the cells any part of which is on this side of the horizon: the rest are not looked at
+    const nadir = this.tmp2.copy(camPos).normalize();
+    const reach = Math.cos(Math.min(Math.PI, Math.acos(Math.min(1, 1 / camPos.length())) + CELL_REACH));
+    for (const [cell, list] of this.cells) {
+      if (CENTERS[cell].dot(nadir) < reach) continue;
+      for (const l of list) {
+        l.pass = pass;
+        const own = alphas?.get(l.spec.id) ?? 1;
+        if ((only && !only(l.spec)) || own <= 0.004) {
+          this.hide(l);
+          continue;
+        }
+        const s = l.spec;
+        // most names fail one of these on any view: past the horizon, or the view not close enough
+        // for them. both are asked before the name is projected, which is the dearer question
+        // (0 at the horizon, 1 straight below the camera, as project() has it)
+        const facing = (l.pos.dot(camPos) - 1) / height;
+        if (facing <= 0) {
+          this.hide(l);
+          continue;
+        }
+        // ease out toward the limb, where the planet foreshortens everything
+        const fade = Math.min(1, Math.max(0, (facing - 0.04) / 0.16));
+        if (!s.pinned) {
+          const dist = this.tmp.copy(l.pos).sub(camPos).length();
+          const zoom = (focal / Math.max(1e-6, dist)) * (Math.PI / 180);
+          if (fade <= 0.02 || (s.minZoom != null && zoom < s.minZoom) || (s.maxZoom != null && zoom > s.maxZoom)) {
+            this.hide(l);
+            continue;
+          }
+        }
+        const p = cam.project(l.pos, this.scratch);
+        if (!p.front || p.x < -60 || p.y < -30 || p.x > W + 60 || p.y > H + 30) {
+          this.hide(l);
+          continue;
+        }
+        cands.push({ l, x: p.x, y: p.y, fade: fade * own * (s.dim ?? 1) });
       }
-      const p = cam.project(l.pos, this.scratch);
-      if (!p.front || p.x < -60 || p.y < -30 || p.x > W + 60 || p.y > H + 30) {
-        this.hide(l);
-        continue;
-      }
-      const s = l.spec;
-      const dist = this.tmp.copy(l.pos).sub(camPos).length();
-      const zoom = (focal / Math.max(1e-6, dist)) * (Math.PI / 180);
-      if (!s.pinned && ((s.minZoom != null && zoom < s.minZoom) || (s.maxZoom != null && zoom > s.maxZoom))) {
-        this.hide(l);
-        continue;
-      }
-      // ease out toward the limb, where the planet foreshortens everything
-      const fade = Math.min(1, Math.max(0, (p.facing - 0.04) / 0.16));
-      if (fade <= 0.02 && !s.pinned) {
-        this.hide(l);
-        continue;
-      }
-      cands.push({ l, x: p.x, y: p.y, fade: fade * own });
     }
+    // a name left showing in a cell the camera has since turned from was not looked at: it goes
+    for (const l of this.showing) if (l.pass !== pass) this.hide(l);
+    this.showing = [];
     // a name enters the page's layout the first time it is in view. one on the far side or under
     // the veil was laid out all the same, and its letters fetched the web font's other subsets: a
     // name in Japan pulled 133 KB of extended Latin into a first visit that never showed it, and the
@@ -260,12 +339,12 @@ export class LabelLayer {
       }
       this.measure = [];
     }
-    cands.sort((a, b) => (b.l.spec.pinned ? 1e6 : 0) + b.l.spec.priority - ((a.l.spec.pinned ? 1e6 : 0) + a.l.spec.priority));
+    cands.sort((a, b) => (b.l.spec.pinned ? 1e6 : 0) + b.l.spec.priority - ((a.l.spec.pinned ? 1e6 : 0) + a.l.spec.priority) || a.l.order - b.l.order);
     // every pinned marker's point, and the spot its name would take, is held before any name is
     // placed: a name never lies on a mark placed after it (Taxila over the Hindu Kush), and a name
     // moved aside never takes a later mark's spot (Bactra's onto the one "Darius dies" needed). a
     // marker's own name may still start at its own point
-    const marks = cands.filter((c) => c.l.spec.pinned && c.l.spec.kind === 'marker');
+    const marks = cands.filter((c) => c.l.spec.pinned && c.l.spec.kind === 'marker' && !c.l.spec.over);
     const points = marks.map((c) => ({ r: [c.x - 7, c.y - 7, c.x + 7, c.y + 7] as [number, number, number, number], k: 'point', id: c.l.spec.id }));
     const claims = marks.map((c) => ({ r: [c.x - 5, c.y - c.l.h / 2, c.x + c.l.w, c.y + c.l.h / 2] as [number, number, number, number], k: 'claim', id: c.l.spec.id }));
     // a route's name never moves (it is drawn where it falls), so it is held too: with Rome's point
@@ -297,7 +376,7 @@ export class LabelLayer {
       // read as a single name ('Kingdom of Mauretania Masaesyli' across Algeria in 216 BCE).
       // a city's dot already separates it, so cities keep the tight spacing (a wider gap there
       // hid Rome beside the Cannae marker)
-      const wide = s.kind === 'polity' || s.kind === 'region';
+      const wide = s.kind === 'polity' || s.kind === 'region' || s.kind === 'feature';
       // the reading covers the window past the free area. a point well under it is left there
       const whole = s.whole && x > lo - 60 && x < hi + 60;
       // names: true counts only what has a name (a point under a name still reads; a name over a
@@ -306,7 +385,7 @@ export class LabelLayer {
         (whole && (q[0] < lo || q[2] > hi)) ||
         placed.some(({ r, k, id }) => {
           if (id === s.id || (names && k === 'point')) return false;
-          const gx = wide && (k === 'polity' || k === 'region') ? 12 : pad;
+          const gx = wide && (k === 'polity' || k === 'region' || k === 'feature') ? 12 : pad;
           return q[0] - gx < r[2] && q[2] + gx > r[0] && q[1] - pad < r[3] && q[3] + pad > r[1];
         });
       if (s.kind === 'place' || s.kind === 'marker') {
@@ -315,7 +394,7 @@ export class LabelLayer {
         // two events marked in one place (the sack of Rome and the Allia, 390 BCE) printed one
         // name over the other: the second puts its name on the other side of its point, or a
         // line above or below, while its mark stays on the place
-        if ((s.pinned || s.nudge) && hits(rect)) {
+        if ((s.pinned || s.nudge) && !s.over && hits(rect)) {
           const line = l.h + 1;
           const ways: [boolean, number][] = [[false, 0], [true, 0], [false, -line], [false, line], [true, -line], [true, line]];
           // first a place that covers nothing, then one that covers no other name
@@ -334,6 +413,10 @@ export class LabelLayer {
       } else if (s.kind === 'arrow') {
         rect = [x - 6, y - 6, x + 6, y + 6];
       } else {
+        if (s.off) {
+          x += s.off[0] * (l.w / 2 + 4);
+          y -= -s.off[1] * (l.h / 2 + 3);
+        }
         rect = [x - l.w / 2, y - l.h / 2, x + l.w / 2, y + l.h / 2];
         if (whole) {
           const dx = Math.max(lo - rect[0], Math.min(0, hi - rect[2]));
@@ -361,9 +444,11 @@ export class LabelLayer {
         this.hide(l);
         continue;
       }
-      placed.push({ r: rect, k: s.kind });
+      if (!s.over) {
+        placed.push({ r: rect, k: s.kind });
+        this.drawn.push({ id: s.id, press: !!s.press, rect });
+      }
       if (s.group) (groups ??= new Set()).add(s.group);
-      this.drawn.push({ id: s.id, kind: s.kind, rect });
       let tf: string;
       if (s.kind === 'arrow' && s.angleFrom) {
         const from = cam.project(toVec(s.angleFrom[0], s.angleFrom[1], this.tmp), { x: 0, y: 0, front: false, facing: 0 });
@@ -395,14 +480,15 @@ export class LabelLayer {
         l.op = op;
       }
       l.shown = true;
+      this.showing.push(l);
     }
   }
 
-  /** the topmost place name under a screen point, if any */
-  hitPlace(x: number, y: number): string | null {
+  /** the topmost name a press opens under a screen point, if any */
+  pressed(x: number, y: number): string | null {
     for (let i = this.drawn.length - 1; i >= 0; i--) {
       const d = this.drawn[i];
-      if (d.kind !== 'place') continue;
+      if (!d.press) continue;
       const [a, b, c, e] = d.rect;
       if (x >= a - 4 && x <= c + 4 && y >= b - 4 && y <= e + 4) return d.id;
     }

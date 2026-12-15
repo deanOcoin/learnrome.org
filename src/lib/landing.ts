@@ -2,8 +2,9 @@
 // them doesn't re-render the app: when the camera lands after a move (the globe reports it when
 // it plans the flight), when playback will take its next step (0 when it isn't playing), whether
 // the globe has been turned away from the open event (in shell state, the first touch of a drag
-// re-rendered the reader and the timeline under the finger), and which row of 'What led here' or
-// 'What came of it' the reader is on. the few things that show them subscribe. times are
+// re-rendered the reader and the timeline under the finger), which row of 'What led here' or
+// 'What came of it' the reader is on, and the places the open entry's text names, with the one a
+// link under the pointer points at. the few things that show them subscribe. times are
 // performance.now()
 
 import { useSyncExternalStore } from 'react';
@@ -100,4 +101,44 @@ export const threadNow = (): { id: string; opened: boolean } | null => thread;
 
 export function useThread() {
   return useSyncExternalStore(subscribe, threadNow, () => null);
+}
+
+// the places the entry on screen links in its text (at most six): the globe keeps their names
+// standing and lets the rest step back. places are the world layer's ids, regions the corpus's
+export interface Named {
+  event: string;
+  places: readonly string[];
+  regions: readonly string[];
+}
+let named: Named | null = null;
+
+/** what the reading's links name, as they change; null when no entry is being read */
+export function reportNamed(n: Named | null): void {
+  const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+  if (n === named || (n && named && n.event === named.event && same(n.places, named.places) && same(n.regions, named.regions))) return;
+  named = n;
+  emit();
+}
+
+/** what the reading names, for the entry asked about: null for any other, and for null (the globe is not on an entry at rest), so nothing re-renders as entries go by */
+export function useNamed(event: string | null): Named | null {
+  return useSyncExternalStore(subscribe, () => (event && named?.event === event ? named : null), () => null);
+}
+
+/** where a link in the reading points: a place, or a region by its id */
+export interface Pointed {
+  at: [number, number];
+  region?: string;
+}
+let pointed: Pointed | null = null;
+
+/** the link under the pointer or the keyboard; null as it leaves */
+export function reportPointed(p: Pointed | null): void {
+  if (p === pointed || (p && pointed && p.at[0] === pointed.at[0] && p.at[1] === pointed.at[1] && p.region === pointed.region)) return;
+  pointed = p;
+  emit();
+}
+
+export function usePointed(): Pointed | null {
+  return useSyncExternalStore(subscribe, () => pointed, () => null);
 }

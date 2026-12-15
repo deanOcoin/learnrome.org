@@ -1,9 +1,11 @@
 // the key. folded to a small chip until it's wanted, and only ever listing what is actually
 // on the globe this year, so it reads as a description of the picture, not a catalogue
 
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { ControlStatus, RegionId } from '../types';
+import type { Work } from '../data/works/types';
+import { globeAvailable } from '../lib/places';
 import { useExit } from '../lib/useExit';
 import '../styles/chrome.css';
 
@@ -69,6 +71,32 @@ const POWERS: { key: string; rival?: string; families: string[]; label: string; 
   { key: 'oceanic', families: ['oceanic'], label: 'Australia and the Pacific', fill: 'var(--color-world-oceanic)' },
 ];
 
+// the lines and the mark of what was built, and the rivers: each as the globe draws it
+const LINES = {
+  road: { label: 'Road', stroke: 'var(--color-road)', width: 1.8 },
+  route: { label: 'Trade route', stroke: 'var(--color-route)', width: 1.8, dash: '4 3' },
+  wall: { label: 'Frontier wall', stroke: 'var(--color-road)', width: 2.8, dash: '2.6 1.8' },
+  river: { label: 'River', stroke: 'var(--color-river)', width: 1.6 },
+} as const;
+
+/** cool: a road or a wall in a year when none of them is Rome's, drawn as the globe draws it then */
+function LineSwatch({ kind, cool = false }: { kind: keyof typeof LINES | 'work'; cool?: boolean }) {
+  if (kind === 'work') {
+    // the arch a work wears on the globe (labels.ts)
+    return (
+      <svg width="14" height="14" viewBox="-7 -7 14 14" className="swatch shrink-0" fill="none" stroke="var(--color-ink)" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+        <path d="M -4.2 4.6 V -0.4 A 4.2 4.2 0 0 1 4.2 -0.4 V 4.6 M -5.6 4.6 H -2.8 M 2.8 4.6 H 5.6" />
+      </svg>
+    );
+  }
+  const l = LINES[kind];
+  return (
+    <svg width="14" height="14" className="swatch shrink-0" aria-hidden="true">
+      <path d={kind === 'river' ? 'M 0 9 C 4 3, 9 12, 14 5' : 'M 0 10 L 14 4'} fill="none" stroke={cool ? 'var(--color-route)' : l.stroke} strokeWidth={l.width} strokeDasharray={'dash' in l ? l.dash : undefined} strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function Swatch({ fill, pattern }: { fill?: string; pattern?: 'hatch' | 'dots' | 'lost' | 'veil' }) {
   if (pattern === 'hatch') {
     return (
@@ -101,6 +129,8 @@ function Swatch({ fill, pattern }: { fill?: string; pattern?: 'hatch' | 'dots' |
 }
 
 interface Props {
+  /** the year on the globe: which roads, routes and walls stand in it */
+  year: number;
   control: Record<RegionId, ControlStatus>;
   /** world families on the globe this year */
   families: Set<string>;
@@ -116,8 +146,32 @@ interface Props {
   chip?: ReactNode;
 }
 
-export default function Legend({ control, families, veiled, onAbout, maxH, maxW, chip }: Props) {
+export default function Legend({ year, control, families, veiled, onAbout, maxH, maxW, chip }: Props) {
   const [open, setOpen] = useState(false);
+  // what was built: the file the globe has fetched already, asked for as the key first opens.
+  // where there is no globe there are no lines to explain
+  const [works, setWorks] = useState<readonly Work[] | null>(null);
+  useEffect(() => {
+    if (!open || works || !globeAvailable()) return;
+    let live = true;
+    void import('../data/works').then(
+      (m) => live && setWorks(m.WORKS),
+      () => undefined
+    );
+    return () => {
+      live = false;
+    };
+  }, [open, works]);
+  // the kinds standing in the year, and whether any of each is Rome's: before 312 BCE the only
+  // road is Persia's and for three centuries the only walls are China's, cool on the globe
+  const built = useMemo(() => {
+    const kinds = new Map<Work['kind'], boolean>();
+    for (const w of works ?? []) {
+      const here = (from: number, to?: number) => from <= year && (to == null || year <= to);
+      if (w.kind === 'site' ? here(w.from, w.to) : w.stretches.some((s) => here(s.from, s.to))) kinds.set(w.kind, !!w.rome || !!kinds.get(w.kind));
+    }
+    return kinds;
+  }, [works, year]);
   // folding plays the key out the way the sheets leave, and the chip comes back after it (never
   // on first paint: only once the key has been folded)
   const [folded, setFolded] = useState(false);
@@ -230,6 +284,31 @@ export default function Legend({ control, families, veiled, onAbout, maxH, maxW,
                     {p.label}
                   </div>
                 ))}
+              </div>
+            </>
+          )}
+          {works && (
+            <>
+              <div className="mt-3 text-[10.5px] font-medium text-ink-dim">Press a road, a wall or a river on the globe to see what it is</div>
+              <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
+                {(['road', 'route', 'wall'] as const)
+                  .filter((k) => built.has(k))
+                  .map((k) => (
+                    <div key={k} className="flex items-center gap-1.5 text-ink">
+                      <LineSwatch kind={k} cool={k !== 'route' && !built.get(k)} />
+                      {LINES[k].label}
+                    </div>
+                  ))}
+                <div className="flex items-center gap-1.5 text-ink">
+                  <LineSwatch kind="river" />
+                  {LINES.river.label}
+                </div>
+                {built.has('site') && (
+                  <div className="flex items-center gap-1.5 text-ink">
+                    <LineSwatch kind="work" />
+                    Something built
+                  </div>
+                )}
               </div>
             </>
           )}

@@ -60,7 +60,9 @@ function chain(graph: Map<string, string | null>, to: string): string {
 }
 
 // what must never be in first paint, and the few globe modules the shell may import (types aside)
-const REFUSED = [/^src\/rulers\//, /^src\/stage\//, /^src\/lib\/rulerIndex\.ts$/, /^src\/globe\/(?!support\.ts$|watchdog\.ts$)/, /^package:three$/];
+// (the roads and works, the rivers' courses and the opening film's script are fetched once the
+// globe is up: scripts/check-dist.mjs refuses them in a build, and this says where an import crept in)
+const REFUSED = [/^src\/rulers\//, /^src\/stage\//, /^src\/lib\/rulerIndex\.ts$/, /^src\/globe\/(?!support\.ts$|watchdog\.ts$)/, /^package:three$/, /^src\/data\/works\/(?!types\.ts$)/, /^src\/data\/terrain\/(?!types\.ts$)/, /^src\/lib\/preludeRun\.ts$/, /^src\/lib\/preludeScript\.ts$/];
 
 function refused(graph: Map<string, string | null>): string[] {
   return [...graph.keys()].filter((f) => REFUSED.some((r) => r.test(f))).map((f) => chain(graph, f));

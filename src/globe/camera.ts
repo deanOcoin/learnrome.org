@@ -127,9 +127,12 @@ export class GlobeCamera {
     return { origin: this.position.clone(), dir };
   }
 
+  private projected = new Vector3();
+
   /** css pixel of a world point, and whether it faces the camera */
   project(p: Vector3, out: { x: number; y: number; front: boolean; facing: number }) {
-    const v = p.clone().project(this.cam);
+    // into a vector of its own: the names ask this for hundreds of points a pass, and a copy each was garbage
+    const v = this.projected.copy(p).project(this.cam);
     out.x = ((v.x + 1) / 2) * this.width;
     out.y = ((1 - v.y) / 2) * this.height;
     // a surface point is in view when it's on the camera's side of the horizon plane

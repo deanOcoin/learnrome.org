@@ -27,10 +27,15 @@ import { heardOf } from '../lib/horizonWords';
 import { preloadRulers, storyMinutes, useRulerIndex } from '../lib/rulers';
 import { eventWords, ordinaryWord, pinnedFor, rulersNamed, wholeWords } from '../lib/searchAsk';
 import { StoryCoin } from './StoryCard';
+import { globeAvailable } from '../lib/places';
+import { natureCard, workCard } from '../globe/card';
+import type { Work } from '../data/works/types';
+import type { Feature, River } from '../data/terrain/types';
 
 interface Place {
   id: string;
-  kind: 'place' | 'polity' | 'region' | 'zone';
+  // a work is a road, a wall or a wonder; nature a river, a sea or a range (the globe's own cards)
+  kind: 'place' | 'polity' | 'region' | 'zone' | 'work' | 'nature';
   name: string;
   hint: string;
   /** other names it answers to, searched but not shown */
@@ -43,6 +48,35 @@ interface Place {
 
 // a region's frame follows its size: the ones labelled from far out are the big ones
 const REGION_DISTANCE: Record<number, number> = { 1: 0.55, 2: 0.4, 3: 0.3 };
+// and so do a road's, a river's and a sea's
+const LINE_DISTANCE: Record<number, number> = { 1: 0.5, 2: 0.32, 3: 0.2 };
+const WATER_DISTANCE: Record<number, number> = { 1: 1.2, 2: 0.6, 3: 0.3 };
+
+/** what was built and the land's own names as rows to find: each says what it is in its card's first words */
+function loreRows(works: readonly Work[], rivers: readonly River[], features: readonly Feature[]): Place[] {
+  const said = (text: string) => text.replace(/\.$/, '');
+  return [
+    ...works.map((w): Place => ({
+      id: `work:${w.id}`,
+      kind: 'work',
+      name: w.name,
+      hint: said(workCard(w, 'bare').lines[0].text),
+      // a line is looked at where its name stands, or at the middle of its first stretch
+      at: w.kind === 'site' ? w.at : (w.label ?? w.stretches[0].path[Math.floor(w.stretches[0].path.length / 2)]),
+      distance: w.kind === 'site' ? 0.14 : LINE_DISTANCE[w.rank],
+    })),
+    ...[...rivers, ...features].map((n): Place => ({
+      id: `nature:${n.id}`,
+      kind: 'nature',
+      name: n.name,
+      hint: said(natureCard(n, 'bare').lines[0].text),
+      // found by the name it has now as well: 'Rhine' for Rhenus
+      aka: n.today,
+      at: 'kind' in n ? n.at : n.label,
+      distance: 'kind' in n && (n.kind === 'sea' || n.kind === 'desert') ? WATER_DISTANCE[n.rank] : LINE_DISTANCE[n.rank],
+    })),
+  ];
+}
 
 /** a ruler, found by name: their page in the rulers opens */
 interface RulerRow {
@@ -199,6 +233,20 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const world = useWorld();
   const year = app.event.year;
   const control = app.control;
+  // the works and the land's names: the two files the globe has fetched already, asked for as
+  // this opens, and only where there is a globe to show them on
+  const [lore, setLore] = useState<Place[]>([]);
+  useEffect(() => {
+    if (!globeAvailable()) return;
+    let live = true;
+    void Promise.all([import('../data/works'), import('../data/terrain')]).then(
+      ([w, t]) => live && setLore(loreRows(w.WORKS, t.RIVERS, t.FEATURES)),
+      () => undefined
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
   const atlas = useMemo<Place[]>(() => {
     const out: Place[] = [];
     // the 75 Roman regions don't wait for the world layer: they are the story's own map
@@ -219,6 +267,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         distance: REGION_DISTANCE[meta.labelMinZoom] ?? 0.4,
       });
     }
+    out.push(...lore);
     if (!world) return out;
     for (const p of world.data.polities) {
       const ph = p.phases.find((x) => year >= x.from && year <= x.to) ?? p.phases[0];
@@ -251,7 +300,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       out.push({ id: `zone:${z.id}`, kind: 'zone', name: z.name, hint: heardOf(z.knownFrom) });
     }
     return out;
-  }, [world, year, control]);
+  }, [world, year, control, lore]);
   const placeFound = useMemo(
     () =>
       q.trim().length < 3
@@ -473,7 +522,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         if (p.kind === 'polity') app.setSelectedPolity(p.id.slice('polity:'.length));
         // a region opens its history in the reader, as a click on the globe does
         else if (p.kind === 'region') app.setSelectedRegion(p.id.slice('region:'.length) as RegionId);
-        if (p.kind === 'zone' || p.kind === 'place') {
+        if (p.kind === 'zone' || p.kind === 'place' || p.kind === 'work' || p.kind === 'nature') {
           const id = p.id.slice(p.kind.length + 1);
           // a zone's spot is asked for now, for the one chosen
           const spot = p.kind === 'zone' ? world?.zoneSpot(id) : { at: p.at!, distance: p.distance! };

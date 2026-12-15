@@ -82,6 +82,13 @@
   --color-world-americas: #7a7090;
   --color-world-oceanic: #567f98;
 
+  /* What was built on the land, and the water through it. A road of Rome's is a pale warm line,
+     as everything Roman is warm; anyone else's road and the routes of trade are a pale cool one;
+     the rivers have a quiet blue of their own, lighter than the borders of the world's powers. */
+  --color-road: #f2dcab;
+  --color-route: #b9c8da;
+  --color-river: #8db9d9;
+
   /* Space behind the globe, and the halo text needs over imagery. */
   --color-space: #04060c;
   --color-halo: rgba(4, 6, 12, 0.88);
@@ -810,6 +817,14 @@ svg path[data-region]:focus-visible {
   width: 14px;
   height: 14px;
 }
+/* a land named by a story (the opening film's four) is a great power's size on a desktop; on a
+   phone, where the whole planet is 300px across, the size of any power's name */
+@media (max-width: 640px) {
+  .gl-polity.gl-story {
+    font-size: 13px;
+    font-weight: 540;
+  }
+}
 /* upright: Inter has no italic loaded, and a slanted copy of the upright face reads as a fault;
    upright sans also keeps a journey's name apart from the italic serif of the polities */
 .gl-movement {
@@ -822,6 +837,86 @@ svg path[data-region]:focus-visible {
 }
 .gl-arrow .gl-glyph {
   display: block;
+}
+/* something built, marked by an arch: on a city's own dot while a work stands in it, or before
+   the name of a work that stands alone, a step quieter than a city's */
+.gl-place .gl-glyph {
+  width: 9px;
+  height: 9px;
+  stroke-width: 2;
+}
+.gl-work {
+  color: color-mix(in srgb, var(--color-ink) 86%, transparent);
+}
+/* an event tied to the open one, at its own place: quieter than the entry's own marks */
+.gl-tie {
+  font-weight: 500;
+  font-size: 10.5px;
+  color: color-mix(in srgb, var(--color-ink) 72%, transparent);
+}
+.gl-tie .gl-glyph {
+  width: 10px;
+  height: 10px;
+  stroke: color-mix(in srgb, var(--color-ink) 72%, transparent);
+}
+/* the names of what was built and of the land itself: small and plain, each in its line's color */
+.gl-feature {
+  font: 500 10.5px/1 var(--font-ui);
+  letter-spacing: 0.02em;
+}
+.gl-road,
+.gl-wall {
+  color: var(--color-road);
+}
+.gl-roadOther,
+.gl-route,
+.gl-wallOther {
+  color: var(--color-route);
+}
+.gl-river {
+  color: var(--color-river);
+}
+/* open water and high ground are set apart as a map sets them: spaced out, and quiet */
+.gl-sea,
+.gl-strait {
+  letter-spacing: 0.16em;
+  color: color-mix(in srgb, var(--color-river) 72%, var(--color-ink));
+}
+/* the names' own cream, thinned: the dim ink is a cool gray, and read lavender on gold land */
+.gl-range,
+.gl-desert {
+  letter-spacing: 0.16em;
+  color: color-mix(in srgb, var(--color-ink) 72%, transparent);
+}
+/* a place the open entry names in its text stands a little stronger than its neighbors */
+.gl-named {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+/* the place a link in the reading points at: a ring that opens out from it, centered on the point */
+.gl-point .gl-glyph {
+  width: 22px;
+  height: 22px;
+  /* a city's dot is 9px wide and an entry's own mark 12: between the two, so it rings either */
+  margin-left: -6px;
+  stroke: var(--color-accent);
+  stroke-width: 1.1;
+  animation: gl-point 1400ms var(--ease-glide) infinite;
+}
+@keyframes gl-point {
+  from {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.15);
+    opacity: 0.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl-point .gl-glyph {
+    animation: none;
+  }
 }
 /* the card on the globe, in the same glass as everything else that floats there, but dense:
    its dim lines keep 4.6:1 over snow and desert (thinner, they fell to 3.4) */

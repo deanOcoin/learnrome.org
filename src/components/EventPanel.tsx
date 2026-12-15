@@ -7,8 +7,8 @@ import type { ControlChange, ControlTimeline } from '../lib/resolveControl';
 import { useProse } from '../lib/prose';
 import type { Prose } from '../data/events/full';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
-import { reportThreadAt, reportThreadOpen, useLanding } from '../lib/landing';
-import { threadEnds } from '../lib/eventPlace';
+import { reportNamed, reportPointed, reportThreadAt, reportThreadOpen, useLanding } from '../lib/landing';
+import { howFar, threadEnds } from '../lib/eventPlace';
 import { useReadLog } from '../lib/readLog';
 import { gapPhrase, lasted } from '../lib/timeWords';
 import { useViewport } from '../lib/useViewport';
@@ -702,6 +702,26 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       : undefined;
   const placeLinks: PlaceLinks = { list: placesFor(event, diff), seen: new Set(), onPick: pickPlace };
   const bodyLinks: PlaceLinks = { list: placesInBody(event, diff, prose?.cities), seen: placeLinks.seen, onPick: pickPlace };
+  // what the text on screen links, for the globe: those places keep their names there while the
+  // rest step back. read after each render, once the headline and the body have claimed their
+  // first mentions (`seen` holds a region's id, or a place's name after an @), and told only
+  // when it changes (landing.ts)
+  useEffect(() => {
+    const keys = [...placeLinks.seen];
+    reportNamed({
+      event: event.id,
+      // and the lands the entry changed or is about, which 'On the globe' lists whether or not the text names them
+      regions: [...new Set([...keys.filter((k) => !k.startsWith('@')), ...diff.map((d) => d.region), ...(event.spatialFocus ?? [])])],
+      places: keys.flatMap((k) => (k.startsWith('@') ? (prose?.cities?.find((c) => c.name === k.slice(1))?.id ?? []) : [])),
+    });
+  });
+  // a link taken off the page under the pointer is never told the pointer left: the entry going
+  // says so for it. what it named is replaced by the next entry's, and only dropped when the
+  // reading itself goes (a region's history takes its place)
+  useEffect(() => () => reportPointed(null), [event.id]);
+  useEffect(() => () => reportNamed(null), []);
+  // how far away a row's event happened, where both have a site: space said as the years are
+  const far = (c: RomeEvent) => howFar(event, c);
   // the Roman words the body uses as if known, each marked once with its note (lib/terms.ts)
   const terms = useTermLinks(event.id);
 
@@ -1154,14 +1174,14 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         {!brief && prose && connects.length > 0 && (
           <section className="mt-6" aria-label="What led here">
             <div className="eyebrow">What led here</div>
-            <Thread key={event.id} items={connects} year={event.year} read={read} onPick={follow} onShow={showThread} />
+            <Thread key={event.id} items={connects} year={event.year} read={read} onPick={follow} onShow={showThread} far={far} />
           </section>
         )}
 
         {!brief && prose && cameOf.length > 0 && (
           <section className="mt-5" aria-label="What came of it">
             <div className="eyebrow">What came of it</div>
-            <Thread key={event.id} items={cameOf} year={event.year} read={read} cap onPick={follow} onShow={showThread} />
+            <Thread key={event.id} items={cameOf} year={event.year} read={read} cap onPick={follow} onShow={showThread} far={far} />
           </section>
         )}
 
@@ -1524,10 +1544,13 @@ function Thread({
   cap = false,
   onPick,
   onShow,
+  far,
 }: {
   items: RomeEvent[];
   year: number;
   read: ReadonlySet<string>;
+  /** how far away a row's event happened, in words; '' where that can't be said */
+  far: (c: RomeEvent) => string;
   /** a long list shows four rows and then 'N more' in the fifth row's place. five show as five:
    *  a row saying '1 more' would only take the room of the row it hid */
   cap?: boolean;
@@ -1570,6 +1593,7 @@ function Thread({
       {rows.map((c) => {
         const seen = read.has(c.id);
         const when = gapPhrase(year, c.year);
+        const away = far(c);
         const isOpen = open === c.id;
         const panel = `${base}${c.id}`;
         return (
@@ -1589,7 +1613,7 @@ function Thread({
               aria-expanded={isOpen}
               aria-controls={panel}
               // named by what and when: its text read in order says the same, less plainly
-              aria-label={`${c.title}, ${when}, ${formatYear(c.year)}${seen ? ', read' : ''}`}
+              aria-label={`${c.title}, ${when}, ${formatYear(c.year)}${away ? `, ${away}` : ''}${seen ? ', read' : ''}`}
               // real row height rather than .tap hit areas, which would overlap the next row and
               // steal its taps. a soft fill comes up behind it under the pointer (reader-content.css)
               className="rc-row group flex min-h-[44px] w-full items-center gap-3 py-1.5 text-left"
@@ -1599,6 +1623,7 @@ function Thread({
                 <span className={`block text-[14px] font-medium leading-snug tracking-[-0.006em] ${seen ? 'text-ink-dim' : 'text-ink'}`}>{c.title}</span>
                 <span className="tnum mt-0.5 block text-[11.5px] leading-snug text-ink-dim">
                   <span className="font-medium text-accent/90">{when}</span> · {formatYear(c.year)}
+                  {away && ` · ${away}`}
                 </span>
               </span>
               <span className="rc-chevron shrink-0 text-ink-dim group-hover:text-ink">

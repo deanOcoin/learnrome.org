@@ -30,7 +30,7 @@ export const TOURS: Tour[] = [
       'gallic-sack-390bce': 'Drag the timeline to go anywhere in time. This bar brings you back.',
       'alexander-336bce': 'Short or Full sets how much you read, and the small pill under the title says how sure we are of it.',
       'hydaspes-326bce': 'The dim lands, like the far north of Europe, are the ones the Mediterranean world hadn’t heard of yet.',
-      'pyrrhus-280bce': 'Press any power on the globe to read its history.',
+      'pyrrhus-280bce': 'Press any power on the globe to read its history. Roads, rivers and cities answer a press too.',
       'cannae-216bce': 'The key says what each color and line on the globe means.',
     },
     // the lines about the globe: a phone folds its reading to a peek for them

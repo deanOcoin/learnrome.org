@@ -768,6 +768,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           if (phonePlayRef.current) app.setPlaying(false);
           app.setSelectedPolity(id);
         }}
+        // an event tied to this one, pressed at its place: a look, as from its row in the reading
+        onOpenEvent={(id) => app.jumpToEventId(id, { trail: true })}
         onExplore={() => {
           reportWandered(true);
           if (phonePlayRef.current) app.setPlaying(false);
@@ -918,6 +920,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         <div ref={keyRef} className="pad-x-safe pointer-events-none absolute z-10 flex items-end gap-2" style={{ left: GAP, bottom: controlsBottom, transition: 'bottom 260ms cubic-bezier(0.2,0.7,0.3,1)' }}>
           {keyShown && (
             <Legend
+              year={shownEvent.year}
               control={shownControl}
               families={families}
               veiled={veiled}
