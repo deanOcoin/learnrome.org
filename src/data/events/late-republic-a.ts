@@ -264,7 +264,7 @@ The sequel came at once. The new citizens were to be registered in a rigged hand
     spatialFocus: ['samnium', 'picenum', 'campania'],
     connects: ['alliance-system-300bce', 'gracchus-gaius-123bce', 'latifundia-crisis-180bce'],
     sources: [
-      { author: 'Appian', work: 'Civil Wars I', note: 'Our only continuous narrative, written two centuries later and heavily compressed.' },
+      { author: 'Appian', work: 'Civil Wars I', note: 'Our only continuous narrative, written two and a half centuries later and heavily compressed.' },
       { author: 'Henrik Mouritsen', work: 'Italian Unification', note: 'He argues that the allies fought for independence from Rome rather than admission to it, and that the story of their demand for citizenship may be a Roman reading after the fact.' },
     ],
   },
@@ -289,7 +289,7 @@ Then, having seized Rome, Sulla did something very strange. He held elections, w
     spatialFocus: ['campania', 'latium'],
     connects: ['marius-reform-107bce', 'social-war-91bce', 'marius-consulships-104bce'],
     sources: [
-      { author: 'Appian', work: 'Civil Wars I', note: 'The fullest account, written two centuries later.' },
+      { author: 'Appian', work: 'Civil Wars I', note: 'The fullest account, written two and a half centuries later.' },
       { author: 'Plutarch', work: 'Life of Sulla', note: 'He draws heavily on Sulla’s own memoirs, so much of what we “know” about 88 is Sulla explaining himself.' },
       { author: 'Mary Beard', work: 'SPQR' },
     ],
@@ -734,7 +734,7 @@ Cato and his allies believed they were defending the Republic by humbling its ov
     connects: ['pompey-east-66bce', 'marius-reform-107bce', 'sulla-march-88bce'],
     sources: [
       { author: 'Plutarch', work: 'Life of Pompey', note: 'He shapes the return as the tragedy of a man too respectful of rules his rivals ignored.' },
-      { author: 'Cassius Dio', work: 'Roman History, Book 37', note: 'He wrote 250 years later with the Principate in full view, and his hindsight makes the drift to monarchy look tidier than it was.' },
+      { author: 'Cassius Dio', work: 'Roman History, Book 37', note: 'He wrote more than 250 years later with the Principate in full view, and his hindsight makes the drift to monarchy look tidier than it was.' },
       { author: 'Erich Gruen', work: 'The Last Generation of the Roman Republic', note: 'He argues that the system was still working in the 60s and that the triumvirate was ordinary coalition politics, a deliberate brake on the story of doom this event otherwise tells.' },
     ],
   },

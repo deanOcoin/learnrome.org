@@ -27,7 +27,7 @@ Cato said afterward that what ruined the Republic was the friendship between Cae
     control: {},
     sources: [
       { author: 'Cicero', work: 'Letters to Atticus', note: 'Written as events happened. Cicero was invited to join and refused, and you can watch his letters swing between contempt and temptation.' },
-      { author: 'Suetonius', work: 'Divus Julius', note: 'He wrote 150 years later, knowing how it all ended, so the pact looks more deliberate in his pages than it did in 60.' },
+      { author: 'Suetonius', work: 'Divus Julius', note: 'He wrote 180 years later, knowing how it all ended, so the pact looks more deliberate in his pages than it did in 60.' },
       { author: 'Erich Gruen', work: 'The Last Generation of the Roman Republic', note: 'Gruen argues that the alliance was an ad hoc fix rather than a planned march toward autocracy, which is a useful check on the conspiracy reading this story invites.' },
     ],
     connects: ['pompey-disbands-62bce', 'pompey-crassus-70bce', 'catiline-63bce'],
@@ -308,7 +308,7 @@ In March Caesar reached Brundisium and tried to bottle up the harbor with a mole
     control: {},
     markers: [{ type: 'political', label: 'Rubicon', at: [12.4, 44.09] }],
     sources: [
-      { author: 'Suetonius', work: 'Divus Julius', note: 'The scene on the riverbank is drama written 150 years later, and even which stream it was is disputed.' },
+      { author: 'Suetonius', work: 'Divus Julius', note: 'The scene on the riverbank is drama written 170 years later, and even which stream it was is disputed.' },
       { author: 'Caesar', work: 'Bellum Civile', note: "Caesar's own narrative never mentions the Rubicon at all. The one illegal step is missing from the account of the man who took it." },
       { author: 'Plutarch', work: 'Life of Caesar' },
     ],

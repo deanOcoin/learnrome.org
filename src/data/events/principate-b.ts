@@ -170,7 +170,7 @@ The invasion was the noisy half of a wider policy, in which the client kingdoms 
       {
         author: 'Cassius Dio',
         work: 'Roman History',
-        note: 'The only connected narrative of the invasion, written 150 years later. The elephants and the sixteen days come from him.',
+        note: 'The only connected narrative of the invasion, written 170 years later. The elephants and the sixteen days come from him.',
       },
       {
         author: 'Suetonius',

@@ -29,7 +29,7 @@ Nearly everyone misread him. Antony sneered at a boy who owed everything to a na
       {
         author: 'Suetonius',
         work: 'The Deified Augustus',
-        note: 'Written about 150 years later by a man with access to the archives. Hostile anecdote and court tradition sit side by side in it, so take each story on its own merits.',
+        note: 'Written about 160 years later by a man with access to the archives. Hostile anecdote and court tradition sit side by side in it, so take each story on its own merits.',
       },
       {
         author: 'Nicolaus of Damascus',
