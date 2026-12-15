@@ -12,6 +12,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { motionOK } from './motion';
+import { preludePhase } from './prelude';
 
 /** the moments, in time order: the Republic, the wars with Carthage, Caesar, Augustus, Trajan's peak, the split, the end in the west */
 export const GROWTH = [
@@ -68,11 +69,17 @@ export const romeGrowsGoing = () => phase === 'going';
 /** nothing has been pressed yet and the run has not begun: the opening's film may play first */
 export const romeGrowsWaiting = () => phase === 'waiting';
 
+/** the reader left the opening's film by Skip or Escape: nothing grows behind the card that follows either */
+export const dropRomeGrows = (): void => setPhase('over');
+
 // before the run starts, from the first moment the page can hear: a press, a drag, a key or the
 // wheel in the planet's first seconds is the reader's hand on the page, and the run never begins
 if (typeof window !== 'undefined') {
   const opts = { capture: true, passive: true } as const;
   const early = (e: Event) => {
+    // the opening's film holds the page while it plays: a press then brings up its Skip, and the
+    // rest on Rome's widest map still follows the film
+    if (preludePhase() === 'playing') return;
     if (phase === 'waiting' && !stopsRun(e)) return;
     for (const t of STOPS) window.removeEventListener(t, early, opts);
     if (phase === 'waiting') setPhase('over');

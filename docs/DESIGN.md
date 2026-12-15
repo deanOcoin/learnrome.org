@@ -303,9 +303,12 @@ it, standing on any year a sentence names for as long as that sentence is up.
 Only the film's own names show while the years run, and at the end four lands
 are named as the last sentence names them, each on its own ground clear of the
 silk's line. The reading and the timeline step
-back, and the globe's buttons and key leave until it is over. It is skipped by
-any press, key or scroll, and by a Skip button; the card with its three ways
-in follows either way. It never plays twice unless asked for in About, and never under
+back, and the globe's buttons and key leave until it is over. A press, a key
+or a scroll does not stop it: the first one brings up a small Skip button by
+the sentence (beside it, or above its end on a phone), where it stays. Only
+Skip or Escape leaves the film early, and until it is over the rest of the page
+is in sight and out of reach; the card with its three ways in follows either
+way. It never plays twice unless asked for in About, and never under
 `prefers-reduced-motion`, where the card comes as it always did.
 
 The rulers' stories are the one place where motion is the point rather than a

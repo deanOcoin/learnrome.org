@@ -162,10 +162,14 @@ draw in as its years pass. The first paint carries only `src/lib/prelude.ts`:
 the phase (`idle`, `playing`, `landing`, `over`), the caption and the film's
 year, each a small store outside React state. `YearCaption.tsx` writes the
 film's year into its own nodes, and the caption with its Skip button is
-`PreludeLine.tsx`. A press, a key, a wheel, Skip, the page being hidden or a
-lost WebGL context ends it at once and the card comes as it always did (after
-a press, only once that finger has lifted, so the press cannot land on one of
-the card's buttons); played to its end, the card rises over Trajan's map
+`PreludeLine.tsx`. While it plays it holds the page: everything over the globe
+is `inert` (in sight, out of reach), `preludeRun.ts` keeps every key from the
+app's shortcuts and every press from the globe, and the first press, key or
+wheel brings up Skip (`offerPreludeSkip`), which answers only a press that
+began on it or a key. Skip, Escape, the page being hidden or a lost WebGL
+context ends it at once and the card comes as it always did (with a finger
+still down, only once it has lifted, so the press cannot land on one of the
+card's buttons); played to its end, the card rises over Trajan's map
 (`useRomeGrows(…, atRest)`) and the globe is the app's again. The card never
 waits on the film: if its code has not come four seconds after it was asked
 for, if it cannot begin, or if its frames stop being asked for (a watchdog in

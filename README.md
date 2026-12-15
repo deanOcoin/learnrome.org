@@ -40,10 +40,11 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
 - **A way in.** A first visit opens with twenty-five seconds played on the
   globe itself: the hills above the Tiber in 1000 BCE, the founding, the first
   great road drawing south to Capua, Hannibal coming over the Alps, Rome at its
-  widest under Trajan, and the empires beyond it joined by the Silk Road. Any
-  press skips it. Then a card offers to start at the beginning, choose one of
-  eight paths, or explore alone. The first path walks the whole story in time
-  order, and its early stops show how the app works as you go.
+  widest under Trajan, and the empires beyond it joined by the Silk Road. A
+  press does not stop it: the first one brings up a Skip button. Then a card
+  offers to start at the beginning, choose one of eight paths, or explore
+  alone. The first path walks the whole story in time order, and its early
+  stops show how the app works as you go.
 - **Roads, walls and works, in their years.** 35 roads, 8 trade routes, 7
   frontier walls and 61 single works lie on the land from the year they stood.
   The Via Appia reaches Capua in 312 BCE, Beneventum in 268 and Brundisium in

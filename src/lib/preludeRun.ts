@@ -1,13 +1,16 @@
 // plays the opening's film (preludeScript.ts) on the app's own globe, through the port a ruler's
 // story uses: the globe's loop asks for a frame each time it draws, so there is no second clock.
-// the first press, key or wheel stops it for good and the globe goes back to the open entry, as
-// does the page being hidden; played to its end it holds its last frame until the shell has
-// Rome's widest map on the globe to take its place (landPrelude). fetched only on a first visit
+// while it plays it holds the page: a press, a key or the wheel changes nothing and brings up Skip
+// (PreludeLine.tsx). Skip and Escape are the reader's ways out; the page being hidden, a globe
+// that is gone and its own watchdog end it too. each is for good, with the globe back on the open
+// entry. played to its end it holds its last frame until the shell has Rome's widest map on the
+// globe to take its place (endPrelude), and a hand in that moment lets the frame go at once.
+// fetched only on a first visit
 
 import { PRELUDE_S, PRELUDE_YEARS, SILK_WAY, makePrelude, trunkOf } from './preludeScript';
 import { WORKS } from '../data/works';
-import { notePreludePress, setFilmYear, setPreludeHands, setPreludeLine, setPreludePhase } from './prelude';
-import { STOPS, stopsRun } from './useRomeGrows';
+import { notePreludePress, offerPreludeSkip, preludePhase, setFilmYear, setPreludeHands, setPreludeLine, setPreludePhase } from './prelude';
+import { STOPS, dropRomeGrows, stopsRun } from './useRomeGrows';
 import type { GlobeStoryPort } from '../globe/storyTypes';
 import type { RomeEvent } from '../types';
 
@@ -31,7 +34,6 @@ export function runPrelude(o: { port: GlobeStoryPort; events: readonly RomeEvent
   const t0 = performance.now();
   let asked = 0;
   let over = false;
-  const opts = { capture: true, passive: true } as const;
 
   // if its frames stop being asked for (the driver threw, the context went with no word), it
   // still ends: a film that never ends keeps the way in hidden
@@ -40,7 +42,7 @@ export function runPrelude(o: { port: GlobeStoryPort; events: readonly RomeEvent
     if (over) return;
     over = true;
     window.clearTimeout(watchdog);
-    for (const type of STOPS) window.removeEventListener(type, stop, opts);
+    for (const type of STOPS) window.removeEventListener(type, heard, { capture: true });
     document.removeEventListener('visibilitychange', hidden);
     // the phase first: the globe is handed back to a page that already knows the film is over,
     // and nothing that follows can leave the page thinking it still plays
@@ -50,21 +52,39 @@ export function runPrelude(o: { port: GlobeStoryPort; events: readonly RomeEvent
     setPreludeLine('');
     port.end();
   };
-  function stop(e: Event) {
-    if (!stopsRun(e)) return;
-    // the globe never hears the press that stops the film: the map under the finger was the
+  // the reader's own way out: nothing grows behind the card that follows, as after any hand on the page
+  const skip = () => {
+    dropRomeGrows();
+    close();
+  };
+  function heard(e: Event) {
+    // the globe never hears a press while the film has it: the map under the finger is the
     // film's, and by the time the globe answered it would be the open entry's (romeGrowsRun.ts)
     if (e.type === 'pointerdown' && e.target instanceof Element && e.target.closest('.globe-host')) e.stopPropagation();
-    if (e.type === 'pointerdown' || e.type === 'touchstart') notePreludePress();
-    close();
+    // a finger or a pen still down matters to what follows the film (prelude.ts): its click goes to
+    // whatever is under it when it lifts. a mouse's never goes to what came up under it, so a mouse
+    // is left out, and a right click's lift, which its menu can swallow, is never waited for
+    if (e.type === 'pointerdown' && (e as PointerEvent).pointerType !== 'mouse') notePreludePress((e as PointerEvent).pointerId);
+    // played out and holding its last frame for the map that follows: a hand lets it go at once
+    if (preludePhase() === 'landing') return void (stopsRun(e) && close());
+    if (e.type === 'keydown') {
+      // no key reaches the app's shortcuts while it plays. Tab still moves the focus and Enter
+      // still presses Skip: those are the browser's own doing, which this does not stop
+      e.stopPropagation();
+      if ((e as KeyboardEvent).key === 'Escape') return skip();
+    }
+    // a trackpad's pinch comes as a wheel, and with the globe not answering it the browser would zoom the page
+    else if (e.type === 'wheel') e.preventDefault();
+    offerPreludeSkip();
   }
   function hidden() {
     if (document.hidden) close();
   }
-  for (const type of STOPS) window.addEventListener(type, stop, opts);
+  // the wheel's listener is not passive: its own doing is stopped while the film plays (heard, above)
+  for (const type of STOPS) window.addEventListener(type, heard, { capture: true, passive: type !== 'wheel' });
   document.addEventListener('visibilitychange', hidden);
   // the shell refits it as its own layout changes (a resize event comes before the shell has the new room)
-  setPreludeHands({ skip: close, land: close, fit });
+  setPreludeHands({ skip, end: close, fit });
   setPreludePhase('playing');
 
   port.drive(() => {

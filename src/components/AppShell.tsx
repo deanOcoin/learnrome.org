@@ -9,7 +9,7 @@ import type { PathLeftProps, PathStageProps } from './TourBar';
 import { lazyOr } from '../lib/lazyOr';
 import { AppProvider, useApp } from '../lib/useAppState';
 import { romeGrowsWaiting, useRomeGrows } from '../lib/useRomeGrows';
-import { fitPrelude, landPrelude, onPreludeLift, preludePress, skipPrelude, usePreludePhase } from '../lib/prelude';
+import { endPrelude, fitPrelude, onPreludeLift, preludePressed, usePreludePhase } from '../lib/prelude';
 import { tourFurthest, useTourMemory, type TourMark } from '../lib/tourMemory';
 import { TOURS } from '../data/tours';
 import { eventIndexById } from '../data/events';
@@ -207,7 +207,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const [openingH, setOpeningH] = useState(0);
   const [planetSeen, setPlanetSeen] = useState(false);
   // the opening's film (prelude.ts): where the planet is up before its card and nothing has been
-  // pressed, the globe plays Rome's rise first and the card waits for its end. `filmComing`: its
+  // pressed, the globe plays Rome's rise first and the card waits for its end. while it plays it
+  // holds the page: everything over the globe is out of reach but its own Skip. `filmComing`: its
   // code has been asked for. `filmed`: it played to its end, so what follows it is its rest
   const preludePhase = usePreludePhase();
   const filming = preludePhase === 'playing' || preludePhase === 'landing';
@@ -231,22 +232,20 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     if (preludePhase === 'landing') filmed.current = true;
     if (preludePhase !== 'landing' && preludePhase !== 'over') return;
     setFilmComing(false);
-    // played out, or stopped by a key, a wheel or a hidden tab: the card at once
-    if (filmed.current || preludePress() === 'none') return setPlanetSeen(true);
-    // stopped by a press: the card waits for that finger to lift, and a moment more. up at once,
-    // it stood under the finger, and the click went to whichever of its buttons was there (Skip
-    // stands where the card's buttons come). a press never let go still gets the card, from the
-    // wait above, which begins again now that the film is over
+    // no finger on the page as it ends: the card at once (and with a mouse held down: its click
+    // never goes to what comes up under it)
+    if (!preludePressed()) return setPlanetSeen(true);
+    // one is down (on Skip in the film's last moment, or anywhere): the card waits for it to lift,
+    // and a moment more. up at once, it stood under the finger, and the click went to whichever
+    // of its buttons was there (Skip stands where the card's buttons come). a press never let go
+    // still gets the card, from the wait above, which begins again once the film is over
     let t = 0;
-    const show = () => {
+    const off = onPreludeLift(() => {
       t = window.setTimeout(() => setPlanetSeen(true), 120);
-    };
-    let off: (() => void) | undefined;
-    if (preludePress() === 'lifted') show();
-    else off = onPreludeLift(show);
+    });
     return () => {
       window.clearTimeout(t);
-      off?.();
+      off();
     };
   }, [preludePhase]);
   // whether the film may begin, and the room it has, as they stand when it is asked. `filmRefused`
@@ -284,7 +283,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           say('A short film of Rome’s rise is playing on the globe. Escape or the Skip button stops it.');
         } catch {
           // it could not begin: the globe is handed back, and the card comes
-          skipPrelude();
+          endPrelude();
           port.end();
           setFilmComing(false);
           card();
@@ -567,11 +566,21 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   useEffect(() => {
     if (preludePhase !== 'landing') return;
     if (growing != null) {
-      landPrelude();
+      endPrelude();
       return;
     }
-    const t = window.setTimeout(landPrelude, 1800);
-    return () => window.clearTimeout(t);
+    // a finger still down keeps the card back, and the map with it: the wait for the map begins
+    // when it lifts, or the open entry's map showed in between. not for ever: the film's own
+    // watchdog ends it three seconds past its end, whatever is down
+    let t = 0;
+    const wait = () => {
+      t = window.setTimeout(endPrelude, 1800);
+    };
+    const off = preludePressed() ? onPreludeLift(wait) : void wait();
+    return () => {
+      window.clearTimeout(t);
+      off?.();
+    };
   }, [preludePhase, growing]);
   const shownEvent = growing == null ? app.event : app.events[growing];
   const shownControl = useMemo(() => (growing == null ? app.control : app.timeline.stateAt(growing)), [growing, app.control, app.timeline]);
@@ -882,20 +891,20 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         }}
         onFailed={() => {
           // a film on a globe that is gone would hold the page: it ends, and the card comes
-          skipPrelude();
+          endPrelude();
           setGlFailed(true);
         }}
         onLost={() => {
-          skipPrelude();
+          endPrelude();
           clearTimeout(lostTimer.current);
           lostTimer.current = window.setTimeout(() => {
-            skipPrelude();
+            endPrelude();
             setGlFailed(true);
           }, 8000);
         }}
         onRestored={() => {
           // the globe that comes back is a new one: nothing of the old one's film goes on under it
-          skipPrelude();
+          endPrelude();
           clearTimeout(lostTimer.current);
           setGlobeGen((g) => g + 1);
         }}
@@ -936,18 +945,21 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         {stage}
       </div>
 
-      {/* everything over the globe, as one: in a story it is hidden and inert, never unmounted
-          (a box of its own would take the globe's presses; this one has none) */}
-      <div className="contents" inert={storyMode} style={storyMode ? CHROME_HIDDEN : undefined}>
-      {/* a first visit's offer of the paths, over the planet: first in the page while it is up
-          (it is placed absolutely, so its place here is free), so the first Tab finds its buttons
-          and a screen reader meets it before the top bar */}
-      {/* gone once it has played out: the card comes up where its line and Skip stood */}
+      {/* the film's line and its Skip, outside everything it holds out of reach while it plays.
+          gone once it has played out: the card comes up where they stood */}
       {preludePhase === 'playing' && (
         <Suspense fallback={null}>
           <PreludeLine place={{ left: GAP, right: GAP, bottom: openingBottom }} />
         </Suspense>
       )}
+
+      {/* everything over the globe, as one: in a story it is hidden and inert, never unmounted
+          (a box of its own would take the globe's presses; this one has none). while the opening's
+          film plays it is inert and stays in sight: a press on it reaches the film, not the page */}
+      <div className="contents" inert={storyMode || preludePhase === 'playing'} style={storyMode ? CHROME_HIDDEN : undefined}>
+      {/* a first visit's offer of the paths, over the planet: first in the page while it is up
+          (it is placed absolutely, so its place here is free), so the first Tab finds its buttons
+          and a screen reader meets it before the top bar */}
       {app.opening && !sheetTall && (
           <Opening
             shown={openingShown}

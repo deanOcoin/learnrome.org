@@ -624,13 +624,23 @@
     transform: none;
   }
 }
-/* it waits a moment, so the first thing seen is the planet */
+/* out of sight and out of a pointer's reach until a hand is on the page (a press where it will
+   stand goes to the film like any other); the keyboard reaches it either way */
 .prelude-skip {
   grid-column: 3;
   justify-self: start;
-  animation: veil-in 400ms ease-out 900ms both;
+  opacity: 0;
+  pointer-events: none;
 }
-/* a phone's line needs the whole width: the button stands above its right end */
+.prelude-skip[data-shown],
+.prelude-skip:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* a phone's line needs the whole width: the button stands above its right end. three rows are
+   kept for the line, the most it takes on the narrowest phone, filled or not: the button holds
+   still as the lines come and go, where it had moved by more than its own height under a thumb
+   on its way to it */
 @media (max-width: 639px) {
   .prelude {
     grid-template-columns: 1fr;
@@ -639,6 +649,13 @@
   .prelude-line,
   .prelude-skip {
     grid-column: 1;
+  }
+  .prelude-line {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    /* three rows of its leading (1.375): in em, for the browsers still without the lh unit */
+    min-height: 4.125em;
   }
   .prelude-skip {
     grid-row: 1;

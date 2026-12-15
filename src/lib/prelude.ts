@@ -66,36 +66,50 @@ export function onFilmYear(f: (y: number | null) => void): () => void {
 }
 
 // the film's two ways out and its fit to the window, handed over by the run while it plays
-type Hands = { skip: () => void; land: () => void; fit: () => void };
+type Hands = { skip: () => void; end: () => void; fit: () => void };
 let hands: Hands | null = null;
 
 export function setPreludeHands(h: Hands | null): void {
   hands = h;
 }
 
-/** stop it now: the globe goes back to the open entry */
+/** the reader's own way out, by Skip or Escape: the globe goes back to the open entry, and nothing grows behind the card that follows */
 export const skipPrelude = (): void => hands?.skip();
 
-// whether a press stopped it, and whether that finger has lifted since: what comes up in the
-// film's place must not be under it when it does. heard from the press itself, so a tap shorter
-// than a render is not missed
-let press: 'none' | 'down' | 'lifted' = 'none';
-const lifts = new Set<() => void>();
-export function notePreludePress(): void {
-  if (press !== 'none') return;
-  press = 'down';
-  const up = () => {
-    window.removeEventListener('pointerup', up, true);
-    window.removeEventListener('pointercancel', up, true);
-    press = 'lifted';
-    lifts.forEach((f) => f());
-  };
-  window.addEventListener('pointerup', up, true);
-  window.addEventListener('pointercancel', up, true);
+// its way out is offered at the first press, key or wheel while it plays, and stays: a hand on the
+// page does not stop the film, it brings up Skip
+let offered = false;
+export function offerPreludeSkip(): void {
+  if (offered) return;
+  offered = true;
+  tell();
 }
-/** none: no press stopped it. down: one did, and is still down. lifted: it has let go */
-export const preludePress = (): 'none' | 'down' | 'lifted' => press;
-/** called once the press that stopped it lifts */
+export const preludeSkipOffered = (): boolean => offered;
+export function usePreludeSkip(): boolean {
+  return useSyncExternalStore(subscribe, preludeSkipOffered, () => false);
+}
+
+// the fingers (and pens) that came down while it played and are still down: what comes up in the
+// film's place must not be under one when it does. heard from the press itself, so a tap shorter
+// than a render is not missed, and kept by pointer, so another finger's lift is not taken for
+// this one's. a pointer's events only: a touch a screen reader makes up has no lift to wait for
+const down = new Set<number>();
+const lifts = new Set<() => void>();
+const up = (e: PointerEvent) => {
+  if (!down.delete(e.pointerId) || down.size) return;
+  window.removeEventListener('pointerup', up, true);
+  window.removeEventListener('pointercancel', up, true);
+  lifts.forEach((f) => f());
+};
+export function notePreludePress(pointer: number): void {
+  if (!down.size) {
+    window.addEventListener('pointerup', up, true);
+    window.addEventListener('pointercancel', up, true);
+  }
+  down.add(pointer);
+}
+export const preludePressed = (): boolean => down.size > 0;
+/** called each time the last of them lifts */
 export function onPreludeLift(f: () => void): () => void {
   lifts.add(f);
   return () => {
@@ -103,8 +117,8 @@ export function onPreludeLift(f: () => void): () => void {
   };
 }
 
-/** it has played to its end and the map that follows it is on the globe: let go of the last frame */
-export const landPrelude = (): void => hands?.land();
+/** let go of the globe with no word from the reader: it has played to its end and the map that follows it is up, or the globe itself is gone */
+export const endPrelude = (): void => hands?.end();
 
 /** the room it has changed (the window was resized, a phone turned): the planet centres itself again */
 export const fitPrelude = (): void => hands?.fit();
