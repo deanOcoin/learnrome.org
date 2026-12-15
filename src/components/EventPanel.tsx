@@ -413,7 +413,8 @@ function useLoneLasted(line: RefObject<HTMLElement | null>, column: RefObject<HT
 function useBringBack(key: string) {
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), [key]);
-  return (el: HTMLElement) => {
+  // foot: its foot set just above the reading's foot (an open row's actions, with its text over them)
+  return (el: HTMLElement, foot = false) => {
     stop.current?.();
     const sc = el.closest<HTMLElement>('[data-reader-scroll]');
     if (!sc) return;
@@ -445,7 +446,8 @@ function useBringBack(key: string) {
       // the side reader's strip covers its top, and its scroll padding says how far
       const top = s.top + (parseFloat(getComputedStyle(sc).scrollPaddingTop) || 0);
       if (r.top >= top && r.bottom <= s.bottom) return;
-      sc.scrollTo({ top: sc.scrollTop + r.top - top - (s.bottom - top - r.height) / 3, behavior: motionOK() ? 'smooth' : 'auto' });
+      const by = foot ? r.bottom - s.bottom + 12 : r.top - top - (s.bottom - top - r.height) / 3;
+      sc.scrollTo({ top: sc.scrollTop + by, behavior: motionOK() ? 'smooth' : 'auto' });
     };
     kinds.forEach((k) => sc.addEventListener(k, end, { passive: true }));
     raf = requestAnimationFrame(tick);
@@ -692,14 +694,24 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       ? (c: RomeEvent) => {
           const ends = threadEnds(event, c);
           if (!ends) return undefined;
-          return (from: HTMLElement) => {
+          return (from: HTMLElement, foot?: boolean) => {
             // each list keeps a row open, and the globe draws the one opened last: this one now
             reportThreadOpen(c.id, true);
             app.requestGlobe({ at: ends.there.at, and: ends.here.at });
-            bringBack(from);
+            bringBack(from, foot);
           };
         }
       : undefined;
+  // a row opening in the phone's sheet shows its thread at once, where it has one: the sheet comes
+  // down from full so the line and both places are in view. either way its actions are scrolled
+  // in above the dock
+  const rowOpened = sheet
+    ? (c: RomeEvent) => (actions: HTMLElement) => {
+        const show = showThread?.(c);
+        if (show) show(actions, true);
+        else bringBack(actions, true);
+      }
+    : undefined;
   const placeLinks: PlaceLinks = { list: placesFor(event, diff), seen: new Set(), onPick: pickPlace };
   const bodyLinks: PlaceLinks = { list: placesInBody(event, diff, prose?.cities), seen: placeLinks.seen, onPick: pickPlace };
   // what the text on screen links, for the globe: those places keep their names there while the
@@ -1174,14 +1186,14 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         {!brief && prose && connects.length > 0 && (
           <section className="mt-6" aria-label="What led here">
             <div className="eyebrow">What led here</div>
-            <Thread key={event.id} items={connects} year={event.year} read={read} onPick={follow} onShow={showThread} far={far} />
+            <Thread key={event.id} items={connects} year={event.year} read={read} onPick={follow} onShow={showThread} onOpened={rowOpened} far={far} />
           </section>
         )}
 
         {!brief && prose && cameOf.length > 0 && (
           <section className="mt-5" aria-label="What came of it">
             <div className="eyebrow">What came of it</div>
-            <Thread key={event.id} items={cameOf} year={event.year} read={read} cap onPick={follow} onShow={showThread} far={far} />
+            <Thread key={event.id} items={cameOf} year={event.year} read={read} cap onPick={follow} onShow={showThread} onOpened={rowOpened} far={far} />
           </section>
         )}
 
@@ -1544,6 +1556,7 @@ function Thread({
   cap = false,
   onPick,
   onShow,
+  onOpened,
   far,
 }: {
   items: RomeEvent[];
@@ -1557,6 +1570,8 @@ function Thread({
   onPick: (id: string, el: HTMLElement) => void;
   /** for a row's event, the press that shows its thread on the globe, where there is one to show */
   onShow?: (c: RomeEvent) => ((from: HTMLElement) => void) | undefined;
+  /** for a row's event, what follows its opening, told its actions */
+  onOpened?: (c: RomeEvent) => (actions: HTMLElement) => void;
 }) {
   const base = useId();
   const [open, setOpen] = useState<string | null>(null);
@@ -1632,7 +1647,7 @@ function Thread({
             </button>
             {/* always there, so the button's aria-controls names something while it is closed */}
             <div id={panel} hidden={!isOpen}>
-              {isOpen && <Peek event={c} onOpen={(el) => onPick(c.id, el)} onShow={onShow?.(c)} />}
+              {isOpen && <Peek event={c} onOpen={(el) => onPick(c.id, el)} onShow={onShow?.(c)} onOpened={onOpened?.(c)} />}
             </div>
           </li>
         );
@@ -1660,14 +1675,18 @@ function Thread({
 }
 
 /** what a row of a thread opens: the event in two short paragraphs, and the way to it */
-function Peek({ event, onOpen, onShow }: { event: RomeEvent; onOpen: (el: HTMLElement) => void; onShow?: (el: HTMLElement) => void }) {
+function Peek({ event, onOpen, onShow, onOpened }: { event: RomeEvent; onOpen: (el: HTMLElement) => void; onShow?: (el: HTMLElement) => void; onOpened?: (actions: HTMLElement) => void }) {
   const { prose, failed } = useProse(event);
   const why = prose?.whyItMatters.split(/\n\s*\n/)[0];
   const ref = useRef<HTMLDivElement>(null);
+  const actions = useRef<HTMLDivElement>(null);
   // it opens under the row rather than popping
   useLayoutEffect(() => {
     play(ref.current, [{ opacity: 0, transform: 'translateY(-3px)' }, { opacity: 1, transform: 'none' }], DUR.quick, EASE_GLIDE);
   }, []);
+  // once, as it opens: told on every render, it would follow the text in as that arrived
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => void (actions.current && onOpened?.(actions.current)), []);
   return (
     <div ref={ref} className="rc-peek mb-2 rounded-[12px] px-3.5 pb-1 pt-3">
       <p className="prose-body text-[14px] leading-[1.55] text-ink">
@@ -1686,7 +1705,7 @@ function Peek({ event, onOpen, onShow }: { event: RomeEvent; onOpen: (el: HTMLEl
           </div>
         )
       )}
-      <div className="mt-1 flex flex-wrap items-center gap-x-5">
+      <div ref={actions} className="mt-1 flex flex-wrap items-center gap-x-5">
         <button
           type="button"
           onClick={(e) => onOpen(e.currentTarget)}
