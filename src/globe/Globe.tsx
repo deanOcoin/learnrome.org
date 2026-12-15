@@ -275,8 +275,9 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
               : null,
           }
         );
-        // a row left open under the story still has its line to show
-        if (!moved) engine.setThread(threadLine());
+        // a row left open under the story still has its line to show, whole, as the entry's own
+        // journeys come back
+        if (!moved) engine.setThread(threadLine(), false, true);
         if (lastEvent.current !== null) lastEvent.current = P.event.id;
       },
     });

@@ -238,9 +238,13 @@ describe('the controls', () => {
     expect(close(cam.view.distance, 2 * Math.exp(0.16), 1e-9)).toBe(true);
     const from = cam.view.target.clone();
     controls.push(1, 0);
-    expect(cam.view.target.angleTo(from)).toBeGreaterThan(0.01);
+    const turned = cam.view.target.angleTo(from);
+    expect(turned).toBeGreaterThan(0.01);
+    // the drag goes on from where the key left the globe, not from where the hand first took it
+    fire('pointermove', { pointerType: 'mouse', clientX: 401 });
+    expect(cam.view.target.angleTo(from)).toBeGreaterThan(turned * 0.9);
     const at = cam.view.target.clone();
-    fire('pointerup', { pointerType: 'mouse' });
+    fire('pointerup', { pointerType: 'mouse', clientX: 401 });
     expect(controls.step(16)).toBe(false);
     expect(cam.view.distance).toBeCloseTo(2 * Math.exp(0.16), 9);
     expect(cam.view.target.angleTo(at)).toBe(0);

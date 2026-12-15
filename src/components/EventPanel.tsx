@@ -693,6 +693,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           const ends = threadEnds(event, c);
           if (!ends) return undefined;
           return (from: HTMLElement) => {
+            // each list keeps a row open, and the globe draws the one opened last: this one now
+            reportThreadOpen(c.id, true);
             app.requestGlobe({ at: ends.there.at, and: ends.here.at });
             bringBack(from);
           };
@@ -1674,6 +1676,7 @@ function Peek({ event, onOpen, onShow }: { event: RomeEvent; onOpen: (el: HTMLEl
         {onShow && (
           <button type="button" onClick={(e) => onShow(e.currentTarget)} className="inline-flex min-h-[44px] items-center text-[13px] font-medium text-ink/85">
             Show on the globe
+            <span className="sr-only">: {event.title}</span>
           </button>
         )}
       </div>

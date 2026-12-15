@@ -342,9 +342,14 @@ export class Controls {
     // one press goes a sixth of the window's height over the ground, and no more than a seventh
     // of the way to the pole from far out, where the window holds the whole planet
     const reach = Math.min(0.25, (this.cam.height / 6 / this.cam.focalPx()) * this.cam.view.distance);
-    // under a hand the coast would wait for the hand to lift (step), so the turn lands at once
     if (this.glide && !this.ptrs.size) this.spin = { axis: axis.normalize(), rate: reach / 420 };
-    else this.rotateRig(new Quaternion().setFromAxisAngle(axis.normalize(), reach));
+    else {
+      // under a hand the coast would wait for the hand to lift (step), so the turn lands at once,
+      // and the hand holds what the turn brought under it: the point it had would pull it back
+      const q = new Quaternion().setFromAxisAngle(axis.normalize(), reach);
+      this.rotateRig(q);
+      this.grab?.applyQuaternion(q);
+    }
     this.on.change();
   }
 

@@ -92,8 +92,9 @@ export interface LabelSpec {
    */
   nudge?: boolean;
   /**
-   * there to be read (the far end of a thread), so never cut by the window's side: a centred name
-   * is slid along, a marker's goes to the other side of its point
+   * there to be read (the far end of a thread), so not cut by the side of the free area: a
+   * centred name is slid along, and a marker's goes to the other side of its point while the
+   * point itself is clear of the side
    */
   whole?: boolean;
 }
@@ -276,6 +277,9 @@ export class LabelLayer {
     const placed: { r: [number, number, number, number]; k: string; id?: string }[] = [...this.avoid.map((r) => ({ r, k: 'avoid' })), ...points, ...claims, ...routes];
     this.drawn = [];
     const pad = 3;
+    const free = cam.free();
+    const lo = free.x + pad;
+    const hi = free.x + free.w - pad;
     let groups: Set<string> | null = null;
     for (const c of cands) {
       const { l } = c;
@@ -294,10 +298,12 @@ export class LabelLayer {
       // a city's dot already separates it, so cities keep the tight spacing (a wider gap there
       // hid Rome beside the Cannae marker)
       const wide = s.kind === 'polity' || s.kind === 'region';
+      // the reading covers the window past the free area. a point well under it is left there
+      const whole = s.whole && x > lo - 60 && x < hi + 60;
       // names: true counts only what has a name (a point under a name still reads; a name over a
       // name does not)
       const hits = (q: [number, number, number, number], names = false) =>
-        (s.whole && (q[0] < pad || q[2] > cam.width - pad)) ||
+        (whole && (q[0] < lo || q[2] > hi)) ||
         placed.some(({ r, k, id }) => {
           if (id === s.id || (names && k === 'point')) return false;
           const gx = wide && (k === 'polity' || k === 'region') ? 12 : pad;
@@ -329,8 +335,8 @@ export class LabelLayer {
         rect = [x - 6, y - 6, x + 6, y + 6];
       } else {
         rect = [x - l.w / 2, y - l.h / 2, x + l.w / 2, y + l.h / 2];
-        if (s.whole) {
-          const dx = Math.max(pad - rect[0], Math.min(0, cam.width - pad - rect[2]));
+        if (whole) {
+          const dx = Math.max(lo - rect[0], Math.min(0, hi - rect[2]));
           x += dx;
           rect[0] += dx;
           rect[2] += dx;

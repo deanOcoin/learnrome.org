@@ -262,9 +262,9 @@ five durations from 120 ms for a press to 700 ms for a count) lives in
 `index.css`, and `src/lib/motion.ts` plays the same values from script. It is
 transform and opacity only. When steps come quickly (a scrub, a held key)
 transitions cut rather than queue and the camera waits for the reader to rest
-on an event before it flies there; what each event passed through changed
-glows for a moment, so a drag through a century shows where the map is being
-redrawn. Nothing animates on the first paint, and under
+on an event before it flies there; the regions an event changed glow for a
+moment as it is passed, so a drag through a century shows where the map is
+being redrawn. Nothing animates on the first paint, and under
 `prefers-reduced-motion` flights are cuts, nothing flashes or counts, a wheel's
 zoom and a key's turn land at once, and every final state is right without its
 animation.
@@ -351,8 +351,9 @@ Small things that orient a reader, all derived from data the app already has:
 - A row of those lists is also a line on the globe: dotted, cream, from the
   cause's place to its effect's, with the far end named and dated ('Cannae, 216
   BCE'). It shows while the pointer or the keyboard is on the row and stays
-  while the row is open, when the camera pulls back to hold both ends. An end
-  that is a region is set as the globe sets regions. On a phone the reading
+  while the row is open, when the camera pulls back to hold both ends if the
+  far one is out of sight. An end that is a region is set as the globe sets
+  regions. On a phone the reading
   covers the globe, so the open row has 'Show on the globe'. An event with no
   one place (a law, a reign) draws nothing.
 - Wherever a look leads, one row at the top of the reader is the way back, and

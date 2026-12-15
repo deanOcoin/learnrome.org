@@ -581,9 +581,10 @@ export class GlobeEngine {
   /**
    * the reading's 'What led here' and 'What came of it' as a line on the globe: from the earlier
    * event's place to the later one's, drawn in that direction, the far end named. look: fly to
-   * hold both ends if the far one is out of sight (a row opened, not a pointer passing over one)
+   * hold both ends if the far one is out of sight (a row opened, not a pointer passing over one).
+   * atOnce: drawn whole, as the event's journeys are when the globe is handed back after a story
    */
-  setThread(t: { from: LonLat; to: LonLat; at: LonLat; text: string; mark?: string } | null, look = false) {
+  setThread(t: { from: LonLat; to: LonLat; at: LonLat; text: string; mark?: string } | null, look = false, atOnce = false) {
     if (!t && !this.thread) return;
     const ends = t ? `${t.from}>${t.to} ${t.text}` : '';
     // the row under the pointer, opened: the line it drew stays as it is
@@ -592,7 +593,7 @@ export class GlobeEngine {
       this.thread = null;
       if (t && !this.storyOn) {
         const lines = [new LineSet(this.lineScene, this.shared, STYLES.threadUnder, 7), new LineSet(this.lineScene, this.shared, STYLES.thread, 8)];
-        const drawn = this.reduceMotion ? 1 : 0;
+        const drawn = this.reduceMotion || atOnce ? 1 : 0;
         for (const l of lines) {
           l.set([[t.from, t.to]]);
           l.hold(l.style.opacity, drawn);
@@ -1444,7 +1445,7 @@ export class GlobeEngine {
       // an event with no mark is placed by its region, and named as a region is
       const { at, text, mark } = this.thread;
       if (mark && isGlyph(mark)) specs.push({ id: 'thread', at, text, kind: 'marker', priority: 1900, pinned: true, whole: true, glyph: mark });
-      else specs.push({ id: 'thread', at, text, kind: 'region', priority: 1900, pinned: true, whole: true });
+      else specs.push({ id: 'thread', at, text, kind: 'region', priority: 1900, pinned: true, whole: true, nudge: true });
     }
     if (this.storyLayer.active) specs.push(...this.storyLayer.labelSpecs());
     // called from inside the frame, which places the new names straight away
