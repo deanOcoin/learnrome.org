@@ -1,6 +1,11 @@
 The complete site as static files: HTML, JS, CSS, fonts, the event corpus, the globe's imagery tiles and a reading page for every event. Unzip it onto any static host (or run `npx serve .` inside the folder) and it works as-is. There is no server, no analytics and no network call at runtime.
 
-Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.1.1-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.1.2-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+
+In 3.1.2:
+
+- The opening shows how many seconds are left and comes to rest with the empire in view as the three ways in appear. On a phone the camera stands a little farther back from Italy.
+- The globe skips drawing lands out of sight as it turns.
 
 In 3.1.1:
 
