@@ -153,11 +153,14 @@ function ringArea(ring) {
   return a / 2;
 }
 
-function cleanMultiPolygon(mp) {
+// keep: gaps closed into this region (closeGaps, below). a closed gap can join its region only at a
+// corner and so stand as a polygon of its own, under the size kept otherwise; dropping it left the
+// gap gold in the tint and empty to a press
+function cleanMultiPolygon(mp, keep = []) {
   const out = [];
   for (const poly of mp) {
     if (!poly.length) continue;
-    if (Math.abs(ringArea(poly[0])) < MIN_RING_AREA) continue;
+    if (Math.abs(ringArea(poly[0])) < MIN_RING_AREA && !keep.some((g) => pc.intersection([poly], g).length)) continue;
     const rings = [poly[0], ...poly.slice(1).filter((r) => Math.abs(ringArea(r)) > MIN_RING_AREA / 2)];
     out.push(
       rings.map((r, ri) => {
@@ -284,15 +287,15 @@ for (const id of PRIORITY) {
 // two provinces (Genava in Narbonensis, the Vallis Poenina with Raetia) and wants its seeds redrawn
 const GAP_OWNER = [
   { at: [3.5, 45.25], id: 'gallia-aquitania' }, // the Arverni's hills, Aquitania from Augustus
-  { at: [4.95, 47.98], id: 'gallia-lugdunensis' }, // a sliver by Langres
+  { at: [4.95, 47.98], id: 'germania-superior' }, // the Lingones' land by Langres, Germania Superior's from Domitian
   { at: [12.97, 42.46], id: 'samnium' }, // the Sabine country by Reate, regio IV with Samnium
-  { at: [13.12, 42.68], id: 'samnium' }, // Amiternum, Sabine too
+  { at: [13.12, 42.68], id: 'samnium' }, // Sabine too, by Falacrinae north-west of Amiternum
   { at: [14.88, 45.89], id: 'pannonia' }, // Lower Carniola, Neviodunum's country
   { at: [15.27, 41.0], id: 'samnium' }, // the Hirpini by Beneventum and Aeclanum, Samnites
 ];
 const GAP_NEAR = 0.35;
-function closeGaps(parts, union, clip, what) {
-  const changed = new Set();
+function closeGaps(parts, union, clip, what, within = null) {
+  const changed = new Map();
   for (const poly of union ?? []) {
     for (const hole of poly.slice(1)) {
       const cx = hole.reduce((t, p) => t + p[0], 0) / hole.length;
@@ -302,22 +305,53 @@ function closeGaps(parts, union, clip, what) {
       try {
         let gap = [[hole]];
         if (clip) gap = pc.intersection(gap, clip);
+        if (within) gap = within.has(named.id) ? pc.intersection(gap, pc.union(...within.get(named.id))) : [];
         if (!gap.length) continue;
         parts.set(named.id, pc.union(parts.get(named.id), gap));
-        changed.add(named.id);
+        changed.set(named.id, [...(changed.get(named.id) ?? []), gap]);
       } catch (err) {
         console.warn(`could not close the gap by ${named.id}: ${err.message}`);
       }
     }
   }
-  console.log(`closed the named gaps between ${what}: ${[...changed].join(', ') || 'none'}`);
+  console.log(`closed the named gaps between ${what}: ${[...changed.keys()].join(', ') || 'none'}`);
   return changed;
 }
-for (const id of closeGaps(rawFills, placedSeeds, null, 'the globe\'s fills')) fills[id] = cleanMultiPolygon(rawFills.get(id));
-for (const id of closeGaps(rawGeoms, placedUnion, land, 'the regions on land')) {
+const fillGaps = closeGaps(rawFills, placedSeeds, null, 'the globe\'s fills');
+for (const [id, gaps] of fillGaps) fills[id] = cleanMultiPolygon(rawFills.get(id), gaps);
+// on land a gap is closed only where the fills closed it too. the land's own holes run on along
+// the cracks between seeds (from the Hirpini's gap a crack reached into Lucania), and a crack given
+// to Samnium on land was bare in the tint; left open, it is too narrow to see in either
+const landGaps = closeGaps(rawGeoms, placedUnion, land, 'the regions on land', fillGaps);
+for (const [id, gaps] of landGaps) {
   const f = features.find((x) => x.id === id);
-  if (f) f.geometry.coordinates = cleanMultiPolygon(rawGeoms.get(id));
+  if (f) f.geometry.coordinates = cleanMultiPolygon(rawGeoms.get(id), gaps);
 }
+// the tint and a press must agree on every closed gap, both ways: what a press finds the region's
+// there is in its fill, and its fill there on land is what a press finds. a sliver narrower than
+// the rounding (about a kilometer) can go from one side and not the other, and does not count
+const mpArea = (mp) => mp.reduce((t, poly) => t + Math.abs(ringArea(poly[0])) - poly.slice(1).reduce((h, r) => h + Math.abs(ringArea(r)), 0), 0);
+const disagree = (gap, mine, other) => {
+  const all = mpArea(gap);
+  const off = mpArea(pc.difference(pc.intersection(mine, gap), other));
+  return off > Math.max(all / 100, 0.001) ? `${off.toFixed(4)} of ${all.toFixed(4)} sq deg` : '';
+};
+const landOf = (id) => features.find((x) => x.id === id)?.geometry.coordinates ?? [];
+for (const [id, gaps] of landGaps) {
+  for (const gap of gaps) {
+    const off = disagree(gap, landOf(id), fills[id] ?? []);
+    if (off) { console.error(`GAP closed on land but not in the tint: ${id}, ${off}`); process.exitCode = 1; }
+  }
+}
+for (const [id, gaps] of fillGaps) {
+  for (const gap of gaps) {
+    const onLand = pc.intersection(gap, land);
+    if (!onLand.length) continue;
+    const off = disagree(onLand, fills[id] ?? [], landOf(id));
+    if (off) { console.error(`GAP closed in the tint but not on land: ${id}, ${off}`); process.exitCode = 1; }
+  }
+}
+for (const g of GAP_OWNER) if (!landGaps.has(g.id) || !fillGaps.has(g.id)) console.warn(`a named gap by ${g.id} at ${g.at} closed nowhere: is it still there?`);
 
 function countPoints(mp) {
   return mp.reduce((s, p) => s + p.reduce((t, r) => t + r.length, 0), 0);
