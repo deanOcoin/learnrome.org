@@ -54,15 +54,17 @@ const cellOf = (at: LonLat) => Math.floor(((((at[0] + 180) % 360) + 360) % 360) 
 const CENTERS = Array.from({ length: COLS * ROWS }, (_, i) => toVec(-180 + ((i % COLS) + 0.5) * CELL, -90 + (Math.floor(i / COLS) + 0.5) * CELL));
 // a cell's corners lie no further than this from its middle (14.2 degrees, on the equator), radians
 const CELL_REACH = (15 * Math.PI) / 180;
-// a name stepped back for the reading is never fainter than this: at 0.42 its halo went with it,
-// and a river or a province on sand could not be read from across a room
-const DIM_FLOOR = 0.6;
+// a name stepped back for the reading keeps its halo and at least this much of its ink: dimmed as a
+// whole, its halo went with it, and a river or a province on sand could not be read across a room
+const DIM_FLOOR = 0.55;
+const setDim = (el: HTMLElement, dim: number | undefined) =>
+  dim == null ? el.style.removeProperty('--gl-dim') : el.style.setProperty('--gl-dim', (DIM_FLOOR + (1 - DIM_FLOOR) * dim).toFixed(3));
 
 type Rect = [number, number, number, number];
 const overlaps = (a: Rect, b: Rect, gap: number) => a[0] - gap < b[2] && a[2] + gap > b[0] && a[1] - gap < b[3] && a[3] + gap > b[1];
 
 /**
- * where a journey's name stands, as its centre: beside the middle of the line as drawn on screen,
+ * where a journey's name stands, as its center: beside the middle of the line as drawn on screen,
  * on whichever side keeps clear of what is held (the marks, their names, the arrowheads), upper
  * side first. null: the line is shorter than the name, or neither side is clear
  */
@@ -171,7 +173,7 @@ export interface LabelSpec {
   whole?: boolean;
   /** a press on it opens something (a card, an event): found by pressed() */
   press?: boolean;
-  /** stepped back, at this share of its strength: the reading is about other places */
+  /** stepped back, its ink at this share of its strength (its halo kept): the reading is about other places */
   dim?: number;
   /** one of the places the reading is about: set a little stronger. a class on the name it already has, so it never blinks as that changes */
   strong?: boolean;
@@ -263,6 +265,7 @@ export class LabelLayer {
           // a heavier face is a wider name
           if (cur.laid && !this.measure.includes(cur)) this.measure.push(cur);
         }
+        if (cur.spec.dim !== s.dim) setDim(cur.el, s.dim);
         cur.spec = s;
         toVec(s.at[0], s.at[1], cur.pos);
         continue;
@@ -284,6 +287,7 @@ export class LabelLayer {
       el.style.display = 'none';
       if (s.instant) el.style.transition = 'none';
       if (s.ink) el.style.setProperty('--color-ink', `var(${s.ink})`);
+      setDim(el, s.dim);
       this.root.appendChild(el);
       const l: Live = { spec: s, el, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false, op: '0', tf: '', flip: false, t, dy: 0, laid: false, order: 0, pass: 0 };
       this.live.set(s.id, l);
@@ -365,7 +369,7 @@ export class LabelLayer {
           this.hide(l);
           continue;
         }
-        cands.push({ l, x: p.x, y: p.y, fade: fade * own * (s.dim == null ? 1 : Math.max(s.dim, DIM_FLOOR)) });
+        cands.push({ l, x: p.x, y: p.y, fade: fade * own });
       }
     }
     // a name left showing in a cell the camera has since turned from was not looked at: it goes

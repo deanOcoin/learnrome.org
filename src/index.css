@@ -726,6 +726,9 @@ svg path[data-region]:focus-visible {
 }
 .gl-labels {
   contain: strict;
+  /* a px of name: a laptop's size up to 1600px wide, then growing with the window to 1.4 times that
+     at 2240, so a wall screen's names read from the back of the room */
+  --gl-u: clamp(1px, 0.0625vw, 1.4px);
 }
 .gl-label {
   position: absolute;
@@ -745,7 +748,7 @@ svg path[data-region]:focus-visible {
     0 1px 1px var(--color-halo);
 }
 .gl-region {
-  font: 600 10px/1 var(--font-ui);
+  font: 600 calc(10 * var(--gl-u))/1 var(--font-ui);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -756,17 +759,17 @@ svg path[data-region]:focus-visible {
 .gl-polity {
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: 13px;
+  font-size: calc(13 * var(--gl-u));
   line-height: 1;
   letter-spacing: 0.015em;
   color: color-mix(in srgb, var(--color-ink) 88%, transparent);
 }
 .gl-polity.gl-rank-1 {
-  font-size: 16px;
+  font-size: calc(16 * var(--gl-u));
   font-weight: 560;
 }
 .gl-polity.gl-rank-3 {
-  font-size: 11.5px;
+  font-size: calc(11.5 * var(--gl-u));
 }
 /* Rome's own name on its land: a great power's type, in the accent gold. a little of the ink is
    mixed in, so the word stands off the gold land it is written on */
@@ -780,10 +783,10 @@ svg path[data-region]:focus-visible {
   display: flex;
   align-items: center;
   gap: 4px;
-  font: 500 10.5px/1 var(--font-ui);
+  font: 500 calc(10.5 * var(--gl-u))/1 var(--font-ui);
 }
 .gl-place.gl-rank-1 {
-  font-size: 11.5px;
+  font-size: calc(11.5 * var(--gl-u));
   font-weight: 600;
 }
 .gl-dot {
@@ -808,7 +811,7 @@ svg path[data-region]:focus-visible {
   display: flex;
   align-items: center;
   gap: 5px;
-  font: 600 11px/1 var(--font-ui);
+  font: 600 calc(11 * var(--gl-u))/1 var(--font-ui);
   color: var(--color-ink);
 }
 /* the name on the left of its point, when the right side was taken */
@@ -832,7 +835,7 @@ svg path[data-region]:focus-visible {
 }
 /* a ruler's story names its own places a size up: they are what the shot is about */
 .gl-marker.gl-story {
-  font-size: 12.5px;
+  font-size: calc(12.5 * var(--gl-u));
   gap: 6px;
 }
 .gl-story .gl-glyph {
@@ -850,7 +853,7 @@ svg path[data-region]:focus-visible {
 /* upright: Inter has no italic loaded, and a slanted copy of the upright face reads as a fault;
    upright sans also keeps a journey's name apart from the italic serif of the polities */
 .gl-movement {
-  font: 500 11px/1 var(--font-ui);
+  font: 500 calc(11 * var(--gl-u))/1 var(--font-ui);
 }
 .gl-arrow {
   width: 12px;
@@ -873,7 +876,7 @@ svg path[data-region]:focus-visible {
 /* an event tied to the open one, at its own place: quieter than the entry's own marks */
 .gl-tie {
   font-weight: 500;
-  font-size: 10.5px;
+  font-size: calc(10.5 * var(--gl-u));
   color: color-mix(in srgb, var(--color-ink) 72%, transparent);
 }
 .gl-tie .gl-glyph {
@@ -883,7 +886,7 @@ svg path[data-region]:focus-visible {
 }
 /* the names of what was built and of the land itself: small and plain, each in its line's color */
 .gl-feature {
-  font: 500 10.5px/1 var(--font-ui);
+  font: 500 calc(10.5 * var(--gl-u))/1 var(--font-ui);
   letter-spacing: 0.02em;
 }
 .gl-road,
@@ -904,11 +907,37 @@ svg path[data-region]:focus-visible {
   letter-spacing: 0.16em;
   color: color-mix(in srgb, var(--color-river) 72%, var(--color-ink));
 }
-/* the names' own cream, thinned: the dim ink is a cool gray, and read lavender on gold land */
+/* the names' own cream, darkened rather than thinned: the dim ink is a cool gray and read lavender
+   on gold land, and a thinned cream let the snow through it */
 .gl-range,
 .gl-desert {
   letter-spacing: 0.16em;
-  color: color-mix(in srgb, var(--color-ink) 72%, transparent);
+  color: color-mix(in srgb, var(--color-ink) 80%, var(--color-space));
+}
+/* the land's own names, the provinces' and Rome's are set on snow, sand and Rome's gold, where a
+   name's usual halo was too thin to hold them: a deeper one, as the film's line has */
+.gl-region,
+.gl-polity.gl-rome,
+.gl-river,
+.gl-sea,
+.gl-strait,
+.gl-range,
+.gl-desert {
+  text-shadow:
+    0 0 2px var(--color-halo),
+    0 0 4px var(--color-halo),
+    0 0 9px var(--color-halo),
+    0 0 16px color-mix(in srgb, var(--color-halo) 70%, transparent),
+    0 1px 1px var(--color-halo);
+}
+/* a name stepped back for the reading (labels.ts, --gl-dim) thins its ink and its mark, never its
+   halo, so it is quieter on dark ground and still reads on bright */
+.gl-t {
+  color: color-mix(in srgb, currentColor calc(var(--gl-dim, 1) * 100%), transparent);
+  transition: color 220ms ease;
+}
+.gl-label > :not(.gl-t) {
+  opacity: var(--gl-dim, 1);
 }
 /* a place the open entry names in its text stands a little stronger than its neighbors */
 .gl-named {

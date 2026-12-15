@@ -84,6 +84,21 @@
     filter: none;
   }
 }
+/* the mark and the lines under the year are small, and the caption's soft glow left them at about
+   2:1 on pale desert: the tight, deeper halo the film's line has, and the mark a lighter ink */
+.year-mark {
+  color: color-mix(in srgb, var(--color-ink) 72%, var(--color-ink-dim));
+}
+.year-mark,
+.era-line,
+.who-line {
+  text-shadow:
+    0 0 2px var(--color-halo),
+    0 0 4px var(--color-halo),
+    0 0 10px var(--color-halo),
+    0 0 20px color-mix(in srgb, var(--color-halo) 70%, transparent),
+    0 1px 1px var(--color-halo);
+}
 /* drawn as an era begins: gold that fades along the word, with a glow that fades with it */
 .era-rule {
   position: absolute;
