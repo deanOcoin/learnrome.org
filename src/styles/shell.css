@@ -748,7 +748,6 @@
 .top-seg.top-pill-lit {
   color: var(--color-accent);
   background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 22%, transparent), color-mix(in srgb, var(--color-accent) 7%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 40%, transparent);
 }
 .top-pill-lit .top-pill-label {
   color: var(--color-accent);
