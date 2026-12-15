@@ -148,23 +148,22 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
                 className={`tl-row flex w-full items-center gap-3 border-b px-3 text-left ${row.index === index ? 'tl-row-on' : ''}`}
                 style={{ height: ROW_H }}
               >
-                {/* the year or span on one line, never wrapped; its qualifier ('August 2', 'c.') quieter beneath.
-                    the qualifier's line is kept when there's none, so every year sits at the same height */}
-                <span className="w-[86px] shrink-0">
-                  <span
-                    className={`tnum block whitespace-nowrap text-[11px] font-medium leading-[14px] ${row.index === index ? 'text-accent' : 'text-ink-dim'}`}
-                  >
-                    {formatEventRange(row.event)}
+                {/* the year or span, its qualifier ('August 2') quieter beneath; 'c.' stands in front of
+                    the year it qualifies. narrower on a phone, where the titles need the room: a span
+                    breaks after its dash, never inside a year ('1000–' over '800 BCE') */}
+                <span className="w-[64px] shrink-0 sm:w-[86px]">
+                  <span className={`tnum block text-[11px] font-medium leading-[14px] ${row.index === index ? 'text-accent' : 'text-ink-dim'}`}>
+                    {rowDate(row.event)}
                   </span>
                   {row.index === place ? (
-                    <span className="mt-px block h-3 text-[10.5px] font-medium leading-[12px] text-accent">Your place</span>
+                    <span className="mt-px block text-[10.5px] font-medium leading-[12px] text-accent">Your place</span>
                   ) : (
-                    <span className="mt-px block h-3 text-[10.5px] leading-[12px] text-ink-dim">{formatEventNote(row.event)}</span>
+                    <span className="mt-px block min-h-3 text-[10.5px] leading-[12px] text-ink-dim">{row.event.dateNote === 'c.' ? '' : formatEventNote(row.event)}</span>
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span
-                    className={`block truncate text-[13.5px] leading-tight tracking-[-0.01em] ${
+                    className={`line-clamp-2 text-[13.5px] leading-tight tracking-[-0.01em] ${
                       row.index === index ? 'font-semibold text-accent' : 'font-medium text-ink'
                     }`}
                   >
@@ -211,6 +210,12 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
       </div>
     </div>
   );
+}
+
+/** a row's date with no break inside a year: 'c. 30 CE', '1000–800 BCE' (which may break after its dash) */
+function rowDate(e: Pick<RomeEvent, 'year' | 'yearEnd' | 'dateNote'>): string {
+  const date = formatEventRange(e).replace(/ (BCE|CE)\b/g, '\u00a0$1');
+  return e.dateNote === 'c.' ? `c.\u00a0${date}` : date;
 }
 
 // a read row's mark: small, quiet, drawn like the app's other glyphs
