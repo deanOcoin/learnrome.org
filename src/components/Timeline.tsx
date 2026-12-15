@@ -25,6 +25,7 @@ import { preloadPlayer, preloadStory, useRulerIndex } from '../lib/rulers';
 import type { StoryOffer } from '../lib/rulerIndex';
 import { standOf } from '../lib/pathStories';
 import { StoryCoin } from './StoryCard';
+import { useExtentShares } from '../lib/useExtentShares';
 
 const PAD = 18;
 const RULER_Y = 15; // century ruler baseline
@@ -244,6 +245,7 @@ function eraWindow(scale: TimelineScale, id: EraId, count: number, year?: number
 
 export default function Timeline({ events, index, onSelect, visible, compact = false }: Props) {
   const { LABEL_ROWS, TICK_BASE, ERA_Y, H } = dimsFor(compact);
+  const shares = useExtentShares();
   const wrapRef = useRef<HTMLDivElement>(null);
   const { w } = useElementSize(wrapRef);
   const [hover, setHover] = useState<number | null>(null);
@@ -811,6 +813,23 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     );
   }, [read, events, index, x, w, TICK_BASE, compact, visible, stopSet, pathOn]);
 
+  // the silhouette's outline and area, in the strip's own x for whatever stretch is in view
+  const reach = useMemo(() => {
+    if (!shares || shares.length !== events.length || w <= PAD * 2) return null;
+    const hill = compact ? 15 : 22;
+    const lo = PAD;
+    const hi = w - PAD;
+    const pts: [number, number][] = [];
+    for (let i = 0; i < events.length; i++) {
+      const px = x(events[i].year);
+      if (px < lo - 40 || px > hi + 40) continue;
+      pts.push([Math.min(hi, Math.max(lo, px)), TICK_BASE - 1 - shares[i] * hill]);
+    }
+    if (pts.length < 2) return null;
+    const line = pts.map(([px, py], k) => `${k ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`).join('');
+    return { line, area: `${line}L${pts[pts.length - 1][0].toFixed(1)} ${TICK_BASE}L${pts[0][0].toFixed(1)} ${TICK_BASE}Z` };
+  }, [shares, events, x, w, compact, TICK_BASE]);
+
   if (w === 0) {
     return <div ref={wrapRef} className="w-full" style={{ height: H }} />;
   }
@@ -906,6 +925,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   const flashBand = flash ? bands.find((b) => b.era.id === flash.era && b.x1 - b.x0 > 0) : undefined;
 
 
+
   return (
     <div ref={wrapRef} className="relative w-full select-none" onMouseLeave={() => setHover(null)}>
       {/* touch-none on the svg itself: chrome ignores touch-action on an svg child, so with it only
@@ -996,6 +1016,9 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           <linearGradient id={g.id('trail-left')}>
             <Stops s={[[0, fade('accent', 100)], [1, fade('accent', 0)]]} />
           </linearGradient>
+          <linearGradient id={g.id('reach')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('accent', 26)], [1, fade('accent', 5)]]} />
+          </linearGradient>
           <linearGradient id={g.id('ghost')} x1="0" y1="0" x2="0" y2="1">
             <Stops s={[[0, fade('ink', 0)], [1, fade('ink', 16)]]} />
           </linearGradient>
@@ -1076,6 +1099,16 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
         <g pointerEvents="none" style={{ opacity: animating ? 0 : 1, transition: `opacity ${DUR.quick}ms ease` }}>
           {leaders.map((l) => leaderFor(l, l.i === index || l.i === hover))}
         </g>
+
+        {/* Rome's reach under the strip: how much of the map it held at each event, as a share of
+            the most it ever held (the shape At a glance draws), a low gold silhouette the ticks stand
+            in. it rises to Trajan and falls to 476 behind whatever stretch is in view */}
+        {reach && (
+          <g pointerEvents="none" aria-hidden="true">
+            <path d={reach.area} fill={g.url('reach')} />
+            <path d={reach.line} fill="none" stroke={fade('accent', 62)} strokeWidth={1.2} strokeLinejoin="round" />
+          </g>
+        )}
 
         {/* axis baseline, fading out at both ends */}
         <rect x={PAD} y={TICK_BASE - 0.5} width={Math.max(0, w - PAD * 2)} height={1} fill={g.url('axis')} pointerEvents="none" />
