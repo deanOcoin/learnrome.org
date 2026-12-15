@@ -7,7 +7,7 @@
 // come into the middle
 
 import { useEffect, useRef, useState } from 'react';
-import { formatYear } from '../types';
+import { formatYear, type RomeEvent } from '../types';
 import { useApp } from '../lib/useAppState';
 import { motionOK, useStepCadence } from '../lib/motion';
 import { timePassed } from '../lib/timeWords';
@@ -17,7 +17,10 @@ import { usePageTurn } from './PanelContent';
 import { ArrowGlyph } from './ui';
 import WayBack from './WayBack';
 
-export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onToggleSize: () => void }) {
+// `shown`: while the opening's film or Rome's growth has the globe, the entry the globe and the big
+// year are on, named without the arrows (the page is not the reader's yet): the sheet had named the
+// first entry under a film already in 114 CE
+export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId; onToggleSize: () => void; shown?: RomeEvent | null }) {
   const app = useApp();
   const nb = useNeighbours();
   const scroller = useSheetScroller();
@@ -37,7 +40,9 @@ export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onTogg
   usePageTurn(titleRef, 8, 'event');
   // a step lands the new event at the top of its reading, where its own heading shows, so the
   // chip only has the compact title to sit beside at a peek or in a history
-  const chip = useTimeChip(snap === 'peek' && onEvent);
+  const chip = useTimeChip(snap === 'peek' && onEvent && !shown);
+  const event = shown ?? app.event;
+  const arrowStyle = shown ? ({ visibility: 'hidden' } as const) : undefined;
 
   const prevLabel = nb.prev ? (nb.onPath ? `Stop ${app.tourPos}` : formatYear(nb.prev.year)) : '';
   const nextLabel = nb.next ? (nb.onPath ? `Stop ${app.tourPos + 2}` : formatYear(nb.next.year)) : '';
@@ -57,6 +62,7 @@ export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onTogg
             onClick={nb.prev ? () => nb.go(-1) : undefined}
             aria-disabled={!nb.prev || undefined}
             aria-label={nb.onPath ? (nb.prev ? `Previous stop, stop ${app.tourPos}: ${nb.prev.title}` : 'Start of the path') : nb.prev ? `Previous event, ${prevLabel}` : 'Previous event'}
+            style={arrowStyle}
             className="sheet-arrow btn-ghost relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim"
           >
             <ArrowGlyph dir="left" size={14} />
@@ -84,14 +90,14 @@ export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onTogg
           <span className="sheet-compact min-w-0">
             <span ref={titleRef} className="block min-w-0">
               <span className="flex items-baseline gap-2">
-                <span className="tnum text-[11px] font-semibold leading-tight text-accent">{onEvent ? formatYear(app.event.year) : app.selectedRegion ? 'A region’s story' : 'Beyond Rome'}</span>
+                <span className="tnum text-[11px] font-semibold leading-tight text-accent">{onEvent ? formatYear(event.year) : app.selectedRegion ? 'A region’s story' : 'Beyond Rome'}</span>
                 {chip && (
                   <span key={chip.key} className="sheet-chip tnum text-[10.5px] font-semibold leading-tight" aria-hidden="true">
                     {chip.text}
                   </span>
                 )}
               </span>
-              <span className="reader-title block truncate text-[15px] leading-tight text-ink">{onEvent ? app.event.title : heading.text || app.event.title}</span>
+              <span className="reader-title block truncate text-[15px] leading-tight text-ink">{onEvent ? event.title : heading.text || app.event.title}</span>
             </span>
           </span>
           <span className="sr-only">{snap === 'full' ? ', collapse the reading' : ', expand the reading'}</span>
@@ -102,6 +108,7 @@ export default function SheetHead({ snap, onToggleSize }: { snap: SnapId; onTogg
             onClick={nb.next ? () => nb.go(1) : undefined}
             aria-disabled={!nb.next || undefined}
             aria-label={nb.onPath ? (nb.next ? `Next stop, stop ${app.tourPos + 2}: ${nb.next.title}` : 'End of the path') : nb.next ? `Next event, ${nextLabel}` : 'Next event'}
+            style={arrowStyle}
             className="sheet-arrow btn-ghost relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim"
           >
             {nextLabel && (

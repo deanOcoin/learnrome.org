@@ -41,6 +41,11 @@ export function runRomeGrows(show: (i: number | null) => void, done: () => void,
   };
   function end(e?: Event) {
     if (e && !stopsRun(e)) return;
+    // a press on the card, or Escape (the card's own Explore), is a choice, which puts the run
+    // away itself: Explore on my own begins on the map the run is showing, so it must still be
+    // showing it when the click lands
+    if (e && e.target instanceof Element && e.target.closest('.opening')) return;
+    if (e?.type === 'keydown' && (e as KeyboardEvent).key === 'Escape') return;
     if (e?.type === 'pointerdown' && k >= 0 && e.target instanceof Element && e.target.closest('.globe-host')) e.stopPropagation();
     detach();
     show(null);

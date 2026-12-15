@@ -3,7 +3,7 @@
 // then). this is what the page itself needs to know of it: whether it is on, the year it has
 // reached, which the big year follows, and the line it is saying. nothing here loads the film
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 /**
  * idle: not begun, and it may never be. playing. landing: played to its end and holding its last
@@ -69,6 +69,51 @@ export function onFilmYear(f: (y: number | null) => void): () => void {
     yearHeard.delete(f);
   };
 }
+
+/**
+ * the entry the film has reached (the last one at or before its year), for the timeline and the
+ * sheet to follow it: null while no film plays. a few times a second at most, so what follows it
+ * is not drawn again at every year the count passes
+ */
+export function useFilmIndex(years: readonly number[]): number | null {
+  const [at, setAt] = useState<number | null>(null);
+  useEffect(() => {
+    let timer = 0;
+    let last = 0;
+    let next: number | null = null;
+    const find = (y: number) => {
+      let lo = 0;
+      let hi = years.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (years[mid] <= y) lo = mid;
+        else hi = mid - 1;
+      }
+      return lo;
+    };
+    const off = onFilmYear((y) => {
+      if (y == null) {
+        window.clearTimeout(timer);
+        timer = 0;
+        setAt(null);
+        return;
+      }
+      next = find(y);
+      if (timer) return;
+      timer = window.setTimeout(() => {
+        timer = 0;
+        last = performance.now();
+        setAt(next);
+      }, Math.max(0, FOLLOW_MS - (performance.now() - last)));
+    });
+    return () => {
+      off();
+      window.clearTimeout(timer);
+    };
+  }, [years]);
+  return at;
+}
+const FOLLOW_MS = 200;
 
 // the film's two ways out and its fit to the window, handed over by the run while it plays
 type Hands = { skip: () => void; end: () => void; fit: () => void };

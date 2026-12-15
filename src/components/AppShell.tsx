@@ -9,14 +9,14 @@ import type { PathLeftProps, PathStageProps } from './TourBar';
 import { lazyOr } from '../lib/lazyOr';
 import { AppProvider, useApp } from '../lib/useAppState';
 import { romeGrowsWaiting, useRomeGrows } from '../lib/useRomeGrows';
-import { endPrelude, fitPrelude, onPreludeLift, preludePressed, usePreludePhase } from '../lib/prelude';
+import { endPrelude, fitPrelude, onPreludeLift, preludePressed, useFilmIndex, usePreludePhase } from '../lib/prelude';
 import { tourFurthest, useTourMemory, type TourMark } from '../lib/tourMemory';
 import { TOURS } from '../data/tours';
 import { eventIndexById } from '../data/events';
 import { useViewport } from '../lib/useViewport';
 import { useElementSize } from '../lib/useElementSize';
 import { fixMobileView, useViewDisplaced } from '../lib/fixView';
-import { ERAS, formatYear } from '../types';
+import { ERAS, formatYear, type RomeEvent } from '../types';
 import { webgl2Available } from '../globe/support';
 import { watchGlobe } from '../globe/watchdog';
 import type { GlobeHandle, GlobeProps } from '../globe/Globe';
@@ -317,10 +317,13 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // event, flies there of its own accord). on a phone the reading takes the keyboard's focus, or
   // Space on the page would start the story playing
   const openedOn = useRef(app.opening ? app.event.id : null);
+  // the opening was left by Explore on my own: the reading stays folded
+  const explored = useRef(false);
   const wasOpening = useRef(app.opening);
   useEffect(() => {
     if (!wasOpening.current || app.opening) return;
     wasOpening.current = false;
+    if (explored.current) return;
     setReaderOpen(true);
     if (!sideRef.current && snapNow.current === 'peek') snapOwn('half');
     if (app.event.id === openedOn.current && !app.selectedRegion && !app.selectedPolity) frameEvent();
@@ -629,6 +632,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // peek row and the timeline, which stay with the open event, step back, and are back the moment
   // it stops
   const steppedBack = growing != null || filming ? { opacity: 0.4, transition: 'opacity 600ms ease' } : undefined;
+  // the globe and the big year on another entry than the reader's: the folded reading, which names
+  // the reader's, is out of sight until a way in is chosen (the timeline and the sheet follow the globe)
+  const openingLook = app.opening && (filming || growing != null);
   // the caption keys its count on the index: with the open event's it held still and the years
   // jumped, so it is handed the moment's own, and counts back to rest when the run ends
   const yearApp = useMemo(() => (growing == null ? app : { ...app, event: shownEvent, index: growing }), [app, growing, shownEvent]);
@@ -987,7 +993,12 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             onPaths={() => app.setShowLanding(true)}
             onExplore={() => {
               setHint(true);
-              app.endOpening();
+              // the reader begins on the map in front of them (Rome at its widest, after the film),
+              // with the reading still folded: it was the first entry, a flight back to Italy in
+              // 1000 BCE, and a page of reading over the globe they had chosen to look at
+              explored.current = true;
+              if (growing != null && growing !== app.index) app.jumpToEventId(app.events[growing].id);
+              else app.endOpening();
             }}
             onSay={say}
           />
@@ -1189,7 +1200,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       {side ? (
         <>
           {/* the folded card makes way for the opening's offer on a phone held sideways */}
-          <div hidden={foldedAway} style={steppedBack}>
+          <div hidden={foldedAway} style={openingLook ? OUT_OF_SIGHT : steppedBack}>
           <SideReader
             open={readerOpen}
             onToggle={() => {
@@ -1206,7 +1217,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             <NextStepLine />
             <PlayControls />
             <div className="min-w-0 flex-1" style={steppedBack}>
-              <Timeline events={app.events} index={app.index} onSelect={app.jumpFree} visible={app.visibleSet} compact={vp.h < 700} />
+              <FilmFollows events={app.events}>
+                {(film) => <Timeline events={app.events} index={film ?? growing ?? app.index} onSelect={app.jumpFree} visible={app.visibleSet} compact={vp.h < 700} />}
+              </FilmFollows>
             </div>
           </div>
         </>
@@ -1240,14 +1253,24 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           label={app.selectedRegion || app.selectedPolity ? 'Region history' : 'Event details'}
           header={
             <div style={steppedBack}>
-              <SheetHead snap={snap} onToggleSize={() => sheetRef.current?.snapTo(snap === 'full' ? 'half' : 'full')} />
+              <FilmFollows events={app.events}>
+                {(film) => (
+                  <SheetHead
+                    snap={snap}
+                    onToggleSize={() => sheetRef.current?.snapTo(snap === 'full' ? 'half' : 'full')}
+                    shown={app.opening && (film ?? growing) != null ? app.events[(film ?? growing)!] : null}
+                  />
+                )}
+              </FilmFollows>
             </div>
           }
           footer={
             <div className="relative" style={steppedBack}>
               {/* playback can run here too (Space on a keyboard); its hairline rides on the rail's edge */}
               <NextStepLine className="-top-px" />
-              <MobileTimelineRail events={app.events} index={app.index} onSelect={app.jumpFree} visible={app.visibleSet} onOpenFull={() => setList(true)} />
+              <FilmFollows events={app.events}>
+                {(film) => <MobileTimelineRail events={app.events} index={film ?? growing ?? app.index} onSelect={app.jumpFree} visible={app.visibleSet} onOpenFull={() => setList(true)} />}
+              </FilmFollows>
             </div>
           }
         >
@@ -1524,4 +1547,12 @@ function PlayControls() {
       </div>
     </div>
   );
+}
+
+const OUT_OF_SIGHT: React.CSSProperties = { visibility: 'hidden' };
+
+/** what follows the opening's film (the timeline, the sheet's head), handed the entry it has reached, or null; only this re-renders as it plays */
+function FilmFollows({ events, children }: { events: readonly RomeEvent[]; children: (film: number | null) => React.ReactNode }) {
+  const years = useMemo(() => events.map((e) => e.year), [events]);
+  return <>{children(useFilmIndex(years))}</>;
 }
