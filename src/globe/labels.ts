@@ -402,12 +402,11 @@ export class LabelLayer {
     // an arrowhead is held as a point is: 'Rubicon' was printed through the head of the march past it
     const points = [...marks, ...cands.filter((c) => c.l.spec.kind === 'arrow')].map((c) => ({ r: [c.x - 7, c.y - 7, c.x + 7, c.y + 7] as [number, number, number, number], k: 'point', id: c.l.spec.id }));
     const claims = marks.map((c) => ({ r: [c.x - 5, c.y - c.l.h / 2, c.x + c.l.w, c.y + c.l.h / 2] as [number, number, number, number], k: 'claim', id: c.l.spec.id }));
-    // a route's name never moves (it is drawn where it falls), so it is held too: with Rome's point
-    // held, the Allia's name went up a line onto "Brennus to Rome" (390 BCE). stories have no routes
-    // named this way, so their layouts are unchanged
     // a journey's name set at the middle point of its path printed over that point's mark and the
     // arrowhead ('Legio XIII crosses' on the Rubicon, 49 BCE): it stands beside its line instead,
-    // clear of every mark, mark's name and arrowhead, or not at all
+    // clear of every mark, mark's name and arrowhead, or not at all. where it stands is then held
+    // too: with Rome's point held, the Allia's name went up a line onto "Brennus to Rome" (390 BCE).
+    // stories have no routes named this way, so their layouts are unchanged
     const held: Rect[] = [...this.avoid, ...points.map((p) => p.r), ...claims.map((p) => p.r)];
     const beside = new Map<Live, [number, number] | null>();
     const routes: { r: Rect; k: string; id: string }[] = [];
