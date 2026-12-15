@@ -52,7 +52,7 @@ export function fuzzyFind<T>(
   /** a word found in the last field counts for more too, half what the name's do (an event's names on the globe) */
   strongLast = false
 ): FuzzyHit<T>[] {
-  // the apostrophe a phone types is the one a keyboard does
+  // a phone types the curly apostrophe and the data has both: read each as the straight one
   const q = query.trim().slice(0, MAX_QUERY).trimEnd().toLowerCase().replace(/\s+/g, ' ').replace(/\u2019/g, "'");
   if (!q) return [];
   // split as the texts are, so "nero's" and "nero’s" (the apostrophe a phone types) are nero
