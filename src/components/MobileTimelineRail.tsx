@@ -10,6 +10,7 @@ import { useApp } from '../lib/useAppState';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { onlyLabel } from './ui';
 import { fade, Stops, useGradientIds, usePathView } from './Timeline';
+import { useExtentShares } from '../lib/useExtentShares';
 
 // readout above, track in the middle, era control below, so they never collide
 const H = 78;
@@ -81,6 +82,14 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   );
 
   const x = useCallback((year: number) => PAD + scale.toT(year) * (w - PAD * 2), [scale, w]);
+  const shares = useExtentShares();
+  const reach = useMemo(() => {
+    if (!shares || shares.length !== events.length || w <= PAD * 2) return null;
+    const base = TRACK_Y + TRACK_H;
+    const pts = events.map((e, i) => [x(e.year), base - shares[i] * (TRACK_H - 3)] as const);
+    const line = pts.map(([px, py], k) => `${k ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`).join('');
+    return { line, area: `${line}L${pts[pts.length - 1][0].toFixed(1)} ${base}L${pts[0][0].toFixed(1)} ${base}Z` };
+  }, [shares, events, x, w]);
 
   const nearestTo = useCallback(
     (clientX: number, rect: DOMRect): number | null => {
@@ -289,6 +298,9 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
           <linearGradient id={g.id('band-on')} x1="0" y1="0" x2="0" y2="1">
             <Stops s={[[0, fade('accent', 38)], [1, fade('accent', 12)]]} />
           </linearGradient>
+          <linearGradient id={g.id('reach')} x1="0" y1="0" x2="0" y2="1">
+            <Stops s={[[0, fade('accent', 30)], [1, fade('accent', 6)]]} />
+          </linearGradient>
           <linearGradient id={g.id('edge')}>
             <Stops s={[[0, fade('accent', 15)], [0.5, fade('accent', 100)], [1, fade('accent', 15)]]} />
           </linearGradient>
@@ -338,6 +350,13 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
               </g>
             );
           })}
+          {/* Rome's reach along the well, as on the desktop's timeline: how much of the map it held at each event */}
+          {reach && (
+            <g pointerEvents="none" aria-hidden="true">
+              <path d={reach.area} fill={g.url('reach')} />
+              <path d={reach.line} fill="none" stroke={fade('accent', 60)} strokeWidth={1} strokeLinejoin="round" />
+            </g>
+          )}
         </g>
 
         {/* weight-3 events only, anything more is noise at this size. while a path runs the ones off
