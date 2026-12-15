@@ -653,8 +653,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // (Trajan's over the huts of 1000 BCE was about another map)
   const storyIx = useRulerIndex();
   // fixed by whether the film played, not by the run: with no film, Rome grows behind the card
-  // from a few seconds in, and the offer would change under the reader's eye
-  const looking = filmed.current;
+  // from a few seconds in, and the offer would change under the reader's eye. after the film it
+  // holds while the globe rests on Trajan's empire; a press that stops the rest puts the globe
+  // back on the reader's entry, and the offer goes with it
+  const looking = filmed.current && growing != null;
   const restStory = useMemo(() => {
     if (!app.opening || !storyIx) return null;
     const rest = app.events[eventIndexById(GROWTH_REST)];
@@ -1302,9 +1304,11 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             setSnap(id);
             setSheetH(px);
           }}
-          // on a tour the arrows and flicks walk the path, as the reader's own footer does
-          onSwipeLeft={() => nb.go(1)}
-          onSwipeRight={() => nb.go(-1)}
+          // on a tour the arrows and flicks walk the path, as the reader's own footer does. while the
+          // opening shows another entry the head's arrows are hidden, and a flick would step from the
+          // reader's own, not from the one the head names: it does nothing until a way in is chosen
+          onSwipeLeft={() => (app.opening && growing != null ? undefined : nb.go(1))}
+          onSwipeRight={() => (app.opening && growing != null ? undefined : nb.go(-1))}
           label={app.selectedRegion || app.selectedPolity ? 'Region history' : 'Event details'}
           header={
             <div style={steppedBack}>
