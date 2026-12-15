@@ -85,15 +85,17 @@ void main() {
   // territory steps back as you come in close, the land itself is the point down there
   ov *= uTintFade;
   if (ov.a > 0.002) {
-    // a strong fill (Rome's lands, the corpus's rivals) keeps close to one lightness wherever it
-    // lies: the land moves it a little, so texture and river valleys still read, and the relief
-    // comes from the light. it had followed the land's brightness so far that Rome's gold was rust
-    // over Britain and cream over Egypt, which is how a province and a client state are told
-    // apart. a faint fill (a people, a power the Mediterranean had barely heard of) still follows
-    // the land as before: held at one lightness it stood out of dark forest as a pale slab
+    // Rome's own lands keep close to one lightness wherever they lie: the land moves the gold a
+    // little, so texture and river valleys still read, and the relief comes from the light. it had
+    // followed the land's brightness so far that Rome's gold was rust over Britain and cream over
+    // Egypt, which is how a province and a client state are told apart. everyone else's colors
+    // (cool, and faint fills) follow the land as before: held at one lightness, a people beyond
+    // the Rhine stood out of dark forest as a pale box
     vec3 tint = ov.rgb / ov.a;
     float l = lum(albedo);
-    float strong = smoothstep(0.3, 0.55, ov.a);
+    // Rome's: warm, red over blue and over green, and laid on strongly
+    float warm = smoothstep(0.35, 0.6, (tint.r - tint.b) / max(tint.r, 1e-3)) * step(tint.g, tint.r);
+    float strong = smoothstep(0.3, 0.55, ov.a) * warm;
     float k = mix(clamp(pow(l / 0.16, 0.55), 0.42, 1.45), 1.08 * clamp(pow(l / 0.16, 0.22), 0.82, 1.18), strong);
     vec3 tinted = tint * k;
     // and a strong fill is laid on more fully from a distance, so little of the land's own colour
