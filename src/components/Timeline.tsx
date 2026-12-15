@@ -1354,8 +1354,9 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                     pointerEvents="none"
                   />
                 )}
-                {/* the era the strip above is a closer look at: its tile is ringed. gold where the
-                    reader is in it, plain where they are only looking it over */}
+                {/* the era the strip above is a closer look at: its tile is lit. gold where the reader
+                    is in it, plain where they are only looking it over. a tint, not a ring: a ring
+                    is keyboard focus's alone */}
                 {zoomedHere && (
                   <rect
                     x={x0 + 1}
@@ -1363,9 +1364,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                     width={Math.max(0, x1 - x0 - 2)}
                     height={ERA_H - 1}
                     rx={Math.min(4, Math.max(0, (x1 - x0 - 2) / 2))}
-                    fill="none"
-                    stroke={active ? fade('accent', 55) : fade('ink', 45)}
-                    strokeWidth={1}
+                    fill={active ? fade('accent', 14) : fade('ink', 8)}
                     pointerEvents="none"
                   />
                 )}
@@ -1377,8 +1376,8 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                   height={ERA_H - 1.5}
                   rx={Math.min(3.5, Math.max(0, (x1 - x0 - 2.5) / 2))}
                   fill="none"
-                  stroke="var(--color-accent)"
-                  strokeWidth={1.5}
+                  stroke="var(--color-ink)"
+                  strokeWidth={2}
                   className="opacity-0 group-focus-visible:opacity-100"
                   pointerEvents="none"
                 />
