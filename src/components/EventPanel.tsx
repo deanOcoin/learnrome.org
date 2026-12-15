@@ -1206,8 +1206,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 
         {/* the place itself through time: other entries the globe marks here, centuries apart */}
         {!brief && prose && ground.length > 0 && (
-          <section className="mt-5" aria-labelledby={`${hid}g`}>
-            <h2 id={`${hid}g`} className="eyebrow">Here in other years</h2>
+          <section className="mt-5" aria-labelledby={`${hid}h`}>
+            <h2 id={`${hid}h`} className="eyebrow">Here in other years</h2>
             <Thread key={event.id} items={ground} year={event.year} read={read} cap onPick={follow} onOpened={rowOpened} far={() => ''} />
           </section>
         )}

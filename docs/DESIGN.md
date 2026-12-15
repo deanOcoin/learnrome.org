@@ -76,7 +76,7 @@ there at start-up.
 **Rome** is one warm hue at four saturations: `core`, `provincial`, `client`,
 `contested`. Breakaway territory is the provincial hue hatched, conquests about
 to be given back are dotted, and former Roman land keeps a dashed ochre ghost
-of an outline. The colour keeps close to one lightness wherever it lies: the
+of an outline. The color keeps close to one lightness wherever it lies: the
 land moves it only a little, so its texture and valleys read and the relief
 comes from the light, but forest and sand under the same gold give the same gold.
 (It had followed the land's own brightness so far that a province over Britain
@@ -158,7 +158,8 @@ on a globe', a sentence on what the place is and that thirty-four rulers have an
 animated story on the way, and three ways in, 'Start at the beginning' lit gold
 (the first path from its first stop), 'Choose a path' and 'Explore on my own'.
 Under them, a quiet row offers the story behind what the globe shows: Trajan's
-over his empire after the film, the reader's own entry's after a skip. The stories
+over his empire after the film, and after a skip the first story from the reader's
+own entry on (Romulus's, on a first visit). The stories
 are the quickest way in, and a first visit used to meet them two menus deep.
 The top bar's Paths lights to match. On a phone held sideways the card takes the
 folded reader card's place at the top right while it is up, and the planet
@@ -174,7 +175,7 @@ year lives in its
 sheet, which stays with the reading, so while it runs the big year stands over
 the phone's globe too. The paths are the same dialog as ever, and closing it
 goes back to the card. The first choice ends the opening and brings the reading
-back: 'Start at the beginning', a path, Escape, play, any move to another event,
+back: 'Start at the beginning', a path, play, any move to another event,
 a region or a power pressed, or the reading opened by hand. 'Explore on my own'
 (and Escape, which means the same) begins on the map in front of the reader,
 Rome at its widest after the film, with the reading still folded: it used to
@@ -253,7 +254,7 @@ that choice is kept. The bar holds still under a drag and opens the era the
 drag ended in when it is let go. Under its ticks lies the shape of Rome's
 reach, a low gold silhouette of how much of the map Rome held at each event, as
 a share of the most it ever held (the sums At a glance draws, never square
-kilometres): it rises through the Republic, stands highest under Trajan and falls
+kilometers): it rises through the Republic, stands highest under Trajan and falls
 away to 476, in whatever stretch the bar is showing. The phone's rail carries it
 along its well.
 

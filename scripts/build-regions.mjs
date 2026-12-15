@@ -279,7 +279,7 @@ for (const id of PRIORITY) {
 // regions (a hole in their union, smaller than MAX_GAP square degrees), the globe showed bare land
 // in the middle of a province: triangles on the Apennines by the Via Salaria, by Beneventum, round
 // Lake Geneva. each such gap goes to the region that borders most of it. a larger hole is left
-// as it is: nothing tonight's regions enclose that big is meant to be one of them
+// as it is: nothing these regions enclose that big is meant to be one of them
 const MAX_GAP = 1.5;
 function closeGaps(parts, union, clip, what) {
   const key = (p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;

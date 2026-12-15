@@ -75,8 +75,9 @@ export function howFar(here: RomeEvent, other: RomeEvent): string {
 }
 
 // entries marked this close together happened at one place, as the globe draws it: a city and its
-// walls, a battlefield and the town it is named for
-const SAME_PLACE_KM = 25;
+// gates and walls, a sanctuary and its town. no further: at 25 km Rome's history came under Alba
+// Longa, Ostia and Veii, which are places of their own
+const SAME_PLACE_KM = 7;
 // and years this close are one moment, not the same ground at another time
 const OTHER_YEARS = 10;
 

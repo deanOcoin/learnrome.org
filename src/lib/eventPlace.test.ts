@@ -68,7 +68,9 @@ describe('the same ground in other years', () => {
   const byId = (id: string) => EVENTS.find((e) => e.id === id)!;
   it('finds the entries marked at an entry\'s own place, centuries apart', () => {
     expect(sameGround(byId('carthage-corinth-146bce'), EVENTS).map((e) => e.id)).toContain('vandals-africa-429ce');
-    expect(sameGround(byId('cynoscephalae-197bce'), EVENTS).map((e) => e.id)).toContain('pharsalus-48bce');
+    expect(sameGround(byId('freedom-greeks-196bce'), EVENTS).map((e) => e.id)).toContain('nero-greece-66ce');
+    // a neighboring town is a place of its own, not the same ground: Alba Longa is not Rome
+    expect(sameGround(byId('tullus-alba-673bce'), EVENTS).some((o) => o.markers?.[0]?.label === 'Rome')).toBe(false);
   });
   it('leaves out the entry itself, those it is already tied to, the same moment, and an entry with no mark', () => {
     const e = byId('carthage-corinth-146bce');
