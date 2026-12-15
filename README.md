@@ -37,10 +37,25 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   path stops at them, the reading offers one wherever its ruler belongs, the
   timeline marks them with coins, and Play through history offers each and goes
   on. A story carries on where you left it and plays at three paces.
-- **A way in.** A first visit opens on the planet, with Rome growing across it
-  from the Republic to 476 while a card offers to start at the beginning, choose
-  one of eight paths, or explore alone. The first path walks the whole story in
-  time order, and its early stops show how the app works as you go.
+- **A way in.** A first visit opens with twenty-five seconds played on the
+  globe itself: the hills above the Tiber in 1000 BCE, the founding, the first
+  great road drawing south to Capua, Hannibal coming over the Alps, Rome at its
+  widest under Trajan, and the empires beyond it joined by the Silk Road. Any
+  press skips it. Then a card offers to start at the beginning, choose one of
+  eight paths, or explore alone. The first path walks the whole story in time
+  order, and its early stops show how the app works as you go.
+- **Roads, walls and works, in their years.** 35 roads, 8 trade routes, 7
+  frontier walls and 61 single works lie on the land from the year they stood.
+  The Via Appia reaches Capua in 312 BCE, Beneventum in 268 and Brundisium in
+  244; Hadrian's Wall goes up in 122 CE; the Silk Road opens stage by stage.
+  41 rivers and the seas, straits and ranges around them carry the names the
+  ancient world used. Press any of them for what it was, how long, and what it
+  is called now; press a city again for each thing that stood in it, the
+  Colosseum and eight more at Rome in 117 CE.
+- **The globe follows the reading.** The places an entry names keep their full
+  ink and every other name steps back; a pointer on a place in the text rings
+  it on the globe. The events that led to an entry and came of it are marked at
+  their own places, a press away, and each says how far off it happened.
 - **The Greeks**, from the first Olympic games and the colonies in Italy that
   gave Rome its alphabet to Alexander, the kingdoms after him and what Rome took
   from them, with a path of their own through it all.

@@ -15,6 +15,7 @@ src/
     EventPanel.tsx        an event; RegionHistoryPanel / PolityPanel for selections
     Timeline.tsx          the timeline bar; MobileTimelineRail.tsx its compact form
     YearCaption.tsx       the big year; CaptionNotes.tsx (lazy) the era's meaning, who ruled
+    Opening.tsx           a first visit's card; PreludeLine.tsx (lazy) the film's caption
     TourBar.tsx           a path's bar; PathStops.tsx its list of stops (both lazy)
     MapView.tsx           the old flat map, kept only as the fallback without WebGL2
   globe/
@@ -30,6 +31,8 @@ src/
     labels.ts             DOM labels, culled and packed each frame (laid out once first in view)
     stars.ts              the catalogue, precessed to the year
     world.ts              the world layer, asked questions by year
+    works.ts              roads, routes, walls and works by year; which line a point is on
+    card.ts               the words of the card a press on the globe raises
     story.ts              a ruler's story driving the globe (storyTypes.ts: the port)
   rulers/
     roster.ts             every ruler: reign, how they came and went, land, deaths in war
@@ -50,6 +53,9 @@ src/
     useAppState.ts        ALL app state, exposed through context
     watchLog.ts           which stories were watched, where one was left, the pace
     useViewport.ts        which way the reader docks (viewport, never user-agent)
+    prelude.ts            the opening film's small store; preludeScript.ts the film as
+                          data; preludeRun.ts (lazy) plays it on the globe
+    eventPlace.ts         where an event happened, and how far two events lie apart
     resolveControl.ts     folds control deltas into state per event
   data/
     events/*.ts           13 authored era modules, the source of truth
@@ -58,6 +64,9 @@ src/
     world/regions/*.ts    the world layer, authored by region
     world/horizon.ts      how far the Mediterranean world could see, and when
     world/generated/      compiled by npm run build:world
+    works/*.ts            roads, trade routes, frontier walls and single works, with years
+    terrain/*.ts          rivers, seas, straits, ranges and deserts by their ancient names
+    terrain/generated/    the rivers' courses (npm run build:rivers)
     regions.json          75 Roman regions, land-clipped (picking, outlines)
     regions-globe.json    the same partition carved from unclipped seeds, plus
                           the inland borders between regions
@@ -135,6 +144,38 @@ steps are playback; any other move the reader makes stops it and is a look. `src
 is read, because the scroller holds a different text while a history is open.
 `WayBack.tsx` is the one row that shows all of this.
 
+**The opening's film.** Where motion is welcome and there is a globe, a first
+visit's opening begins with about twenty-five seconds of the globe itself
+before its card: the hills in 1000 BCE, the founding, the Via Appia drawing
+itself to Capua, Hannibal's march, 146 BCE, Trajan's empire, then Parthia, the
+Kushans and Han China with the Silk Road across all three. It is a story in the
+sense the rulers' stories are. `src/lib/preludeScript.ts` is the film as data
+(camera stops, the year at each moment, the captions, two routes, a few marks
+and four lands named at the end), pure and unit-tested; `makePrelude().at(t)`
+is the frame for a time. Its silk line follows the works' own Silk Road, by the
+branch `SILK_WAY` prefers (`trunkOf`).
+`src/lib/preludeRun.ts`, a chunk asked for when the globe reports that it has
+drawn, hands those frames to the globe through the port a ruler's story uses
+(`begin`, `drive`, `end` in `src/globe/storyTypes.ts`), so nothing runs a second
+loop; `begin({ works: true })` keeps the roads on the land under it, and they
+draw in as its years pass. The first paint carries only `src/lib/prelude.ts`:
+the phase (`idle`, `playing`, `landing`, `over`), the caption and the film's
+year, each a small store outside React state. `YearCaption.tsx` writes the
+film's year into its own nodes, and the caption with its Skip button is
+`PreludeLine.tsx`. A press, a key, a wheel, Skip, the page being hidden or a
+lost WebGL context ends it at once and the card comes as it always did (after
+a press, only once that finger has lifted, so the press cannot land on one of
+the card's buttons); played to its end, the card rises over Trajan's map
+(`useRomeGrows(…, atRest)`) and the globe is the app's again. The card never
+waits on the film: if its code has not come four seconds after it was asked
+for, if it cannot begin, or if its frames stop being asked for (a watchdog in
+`preludeRun.ts`), the card comes without it. The shell refits it when the
+window changes (`fitPrelude`). Whatever entry the app has open, it begins on
+the first entry's map.
+A returning visitor and `prefers-reduced-motion` never see it. 'Watch
+the opening again' in About (`replayOpening()` in `useAppState.ts`) forgets the
+visit and reloads at the root: the read marks and the reader's event stay.
+
 The timeline bar draws the whole story on one piecewise scale
 (`timelineScale.ts`) with a stretch of it opened up: a `ScaleView {v0, v1, f}`
 gives the stretch `v0..v1` the share `f` of the bar and what lies either side
@@ -206,6 +247,16 @@ imported by `index.css`; the tokens and anything shared stay in `index.css`.
    point, or a line above or below it, with its mark still on the place. The corpus regions are named for Roman provinces, which is wrong
    before there was a province, so a region a rival holds takes its holder's
    name from the world layer, or a plain one from `src/data/regionNames.ts`.
+   The planet is cut into cells of 20 degrees and only the cells on the
+   camera's side are visited, each name gated on facing and zoom before it is
+   projected. While events are passed quickly the set of names is rebuilt at
+   most every 100 ms. Names can step back: when the reader rests on an entry,
+   the regions and cities its text names keep their full ink and the rest go to
+   0.42 (`setFocus`, fed by `reportNamed` in `src/lib/landing.ts`); a pointer or
+   the keyboard on a place link in the reading rings that place and dims the
+   others further (`setPoint`; the ring takes no room among the names, so the
+   place's own name stays under it). A hand on the globe puts every name back,
+   and a story's end applies whatever changed under it.
 
 It only renders when something changed: the camera moved, a tile is ready to
 go up, a fade is running. Otherwise the loop parks, with no
@@ -466,6 +517,72 @@ white into a small equirectangular canvas, blurred, and sampled by the
 planet's shader, which dims and cools whatever lies outside them. Names of
 polities and places outside the known world are held back until you zoom in.
 
+## Roads, works and the land
+
+Two more layers sit on the globe, both lighter than the world layer and both
+fetched only once the globe is up.
+
+**Works** (`src/data/works/`, rules in `docs/content/WORKS.md`): 35 roads, 8
+trade routes, 7 frontier walls and 61 single works (a harbor, a temple, a
+library, a mine). A line is a list of stretches, each with the year it opened
+and, where it has one, the year it closed, so the Via Appia reaches Capua in
+312 BCE, Beneventum in 268 and Brundisium in 244. A single work stands at a
+point, or `in` a city of the world layer. `works.test.ts` holds the data to its
+rules: unique ids, years that make sense, no leg longer than a road, a wall or
+a sea lane can be, a waypoint beside a city standing on the city, a stated
+length that fits the drawn one, a note in the house voice.
+
+**The land** (`src/data/terrain/`): 41 rivers and 37 seas, straits, ranges and
+deserts under the names the ancient world used, each with today's name and a
+note. The rivers' courses are generated: `npm run build:rivers` reads Natural
+Earth's 1:10m centerlines (the pinned download `scripts/fetch-earth-sources.sh`
+makes), joins the named pieces of each river, thins them and writes
+`generated/rivers.gen.json`, and `terrain.test.ts` fails if that drifts.
+
+`src/globe/works.ts` is the part with no three.js in it: which stretches stand
+in a year, which works belong to which city, where a line's name goes, and
+which line a point of the ground is on. The engine draws from it:
+
+- **Lines by look and rank.** Roman roads, others' roads, trade routes, Roman
+  walls and others' walls are five looks, each split by the work's rank into
+  its own `LineSet` (fifteen, made when the data arrives), so a set can fade as
+  the view widens past what its rank deserves (a great road shows from a
+  continent away, a lesser one from a province) and a year that changes one
+  stretch rebuilds one set. The line buffers are warmed at idle, and again
+  after a story, which drops what was waiting; a faded set is not drawn at
+  all. Widths scale down from far out. Rivers are two sets, the six great ones
+  and the rest.
+- **Drawn in.** A stretch that opens with the step just taken, in view, leaves
+  the standing sets and draws itself along its course in 1.6 s, then joins
+  them; so does the road an entry is about, whenever the reader comes to rest
+  on that entry. While it draws it is as strong as the set it will join, so
+  nothing pops as it joins, and it draws only while it can be seen: a flight
+  in from far away finds the road still to draw, and a view that stays too
+  wide finishes it unseen. A year passed through, the first year drawn and
+  reduced motion have it whole at once.
+- **Named beside the line.** A road's, a wall's, a route's or a river's name is
+  set off its point by half its own box (`besideOf` in `works.ts`,
+  `LabelSpec.off`): above a line that runs across the screen, to the right of
+  one that runs up, so the line's own stroke never strikes it through. A
+  feature with a `from` goes unnamed before that year.
+- **Pressed.** Every name the layers add is a button like a city's, and a
+  point on the ground within a few pixels of a road, a wall or a river is that
+  line (`nearestLine`), so a line can be pressed along its length. The card's
+  words come from `src/globe/card.ts` (`workCard`, `natureCard`), which also
+  lists what stands in a city on that city's card; a press on the city while
+  its card is up shows each of those works in turn (`workInPlaceCard`; the
+  wrapper remembers the card that was up as the press began, since the press
+  itself puts every card away). The same rows are in search (`loreRows` in
+  `CommandPalette.tsx`) and the kinds in the key.
+- **Tied events.** The events an entry names under What led here and What came
+  of it are marked at their places while the reader rests on it (`setTies`),
+  named and dated, while the view is no wider than 90 degrees; a press opens
+  that event with the way back kept, and a pointer on one draws the thread to
+  it. None over the whole planet a first visit opens on.
+
+A ruler's story has the land to itself: both layers and the ties go while one
+plays (`extras`), and come back as it ends.
+
 ## When things go wrong
 
 - **A lost WebGL context** (a GPU reset, a long spell in a background tab) is
@@ -512,13 +629,21 @@ path's bar is fetched at idle. There are no italic faces: a late one relays out 
 and a phone's browser counts that repaint as the page's largest paint. Search's
 chunk is warmed a few seconds after load, so the first Cmd-K finds its field
 ready.
+The roads and works (about 85 KB) and the rivers with the land's names
+(about 200 KB, mostly courses) are two chunks the globe asks for once it has
+drawn; until they land the globe is as it was without them. The film's code
+comes the same way, only on a first visit. `check-dist` refuses any of the
+three in the first paint.
 
 ## Checking it
 
 `npm test` runs the corpus validators (control state pinned at seventeen
 checkpoint years against the manifests), the generated-file drift tests, the
 world layer's checkpoints and drift test, the globe's maths (projection,
-flights, picking geometry), search and the license notices. `npm run typecheck` must
+flights, picking geometry), the works' and the land's data against their rules,
+the film's script (time never runs back, it asks only for years the globe
+built ahead, every caption stays up long enough to read), search and the
+license notices. `npm run typecheck` must
 be clean. Rendering, layout and input can only be checked in a real browser:
 headless Chrome through puppeteer-core renders the globe, `?debug=globe` makes
 it drawable on demand (in the dev server, and in builds made with
@@ -549,6 +674,11 @@ sizes. The workbenches `?dev=kit`, `?dev=stage`, `?dev=style`, `?dev=rulers` and
   build (check-dist refuses them, as it refuses `__globe`).
 - A story is data: the stage draws only when told and owns no clock, and the
   globe is driven from inside its own loop.
+- The opening's film is a story too: data evaluated at a time, played through
+  the globe's story port. Its code, the works and the rivers stay out of the
+  first paint.
+- A work's id and a river's id are permanent once shipped: search rows and
+  cards are keyed on them.
 - Nothing under `src/rulers`, `src/stage` or a story loads with the first paint.
 - A story's art takes its colors only from `src/stage/paint/pigments.ts` and the
   looks' paints, the one place outside `@theme` a color may be written.

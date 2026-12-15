@@ -45,6 +45,18 @@ the timeline and every control are where they were.
 - **The past, not the present.** Reservoirs behind modern dams are painted out
   of the imagery. Coastlines that have moved since antiquity are not; that is
   noted in "How to read the globe".
+- **What was built.** Roads, frontier walls and trade routes lie on the land in
+  the year they stood, as lines finer than any border: a road is a thin solid
+  line with a dark edge so it holds on pale ground, a wall a heavier line cut
+  into stones, a route a line broken into short dashes, dark-edged like a road,
+  because nobody built a route and no one track was it. (Dots are kept for the
+  thread between two events.) A line's name stands just beside it, never on
+  it, where its own stroke would strike the name through. They thin out as the
+  view widens and the lesser ones go first,
+  so the whole Mediterranean shows a dozen great roads and a province shows its
+  own. A small arch marks a single work (a harbor, a library, a mine). Rivers
+  are the palest lines of all, and seas, straits and ranges carry the names the
+  ancient world used, set wide and quiet like a chart's.
 
 ## Color
 
@@ -59,6 +71,7 @@ there at start-up.
 | `--color-ink`, `--color-ink-dim` | text |
 | `--color-accent` | the current thing: the year, the playhead |
 | `--color-patina` | one meaning only: a correction, the verified reading |
+| `--color-road`, `--color-route`, `--color-river` | what was built on the land, and its rivers |
 
 **Rome** is one warm hue at four saturations: `core`, `provincial`, `client`,
 `contested`. Breakaway territory is the provincial hue hatched, conquests about
@@ -73,9 +86,14 @@ Ptolemies in the world layer are the same color. The other thirteen families
 neighbors have one of their own, so they don't read as Celts. Peoples rather
 than states get a dotted, softer edge.
 
+**Roads and routes** keep the rule: Rome's roads and walls are a warm cream,
+anyone else's (the Persian Royal Road, the Great Wall) a cool gray-blue, and a
+trade route is cool too, since it was nobody's. Rivers are a lighter blue than
+the sea they run to.
+
 **The veil.** What the Mediterranean world hadn't heard of yet is desaturated
 and dimmed, with a blurred edge, because the edge of the known world was a
-blur of rumour. Names there wait until you zoom in.
+blur of rumor. Names there wait until you zoom in.
 
 There is still no red/green pair anywhere.
 
@@ -89,8 +107,9 @@ thousand words here): a large opening line, a comfortable body with generous
 leading, no one-word last lines, and on a phone's narrow column long words may
 hyphenate (Latin in italics never does). Figures use Inter's open digits and,
 where they line up, tabular numerals. Names on the globe are upright: uppercase
-and tracked for regions, plain for powers and places. No small caps, no italic
-labels, no Roman numerals as labels.
+and tracked for regions, plain for powers and places, and spaced wide in
+sentence case for seas, straits and ranges, as a chart sets them. No small
+caps, no italic labels, no Roman numerals as labels.
 
 Labels are plain words: sentence case, in the page's own type, a step quieter
 than what they head (`.eyebrow`). 'Before · 217 BCE', 'On the globe', 'Middle
@@ -269,6 +288,26 @@ being redrawn. Nothing animates on the first paint, and under
 zoom and a key's turn land at once, and every final state is right without its
 animation.
 
+A road draws itself along its course when the reader steps into the year it
+opened, from the end it was built from, and is simply there when years go by
+faster. That is the same rule as the rest: it moves because it says when.
+
+**The opening's film.** A first visit begins with about twenty-five seconds in
+which the globe shows what it can do before anyone is asked to choose: the
+planet turns to Italy and falls to the hills above the Tiber in 1000 BCE, the
+city is founded, the Via Appia draws south to Capua, Hannibal's line comes
+over the Alps, Rome's gold spreads to Trajan's reach, and the camera pulls out
+to Parthia, the Kushans and Han China with the Silk Road crossing all three.
+One plain sentence stands at the foot for each beat and the big year runs with
+it, standing on any year a sentence names for as long as that sentence is up.
+Only the film's own names show while the years run, and at the end four lands
+are named as the last sentence names them, each on its own ground clear of the
+silk's line. The reading and the timeline step
+back, and the globe's buttons and key leave until it is over. It is skipped by
+any press, key or scroll, and by a Skip button; the card with its three ways
+in follows either way. It never plays twice unless asked for in About, and never under
+`prefers-reduced-motion`, where the card comes as it always did.
+
 The rulers' stories are the one place where motion is the point rather than a
 signal: there the pictures move because they tell, and the rules above govern
 everything around them (the sheet, the controls, the captions).
@@ -367,6 +406,22 @@ Small things that orient a reader, all derived from data the app already has:
   with a recap. All of it stays in the browser's localStorage, and 'Forget what
   I've read' in About clears it.
 - Places the text names turn the globe to them.
+- While the reader rests on an entry, the regions and cities its text names
+  keep their full ink on the globe and every other name steps back, so two
+  city-states in an entry about them are the two names the eye finds. A
+  pointer or the keyboard on a place in the text rings it on the globe and
+  dims the rest further. A hand on the globe puts all the names back.
+- The events an entry leads from and to are small marks at their places, named
+  and dated ('Zama, 202 BCE'), while the view is no wider than a quarter of the
+  planet. A press opens that event and keeps the way back. In the reading their
+  rows say how far off each happened ('800 km away').
+- Roads, walls, routes, rivers, seas and single works can each be pressed for a
+  card: what it was, when, how long (in Roman miles too, for a Roman road),
+  what it is called today. A city's card lists what stood in it that year
+  ('The Colosseum: an amphitheater, from 80 CE.') and says that a press on the
+  city again brings more: each work's own card in turn, numbered ('2 of 9 in
+  Rome'), then the city again. Search finds them by either name, and the key
+  lists the kinds standing in the year on screen, in the color they have then.
 - A Roman word the reading uses as if known ('consul', 'tribune') is marked the
   first time it appears in an entry, with a line of fine dots in the text's own
   color: quieter than a place's solid gold line, and the word keeps its face
