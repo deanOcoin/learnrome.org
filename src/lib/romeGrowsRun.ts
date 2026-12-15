@@ -44,7 +44,9 @@ export function runRomeGrows(show: (i: number | null) => void, done: () => void,
     // a press on the card, or Escape (the card's own Explore), is a choice, which puts the run
     // away itself: Explore on my own begins on the map the run is showing, so it must still be
     // showing it when the click lands
-    if (e && e.target instanceof Element && e.target.closest('.opening')) return;
+    // so is a hand on the phone sheet's head or its grip: pulled up, the sheet opens the entry its
+    // head names, which is the run's, and the run must still be showing it when the sheet lands
+    if (e && e.target instanceof Element && e.target.closest('.opening, .sheet-head, .sheet-grip')) return;
     if (e?.type === 'keydown' && (e as KeyboardEvent).key === 'Escape') return;
     if (e?.type === 'pointerdown' && k >= 0 && e.target instanceof Element && e.target.closest('.globe-host')) e.stopPropagation();
     detach();

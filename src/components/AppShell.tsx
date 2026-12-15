@@ -652,7 +652,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // reader's own entry once a skip has put the globe back on it, or the first story after it
   // (Trajan's over the huts of 1000 BCE was about another map)
   const storyIx = useRulerIndex();
-  const looking = growing != null;
+  // fixed by whether the film played, not by the run: with no film, Rome grows behind the card
+  // from a few seconds in, and the offer would change under the reader's eye
+  const looking = filmed.current;
   const restStory = useMemo(() => {
     if (!app.opening || !storyIx) return null;
     const rest = app.events[eventIndexById(GROWTH_REST)];
@@ -1035,9 +1037,12 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             onSay={say}
             story={restStory}
             onStory={(id) => {
-              // the story is watched from the map behind the card: the reader is left on it after
+              // the story is watched from the map behind the card: after the film the reader is left
+              // on Trajan's entry, where it rests; otherwise on their own, not on whichever step
+              // Rome's growth has reached
               explored.current = true;
-              if (growing != null && growing !== app.index) app.jumpToEventId(app.events[growing].id, { replace: true });
+              const rest = eventIndexById(GROWTH_REST);
+              if (filmed.current && growing != null && rest >= 0 && rest !== app.index) app.jumpToEventId(GROWTH_REST, { replace: true });
               else app.endOpening();
               app.playStory(id);
             }}

@@ -1069,7 +1069,11 @@ export function useAppState() {
       // and focus given back to a control the reader had chosen (a dialog closing onto its opener)
       // keeps its standing: Space presses it, as it did before the dialog opened
       ownFocus.current = tabbing || (!!pressed && el.contains(pressed)) || el === chosen;
-      if (ownFocus.current) chosen = el;
+      // kept through a dialog, which takes focus and gives it back, and dropped the moment the
+      // app puts focus anywhere else: a control pressed once is not the reader's for good
+      const inDialog = !!el.closest('[aria-modal="true"]');
+      if (ownFocus.current && !inDialog) chosen = el;
+      else if (!ownFocus.current && !inDialog) chosen = null;
       tabbing = false;
       pressed = null;
     };
