@@ -92,10 +92,11 @@ void main() {
     vec3 tint = ov.rgb / ov.a;
     float l = lum(albedo);
     vec3 tinted = tint * 1.08 * clamp(pow(l / 0.16, 0.22), 0.82, 1.18);
-    // and laid on more fully, so little of the land's own colour shows through it: forest and sand
-    // under the same gold give the same gold, a faint colour stays faint
+    // and laid on more fully from a distance, so little of the land's own colour shows through it:
+    // forest and sand under the same gold give the same gold, a faint colour stays faint. coming
+    // in over a province the land's own texture is what there is to see, and it shows again
     float a = clamp(ov.a, 0.0, 1.0);
-    a = 1.0 - pow(1.0 - a, 1.3);
+    a = 1.0 - pow(1.0 - a, 1.0 + 0.3 * clamp((uTintFade - 0.7) / 0.3, 0.0, 1.0));
     albedo = mix(albedo, tinted, a * land);
   }
 
