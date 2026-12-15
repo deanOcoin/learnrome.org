@@ -248,6 +248,8 @@ export class GlobeEngine {
   private event: EventGraphics | null = null;
   private selection: { kind: 'region' | 'polity'; id: string } | null = null;
   private romanLines = new Map<string, LineSet>();
+  /** the statuses the borders in romanLines were built for */
+  private romanKey = '';
   private worldLines: { firm: LineSet; soft: LineSet } | null = null;
   private eventLines: LineSet[] = [];
   /** the way between this event's place and another's, and the name at its far end */
@@ -638,6 +640,8 @@ export class GlobeEngine {
       l.mat.stencilWriteMask = 0;
     }
     this.worldLines = { firm, soft };
+    // new line sets: whatever the borders were built for, these have nothing yet
+    this.romanKey = '';
     // the world layer may have landed first: now there's somewhere to draw it
     if (this.world) {
       this.worldKey = '';
@@ -1422,6 +1426,11 @@ export class GlobeEngine {
   }
 
   private rebuildRomanLines() {
+    // most steps leave every region where it was: the borders already built are right, and
+    // building them again (every arc densified, five buffers sent to the GPU) was a scrub's cost
+    const key = this.regions.map((r) => this.control[r.id as RegionId] ?? '').join(',');
+    if (key === this.romanKey) return;
+    this.romanKey = key;
     const groups: Record<string, LonLat[][]> = { province: [], frontier: [], contested: [], rival: [], lost: [] };
     for (const arc of this.arcs) {
       const sa = this.control[arc.a] ?? 'unshown';
