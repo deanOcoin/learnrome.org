@@ -91,12 +91,15 @@ function placeCard(id: string, world: World, year: number, fit: CardFit, here: r
     if (note) lines.push({ text: note, tone: 'note' });
   }
   // what stands here that year. the dot wears the works' mark, so every fit says at least their
-  // names, the best known three; a press on the city again goes through them all, and it says so
+  // names, the best known three; the whole card names the rest too (it had counted them, and
+  // reading all nine in Rome took ten presses to find what was there); a press on the city again
+  // goes through them all, and it says so
   const title = pl.names[idx].name;
   const others = here.length > 3 ? `${here.length - 3} ${here.length === 4 ? 'other' : 'others'}` : '';
   if (here.length && fit === 'full') {
     for (const w of here.slice(0, 3)) lines.push({ text: `${w.name}: ${lowerFirst(w.what)}, ${built(w)}.`, tone: 'ink' });
-    lines.push({ text: `${others ? `And ${others}. ` : ''}Press ${title} again to read about ${here.length > 1 ? 'each' : 'it'}.`, tone: 'dim' });
+    const rest = here.slice(3).map((w) => inLine(w.name));
+    lines.push({ text: `${rest.length ? `Also ${listed(rest)}. ` : ''}Press ${title} again to read about ${here.length > 1 ? 'each' : 'it'}.`, tone: 'dim' });
   } else if (here.length) {
     const named = listed(here.slice(0, 3).map((w) => inLine(w.name)));
     lines.push({ text: `Here ${here.length > 1 ? 'are' : 'is'} ${named}${others ? `, and ${others}` : ''}. Press again for ${here.length > 1 ? 'each' : 'it'}.`, tone: 'ink' });

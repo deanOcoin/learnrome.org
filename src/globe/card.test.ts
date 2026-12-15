@@ -246,14 +246,15 @@ describe('a card for something built, or for the land itself', () => {
     for (const fit of ['short', 'bare'] as const) expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, fit, [pharos, library])!).at(-1)).toBe('Here are the Pharos and the Library. Press again for each.');
     // and a city with none says nothing more than it did
     expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200)!).some((t) => /^Here|^Press/.test(t))).toBe(false);
-    // one work is 'it'; a name keeps its own capital where it has no article to lose; past three, the rest are counted
+    // one work is 'it'; a name keeps its own capital where it has no article to lose; past three, the
+    // whole card names the rest and a shorter one counts them
     const bridge: SiteWork = { ...pharos, id: 'bridge', name: "Trajan's Bridge", what: 'A bridge over the Danube' };
     expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'full', [bridge])!).slice(-2)).toEqual(["Trajan's Bridge: a bridge over the Danube, from about 280 BCE.", 'Press Alexandria again to read about it.']);
     expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'bare', [bridge])!).at(-1)).toBe("Here is Trajan's Bridge. Press again for it.");
     const five = [pharos, library, bridge, { ...pharos, id: 'd', name: 'The Museum' }, { ...pharos, id: 'e', name: 'The Heptastadion' }];
-    expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'full', five)!).at(-1)).toBe('And 2 others. Press Alexandria again to read about each.');
+    expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'full', five)!).at(-1)).toBe('Also the Museum and the Heptastadion. Press Alexandria again to read about each.');
     expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'short', five)!).at(-1)).toBe("Here are the Pharos, the Library and Trajan's Bridge, and 2 others. Press again for each.");
-    expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'full', five.slice(0, 4))!).at(-1)).toBe('And 1 other. Press Alexandria again to read about each.');
+    expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'full', five.slice(0, 4))!).at(-1)).toBe('Also the Museum. Press Alexandria again to read about each.');
   });
 
   it('gives each work standing in a city a card of its own, with its place among them and what the next press brings', () => {
