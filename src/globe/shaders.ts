@@ -201,11 +201,11 @@ void main() {
 
 // ---------------------------------------------------------------- space
 
-export const MILKY_FRAG = /* glsl */ `
-uniform mat4 uInvViewProj;
-uniform vec3 uCamPos;
-uniform mat3 uSky; // equatorial (of date) to world
-varying vec2 vNdc;
+// the Milky Way's brightness in one direction of the sky, in equatorial coordinates: the same at
+// every frame and from every place, so it is worked out once (MILKY_BAKE_FRAG, into a texture the
+// size of the sky) and each frame only reads it (MILKY_FRAG). three fbm sums a pixel had been the
+// costliest pass in a desktop's frame wherever space showed
+const MILKY_GLSL = /* glsl */ `
 float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float noise(vec3 p) {
   vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -213,11 +213,7 @@ float noise(vec3 p) {
              mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
 float fbm(vec3 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * noise(p); p *= 2.07; a *= 0.5; } return s; }
-void main() {
-  vec4 w = uInvViewProj * vec4(vNdc, 1.0, 1.0);
-  vec3 rd = normalize(w.xyz / w.w - uCamPos);
-  // back into equatorial coordinates, then galactic: the plane of the Milky Way
-  vec3 eq = transpose(uSky) * rd;
+float milky(vec3 eq) {
   // galactic north pole and centre, J2000, in the globe's axes (z = RA 0h, x = RA 6h, y = pole)
   vec3 gpole = vec3(-0.1981, 0.4560, -0.8677);
   vec3 gcen = vec3(-0.8734, -0.4838, -0.0549);
@@ -230,7 +226,36 @@ void main() {
   float cloud = fbm(eq * 6.0) * 0.8 + fbm(eq * 19.0) * 0.4;
   float bd = b / 0.05;
   float dust = smoothstep(0.45, 0.85, fbm(eq * 11.0 + 3.0)) * exp(-bd * bd);
-  float l = (band * (0.55 + cloud) + bulge * 0.9) * (1.0 - 0.6 * dust);
+  return (band * (0.55 + cloud) + bulge * 0.9) * (1.0 - 0.6 * dust);
+}
+`;
+
+/** the sky's brightness over the whole sphere, as longitude and latitude in equatorial coordinates */
+export const MILKY_SPAN = 2.8;
+export const MILKY_BAKE_FRAG = /* glsl */ `
+${MILKY_GLSL}
+varying vec2 vNdc;
+void main() {
+  float ra = vNdc.x * 3.14159265;
+  float dec = vNdc.y * 1.57079633;
+  vec3 eq = vec3(cos(dec) * sin(ra), sin(dec), cos(dec) * cos(ra));
+  gl_FragColor = vec4(milky(eq) / ${MILKY_SPAN.toFixed(2)}, 0.0, 0.0, 1.0);
+}
+`;
+
+export const MILKY_FRAG = /* glsl */ `
+uniform mat4 uInvViewProj;
+uniform vec3 uCamPos;
+uniform mat3 uSky; // equatorial (of date) to world
+uniform sampler2D uMilky;
+varying vec2 vNdc;
+void main() {
+  vec4 w = uInvViewProj * vec4(vNdc, 1.0, 1.0);
+  vec3 rd = normalize(w.xyz / w.w - uCamPos);
+  // back into equatorial coordinates, where the baked sky is laid out
+  vec3 eq = transpose(uSky) * rd;
+  vec2 uv = vec2(atan(eq.x, eq.z) / 6.2831853 + 0.5, asin(clamp(eq.y, -1.0, 1.0)) / 3.14159265 + 0.5);
+  float l = texture2D(uMilky, uv).r * ${MILKY_SPAN.toFixed(2)};
   vec3 col = vec3(0.62, 0.66, 0.78) * l * 0.045 + vec3(0.004, 0.005, 0.009);
   gl_FragColor = vec4(col, 1.0);
 }

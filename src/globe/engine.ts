@@ -35,6 +35,9 @@ import {
   GreaterStencilFunc,
   KeepStencilOp,
   type IUniform,
+  RedFormat,
+  UnsignedByteType,
+  OrthographicCamera,
 } from 'three';
 import { GlobeCamera, MAX_DISTANCE, MIN_DISTANCE, planFlight, stepFlight, cloneView, viewAt, type Flight, type Insets, type ViewState } from './camera';
 import { FrameState, StoryLayer, keepScale, safeYear, toView } from './story';
@@ -45,7 +48,7 @@ import { MANIFEST_MAX_BYTES, MANIFEST_WAIT_MS, fetchJson } from './fetching';
 import { globeIsUp } from './watchdog';
 import { smallScreen } from './support';
 import { makeTransmittanceTexture } from './atmosphere';
-import { FULLSCREEN_VERT, LAMP_FRAG, LAMP_VERT, MILKY_FRAG, SKY_FRAG } from './shaders';
+import { FULLSCREEN_VERT, LAMP_FRAG, LAMP_VERT, MILKY_BAKE_FRAG, MILKY_FRAG, SKY_FRAG } from './shaders';
 import { KEEP_GEOMETRY, OverlayLayer, familyColourVar } from './overlay';
 import { LineSet, type LineStyle } from './lines';
 import { LabelLayer, isGlyph, type LabelSpec } from './labels';
@@ -230,6 +233,7 @@ export class GlobeEngine {
   private tiles: TileLayer | null = null;
   private overlay: OverlayLayer | null = null;
   private overlayRT: WebGLRenderTarget;
+  private milkyRT: WebGLRenderTarget | null = null;
   private spaceScene = new Scene();
   private globeScene = new Scene();
   // the city lights draw after space: their glow overhangs the limb, and the Milky Way, opaque,
@@ -447,10 +451,9 @@ export class GlobeEngine {
       new ShaderMaterial({
         vertexShader: FULLSCREEN_VERT,
         fragmentShader: MILKY_FRAG,
-        uniforms: { uInvViewProj: this.shared.uInvViewProj, uCamPos: this.shared.uCamPos, uSky: this.shared.uSky },
-        // the costliest pass in the frame (three fbm lookups a pixel). drawn after the planet,
-        // at the far plane, so the depth test skips every pixel the planet already covers: the
-        // same image for 25-45% less work a frame
+        uniforms: { uInvViewProj: this.shared.uInvViewProj, uCamPos: this.shared.uCamPos, uSky: this.shared.uSky, uMilky: { value: this.bakeMilky(quad) } },
+        // drawn after the planet, at the far plane, so the depth test skips every pixel the planet
+        // already covers
         depthTest: true,
         depthWrite: false,
       })
@@ -2268,6 +2271,23 @@ export class GlobeEngine {
     }
   }
 
+  /** the Milky Way over the whole sky, worked out once into a texture (MILKY_BAKE_FRAG) */
+  private bakeMilky(quad: PlaneGeometry) {
+    // a texel is about a sixth of a degree, finer than the band's finest cloud
+    const rt = new WebGLRenderTarget(2048, 1024, { depthBuffer: false, stencilBuffer: false, format: RedFormat, type: UnsignedByteType, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, wrapS: RepeatWrapping, wrapT: ClampToEdgeWrapping });
+    const scene = new Scene();
+    const mesh = new Mesh(quad, new ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: MILKY_BAKE_FRAG, depthTest: false, depthWrite: false }));
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    const was = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(rt);
+    this.renderer.render(scene, new OrthographicCamera());
+    this.renderer.setRenderTarget(was);
+    mesh.material.dispose();
+    this.milkyRT = rt;
+    return rt.texture;
+  }
+
   /** every corner of the window looks at the planet: it covers all of it (its outline is convex) */
   private planetFills(): boolean {
     const { width: w, height: h } = this.cam;
@@ -2324,6 +2344,7 @@ export class GlobeEngine {
     this.worldLines?.firm.dispose();
     this.worldLines?.soft.dispose();
     this.overlayRT.dispose();
+    this.milkyRT?.dispose();
     for (const t of this.knownTex) t.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
