@@ -19,7 +19,7 @@ import type { Work } from '../data/works/types';
 import type { Feature, River } from '../data/terrain/types';
 import { buildControlTimeline } from '../lib/resolveControl';
 import { threadEnds } from '../lib/eventPlace';
-import { reportThreadAt, threadNow, useNamed, usePointed, useThread, useWandered } from '../lib/landing';
+import { reportThreadAt, reportWandered, threadNow, useNamed, usePointed, useThread, useWandered } from '../lib/landing';
 import { gapPhrase } from '../lib/timeWords';
 
 export interface GlobeHandle {
@@ -196,7 +196,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         // cards say come now, ahead of the first card (they are a file of their own, see
         // worldNotes.ts). someone who never touches the globe never fetches them
         if (h) wantWorldNotes(worldRef.current);
-        if (h && h.pick.kind !== 'land' && h.pick.kind !== 'sea') {
+        if (h && h.pick.kind !== 'land' && h.pick.kind !== 'sea' && h.pick.kind !== 'mark') {
           // something with a card of its own under the pointer takes the place of whatever shows,
           // except the very thing a held card already describes (its name stays under the card)
           const now = tipNow.current;
@@ -240,6 +240,14 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         if (quiet()) return;
         const P = propsRef.current;
         if (p?.kind === 'tie') return void P.onOpenEvent?.(p.id);
+        // the open event's own mark: back to its reading and its place, as Center the globe does
+        if (p?.kind === 'mark') {
+          P.onSelectRegion(null);
+          P.onSelectPolity(null);
+          frameEvent();
+          reportWandered(false);
+          return;
+        }
         if (p?.kind === 'place' || p?.kind === 'work' || p?.kind === 'nature') return;
         if (!p || p.kind === 'land' || p.kind === 'sea') {
           P.onSelectRegion(null);

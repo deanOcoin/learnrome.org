@@ -84,6 +84,8 @@ export type Pick =
   | { kind: 'nature'; id: string; at: LonLat }
   // an event tied to the open one, marked at its own place: a press opens it
   | { kind: 'tie'; id: string; at: LonLat }
+  // the open event's own mark or its name: a press there is about the event, not the land under it
+  | { kind: 'mark'; at: LonLat }
   | { kind: 'land'; at: LonLat }
   | { kind: 'sea'; at: LonLat };
 
@@ -1830,7 +1832,7 @@ export class GlobeEngine {
     if (extras) this.extraLabels(specs);
     if (this.event) {
       this.event.markers.forEach((m, i) => {
-        specs.push({ id: `m:${this.event!.id}:${i}`, at: m.at, text: m.label, kind: 'marker', priority: 2000, pinned: true, glyph: isGlyph(m.type) ? m.type : undefined, variant: `gl-${m.type}` });
+        specs.push({ id: `m:${this.event!.id}:${i}`, at: m.at, text: m.label, kind: 'marker', priority: 2000, pinned: true, glyph: isGlyph(m.type) ? m.type : undefined, variant: `gl-${m.type}`, press: true });
       });
       this.event.movements.forEach((m, i) => {
         if (m.path.length < 2) return;
@@ -1931,9 +1933,10 @@ export class GlobeEngine {
     const g = this.controls.hit(x, y);
     if (!g) return null;
     const at = toLonLat(g);
-    // a name first, then a line, then the land under both
+    // a name first, then the open event's own marks, then a line, then the land under them all
     const name = this.labels.pressed(x, y);
     if (name === 'thread' && this.thread?.id) return { kind: 'tie', id: this.thread.id, at };
+    if (name?.startsWith('m:') || (!name && this.onOwnMark(x, y))) return { kind: 'mark', at };
     if (name) {
       const id = name.slice(2);
       const kind = ({ c: 'place', w: 'work', n: 'nature', t: 'tie' } as const)[name[0] as 'c' | 'w' | 'n' | 't'];
@@ -1954,6 +1957,17 @@ export class GlobeEngine {
       if (a) return { kind: 'polity', id: a.polity.id, phase: a.index, at };
     }
     return { kind: 'land', at };
+  }
+
+  /** a finger's width of the open event's marks or their names, which pressed() finds only to the pixel */
+  private onOwnMark(x: number, y: number): boolean {
+    if (!this.event?.markers.length) return false;
+    // a name is about 20px tall: looked for a little above and below, it is as tall as a fingertip
+    if (this.labels.pressed(x, y - 10)?.startsWith('m:') || this.labels.pressed(x, y + 10)?.startsWith('m:')) return true;
+    return this.event.markers.some((m) => {
+      const p = this.cam.project(toVec(m.at[0], m.at[1], this.projVec), this.projScratch);
+      return p.front && Math.hypot(p.x - x, p.y - y) <= 24;
+    });
   }
 
   // ------------------------------------------------------------ the frame
