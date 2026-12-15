@@ -5,6 +5,7 @@ import { WorldContext } from './lib/worldContext';
 import type { World } from './globe/world';
 import { useAppState, AppProvider, useApp } from './lib/useAppState';
 import { loadRulersSheet, loadStoryPlayer, preloadPlayer } from './lib/rulers';
+import { useDocTitle } from './lib/useDocTitle';
 import AppShell from './components/AppShell';
 // the paths: a press away from the opening's offer and the top bar. in the first bundle (about
 // 4 KB), not a chunk of their own: lazy, the first press showed nothing for a moment while the
@@ -86,6 +87,7 @@ function Shells() {
   useEffect(() => {
     if (!storyOpen) setByAddress(false);
   }, [storyOpen]);
+  useDocTitle(app);
 
   return (
     <WorldContext.Provider value={world}>
