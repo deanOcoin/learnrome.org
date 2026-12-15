@@ -47,6 +47,9 @@ export function readingDrag(at: { snap: SnapId; top: number; dx: number; dy: num
   return 'text';
 }
 
+// a reading scrolled less than this when the sheet comes down from full goes back to its top
+const NEAR_TOP = 64; // px
+
 // a finger that has been still this long when it lifts was holding the sheet, not flicking it
 const REST = 150; // ms
 
@@ -366,6 +369,10 @@ export default function BottomSheet({
   const settledGrip = useRef(0);
   const settle = useCallback(
     (id: SnapId) => {
+      // leaving full with the reading scrolled only a little: its first lines would stay cut under
+      // the header, so it goes back to its top
+      const sc = scrollRef.current;
+      if (id !== 'full' && snapRef.current === 'full' && sc && sc.scrollTop > 0 && sc.scrollTop < NEAR_TOP) sc.scrollTop = 0;
       setSnap(id);
       const px = heightFor(id);
       settledGrip.current = grabRef.current?.offsetHeight ?? 0;
