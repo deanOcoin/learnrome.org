@@ -1818,11 +1818,17 @@ export class GlobeEngine {
     }
     // the city's word stands in for the land's name wherever that is not drawn
     const owed = rome?.text === 'Rome';
-    // an entry's mark, a tie or a thread that already carries a place's name at that place
-    // ('Granicus', 'Chaeronea, 338 BCE'): the place's own name would print the word twice
-    const marks = [...(this.event?.markers ?? []).map((m) => ({ text: m.label, at: m.at })), ...(this.storyOn ? [] : this.ties), ...(this.thread ? [this.thread] : [])];
+    // the entry's marks and its thread are pinned: one that carries a place's name at that place
+    // ('Granicus', 'Chaeronea, 338 BCE') stands for it, and the place's own name, printed too, said the
+    // word twice. a tie shows only from near, so a place under one keeps its name
+    const marks: { text: string; at: LonLat; pinned?: boolean }[] = [
+      ...(this.event?.markers ?? []).map((m) => ({ text: m.label, at: m.at, pinned: true })),
+      ...(this.storyOn ? [] : this.ties),
+      ...(this.thread ? [{ text: this.thread.text, at: this.thread.at, pinned: true }] : []),
+    ];
     const near = (a: LonLat, b: LonLat) => Math.abs(a[0] - b[0]) < 0.3 && Math.abs(a[1] - b[1]) < 0.3;
-    const markedAt = (name: string, at: LonLat) => marks.some((m) => (m.text === name || m.text.startsWith(`${name},`)) && near(m.at, at));
+    const markedAt = (name: string, at: LonLat) => marks.find((m) => m.pinned && (m.text === name || m.text.startsWith(`${name},`)) && near(m.at, at));
+    const opens = new Map<(typeof marks)[number], string>();
     if (this.world) {
       for (const { place, name } of this.world.places(this.year)) {
         const unknown = !this.world.isKnown(place.at, this.year);
@@ -1830,11 +1836,16 @@ export class GlobeEngine {
         // the place a card describes keeps its dot and name under the card, at any zoom
         // a city with a work standing in it that year wears the works' mark in place of its dot
         const glyph = extras && this.sites.inPlace.has(place.id) ? 'work' : 'dot';
+        // the mark keeps the name there at any zoom, card or not, and its press opens the card
+        const mark = markedAt(name, place.at);
+        if (mark) {
+          opens.set(mark, place.id);
+          continue;
+        }
         if (place.id === carded) {
           specs.push({ id: `c:${place.id}`, at: place.at, text: name, kind: 'place', priority: 1000, pinned: true, muted: unknown, variant: `gl-rank-${place.rank}`, glyph, press: true });
           continue;
         }
-        if (markedAt(name, place.at)) continue;
         specs.push({
           id: `c:${place.id}`,
           at: place.at,
@@ -1858,7 +1869,10 @@ export class GlobeEngine {
     if (extras) this.extraLabels(specs);
     if (this.event) {
       this.event.markers.forEach((m, i) => {
-        specs.push({ id: `m:${this.event!.id}:${i}`, at: m.at, text: m.label, kind: 'marker', priority: 2000, pinned: true, glyph: isGlyph(m.type) ? m.type : undefined, variant: `gl-${m.type}`, press: true });
+        const place = opens.get(marks[i]);
+        // pressable either way: a mark that names a place opens that place's card, any other of
+        // the entry's own marks brings the globe back to the entry (pick, onOwnMark)
+        specs.push({ id: place ? `c:${place}` : `m:${this.event!.id}:${i}`, at: m.at, text: m.label, kind: 'marker', priority: 2000, pinned: true, glyph: isGlyph(m.type) ? m.type : undefined, variant: `gl-${m.type}`, press: true });
       });
       this.event.movements.forEach((m, i) => {
         if (m.path.length < 2) return;
