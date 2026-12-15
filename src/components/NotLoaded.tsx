@@ -18,7 +18,7 @@ export default function NotLoaded({ onClose }: { onClose: () => void }) {
         <button onClick={() => window.location.reload()} className="shrink-0 rounded-full border border-accent/45 bg-accent/12 px-3 py-1 text-[12px] text-accent">
           Reload
         </button>
-        <button onClick={onClose} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-dim hover:text-ink" aria-label="Close">
+        <button type="button" onClick={onClose} className="tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-dim hover:text-ink" aria-label="Close">
           ×
         </button>
       </div>
