@@ -208,6 +208,9 @@ if (extra.length) console.warn(`UNKNOWN seed ids (not in priority list): ${extra
 
 const features = [];
 const meta = [];
+// each region before it is cleaned, for closing the gaps between them (closeGaps, below)
+const rawFills = new Map();
+const rawGeoms = new Map();
 let placedUnion = null;
 // the globe tints fills only where its own high-resolution imagery says there's land, so it wants
 // the same partition without the coarse coastline: each seed carved by the seeds placed before it
@@ -231,6 +234,7 @@ for (const id of PRIORITY) {
       if (placed && fill.length) fill = pc.difference(fill, placed);
       if (k) fill = snap(fill, k);
       placedSeeds = placed ? pc.union(placed, fill) : fill;
+      rawFills.set(id, fill);
       fills[id] = cleanMultiPolygon(fill);
       break;
     } catch (err) {
@@ -245,6 +249,7 @@ for (const id of PRIORITY) {
     console.error(`FAILED clipping ${id}: ${err.message}`);
     continue;
   }
+  rawGeoms.set(id, geom);
   geom = cleanMultiPolygon(geom);
   if (!geom.length) {
     console.warn(`EMPTY after clip: ${id} — seed may be all sea or fully covered by higher-priority regions`);
@@ -268,6 +273,51 @@ for (const id of PRIORITY) {
     labelAnchor: seed.labelAnchor,
     labelMinZoom: seed.labelMinZoom ?? 1,
   });
+}
+
+// the seeds are drawn by hand and do not always meet. where they leave a gap wholly inside the
+// regions (a hole in their union, smaller than MAX_GAP square degrees), the globe showed bare land
+// in the middle of a province: triangles on the Apennines by the Via Salaria, by Beneventum, round
+// Lake Geneva. each such gap goes to the region that borders most of it. a larger hole is left
+// as it is: nothing tonight's regions enclose that big is meant to be one of them
+const MAX_GAP = 1.5;
+function closeGaps(parts, union, clip, what) {
+  const key = (p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
+  const owners = new Map();
+  for (const [id, mp] of parts) {
+    for (const poly of mp) for (const ring of poly) for (const pt of ring) {
+      const k = key(pt);
+      if (!owners.has(k)) owners.set(k, new Set());
+      owners.get(k).add(id);
+    }
+  }
+  const changed = new Set();
+  for (const poly of union ?? []) {
+    for (const hole of poly.slice(1)) {
+      if (Math.abs(ringArea(hole)) > MAX_GAP) continue;
+      const shared = new Map();
+      for (const pt of hole) for (const id of owners.get(key(pt)) ?? []) shared.set(id, (shared.get(id) ?? 0) + 1);
+      let best = null;
+      for (const [id, n] of shared) if (best == null || n > shared.get(best)) best = id;
+      if (best == null) continue;
+      try {
+        let gap = [[hole]];
+        if (clip) gap = pc.intersection(gap, clip);
+        if (!gap.length) continue;
+        parts.set(best, pc.union(parts.get(best), gap));
+        changed.add(best);
+      } catch (err) {
+        console.warn(`could not close a gap by ${best}: ${err.message}`);
+      }
+    }
+  }
+  console.log(`closed the gaps between ${what}: ${changed.size} regions grew (${[...changed].join(', ')})`);
+  return changed;
+}
+for (const id of closeGaps(rawFills, placedSeeds, null, 'the globe\'s fills')) fills[id] = cleanMultiPolygon(rawFills.get(id));
+for (const id of closeGaps(rawGeoms, placedUnion, land, 'the regions on land')) {
+  const f = features.find((x) => x.id === id);
+  if (f) f.geometry.coordinates = cleanMultiPolygon(rawGeoms.get(id));
 }
 
 function countPoints(mp) {
