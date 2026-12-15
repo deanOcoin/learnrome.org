@@ -324,7 +324,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   useEffect(() => {
     if (!wasOpening.current || app.opening) return;
     wasOpening.current = false;
-    if (explored.current) return;
+    // the map stays, and is fitted to the room the card has left it: the planet had stood where the
+    // card's room kept it, high and small over the empty space below
+    if (explored.current) return void globeRef.current?.frameEmpire();
     setReaderOpen(true);
     if (!sideRef.current && snapNow.current === 'peek') snapOwn('half');
     if (app.event.id === openedOn.current && !app.selectedRegion && !app.selectedPolity) frameEvent();
