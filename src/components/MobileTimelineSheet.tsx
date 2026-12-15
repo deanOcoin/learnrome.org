@@ -213,7 +213,7 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
 }
 
 /** a row's date with no break inside a year: 'c. 30 CE', '1000–800 BCE' (which may break after its dash) */
-function rowDate(e: Pick<RomeEvent, 'year' | 'yearEnd' | 'dateNote'>): string {
+export function rowDate(e: Pick<RomeEvent, 'year' | 'yearEnd' | 'dateNote'>): string {
   const date = formatEventRange(e).replace(/ (BCE|CE)\b/g, '\u00a0$1');
   return e.dateNote === 'c.' ? `c.\u00a0${date}` : date;
 }
