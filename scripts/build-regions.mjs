@@ -276,42 +276,41 @@ for (const id of PRIORITY) {
 }
 
 // the seeds are drawn by hand and do not always meet. where they leave a gap wholly inside the
-// regions (a hole in their union, smaller than MAX_GAP square degrees), the globe showed bare land
-// in the middle of a province: triangles on the Apennines by the Via Salaria, by Beneventum, round
-// Lake Geneva. each such gap goes to the region that borders most of it. a larger hole is left
-// as it is: nothing these regions enclose that big is meant to be one of them
-const MAX_GAP = 1.5;
+// regions (a hole in their union), the globe showed bare land in the middle of a province: on the
+// Apennines in the Sabine country, by Beneventum, in Carniola. a gap is closed only where it is
+// named here, with the region history gives it, and the same in the tint and in the regions a
+// press finds, so no border runs through gold. any other gap stays open: the sea between Spain
+// and Africa or Ireland and Britain, and the wedge from Lake Geneva into the Valais, which lay in
+// two provinces (Genava in Narbonensis, the Vallis Poenina with Raetia) and wants its seeds redrawn
+const GAP_OWNER = [
+  { at: [3.5, 45.25], id: 'gallia-aquitania' }, // the Arverni's hills, Aquitania from Augustus
+  { at: [4.95, 47.98], id: 'gallia-lugdunensis' }, // a sliver by Langres
+  { at: [12.97, 42.46], id: 'samnium' }, // the Sabine country by Reate, regio IV with Samnium
+  { at: [13.12, 42.68], id: 'samnium' }, // Amiternum, Sabine too
+  { at: [14.88, 45.89], id: 'pannonia' }, // Lower Carniola, Neviodunum's country
+  { at: [15.27, 41.0], id: 'samnium' }, // the Hirpini by Beneventum and Aeclanum, Samnites
+];
+const GAP_NEAR = 0.35;
 function closeGaps(parts, union, clip, what) {
-  const key = (p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
-  const owners = new Map();
-  for (const [id, mp] of parts) {
-    for (const poly of mp) for (const ring of poly) for (const pt of ring) {
-      const k = key(pt);
-      if (!owners.has(k)) owners.set(k, new Set());
-      owners.get(k).add(id);
-    }
-  }
   const changed = new Set();
   for (const poly of union ?? []) {
     for (const hole of poly.slice(1)) {
-      if (Math.abs(ringArea(hole)) > MAX_GAP) continue;
-      const shared = new Map();
-      for (const pt of hole) for (const id of owners.get(key(pt)) ?? []) shared.set(id, (shared.get(id) ?? 0) + 1);
-      let best = null;
-      for (const [id, n] of shared) if (best == null || n > shared.get(best)) best = id;
-      if (best == null) continue;
+      const cx = hole.reduce((t, p) => t + p[0], 0) / hole.length;
+      const cy = hole.reduce((t, p) => t + p[1], 0) / hole.length;
+      const named = GAP_OWNER.find((g) => Math.hypot(g.at[0] - cx, g.at[1] - cy) <= GAP_NEAR);
+      if (!named || !parts.has(named.id)) continue;
       try {
         let gap = [[hole]];
         if (clip) gap = pc.intersection(gap, clip);
         if (!gap.length) continue;
-        parts.set(best, pc.union(parts.get(best), gap));
-        changed.add(best);
+        parts.set(named.id, pc.union(parts.get(named.id), gap));
+        changed.add(named.id);
       } catch (err) {
-        console.warn(`could not close a gap by ${best}: ${err.message}`);
+        console.warn(`could not close the gap by ${named.id}: ${err.message}`);
       }
     }
   }
-  console.log(`closed the gaps between ${what}: ${changed.size} regions grew (${[...changed].join(', ')})`);
+  console.log(`closed the named gaps between ${what}: ${[...changed].join(', ') || 'none'}`);
   return changed;
 }
 for (const id of closeGaps(rawFills, placedSeeds, null, 'the globe\'s fills')) fills[id] = cleanMultiPolygon(rawFills.get(id));
