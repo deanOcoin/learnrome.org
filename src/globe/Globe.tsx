@@ -173,7 +173,9 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (!ends) return null;
     const { here, there } = ends;
     const [from, to] = event.connects?.includes(other.id) ? [there.at, here.at] : [here.at, there.at];
-    return { from, to, at: there.at, text: there.said, mark: there.mark, id: other.id };
+    // an end placed by its region is marked as a tie is, so its name and year read as a place's
+    // and a date, not as the region's own name in capitals
+    return { from, to, at: there.at, text: there.said, mark: there.mark ?? 'tie', id: other.id };
   };
 
   // what the camera last framed for the entry, while the camera is still on it: null once anything

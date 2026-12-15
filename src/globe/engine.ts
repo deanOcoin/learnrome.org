@@ -707,7 +707,9 @@ export class GlobeEngine {
         const mid = a.clone().add(b).normalize();
         const along = b.clone().addScaledVector(mid, -b.dot(mid)).normalize();
         const side = mid.clone().cross(along).normalize();
-        const h = Math.min(a.angleTo(b) * 0.05, 0.012);
+        const len = a.angleTo(b);
+        // a short thread still gets a head it can show, never longer than a fifth of the thread
+        const h = Math.min(Math.max(len * 0.055, Math.min(0.004, len * 0.2)), 0.012);
         const at = (f: number, s: number) => toLonLat(mid.clone().addScaledVector(along, h * f).addScaledVector(side, h * s).normalize());
         const chevron = [at(-0.35, 0.45), at(0.35, 0), at(-0.35, -0.45)];
         const under = new LineSet(this.lineScene, this.shared, STYLES.threadUnder, 7);
