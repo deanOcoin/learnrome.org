@@ -38,6 +38,7 @@ import type { CardTarget } from './globeCard';
 import type { GlobeStoryPort } from '../globe/storyTypes';
 import { loadRulerIndex, useRulerIndex } from './rulers';
 import type { StoryOffer } from './rulerIndex';
+import { seedSearch } from './searchSeed';
 
 const LS_LAST = 'learnrome:last-event';
 const LS_DEPTH = 'learnrome:depth';
@@ -116,14 +117,24 @@ export function initialIndex(): number {
 
 /**
  * whether a page opens on the first visit's opening: not for a link that names something, an
- * event the corpus has or the rulers (a shared ruler's link is someone's choice of where to
- * start); a link to an event that isn't there opens it, as a first visit does
+ * event or the rulers (a shared ruler's link is someone's choice of where to start). a link to an
+ * event that isn't there opens search instead (missedLink), never the film
  */
 export function opensOnOpening(search: string, visited: boolean): boolean {
   if (rulersAddressed(search)) return false;
-  const id = new URLSearchParams(search).get('e');
-  if (id) return resolveEventId(id) < 0;
+  if (new URLSearchParams(search).get('e')) return false;
   return !visited;
+}
+
+/**
+ * a link to an event that isn't there, as the words search opens with, so the visitor sees what it
+ * probably meant: 'caesar-crosses-rubicon' is "caesar crosses rubicon". null for any other address
+ */
+export function missedLink(search: string): string | null {
+  if (rulersAddressed(search)) return null;
+  const id = new URLSearchParams(search).get('e');
+  if (!id || resolveEventId(id) >= 0) return null;
+  return id.slice(0, 100).replace(/[^a-z0-9]+/gi, ' ').trim().toLowerCase();
 }
 
 /**
@@ -272,8 +283,8 @@ export function useAppState() {
   const forgotten = useRef(new Set<number>());
   // a first visit opens on the globe, whole, with the reading folded away, and the paths are
   // offered over it (Opening.tsx): the planet is the thing to see first, and the welcome used to
-  // cover it. a link that names no event we can find opens the same way, rather than dropping
-  // you silently on whatever you read last. the opening ends with the reader's first choice: a
+  // cover it. a link that names no event we can find opens search on its words instead (below),
+  // rather than dropping you silently on whatever you read last. the opening ends with the reader's first choice: a
   // path, a look of their own, or any move to another event
   const [opening, setOpening] = useState(() => opensOnOpening(window.location.search, !!readStored(LS_VISITED)));
   const endOpening = useCallback(() => setOpening(false), []);
@@ -281,7 +292,11 @@ export function useAppState() {
   const [showMisconceptions, setShowMisconceptions] = useState(false);
   const [showGlance, setShowGlance] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
-  const [showPalette, setShowPalette] = useState(false);
+  const [showPalette, setShowPalette] = useState(() => {
+    const words = missedLink(window.location.search);
+    if (words !== null) seedSearch(words);
+    return words !== null;
+  });
   const paletteOpen = useRef(false);
   paletteOpen.current = showPalette;
   // the rulers (the list, or a ruler's page) and a story playing over them: what the address says

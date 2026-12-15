@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EVENTS } from '../data/events';
 import { MOVED } from '../data/events/moved';
-import { OFFER_HOLD_LEAST, OFFER_HOLD_MS, holdDue, holdFor, holdGo, holdStop, initialIndex, isCovered, offerOnce, opensOnOpening, settledAtStart, type Overlays } from './useAppState';
+import { OFFER_HOLD_LEAST, OFFER_HOLD_MS, holdDue, holdFor, holdGo, holdStop, initialIndex, isCovered, missedLink, offerOnce, opensOnOpening, settledAtStart, type Overlays } from './useAppState';
 import { TOURS } from '../data/tours';
 import { eventIndexById } from '../data/events';
 
@@ -54,10 +54,14 @@ describe('a first visit’s opening', () => {
     expect(opensOnOpening('', true)).toBe(false);
   });
 
-  it('stays away from a link to an event, and opens over a link to one that isn’t there', () => {
+  it('stays away from a link to an event, and from a link to one that isn’t there, which opens search on its words', () => {
     expect(opensOnOpening(cannae, false)).toBe(false);
-    expect(opensOnOpening('?e=no-such-event', false)).toBe(true);
-    expect(opensOnOpening('?e=no-such-event', true)).toBe(true);
+    expect(opensOnOpening('?e=no-such-event', false)).toBe(false);
+    expect(opensOnOpening('?e=no-such-event', true)).toBe(false);
+    expect(missedLink('?e=caesar-crosses-rubicon')).toBe('caesar crosses rubicon');
+    expect(missedLink('?e=%3Cb%3EHi%3C%2Fb%3E')).toBe('b hi b');
+    expect(missedLink('?e=%3C%3E')).toBe('');
+    for (const q of ['', '?e=', cannae, '?e=cannae-216', '?e=no-such-event&r=trajan']) expect(missedLink(q), q).toBe(q === '?e=cannae-216' ? 'cannae 216' : null);
   });
 
   it('stays away from a link to the rulers, a ruler or a story, on a first visit too', () => {
