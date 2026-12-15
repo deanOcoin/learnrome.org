@@ -21,6 +21,7 @@
     "build:corpus": "node scripts/build-corpus.mjs",
     "build:rulers": "node scripts/build-ruler-index.mjs",
     "build:world": "node scripts/build-world.mjs",
+    "build:rivers": "node scripts/build-rivers.mjs",
     "build:earth": "node scripts/build-earth.mjs && node scripts/earth-sums.mjs",
     "build:sky": "node scripts/build-sky.mjs",
     "build:licenses": "node scripts/build-licenses.mjs"
