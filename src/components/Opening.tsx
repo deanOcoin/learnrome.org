@@ -7,6 +7,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { STORY_COUNT_WORDS } from '../lib/pathStories';
 import { useRomeGrowsOver } from '../lib/useRomeGrows';
+import type { StoryOffer } from '../rulers/offers';
+import { WatchStory } from './StoryCard';
 import { ArrowGlyph } from './ui';
 
 interface Props {
@@ -24,6 +26,9 @@ interface Props {
   onExplore: () => void;
   /** words for the app's live region: the offer is said once as it comes up */
   onSay?: (text: string) => void;
+  /** the story of the ruler whose empire the globe rests on, once the stories' index is here */
+  story?: StoryOffer | null;
+  onStory?: (id: string) => void;
 }
 
 const TITLE = 'The story of Rome, on a globe';
@@ -32,7 +37,7 @@ const STORIES = `${STORY_COUNT_WORDS} rulers have an animated story along the wa
 // for someone who reads the card before looking up: what is happening on the globe meanwhile
 const GROWS = 'Behind this card, Rome grows in gold from one town to the whole Mediterranean.';
 
-export default function Opening({ shown, place, grows: mayGrow, onHeight, onBegin, onPaths, onExplore, onSay }: Props) {
+export default function Opening({ shown, place, grows: mayGrow, onHeight, onBegin, onPaths, onExplore, onSay, story, onStory }: Props) {
   // true only while the run is still to come, running or at its rest: once a hand has stopped it
   // the map behind is the open event's, with no gold on it, and the card no longer says otherwise.
   // the card stands on its foot, so losing the sentence lowers its top and its buttons stay where
@@ -116,6 +121,14 @@ export default function Opening({ shown, place, grows: mayGrow, onHeight, onBegi
           Explore on my own
         </button>
       </div>
+      {/* the quickest way to the stories, which a first visit otherwise met two menus deep: the one
+          whose empire is on the globe behind the card. its room is kept while the index comes, so
+          the card never grows under the globe that framed itself above it */}
+      {onStory && (
+        <div className="opening-story mt-3 border-t border-line/60 pt-1.5 short-480:hidden">
+          {story ? <WatchStory offer={story} onPlay={() => onStory(story.id)} /> : <div className="min-h-[44px]" aria-hidden="true" />}
+        </div>
+      )}
     </section>
   );
 }

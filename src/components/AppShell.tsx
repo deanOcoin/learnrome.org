@@ -8,7 +8,8 @@ import { forwardRef, Suspense, useCallback, useEffect, useLayoutEffect, useMemo,
 import type { PathLeftProps, PathStageProps } from './TourBar';
 import { lazyOr } from '../lib/lazyOr';
 import { AppProvider, useApp } from '../lib/useAppState';
-import { romeGrowsWaiting, useRomeGrows } from '../lib/useRomeGrows';
+import { GROWTH_REST, romeGrowsWaiting, useRomeGrows } from '../lib/useRomeGrows';
+import { useRulerIndex } from '../lib/rulers';
 import { endPrelude, fitPrelude, onPreludeLift, preludePressed, useFilmIndex, usePreludePhase } from '../lib/prelude';
 import { tourFurthest, useTourMemory, type TourMark } from '../lib/tourMemory';
 import { TOURS } from '../data/tours';
@@ -377,6 +378,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     };
   }, [hint]);
   const rowShown = tourShown || offerShown || storyOfferShown;
+  // a finger has no arrow keys to be told about
+  const coarse = useMemo(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, []);
   const halfH = Math.max(sheetH, Math.round(vp.h * SNAP_FRACTION.half));
   // a phone has no year over its globe, except while history plays (and while Rome grows behind
   // the opening): the sheet is folded and the year counts where the opening's did. the row then
@@ -635,6 +638,12 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // the globe and the big year on another entry than the reader's: the folded reading, which names
   // the reader's, is out of sight until a way in is chosen (the timeline and the sheet follow the globe)
   const openingLook = app.opening && (filming || growing != null);
+  // the card's story: the ruler of the empire the opening rests on
+  const storyIx = useRulerIndex();
+  const restStory = useMemo(() => {
+    const e = app.opening ? app.events[eventIndexById(GROWTH_REST)] : undefined;
+    return e && storyIx ? storyIx.forEvent(e.id, e.year) : null;
+  }, [app.opening, app.events, storyIx]);
   // the caption keys its count on the index: with the open event's it held still and the years
   // jumped, so it is handed the moment's own, and counts back to rest when the run ends
   const yearApp = useMemo(() => (growing == null ? app : { ...app, event: shownEvent, index: growing }), [app, growing, shownEvent]);
@@ -811,6 +820,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const keyOpen = keyShown && !keyBox;
   const centred = Math.round((vp.w - openingW) / 2);
   const pastKey = GAP + 300 + GAP;
+  // the explore hint, on a side dock: beside the key where there is room for it
+  const hintLeft = keyShown ? (keyBox ? keyBox.right + GAP : pastKey) : GAP;
+  const hintBeside = vp.w - hintLeft - (controlsRight + 48 + GAP * 2) >= 300;
   const openingLeft = side && keyOpen && centred < pastKey && pastKey + openingW <= vp.w - GAP * 2 - 48 ? pastKey : centred;
   const openingPlace = useMemo<React.CSSProperties>(
     () =>
@@ -1001,6 +1013,14 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
               else app.endOpening();
             }}
             onSay={say}
+            story={restStory}
+            onStory={(id) => {
+              // the story is watched from the map behind the card: the reader is left on it after
+              explored.current = true;
+              if (growing != null && growing !== app.index) app.jumpToEventId(app.events[growing].id);
+              else app.endOpening();
+              app.playStory(id);
+            }}
           />
       )}
       <TopBar compact={vp.compact || !side} wide={side && vp.w >= 1180} onMenu={() => setMenu(true)} pathsLit={app.opening && planetSeen} />
@@ -1181,11 +1201,17 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           className="pointer-events-none absolute z-10 flex justify-center"
           style={
             side
-              ? { left: keyShown ? (keyBox ? keyBox.right + GAP : pastKey) : GAP, right: controlsRight + 48 + GAP * 2, bottom: timelineH + GAP * 2 + 2 }
+              ? hintBeside
+                ? { left: hintLeft, right: controlsRight + 48 + GAP * 2, bottom: timelineH + GAP * 2 + 2 }
+                : // too narrow beside the key (a small window, a page zoomed in): it stood one word to a
+                  // line up over the year. it takes the row above the key instead
+                  { left: GAP, right: controlsRight + 48 + GAP * 2, bottom: timelineH + GAP * 2 + 2 + 48 }
               : { left: GAP, right: GAP + 48 + GAP, bottom: controlsBottom + 48 }
           }
         >
-          <p className="glass explore-hint rounded-2xl px-3.5 py-2 text-pretty text-center text-[12.5px] leading-snug text-ink">Drag the timeline to move through time. Press any land to read its history.</p>
+          <p className="glass explore-hint max-w-[34rem] rounded-2xl px-3.5 py-2 text-pretty text-center text-[12.5px] leading-snug text-ink">
+            {coarse ? 'Drag the timeline to move through time. Tap any land to read its history.' : 'Drag the timeline or use the arrow keys to move through time. Press any land to read its history.'}
+          </p>
         </div>
       )}
 
