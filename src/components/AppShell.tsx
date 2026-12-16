@@ -1085,7 +1085,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         aria-hidden="true"
         className="scrim"
         data-reader={side && readerOpen ? '' : undefined}
-        style={{ '--scrim-reader': `${panelW + GAP * 2}px`, '--scrim-bottom': side ? `${timelineH + GAP * 2 + 10}px` : '0px' } as React.CSSProperties}
+        style={{ '--scrim-reader': `${panelW + GAP * 2}px`, '--scrim-bottom': side ? `${timelineH + GAP * 2 + SCRIM_PAST_DOCK}px` : '0px' } as React.CSSProperties}
       />
       {/* a first visit's offer of the paths, over the planet: first in the page while it is up
           (it is placed absolutely, so its place here is free), so the first Tab finds its buttons
