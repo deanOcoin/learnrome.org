@@ -24,6 +24,9 @@ export type SearchResult =
   | { kind: 'zero'; hits: SearchHit[] }
   | { kind: 'empty'; query: string };
 
+/** the note of an entry dated to the very year asked for: its date says as much, and a row can leave it out */
+export const EXACT_NOTE = 'exactly the year you asked for';
+
 /** where an entry stands from the year asked for: 'exactly the year you asked for', '3 years later' */
 export function yearNote(asked: number, e: RomeEvent): string {
   const bracketed = e.yearEnd != null && asked >= e.year && asked <= e.yearEnd;
@@ -32,7 +35,7 @@ export function yearNote(asked: number, e: RomeEvent): string {
   // counted on a line with no year 0 (1 BCE is followed by 1 CE): 5 BCE to 5 CE is nine years, not ten
   const line = (y: number) => (y < 0 ? y + 1 : y);
   const d = e.yearEnd != null && asked > e.yearEnd ? line(e.yearEnd) - line(asked) : line(e.year) - line(asked);
-  if (d === 0) return 'exactly the year you asked for';
+  if (d === 0) return EXACT_NOTE;
   const n = Math.abs(d);
   return `${n} year${n === 1 ? '' : 's'} ${d < 0 ? 'earlier' : 'later'}`;
 }

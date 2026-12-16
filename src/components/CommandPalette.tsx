@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { topmostModal, useModalFocus } from '../lib/useModalFocus';
 import { useExit, useHeld } from '../lib/useExit';
-import { search, whenStood, yearsAsked, type SearchHit, type Stood } from '../lib/search';
+import { EXACT_NOTE, search, whenStood, yearsAsked, type SearchHit, type Stood } from '../lib/search';
 import { useApp, TAG_FILTERS } from '../lib/useAppState';
 import { useWorld } from '../lib/worldContext';
 import { useRecent } from '../lib/recent';
@@ -206,7 +206,7 @@ function Marked({ pieces }: { pieces: readonly Piece[] }) {
 function eventLine(hit: SearchHit, words: readonly string[], lead: boolean, titleHit: boolean): Piece[] | null {
   const e = hit.event;
   // a year's entries: how far each is from it, where it isn't exactly that year
-  if (hit.note) return hit.note === 'exactly the year you asked for' ? null : [{ text: hit.note.charAt(0).toUpperCase() + hit.note.slice(1), hit: false }];
+  if (hit.note) return hit.note === EXACT_NOTE ? null : [{ text: hit.note.charAt(0).toUpperCase() + hit.note.slice(1), hit: false }];
   const headline = marked(plain(e.headline), words);
   if (lead) return around(headline);
   if (titleHit || !words.length) return null;
