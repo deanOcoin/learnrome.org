@@ -990,17 +990,36 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // the year it names never changes after it shows (a city's fall needs the world, a road's the works).
   // entries passed through (a scrub, a held key) wait for the one the reader rests on: weighing the
   // lens for each in passing was a third of a desktop scrub's script, and the reading keeps the
-  // row's room meanwhile. on a task of its own: after a key the effects run in the step's own task,
-  // which this made long on a slow machine
+  // row's room meanwhile. on a calm step it is weighed at once, before the step paints: a row
+  // arriving a frame after the text pushed the text down under the reader's eyes. the entries either
+  // side are weighed while the reader rests, so a step to the next or the last one finds its year
+  // ready instead of weighing it inside the step (a long task on a slow phone)
+  const offers = useMemo(() => new Map<string, { event: string; year: number } | null>(), [dataReady, lore.works, worldIn]);
+  const offerAt = (i: number) => {
+    const e = propsRef.current.events[i];
+    const deps = lensDeps();
+    if (!e || !deps || !worldIn || !lore.works.length) return null;
+    if (offers.has(e.id)) return offers.get(e.id) ?? null;
+    const c = lensChoice(i, i, deps);
+    const offer = c && lensDiff(i, c.state, c.center, c.radiusKm, deps).layers.length ? { event: e.id, year: c.state.year } : null;
+    offers.set(e.id, offer);
+    return offer;
+  };
   useEffect(() => {
     if (!rested) return;
-    const t = window.setTimeout(() => {
-      const deps = lensDeps();
-      const P = propsRef.current;
-      const i = P.events.findIndex((e) => e.id === event.id);
-      const c = deps && i >= 0 && worldIn && lore.works.length ? lensChoice(i, i, deps) : null;
-      setLensOffer(c && deps && lensDiff(i, c.state, c.center, c.radiusKm, deps).layers.length ? { event: event.id, year: c.state.year } : null);
-    });
+    const i = propsRef.current.events.findIndex((e) => e.id === event.id);
+    setLensOffer(i >= 0 ? offerAt(i) : null);
+    if (i < 0) return;
+    const ahead = () => {
+      offerAt(i + 1);
+      offerAt(i - 1);
+    };
+    // no idle callback in Safari: a moment after the step there
+    if (typeof requestIdleCallback === 'function') {
+      const h = requestIdleCallback(ahead, { timeout: 2000 });
+      return () => cancelIdleCallback(h);
+    }
+    const t = window.setTimeout(ahead, 600);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event.id, dataReady, lore.works, worldIn, rested]);
