@@ -5,7 +5,7 @@
 // nothing but them. a drag inside the glass moves it; Return, a double click or a double tap swaps
 // the two years; Escape, the x outside the rim or a drag off the map closes it
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { formatYear } from '../types';
 import { yearsBetween } from '../lib/timeWords';
 import { motionOK } from '../lib/motion';
@@ -39,7 +39,10 @@ interface Props {
   empty: string | null;
   /** a short word for a moment in the same place ('No entry here in 100 CE' after a swap with nothing to open) */
   note?: string | null;
-  /** the entry Return, a double click or a double tap opens; null where there is none */
+  /**
+   * the entry Return, a double click or a double tap opens, best with its year first ('85 CE, The
+   * Agri Decumates'); null where there is none. not told (undefined): the hint offers the step unnamed
+   */
   swapTitle?: string | null;
   bounds: { w: number; h: number };
   /** the map's free area, as insets: the lens let go outside it closes */
@@ -136,17 +139,46 @@ export function stopRange(stops: readonly { year: number }[], year: number): [nu
   return [0 - after, n - after];
 }
 
-// what a newcomer is told under the readout until the rim first turns in this visit
-const HINT = {
-  mouse: ['Turn the rim to change the year. ', 'Double-click', ' to step through.'],
-  touch: ['Turn the rim or twist two fingers. ', 'Double-tap', ' to step through.'],
-} as const;
-// the rim has turned in this visit: the hint has done its work (held for the page's life, not stored)
+// a hand or a key has done something to the lens in this visit: the hint has done its work (held
+// for the page's life, not stored)
 let turnedOnce = false;
 // when the glass shows its year (performance.now): set as the glass stops growing, read by the strip
 let glassShowsAt = 0;
-// the strip asks the open lens to give up its hint when the line inside the glass needs the room
-let giveUpHint: (() => void) | null = null;
+
+// what a newcomer is told until the first gesture of any kind. the lens knows what it says (a mouse
+// or a finger, where a double press goes) and when it goes; the strip shows it under its own words,
+// off the ground the glass is for. null: no hint (gone, or a phone on its side, which has no room)
+type HintFor = { touch: boolean; swap: string | null | undefined };
+let hintFor: HintFor | null = null;
+const hintSubs = new Set<() => void>();
+function showHint(h: HintFor | null) {
+  if (h === hintFor || (h && hintFor && h.touch === hintFor.touch && h.swap === hintFor.swap)) return;
+  hintFor = h;
+  for (const f of hintSubs) f();
+}
+const onHint = (f: () => void) => {
+  hintSubs.add(f);
+  return () => {
+    hintSubs.delete(f);
+  };
+};
+const hintNow = () => hintFor;
+
+/**
+ * the hint's words: how to turn the rim, and the double press only where it has somewhere to go,
+ * named where the globe says where ('Double-click to open 85 CE, The Agri Decumates.'). a swap the
+ * globe has not told of (undefined) is offered unnamed; one it says has nowhere to go (null) not at all
+ */
+export function hintWords(touch: boolean, swap: string | null | undefined): { turn: string; press: string | null; to: string | null } {
+  const turn = touch ? 'Turn the rim or twist two fingers.' : 'Turn the rim to change the year.';
+  if (swap === null) return { turn, press: null, to: null };
+  const press = touch ? 'Double-tap' : 'Double-click';
+  if (!swap) return { turn, press, to: null };
+  return { turn, press, to: /[.?!]$/.test(swap) ? swap : `${swap}.` };
+}
+
+/** a phone held on its side: its map is a few hundred px tall, with no room for the hint */
+export const phoneOnSide = (touch: boolean, b: { w: number; h: number }) => touch && b.w > b.h && b.h < 500;
 
 /** nothing differs inside the lens, the earlier year first: 'No change here between 60 and 52 BCE' */
 export function noChange(a: number, b: number): string {
@@ -191,21 +223,12 @@ export function TimeLens(props: Props) {
   const lastKind = useRef('mouse');
   const [leaving, setLeaving] = useState(false);
   const [hint, setHint] = useState(!turnedOnce);
-  // a glass too small for the hint gives it up, before the line or the readout would hang out of it
-  const [roomy, setRoomy] = useState(true);
-  useEffect(() => {
-    const give = () => setRoomy(false);
-    giveUpHint = give;
-    return () => {
-      if (giveUpHint === give) giveUpHint = null;
-    };
-  }, []);
+  // the hint stands in the strip, never across the glass's own ground; a phone on its side has none
+  const side = phoneOnSide(touch, props.bounds);
   useLayoutEffect(() => {
-    const ro = readoutRef.current;
-    if (!ro || !hint || !roomy || said) return;
-    // the readout's foot against the circle at its depth, the rim's band kept clear
-    if (ro.offsetTop + ro.offsetHeight > view.r * 2 - (touch ? 22 : 16)) setRoomy(false);
-  });
+    showHint(hint && !side ? { touch, swap: props.swapTitle } : null);
+  }, [hint, side, touch, props.swapTitle]);
+  useEffect(() => () => showHint(null), []);
   // the readout's year arrives as the glass's dissolve ends: at once where nothing grows or dissolves
   const [shown, setShown] = useState(!growing && !motionOK());
   useLayoutEffect(() => {
@@ -224,7 +247,7 @@ export function TimeLens(props: Props) {
   const stops = rimStops(ticks);
   const angleOf = (y: number) => rimAngle(y, span, stops);
 
-  /** the newcomer's line goes at the first turn */
+  /** the newcomer's line goes at the first gesture of any kind: a turn, a move, a double press, a key */
   const turned = () => {
     turnedOnce = true;
     setHint(false);
@@ -314,6 +337,7 @@ export function TimeLens(props: Props) {
         onPointerDown={(e) => {
           if ((e.target as HTMLElement).closest('button')) return;
           e.stopPropagation();
+          turned();
           lastKind.current = e.pointerType;
           e.currentTarget.setPointerCapture(e.pointerId);
           const rect = e.currentTarget.getBoundingClientRect();
@@ -429,13 +453,16 @@ export function TimeLens(props: Props) {
           const move = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key];
           if (e.shiftKey && move) {
             const { w, h } = cb.current.bounds;
+            turned();
             onMove(Math.min(w, Math.max(0, view.x + move[0] * 24)), Math.min(h, Math.max(0, view.y + move[1] * 24)));
           } else if (turn) step(turn);
           else if (page) keyTo(stopFrom(stops, year, page));
           else if (e.key === 'Home') keyTo(stops[0] ?? null);
           else if (e.key === 'End') keyTo(stops[stops.length - 1] ?? null);
-          else if (e.key === 'Enter') onSwap();
-          else if (e.key === 'Escape') onClose();
+          else if (e.key === 'Enter') {
+            turned();
+            onSwap();
+          } else if (e.key === 'Escape') onClose();
           else return;
           e.preventDefault();
           e.stopPropagation();
@@ -461,17 +488,10 @@ export function TimeLens(props: Props) {
             <div className="time-lens-year tnum">{formatYear(year)}</div>
             <div className="time-lens-relation">{relation}</div>
             {/* under the year it says plainly that nothing differs, never an empty circle; a passing word (nothing to open) in the same place */}
-            {said ? (
+            {said && (
               <div className="time-lens-empty" style={{ width: Math.max(big ? 132 : 112, Math.round(D * 0.62)) }}>
                 {said}
               </div>
-            ) : (
-              hint &&
-              roomy && (
-                <div className="time-lens-hint" style={{ width: Math.max(140, Math.min(260, Math.round(D * 0.6))) }}>
-                  {(touch ? HINT.touch : HINT.mouse).map((s, i) => (i === 1 ? <span key={i} className="time-lens-hint-word">{s}</span> : s))}
-                </div>
-              )
             )}
           </div>
         )}
@@ -538,9 +558,11 @@ const RIM_BAND = 22;
 
 /**
  * where the strip stands: a box on the map, the line alone beside the glass or over or under it,
- * or the line inside the glass under its readout. lines: as many as the place has room for
+ * or the line inside the glass under its readout. lines: as many as the place has room for. bare:
+ * without the hint, where even one line and the hint have no room. anchor: the edge that holds while
+ * its words change (the top under the glass, the foot over it)
  */
-type StripAt = { left: number; top: number; w: number; form: 'full' | 'narrow' | 'line' | 'inside' | 'unseen'; lines?: number };
+type StripAt = { left: number; top: number; w: number; form: 'full' | 'narrow' | 'line' | 'inside' | 'unseen'; lines?: number; bare?: boolean; anchor?: 'top' | 'foot' };
 
 type Box = { left: number; top: number; w: number; h: number };
 
@@ -552,6 +574,30 @@ export function boxOverGlass(b: Box, c: { x: number; y: number; r: number }, air
 }
 
 const boxesMeet = (a: Box, b: Box) => a.left < b.left + b.w && b.left < a.left + a.w && a.top < b.top + b.h && b.top < a.top + a.h;
+
+/** the stretches of [lo, hi] that none of the cuts covers, in order */
+export function freeRuns(lo: number, hi: number, cuts: readonly (readonly [number, number])[]): [number, number][] {
+  const out: [number, number][] = [];
+  let x = lo;
+  for (const [a, b] of [...cuts].sort((p, q) => p[0] - q[0])) {
+    if (a > x) out.push([x, Math.min(hi, a)]);
+    x = Math.max(x, b);
+    if (x >= hi) break;
+  }
+  if (x < hi) out.push([x, hi]);
+  return out.filter(([a, b]) => b > a);
+}
+
+/** where in the runs a stretch `len` long stands nearest `near` (its start); null where no run is long enough */
+export function nearestIn(runs: readonly [number, number][], len: number, near: number): number | null {
+  let best: number | null = null;
+  for (const [a, b] of runs) {
+    if (b - a < len) continue;
+    const x = Math.min(b - len, Math.max(a, near));
+    if (best == null || Math.abs(x - near) < Math.abs(best - near)) best = x;
+  }
+  return best;
+}
 
 /**
  * the line inside the glass under a readout whose foot is `foot` px below the glass's top: as many
@@ -568,11 +614,21 @@ export function insideLine(view: LensView, foot: number): { left: number; top: n
   return w > 0 ? { left: view.x - w / 2, top, w, lines } : null;
 }
 
+// what floats over the globe that the strip must never cover, measured where it stands: the top bar,
+// the year's block, the path's bar and what takes its row (the offer, the way back, the stops), the
+// folded reading, the opening's card, the globe's buttons and the key
+const CHROME = '.topbar, .stage-caption, .path-bar, .reader-plane, .opening, .ctl-col, .ctl-back-label, [data-key-folded]';
+
 /** under the lens: what differs, in a sentence; the entries in between, each opening its reading; and what the map cannot say */
 export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen }: StripProps) {
   const ref = useRef<HTMLDivElement>(null);
   const W = Math.min(340, bounds.w - room.left - room.right - 16);
   const [pos, setPos] = useState<StripAt | null>(null);
+  // where it stood for this glass: it keeps that place while the rim turns, as long as its words fit there
+  const kept = useRef<{ key: string; at: StripAt; h: number } | null>(null);
+  // the newcomer's hint, the lens's to give and take away
+  const hint = useSyncExternalStore(onHint, hintNow, hintNow);
+  const said = hint ? hintWords(hint.touch, hint.swap) : null;
   // it arrives with the glass's year, as the dissolve ends: asked once the lens has said when (its
   // layout effect runs before this one), not while rendering
   const [shown, setShown] = useState(false);
@@ -582,8 +638,8 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
     const t = window.setTimeout(() => setShown(true), wait);
     return () => window.clearTimeout(t);
   }, []);
-  // the readout over the line inside the glass: its height changes as the hint goes or a word comes,
-  // and the line is placed again under it
+  // the readout over the line inside the glass: its height changes as a word comes or goes, and the
+  // line is placed again under it
   const [readoutH, setReadoutH] = useState(0);
   useEffect(() => {
     const ro = ref.current?.parentElement?.querySelector<HTMLElement>('.time-lens-readout');
@@ -593,160 +649,259 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
     return () => obs.disconnect();
   }, []);
   const rowsKey = rows.map((r) => `${r.id}:${r.here ?? ''}`).join('|');
-  // under the glass where it fits, else over it, else beside it on the side with more room (as it
-  // is, then narrower); else on a wide map a corner clear of the glass. on a phone's: the line alone
-  // beside the glass; else inside it under the readout, sized to the room there (the hint given up
-  // first where that is short); else alone in a box over or under the glass; and only then a
-  // narrower column or a line or two inside. never hidden: its words are the lens's explanation, to
-  // the eye and to a screen reader, and nothing of it hangs out of the glass or over the year
+  const hintKey = said ? `${said.turn}|${said.press}|${said.to}` : '';
+  // clear of everything over the globe, measured where it stands (the top bar, the year, the path's
+  // bar, the folded reading, the globe's buttons, the key) and of the glass. on a wide map: under the
+  // glass where it fits, else over it, else beside it on the side away from the reading (then the
+  // other), as it is, then narrower; else low above the timeline, else at the map's head; else where
+  // it reaches least into the glass. on a phone held upright: under the glass at the map's width (over
+  // it where the glass stands low), its words cut to the room, so it keeps one place while the rim
+  // turns. on a phone on its side: the line alone beside the glass; else inside it under the readout
+  // where the whole line fits; else alone in a box over or under the glass. never below the timeline's
+  // top, never hidden but where no line fits anywhere: its words are the lens's explanation, to the
+  // eye and to a screen reader
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const L = room.left + 8;
-    const R = bounds.w - room.right - 8;
-    const T = room.top + 8;
-    const B = bounds.h - room.bottom - 8;
-    const wide = R - L >= 600;
-    const was = { cls: el.className, w: el.style.width, clamp: el.firstElementChild instanceof HTMLElement ? el.firstElementChild.style.webkitLineClamp : '' };
-    const lineEl = el.firstElementChild instanceof HTMLElement ? el.firstElementChild : null;
-    if (lineEl) lineEl.style.webkitLineClamp = '';
-    /** the strip's height at a width, in a form */
-    const tall = (w: number, form: StripAt['form']) => {
-      el.className = `time-lens-strip time-lens-strip-${form}`;
+    const o = (el.offsetParent as HTMLElement | null)?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    const lineEl = el.querySelector<HTMLElement>('.time-lens-line');
+    const was = { cls: el.className, w: el.style.width, lineCls: lineEl?.className ?? '', clamp: lineEl?.style.webkitLineClamp ?? '' };
+    /** the strip's height at a width, in a form, its line cut to so many lines, with or without the hint */
+    const tall = (w: number, form: StripAt['form'], lines?: number, bare?: boolean) => {
+      el.className = `time-lens-strip time-lens-strip-${form}${bare ? ' time-lens-strip-bare' : ''}`;
       el.style.width = `${w}px`;
+      if (lineEl) {
+        lineEl.className = `time-lens-line${lines ? ' time-lens-line-cut' : ''}`;
+        lineEl.style.webkitLineClamp = lines ? String(lines) : '';
+      }
       return el.offsetHeight;
     };
-    // what the strip must not cover besides the glass: the screen's year block (a phone on its side
-    // has it over the map) and the lens's close button
-    const origin = (el.offsetParent as HTMLElement | null)?.getBoundingClientRect();
+    const seen = (n: Element) => {
+      const cs = getComputedStyle(n);
+      return cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
+    };
+    /** an element's box in the strip's frame, with air round it; null where it is not there or not seen */
+    const boxOf = (n: Element | null | undefined, air: number): Box | null => {
+      if (!n || !seen(n)) return null;
+      const b = n.getBoundingClientRect();
+      if (b.width < 1 || b.height < 1) return null;
+      return { left: b.left - o.left - air, top: b.top - o.top - air, w: b.width + 2 * air, h: b.height + 2 * air };
+    };
     const blocks: Box[] = [];
-    const yb = document.querySelector('.stage-caption')?.getBoundingClientRect();
-    if (yb && origin && yb.width > 0) blocks.push({ left: yb.left - origin.left, top: yb.top - origin.top, w: yb.width, h: yb.height });
+    for (const n of document.querySelectorAll(CHROME)) {
+      const b = boxOf(n, 8);
+      if (b) blocks.push(b);
+    }
+    const keyOpen = boxOf(document.querySelector('[aria-label="Hide the key"]')?.closest('.plate-in'), 8);
+    if (keyOpen) blocks.push(keyOpen);
     // the close button's mark and the dark round under it; the rest of its reach is air, and it stands over the strip
     const xb = el.parentElement?.querySelector('.time-lens-close')?.getBoundingClientRect();
-    if (xb && origin && xb.width > 0) blocks.push({ left: xb.left - origin.left + xb.width / 2 - 16, top: xb.top - origin.top + xb.height / 2 - 16, w: 32, h: 32 });
-    const clear = (s: StripAt, h: number) => !blocks.some((b) => boxesMeet({ left: s.left, top: s.top, w: s.w, h }, b));
-    const place = (): StripAt => {
-      const h = tall(W, 'full');
-      const cx = Math.min(R - W, Math.max(L, view.x - W / 2));
-      if (view.y + view.r + GAP_PX + h <= B) return { left: cx, top: view.y + view.r + GAP_PX, w: W, form: 'full' };
-      if (view.y - view.r - GAP_PX - h >= T) return { left: cx, top: view.y - view.r - GAP_PX - h, w: W, form: 'full' };
-      const right = R - (view.x + view.r + GAP_PX);
-      const left = view.x - view.r - GAP_PX - L;
-      const sides: ['right' | 'left', number][] = right >= left ? [['right', right], ['left', left]] : [['left', left], ['right', right]];
-      const beside = (side: 'right' | 'left', w: number, hh: number, form: StripAt['form']): StripAt => ({
-        left: side === 'right' ? view.x + view.r + GAP_PX : view.x - view.r - GAP_PX - w,
-        top: Math.min(B - hh, Math.max(T, view.y - hh / 2)),
-        w,
-        form,
-      });
-      const tries: [number, StripAt['form']][] = wide ? [[MIN_W, 'full'], [NARROW_W, 'narrow']] : [[MIN_W, 'full'], [LINE_W, 'line']];
-      for (const [min, form] of tries) {
-        for (const [side, space] of sides) {
-          if (space < min) continue;
-          const w = Math.min(W, space);
-          const f = w < MIN_W && form === 'full' ? 'narrow' : form;
-          const hh = tall(w, f);
-          if (hh > B - T) continue;
-          const s = beside(side, w, hh, f);
-          if (wide || clear(s, hh)) return s;
+    if (xb && xb.width > 0) blocks.push({ left: xb.left - o.left + xb.width / 2 - 16, top: xb.top - o.top + xb.height / 2 - 16, w: 32, h: 32 });
+    // the map's edges: inside the notch, clear of the reading, under the top bar, above the timeline
+    const topbar = document.querySelector('.topbar');
+    const inset = (side: 'paddingLeft' | 'paddingRight') => (topbar ? parseFloat(getComputedStyle(topbar)[side]) || 0 : 0);
+    const L = inset('paddingLeft') + 8;
+    const R = bounds.w - Math.max(room.right, inset('paddingRight')) - 8;
+    const T = room.top + 8;
+    const dock = boxOf(document.querySelector('.dock-frame'), 0);
+    const B = Math.min(bounds.h - room.bottom - 8, dock ? dock.top - 8 : Infinity);
+    const wide = R - L >= 600;
+    const upright = !wide && bounds.h >= bounds.w;
+    const Wd = Math.max(0, Math.min(340, R - L));
+    const clear = (s: Box) => s.top >= T - 0.5 && s.top + s.h <= B + 0.5 && s.left >= L - 0.5 && s.left + s.w <= R + 0.5 && !blocks.some((b) => boxesMeet(s, b));
+    /** where a box w wide and h tall stands at this top, clear of the chrome and (unless told not to) the glass, as near as it can to `near` (its left) */
+    const fitX = (top: number, h: number, w: number, near: number, glass = true): number | null => {
+      if (top < T - 0.5 || top + h > B + 0.5) return null;
+      const cuts: [number, number][] = blocks.filter((b) => b.top < top + h && top < b.top + b.h).map((b) => [b.left, b.left + b.w]);
+      if (glass) {
+        const dy = view.y < top ? top - view.y : view.y > top + h ? view.y - (top + h) : 0;
+        const rr = view.r + GAP_PX - 1;
+        if (dy < rr) {
+          const half = Math.sqrt(rr * rr - dy * dy);
+          cuts.push([view.x - half, view.x + half]);
         }
       }
+      return nearestIn(freeRuns(L, R, cuts), w, near);
+    };
+    /** where a box at this left stands, clear of the chrome and the glass, its top as near as it can to `near` */
+    const fitY = (left: number, w: number, h: number, near: number): number | null => {
+      const cuts: [number, number][] = blocks.filter((b) => b.left < left + w && left < b.left + b.w).map((b) => [b.top, b.top + b.h]);
+      const dx = view.x < left ? left - view.x : view.x > left + w ? view.x - (left + w) : 0;
+      const rr = view.r + GAP_PX - 1;
+      if (dx < rr) {
+        const half = Math.sqrt(rr * rr - dx * dx);
+        cuts.push([view.y - half, view.y + half]);
+      }
+      return nearestIn(freeRuns(T, B, cuts), h, near);
+    };
+
+    const place = (): StripAt => {
+      // the place it had for this glass, while its words still fit there
+      const key = `${view.x},${view.y},${view.r},${bounds.w},${bounds.h},${room.top},${room.right},${room.bottom},${room.left}`;
+      const k = kept.current;
+      if (k && k.key === key && !k.at.lines && !upright && k.at.form !== 'inside' && k.at.form !== 'unseen') {
+        const h = tall(k.at.w, k.at.form, undefined, k.at.bare);
+        const top = k.at.anchor === 'foot' ? k.at.top + k.h - h : k.at.top;
+        const s = { left: k.at.left, top, w: k.at.w, h };
+        if (clear(s) && !boxOverGlass(s, view)) return { ...k.at, top };
+      }
       if (wide) {
-        // a corner of the map clear of the glass, the one away from it first
-        const xs = view.x > (L + R) / 2 ? [L, R - W] : [R - W, L];
-        const corners = [B - h, T].flatMap((top) => xs.map((left) => ({ left, top: Math.max(T, top), w: W, h })));
-        const clear = corners.find((b) => !boxOverGlass(b, view));
-        if (clear) return { left: clear.left, top: clear.top, w: W, form: 'full' };
-        // nothing on this map keeps clear of a glass this big (the globe should open it smaller):
-        // the corner that reaches least far into it
-        const into = (b: (typeof corners)[number]) => Math.hypot(Math.min(b.left + b.w, Math.max(b.left, view.x)) - view.x, Math.min(b.top + b.h, Math.max(b.top, view.y)) - view.y);
-        const least = corners.reduce((a, b) => (into(b) > into(a) ? b : a));
-        return { left: least.left, top: least.top, w: W, form: 'full' };
-      }
-      // a phone's map with no room beside the glass: the line inside it, under the readout, as many
-      // lines as fit above the rim and as wide as the circle there. the hint goes first where the
-      // line needs its room
-      const ro = el.parentElement?.querySelector<HTMLElement>('.time-lens-readout');
-      const rel = ro?.querySelector<HTMLElement>('.time-lens-relation');
-      const foot = ro ? ro.offsetTop + ro.offsetHeight : Math.round(view.r * 0.5);
-      const hinted = !!ro?.querySelector('.time-lens-hint');
-      // the readout's foot without the hint: the relation's, and the readout's padding under it
-      const bare = ro && rel && hinted ? ro.offsetTop + rel.offsetTop + rel.offsetHeight + 8 : foot;
-      const roomy = (s: ReturnType<typeof insideLine>): s is NonNullable<ReturnType<typeof insideLine>> => !!s && s.lines >= 2 && s.w >= 100;
-      const inWith = insideLine(view, foot);
-      const inBare = hinted ? insideLine(view, bare) : null;
-      // the hint stays only where the whole line still fits beside it
-      const allOf = (s: NonNullable<ReturnType<typeof insideLine>>) => tall(s.w, 'inside') <= s.lines * INSIDE_LH + 1;
-      if (roomy(inWith) && (!roomy(inBare) || allOf(inWith))) return { ...inWith, form: 'inside' };
-      if (roomy(inBare)) {
-        giveUpHint?.();
-        return { ...inBare, form: 'inside' };
-      }
-      // a glass too small for it: the line alone in a box over or under the glass, clear of the
-      // year's block and the close button, whole where it fits, else a column beside the glass a
-      // few words wide, else the box cut to the lines it has room for
-      const nearGlass = (whole: boolean): StripAt | null => {
-        for (const under of [true, false]) {
-          const space = under ? B - (view.y + view.r + 8) : view.y - view.r - 8 - T;
-          const most = Math.min(4, Math.floor((space - LINE_PAD) / LINE_LH));
-          if (most < (whole ? 1 : 2)) continue;
-          const top0 = under ? view.y + view.r + 8 : T;
-          // the stretches of the map's width that nothing covers at this height: the whole width
-          // centred on the glass first, else each gap between what is there
-          const near = blocks.filter((b) => b.top < top0 + space && b.top + b.h > top0).sort((a, b) => a.left - b.left);
-          const runs: [number, number][] = [];
-          let x = L;
-          for (const b of near) {
-            if (b.left > x) runs.push([x, Math.min(R, b.left - 4)]);
-            x = Math.max(x, b.left + b.w + 4);
+        const h = tall(Wd, 'full');
+        const cx = view.x - Wd / 2;
+        const under = view.y + view.r + GAP_PX;
+        let x = fitX(under, h, Wd, cx);
+        if (x != null) return { left: x, top: under, w: Wd, form: 'full', anchor: 'top' };
+        const over = view.y - view.r - GAP_PX - h;
+        x = fitX(over, h, Wd, cx);
+        if (x != null) return { left: x, top: over, w: Wd, form: 'full', anchor: 'foot' };
+        // beside the glass, the side away from the reading first
+        const sides: ('left' | 'right')[] = room.right >= room.left ? ['left', 'right'] : ['right', 'left'];
+        for (const narrow of [false, true]) {
+          for (const side of sides) {
+            const space = side === 'left' ? view.x - view.r - GAP_PX - L : R - (view.x + view.r + GAP_PX);
+            if (narrow ? space < NARROW_W || space >= MIN_W : space < MIN_W) continue;
+            const w = Math.min(Wd, space);
+            const form = w < MIN_W ? 'narrow' : 'full';
+            const hh = tall(w, form);
+            const left = side === 'left' ? view.x - view.r - GAP_PX - w : view.x + view.r + GAP_PX;
+            const top = fitY(left, w, hh, view.y - hh / 2);
+            if (top != null) return { left, top, w, form, anchor: 'top' };
           }
-          if (x < R) runs.push([x, R]);
-          for (const [a, b] of runs.sort((p, q) => q[1] - q[0] - (p[1] - p[0]))) {
-            const w = Math.min(W, b - a);
-            if (w < 140) continue;
-            const natural = tall(w, 'line');
-            if (whole && natural > space) continue;
-            const h = Math.min(natural, LINE_PAD + most * LINE_LH);
-            const top = under ? top0 : view.y - view.r - 8 - h;
-            const left = Math.min(b - w, Math.max(a, view.x - w / 2));
-            if (!clear({ left, top, w, form: 'line' }, h)) continue;
-            return { left, top, w, form: 'line', lines: natural > h + 1 ? Math.floor((h - LINE_PAD) / LINE_LH + 0.01) : undefined };
+        }
+        // low above the timeline, then at the head of the map, the side away from the reading first
+        const near = sides[0] === 'left' ? L : R - Wd;
+        for (const [w, form] of [[Wd, 'full'], [MIN_W, 'full'], [NARROW_W, 'narrow']] as const) {
+          if (w > Wd) continue;
+          const hh = tall(w, form);
+          for (const top of [B - hh, T]) {
+            const x2 = fitX(top, hh, w, near);
+            if (x2 != null) return { left: x2, top, w, form, anchor: top === T ? 'top' : 'foot' };
+          }
+        }
+        // nothing on this map keeps clear of a glass this big (the globe should open it smaller):
+        // clear of the chrome, where it reaches least into the glass
+        const into = (b: Box) => Math.hypot(Math.min(b.left + b.w, Math.max(b.left, view.x)) - view.x, Math.min(b.top + b.h, Math.max(b.top, view.y)) - view.y);
+        let best: (StripAt & { d: number }) | null = null;
+        for (const top of [under, over, B - h, T, view.y - h / 2]) {
+          for (const nx of [cx, L, R - Wd]) {
+            const x3 = fitX(top, h, Wd, nx, false);
+            if (x3 == null) continue;
+            const d = into({ left: x3, top, w: Wd, h });
+            if (!best || d > best.d) best = { left: x3, top, w: Wd, form: 'full', d, anchor: 'top' };
+          }
+        }
+        if (best) return best;
+        return { left: L, top: B - h, w: Wd, form: 'full', anchor: 'foot' };
+      }
+
+      const ro = el.parentElement?.querySelector<HTMLElement>('.time-lens-readout');
+      const foot = ro ? ro.offsetTop + ro.offsetHeight : Math.round(view.r * 0.5);
+      /** the line alone in a box at this top, cut to the room it has: the whole strip where it fits, else the line and the hint, else the line cut, else without the hint */
+      const boxed = (left: number, top: number, w: number, room0: number, full: boolean, anchor: 'top' | 'foot'): StripAt | null => {
+        const at = (form: StripAt['form'], h: number, lines?: number, bare?: boolean): StripAt => ({ left, top: anchor === 'foot' ? top + room0 - h : top, w, form, lines, bare, anchor });
+        if (full) {
+          const h = tall(w, 'full');
+          if (h <= room0) return at('full', h);
+        }
+        for (const bare of [false, true]) {
+          if (bare && !said) break;
+          const h = tall(w, 'line', undefined, bare);
+          if (h <= room0) return at('line', h, undefined, bare);
+          for (let n = 4; n >= (bare ? 1 : 2); n--) {
+            const hc = tall(w, 'line', n, bare);
+            if (hc <= room0) return at('line', hc, n, bare);
           }
         }
         return null;
       };
-      const whole = nearGlass(true);
+      if (upright) {
+        // a phone held upright: under the glass across the map's width, over it where the glass
+        // stands low, chosen by where the glass is and never by how long its words are
+        const w = R - L;
+        const under = B - (view.y + view.r + GAP_PX);
+        const over = view.y - view.r - GAP_PX - T;
+        const below = under >= LINE_PAD + 2 * LINE_LH || under >= over;
+        const s = below ? boxed(L, view.y + view.r + GAP_PX, w, under, true, 'top') : boxed(L, T, w, over, true, 'foot');
+        if (s && clear({ left: s.left, top: s.top, w: s.w, h: tall(s.w, s.form, s.lines, s.bare) })) return s;
+      }
+      // a phone on its side: the line alone beside the glass, level with it where nothing is in the way
+      const sides: ['right' | 'left', number][] = (() => {
+        const right = R - (view.x + view.r + GAP_PX);
+        const left = view.x - view.r - GAP_PX - L;
+        return right >= left ? [['right', right], ['left', left]] : [['left', left], ['right', right]];
+      })();
+      for (const [min, form] of [[MIN_W, 'full'], [LINE_W, 'line']] as const) {
+        for (const [side, space] of sides) {
+          if (space < min) continue;
+          const w = Math.min(W, space);
+          const f = w < MIN_W && form === 'full' ? 'narrow' : form;
+          const hh = tall(w, f, undefined, true);
+          const left = side === 'right' ? view.x + view.r + GAP_PX : view.x - view.r - GAP_PX - w;
+          const top = fitY(left, w, hh, view.y - hh / 2);
+          if (top != null) return { left, top, w, form: f, bare: true, anchor: 'top' };
+        }
+      }
+      // inside the glass, under the readout, only where the whole line fits (never cut inside the
+      // glass), clear of the year's block and above the timeline
+      const inside = insideLine(view, foot);
+      if (inside && inside.lines >= 2 && inside.w >= 100) {
+        const h = tall(inside.w, 'inside');
+        const s = { left: inside.left, top: inside.top, w: inside.w, h };
+        if (h <= inside.lines * INSIDE_LH + 1 && clear(s)) return { ...inside, form: 'inside', lines: undefined, bare: true };
+      }
+      // the line alone in a box over or under the glass, whole where it fits, else cut to its room
+      const near = (whole: boolean): StripAt | null => {
+        for (const under of [true, false]) {
+          const top0 = under ? view.y + view.r + 8 : T;
+          const space = under ? B - top0 : view.y - view.r - 8 - T;
+          if (space < LINE_PAD + LINE_LH) continue;
+          for (const w of [Math.min(W, R - L), 200, 140]) {
+            if (w > R - L) continue;
+            const natural = tall(w, 'line', undefined, true);
+            if (whole && natural > space) continue;
+            const lines = natural > space ? Math.min(4, Math.floor((space - LINE_PAD) / LINE_LH)) : undefined;
+            if (lines != null && lines < 2) continue;
+            const h = lines ? tall(w, 'line', lines, true) : natural;
+            const top = under ? top0 : view.y - view.r - 8 - h;
+            const x = fitX(top, h, w, view.x - w / 2, false);
+            if (x == null || boxOverGlass({ left: x, top, w, h }, view, 2)) continue;
+            return { left: x, top, w, form: 'line', lines, bare: true, anchor: under ? 'top' : 'foot' };
+          }
+        }
+        return null;
+      };
+      const whole = near(true);
       if (whole) return whole;
       for (const [side, space] of sides) {
         if (space < 88) continue;
         const w = Math.min(W, space);
-        const hh = tall(w, 'line');
-        if (hh > B - T) continue;
-        // level with the glass, else down at the map's foot or up at its head, clear of the close button
-        const s = beside(side, w, hh, 'line');
-        const at = [s.top, B - hh, T].map((top) => ({ ...s, top })).find((p) => clear(p, hh));
-        if (at) return at;
+        const hh = tall(w, 'line', undefined, true);
+        const left = side === 'right' ? view.x + view.r + GAP_PX : view.x - view.r - GAP_PX - w;
+        const top = fitY(left, w, hh, view.y - hh / 2);
+        if (top != null) return { left, top, w, form: 'line', bare: true, anchor: 'top' };
       }
-      const cut = nearGlass(false);
+      const cut = near(false);
       if (cut) return cut;
-      // the last: inside the glass at whatever fits there; where not a line does (a glass a hundred
-      // px across), the line is left to a screen reader and to the words the globe says aloud,
-      // rather than laid over the readout
-      giveUpHint?.();
-      const last = insideLine(view, bare);
-      return last && last.w >= 60 ? { ...last, form: 'inside' } : { left: view.x, top: view.y, w: 1, form: 'unseen' };
+      // no room for a line anywhere on this map (a glass a hundred px across on a small phone on its
+      // side): the line is left to a screen reader and to the words the globe says aloud, rather than
+      // laid over the readout, the year or the timeline
+      return { left: view.x, top: view.y, w: 1, form: 'unseen' };
     };
     const p = place();
+    const h = p.form === 'unseen' ? 0 : tall(p.w, p.form, p.lines, p.bare);
+    kept.current = { key: `${view.x},${view.y},${view.r},${bounds.w},${bounds.h},${room.top},${room.right},${room.bottom},${room.left}`, at: p, h };
     el.className = was.cls;
     el.style.width = was.w;
-    if (lineEl) lineEl.style.webkitLineClamp = was.clamp;
-    setPos(p);
-  }, [view.x, view.y, view.r, bounds.w, bounds.h, room.top, room.right, room.bottom, room.left, W, line, rowsKey, notes.length, readoutH]);
+    if (lineEl) {
+      lineEl.className = was.lineCls;
+      lineEl.style.webkitLineClamp = was.clamp;
+    }
+    setPos((q) => (q && q.left === p.left && q.top === p.top && q.w === p.w && q.form === p.form && q.lines === p.lines && q.bare === p.bare ? q : p));
+  }, [view.x, view.y, view.r, bounds.w, bounds.h, room.top, room.right, room.bottom, room.left, W, line, rowsKey, notes.length, readoutH, hintKey]);
   return (
     <div
       ref={ref}
-      className={`time-lens-strip time-lens-strip-${pos?.form ?? 'full'}${shown && pos ? ' time-lens-strip-in' : ''}`}
+      className={`time-lens-strip time-lens-strip-${pos?.form ?? 'full'}${pos?.bare ? ' time-lens-strip-bare' : ''}${shown && pos ? ' time-lens-strip-in' : ''}`}
       style={{ width: pos?.w ?? W, left: pos?.left ?? 0, top: pos?.top ?? 0 }}
     >
       {/* cut to the lines its place has room for, the whole sentence still read out */}
@@ -775,6 +930,26 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
           {n}
         </p>
       ))}
+      {/* the newcomer's hint, until the first gesture: the double press named where there is room */}
+      {said && (
+        <p className="time-lens-hint">
+          {said.turn}
+          {said.press && (
+            <>
+              {' '}
+              <span className="time-lens-hint-word">{said.press}</span>
+              {said.to ? (
+                <>
+                  <span className="time-lens-hint-named"> to open {said.to}</span>
+                  <span className="time-lens-hint-short"> to step through.</span>
+                </>
+              ) : (
+                ' to step through.'
+              )}
+            </>
+          )}
+        </p>
+      )}
     </div>
   );
 }

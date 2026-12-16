@@ -163,19 +163,39 @@
   text-wrap: balance;
   pointer-events: none;
 }
-/* what a newcomer is told until the rim first turns: how to turn it and how to step through */
+/* what a newcomer is told until the first gesture, at the strip's foot rather than across the
+   glass's own ground: how to turn the rim and, where there is somewhere to step, what a double press
+   opens (named where the strip has the width, plainly in a narrow column) */
 .time-lens-hint {
-  margin: 7px auto 0;
-  white-space: normal;
-  text-align: center;
-  font: 500 12.5px/1.35 var(--font-ui);
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--color-rule-faint);
+  font: 500 12.5px/1.4 var(--font-ui);
   color: var(--color-ink-dim);
-  text-wrap: balance;
-  pointer-events: none;
+  text-wrap: pretty;
+}
+.time-lens-strip-line .time-lens-hint {
+  margin-top: 6px;
+  padding-top: 5px;
 }
 /* 'Double-tap' and 'Double-click' are one word: never broken at the hyphen */
 .time-lens-hint-word {
   white-space: nowrap;
+}
+.time-lens-hint-short {
+  display: none;
+}
+.time-lens-strip-narrow .time-lens-hint-named {
+  display: none;
+}
+.time-lens-strip-narrow .time-lens-hint-short {
+  display: inline;
+}
+/* inside the glass, unseen, or where the line alone has the room: no hint */
+.time-lens-strip-inside .time-lens-hint,
+.time-lens-strip-unseen .time-lens-hint,
+.time-lens-strip-bare .time-lens-hint {
+  display: none;
 }
 
 /* a small x outside the rim, up on its right, over the strip where a phone's map brings them close */
