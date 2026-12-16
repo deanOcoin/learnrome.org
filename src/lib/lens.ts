@@ -61,7 +61,7 @@ export function stateInYear(year: number): LensState {
   return { index, year };
 }
 
-const asState = (s: number | LensState): LensState => (typeof s === 'number' ? lensState(s) : s);
+const asState = (s: number | LensState): LensState => (typeof s === 'number' ? lensState(s) : { index: s.index, year: s.year });
 
 // ------------------------------------------------------------------ the circle
 
@@ -594,17 +594,22 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens'): string[] {
   // the globe names it); the same power on both sides is no change worth a word
   const groups = new Map<ControlStatus, { ids: RegionId[]; share: number }>();
   const rulerShare = new Map<string, number>();
-  // a rival's regions with no power of its kind under the label take the name its others have
-  const rivalRuler = new Map<ControlStatus, string>();
-  for (const t of d.territory) {
-    const r = side === 'screen' ? t.screenRuler : t.lensRuler;
-    if (r && t[side].startsWith('rival-')) rivalRuler.set(t[side], r);
-  }
+  // a rival's regions with no power of its kind under the label take the name its others have, if they all have one
+  const rivalRulerOf = (sd: 'screen' | 'lens') => {
+    const named = new Map<ControlStatus, Set<string>>();
+    for (const t of d.territory) {
+      const r = sd === 'screen' ? t.screenRuler : t.lensRuler;
+      if (r && t[sd].startsWith('rival-')) named.set(t[sd], new Set([...(named.get(t[sd]) ?? []), r]));
+    }
+    return new Map([...named].filter(([, rs]) => rs.size === 1).map(([st, rs]) => [st, [...rs][0]]));
+  };
+  const rivalRuler = rivalRulerOf(side);
+  const theirRivalRuler = rivalRulerOf(other);
   for (const t of d.territory) {
     if (t.share < 0.03 && !anchorIn(t.region, d.center, d.radiusKm)) continue;
     const s = t[side];
     const ruler = (side === 'screen' ? t.screenRuler : t.lensRuler) ?? rivalRuler.get(s);
-    const theirs = (side === 'screen' ? t.lensRuler : t.screenRuler) ?? rivalRuler.get(t[other]);
+    const theirs = (side === 'screen' ? t.lensRuler : t.screenRuler) ?? theirRivalRuler.get(t[other]);
     if ((s === 'unshown' || s.startsWith('rival-')) && ruler) {
       if (ruler !== theirs) rulerShare.set(ruler, (rulerShare.get(ruler) ?? 0) + t.share);
       continue;
@@ -664,8 +669,9 @@ export function lensLine(d: LensDiff): string {
   const list = (items: string[]) => (items.some((i) => / and |,/.test(i)) ? items.join('; ') : listed(items));
   const lensEarlier = d.lens.index < d.screen.index || (d.lens.index === d.screen.index && d.lens.year < d.screen.year);
   if (!inside.length && !outside.length) {
-    const [a, b] = lensEarlier ? [lensLabel, screenYear] : [screenYear, lensYear];
-    return a === b ? `Nothing on the map differs here within ${a}.` : `Nothing on the map differs here between ${a} and ${b}.`;
+    if (d.lens.year === d.screen.year) return `Nothing on the map differs here within ${screenYear}.`;
+    const [a, b] = lensEarlier ? [lensYear, screenYear] : [screenYear, lensYear];
+    return `Nothing on the map differs here between ${a} and ${b}.`;
   }
   if (!inside.length) return `Outside, ${screenYear}: ${list(outside)}; inside, ${lensLabel}, ${lensEarlier ? 'not yet' : 'no longer'}.`;
   if (!outside.length) return `Inside, ${lensLabel}: ${list(inside)}; outside, ${screenYear}, ${lensEarlier ? 'no longer' : 'not yet'}.`;
