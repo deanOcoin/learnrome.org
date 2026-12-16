@@ -439,7 +439,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // the reading runs down to the foot of the screen, and the timeline ends at its left
   const runsDown = besideW != null && readerOpen;
   // the bar's height is known before it's measured (Timeline.tsx dimsFor, plus its border)
-  const timelineH = dock.h || (vp.h < 700 ? 84 : 106);
+  const timelineH = dock.h || (vp.h < 700 ? 95 : 115);
   const sheetTall = !side && snap === 'full';
 
   // the path row: the path bar while a path runs, or the offer to carry one on. it is about 46px
