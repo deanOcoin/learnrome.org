@@ -232,7 +232,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
       <Row icon={<GlobeGlyph />} label="Show the whole world" onClick={go(onWholeWorld)} />
       <Row icon={<KeyGlyph />} label="How to read the globe" hint="And what no map of antiquity can tell you" onClick={go(() => app.setShowAbout(true))} />
       {!asSheet && <Row icon={<KeycapGlyph />} label="Keyboard shortcuts" onClick={go(() => app.setShowHelp(true))} />}
-      {onFixView && <Row icon={<RecentreGlyph />} label="Fix the view" hint="If the page has drifted or zoomed, this puts it back" onClick={go(onFixView)} />}
+      {onFixView && <Row icon={<RecentreGlyph />} label="Reset the view" hint="Back to the usual zoom and scroll" onClick={go(onFixView)} />}
       <ForgetRow />
 
       {/* the settings, in the reading's own terms: plain words, the chosen one ivory with a gold
@@ -340,7 +340,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
             </button>
           </div>
           <p className="px-3 pt-3 text-center text-[11px] text-ink-dim">
-            Made with care by <AuthorLink />
+            Maintained by <AuthorLink />
           </p>
         </div>
       </div>
@@ -352,7 +352,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
       <div className="glass-strong plate-in absolute right-3 top-[60px] max-h-[calc(100dvh-76px)] w-[340px] overflow-y-auto rounded-[6px] p-2" onClick={(e) => e.stopPropagation()}>
         {body}
         <p className="px-3 pb-0.5 pt-2 text-[11px] text-ink-dim">
-          Made with care by <AuthorLink />
+          Maintained by <AuthorLink />
         </p>
       </div>
     </div>

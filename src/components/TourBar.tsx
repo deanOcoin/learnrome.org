@@ -33,6 +33,9 @@ interface Props {
   /** offer the stop's story here. not on a phone with its reading open: the reading's own story
    * card is in view there, and one screen offers a story once */
   offerStory?: boolean;
+  /** a wider screen's reading is folded away. beside an open reading the bar never offers the
+   * story: the reading's first row offers the same one a few hundred px off */
+  readingFolded?: boolean;
   /** the count opens the list of the path's stops */
   onStops?: () => void;
   stopsOpen?: boolean;
@@ -76,7 +79,7 @@ export function OfferWords({ offer }: { offer: StoryOffer }) {
   );
 }
 
-export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExit, onHeight, phone = false, offerStory = true, onStops, stopsOpen = false }: Props) {
+export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExit, onHeight, phone = false, offerStory = true, readingFolded = false, onStops, stopsOpen = false }: Props) {
   const app = useApp();
   const nextRef = useRef<HTMLButtonElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -114,7 +117,7 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
   const ix = useRulerIndex();
   const here = step < 0 ? undefined : app.events[app.index];
   const note = here ? tour.notes?.[here.id] : undefined;
-  const offer = offerStory ? storyAt(ix, here) : null;
+  const offer = offerStory && (phone || readingFolded) ? storyAt(ix, here) : null;
   // a held key runs through the stops; the bar keeps up rather than chasing them
   const cadence = useStepCadence(app.index);
   const offPath = step < 0;
@@ -122,8 +125,10 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
   const atEnd = !offPath && step >= stepCount - 1;
   const pct = offPath ? 0 : (step + 1) / stepCount;
 
+  // off the path a wider bar keeps the path's name whole: no empty track and no 'you've wandered
+  // off' beside it, which cut the name short. Back to the path says the rest
   const track = (
-    <div className={`path-track h-1 flex-1 overflow-hidden rounded-full ${phone ? (offPath ? 'invisible min-w-0' : 'min-w-0') : offPath ? 'min-w-10 hidden @md:block' : 'min-w-10 hidden @sm:block'}`} aria-hidden="true">
+    <div className={`path-track h-1 flex-1 overflow-hidden rounded-full ${phone ? (offPath ? 'invisible min-w-0' : 'min-w-0') : offPath ? 'hidden' : 'min-w-10 hidden @sm:block'}`} aria-hidden="true">
       <div className="tour-fill h-full w-full" style={{ transform: `scaleX(${pct})`, transitionDuration: cadence === 'fast' ? '0ms' : undefined }} />
     </div>
   );
@@ -135,7 +140,7 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
       <span className="font-semibold text-ink">{step + 1}</span> of {stepCount}
     </>
   );
-  const countShown = phone ? '' : offPath ? 'hidden @md:inline-flex' : 'hidden @3xs:inline-flex';
+  const countShown = phone ? '' : offPath ? 'hidden' : 'hidden @3xs:inline-flex';
   // the count is the way to the list of the path's stops: where a reader looks to see what is coming
   const count =
     onStops && !offPath ? (
@@ -298,7 +303,7 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
         {/* in a narrow bar the progress line goes first (off the path it reads zero anyway), and a
             spacer keeps the buttons at the right-hand end */}
         {track}
-        <span className={offPath ? 'flex-1 @md:hidden' : 'flex-1 @sm:hidden'} aria-hidden="true" />
+        <span className={offPath ? 'flex-1' : 'flex-1 @sm:hidden'} aria-hidden="true" />
         {count}
         {(offPath || atEnd) && next}
         {leave}

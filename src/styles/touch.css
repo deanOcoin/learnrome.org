@@ -3,14 +3,16 @@
    wins over a utility on the same element. tokens only, no hex */
 
 @media (pointer: coarse) {
-  /* the film's Skip, 32px tall: up and down into the empty room round it */
+  /* the film's Skip, 32px tall: up, down and to the sides into the empty room round it, so a thumb
+     on its way to it needn't land on the pill itself. the inset is from inside its 1px border: 48
+     by 66 */
   .prelude-skip {
     position: relative;
   }
   .prelude-skip::after {
     content: '';
     position: absolute;
-    inset: -7px -2px;
+    inset: -9px -6px;
   }
 
   /* the side dock's play, 40px across (already relative; the inset is from inside its border): up

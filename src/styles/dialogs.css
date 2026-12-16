@@ -107,6 +107,15 @@
   transform: translateX(-50%);
 }
 
+/* the paths' close is a 32px ring in the sheet's corner: under a finger it reaches 48px, into the
+   sheet's own padding, and the ring stays the size it is */
+@media (pointer: coarse) {
+  .welcome-scroll .dlg-close.tap::after {
+    width: 48px;
+    height: 48px;
+  }
+}
+
 /* a sheet's title takes focus on open (useModalFocus 'heading') so a screen reader starts there,
    but it is no control: no ring. it is never a tab stop, so a keyboard user never lands on it */
 .sheet-title:focus,

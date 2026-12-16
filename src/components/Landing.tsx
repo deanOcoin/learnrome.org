@@ -1,7 +1,7 @@
 // the welcome: the paths through the story, offered on a first visit and from "Paths" after. a
 // path left part way through is remembered in this browser and picks up where it stopped
 
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TOURS } from '../data/tours';
 import { EVENTS, eventIndexById } from '../data/events';
 import { formatYear, type Tour } from '../types';
@@ -39,6 +39,36 @@ interface Card extends Tour {
 }
 
 const HEADING = 'Where would you like to start?';
+
+/**
+ * where the paths scroll in a list of their own (a laptop or a desktop), the height that ends it
+ * partway through a row, or null where it already does. ended between two rows, the paths below
+ * were out of sight with nothing cut to say they were there. it can only come shorter: the room
+ * is the card's tallest less what else is in it, so the answer never depends on the last one
+ */
+function cutRow(list: HTMLElement, card: HTMLElement): number | null {
+  if (getComputedStyle(list).overflowY !== 'auto') return null;
+  const max = parseFloat(getComputedStyle(card).maxHeight);
+  if (!Number.isFinite(max)) return null;
+  const room = max - (card.offsetHeight - list.offsetHeight);
+  if (list.scrollHeight <= room + 1) return null;
+  // in the list's own px: the card may still be scaling in as it is measured
+  const box = list.getBoundingClientRect();
+  const scale = box.height / list.offsetHeight || 1;
+  const rows = [...list.querySelectorAll<HTMLElement>('.path-list > li')].map((li) => {
+    const r = li.getBoundingClientRect();
+    return { top: (r.top - box.top) / scale + list.scrollTop, h: r.height / scale };
+  });
+  // the first row the room doesn't hold whole, and how much of it shows
+  const k = rows.findIndex((r) => r.top + r.h > room);
+  if (k < 0) return null;
+  const shown = (room - rows[k].top) / rows[k].h;
+  if (shown >= 0.3 && shown <= 0.7) return null;
+  // too little of it to see (or none): cut the row above instead. too much to look cut: less of it
+  const at = shown < 0.3 ? k - 1 : k;
+  if (at < 1) return null;
+  return Math.round(rows[at].top + rows[at].h * 0.55);
+}
 
 export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance, onMisconceptions, onExplore, onClose }: Props) {
   const app = useApp();
@@ -78,6 +108,26 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
   const others = cards.filter((c) => !c.partWay);
   const start = (c: Card, fromStop: number) => leaveFor(() => onStartTour(c.id, fromStop));
 
+  // a row cut partway at the list's foot, whatever the window (cutRow): measured again when the
+  // window changes and when a row does (the stories' line comes in with the rulers' index)
+  const cardRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [cap, setCap] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    const list = listRef.current;
+    if (!card || !list) return;
+    const fit = () => setCap(cutRow(list, card));
+    fit();
+    const ro = new ResizeObserver(fit);
+    for (const ul of list.querySelectorAll('.path-list')) ro.observe(ul);
+    window.addEventListener('resize', fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, [carryOn.length]);
+
   return (
     // named by its heading, which it opens on
     <Veil exit={exit} label={HEADING} initialFocus="heading">
@@ -89,6 +139,7 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
           scrolled two at a time in what was left. the greeting goes up with the list and the
           paths have the screen; the wrapper's foot fades where it meets the buttons */}
       <div
+        ref={cardRef}
         className="glass-strong plate-in my-0 flex h-full max-h-none w-full max-w-3xl flex-col rounded-none sm:my-auto sm:h-auto sm:max-h-[min(94dvh,calc(100dvh-40px))] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -101,10 +152,13 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
                 <>
                   This is Roman history told on a globe that changes as you move through time, from the first villages above
                   the Tiber to the end of the western empire, with the rest of the world turning alongside it.
-                  {/* on a short screen the paths need the room more than the rest of the introduction */}
+                  {/* on a short screen the paths need the room more than the rest of the introduction.
+                      it says how many there are: on a laptop the list can end between two rows,
+                      and the last paths are out of sight with nothing cut to hint at them */}
                   <span className="low:hidden">
                     {' '}
-                    Pick a path and follow it stop by stop, or just start exploring. You can step off a path whenever you like.
+                    Pick one of the {countWord(TOURS.length)} paths and follow it stop by stop, or just start exploring. You can step off a
+                    path whenever you like.
                   </span>
                 </>
               ) : (
@@ -117,7 +171,11 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
           />
         </div>
 
-        <div className="welcome-paths scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-5 pb-1 pt-4 sm:px-7 low:flex-none low:overflow-visible low:pb-7 max-sm:flex-none max-sm:overflow-visible max-sm:pb-7 short-480:pb-3">
+        <div
+          ref={listRef}
+          style={cap === null ? undefined : { maxHeight: cap }}
+          className="welcome-paths scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-5 pb-1 pt-4 sm:px-7 low:flex-none low:overflow-visible low:pb-7 max-sm:flex-none max-sm:overflow-visible max-sm:pb-7 short-480:pb-3"
+        >
           {/* one list, the paths as rows between hairlines (they were eight boxes in a box). the
               one cream button is on the likeliest start: a path left part way, or else the first */}
           {carryOn.length > 0 && (
@@ -162,7 +220,7 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
             </button>
           </div>
 
-          {/* same footnote scale as the About sheet's credits */}
+          {/* the menu's footnote, in the same words and at the same scale */}
           <p className="mt-3.5 text-[11px] leading-relaxed text-ink-dim">
             Maintained by <AuthorLink />
           </p>

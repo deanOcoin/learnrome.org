@@ -242,7 +242,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
           data-leaving={exit.leaving ? '' : undefined}
           // folding, it only stops taking the pointer. it isn't modal: made inert with focus on
           // Hide, it dropped focus to the page for the length of the exit
-          className={`glass plate-in flex flex-col overflow-hidden rounded-[6px] px-3.5 pt-2.5 text-[11.5px] leading-tight ${over ? 'key-over' : 'w-[min(300px,calc(100vw-24px))]'} ${exit.leaving ? 'pointer-events-none' : 'pointer-events-auto'}`}
+          className={`glass-strong plate-in flex flex-col overflow-hidden rounded-[6px] px-3.5 pt-2.5 text-[12px] leading-tight ${over ? 'key-over' : 'w-[min(300px,calc(100vw-24px))]'} ${exit.leaving ? 'pointer-events-none' : 'pointer-events-auto'}`}
           style={
             over
               ? undefined
@@ -261,7 +261,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
               (.tap) was cut by the plane's edge to 27 */}
           <div className="flex shrink-0 items-center justify-between pointer-coarse:-mt-2.5 pointer-coarse:min-h-11">
             <span className="eyebrow leading-[15px]">Key</span>
-            <button ref={hideRef} type="button" onClick={exit.close} className="btn-ghost tap rounded-full px-1.5 py-0.5 text-[11px] text-ink-dim hover:text-ink pointer-coarse:-mr-2 pointer-coarse:h-11 pointer-coarse:px-3 pointer-coarse:text-[12px]" aria-label="Hide the key">
+            <button ref={hideRef} type="button" onClick={exit.close} className="btn-ghost tap rounded-full px-1.5 py-0.5 text-[12px] text-ink-dim hover:text-ink pointer-coarse:-mr-2 pointer-coarse:h-11 pointer-coarse:px-3" aria-label="Hide the key">
               Hide
             </button>
           </div>
@@ -269,7 +269,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
               while there is more below */}
           <div ref={bodyRef} className="key-scroll scroll-slim -mx-3.5 min-h-0 overflow-y-auto px-3.5 pb-3" data-more={bodyMore}>
           {chip && <div className="mt-2 flex">{chip}</div>}
-          <div className="mt-2 text-[10.5px] font-medium text-ink-dim">Rome, brighter where its hold is firmer</div>
+          <div className="mt-2 text-[12px] font-medium text-ink-dim">Rome, brighter where its hold is firmer</div>
           <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
             {(roman.length ? roman : RAMP).map((s) => (
               <div key={s.label} className="flex items-center gap-1.5 text-ink">
@@ -298,7 +298,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
           </div>
           {powers.length > 0 && (
             <>
-              <div className="mt-3 text-[10.5px] font-medium text-ink-dim">Everyone else</div>
+              <div className="mt-3 text-[12px] font-medium text-ink-dim">Everyone else</div>
               <div ref={listRef} className={`mt-1.5 space-y-1.5 ${oneScroll ? '' : 'key-scroll scroll-slim max-h-[30dvh] overflow-y-auto pr-1'}`} data-more={oneScroll ? undefined : listMore}>
                 {powers.map((p) => (
                   <div key={p.key} className="flex items-center gap-1.5 text-ink">
@@ -311,7 +311,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
           )}
           {works && (
             <>
-              <div className="mt-3 text-[10.5px] font-medium text-ink-dim">Press a road, a wall or a river on the globe to see what it is</div>
+              <div className="mt-3 text-[12px] font-medium text-ink-dim">Press a road, a wall or a river on the globe to see what it is</div>
               <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
                 {(['road', 'route', 'wall'] as const)
                   .filter((k) => built.has(k))
@@ -340,7 +340,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
               Not yet known to the Mediterranean world
             </div>
           )}
-          <button type="button" onClick={onAbout} className="mt-3 text-left text-[11px] text-ink-dim underline decoration-line-bright/0 underline-offset-2 transition-colors hover:text-ink hover:decoration-line-bright">
+          <button type="button" onClick={onAbout} className="mt-3 text-left text-[12px] text-ink-dim underline decoration-line-bright/0 underline-offset-2 transition-colors hover:text-ink hover:decoration-line-bright">
             How to read this globe, and what it can’t tell you
           </button>
           </div>
