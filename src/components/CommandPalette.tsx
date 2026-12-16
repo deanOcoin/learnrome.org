@@ -103,6 +103,9 @@ interface RulerRow {
   hint: string;
   /** the reign, as the date column sets it */
   when: string;
+  /** the reign's first and last years, for the rulers of a year asked for */
+  from: number;
+  to: number;
   /** other names they are found by, searched but not shown ('Octavian') */
   aka?: readonly string[];
   /** a story to watch, as its length is said: '6 min' */
@@ -452,6 +455,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
             full: r.full,
             hint: `${r.role.charAt(0).toUpperCase()}${r.role.slice(1)}, ${compactSpan(r.from, r.to)}`,
             when: compactSpan(r.from, r.to),
+            from: r.from,
+            to: r.to,
             aka: r.aka,
             role: r.role,
             story: r.story && rulerIndex.playable(r.id) ? storyMinutes(r.story.minutes) : undefined,
@@ -568,6 +573,11 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       for (const y of years) {
         out.push({ kind: 'year', year: y.year, hint: y.hint });
         out.push(...y.hits.map((h): Row => ({ kind: 'event', hit: h, lead: true })));
+        // and who ruled then: "44 BCE" is Caesar's last year as much as the Ides. a reign that began
+        // or ended that year first, then one with a story to watch, then time's order (the roster's)
+        const turn = (r: RulerRow) => (r.from === y.year || r.to === y.year ? 0 : 2) + (r.story ? 0 : 1);
+        const ruled = rulerList.filter((r) => r.from <= y.year && y.year <= r.to).sort((a, b) => turn(a) - turn(b));
+        out.push(...ruled.slice(0, 3).map((r): Row => ({ kind: 'ruler', ruler: r })));
       }
       // an entry near both years is listed once, under the first
       const seen = new Set<string>();
@@ -896,6 +906,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                     aria-selected={active}
                     data-active={active}
                     data-kind={row.kind}
+                    data-what={parts.what || undefined}
                     onMouseMove={(e) => {
                       if (e.movementX || e.movementY) setCursor(i);
                     }}

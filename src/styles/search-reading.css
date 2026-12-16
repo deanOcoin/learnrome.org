@@ -78,6 +78,13 @@
     line-height: 1.35;
     color: var(--color-ink-dim);
   }
+  /* wide, a heading stands over the titles it heads, and the dates hang in the margin beside them:
+     16px of padding, the date column's 104 and the 14 between */
+  @media (min-width: 40rem) {
+    .search-group {
+      padding-left: 134px;
+    }
+  }
 
   /* a row: the date, then what it is called with the line that says where the words were found,
      then the word for what it is. the date and that word are quiet; the title is the row */
@@ -185,6 +192,10 @@
       margin-top: 1px;
       font-size: 12px;
       color: color-mix(in srgb, var(--color-ink-dim) 85%, transparent);
+    }
+    /* an entry is what most rows are: under a date, the word only says the others (a road, a ruler) */
+    .search-row[data-what='Entry'] .search-kind-under {
+      display: none;
     }
     /* first under an empty date: a path, an essay, a river say what they are where a date would be */
     .search-when > .search-kind-under:first-child {
