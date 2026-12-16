@@ -101,7 +101,7 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
       </form>
 
       {feedback && (
-        <div className="absolute left-0 top-full z-40 mt-1.5 w-[min(340px,calc(100vw-2rem))] rounded-md border border-line bg-panel p-3 text-[13px] shadow-xl">
+        <div className="absolute left-0 top-full z-40 mt-1.5 w-[min(340px,calc(100vw-2rem))] rounded-md border border-line bg-panel p-3 pr-10 text-[13px] shadow-xl pointer-coarse:pr-12">
           {feedback.kind === 'snap' && snapEvent && (
             <>
               <div className="text-ink">
@@ -185,7 +185,7 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
           {/* a drawn cross, not a typed one: the glyph sat off its line in Inter */}
           <button
             onClick={() => setFeedback(null)}
-            className="tap absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-md text-ink-dim hover:text-ink"
+            className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-md text-ink-dim hover:text-ink pointer-coarse:h-11 pointer-coarse:w-11"
             aria-label="Dismiss"
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
