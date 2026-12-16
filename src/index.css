@@ -744,9 +744,12 @@ svg path[data-region]:focus-visible {
    next; the lands, the lesser powers and the great cities a step down; towns, roads, rivers and
    the land's own names quietest. sentence case throughout, as the names are written: no tracked
    capitals. every step keeps the halo that holds it on snow and sand */
+/* the regions keep their capitals: the one place on the page where Dean kept them, since a region
+   is a name on the land and not a word in a sentence (11-30) */
 .gl-region {
-  font: 540 calc(11 * var(--gl-u))/1 var(--font-ui);
-  letter-spacing: 0.005em;
+  font: 600 calc(10 * var(--gl-u))/1 var(--font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: color-mix(in srgb, var(--color-ink) 84%, transparent);
 }
 .gl-region.gl-rival {
