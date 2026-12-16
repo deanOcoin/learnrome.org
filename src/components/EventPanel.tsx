@@ -9,7 +9,8 @@ import type { Prose } from '../data/events/full';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { reportNamed, reportPointed, reportThreadAt, reportThreadOpen, useLanding } from '../lib/landing';
 import { eventPlace, howFar, sameGround, threadEnds } from '../lib/eventPlace';
-import { lensOffer, lensOpen, requestLens, subscribeLens } from '../lib/lensBridge';
+import { lensOpen, requestLens, subscribeLens } from '../lib/lensBridge';
+import { LENS_OFFER } from '../lib/lensOffer.gen';
 import { writtenWhen } from '../data/writers';
 import { useReadLog } from '../lib/readLog';
 import { gapPhrase, lasted, yearsBetween } from '../lib/timeWords';
@@ -1492,9 +1493,10 @@ function JourneyNote({
 /**
  * the way to see the entry's change against the map before it: 'Compare with 217 BCE' opens the
  * globe's time lens over the entry's place (src/lib/lensBridge.ts: the reading never imports the
- * globe, which would pull three.js into the first paint). the year is the globe's own choice
- * (lensOffer), the one the lens opens on, so the row and the glass never disagree; no offer, no
- * row. pressed while the lens is open, it puts it away
+ * globe, which would pull three.js into the first paint). the year is the one the lens opens on
+ * (lens.ts lensOfferYear), from a table made from it ahead of time (lensOffer.gen.ts), so the row and
+ * the glass never disagree and the row is never late; no year, no row. pressed while the lens is
+ * open, it puts it away
  */
 function CompareRow({ event, changes }: { event: RomeEvent; changes: boolean }) {
   // the world layer arrives with the globe chunk, as the lens's listener does. all asked every
@@ -1502,14 +1504,12 @@ function CompareRow({ event, changes }: { event: RomeEvent; changes: boolean }) 
   const world = useWorld();
   const lost = useGlobeLost();
   const open = useSyncExternalStore(subscribeLens, lensOpen, () => false);
-  const offer = useSyncExternalStore(subscribeLens, lensOffer, () => null);
+  const year: number | undefined = LENS_OFFER[event.id];
   // over the lands the entry changed (the globe centers it on them), or over its one place
-  if (!globeAvailable() || lost || !(changes || eventPlace(event))) return null;
-  // its room is kept from the first paint, where a globe is coming, and while the globe weighs a
-  // new entry: the row arriving pushed the text under the reader's eyes down a line
-  if (!world || (offer && offer.event !== event.id)) return <div aria-hidden="true" className="mt-2 min-h-[44px]" />;
-  if (offer?.event !== event.id || offer.year === event.year) return null;
-  const year = offer.year;
+  if (!globeAvailable() || lost || !(changes || eventPlace(event)) || year == null) return null;
+  // its room is kept from the first paint until the globe can answer a press: the row arriving
+  // pushed the text under the reader's eyes down a line
+  if (!world) return <div aria-hidden="true" className="mt-2 min-h-[44px]" />;
   // how far, as the lens's own readout says it, counted without a year 0: after a quiet entry the
   // sentence above names the last change, and a year beside it with nothing to say how it was
   // chosen read as a second, contradicting answer to the same question. the year after a city

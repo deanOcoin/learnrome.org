@@ -1,7 +1,8 @@
 // where the time lens's glass goes and what the camera takes in: the free area's middle as insets
 // move, the land a lens centers on, the circle a glass of some size shows, and a broad frame's reach
 import { describe, expect, it } from 'vitest';
-import { NOTHING_EARLIER, NO_EARLIER_CHANGE, changedFit, fallbackState, fitsChanged, lensWords, mapFollows, settleShift, shiftedInsets, yearBlock } from './Globe';
+import { NOTHING_EARLIER, NO_EARLIER_CHANGE, fallbackState, lensWords, mapFollows, settleShift, shiftedInsets, yearBlock } from './Globe';
+import { changedFit, fitsChanged } from '../lib/lens';
 import { EVENTS } from '../data/events';
 import { GlobeCamera, reachBeyond, regionReach } from './camera';
 import { REGION_META } from '../data/regionMeta';
@@ -32,7 +33,7 @@ describe('the lens on a phone', () => {
     const ring = ['aegyptus', 'cyprus', 'judaea', 'syria', 'cilicia'].filter((r) => REGION_META[r as keyof typeof REGION_META]);
     const fit = changedFit([29.92, 31.2], 600, ring, shapes);
     expect(fit).not.toBeNull();
-    expect(onLand(fit!.center)).toBe(true);
+    expect(onLand([fit!.center[0], fit!.center[1]])).toBe(true);
     expect(fit!.radiusKm).toBeGreaterThanOrEqual(260);
     expect(fit!.radiusKm).toBeLessThanOrEqual(1800);
   });

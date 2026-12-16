@@ -536,6 +536,81 @@ export function lensDefault(i: number, deps: LensDeps, radiusKm: number = LENS_K
   return c && c.index >= 0 && c.year >= EVENTS[0].year && !(c.index === i && c.year === e.year) ? c : null;
 }
 
+/** fit the glass to the land that changed: never for a pair (its own circle) or a work (Hadrian's Wall, not the land near it) */
+export function fitsChanged(rule: LensRule): boolean {
+  return rule !== 'authored' && rule !== 'built';
+}
+
+/**
+ * the land that changed inside a circle, as a center and a reach: the middle of the changed regions'
+ * own ground in it, by a grid over the circle, and where that middle falls in the sea between them
+ * (the coasts round the eastern Mediterranean) the changed ground nearest it. null where none of
+ * their ground is in the circle
+ */
+export function changedFit(center: LonLat, radiusKm: number, regions: readonly string[], shapes: RegionShapes): { center: LonLat; radiusKm: number } | null {
+  const want = new Set(regions);
+  const polys = shapesOf(shapes)
+    .filter((s) => want.has(s.id))
+    .flatMap((s) => s.polys.map((rings) => ({ rings, box: s.box })));
+  if (!polys.length) return null;
+  const onIt = (q: LonLat) =>
+    polys.some(({ rings, box }) => q[0] >= box[0] && q[0] <= box[2] && q[1] >= box[1] && q[1] <= box[3] && rings.length > 0 && inRing(q, rings[0]) && !rings.slice(1).some((h) => inRing(q, h)));
+  const cos = Math.max(0.05, Math.cos((center[1] * Math.PI) / 180));
+  const N = 8;
+  const step = radiusKm / N;
+  const hit: LonLat[] = [];
+  for (let dy = -N; dy <= N; dy++) {
+    for (let dx = -N; dx <= N; dx++) {
+      const q: LonLat = [center[0] + (dx * step) / (111.2 * cos), center[1] + (dy * step) / 111.2];
+      if (km(center, q) <= radiusKm && onIt(q)) hit.push(q);
+    }
+  }
+  if (!hit.length) return null;
+  // the middle, in a flat frame about the circle's center (near enough at a few hundred km)
+  let sx = 0;
+  let sy = 0;
+  for (const q of hit) {
+    sx += q[0] - center[0];
+    sy += q[1] - center[1];
+  }
+  let mid: LonLat = [center[0] + sx / hit.length, center[1] + sy / hit.length];
+  if (!onIt(mid)) mid = hit.reduce((a, b) => (km(b, mid) < km(a, mid) ? b : a));
+  const reach = hit.map((q) => km(mid, q)).sort((a, b) => a - b);
+  // most of it, not the last stray corner of a big region
+  const far = reach[Math.min(reach.length - 1, Math.floor(reach.length * 0.9))];
+  return { center: mid, radiusKm: Math.min(1800, Math.max(260, Math.round((far * 1.1 + 100) / 10) * 10)) };
+}
+
+/**
+ * the entry's own lens: the state lensDefault chooses for the entry at k, and its circle, centered on
+ * the land that changed inside it and fitted to that land (an authored pair and a work keep their
+ * own). the glass opens on it, and the reading's row is offered from it (lensOfferYear), so the two
+ * always say the same year. i is the state on the screen beside it
+ */
+export function lensChoiceOf(k: number, i: number, deps: LensDeps): { state: LensState; center: LonLat; radiusKm: number; rule: LensRule; line?: string } | null {
+  const c = lensDefault(k, deps);
+  if (!c) return null;
+  const state = { index: c.index, year: c.year };
+  let center: LonLat = [c.center[0], c.center[1]];
+  let radiusKm = c.radiusKm;
+  if (fitsChanged(c.rule)) {
+    const d = lensDiff(i, state, center, radiusKm, deps);
+    const fit = changedFit(center, radiusKm, d.territory.filter((t) => t.share > 0).map((t) => t.region), deps.regions);
+    if (fit) ({ center, radiusKm } = fit);
+  }
+  return { state, center, radiusKm, rule: c.rule, line: c.line };
+}
+
+/**
+ * the year the reading's 'Compare with' row names for the entry at i: its own lens's, where something
+ * inside the glass differs; null where nothing would. the reading reads it from lensOffer.gen.ts,
+ * written from this by lens.test.ts, so the row is there from the first paint and never moves the text
+ */
+export function lensOfferYear(i: number, deps: LensDeps): number | null {
+  const c = lensChoiceOf(i, i, deps);
+  return c && lensDiff(i, c.state, c.center, c.radiusKm, deps).layers.length ? c.state.year : null;
+}
+
 function chooseDefault(i: number, e: RomeEvent, deps: LensDeps, radiusKm: number): LensChoice | null {
   // a pair brings its own center, so an entry with no one place of its own can still have one
   const pair = pairOf(e.id);

@@ -4,8 +4,8 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GlobeEngine, type LensAsk, type Pick, type RegionGeo, type RegionGlobe } from './engine';
 import { LensStrip, TimeLens, noChange, relationOf, type LensTick } from './TimeLens';
-import { onLensRequest, setLensOffer, setLensOpen } from '../lib/lensBridge';
-import { LENS_KM, changedHere, lensBetween, lensCaveats, lensDefault, lensDiff, lensLine, lensState, stateInYear, type LensDeps, type LensRule, type LensState, type RegionShapes } from '../lib/lens';
+import { onLensRequest, setLensOpen } from '../lib/lensBridge';
+import { LENS_KM, changedHere, lensBetween, lensCaveats, lensChoiceOf, lensDefault, lensDiff, lensLine, lensState, stateInYear, type LensDeps, type LensState, type RegionShapes } from '../lib/lens';
 import { km } from '../lib/placeCandidates';
 import { motionOK } from '../lib/motion';
 import { useViewport } from '../lib/useViewport';
@@ -15,7 +15,7 @@ import { REGION_META } from '../data/regionMeta';
 import { regionName } from '../data/regionNames';
 import { STATUS_LABEL, formatEventRange, formatYear, type ControlStatus, type RegionId, type RomeEvent } from '../types';
 import { reachBeyond, type Insets } from './camera';
-import { angleBetween, inPolygon, toVec, type LonLat } from './geo';
+import { angleBetween, toVec, type LonLat } from './geo';
 import { ON_THE_GLOBE_ID, type CardTarget } from '../lib/globeCard';
 import { cardFor, cardSaid, cardPosition, natureCard, workCard, workInPlaceCard, type Card, type CardFit } from './card';
 import { handBack } from './story';
@@ -199,17 +199,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
    */
   const lensChoice = (k: number, i: number, deps: LensDeps): { state: LensState; center: LonLat; radiusKm: number; pair: LensAt['pair'] } | null => {
     const P = propsRef.current;
-    const c = lensDefault(k, deps);
+    const c = lensChoiceOf(k, i, deps);
     if (!c) return null;
-    const state = { index: c.index, year: c.year };
-    let center: LonLat = [c.center[0], c.center[1]];
-    let radiusKm = c.radiusKm;
-    if (fitsChanged(c.rule)) {
-      const d = lensDiff(i, state, center, radiusKm, deps);
-      const fit = changedFit(center, radiusKm, d.territory.filter((t) => t.share > 0).map((t) => t.region), deps.regions);
-      if (fit) ({ center, radiusKm } = fit);
-    }
-    const pair = c.rule === 'authored' && c.line && P.events[k] ? { event: P.events[k].id, index: c.index, year: c.year, at: center, line: c.line } : undefined;
+    const { state, radiusKm } = c;
+    const center: LonLat = [c.center[0], c.center[1]];
+    const pair = c.rule === 'authored' && c.line && P.events[k] ? { event: P.events[k].id, index: state.index, year: state.year, at: center, line: c.line } : undefined;
     return { state, center, radiusKm, pair };
   };
   /** where the first land an entry's own change moved is named (Pompey's East for an entry with no one place); null where it moved none */
@@ -977,52 +971,9 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     []
   );
   useEffect(() => setLensOpen(!!lens), [lens]);
-  useEffect(
-    () => () => {
-      setLensOpen(false);
-      setLensOffer(null);
-    },
-    []
-  );
-  // what the lens would open on for this entry, for the reading's row: the year lens.ts chooses,
-  // where something inside its circle differs
-  // the same choice the glass opens on (lensChoice), and only once the world and the works are in, so
-  // the year it names never changes after it shows (a city's fall needs the world, a road's the works).
-  // entries passed through (a scrub, a held key) wait for the one the reader rests on: weighing the
-  // lens for each in passing was a third of a desktop scrub's script, and the reading keeps the
-  // row's room meanwhile. on a calm step it is weighed at once, before the step paints: a row
-  // arriving a frame after the text pushed the text down under the reader's eyes. the entries either
-  // side are weighed while the reader rests, so a step to the next or the last one finds its year
-  // ready instead of weighing it inside the step (a long task on a slow phone)
-  const offers = useMemo(() => new Map<string, { event: string; year: number } | null>(), [dataReady, lore.works, worldIn]);
-  const offerAt = (i: number) => {
-    const e = propsRef.current.events[i];
-    const deps = lensDeps();
-    if (!e || !deps || !worldIn || !lore.works.length) return null;
-    if (offers.has(e.id)) return offers.get(e.id) ?? null;
-    const c = lensChoice(i, i, deps);
-    const offer = c && lensDiff(i, c.state, c.center, c.radiusKm, deps).layers.length ? { event: e.id, year: c.state.year } : null;
-    offers.set(e.id, offer);
-    return offer;
-  };
-  useEffect(() => {
-    if (!rested) return;
-    const i = propsRef.current.events.findIndex((e) => e.id === event.id);
-    setLensOffer(i >= 0 ? offerAt(i) : null);
-    if (i < 0) return;
-    const ahead = () => {
-      offerAt(i + 1);
-      offerAt(i - 1);
-    };
-    // no idle callback in Safari: a moment after the step there
-    if (typeof requestIdleCallback === 'function') {
-      const h = requestIdleCallback(ahead, { timeout: 2000 });
-      return () => cancelIdleCallback(h);
-    }
-    const t = window.setTimeout(ahead, 600);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [event.id, dataReady, lore.works, worldIn, rested]);
+  useEffect(() => () => setLensOpen(false), []);
+  // the reading's 'Compare with' row reads the same choice from a table made from lens.ts at build
+  // time (lensOffer.gen.ts, lensOfferYear), so it is never late and costs a step nothing
   const lensIsOpen = !!lens;
   useEffect(() => {
     if (lensIsOpen) return;
@@ -1569,11 +1520,6 @@ export function mapFollows(sheet: boolean, freeW: number): boolean {
   return sheet || freeW < 600;
 }
 
-/** fit the glass to the land that changed: never for a pair (its own circle) or a work (Hadrian's Wall, not the land near it) */
-export function fitsChanged(rule: LensRule): boolean {
-  return rule !== 'authored' && rule !== 'built';
-}
-
 /** what a screen reader hears as the glass settles: its line, which names both years (the slider says the lens's); the year only where nothing differs */
 export function lensWords(year: number, info: { line: string; empty: string | null }): string {
   return info.empty ? `${formatYear(year)}. ${info.empty}.` : info.line;
@@ -1638,58 +1584,6 @@ export function settleShift(now: Insets, to: Insets, w: number, h: number): { x:
 export function shiftedInsets(i: Insets, s: { x: number; y: number } | undefined): Insets {
   return s ? { top: i.top + s.y, right: i.right - s.x, bottom: i.bottom - s.y, left: i.left + s.x } : i;
 }
-
-/**
- * the land that changed inside a circle, as a center and a reach: the middle of the changed regions'
- * own ground in it, by a grid over the circle, and where that middle falls in the sea between them
- * (the coasts round the eastern Mediterranean) the changed ground nearest it. null where none of
- * their ground is in the circle
- */
-export function changedFit(center: LonLat, radiusKm: number, regions: readonly string[], shapes: RegionShapes): { center: LonLat; radiusKm: number } | null {
-  const want = new Set(regions);
-  const polys: { rings: LonLat[][]; box: [number, number, number, number] }[] = [];
-  for (const f of shapes.features) {
-    if (!want.has(f.id)) continue;
-    for (const poly of f.geometry.coordinates) {
-      const rings = poly.map((ring) => ring.map((q): LonLat => [q[0], q[1]]));
-      const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
-      for (const [lon, lat] of rings[0] ?? []) {
-        box[0] = Math.min(box[0], lon);
-        box[1] = Math.min(box[1], lat);
-        box[2] = Math.max(box[2], lon);
-        box[3] = Math.max(box[3], lat);
-      }
-      polys.push({ rings, box });
-    }
-  }
-  if (!polys.length) return null;
-  const onIt = (q: LonLat) => polys.some(({ rings, box }) => q[0] >= box[0] && q[0] <= box[2] && q[1] >= box[1] && q[1] <= box[3] && inPolygon(q, rings));
-  const cos = Math.max(0.05, Math.cos((center[1] * Math.PI) / 180));
-  const N = 8;
-  const step = radiusKm / N;
-  const hit: LonLat[] = [];
-  for (let dy = -N; dy <= N; dy++) {
-    for (let dx = -N; dx <= N; dx++) {
-      const q: LonLat = [center[0] + (dx * step) / (111.2 * cos), center[1] + (dy * step) / 111.2];
-      if (km(center, q) <= radiusKm && onIt(q)) hit.push(q);
-    }
-  }
-  if (!hit.length) return null;
-  // the middle, in a flat frame about the circle's center (near enough at a few hundred km)
-  let sx = 0;
-  let sy = 0;
-  for (const q of hit) {
-    sx += q[0] - center[0];
-    sy += q[1] - center[1];
-  }
-  let mid: LonLat = [center[0] + sx / hit.length, center[1] + sy / hit.length];
-  if (!onIt(mid)) mid = hit.reduce((a, b) => (km(b, mid) < km(a, mid) ? b : a));
-  const reach = hit.map((q) => km(mid, q)).sort((a, b) => a - b);
-  // most of it, not the last stray corner of a big region
-  const far = reach[Math.min(reach.length - 1, Math.floor(reach.length * 0.9))];
-  return { center: mid, radiusKm: Math.min(1800, Math.max(260, Math.round((far * 1.1 + 100) / 10) * 10)) };
-}
-
 
 
 export default Globe;
