@@ -1172,6 +1172,12 @@
     font-size: 12.5px;
   }
 }
+/* the four sorts on one line at 320 px, with no word under the edge's fade */
+@media (max-width: 359px) {
+  .rl-seg {
+    gap: 9px;
+  }
+}
 .rl-filters {
   display: flex;
   flex-direction: column;
@@ -1225,7 +1231,8 @@
   background: color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
 @media (hover: hover) {
-  .rl-feature:hover {
+  /* the open ruler keeps its fill under the pointer: a lighter wash would read as less chosen */
+  .rl-feature:not([aria-current='true']):hover {
     border-color: transparent;
     background: color-mix(in srgb, var(--color-ink) 5%, transparent);
   }
