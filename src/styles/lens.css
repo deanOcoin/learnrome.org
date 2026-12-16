@@ -139,19 +139,13 @@
   font-size: 12px;
 }
 .time-lens-empty {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 66%;
-  transform: translate(-50%, -50%);
+  margin: 10px auto 0;
+  white-space: normal;
   text-align: center;
   font: 500 14px/1.4 var(--font-ui);
   color: var(--color-ink);
   text-wrap: balance;
   pointer-events: none;
-  text-shadow:
-    0 1px 2px color-mix(in srgb, var(--color-space) 90%, transparent),
-    0 0 14px color-mix(in srgb, var(--color-space) 80%, transparent);
 }
 
 /* a small x outside the rim, up on its right */

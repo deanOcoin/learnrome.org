@@ -319,9 +319,14 @@ export function TimeLens(props: Props) {
           <div className={`time-lens-readout${big ? '' : ' time-lens-readout-small'}`} style={{ top: Math.max(touch ? 26 : 18, Math.round(view.r * 0.16) + 4) - 6 }}>
             <div className="time-lens-year tnum">{formatYear(year)}</div>
             <div className="time-lens-relation">{relation}</div>
+            {/* under the year it says plainly that nothing differs, never an empty circle */}
+            {empty && (
+              <div className="time-lens-empty" style={{ width: Math.max(132, Math.round(D * 0.62)) }}>
+                {empty}
+              </div>
+            )}
           </div>
         )}
-        {!growing && empty && <div className="time-lens-empty">{empty}</div>}
         <span id="time-lens-keys" hidden>
           Left and right arrows turn its year through the changes inside it, Shift with an arrow moves it, Return swaps the two years, Escape closes it.
         </span>
