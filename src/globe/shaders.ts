@@ -53,6 +53,8 @@ uniform float uLensDim;
 uniform float uDpr;
 // 0 close in, 1 with the planet seen whole (about 2.2 radii out and more, the film's wide shots)
 uniform float uFar;
+// the luminance of a province's gold (index.css), which Rome's golds are set against bright ground by
+uniform float uRomeY;
 varying vec2 vUv;
 varying vec3 vPos;
 
@@ -171,12 +173,12 @@ void main() {
       // of Rome's golds go darker and deeper together, so a province still stands lighter than a
       // client; elsewhere they keep their own lightness. judged by the country round about, never
       // the single pixel, so the gold changes with the region and the ridges under it keep their
-      // texture. the province's gold (its luminance, 0.237) is the one set against the ground
+      // texture. the province's gold (uRomeY) is the one set against the ground
       vec3 reg = textureGrad(uColor, cuv, cdx, cdy).rgb;
       reg = mix(vec3(lum(reg)), reg, mix(1.0, 0.9, land)) * mix(vec3(1.0), vec3(1.06, 1.0, 0.9), land);
       float lr = lum(reg);
       float lg = lstar(lr);
-      float yNat = 0.237 * 1.08 * clamp(pow(lr / 0.16, 0.22), 0.82, 1.18);
+      float yNat = uRomeY * 1.08 * clamp(pow(lr / 0.16, 0.22), 0.82, 1.18);
       // the province's gold as it would show laid on at a over this country, and as it should
       float lNat = lstar(mix(lr, yNat, a));
       float dry = smoothstep(49.0, 58.0, lg) * strong;
@@ -222,7 +224,8 @@ void main() {
   // give it, and the warmth taken no lower than a sun eight degrees up, so a desert by the
   // terminator goes amber and never rust
   float wrapK = 0.1 * uFar;
-  vec3 sunAtGround = SUN_I * mix(sunlightAt(RG, mus), transmittanceTo(RG, max(mus, 0.14)), uFar);
+  // (behind a branch on the uniform, so a view from near pays no second read of the table)
+  vec3 sunAtGround = SUN_I * (uFar > 0.0 ? mix(sunlightAt(RG, mus), transmittanceTo(RG, max(mus, 0.14)), uFar) : sunlightAt(RG, mus));
   float ndl = max(0.0, (dot(n, uSun) + wrapK) / (1.0 + wrapK));
   // keep relief from lighting up past the terminator
   ndl *= smoothstep(mix(-0.06, -0.1, uFar), mix(0.08, 0.19, uFar), mus);

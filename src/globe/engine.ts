@@ -488,6 +488,8 @@ export class GlobeEngine {
       uLensDim: { value: 0 },
       // the planet seen whole: its far-view light (render)
       uFar: { value: 0 },
+      // the luminance of a province's gold, the one Rome's golds are set against bright ground by (GLOBE_FRAG)
+      uRomeY: { value: lumOf(cssLinear('--color-status-provincial')) },
       uKnownA: { value: this.knownTex[0] },
       uKnownB: { value: this.knownTex[1] },
       uKnownMix: { value: 1 },
@@ -2709,6 +2711,11 @@ export class GlobeEngine {
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
+}
+
+/** the luminance of a linear colour */
+function lumOf(c: readonly [number, number, number]): number {
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
 
 function pairsOf(flat: number[]): LonLat[] {
