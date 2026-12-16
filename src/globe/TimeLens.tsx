@@ -124,10 +124,10 @@ export function stopFrom(stops: readonly LensTick[], year: number, k: number): L
 export function stopRange(stops: readonly { year: number }[], year: number): [number, number] {
   const n = stops.length;
   const on = stops.findIndex((s) => s.year === year);
-  if (on >= 0) return [-on, n - 1 - on];
+  if (on >= 0) return [0 - on, n - 1 - on];
   let after = stops.findIndex((s) => s.year > year);
   if (after < 0) after = n;
-  return [-after, n - after];
+  return [0 - after, n - after];
 }
 
 // what a newcomer is told under the readout until the rim first turns in this visit
@@ -302,11 +302,12 @@ export function TimeLens(props: Props) {
           const dx = e.clientX - cx;
           const dy = e.clientY - cy;
           const d = Math.hypot(dx, dy);
-          if ((e.target as HTMLElement).closest('.time-lens-readout') && e.pointerType !== 'mouse') {
-            hand.current = { mode: 'swipe', id: e.pointerId, x: e.clientX, done: 0 };
-          } else if (d > view.r - band) {
+          // the rim first: on a small glass the readout and its line reach out over the hairline
+          if (d > view.r - band) {
             hand.current = { mode: 'rim', id: e.pointerId, a: angleAt(dx, dy), travel: 0, year, k: 0 };
             e.currentTarget.classList.add('time-lens-turning');
+          } else if ((e.target as HTMLElement).closest('.time-lens-readout') && e.pointerType !== 'mouse') {
+            hand.current = { mode: 'swipe', id: e.pointerId, x: e.clientX, done: 0 };
           } else {
             hand.current = { mode: 'move', id: e.pointerId, dx: e.clientX - view.x, dy: e.clientY - view.y, x0: e.clientX, y0: e.clientY, t0: performance.now() };
             e.currentTarget.classList.add('time-lens-held');
@@ -490,7 +491,7 @@ const GAP_PX = 14;
 const MIN_W = 240;
 const NARROW_W = 160;
 // the narrowest a phone's map gives the line alone beside the glass
-const LINE_W = 150;
+const LINE_W = 116;
 
 /** where the strip stands: a box on the map, the line alone beside the glass, or the line inside the glass under its readout */
 type StripAt = { left: number; top: number; w: number; form: 'full' | 'narrow' | 'line' | 'inside' };
@@ -507,13 +508,15 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
   const ref = useRef<HTMLDivElement>(null);
   const W = Math.min(340, bounds.w - room.left - room.right - 16);
   const [pos, setPos] = useState<StripAt | null>(null);
-  // it arrives with the glass's year, as the dissolve ends
-  const [shown, setShown] = useState(() => performance.now() >= glassShowsAt);
-  useEffect(() => {
-    if (shown) return;
-    const t = window.setTimeout(() => setShown(true), Math.max(0, glassShowsAt - performance.now()));
+  // it arrives with the glass's year, as the dissolve ends: asked once the lens has said when (its
+  // layout effect runs before this one), not while rendering
+  const [shown, setShown] = useState(false);
+  useLayoutEffect(() => {
+    const wait = glassShowsAt - performance.now();
+    if (wait <= 0) return setShown(true);
+    const t = window.setTimeout(() => setShown(true), wait);
     return () => window.clearTimeout(t);
-  }, [shown]);
+  }, []);
   // under the glass where it fits, else over it, else beside it on the side with more room (as it
   // is, then narrower); else on a wide map a corner clear of the glass, and on a phone's the line
   // alone beside the glass or, failing that, inside it under the readout. never hidden: its words
@@ -559,9 +562,14 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
       if (wide) {
         // a corner of the map clear of the glass, the one away from it first
         const xs = view.x > (L + R) / 2 ? [L, R - W] : [R - W, L];
-        for (const top of [B - h, T]) for (const left of xs) if (top >= T && !boxOverGlass({ left, top, w: W, h }, view)) return { left, top, w: W, form: 'full' };
-        // nothing on this map keeps clear of a glass this big (the globe should open it smaller)
-        return { left: xs[0], top: Math.max(T, B - h), w: W, form: 'full' };
+        const corners = [B - h, T].flatMap((top) => xs.map((left) => ({ left, top: Math.max(T, top), w: W, h })));
+        const clear = corners.find((b) => !boxOverGlass(b, view));
+        if (clear) return { left: clear.left, top: clear.top, w: W, form: 'full' };
+        // nothing on this map keeps clear of a glass this big (the globe should open it smaller):
+        // the corner that reaches least far into it
+        const into = (b: (typeof corners)[number]) => Math.hypot(Math.min(b.left + b.w, Math.max(b.left, view.x)) - view.x, Math.min(b.top + b.h, Math.max(b.top, view.y)) - view.y);
+        const least = corners.reduce((a, b) => (into(b) > into(a) ? b : a));
+        return { left: least.left, top: least.top, w: W, form: 'full' };
       }
       // a phone's map with no room beside the glass: the line inside it, under the readout
       const ro = el.parentElement?.querySelector<HTMLElement>('.time-lens-readout');

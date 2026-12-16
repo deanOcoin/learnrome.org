@@ -241,8 +241,11 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.time-lens-strip.time-lens-strip-line {
+  padding: 8px 10px;
+}
 .time-lens-strip-line .time-lens-line {
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.4;
 }
 /* no room beside the glass either: the line inside it, under the readout, in the readout's own
