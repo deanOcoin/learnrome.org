@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxOverGlass, noChange, relationOf, rimAngle, rimFraction, rimStops, stopFrom, stopRange } from './TimeLens';
+import { asLine, boxOverGlass, insideLine, noChange, relationOf, rimAngle, rimFraction, rimStops, stopFrom, stopRange } from './TimeLens';
 
 describe('the rim spaced by the changes inside the circle', () => {
   const span: [number, number] = [-1000, 476];
@@ -75,6 +75,30 @@ describe('the strip keeps clear of the glass', () => {
     expect(boxOverGlass({ left: 8, top: 497, w: 340, h: 269 }, glass)).toBe(true);
     // beside it, on the right
     expect(boxOverGlass({ left: 710, top: 200, w: 180, h: 400 }, glass)).toBe(false);
+  });
+});
+
+describe('the line inside a phone’s glass', () => {
+  it('keeps inside the circle: its lines above the rim’s band, as wide as the chord at the farthest of them', () => {
+    // a phone on its side: a glass about 90 px across its radius, the readout's foot 72 px down
+    for (const view of [{ x: 288, y: 152, r: 88 }, { x: 112, y: 160, r: 80 }, { x: 300, y: 200, r: 120 }]) {
+      const s = insideLine(view, 72)!;
+      expect(s.lines).toBeGreaterThanOrEqual(2);
+      const bottom = s.top + s.lines * 16.875;
+      expect(bottom).toBeLessThanOrEqual(view.y + view.r - 22);
+      for (const [x, y] of [[s.left, s.top], [s.left + s.w, s.top], [s.left, bottom], [s.left + s.w, bottom]]) {
+        expect(Math.hypot(x - view.x, y - view.y)).toBeLessThan(view.r);
+      }
+    }
+  });
+
+  it('has no line where not one fits under the readout', () => {
+    expect(insideLine({ x: 200, y: 200, r: 60 }, 100)).toBeNull();
+  });
+
+  it('starts a row’s note on what changed with a capital, as a line of its own', () => {
+    expect(asLine('four regions under Rome')).toBe('Four regions under Rome');
+    expect(asLine('Arabia Petraea as a Roman province')).toBe('Arabia Petraea as a Roman province');
   });
 });
 

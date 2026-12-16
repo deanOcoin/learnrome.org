@@ -148,6 +148,12 @@
 .time-lens-readout-small .time-lens-relation {
   font-size: 12px;
 }
+/* a small glass keeps its word inside the circle */
+.time-lens-readout-small .time-lens-empty {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
 .time-lens-empty {
   margin: 10px auto 0;
   white-space: normal;
@@ -172,10 +178,10 @@
   white-space: nowrap;
 }
 
-/* a small x outside the rim, up on its right */
+/* a small x outside the rim, up on its right, over the strip where a phone's map brings them close */
 .time-lens-close {
   position: absolute;
-  z-index: 16;
+  z-index: 17;
   display: grid;
   place-items: center;
   width: 28px;
@@ -257,6 +263,17 @@
   font-size: 12.5px;
   line-height: 1.4;
 }
+/* no room for a line anywhere on a phone's map (a glass a hundred px across): the strip stays for a
+   screen reader alone, rather than over the readout */
+.time-lens-strip.time-lens-strip-unseen {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
 /* no room beside the glass either: the line inside it, under the readout, in the readout's own
    manner (no box, a soft dark pool under it), the hand passing through it to the glass */
 .time-lens-strip.time-lens-strip-inside {
@@ -278,16 +295,18 @@
   background: radial-gradient(closest-side, color-mix(in srgb, var(--color-space) 58%, transparent), color-mix(in srgb, var(--color-space) 26%, transparent) 62%, transparent);
 }
 .time-lens-strip-inside .time-lens-line {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
   font: 500 12.5px/1.35 var(--font-ui);
   text-wrap: balance;
 }
 .time-lens-line {
   font: 400 14px/1.45 var(--font-ui);
   text-wrap: pretty;
+}
+/* cut to the lines its place has room for (the strip sets how many) */
+.time-lens-line.time-lens-line-cut {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .time-lens-rows {
   margin-top: 8px;
@@ -307,12 +326,24 @@
 .time-lens-row-year {
   flex: none;
   min-width: 4.6em;
+  white-space: nowrap;
   font: 500 13px/1.3 var(--font-ui);
   color: var(--color-ink-dim);
+}
+/* the title, and under it what the entry changed inside the circle */
+.time-lens-row-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 .time-lens-row-title {
   font: 500 13.5px/1.3 var(--font-ui);
   color: var(--color-ink);
+}
+.time-lens-row-here {
+  font: 400 12.5px/1.35 var(--font-ui);
+  color: var(--color-ink-dim);
 }
 .time-lens-row:hover .time-lens-row-title {
   text-decoration: underline;

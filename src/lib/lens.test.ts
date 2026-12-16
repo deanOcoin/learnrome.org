@@ -266,6 +266,16 @@ describe('lensCaveats', () => {
     // the pair's own line says it already
     expect(lensCaveats(lensDiff(i, stateInYear(100), [23.31, 45.62], 600, deps), [])).not.toContain(hedge);
   });
+
+  it('a pair’s hedge only where the pair’s ground is under the glass', () => {
+    // the glass dragged from Dacia to the Levant: Dacia's hedge is no note for it
+    const dacia = LENS_PAIRS.find((p) => p.event === 'dacian-wars-101ce')!.hedge!;
+    expect(lensCaveats(lensDiff(at('dacian-wars-101ce'), stateInYear(9), [31.2, 30.0], 500, deps), [])).not.toContain(dacia);
+    // nor the Gauls' for a glass over Rome
+    const gauls = LENS_PAIRS.find((p) => p.event === 'alesia-52bce')?.hedge;
+    expect(gauls).toBeTruthy();
+    expect(lensCaveats(lensDiff(at('alesia-52bce'), stateInYear(-100), [12.5, 41.9], 500, deps), [])).not.toContain(gauls);
+  });
 });
 
 describe('lensBetween', () => {
@@ -302,6 +312,23 @@ describe('lastChangeHere', () => {
       const l = lastChangeHere(k, deps)!;
       expect(c.index, EVENTS[k].id).toBeLessThan(l.index);
       expect(lensBetween(k, c, c.center, c.radiusKm, deps), EVENTS[k].id).toContain(EVENTS[l.index].id);
+    }
+  });
+
+  it('names a change well inside any glass the globe opens there, never one grazed at the rim', () => {
+    // Isthmia's 'near here' is not Zama's Italy, 450 km across the sea; nor Rome's Narbonensis, 470 km off
+    const isthmia = lastChangeHere(at('freedom-greeks-196bce'), deps)!;
+    expect(EVENTS[isthmia.index].id).not.toBe('zama-202bce');
+    expect(isthmia.changes.some((c) => c.region === 'magna-graecia')).toBe(false);
+    for (const id of ['assassination-44bce', 'rubicon-49bce']) {
+      expect(lastChangeHere(at(id), deps)!.changes.some((c) => c.region === 'gallia-narbonensis'), id).toBe(false);
+    }
+    // what the reading calls near here, and the lens opens before, is there in a smaller glass on the same ground
+    for (const id of ['freedom-greeks-196bce', 'cynoscephalae-197bce', 'assassination-44bce', 'rubicon-49bce']) {
+      const i = at(id);
+      const c = lensDefault(i, deps)!;
+      expect(c.rule, id).toBe('last-change-here');
+      expect(lensLine(lensDiff(i, c, c.center, 350, deps)), id).not.toMatch(/^Nothing on the map differs/);
     }
   });
 });

@@ -476,11 +476,19 @@ export function lensDefault(i: number, deps: LensDeps, radiusKm: number = LENS_K
     return EVENTS[prev.index].year < e.year ? prev : s;
   };
   if (i > 0 && changesHere(i, c, deps.world).length) return { ...before(i), rule: 'own-change', center, radiusKm };
-  const last = lastChangeIn(i, c, deps.world);
+  const last = lastChangeIn(i, nearOf(deps.regions, center, radiusKm), deps.world);
   if (last) return { ...before(last.index), rule: 'last-change-here', center, radiusKm };
   const back = centuryBefore(i);
   return back == null ? null : { ...lensState(back), rule: 'century', center, radiusKm };
 }
+
+// the last change near a place is looked for this far in, of the circle's radius: well inside any
+// glass the globe opens there, never a coast grazed at the rim (Zama's Italy from Isthmia, 450 km
+// across the sea, or Narbonensis from Rome)
+const NEAR = 0.6;
+
+/** the circle the last change near a place is looked for in */
+const nearOf = (regions: RegionShapes, center: LonLat, radiusKm: number) => circleOf(regions, center, Math.round(radiusKm * NEAR));
 
 function lastChangeIn(i: number, c: Circle, world: LensDeps['world']): { index: number; changes: ControlChange[] } | null {
   for (let k = i - 1; k > 0; k--) {
@@ -491,10 +499,10 @@ function lastChangeIn(i: number, c: Circle, world: LensDeps['world']): { index: 
 }
 
 /**
- * the last entry before the one at i whose change the globe draws in the circle around the
- * entry's place (an authored pair's center for its entry), with those changes alone: the change
- * the lens looks back past, and the one the reading names after an entry that changes nothing.
- * null where nothing there changed before it
+ * the last entry before the one at i whose change the globe draws near the entry's place (an
+ * authored pair's center for its entry), well inside the circle, with those changes alone: the
+ * change the lens looks back past, and the one the reading names after an entry that changes
+ * nothing. null where nothing there changed before it
  */
 export function lastChangeHere(i: number, deps: Pick<LensDeps, 'regions' | 'world'>, radiusKm: number = LENS_KM): { index: number; changes: ControlChange[] } | null {
   const e = EVENTS[i];
@@ -502,7 +510,7 @@ export function lastChangeHere(i: number, deps: Pick<LensDeps, 'regions' | 'worl
   const pair = pairOf(e.id);
   const center = pair?.center ?? eventPlace(e)?.at;
   if (!center) return null;
-  return lastChangeIn(i, circleOf(deps.regions, center, pair?.radiusKm ?? radiusKm), deps.world);
+  return lastChangeIn(i, nearOf(deps.regions, center, pair?.radiusKm ?? radiusKm), deps.world);
 }
 
 /** the year after an entry ended a place or a work at its own mark, or tied to it by the work; null if it ended none */
@@ -831,9 +839,10 @@ const LATE_SOURCE = 150;
 export function lensCaveats(d: LensDiff, between: readonly string[], sourcesOf?: (id: string) => readonly Source[] | null | undefined): string[] {
   const out: string[] = [];
   // where the map's own choice for the entry overstates, its pair says so: first, while the entry
-  // is on the screen, unless the pair's own line is showing and says it already
+  // is on the screen and the pair's ground is under the glass, unless the pair's own line is
+  // showing and says it already (Dacia's hedge is no note for a glass over the Levant)
   const pair = screenPair(d);
-  if (pair?.hedge && !pairShown(d)) out.push(pair.hedge);
+  if (pair?.hedge && !pairShown(d) && km(pair.center, d.center) <= d.radiusKm) out.push(pair.hedge);
   if (d.layers.includes('territory') && d.territory.length) out.push('The map colors whole provinces, not exact borders.');
   if (d.territory.some((t) => t.screen === 'transient' || t.lens === 'transient')) out.push('Held, but not for long is hindsight: no one at the time knew it would not last.');
   // two of each at most, legends before reconstructions, the latest sources first: a strip, not a list

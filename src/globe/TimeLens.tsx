@@ -26,6 +26,8 @@ export interface LensTick {
 interface Props {
   view: LensView;
   year: number;
+  /** the state the glass shows (its index): a hand that turns away and back comes back to it */
+  index?: number;
   /** the year on screen, marked on the rim */
   nowYear: number;
   /** the lens's year against the year on screen: '8 years earlier' */
@@ -35,6 +37,10 @@ interface Props {
   span: [number, number];
   /** said inside the glass where nothing differs */
   empty: string | null;
+  /** a short word for a moment in the same place ('No entry here in 100 CE' after a swap with nothing to open) */
+  note?: string | null;
+  /** the entry Return, a double click or a double tap opens; null where there is none */
+  swapTitle?: string | null;
   bounds: { w: number; h: number };
   /** the map's free area, as insets: the lens let go outside it closes */
   room: { top: number; right: number; bottom: number; left: number };
@@ -139,6 +145,8 @@ const HINT = {
 let turnedOnce = false;
 // when the glass shows its year (performance.now): set as the glass stops growing, read by the strip
 let glassShowsAt = 0;
+// the strip asks the open lens to give up its hint when the line inside the glass needs the room
+let giveUpHint: (() => void) | null = null;
 
 /** nothing differs inside the lens, the earlier year first: 'No change here between 60 and 52 BCE' */
 export function noChange(a: number, b: number): string {
@@ -160,17 +168,20 @@ const angleAt = (dx: number, dy: number) => (deg(Math.atan2(dx, -dy)) + 360) % 3
 
 export function TimeLens(props: Props) {
   const { view, year, nowYear, relation, ticks, span, empty, touch, growing, onMove, onSwap, onClose } = props;
+  // a passing word takes the place of the empty line for its moment
+  const said = props.note || empty;
   const ref = useRef<HTMLDivElement>(null);
+  const readoutRef = useRef<HTMLDivElement>(null);
   const cb = useRef(props);
   cb.current = props;
   const wheel = useRef(0);
   // what a hand is doing: moving the glass, turning the rim, twisting with two fingers, swiping the
   // readout. a turn counts the hand's travel round the rim from where it pressed (degrees) and the
-  // stops it has gone so far (k) from the year it began on
+  // stops it has gone so far (k) from the state it began on (index: the glass's own, where the globe says)
   const hand = useRef<
     | { mode: 'move'; id: number; dx: number; dy: number; x0: number; y0: number; t0: number }
-    | { mode: 'rim'; id: number; a: number; travel: number; year: number; k: number }
-    | { mode: 'twist'; a: number; travel: number; year: number; k: number }
+    | { mode: 'rim'; id: number; a: number; travel: number; year: number; index?: number; k: number }
+    | { mode: 'twist'; a: number; travel: number; year: number; index?: number; k: number }
     | { mode: 'swipe'; id: number; x: number; done: number }
     | null
   >(null);
@@ -180,6 +191,21 @@ export function TimeLens(props: Props) {
   const lastKind = useRef('mouse');
   const [leaving, setLeaving] = useState(false);
   const [hint, setHint] = useState(!turnedOnce);
+  // a glass too small for the hint gives it up, before the line or the readout would hang out of it
+  const [roomy, setRoomy] = useState(true);
+  useEffect(() => {
+    const give = () => setRoomy(false);
+    giveUpHint = give;
+    return () => {
+      if (giveUpHint === give) giveUpHint = null;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const ro = readoutRef.current;
+    if (!ro || !hint || !roomy || said) return;
+    // the readout's foot against the circle at its depth, the rim's band kept clear
+    if (ro.offsetTop + ro.offsetHeight > view.r * 2 - (touch ? 22 : 16)) setRoomy(false);
+  });
   // the readout's year arrives as the glass's dissolve ends: at once where nothing grows or dissolves
   const [shown, setShown] = useState(!growing && !motionOK());
   useLayoutEffect(() => {
@@ -208,7 +234,7 @@ export function TimeLens(props: Props) {
     cb.current.onStep(d);
   };
   /** a hand's travel round the rim, as whole stops from the year it began on (the nearest one: half a step's travel is the first) */
-  const travelTo = (h: { travel: number; year: number; k: number }, da: number) => {
+  const travelTo = (h: { travel: number; year: number; index?: number; k: number }, da: number) => {
     const s = rimStops(cb.current.ticks);
     const [lo, hi] = stopRange(s, h.year);
     const unit = arc / (s.length + 1);
@@ -220,7 +246,9 @@ export function TimeLens(props: Props) {
     const to = k ? stopFrom(s, h.year, k) : null;
     turned();
     if (to) cb.current.onTurn(to.year, to);
-    else cb.current.onTurn(h.year, null);
+    // back where the hand began: the very state it began on (an authored pair's, a state between
+    // two stops), not that year's last change
+    else cb.current.onTurn(h.year, h.index != null ? { index: h.index, year: h.year } : null);
   };
   /** to a stop by the keys: k changes along, or the first or the last */
   const keyTo = (to: LensTick | null) => {
@@ -296,7 +324,7 @@ export function TimeLens(props: Props) {
           // a second finger: the two turn the rim between them
           if (pointers.current.size === 2) {
             const [p, q] = [...pointers.current.values()];
-            hand.current = { mode: 'twist', a: angleAt(q.x - p.x, q.y - p.y), travel: 0, year, k: 0 };
+            hand.current = { mode: 'twist', a: angleAt(q.x - p.x, q.y - p.y), travel: 0, year, index: props.index, k: 0 };
             return;
           }
           const dx = e.clientX - cx;
@@ -304,7 +332,7 @@ export function TimeLens(props: Props) {
           const d = Math.hypot(dx, dy);
           // the rim first: on a small glass the readout and its line reach out over the hairline
           if (d > view.r - band) {
-            hand.current = { mode: 'rim', id: e.pointerId, a: angleAt(dx, dy), travel: 0, year, k: 0 };
+            hand.current = { mode: 'rim', id: e.pointerId, a: angleAt(dx, dy), travel: 0, year, index: props.index, k: 0 };
             e.currentTarget.classList.add('time-lens-turning');
           } else if ((e.target as HTMLElement).closest('.time-lens-readout') && e.pointerType !== 'mouse') {
             hand.current = { mode: 'swipe', id: e.pointerId, x: e.clientX, done: 0 };
@@ -426,18 +454,20 @@ export function TimeLens(props: Props) {
         </svg>
         {!growing && (
           <div
+            ref={readoutRef}
             className={`time-lens-readout${big ? '' : ' time-lens-readout-small'}${shown ? ' time-lens-readout-in' : ''}`}
             style={{ top: Math.max(touch ? 26 : 18, Math.round(view.r * 0.16) + 4) - 6 }}
           >
             <div className="time-lens-year tnum">{formatYear(year)}</div>
             <div className="time-lens-relation">{relation}</div>
-            {/* under the year it says plainly that nothing differs, never an empty circle */}
-            {empty ? (
-              <div className="time-lens-empty" style={{ width: Math.max(132, Math.round(D * 0.62)) }}>
-                {empty}
+            {/* under the year it says plainly that nothing differs, never an empty circle; a passing word (nothing to open) in the same place */}
+            {said ? (
+              <div className="time-lens-empty" style={{ width: Math.max(big ? 132 : 112, Math.round(D * 0.62)) }}>
+                {said}
               </div>
             ) : (
-              hint && (
+              hint &&
+              roomy && (
                 <div className="time-lens-hint" style={{ width: Math.max(140, Math.min(260, Math.round(D * 0.6))) }}>
                   {(touch ? HINT.touch : HINT.mouse).map((s, i) => (i === 1 ? <span key={i} className="time-lens-hint-word">{s}</span> : s))}
                 </div>
@@ -446,7 +476,8 @@ export function TimeLens(props: Props) {
           </div>
         )}
         <span id="time-lens-keys" hidden>
-          The arrow keys turn its year through the changes inside it, Page Up and Page Down five at a time, Home and End to the first and the last. Shift with an arrow moves it, Return steps through, Escape closes it.
+          The arrow keys turn its year through the changes inside it, Page Up and Page Down five at a time, Home and End to the first and the last. Shift with an arrow moves it, Escape closes it.{' '}
+          {props.swapTitle === undefined ? 'Return steps through.' : props.swapTitle ? `Return opens ${props.swapTitle}.` : 'Return has nothing to open here.'}
         </span>
       </div>
       {!growing && (
@@ -471,7 +502,12 @@ export interface LensRow {
   id: string;
   year: string;
   title: string;
+  /** what the entry changed inside the circle, where its title does not say (lens.ts changedHere) */
+  here?: string;
 }
+
+/** a phrase as the start of a line: 'four regions under Rome' reads 'Four regions under Rome' */
+export const asLine = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 interface StripProps {
   view: LensView;
@@ -493,14 +529,42 @@ const NARROW_W = 160;
 // the narrowest a phone's map gives the line alone beside the glass
 const LINE_W = 116;
 
-/** where the strip stands: a box on the map, the line alone beside the glass, or the line inside the glass under its readout */
-type StripAt = { left: number; top: number; w: number; form: 'full' | 'narrow' | 'line' | 'inside' };
+// the line's own leading inside the glass and in a box (lens.css: 12.5px at 1.35 and 1.4), and the box's padding
+const INSIDE_LH = 16.875;
+const LINE_LH = 17.5;
+const LINE_PAD = 16;
+// a hand on the rim's band turns time: the line inside keeps above it
+const RIM_BAND = 22;
+
+/**
+ * where the strip stands: a box on the map, the line alone beside the glass or over or under it,
+ * or the line inside the glass under its readout. lines: as many as the place has room for
+ */
+type StripAt = { left: number; top: number; w: number; form: 'full' | 'narrow' | 'line' | 'inside' | 'unseen'; lines?: number };
+
+type Box = { left: number; top: number; w: number; h: number };
 
 /** a box and a circle overlap (css px), with a little air */
-export function boxOverGlass(b: { left: number; top: number; w: number; h: number }, c: { x: number; y: number; r: number }, air = 6): boolean {
+export function boxOverGlass(b: Box, c: { x: number; y: number; r: number }, air = 6): boolean {
   const nx = Math.min(b.left + b.w, Math.max(b.left, c.x));
   const ny = Math.min(b.top + b.h, Math.max(b.top, c.y));
   return Math.hypot(nx - c.x, ny - c.y) < c.r + air;
+}
+
+const boxesMeet = (a: Box, b: Box) => a.left < b.left + b.w && b.left < a.left + a.w && a.top < b.top + b.h && b.top < a.top + a.h;
+
+/**
+ * the line inside the glass under a readout whose foot is `foot` px below the glass's top: as many
+ * lines as fit above the rim's band, as wide as the circle's chord at the line farthest from its
+ * centre, less some air. null where not one line fits
+ */
+export function insideLine(view: LensView, foot: number): { left: number; top: number; w: number; lines: number } | null {
+  const top = view.y - view.r + foot + 2;
+  const lines = Math.min(4, Math.floor((view.y + view.r - RIM_BAND - top) / INSIDE_LH));
+  if (lines < 1) return null;
+  const far = Math.max(Math.abs(top - view.y), Math.abs(top + lines * INSIDE_LH - view.y));
+  const w = Math.round(Math.min(260, 2 * (Math.sqrt(Math.max(0, view.r * view.r - far * far)) - 12)));
+  return w > 0 ? { left: view.x - w / 2, top, w, lines } : null;
 }
 
 /** under the lens: what differs, in a sentence; the entries in between, each opening its reading; and what the map cannot say */
@@ -517,10 +581,23 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
     const t = window.setTimeout(() => setShown(true), wait);
     return () => window.clearTimeout(t);
   }, []);
+  // the readout over the line inside the glass: its height changes as the hint goes or a word comes,
+  // and the line is placed again under it
+  const [readoutH, setReadoutH] = useState(0);
+  useEffect(() => {
+    const ro = ref.current?.parentElement?.querySelector<HTMLElement>('.time-lens-readout');
+    if (!ro || typeof ResizeObserver === 'undefined') return;
+    const obs = new ResizeObserver(() => setReadoutH(ro.offsetHeight));
+    obs.observe(ro);
+    return () => obs.disconnect();
+  }, []);
+  const rowsKey = rows.map((r) => `${r.id}:${r.here ?? ''}`).join('|');
   // under the glass where it fits, else over it, else beside it on the side with more room (as it
-  // is, then narrower); else on a wide map a corner clear of the glass, and on a phone's the line
-  // alone beside the glass or, failing that, inside it under the readout. never hidden: its words
-  // are the lens's explanation, to the eye and to a screen reader
+  // is, then narrower); else on a wide map a corner clear of the glass. on a phone's: the line alone
+  // beside the glass; else inside it under the readout, sized to the room there (the hint given up
+  // first where that is short); else alone in a box over or under the glass; and only then a
+  // narrower column or a line or two inside. never hidden: its words are the lens's explanation, to
+  // the eye and to a screen reader, and nothing of it hangs out of the glass or over the year
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -529,13 +606,25 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
     const T = room.top + 8;
     const B = bounds.h - room.bottom - 8;
     const wide = R - L >= 600;
-    const was = { cls: el.className, w: el.style.width };
+    const was = { cls: el.className, w: el.style.width, clamp: el.firstElementChild instanceof HTMLElement ? el.firstElementChild.style.webkitLineClamp : '' };
+    const lineEl = el.firstElementChild instanceof HTMLElement ? el.firstElementChild : null;
+    if (lineEl) lineEl.style.webkitLineClamp = '';
     /** the strip's height at a width, in a form */
     const tall = (w: number, form: StripAt['form']) => {
       el.className = `time-lens-strip time-lens-strip-${form}`;
       el.style.width = `${w}px`;
       return el.offsetHeight;
     };
+    // what the strip must not cover besides the glass: the screen's year block (a phone on its side
+    // has it over the map) and the lens's close button
+    const origin = (el.offsetParent as HTMLElement | null)?.getBoundingClientRect();
+    const blocks: Box[] = [];
+    const yb = document.querySelector('.stage-caption')?.getBoundingClientRect();
+    if (yb && origin && yb.width > 0) blocks.push({ left: yb.left - origin.left, top: yb.top - origin.top, w: yb.width, h: yb.height });
+    // the close button's mark and the dark round under it; the rest of its reach is air, and it stands over the strip
+    const xb = el.parentElement?.querySelector('.time-lens-close')?.getBoundingClientRect();
+    if (xb && origin && xb.width > 0) blocks.push({ left: xb.left - origin.left + xb.width / 2 - 16, top: xb.top - origin.top + xb.height / 2 - 16, w: 32, h: 32 });
+    const clear = (s: StripAt, h: number) => !blocks.some((b) => boxesMeet({ left: s.left, top: s.top, w: s.w, h }, b));
     const place = (): StripAt => {
       const h = tall(W, 'full');
       const cx = Math.min(R - W, Math.max(L, view.x - W / 2));
@@ -555,8 +644,11 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
         for (const [side, space] of sides) {
           if (space < min) continue;
           const w = Math.min(W, space);
-          const hh = tall(w, w < MIN_W && form === 'full' ? 'narrow' : form);
-          if (hh <= B - T) return beside(side, w, hh, w < MIN_W && form === 'full' ? 'narrow' : form);
+          const f = w < MIN_W && form === 'full' ? 'narrow' : form;
+          const hh = tall(w, f);
+          if (hh > B - T) continue;
+          const s = beside(side, w, hh, f);
+          if (wide || clear(s, hh)) return s;
         }
       }
       if (wide) {
@@ -571,30 +663,104 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
         const least = corners.reduce((a, b) => (into(b) > into(a) ? b : a));
         return { left: least.left, top: least.top, w: W, form: 'full' };
       }
-      // a phone's map with no room beside the glass: the line inside it, under the readout
+      // a phone's map with no room beside the glass: the line inside it, under the readout, as many
+      // lines as fit above the rim and as wide as the circle there. the hint goes first where the
+      // line needs its room
       const ro = el.parentElement?.querySelector<HTMLElement>('.time-lens-readout');
-      const w = Math.round(Math.min(260, view.r * 2 * 0.8));
-      return { left: view.x - w / 2, top: view.y - view.r + (ro ? ro.offsetTop + ro.offsetHeight : Math.round(view.r * 0.5)) + 2, w, form: 'inside' };
+      const rel = ro?.querySelector<HTMLElement>('.time-lens-relation');
+      const foot = ro ? ro.offsetTop + ro.offsetHeight : Math.round(view.r * 0.5);
+      const hinted = !!ro?.querySelector('.time-lens-hint');
+      // the readout's foot without the hint: the relation's, and the readout's padding under it
+      const bare = ro && rel && hinted ? ro.offsetTop + rel.offsetTop + rel.offsetHeight + 8 : foot;
+      const roomy = (s: ReturnType<typeof insideLine>): s is NonNullable<ReturnType<typeof insideLine>> => !!s && s.lines >= 2 && s.w >= 100;
+      const inWith = insideLine(view, foot);
+      if (roomy(inWith)) return { ...inWith, form: 'inside' };
+      const inBare = hinted ? insideLine(view, bare) : null;
+      if (roomy(inBare)) {
+        giveUpHint?.();
+        return { ...inBare, form: 'inside' };
+      }
+      // a glass too small for it: the line alone in a box over or under the glass, clear of the
+      // year's block and the close button, whole where it fits, else a column beside the glass a
+      // few words wide, else the box cut to the lines it has room for
+      const nearGlass = (whole: boolean): StripAt | null => {
+        for (const under of [true, false]) {
+          const space = under ? B - (view.y + view.r + 8) : view.y - view.r - 8 - T;
+          const most = Math.min(4, Math.floor((space - LINE_PAD) / LINE_LH));
+          if (most < (whole ? 1 : 2)) continue;
+          const top0 = under ? view.y + view.r + 8 : T;
+          // the stretches of the map's width that nothing covers at this height: the whole width
+          // centred on the glass first, else each gap between what is there
+          const near = blocks.filter((b) => b.top < top0 + space && b.top + b.h > top0).sort((a, b) => a.left - b.left);
+          const runs: [number, number][] = [];
+          let x = L;
+          for (const b of near) {
+            if (b.left > x) runs.push([x, Math.min(R, b.left - 4)]);
+            x = Math.max(x, b.left + b.w + 4);
+          }
+          if (x < R) runs.push([x, R]);
+          for (const [a, b] of runs.sort((p, q) => q[1] - q[0] - (p[1] - p[0]))) {
+            const w = Math.min(W, b - a);
+            if (w < 140) continue;
+            const natural = tall(w, 'line');
+            if (whole && natural > space) continue;
+            const h = Math.min(natural, LINE_PAD + most * LINE_LH);
+            const top = under ? top0 : view.y - view.r - 8 - h;
+            const left = Math.min(b - w, Math.max(a, view.x - w / 2));
+            if (!clear({ left, top, w, form: 'line' }, h)) continue;
+            return { left, top, w, form: 'line', lines: natural > h + 1 ? Math.floor((h - LINE_PAD) / LINE_LH + 0.01) : undefined };
+          }
+        }
+        return null;
+      };
+      const whole = nearGlass(true);
+      if (whole) return whole;
+      for (const [side, space] of sides) {
+        if (space < 88) continue;
+        const w = Math.min(W, space);
+        const hh = tall(w, 'line');
+        if (hh > B - T) continue;
+        // level with the glass, else down at the map's foot or up at its head, clear of the close button
+        const s = beside(side, w, hh, 'line');
+        const at = [s.top, B - hh, T].map((top) => ({ ...s, top })).find((p) => clear(p, hh));
+        if (at) return at;
+      }
+      const cut = nearGlass(false);
+      if (cut) return cut;
+      // the last: inside the glass at whatever fits there; where not a line does (a glass a hundred
+      // px across), the line is left to a screen reader and to the words the globe says aloud,
+      // rather than laid over the readout
+      giveUpHint?.();
+      const last = insideLine(view, bare);
+      return last && last.w >= 60 ? { ...last, form: 'inside' } : { left: view.x, top: view.y, w: 1, form: 'unseen' };
     };
     const p = place();
     el.className = was.cls;
     el.style.width = was.w;
+    if (lineEl) lineEl.style.webkitLineClamp = was.clamp;
     setPos(p);
-  }, [view.x, view.y, view.r, bounds.w, bounds.h, room.top, room.right, room.bottom, room.left, W, line, rows.length, notes.length]);
+  }, [view.x, view.y, view.r, bounds.w, bounds.h, room.top, room.right, room.bottom, room.left, W, line, rowsKey, notes.length, readoutH]);
   return (
     <div
       ref={ref}
       className={`time-lens-strip time-lens-strip-${pos?.form ?? 'full'}${shown && pos ? ' time-lens-strip-in' : ''}`}
       style={{ width: pos?.w ?? W, left: pos?.left ?? 0, top: pos?.top ?? 0 }}
     >
-      <p className="time-lens-line">{line}</p>
+      {/* cut to the lines its place has room for, the whole sentence still read out */}
+      <p className={`time-lens-line${pos?.lines ? ' time-lens-line-cut' : ''}`} style={pos?.lines ? { WebkitLineClamp: pos.lines } : undefined}>
+        {line}
+      </p>
       {rows.length > 0 && (
         <ul className="time-lens-rows" aria-label="In between">
           {rows.map((r) => (
             <li key={r.id}>
               <button type="button" className="time-lens-row" onClick={() => onOpen(r.id)}>
                 <span className="time-lens-row-year tnum">{r.year}</span>
-                <span className="time-lens-row-title">{r.title}</span>
+                <span className="time-lens-row-what">
+                  <span className="time-lens-row-title">{r.title}</span>
+                  {/* what it did inside the circle, where the title does not say */}
+                  {r.here && <span className="time-lens-row-here">{asLine(r.here)}</span>}
+                </span>
               </button>
             </li>
           ))}
