@@ -54,20 +54,23 @@ it('a key that stops the rest leaves what it showed for the step it makes', asyn
 });
 
 it('a stop that is not a step (End, an era jump, a press on the globe) leaves nothing to step from', async () => {
-  for (const stop of [{ key: 'End' }, { key: 'ArrowRight', shift: true }, { on: '.globe-host' }]) {
+  for (const [type, stop] of [['keydown', { key: 'End' }], ['keydown', { key: 'ArrowRight', shift: true }], ['pointerdown', { on: '.globe-host' }], ['keydown', { key: 'End', on: '[data-step]' }]] as const) {
     vi.resetModules();
     const { shown, restStop } = await atRest();
-    send(stop.on ? 'pointerdown' : 'keydown', stop);
+    send(type, stop);
     expect(shown.at(-1)).toBeNull();
     expect(restStop.at).toBe(-Infinity);
   }
 });
 
-it("a press on the timeline's own arrow stops it as a step", async () => {
-  const { restStop } = await atRest();
-  now = 7000;
-  send('pointerdown', { on: '[data-step]' });
-  expect(restStop).toEqual({ shown: eventIndexById(GROWTH_REST), at: 7000 });
+it("a press on the timeline's own arrow, Enter or Space on it, and Shift with a Page key stop it as a step", async () => {
+  for (const [type, stop] of [['pointerdown', { on: '[data-step]' }], ['keydown', { key: 'Enter', on: '[data-step]' }], ['keydown', { key: ' ', on: '[data-step]' }], ['keydown', { key: 'PageDown', shift: true }]] as const) {
+    vi.resetModules();
+    const { restStop } = await atRest();
+    now += 1000;
+    send(type, stop);
+    expect(restStop).toEqual({ shown: eventIndexById(GROWTH_REST), at: now });
+  }
 });
 
 it('a choice on the card, the sheet or Escape does not stop it, and leaves nothing to step from', async () => {
