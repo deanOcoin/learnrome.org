@@ -208,13 +208,14 @@
   }
 }
 
-/* the strip under the lens: a flat panel plane with one hairline. it arrives with the glass's year */
+/* the strip under the lens: a flat panel plane with one hairline. it arrives with the glass's year.
+   solid: at 94% the globe's ivory names showed through its words */
 .time-lens-strip {
   position: absolute;
   z-index: 16;
   padding: 12px 14px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--color-panel) 94%, transparent);
+  background: var(--color-panel);
   box-shadow: 0 0 0 1px var(--color-rule);
   color: var(--color-ink);
   opacity: 0;
