@@ -123,8 +123,8 @@ export function yearHint(events: RomeEvent[], year: number): string {
 /**
  * the years a search asked for, each with its entries: a year typed ("44 BCE", "753") is one; a
  * number on both sides of the year 1 ("476", "79") is both, the one with more of the story first
- * (its entries' weight; CE on a tie, the reading a bare number gets everywhere else). nothing is
- * chosen for the reader: the list shows both, and the first row is only where Enter starts
+ * (its entries' weight; CE on a tie). nothing is chosen for the reader: the list shows both, and
+ * the first row is only where Enter starts
  */
 export function yearsAsked(events: RomeEvent[], r: SearchResult, each = 8): YearAsked[] {
   if (r.kind === 'hits' && r.asked != null) {
