@@ -1656,6 +1656,9 @@ let lensKit: Promise<LensKit> | null = null;
  */
 function useLastChangeHere(index: number) {
   const world = useWorld();
+  const lost = useGlobeLost();
+  // with a globe coming, its world too: the lens weighs what it draws, and the sentence would change under the reader
+  const waiting = !world && !lost && globeAvailable();
   const [kit, setKit] = useState<LensKit | null>(null);
   useEffect(() => {
     let alive = true;
@@ -1668,7 +1671,7 @@ function useLastChangeHere(index: number) {
       alive = false;
     };
   }, []);
-  return useMemo(() => (kit ? kit.lens.lastChangeHere(index, { regions: kit.regions, world }) : undefined), [kit, index, world]);
+  return useMemo(() => (kit && !waiting ? kit.lens.lastChangeHere(index, { regions: kit.regions, world }) : undefined), [kit, index, world, waiting]);
 }
 
 /** after a quiet event, the change that made the map around it, the one the time lens looks back past */
