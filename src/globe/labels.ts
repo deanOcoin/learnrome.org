@@ -60,8 +60,29 @@ const DIM_FLOOR = 0.55;
 const setDim = (el: HTMLElement, dim: number | undefined) =>
   dim == null ? el.style.removeProperty('--gl-dim') : el.style.setProperty('--gl-dim', (DIM_FLOOR + (1 - DIM_FLOOR) * dim).toFixed(3));
 
+// ground the imagery shows as bright sand, as [west, south, east, north]: the Sahara with the
+// deserts of Libya and Egypt, Sinai, Arabia, the Syrian desert and the plain of the two rivers,
+// Iran's deserts, Central Asia's, the Thar, the Taklamakan and the Gobi. coarse, which is enough to
+// say which names need the deeper halo (engine.ts groundNames); the sea's own names are never on it
+export const SAND: readonly (readonly [number, number, number, number])[] = [
+  [-17, 15, 33, 31],
+  [32, 22, 36, 31.3],
+  [34.5, 12, 60, 29.5],
+  [36, 29, 47, 36],
+  [50, 27, 62, 35.5],
+  [52, 37, 68, 44.5],
+  [69, 24, 75, 30],
+  [76, 36.5, 91, 41.5],
+  [94, 39, 112, 46],
+];
+
+/** on bright sand, by SAND */
+export function onSand(at: LonLat): boolean {
+  return SAND.some(([w, s, e, n]) => at[0] >= w && at[0] <= e && at[1] >= s && at[1] <= n);
+}
+
 type Rect = [number, number, number, number];
-const overlaps = (a: Rect, b: Rect, gap: number) => a[0] - gap < b[2] && a[2] + gap > b[0] && a[1] - gap < b[3] && a[3] + gap > b[1];
+const overlaps =(a: Rect, b: Rect, gap: number) => a[0] - gap < b[2] && a[2] + gap > b[0] && a[1] - gap < b[3] && a[3] + gap > b[1];
 
 /**
  * where a journey's name stands, as its center: beside the middle of the line as drawn on screen,
@@ -179,6 +200,29 @@ export interface LabelSpec {
   strong?: boolean;
   /** a name of the time lens's year: shown only whole inside the lens, where every other name gives way */
   lens?: boolean;
+  /**
+   * a region's name: its land's area, steradians. from far out (FAR_NAMES) a land smaller on
+   * screen than its name goes unnamed, and at any distance the name steps aside for another only
+   * where its land has room for the step (landHolds); otherwise it goes rather than leave its land
+   */
+  land?: number;
+}
+
+// from this far out (earth radii from the surface: the planet seen whole), a region's name shows
+// only where its land is about as wide on screen as the name. from planetary distance the small
+// lands' names stacked into a ladder (Armenia, Northern Mesopotamia, Middle Euphrates, Mesopotamia
+// over a thumb's width of map), and one pushed off its land read as the name of another
+export const FAR_NAMES = 2.2;
+const FAR_FIT = 0.85;
+
+/** a land of this area (steradians) at this scale (px a radian) is wide enough for a name this wide */
+export function landHolds(land: number, pxPerRad: number, w: number): boolean {
+  return Math.sqrt(land) * pxPerRad >= FAR_FIT * w;
+}
+
+/** a land of this area at this scale keeps its name a line of this height off its point and still on it */
+export function landRoom(land: number, pxPerRad: number, step: number, h: number): boolean {
+  return (Math.sqrt(land) * pxPerRad) / 2 >= Math.abs(step) + h;
 }
 
 interface Live {
@@ -350,7 +394,7 @@ export class LabelLayer {
     const focal = cam.focalPx();
     const W = cam.width;
     const H = cam.height;
-    const cands: { l: Live; x: number; y: number; fade: number }[] = [];
+    const cands: { l: Live; x: number; y: number; fade: number; px: number }[] = [];
     const only = this.only;
     const alphas = this.alpha.size ? this.alpha : null;
     const height = Math.max(1e-6, camPos.length() - 1);
@@ -378,9 +422,12 @@ export class LabelLayer {
         }
         // ease out toward the limb, where the planet foreshortens everything
         const fade = Math.min(1, Math.max(0, (facing - 0.04) / 0.16));
+        // px a radian of the surface here, foreshortening aside
+        let px = 0;
         if (!s.pinned) {
           const dist = this.tmp.copy(l.pos).sub(camPos).length();
-          const zoom = (focal / Math.max(1e-6, dist)) * (Math.PI / 180);
+          px = focal / Math.max(1e-6, dist);
+          const zoom = px * (Math.PI / 180);
           if (fade <= 0.02 || (s.minZoom != null && zoom < s.minZoom) || (s.maxZoom != null && zoom > s.maxZoom)) {
             this.hide(l);
             continue;
@@ -391,7 +438,7 @@ export class LabelLayer {
           this.hide(l);
           continue;
         }
-        cands.push({ l, x: p.x, y: p.y, fade: fade * own });
+        cands.push({ l, x: p.x, y: p.y, fade: fade * own, px });
       }
     }
     // a name left showing in a cell the camera has since turned from was not looked at: it goes
@@ -518,6 +565,12 @@ export class LabelLayer {
       } else if (s.kind === 'arrow') {
         rect = [x - 6, y - 6, x + 6, y + 6];
       } else {
+        // from far out a land smaller on screen than its name goes unnamed (powers, places and the
+        // entry's own marks are not lands, and stay)
+        if (s.land != null && !s.pinned && !s.lens && height > FAR_NAMES && !landHolds(s.land, c.px, l.w)) {
+          this.hide(l);
+          continue;
+        }
         if (s.off) {
           x += s.off[0] * (l.w / 2 + 4);
           y -= -s.off[1] * (l.h / 2 + 3);
@@ -533,6 +586,9 @@ export class LabelLayer {
         // out): a line above it, or below, where it would otherwise not be on the globe at all
         if (s.nudge && hits(rect)) {
           for (const d of [-(l.h + 2), l.h + 2]) {
+            // a region's name steps aside only where its land has room for the step: pushed a line
+            // off a small land it stood on another's (Armenia's on the Euphrates bend). it goes instead
+            if (s.land != null && !s.pinned && !landRoom(s.land, c.px, d, l.h)) continue;
             const q: [number, number, number, number] = [rect[0], rect[1] + d, rect[2], rect[3] + d];
             if (!hits(q)) {
               rect = q;

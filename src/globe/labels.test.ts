@@ -1,5 +1,28 @@
 import { describe, expect, it, vi } from 'vitest';
-import { besideLine } from './labels';
+import { besideLine, landHolds, landRoom, onSand } from './labels';
+
+describe('the ground under a name', () => {
+  it('knows the bright sand the finding measured, and not the green or the sea', () => {
+    // Syria's desert, Egypt by Oxyrhynchus, Petra, Palmyra, the Arabian interior
+    for (const at of [[38.5, 33.5], [30.5, 27.5], [35.44, 30.33], [38.27, 34.55], [45, 24]] as [number, number][]) expect(onSand(at), `${at}`).toBe(true);
+    // Rome, Gaul, Anatolia, the Aegean, Britain
+    for (const at of [[12.5, 41.9], [2.5, 46.5], [32.5, 39.5], [25, 38], [-1.5, 52.5]] as [number, number][]) expect(onSand(at), `${at}`).toBe(false);
+  });
+});
+
+describe('a region named from far out', () => {
+  // Armenia, about 100,000 km2, from planetary distance on a laptop: about 25 px across
+  const armenia = 1e5 / 6371 ** 2;
+  it('goes where its land is smaller on screen than its name, and stays where it is as wide', () => {
+    expect(landHolds(armenia, 1569 / 3.2, 60)).toBe(false);
+    expect(landHolds(armenia, 1569 / 1.2, 60)).toBe(true);
+  });
+
+  it('steps a line aside only where its land has room for the step', () => {
+    expect(landRoom(armenia, 1569 / 3.2, 13, 11)).toBe(false);
+    expect(landRoom(armenia, 1569 / 0.6, 13, 11)).toBe(true);
+  });
+});
 
 describe('a journey’s name beside its line', () => {
   const across = [

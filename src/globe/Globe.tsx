@@ -27,6 +27,8 @@ import { eventPlace, threadEnds } from '../lib/eventPlace';
 import { loadEraProse, peekProse } from '../lib/prose';
 import { reportThreadAt, reportWandered, threadNow, useNamed, usePointed, useThread, useWandered } from '../lib/landing';
 import { gapPhrase } from '../lib/timeWords';
+// the names' treatments the engine decides by the ground under them (gl-ground), with the globe's chunk
+import '../styles/names.css';
 
 export interface GlobeHandle {
   /** turn to a point; with `describe`, raise that place's or zone's card when the camera lands */

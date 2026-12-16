@@ -1,0 +1,52 @@
+/* ---------------------------------------------------------------------------
+   Names on the globe that need more than index.css gives them (imported by Globe.tsx, so it comes
+   with the globe and never weighs on first paint).
+   --------------------------------------------------------------------------- */
+
+/* a name whose point lies on Rome's gold or on bright sand (engine.ts groundNames). its ink at its
+   usual step was no brighter than the ground under it and only the halo held it, which a grayscale
+   shot lost: Samosata at 1.6:1 on Trajan's gold, Damascus and Memphis under 1.5:1 on the sand. here
+   it is ivory, never thinned, on a denser and wider dark halo */
+.gl-label.gl-ground {
+  text-shadow:
+    0 0 1px var(--color-space),
+    0 0 2px color-mix(in srgb, var(--color-space) 92%, transparent),
+    0 0 3px color-mix(in srgb, var(--color-space) 80%, transparent),
+    0 0 7px color-mix(in srgb, var(--color-space) 62%, transparent),
+    0 0 14px color-mix(in srgb, var(--color-space) 40%, transparent);
+}
+.gl-label.gl-ground.gl-place,
+.gl-label.gl-ground.gl-region,
+.gl-label.gl-ground.gl-polity:not(.gl-rome),
+.gl-label.gl-ground.gl-work,
+.gl-label.gl-ground.gl-tie,
+.gl-label.gl-ground.gl-range,
+.gl-label.gl-ground.gl-desert {
+  color: var(--color-ink);
+}
+/* a river keeps a little of its blue and a road of its own color, both drawn toward the ivory */
+.gl-label.gl-ground.gl-river {
+  color: color-mix(in srgb, var(--color-river) 40%, var(--color-ink));
+}
+.gl-label.gl-ground.gl-road,
+.gl-label.gl-ground.gl-wall {
+  color: color-mix(in srgb, var(--color-road) 45%, var(--color-ink));
+}
+.gl-label.gl-ground.gl-roadOther,
+.gl-label.gl-ground.gl-route,
+.gl-label.gl-ground.gl-wallOther {
+  color: color-mix(in srgb, var(--color-route) 45%, var(--color-ink));
+}
+/* a rival's land and what the Mediterranean had not heard of stay a step quieter, still light */
+.gl-label.gl-ground.gl-region.gl-rival,
+.gl-label.gl-ground.gl-muted {
+  color: color-mix(in srgb, var(--color-ink-dim) 45%, var(--color-ink));
+}
+/* stepped back for the reading, a name on bright ground keeps nearly all its ink: thinned, the
+   ground came through its letters */
+.gl-ground .gl-t {
+  color: color-mix(in srgb, currentColor calc(max(var(--gl-dim, 1), 0.94) * 100%), transparent);
+}
+.gl-ground .gl-dot {
+  box-shadow: 0 0 0 1.5px var(--color-space);
+}

@@ -53,7 +53,7 @@ import { FULLSCREEN_VERT, LAMP_FRAG, LAMP_VERT, MILKY_BAKE_FRAG, MILKY_FRAG, SKY
 import { KEEP_GEOMETRY, OverlayLayer, familyColourVar, statusColourVar } from './overlay';
 import { cssLinear } from './palette';
 import { LineSet, type LineStyle } from './lines';
-import { LabelLayer, isGlyph, type LabelSpec } from './labels';
+import { LabelLayer, isGlyph, onSand, type LabelSpec } from './labels';
 import { loadStars, skyMatrix } from './stars';
 import { World, drawOrder, type ActivePhase } from './world';
 import { boxOf, capOf, densify, inBox, inPolygon, raySphere, toLonLat, toVec, type Box, type LonLat } from './geo';
@@ -160,6 +160,12 @@ export interface EventGraphics {
 }
 
 const ROMAN = new Set(['core', 'provincial', 'client', 'contested', 'transient', 'breakaway']);
+
+// the corpus's golds. a name whose point lies on one, or on the pale sand below (SAND), is set in
+// ivory, never thinned, on a denser dark halo (names.css .gl-ground): there a name's ink at its
+// usual step was no brighter than the ground (Samosata 1.6:1 on Trajan's gold, the Euphrates 2.5:1,
+// Damascus, Petra and Memphis under 1.5:1 on the sand), and a grayscale shot lost it
+const GOLD = new Set(['core', 'provincial', 'transient', 'breakaway']);
 
 // Rome's own name on its land (romeName.ts), in the type of a great power's and the accent gold.
 // it shows from the whole planet in to this many surface px a degree, which is where the
@@ -295,6 +301,8 @@ export class GlobeEngine {
   private regions: { id: string; polys: LonLat[][][]; box: Box }[] = [];
   /** the regions as land Rome's name can stand on */
   private romeLands: RomeLand[] = [];
+  /** each region's area, steradians: how big its land is for its name, seen from far out */
+  private landSize = new Map<string, number>();
   private regionMeta: Partial<Record<RegionId, RegionMeta>> = {};
   private arcs: RegionGlobe['arcs'] = [];
   private control: Record<string, ControlStatus> = {};
@@ -693,6 +701,7 @@ export class GlobeEngine {
     this.regionMeta = meta;
     this.arcs = globe.arcs;
     this.romeLands = romeLands(this.regions, (id) => meta[id as RegionId]?.labelAnchor);
+    this.landSize = new Map(this.romeLands.map((l) => [l.id, l.area]));
     this.overlay = new OverlayLayer(this.shared, globe.fills);
     this.overlay.setKeepLimit(this.keepLimit);
     for (const k of ['province', 'frontierGlow', 'frontier', 'contested', 'rival', 'lost', 'focus', 'selectionGlow', 'selection', 'point']) {
@@ -2043,6 +2052,8 @@ export class GlobeEngine {
         priority: 500 + (statusRank[s] ?? 30) - m.labelMinZoom * 10,
         minZoom: 9 + m.labelMinZoom * 9,
         variant: rival ? 'gl-rival' : undefined,
+        // from far out a land smaller than its name goes unnamed, and a name never leaves its land (labels.ts)
+        land: this.landSize.get(r.id),
       });
     }
     specs.push(...polityLabels);
@@ -2229,8 +2240,31 @@ export class GlobeEngine {
         specs.push(s);
       }
     }
+    this.groundNames(specs);
     // called from inside the frame, which places the new names straight away
     this.labels.set(specs);
+  }
+
+  /**
+   * the names whose point lies on Rome's gold or on bright sand (GOLD, SAND) carry gl-ground, which
+   * names.css sets in ivory on a deeper halo. Rome's own gold name and the sea's names are left as they are
+   */
+  private groundNames(specs: LabelSpec[]) {
+    for (const s of specs) {
+      if (!s.text || s.kind === 'arrow') continue;
+      const v = s.variant ?? '';
+      if (v.includes('gl-rome') || v.includes('gl-sea') || v.includes('gl-strait')) continue;
+      if (this.onGold(s.at) || onSand(s.at)) s.variant = v ? `${v} gl-ground` : 'gl-ground';
+    }
+  }
+
+  /** inside a region the corpus shows in one of Rome's golds this year */
+  private onGold(at: LonLat): boolean {
+    for (const r of this.regions) {
+      if (!GOLD.has(this.control[r.id as RegionId] ?? '') || !inBox(at, r.box)) continue;
+      if (r.polys.some((p) => inPolygon(at, p))) return true;
+    }
+    return false;
   }
 
   /** the single works with a mark of their own, the names of roads, routes and walls, the rivers, the seas and the ranges */
