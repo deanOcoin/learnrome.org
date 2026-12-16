@@ -8,12 +8,13 @@ import raw from '../data/world/generated/world.gen.json';
 import { World, type CompiledWorld } from '../globe/world';
 import { WORKS } from '../data/works';
 import { EVENTS, eventIndexById } from '../data/events';
-import { LENS_PAIRS } from '../data/lensPairs';
+import { hedgeOf, LENS_HEDGES, LENS_PAIRS } from '../data/lensPairs';
 import { regionName } from '../data/regionNames';
 import { importProse, PROSE_ERAS } from '../data/events/generated/prose-index.gen';
 import type { Source } from '../types';
 import { eventPlace } from './eventPlace';
-import { changedHere, lastChangeHere, lensBetween, lensCaveats, lensDefault, lensDiff, lensLine, lensState, pairLens, stateInYear, type RegionShapes } from './lens';
+import { changedHere, LAST_CHANGE_YEARS, lastChangeHere, LENS_KM, lensBetween, lensCaveats, lensDefault, lensDiff, lensLine, lensState, pairLens, stateInYear, type RegionShapes } from './lens';
+import { yearsBetween } from './timeWords';
 import lensSource from './lens.ts?raw';
 import pairsSource from '../data/lensPairs.ts?raw';
 import { buildControlTimeline } from './resolveControl';
@@ -74,6 +75,23 @@ describe('lensDefault', () => {
       const d = lensDefault(k, deps);
       if (d) expect(d.year, EVENTS[k].id).not.toBe(EVENTS[k].year);
     }
+  });
+
+  it('never a state before the map’s first, nor the entry’s own: nothing earlier is no default', () => {
+    const first = EVENTS[0].year;
+    expect(first).toBe(-1000);
+    for (let k = 0; k < EVENTS.length; k++) {
+      const d = lensDefault(k, deps);
+      if (!d) continue;
+      expect(d.year, EVENTS[k].id).toBeGreaterThanOrEqual(first);
+      expect(d.index, EVENTS[k].id).toBeGreaterThanOrEqual(0);
+      expect(d.index === k && d.year === EVENTS[k].year, EVENTS[k].id).toBe(false);
+    }
+    // the first stop of the first path: nothing comes before 1000 BCE on this map
+    expect(lensDefault(0, deps)).toBeNull();
+    // and an entry with no place has none either (the globe opens only a glass to drag, if any)
+    expect(eventPlace(EVENTS[at('antonine-plague-165ce')])).toBeNull();
+    expect(lensDefault(at('antonine-plague-165ce'), deps)).toBeNull();
   });
 
   it('else the state before the last change to that ground', () => {
@@ -155,7 +173,64 @@ describe('lensLine', () => {
   it('says what each side has, in the years as the app writes them', () => {
     const i = at('cannae-216bce');
     const c = lensDefault(i, deps)!;
-    expect(lensLine(lensDiff(i, c, c.center, c.radiusKm, deps))).toBe('Inside, 217 BCE: four regions under Rome. Outside, 216 BCE: four regions contested.');
+    expect(lensLine(lensDiff(i, c, c.center, c.radiusKm, deps))).toBe(
+      'Inside, 217 BCE: Lucania & Bruttium, Magna Graecia, Apulia and Campania under Rome. Outside, 216 BCE: Lucania & Bruttium, Magna Graecia, Apulia and Campania contested.'
+    );
+  });
+
+  it('never reads as machine output: no share in percent, no count without names', () => {
+    const counted = /\b(?:no|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+) (?:regions|places|towns)\b/;
+    const check = (line: string, what: string) => {
+      expect(line, what).not.toMatch(/%/);
+      // a count only after names: 'Drobeta, Apulum and four more places'
+      expect(line.replace(/ and \S+ more(?: places| towns)?\b/g, ''), what).not.toMatch(counted);
+      // and 'more' only after a name
+      expect(line, what).not.toMatch(/(?:: |; )\S+ more\b/);
+    };
+    for (let k = 0; k < EVENTS.length; k++) {
+      const c = lensDefault(k, deps);
+      if (c) check(lensLine(lensDiff(k, c, c.center, c.radiusKm, deps)), EVENTS[k].id);
+    }
+    // the lens turned far from its entry, over Dacia, and over Italy at the end of Hannibal's war
+    const far = lensLine(lensDiff(at('dacian-wars-101ce'), stateInYear(-190), [23.31, 45.62], 900, deps));
+    check(far, 'dacia, 190 BCE');
+    expect(far).toMatch(/Dacia, Moesia, Pannonia and \w+ more as Roman provinces/);
+    expect(far).not.toMatch(/known, against/);
+    check(lensLine(lensDiff(at('zama-202bce'), stateInYear(-205), [13, 40], 900, deps)), 'zama');
+    // what was known is said in words, as the authored lines do
+    const iron = lensLine(lensDiff(at('olympic-games-776bce'), stateInYear(-1000), [12.5, 41.9], 600, deps));
+    expect(iron).not.toMatch(/%/);
+  });
+
+  it('a count of places only beside their names, never “eight places and the Porta Nigra”', () => {
+    // the lens turned to 251 over Dacia on a phone, where the glass is wide
+    for (const r of [600, 900, 1200]) {
+      const line = lensLine(lensDiff(at('dacian-wars-101ce'), stateInYear(251), [23.31, 45.62], r, deps));
+      expect(line, `${r} km`).not.toMatch(/(?:^|[:;,] )\w+ (?:places|towns)\b/);
+    }
+    expect(lensLine(lensDiff(at('dacian-wars-101ce'), stateInYear(251), [23.31, 45.62], 600, deps))).toMatch(/Ulpia Traiana Sarmizegetusa, Drobeta and four more places/);
+  });
+
+  it('says a renamed place once, on the later side, with what happened', () => {
+    // the Antonine Plague's glass over Thrace: one city, not Uskudama inside and Hadrianopolis outside
+    const line = lensLine(lensDiff(at('antonine-plague-165ce'), stateInYear(41), [24.5, 39.5], 600, deps));
+    expect(line).toMatch(/Outside, 165 CE: .*Uskudama, refounded as Hadrianopolis/);
+    expect(line.match(/Uskudama/g)?.length).toBe(1);
+    expect(line.match(/Hadrianopolis/g)?.length).toBe(1);
+    // the lens later than the screen: said inside
+    const turned = lensLine(lensDiff(at('dacian-wars-101ce'), stateInYear(251), [23.31, 45.62], 600, deps));
+    expect(turned).toMatch(/Inside, 251 CE: .*Uskudama, refounded as Hadrianopolis/);
+    expect(turned.match(/Uskudama/g)?.length).toBe(1);
+    // a new name with no refounding in its note is only called so
+    const paestum = lensLine(lensDiff(at('tarentum-272bce'), stateInYear(-280), [14.5, 42.5], 700, deps));
+    expect(paestum).toMatch(/Poseidonia, called Paestum/);
+  });
+
+  it('keeps one name for one state on both sides of the rim', () => {
+    // the Julian Calendar's year over Egypt: the Ptolemies' kingdom, then the same kingdom as Rome's client
+    const line = lensLine(lensDiff(at('calendar-46bce'), stateInYear(-100), [29.9, 31.2], 600, deps));
+    expect(line).toMatch(/^Inside, 100 BCE: the Ptolemaic Kingdom, the Hasmonean kingdom and the Libyans\. Outside, 46 BCE: the Ptolemaic Kingdom and the Hasmonean kingdom as Rome’s clients/);
+    expect(line).not.toMatch(/Egypt|Hasmonean Judaea|Judaea as/);
   });
 
   it('a destruction: what stood, and no longer', () => {
@@ -203,10 +278,13 @@ describe('lensLine', () => {
     expect(regionName('gallia-aquitania', 'rival-celtic', 'Gallia Aquitania', -59)).toBe('Aquitania');
     expect(regionName('gallia-lugdunensis', 'provincial', 'Gallia Lugdunensis', -52)).toBe('Central Gaul');
     expect(regionName('gallia-lugdunensis', 'provincial', 'Gallia Lugdunensis', 14)).toBe('Gallia Lugdunensis');
-    // Egypt as Rome's client in 48 BCE, not the province of Aegyptus
+    // Egypt as Rome's client in 48 BCE, not the province of Aegyptus: and the same kingdom the
+    // screen draws in 285, by the same name
     const e = lensLine(lensDiff(at('library-alexandria-285bce'), stateInYear(-48), [29.9, 31.2], 600, deps));
-    expect(e).toMatch(/Egypt/);
+    expect(e).toMatch(/^Inside, 48 BCE: the Ptolemaic Kingdom and Judaea as Rome’s clients; .+ Outside, 285 BCE: the Ptolemaic Kingdom\b/);
     expect(e).not.toMatch(/Aegyptus/);
+    // where the other side draws no kingdom of its own there, the client is the glass's own label
+    expect(regionName('aegyptus', 'client', 'Aegyptus', -48)).toBe('Egypt');
     // Corduene and Adiabene were Parthia's in 113 as in 117: no change to name
     const h = lensDiff(at('hadrian-117ce'), stateInYear(113), [44.58, 33.09], 600, deps);
     expect(h.territory.map((t) => t.region)).not.toContain('corduene');
@@ -314,13 +392,30 @@ describe('lastChangeHere', () => {
     const last = lastChangeHere(i, deps)!;
     expect(last.changes.length).toBeGreaterThan(0);
     expect(last.changes.some((c) => c.region.startsWith('hispania'))).toBe(false);
-    // and the lens opens on the map before that same change
+    // and the lens opens on the map before that same change, however far back it is (the lens
+    // looks back without a bound; only the reading's sentence is bounded)
     for (let k = 0; k < EVENTS.length; k++) {
       const c = lensDefault(k, deps);
       if (c?.rule !== 'last-change-here') continue;
-      const l = lastChangeHere(k, deps)!;
+      const l = lastChangeHere(k, deps, LENS_KM, Infinity)!;
       expect(c.index, EVENTS[k].id).toBeLessThan(l.index);
       expect(lensBetween(k, c, c.center, c.radiusKm, deps), EVENTS[k].id).toContain(EVENTS[l.index].id);
+      // and the reading names that same change wherever it is near enough in time to name
+      const near = lastChangeHere(k, deps);
+      if (near) expect(near.index, EVENTS[k].id).toBe(l.index);
+    }
+  });
+
+  it('looks back about a century at most: past that it says nothing rather than reach so far', () => {
+    expect(LAST_CHANGE_YEARS).toBe(100);
+    // Zama, 281 years before Vesuvius, made nothing of Pompeii
+    expect(lastChangeHere(at('vesuvius-79ce'), deps)).toBeNull();
+    expect(lastChangeHere(at('vesuvius-79ce'), deps, LENS_KM, Infinity)).not.toBeNull();
+    // Aurelian's 270, sixty years before Constantinople, is near enough to name
+    expect(EVENTS[lastChangeHere(at('constantinople-330ce'), deps)!.index].id).toBe('aurelian-270ce');
+    for (let k = 0; k < EVENTS.length; k++) {
+      const l = lastChangeHere(k, deps);
+      if (l) expect(yearsBetween(EVENTS[l.index].year, EVENTS[k].year), EVENTS[k].id).toBeLessThanOrEqual(LAST_CHANGE_YEARS);
     }
   });
 
@@ -330,7 +425,8 @@ describe('lastChangeHere', () => {
     expect(EVENTS[isthmia.index].id).not.toBe('zama-202bce');
     expect(isthmia.changes.some((c) => c.region === 'magna-graecia')).toBe(false);
     for (const id of ['assassination-44bce', 'rubicon-49bce']) {
-      expect(lastChangeHere(at(id), deps)!.changes.some((c) => c.region === 'gallia-narbonensis'), id).toBe(false);
+      expect(lastChangeHere(at(id), deps, LENS_KM, Infinity)!.changes.some((c) => c.region === 'gallia-narbonensis'), id).toBe(false);
+      expect(lastChangeHere(at(id), deps)?.changes.some((c) => c.region === 'gallia-narbonensis') ?? false, id).toBe(false);
     }
     // what the reading calls near here, and the lens opens before, is there in a smaller glass on the same ground
     for (const id of ['freedom-greeks-196bce', 'cynoscephalae-197bce', 'assassination-44bce', 'rubicon-49bce']) {
@@ -434,6 +530,46 @@ describe('the authored pairs', () => {
     expect(terr('scipio-spain-209bce', 'hispania-baetica')).toMatchObject({ screen: 'contested', lens: 'rival-carthage' });
     const alx = diffOf('library-alexandria-285bce');
     expect(alx.works.some((w) => w.id === 'pharos')).toBe(false);
+  });
+});
+
+describe('where the map is more certain than the sources', () => {
+  it('the founding of Rome: Latium drawn as Rome’s from the legend’s date, never said to be Rome’s', () => {
+    const i = at('rome-founding-753bce');
+    const c = lensDefault(i, deps)!;
+    expect(c).toMatchObject({ rule: 'authored', year: -770 });
+    const line = lensLine(lensDiff(i, c, c.center, c.radiusKm, deps));
+    expect(line).toBe(c.line);
+    expect(line).not.toMatch(/Latium under Rome|Rome’s own land/);
+    expect(line).toMatch(/drawn as Rome’s from the legend’s date/);
+    // turned to another year, the strip keeps the note while the founding is on the screen
+    const turned = lensDiff(i, stateInYear(-1000), c.center, c.radiusKm, deps);
+    expect(lensLine(turned)).not.toBe(c.line);
+    expect(lensCaveats(turned, [])[0]).toBe(hedgeOf('rome-founding-753bce'));
+    expect(hedgeOf('rome-founding-753bce')).toMatch(/worked out seven centuries later/);
+  });
+
+  it('Achaea in 146: a province on the map, under Macedonia’s governor in fact', () => {
+    const i = at('carthage-corinth-146bce');
+    const hedge = hedgeOf('carthage-corinth-146bce')!;
+    expect(hedge).toMatch(/27 BCE/);
+    expect(LENS_HEDGES.find((h) => h.event === 'carthage-corinth-146bce')).toBeTruthy();
+    // a glass over Corinth while the entry is on the screen keeps it
+    const corinth = lensDiff(i, stateInYear(-147), [22.88, 37.91], 400, deps);
+    expect(lensCaveats(corinth, [])).toContain(hedge);
+    // the entry's own glass, on Carthage, is about Carthage
+    const c = lensDefault(i, deps)!;
+    expect(c.rule).toBe('destroyed');
+    expect(lensCaveats(lensDiff(i, c, c.center, c.radiusKm, deps), [])).not.toContain(hedge);
+    // and another entry on the screen has no use for it
+    expect(lensCaveats(lensDiff(at('pydna-168bce'), stateInYear(-200), [22.88, 37.91], 400, deps), [])).not.toContain(hedge);
+  });
+
+  it('Bar Kokhba: Aelia Capitolina as Dio’s cause, not a dated fact', () => {
+    const p = LENS_PAIRS.find((q) => q.event === 'bar-kokhba-132ce')!;
+    expect(p.line).not.toMatch(/renamed/);
+    expect(p.line).toMatch(/Aelia Capitolina, the colony Dio blames for the revolt/);
+    expect(p.hedge).toMatch(/Historia Augusta/);
   });
 });
 

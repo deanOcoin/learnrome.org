@@ -25,6 +25,15 @@ export interface LensPair {
 
 export const LENS_PAIRS: LensPair[] = [
   {
+    // the map colors all of Latium for Rome from the legend's date: the line says what it draws and
+    // what the eighth century shows (regal.ts, the founding and the Iron Age villages; Alba Longa)
+    event: 'rome-founding-753bce',
+    lens: -770,
+    center: [12.5, 41.9],
+    line: 'Inside, 770 BCE: the Italic peoples, among them the hill villages that became Rome. Outside, 753 BCE: all of Latium drawn as Rome’s from the legend’s date, when the villages were only slowly becoming one community.',
+    hedge: 'The map colors all of Latium for Rome from 753, a date worked out seven centuries later; Rome’s hold on Latium came slowly, over generations.',
+  },
+  {
     event: 'dacian-wars-101ce',
     lens: 100,
     center: [23.31, 45.62],
@@ -48,7 +57,10 @@ export const LENS_PAIRS: LensPair[] = [
     lens: 60,
     center: [35.23, 31.78],
     radiusKm: 400,
-    line: 'Inside, 60 CE: Jerusalem and its Temple, Masada, Qumran and the Nabataean kingdom. Outside, 132 CE: Jerusalem renamed Aelia Capitolina, the Temple gone, Judaea in revolt and Nabataea a Roman province.',
+    // the sources disagree on what set the revolt off (the entry's own reading): the colony is said
+    // as Dio's cause, not as a dated fact
+    line: 'Inside, 60 CE: Jerusalem and its Temple, Masada, Qumran and the Nabataean kingdom. Outside, 132 CE: Jerusalem drawn as Aelia Capitolina, the colony Dio blames for the revolt, with the Temple gone, Judaea in revolt and Nabataea a Roman province.',
+    hedge: 'Our sources disagree about what set the revolt off: Dio blames the colony of Aelia Capitolina, the Historia Augusta a ban on circumcision.',
   },
   {
     event: 'gallic-empire-260ce',
@@ -121,3 +133,29 @@ export const LENS_PAIRS: LensPair[] = [
     line: 'Inside, 218 BCE: southern and eastern Iberia under Carthage. Outside, 209 BCE: the same ground fought over, and Qart Hadasht taken by Rome as Carthago Nova.',
   },
 ];
+
+/**
+ * where the map's choice for an entry with no authored stop overstates: the note alone, with the
+ * ground it is about. the lens keeps it while the entry is on the screen and that ground is under
+ * the glass, as it keeps a pair's hedge
+ */
+export interface LensHedge {
+  event: string;
+  /** [lon, lat] of the ground the note is about */
+  center: [number, number];
+  hedge: string;
+}
+
+export const LENS_HEDGES: LensHedge[] = [
+  {
+    // the destruction's lens is on Carthage; this note is for a glass over Corinth and Achaea
+    event: 'carthage-corinth-146bce',
+    center: [22.88, 37.91],
+    hedge: 'The map draws Achaea as a Roman province from 146; Greece was put under the watch of Macedonia’s governor, and Achaea became a province of its own only in 27 BCE.',
+  },
+];
+
+/** the note on where the map overstates for an entry, from its pair or its own hedge: for the reading as for the lens */
+export function hedgeOf(eventId: string): string | null {
+  return LENS_PAIRS.find((p) => p.event === eventId)?.hedge ?? LENS_HEDGES.find((h) => h.event === eventId)?.hedge ?? null;
+}
