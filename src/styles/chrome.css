@@ -77,6 +77,10 @@
     opacity: 0;
   }
 }
+/* a name and the comma after it, never split by the end of a line */
+.who-unit {
+  white-space: nowrap;
+}
 /* a name goes somewhere (the ruler's page), so its line is solid where a note's is dotted; quiet
    until the pointer or the keyboard is on it */
 .who-name {

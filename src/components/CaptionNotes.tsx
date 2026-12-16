@@ -92,16 +92,27 @@ export function Under({ era, open, noteId, btn, ruled, at, onClose, onRuler }: U
         {ruled && (
           <p className="who-line">
             <span className="sr-only">Who ruled the Romans in this year: </span>
-            {ruled.parts.map((p, i) =>
-              p.id ? (
+            {ruled.parts.map((p, i) => {
+              if (!p.id) {
+                // the comma that follows a name goes with the name (below): only the rest is said here
+                const prev = ruled.parts[i - 1];
+                const text = prev?.id ? p.text.replace(/^\S+/, '') : p.text;
+                return text ? <span key={i}>{text}</span> : null;
+              }
+              // a name is a button, and a line could break between it and its comma, so 476's second
+              // line began ', Zeno and Basiliscus': the name and the comma after it are kept together
+              const next = ruled.parts[i + 1];
+              const lead = next && !next.id ? (/^\S+/.exec(next.text)?.[0] ?? '') : '';
+              return (
                 // by the ruler, so a name that stays through a move keeps its button and the focus on it
-                <button key={p.id} type="button" className="who-name" onPointerEnter={preloadRulers} onFocus={preloadRulers} onClick={() => onRuler(p.id!)}>
-                  {p.text}
-                </button>
-              ) : (
-                <span key={i}>{p.text}</span>
-              )
-            )}
+                <span key={p.id} className="who-unit">
+                  <button type="button" className="who-name" onPointerEnter={preloadRulers} onFocus={preloadRulers} onClick={() => onRuler(p.id!)}>
+                    {p.text}
+                  </button>
+                  {lead}
+                </span>
+              );
+            })}
           </p>
         )}
       </div>

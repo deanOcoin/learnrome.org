@@ -831,3 +831,17 @@
     border-color: color-mix(in srgb, var(--color-ink) 24%, transparent);
   }
 }
+
+/* the phone sheet's head while the opening's card is up (AppShell.tsx, data-opening): the card's
+   ways in are the only ones offered, so the arrows round the peek's title step aside. hidden, not
+   gone, so the title holds its place and is still the way to pull the reading up */
+[data-opening] .sheet-arrow {
+  visibility: hidden;
+}
+
+/* the timeline beside the reading on a phone on its side (AppShell.tsx, data-narrow): too narrow
+   for the words of the reach's legend and One era and Whole story on one row, so the legend's
+   words go (the phone's own rail has none either) */
+.dock-frame[data-narrow] .tl-legend {
+  display: none;
+}

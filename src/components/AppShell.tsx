@@ -88,6 +88,34 @@ const PathStops = lazyOr(() => import('./PathStops'), NotLoaded);
 const GAP = 12;
 // how far the reading's scrim feathers into the map at its left edge (scrim.css)
 const SCRIM_FEATHER = 96;
+// how far the bottom fade reaches above the dock's room (scrim.css, --scrim-bottom)
+const SCRIM_PAST_DOCK = 10;
+// the year beside the reading (YearCaption: 56px, the era, who ruled on up to two lines): where
+// its block ends, right and down, in the window's px
+const YEAR_BLOCK = { right: 20 + 270, bottom: 56 + 10 + 124 };
+// the share of the free area's half the camera fits an entry's places into (camera.ts distanceToFit)
+const FIT_MARGIN = 0.82;
+
+/**
+ * how far in from the left the camera's free area starts, so that an entry framed in it keeps its
+ * places out from under the year in the top-left corner: the circle the places are fitted into is
+ * moved right, clear of the year's block, by as much as the area is wider than tall and no more,
+ * so the view is never smaller for it. the free area is the window less the chrome round it:
+ * right edge x1, bottom edge y1, top edge top
+ */
+export function yearClear(x1: number, y1: number, top: number, on = true): number {
+  if (!on) return 0;
+  const h = y1 - top;
+  const slack = x1 - h;
+  if (h <= 0 || slack <= 0) return 0;
+  const reach = (FIT_MARGIN * h) / 2;
+  const dy = top + h / 2 - YEAR_BLOCK.bottom;
+  if (dy >= reach) return 0;
+  // the circle's centre has to stand this far right: then the free area's left edge is where the
+  // centre is the middle of it
+  const cx = YEAR_BLOCK.right + Math.sqrt(reach * reach - Math.max(0, dy) ** 2);
+  return Math.round(Math.min(slack, Math.max(0, 2 * cx - x1)));
+}
 // the opening's title stands in line with the year above it
 const HERO_LEFT = 24;
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -317,6 +345,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // buttons beside it ran under the card), and the globe frames itself beside it. its width is
   // known before the offer is, so nothing shifts when it arrives
   const openingAside = side && vp.h < 520;
+  // a phone on its side: the side layout, but short
+  const sideShort = side && vp.h < 520;
   // on a desktop the offer is a title and its ways in at the low left, with no box, and the globe
   // frames itself in the room right of it: the empire the film ends on stays in sight beside it
   const openingHero = side && !openingAside;
@@ -419,14 +449,12 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
 
   const insets = useMemo(() => {
     if (side) {
-      return {
-        top: topH,
-        // the reading stands on its scrim, which feathers into the map left of the column: the
-        // camera frames the event's place in the map that is clear of it
-        right: readerOpen ? panelW + GAP * 2 + SCRIM_FEATHER : openingRoomW,
-        bottom: timelineH + GAP * 2 + openingRoomH,
-        left: openingRoomL,
-      };
+      // the reading stands on its scrim, which feathers into the map left of the column: the
+      // camera frames the event's place in the map that is clear of it. and clear of the fade the
+      // timeline stands on, not only of the timeline (the head of the Gulf lay in it at Trajan)
+      const right = readerOpen ? panelW + GAP * 2 + SCRIM_FEATHER : openingRoomW;
+      const bottom = timelineH + GAP * 2 + SCRIM_PAST_DOCK + openingRoomH;
+      return { top: topH, right, bottom, left: openingRoomL || yearClear(vp.w - right, vp.h - bottom, topH, !app.opening) };
     }
     // on a phone the globe's window between the top bar and the sheet is a few hundred px, and the
     // row sat in it over the names: the camera frames below it while it shows. not where that
@@ -435,7 +463,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     const bottom = Math.min(sheetH, vp.h * 0.62) + openingRoomH;
     const underRow = rowShown && vp.h - bottom - (rowTopOverSheet + tourH) >= 80;
     return { top: underRow ? rowTopOverSheet + tourH : topH, right: 0, bottom, left: 0 };
-  }, [side, readerOpen, panelW, timelineH, sheetH, vp.h, rowShown, rowTopOverSheet, openingRoomH, openingRoomW, openingRoomL]);
+  }, [side, readerOpen, panelW, timelineH, sheetH, vp.w, vp.h, rowShown, rowTopOverSheet, openingRoomH, openingRoomW, openingRoomL, app.opening]);
 
   // somewhere else in the app asked the globe to look at a place. the dock is read through a
   // ref so that turning the phone doesn't replay the last request
@@ -731,11 +759,17 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // a finger, with a little for the hairline between
   const lensShown = globeDrawn && !filming;
   const ctlBtnH = side && !coarse ? 36 : 44;
-  const ctlColH = ((side ? 5 : 2) + (lensShown ? 1 : 0)) * ctlBtnH + (side ? 8 : 4);
+  // a finger pinches to zoom, so a phone gets only the buttons a gesture can't do. a phone on its
+  // side too: its six at 44px stood taller than the room over the timeline, and Zoom in lay on the
+  // top bar's Menu with the reading folded
+  const ctlMinimal = !side || (sideShort && coarse);
+  const ctlColH = ((ctlMinimal ? 2 : 5) + (lensShown ? 1 : 0)) * ctlBtnH + (ctlMinimal ? 4 : 8);
   // the globe's buttons, measured where they stand: a notch's inset is in their offset and the
   // phone's column is narrower than the side dock's, neither of which a constant knows
   const ctlRef = useRef<HTMLDivElement>(null);
   const ctlShown = !sheetTall && webgl && !glFailed;
+  // out of sight and out of reach: while the film plays, and on a phone while the opening's card is up
+  const ctlAside = filming || (!side && app.opening && openingUp);
   const [ctlBox, setCtlBox] = useState<{ left: number; w: number } | null>(null);
   useLayoutEffect(() => {
     const el = ctlRef.current;
@@ -1135,17 +1169,19 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           ref={ctlRef}
           className="pointer-events-auto absolute z-10"
           // gone while the opening's film has the globe, and out of reach: they do nothing then,
-          // and on a phone they stood over the film's own names
-          inert={filming}
+          // and on a phone they stood over the film's own names. on a phone they wait for the
+          // card too: no entry is chosen yet, so there is nothing to compare or center on, and on
+          // a small phone the card's room pushed the column up under the top bar's Menu
+          inert={ctlAside}
           style={{
             right: `calc(${controlsRight}px + env(safe-area-inset-right, 0px))`,
             bottom: controlsBottom,
-            opacity: filming ? 0 : undefined,
+            opacity: ctlAside ? 0 : undefined,
             transition: 'right 260ms cubic-bezier(0.2,0.7,0.3,1), bottom 260ms cubic-bezier(0.2,0.7,0.3,1), opacity 600ms ease',
           }}
         >
           <GlobeControls
-            minimal={!side}
+            minimal={ctlMinimal}
             // the time lens is the globe's: its button only once the globe is there to hear it
             lens={lensShown}
             // a zoom by the buttons leaves the event's own view as much as one by the wheel does
@@ -1306,12 +1342,26 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
               if (app.opening) app.endOpening();
               else setReaderOpen((o) => !o);
             }}
-            style={readerOpen ? { top: topH + 4, right: GAP, bottom: timelineH + GAP * 2, width: panelW } : { top: topH + 4, right: GAP + foldedShift }}
+            // on a phone on its side the reading runs down to the foot of the screen, beside the
+            // timeline rather than over it: with the timeline under it as well, the column was the
+            // title and the dek, and Short, Full and the tags lay under the strip
+            style={readerOpen ? { top: topH + 4, right: GAP, bottom: sideShort ? `calc(${GAP}px + env(safe-area-inset-bottom, 0px))` : timelineH + GAP * 2, width: panelW } : { top: topH + 4, right: GAP + foldedShift }}
           >
             <PanelContent bare />
           </SideReader>
           </div>
-          <div ref={dockRef} className="glass dock-frame pad-bottom-safe absolute z-20 flex items-stretch overflow-hidden rounded-2xl" style={{ left: GAP, right: GAP, bottom: GAP }}>
+          {/* clear of the notch at either side (a phone on its side reports about 59px), and on a
+              phone on its side, under the globe only while the reading is open beside it */}
+          <div
+            ref={dockRef}
+            className="glass dock-frame pad-bottom-safe absolute z-20 flex items-stretch overflow-hidden rounded-2xl"
+            data-narrow={(sideShort && readerOpen) || undefined}
+            style={{
+              left: `calc(${GAP}px + env(safe-area-inset-left, 0px))`,
+              right: sideShort && readerOpen ? panelW + GAP * 2 : `calc(${GAP}px + env(safe-area-inset-right, 0px))`,
+              bottom: GAP,
+            }}
+          >
             <NextStepLine />
             <PlayControls shown={growing} />
             <div className="min-w-0 flex-1" style={steppedBack}>
@@ -1350,13 +1400,15 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             setSheetH(px);
           }}
           // on a tour the arrows and flicks walk the path, as the reader's own footer does. while the
-          // opening shows another entry the head's arrows are hidden, and a flick would step from the
-          // reader's own, not from the one the head names: it does nothing until a way in is chosen
-          onSwipeLeft={() => (app.opening && growing != null ? undefined : nb.go(1))}
-          onSwipeRight={() => (app.opening && growing != null ? undefined : nb.go(-1))}
+          // opening is up the head's arrows are hidden (the card's ways in are the only ones on
+          // screen), and a flick does nothing until a way in is chosen
+          onSwipeLeft={() => (app.opening ? undefined : nb.go(1))}
+          onSwipeRight={() => (app.opening ? undefined : nb.go(-1))}
           label={app.selectedRegion || app.selectedPolity ? 'Region history' : 'Event details'}
           header={
-            <div style={steppedBack}>
+            // data-opening: the arrows step aside while the card asks where to begin (shell.css).
+            // 'Start at the beginning' lands on the entry the peek names anyway
+            <div style={steppedBack} data-opening={app.opening || undefined}>
               <FilmFollows events={app.events}>
                 {(film) => (
                   <SheetHead

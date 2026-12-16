@@ -1031,17 +1031,37 @@ svg path[data-region]:focus-visible {
 .year-face {
   transition: color 400ms ease;
 }
-/* a soft patch of night behind the year, so it reads on desert and sea alike without a box */
+/* a soft patch of night behind the year, so it reads on desert and sea alike without a box. it
+   lies under the whole block, the era and who ruled as well as the year (the top fade ends above
+   them, and over Armenia's gold 'Trajan, emperor' fell to 3.6:1): about 60 to 70% under every
+   word, and from there a long feather to nothing, so no edge of it shows on bright sand. centred
+   on the block, which is about 270 by 120 beside the reading */
 .stage-caption::before {
   content: '';
   position: absolute;
   z-index: -1;
-  left: -56px;
-  top: -40px;
-  width: 340px;
-  height: 180px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-halo) 62%, transparent), transparent);
+  /* (from the caption's edge, which the notch's padding is inside of) */
+  left: calc(-125px + env(safe-area-inset-left, 0px));
+  top: -110px;
+  width: 520px;
+  height: 340px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-space) 74%, transparent),
+    color-mix(in srgb, var(--color-space) 70%, transparent) 45%,
+    color-mix(in srgb, var(--color-space) 60%, transparent) 60%,
+    color-mix(in srgb, var(--color-space) 40%, transparent) 72%,
+    color-mix(in srgb, var(--color-space) 18%, transparent) 86%,
+    transparent
+  );
   pointer-events: none;
+}
+/* a phone's year is smaller and has no ruler's line under it (40px and the era, about 130 by 62) */
+.stage-caption.is-phone::before {
+  left: calc(-85px + env(safe-area-inset-left, 0px));
+  top: -64px;
+  width: 300px;
+  height: 190px;
 }
 
 .legend-veil {
