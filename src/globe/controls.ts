@@ -14,9 +14,10 @@ import type { GlobeCamera } from './camera';
 // for each pixel near the limb, and one casual swipe sent Europe off the screen. from this distance
 // out (earth radii), where the planet is mostly in view
 export const ARC_FROM = 0.8;
-// and the middle of the view is held to the lands this history is about, with a give past them
-// that springs back: degrees of longitude and latitude, and how far past it a drag can stretch
-export const BAND = { lon0: -20, lon1: 90, lat0: 10, lat1: 60 };
+// and the middle of the view is kept off the poles, with a give past that springs back: degrees of
+// latitude, and how far past it a drag can stretch. east and west stay free: the world layer has
+// Han China, the Kushans and the Americas, and a thumb must reach them as a mouse does
+export const BAND = { lon0: -180, lon1: 180, lat0: -50, lat1: 70 };
 export const BAND_GIVE = 9;
 // a flick under a thumb from far out coasts less far, and never faster than this (radians a ms)
 const ARC_SPIN_MS = 300;
@@ -245,7 +246,8 @@ export class Controls {
         // past the band's give the thumb only stretches it further: kept within reach of it, so the
         // view's middle never wraps round the planet behind the band
         const [lon, lat] = toLonLat(a.raw);
-        const rl = Math.min(Math.min(179, a.band.lon1 + 60), Math.max(Math.max(-179, a.band.lon0 - 60), lon));
+        // a band round the whole planet holds no longitude: clamping it would stop a drag at the date line
+        const rl = a.band.lon1 - a.band.lon0 >= 360 ? lon : Math.min(Math.min(179, a.band.lon1 + 60), Math.max(Math.max(-179, a.band.lon0 - 60), lon));
         const rt = Math.min(Math.min(89, a.band.lat1 + 60), Math.max(Math.max(-89, a.band.lat0 - 60), lat));
         toVec(rl, rt, a.raw);
         const [sl, st] = inBand(rl, rt, a.band);
