@@ -248,11 +248,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     }
     const fw = Math.max(1, free.r - free.l);
     const narrow = fw < 600;
-    // a path's bar over the top of a wide map: the glass and its readout keep below it (at 1280x800
-    // the glass's top went under it, readout and all)
-    const bar = narrow ? null : document.querySelector('.path-bar')?.getBoundingClientRect();
-    if (bar && bar.height > 0) {
-      const b = Math.round(bar.bottom - host.getBoundingClientRect().top + 8);
+    // a path's bar over the top of the map: the glass and its readout keep below it (at 1280x800
+    // the glass's top went under it, readout and all); a bar low on the screen is not in the way
+    // (the one shown: a story's offer shares the class and may be in the page unseen)
+    let barBottom = 0;
+    for (const el of document.querySelectorAll('.path-bar')) barBottom = Math.max(barBottom, el.getBoundingClientRect().height > 0 ? el.getBoundingClientRect().bottom : 0);
+    if (barBottom > 0) {
+      const b = Math.round(barBottom - host.getBoundingClientRect().top + 8);
       if (b > free.t && b < (free.t + free.b) / 2) free.t = b;
     }
     const i = Math.max(0, P.events.findIndex((e) => e.id === P.event.id));
