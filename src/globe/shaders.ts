@@ -547,7 +547,7 @@ uniform float uRim; // px of dark edge either side of the line (a road, which is
 uniform vec4 uLens;
 uniform float uLensSide;
 // the names a road is cut under, window buffer px: left, bottom, right, top (empty: right <= left).
-// only the works' lines take them (uGapOn), never the entry's own road
+// only the works' lines take them (uGapOn)
 uniform vec4 uGaps[${LINE_GAPS}];
 uniform float uGapOn;
 varying float vSide;

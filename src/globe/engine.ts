@@ -1882,7 +1882,7 @@ export class GlobeEngine {
     const key = parts.map((p) => p.key).join(',');
     if (key === this.ownKey) return;
     this.ownKey = key;
-    // the names step off it rather than have it cut under them (labels.ts)
+    // the names step off it before any other line (labels.ts)
     this.labels.setOwnRoads(parts.map((p) => p.line));
     for (const l of this.ownWork.values()) l.dispose();
     this.ownWork.clear();
@@ -1896,6 +1896,9 @@ export class GlobeEngine {
         l.set(lines, 0);
         l.target = 0;
         if (this.lens) l.mat.uniforms.uLensSide.value = 1;
+        // a region's name steps off it where it can; where it cannot (Latium, between Rome's name
+        // and the road's own), the road is cut under the name rather than run through its letters
+        l.mat.uniforms.uGapOn.value = 1;
         this.ownWork.set(look + rank, l);
       }
     }
@@ -2385,9 +2388,13 @@ export class GlobeEngine {
       // a step under a city of its rank: Plato's Academy took Athens' spot in 336 BCE
       specs.push({ id: `w:${w.id}`, at: w.at, text: bare(w.name), kind: 'place', priority: 100 + (3 - w.rank) * 45, minZoom: SITE_ZOOM[w.rank - 1] + (unknown && veil ? 30 : 0), muted: unknown, glyph: 'work', variant: 'gl-work', press: true });
     }
+    // the entry's own road keeps its name ahead of the lands it runs through: a province's name
+    // stepping off the road took the spot the Via Appia's own name had (312 BCE)
+    const ownEvent = this.storyOn ? undefined : this.event?.id;
     for (const { work: w, look, at, off } of this.lineNames) {
       const unknown = far(at);
-      specs.push({ id: `w:${w.id}`, at, off, text: bare(w.name), kind: 'feature', priority: 80 + (3 - w.rank) * 30, minZoom: LINE_NAME_ZOOM[w.rank - 1] + (unknown && veil ? 30 : 0), muted: unknown, variant: `gl-line gl-${look}`, press: true });
+      const priority = w.event != null && w.event === ownEvent ? 1450 : 80 + (3 - w.rank) * 30;
+      specs.push({ id: `w:${w.id}`, at, off, text: bare(w.name), kind: 'feature', priority, minZoom: LINE_NAME_ZOOM[w.rank - 1] + (unknown && veil ? 30 : 0), muted: unknown, variant: `gl-line gl-${look}`, press: true });
     }
     for (const r of this.riverNames) {
       const unknown = far(r.label);

@@ -320,7 +320,7 @@ export class LabelLayer {
     this.roadPts = lines.map((l) => l.map((p) => toVec(p[0], p[1])));
     this.stale = true;
   }
-  /** the open entry's own road or wall, drawn heavier (engine.ts layOwn): never cut, so a name steps off it rather than over it */
+  /** the open entry's own road or wall, drawn heavier (engine.ts layOwn): a name steps off it first, and has it cut under it only where it cannot */
   setOwnRoads(lines: readonly (readonly LonLat[])[]) {
     if (lines === this.ownRoads) return;
     this.ownRoads = lines;
@@ -576,6 +576,7 @@ export class LabelLayer {
     const lo = free.x + pad;
     const hi = free.x + free.w - pad;
     let groups: Set<string> | null = null;
+    const lensAt = this.lensCircle;
     // the roads on screen as stretches (x0, y0, x1, y1 each), made only if a region's name asks;
     // the entry's own among them, which is never cut
     let roadSegs: number[] | null = null;
@@ -615,6 +616,9 @@ export class LabelLayer {
         (whole && (q[0] < lo || q[2] > hi)) ||
         placed.some(({ r, k, id }) => {
           if (id === s.id || (names && k === 'point')) return false;
+          // a mark of the year on screen held under the glass is not drawn there: the glass's own
+          // names may stand on its spot (Pompeii's ring in 80 CE, where the entry marks Pompeii in 79)
+          if (s.lens && lensAt && (k === 'point' || k === 'claim') && rectHitsCircle(r, lensAt, 4)) return false;
           // the film's four short names stand closer than a map's long ones on a narrow phone
           const gx = wide && (k === 'polity' || k === 'region' || k === 'feature') ? (s.instant ? 6 : 12) : pad;
           return q[0] - gx < r[2] && q[2] + gx > r[0] && q[1] - pad < r[3] && q[3] + pad > r[1];
@@ -664,8 +668,8 @@ export class LabelLayer {
         }
         // a region's name keeps clear of the roads drawn through its land where it can: a line or
         // two up or down, or a step to one side, still on its land and over nothing else. where it
-        // cannot, it keeps clear of the entry's own road at least, and the other lines are cut
-        // under it (gaps), so the name reads over them
+        // cannot, it keeps clear of the entry's own road at least, and the lines still under it are
+        // cut there (gaps), so the name reads over them
         if (s.kind === 'region' && s.land != null && !s.pinned && !s.lens && (this.roadPts.length || this.ownPts.length)) {
           const segs = (roadSegs ??= this.projectRoads(cam, this.roadPts));
           const own = (ownSegs ??= this.projectRoads(cam, this.ownPts));
