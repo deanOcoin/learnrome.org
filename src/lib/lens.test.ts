@@ -221,9 +221,21 @@ describe('lensLine', () => {
     expect(far).toMatch(/Dacia, Moesia, Pannonia and \w+ more as Roman provinces/);
     expect(far).not.toMatch(/known, against/);
     check(lensLine(lensDiff(at('zama-202bce'), stateInYear(-205), [13, 40], 900, deps)), 'zama');
-    // what was known is said in words, as the authored lines do
+    // what was known is said in words, as the authored lines do, after the things that differ
     const iron = lensLine(lensDiff(at('olympic-games-776bce'), stateInYear(-1000), [12.5, 41.9], 600, deps));
     expect(iron).not.toMatch(/%/);
+    const first = lensLine(lensDiff(0, stateInYear(-1000), [12.5, 41.9], 600, { ...deps, works: [] }));
+    expect(first).toMatch(/^Nothing on the map differs here within 1000 BCE\.$/);
+    // it closes its side's list, or is left out where three things that differ come first
+    // (the wide glasses a screen fits to the lands that changed, over every entry)
+    const lines = [far];
+    for (let k = 0; k < EVENTS.length; k++) {
+      const c = lensDefault(k, deps);
+      if (c) lines.push(lensLine(lensDiff(k, c, c.center, 1200, deps)));
+    }
+    for (const r of [200, 300, 400]) lines.push(lensLine(lensDiff(0, { index: 0, year: -1100 }, [12.5, 41.9], r, deps)));
+    for (const l of lines) expect(l).not.toMatch(/%/);
+    for (const l of lines) if (l.includes('more of the land known')) expect(l).toMatch(/more of the land known(?:\.|; inside|; outside)/);
   });
 
   it('a count of places only beside their names, never “eight places and the Porta Nigra”', () => {

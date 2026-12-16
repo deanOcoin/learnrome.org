@@ -867,8 +867,9 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[]
     const words = only.length <= 3 ? listed(only.map((p) => p[side]!)) : listed([...only.slice(0, 2).map((p) => p[side]!), `${count(only.length - 2)} more ${noun}`]);
     items.push({ words, score: Math.max(...only.map((p) => 35 - p.rank * 10 - far(p.km))) + only.length });
   }
-  // how much of the ground the Mediterranean world knew of, in words (the authored lines' 'less of the land known')
-  if (d.known && d.layers.includes('known') && d.known[side] > d.known[other]) items.push({ words: 'more of the land known', score: 25 });
+  // how much of the ground the Mediterranean world knew of, in words (the authored lines' 'less of
+  // the land known'), and last: it says how much, not what, so it closes the list or is left out
+  if (d.known && d.layers.includes('known') && d.known[side] > d.known[other]) items.push({ words: 'more of the land known', score: 0 });
   return items.sort((a, b) => b.score - a.score).map((i) => i.words);
 }
 
