@@ -771,9 +771,12 @@ export function lensLine(d: LensDiff): string {
   const screenYear = formatYear(d.screen.year);
   // two entries of one year: the lens is a step back or on in it
   const lensLabel = d.lens.year !== d.screen.year ? lensYear : d.lens.index < d.screen.index ? `earlier in ${lensYear}` : `later in ${lensYear}`;
-  // what stands near the center first; the whole circle only where nothing near differs
-  let inside = sideWords(d, 'lens', true).slice(0, 3);
-  let outside = sideWords(d, 'screen', true).slice(0, 3);
+  // where no land changed hands (a city buried, a temple burned), what stands near the center
+  // first, and the whole circle only where nothing near differs. where lands did, the glass may sit
+  // off its subject (a phone lifts it over the strip), and every place in it is part of the story
+  const near = !d.layers.includes('territory');
+  let inside = sideWords(d, 'lens', near).slice(0, 3);
+  let outside = sideWords(d, 'screen', near).slice(0, 3);
   if (!inside.length && !outside.length) {
     inside = sideWords(d, 'lens').slice(0, 3);
     outside = sideWords(d, 'screen').slice(0, 3);

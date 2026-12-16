@@ -170,6 +170,12 @@ describe('lensLine', () => {
     expect(c.line).toMatch(/^Inside, 80 CE: Pompeii gone\. Outside, 79 CE: Pompeii/);
   });
 
+  it('where lands changed hands, names every place in the glass, near its center or not', () => {
+    // a phone lifts the glass over the strip: Jerusalem sits 150 km off its center, and is still the story
+    const line = lensLine(lensDiff(at('bar-kokhba-132ce'), stateInYear(60), [35.23, 33.1], 300, deps));
+    expect(line).toMatch(/Aelia Capitolina/);
+  });
+
   it('holds an authored line wherever the pair’s place is well inside the glass', () => {
     const i = at('trajan-parthia-114ce');
     const p = LENS_PAIRS.find((q) => q.event === 'trajan-parthia-114ce')!;
