@@ -604,7 +604,8 @@ export function lensChoiceOf(k: number, i: number, deps: LensDeps): { state: Len
 /**
  * the year the reading's 'Compare with' row names for the entry at i: its own lens's, where something
  * inside the glass differs; null where nothing would. the reading reads it from lensOffer.gen.ts,
- * written from this by lens.test.ts, so the row is there from the first paint and never moves the text
+ * written from this by lens.test.ts: its room is kept from the first paint, the year shows once the
+ * globe has its data (lensReady), and a step costs nothing for it
  */
 export function lensOfferYear(i: number, deps: LensDeps): number | null {
   const c = lensChoiceOf(i, i, deps);
