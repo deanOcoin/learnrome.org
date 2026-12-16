@@ -1348,6 +1348,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
               // one offer of a story on a screen: a phone with its reading open has the story's
               // own card in view, so the bar offers it only over a folded sheet
               offerStory={side || snap === 'peek'}
+              readingFolded={side && !readerOpen}
               onStops={() => setStopsOpen(true)}
               stopsOpen={stopsOpen}
             />
