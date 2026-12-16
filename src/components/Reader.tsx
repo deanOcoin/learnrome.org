@@ -25,7 +25,7 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
   const app = useApp();
   const foldRef = useRef<HTMLButtonElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
-  const asideRef = useRef<HTMLElement>(null);
+  const asideRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
   // folding: whatever was on screen stays one beat longer while it goes, so the panel can gather
@@ -153,6 +153,9 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
       inert={open}
       aria-hidden={open || undefined}
     >
+      {/* folded, the entry is still the page's heading for a screen reader, which jumps by them;
+          the eye has the card's own title */}
+      <h1 className="sr-only">{app.event.title}</h1>
       <button
         ref={openRef}
         type="button"
@@ -177,12 +180,12 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
     </div>
   );
 
+  // not a landmark of its own: the reading is the page's main one (below), and its scroller names it
   const aside = (open || leaving === 'aside') && (
-    <aside
+    <div
       ref={asideRef}
       className={`reader-aside pointer-events-auto absolute z-20 flex flex-col overflow-hidden ${open ? '' : 'reader-leaving'}`}
       style={open ? style : kept.current.open}
-      aria-label="Reading"
       inert={!open}
       aria-hidden={!open || undefined}
     >
@@ -252,15 +255,17 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
           <StepButton dir={1} onPath={onPath} event={next} onClick={() => go(1)} onEnd={app.depth === 'full' ? toRecap : undefined} />
         </nav>
       )}
-    </aside>
+    </div>
   );
 
-  // the card under the panel: a panel leaving gathers over the card it becomes
+  // the card under the panel: a panel leaving gathers over the card it becomes. both are the page's
+  // main landmark, open or folded, so a screen reader's jump to it lands on the entry. it draws
+  // nothing: both are placed by the shell, absolutely
   return (
-    <>
+    <main>
       {card}
       {aside}
-    </>
+    </main>
   );
 }
 
@@ -349,8 +354,9 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
           <span className="truncate font-medium text-ink/80">{kicker}</span>
           {event && <span className="shrink-0">{`· ${formatYear(event.year)}`}</span>}
         </span>
-        {/* two lines, so the next title can be read whole before it's chosen */}
-        <span className="mt-0.5 line-clamp-2 text-[12.5px] font-medium leading-[1.3] text-ink">{label}</span>
+        {/* two lines, so the next title can be read whole before it's chosen, balanced so the
+            second is never one word on its own */}
+        <span className="mt-0.5 line-clamp-2 text-balance text-[12.5px] font-medium leading-[1.3] text-ink">{label}</span>
       </span>
     </button>
   );

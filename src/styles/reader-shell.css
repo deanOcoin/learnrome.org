@@ -201,7 +201,8 @@
    for the same reason (a ghost button's own hover is see-through) */
 .reader-fold {
   border: 0;
-  background: color-mix(in srgb, var(--color-space) 94%, transparent);
+  /* solid, as the strip is: a line passing under it showed through a see-through disc */
+  background: var(--color-space);
   color: color-mix(in srgb, var(--color-ink) 72%, transparent);
 }
 @media (hover: hover) {
@@ -229,8 +230,10 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  /* the scrim's own dark, a shade deeper, so the strip reads as the column going on, not a bar */
-  background: color-mix(in srgb, var(--color-space) 96%, transparent);
+  /* the scrim's own dark, a shade deeper, so the strip reads as the column going on, not a bar.
+     solid: at 96% the ivory prose under it came through as 4% of itself, and on this dark that
+     is a line you can read behind the title */
+  background: var(--color-space);
   transition: opacity var(--dur-quick) ease;
 }
 /* a soft edge, so the text doesn't stop at a line */
@@ -239,7 +242,7 @@
   position: absolute;
   inset: 100% 0 auto 0;
   height: 22px;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-space) 96%, transparent), transparent);
+  background: linear-gradient(to bottom, var(--color-space), transparent);
 }
 /* the progress line's track: one faint hairline */
 .reader-strip-back::before {
@@ -537,6 +540,26 @@
 }
 .sheet-head[data-instant] .sheet-path {
   transition: none;
+}
+/* on a path, the count on the date line (SheetHead's PathMiddle) is a finger's 44px tall: it reaches
+   up over the grip above it, where a tap does nothing, rather than down over the title, which
+   grows the sheet */
+.path-count-line::after {
+  content: '';
+  position: absolute;
+  inset: -24px -8px -6px;
+}
+/* the way out of a path in a phone's list of stops (PathStops): plain words beside its Close */
+.path-leave {
+  transition: color var(--dur-quick) ease;
+}
+.path-leave:active {
+  color: var(--color-ink);
+}
+@media (hover: hover) {
+  .path-leave:hover {
+    color: var(--color-ink);
+  }
 }
 /* the year and title in the middle, shown once the article's own heading isn't */
 .sheet-compact {

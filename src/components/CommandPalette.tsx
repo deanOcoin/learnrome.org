@@ -2,6 +2,7 @@
 // offers the way back: what was open lately, and the next turning point not yet read
 
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { topmostModal, useModalFocus } from '../lib/useModalFocus';
 import { useExit, useHeld } from '../lib/useExit';
 import { EXACT_NOTE, search, whenStood, yearsAsked, type SearchHit, type Stood } from '../lib/search';
@@ -163,6 +164,10 @@ const rowKey = (row: Row): string =>
 const isPath = (row: Row) => row.kind === 'cmd' && row.cmd.id.startsWith('tour-');
 const isEssayRow = (row: Row) => row.kind === 'event' && isEssay(row.hit.event.id);
 
+// the field's hint, and the same in fewer letters for a field too narrow to hold it
+const HINT_LONG = 'An event, a person, a place or a year';
+const HINT_SHORT = 'Events, people, places, years';
+
 // Cmd-K opened this and closes it again, the same way Escape does
 const isToggleKey = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
 
@@ -171,12 +176,22 @@ const isToggleKey = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && e.key.toLo
  * column (Space and the arrows read on from there), else the folded reading's own button, else a
  * phone's sheet. handed back to the search button, as a dialog closed with Escape does, it wore the
  * ring up there over the new entry. it is marked so it wears no ring for a move the reader didn't
- * make (search-reading.css); the next Tab rings whatever it reaches
+ * make (search-reading.css); the next Tab rings whatever it reaches.
+ * `read`: what was chosen is something to read (an entry, a year, a history, a sentence). a folded
+ * reading opens for it, as its own Read does, and the keyboard lands in the column: left on the
+ * card, the entry asked for stayed folded away and focus sat on a button with no ring
  */
-function landInReading(move = true) {
+function landInReading(move = true, read = false) {
   const shown = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].find((el) => el.getClientRects().length > 0 && !el.closest('[inert]'));
-  const to = move ? (shown('[data-reader-scroll]') ?? shown('.reader-card-btn') ?? shown('[data-sheet-toggle]')) : shown('[data-reader-scroll]');
+  let to = move ? (shown('[data-reader-scroll]') ?? shown('.reader-card-btn') ?? shown('[data-sheet-toggle]')) : shown('[data-reader-scroll]');
   if (!to) return;
+  if (read && to.matches('.reader-card-btn')) {
+    const card = to;
+    // now, not on the next render: focus has to be outside search before it starts to close, or
+    // it is handed back to the search button on the way
+    flushSync(() => card.click());
+    to = shown('[data-reader-scroll]') ?? card;
+  }
   to.setAttribute('data-search-landed', '');
   to.addEventListener('blur', () => to.removeAttribute('data-search-landed'), { once: true });
   // a mark on a place focus never reached would take the ring from a later Tab to it
@@ -272,6 +287,26 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     el.focus();
     // a seeded name is there to be added to: the caret goes after it
     el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+  // the field's hint, whole: a narrow phone's field cut the long one mid-word ('... or a y'), so
+  // where it does not fit the short one says the same
+  const [hintShort, setHintShort] = useState(false);
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    const ctx = el && document.createElement('canvas').getContext('2d');
+    if (!el || !ctx) return;
+    const fit = () => {
+      const cs = getComputedStyle(el);
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      setHintShort(room > 0 && ctx.measureText(HINT_LONG).width > room);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    // the face may arrive after the first measure, and is wider than the fallback's
+    void document.fonts?.ready.then(fit);
+    return () => ro.disconnect();
   }, []);
 
   // a mouse or a trackpad somewhere, asked of the device: a phone has no keyboard to learn
@@ -687,7 +722,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     const row = flat[i];
     if (!row) return;
     // the keyboard goes on from the reading, not from the button that opened search
-    landInReading();
+    landInReading(true, row.kind === 'event' || row.kind === 'year' || row.kind === 'read' || (row.kind === 'place' && (row.place.kind === 'polity' || row.place.kind === 'region')));
     if (row.kind === 'cmd') row.cmd.run();
     else if (row.kind === 'year') {
       const y = row.year;
@@ -856,7 +891,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                 activate(cursor);
               }
             }}
-            placeholder="An event, a person, a place or a year"
+            placeholder={hintShort ? HINT_SHORT : HINT_LONG}
             aria-label="Search events, places and years"
             role="combobox"
             aria-autocomplete="list"

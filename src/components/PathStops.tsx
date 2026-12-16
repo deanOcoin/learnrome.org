@@ -12,6 +12,7 @@ import { useModalFocus } from '../lib/useModalFocus';
 import { useReadLog } from '../lib/readLog';
 import { storyMinutes, useRulerIndex } from '../lib/rulers';
 import { storyAt, storyWords } from '../lib/pathStories';
+import { usePathWays } from './SheetHead';
 
 interface Props {
   tour: Tour;
@@ -32,6 +33,8 @@ export default function PathStops({ tour, stops, at, asSheet, place, onGo, onClo
   useModalFocus(exit.ref, 'heading');
   const read = useReadLog();
   const ix = useRulerIndex();
+  // the shell's own way out of the path (with its offer to carry on), while a phone's bar hands it over
+  const ways = usePathWays();
   const here = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     here.current?.scrollIntoView({ block: 'center' });
@@ -121,8 +124,27 @@ export default function PathStops({ tour, stops, at, asSheet, place, onGo, onClo
           </div>
           <div className="shrink-0 px-2">{head}</div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2">{list}</div>
-          <div className="shrink-0 px-5 pt-2">
-            <button type="button" onClick={exit.close} className="dlg-btn h-11 w-full rounded-xl text-[13px]">
+          <div className="flex shrink-0 items-center gap-3 px-5 pt-2">
+            {/* a phone's way out of the path is here, a step from the stops, and not beside Next in
+                the sheet's header, where a reach a little long for Next left the path */}
+            {ways && at >= 0 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  const byKey = e.currentTarget.matches(':focus-visible');
+                  // closed as it goes: the list goes with the path, before its own exit can end,
+                  // and left open in the shell it came straight back with the next path
+                  exit.leaveWith(() => {
+                    onClose();
+                    ways.onExit(byKey);
+                  });
+                }}
+                className="path-leave h-11 shrink-0 rounded-xl px-3 text-[13px] text-ink-dim"
+              >
+                Leave the path
+              </button>
+            )}
+            <button type="button" onClick={exit.close} className="dlg-btn h-11 min-w-0 flex-1 rounded-xl text-[13px]">
               Close
             </button>
           </div>
