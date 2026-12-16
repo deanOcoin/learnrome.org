@@ -95,6 +95,37 @@ const SCRIM_PAST_DOCK = 10;
 const YEAR_BLOCK = { right: 20 + 270, bottom: 56 + 10 + 124 };
 // the share of the free area's half the camera fits an entry's places into (camera.ts distanceToFit)
 const FIT_MARGIN = 0.82;
+// a phone on its side runs the reading to the foot of the screen with the timeline beside it only
+// where the timeline keeps this much width (its play column, then a strip with room for the year
+// left of One era and Whole story), and the reading at least READ_MIN. a smaller phone (an SE on
+// its side at 667, an Android at 640) has no room for both side by side: there the timeline takes
+// the whole width and the reading ends above it
+const DOCK_MIN = 380;
+const READ_MIN = 300;
+
+/** the reading's width on a phone on its side beside the timeline, or null where the two don't fit side by side */
+export function besideWidth(w: number, panelW: number, safeL: number, safeR: number): number | null {
+  // the dock's gap at the left, the gap between the two and the reading's at the right
+  const room = w - GAP * 3 - safeL - safeR;
+  const read = Math.min(panelW, room - DOCK_MIN);
+  return read >= READ_MIN ? read : null;
+}
+
+// the notch's insets at either side, as numbers: css has them as env(), the room left for the
+// globe and the timeline is worked out here (a phone on its side reports about 59px each side)
+function useSafeX(w: number, h: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [safe, setSafe] = useState({ l: 0, r: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const cs = getComputedStyle(el);
+    const l = Math.round(parseFloat(cs.paddingLeft) || 0);
+    const r = Math.round(parseFloat(cs.paddingRight) || 0);
+    setSafe((s) => (s.l === l && s.r === r ? s : { l, r }));
+  }, [w, h]);
+  return { safe, probe: <div ref={ref} aria-hidden="true" className="pad-x-safe pointer-events-none invisible fixed left-0 top-0 h-0 w-0" /> };
+}
 
 /**
  * how far in from the left the camera's free area starts, so that an entry framed in it keeps its
@@ -119,6 +150,10 @@ export function yearClear(x1: number, y1: number, top: number, on = true): numbe
 // the opening's title stands in line with the year above it
 const HERO_LEFT = 24;
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
+// the flat map is fitted clear of the reading scrim's feather, its sea running on under it
+const MAP_FEATHER = { right: SCRIM_FEATHER };
+// 'You left the path.' and Carry on, on one row (TourBar's PathLeft, about 227px)
+const LEFT_NOTE_W = 232;
 const NO_AVOID: { x: number; y: number; w: number; h: number }[] = [];
 // hidden, not display: none: the chrome keeps its size and place (the sheet's height is written
 // straight to it, the key and the buttons are measured), and a screen reader and Tab pass it by
@@ -393,9 +428,16 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   }, [app.opening]);
 
   const topH = 56;
+  const { safe, probe: safeProbe } = useSafeX(vp.w, vp.h);
   // a third of the window, so a laptop's lines run near fifty characters rather than forty, and
   // capped before they grow long: a measure the eye can track back across
-  const panelW = Math.round(Math.min(500, Math.max(340, vp.w * 0.32)));
+  const panelFull = Math.round(Math.min(500, Math.max(340, vp.w * 0.32)));
+  // a phone on its side: the reading beside the timeline (slimmed for it, down to READ_MIN), or,
+  // where they don't both fit, above a timeline the width of the screen
+  const besideW = sideShort ? besideWidth(vp.w, panelFull, safe.l, safe.r) : null;
+  const panelW = besideW ?? panelFull;
+  // the reading runs down to the foot of the screen, and the timeline ends at its left
+  const runsDown = besideW != null && readerOpen;
   // the bar's height is known before it's measured (Timeline.tsx dimsFor, plus its border)
   const timelineH = dock.h || (vp.h < 700 ? 84 : 106);
   const sheetTall = !side && snap === 'full';
@@ -452,9 +494,16 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       // the reading stands on its scrim, which feathers into the map left of the column: the
       // camera frames the event's place in the map that is clear of it. and clear of the fade the
       // timeline stands on, not only of the timeline (the head of the Gulf lay in it at Trajan)
-      const right = readerOpen ? panelW + GAP * 2 + SCRIM_FEATHER : openingRoomW;
+      // (the reading stands clear of the notch at the right, so its room counts the notch too)
+      const right = readerOpen ? panelW + GAP * 2 + safe.r + SCRIM_FEATHER : openingRoomW;
       const bottom = timelineH + GAP * 2 + SCRIM_PAST_DOCK + openingRoomH;
-      return { top: topH, right, bottom, left: openingRoomL || yearClear(vp.w - right, vp.h - bottom, topH, !app.opening) };
+      // on a phone on its side no circle in the globe's room clears the whole of the year's block
+      // (the room is about as tall as the block), but beside the timeline it still moves the place
+      // out from under the year's words (Cannae, Ctesiphon, Alesia, Zama, the Teutoburg Forest and
+      // the Milvian Bridge at 740 and 852 wide). above a timeline the screen's width the room has no
+      // width to spare, and the framing is left centred
+      const clearYear = !app.opening && !(sideShort && besideW == null);
+      return { top: topH, right, bottom, left: openingRoomL || yearClear(vp.w - right, vp.h - bottom, topH, clearYear) };
     }
     // on a phone the globe's window between the top bar and the sheet is a few hundred px, and the
     // row sat in it over the names: the camera frames below it while it shows. not where that
@@ -463,7 +512,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     const bottom = Math.min(sheetH, vp.h * 0.62) + openingRoomH;
     const underRow = rowShown && vp.h - bottom - (rowTopOverSheet + tourH) >= 80;
     return { top: underRow ? rowTopOverSheet + tourH : topH, right: 0, bottom, left: 0 };
-  }, [side, readerOpen, panelW, timelineH, sheetH, vp.w, vp.h, rowShown, rowTopOverSheet, openingRoomH, openingRoomW, openingRoomL, app.opening]);
+  }, [side, readerOpen, panelW, timelineH, sheetH, vp.w, vp.h, rowShown, rowTopOverSheet, openingRoomH, openingRoomW, openingRoomL, app.opening, safe.r, sideShort, besideW]);
 
   // somewhere else in the app asked the globe to look at a place. the dock is read through a
   // ref so that turning the phone doesn't replay the last request
@@ -768,8 +817,11 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // phone's column is narrower than the side dock's, neither of which a constant knows
   const ctlRef = useRef<HTMLDivElement>(null);
   const ctlShown = !sheetTall && webgl && !glFailed;
-  // out of sight and out of reach: while the film plays, and on a phone while the opening's card is up
-  const ctlAside = filming || (!side && app.opening && openingUp);
+  // out of sight and out of reach: while the film plays, on a phone while the opening's card is up,
+  // and where the column is taller than the globe's room under the top bar (a small phone on its
+  // side with the sheet at half: the lens lay on the Menu). a peek gives it its room back
+  const ctlNoRoom = vp.h - controlsBottom - ctlColH < topH;
+  const ctlAside = filming || (!side && app.opening && openingUp) || ctlNoRoom;
   const [ctlBox, setCtlBox] = useState<{ left: number; w: number } | null>(null);
   useLayoutEffect(() => {
     const el = ctlRef.current;
@@ -806,9 +858,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const cardRoom = useMemo(
     () =>
       side
-        ? { top: topH, right: Math.max(readerOpen ? panelW + GAP * 2 : 0, ctlRight, openingRoomW), bottom: timelineH + GAP * 2 + openingRoomH, left: 0 }
+        ? { top: topH, right: Math.max(readerOpen ? panelW + GAP * 2 + safe.r : 0, ctlRight, openingRoomW), bottom: timelineH + GAP * 2 + openingRoomH, left: 0 }
         : { top: insets.top, right: ctlRight, bottom: sheetH + openingRoomH, left: 0 },
-    [side, readerOpen, panelW, timelineH, insets.top, sheetH, ctlRight, openingRoomW, openingRoomH]
+    [side, readerOpen, panelW, timelineH, insets.top, sheetH, ctlRight, openingRoomW, openingRoomH, safe.r]
   );
 
   // on a short side dock the globe buttons' column (188 tall, from the timeline up) reaches the
@@ -833,7 +885,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // year, and of the globe controls wherever their column reaches up to it
   // the year at its widest, with a step's 'how long' beside it (1000 BCE, 247 years earlier)
   const captionW = 300;
-  const tourRight = side ? (readerOpen ? insets.right : FOLDED_W + GAP * 2 + foldedShift) : 0;
+  // (the notch's inset is added where the row is placed)
+  const tourRight = side ? (readerOpen ? insets.right - safe.r : FOLDED_W + GAP * 2 + foldedShift) : 0;
   const ctlTop = vp.h - controlsBottom - ctlColH;
   // beside the year where there's room; on a narrower side dock under it, from the left edge
   const tourLow = side && vp.w - tourRight - captionW < 440;
@@ -898,6 +951,17 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     () => (keyShown && keyBox ? { left: keyBox.left, right: keyBox.right, bottom: controlsBottom, h: keyBox.h } : undefined),
     [keyShown, keyBox, controlsBottom]
   );
+  // a path just left, on a phone: its note and Carry on stand just above the sheet, near the thumb
+  // that left it, not at the top of the map over its names. beside the folded key on the sheet's
+  // edge where the note fits between it and the globe's buttons, else a row above the key. (the
+  // row's own padding is the 12px gap at either side)
+  const keyEnd = keyShown ? (keyBox ? keyBox.right : vp.w) : 0;
+  const besideKey = vp.w - Math.max(0, ctlRight - GAP) - keyEnd - GAP * 2 >= LEFT_NOTE_W;
+  const leftPlace: React.CSSProperties = side
+    ? tourPlace
+    : besideKey
+      ? { left: keyEnd, right: Math.max(0, ctlRight - GAP), bottom: controlsBottom }
+      : { left: 0, right: Math.max(0, ctlRight - GAP), bottom: controlsBottom + (keyShown ? (keyBox?.h ?? 40) + GAP / 2 : 0) };
 
   // the opening's offer: centred under the planet, just above the dock or the sheet, or at the
   // top right in the folded reader card's place (openingAside). on a side dock it moves right of
@@ -930,16 +994,16 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     const r: { x: number; y: number; w: number; h: number; film?: true }[] = [{ x: 0, y: 0, w: vp.w, h: topH }];
     // the year: always there on a side dock, and on a phone while the opening counts Rome's years.
     // on a side dock it has who ruled under it, two lines of them in a year of four emperors
-    // (the year is 56px light on a side dock, 40 on a phone)
-    if (side || app.opening || phonePlay) r.push({ x: 0, y: topH, w: side ? 240 : 180, h: side ? (app.opening ? 96 : 140) : 84 });
+    // (the year is 56px light on a side dock, 40 on a phone; it stands clear of a notch at the left)
+    if (side || app.opening || phonePlay) r.push({ x: 0, y: topH, w: (side ? 240 : 180) + safe.l, h: side ? (app.opening ? 96 : 140) : 84 });
     const ctlH = ctlColH;
     r.push({ x: vp.w - controlsRight - 48, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH, film: true });
     r.push({ x: 0, y: vp.h - controlsBottom - 40, w: side && app.tagFilter !== 'all' ? 260 : 120, h: 40, film: true });
     // the reader and the timeline: a name running under the edge of a panel was cut in half
     // ("Thes" for Thessalonica beside the reader), and half a name reads worse than none
     if (side) {
-      if (readerOpen) r.push({ x: vp.w - panelW - GAP * 2, y: topH, w: panelW + GAP * 2, h: vp.h - topH });
-      else if (!foldedAway) r.push({ x: vp.w - FOLDED_W - GAP * 2 - foldedShift, y: topH, w: FOLDED_W + GAP * 2 + foldedShift, h: foldedH + 16 });
+      if (readerOpen) r.push({ x: vp.w - panelW - GAP * 2 - safe.r, y: topH, w: panelW + GAP * 2 + safe.r, h: vp.h - topH });
+      else if (!foldedAway) r.push({ x: vp.w - FOLDED_W - GAP * 2 - foldedShift - safe.r, y: topH, w: FOLDED_W + GAP * 2 + foldedShift + safe.r, h: foldedH + 16 });
       r.push({ x: 0, y: vp.h - timelineH - GAP * 2, w: vp.w, h: timelineH + GAP * 2 });
     } else {
       r.push({ x: 0, y: vp.h - sheetH, w: vp.w, h: sheetH });
@@ -949,7 +1013,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     // (not up while the film plays: its room is the film's own then)
     if (openingUp) r.push({ ...(openingAside ? { x: vp.w - GAP - openingW, y: openingTop, w: openingW, h: openingH } : { x: openingLeft, y: vp.h - openingFoot - openingH, w: openingW, h: openingH }), film: true });
     return r;
-  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingFoot, openingH, foldedAway, app.opening, phonePlay, ctlColH]);
+  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingFoot, openingH, foldedAway, app.opening, phonePlay, ctlColH, safe.r, safe.l]);
 
   // where the globe will sit, for the planet drawn while it loads (here, and on the globe's own
   // curtain until its first frame)
@@ -1043,10 +1107,14 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     </Suspense>
     )
   ) : (
-    // no WebGL2 here: the flat map the app used to have still tells the story
+    // no WebGL2 here: the flat map the app used to have still tells the story. its box runs to the
+    // reading's edge and from the window's left: the room kept clear of the year and of the
+    // scrim's feather is the globe camera's, and taken from a wide map's box it only made the map
+    // smaller. the feather is kept clear of where the map is fitted instead
     <Suspense fallback={null}>
-      <div className="absolute" style={{ top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left }}>
+      <div className="absolute" style={{ top: insets.top, right: side && readerOpen ? insets.right - SCRIM_FEATHER : insets.right, bottom: insets.bottom, left: openingRoomL }}>
         <MapView
+          fitInset={side && readerOpen ? MAP_FEATHER : undefined}
           control={app.control}
           lastChanged={app.lastChanged}
           events={app.events}
@@ -1085,8 +1153,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         aria-hidden="true"
         className="scrim"
         data-reader={side && readerOpen ? '' : undefined}
-        style={{ '--scrim-reader': `${panelW + GAP * 2}px`, '--scrim-bottom': side ? `${timelineH + GAP * 2 + SCRIM_PAST_DOCK}px` : '0px' } as React.CSSProperties}
+        style={{ '--scrim-reader': `${panelW + GAP * 2 + safe.r}px`, '--scrim-bottom': side ? `${timelineH + GAP * 2 + SCRIM_PAST_DOCK}px` : '0px' } as React.CSSProperties}
       />
+      {safeProbe}
       {/* a first visit's offer of the paths, over the planet: first in the page while it is up
           (it is placed absolutely, so its place here is free), so the first Tab finds its buttons
           and a screen reader meets it before the top bar */}
@@ -1284,7 +1353,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       )}
 
       {leftShown && left && (
-        <div className="pointer-events-none absolute z-30 flex justify-center pl-[max(12px,env(safe-area-inset-left,0px))] pr-3" style={tourPlace}>
+        <div className="pointer-events-none absolute z-30 flex justify-center pl-[max(12px,env(safe-area-inset-left,0px))] pr-3" style={leftPlace}>
           <div className="pointer-events-auto flex justify-center">
             <Suspense fallback={null}>
             <PathLeft
@@ -1344,8 +1413,14 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             }}
             // on a phone on its side the reading runs down to the foot of the screen, beside the
             // timeline rather than over it: with the timeline under it as well, the column was the
-            // title and the dek, and Short, Full and the tags lay under the strip
-            style={readerOpen ? { top: topH + 4, right: GAP, bottom: sideShort ? `calc(${GAP}px + env(safe-area-inset-bottom, 0px))` : timelineH + GAP * 2, width: panelW } : { top: topH + 4, right: GAP + foldedShift }}
+            // title and the dek, and Short, Full and the tags lay under the strip. where the two
+            // don't fit side by side (runsDown false) it ends above a timeline the screen's width.
+            // clear of the notch at the right, as the top bar's Menu is
+            style={
+              readerOpen
+                ? { top: topH + 4, right: `calc(${GAP}px + env(safe-area-inset-right, 0px))`, bottom: runsDown ? `calc(${GAP}px + env(safe-area-inset-bottom, 0px))` : timelineH + GAP * 2, width: panelW }
+                : { top: topH + 4, right: `calc(${GAP + foldedShift}px + env(safe-area-inset-right, 0px))` }
+            }
           >
             <PanelContent bare />
           </SideReader>
@@ -1355,10 +1430,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           <div
             ref={dockRef}
             className="glass dock-frame pad-bottom-safe absolute z-20 flex items-stretch overflow-hidden rounded-2xl"
-            data-narrow={(sideShort && readerOpen) || undefined}
+            data-narrow={runsDown || undefined}
             style={{
               left: `calc(${GAP}px + env(safe-area-inset-left, 0px))`,
-              right: sideShort && readerOpen ? panelW + GAP * 2 : `calc(${GAP}px + env(safe-area-inset-right, 0px))`,
+              right: `calc(${runsDown ? panelW + GAP * 2 : GAP}px + env(safe-area-inset-right, 0px))`,
               bottom: GAP,
             }}
           >

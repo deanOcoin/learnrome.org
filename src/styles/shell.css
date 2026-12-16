@@ -34,16 +34,6 @@
   color: color-mix(in srgb, var(--color-ink) 80%, var(--color-ink-dim));
   transition: color var(--dur-quick) ease;
 }
-/* the shortcut as a small key: one hairline, set in the app's own face rather than the browser's
-   monospace */
-.kbd-soft {
-  font-family: var(--font-ui);
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--color-ink-dim);
-  border: 1px solid var(--color-rule);
-  background: none;
-}
 @media (hover: hover) {
   .top-pill:hover:not(:disabled):not(.top-pill-lit) .top-pill-label {
     color: var(--color-ink);
@@ -799,36 +789,23 @@
 }
 
 /* the top bar's three controls stand on the scrim's top fade: ivory marks with the names' halo
-   and no box round them. search alone is a field, a breath of ivory inside one hairline */
-.top-icon,
-.top-search {
+   and no box round them */
+.top-icon {
   transition:
     color var(--dur-quick) ease,
     background-color var(--dur-quick) ease,
     border-color var(--dur-quick) ease,
     transform var(--dur-tap) var(--ease-glide);
-}
-.top-icon {
   color: color-mix(in srgb, var(--color-ink) 88%, transparent);
   filter: drop-shadow(0 0 4px var(--color-halo)) drop-shadow(0 1px 1px var(--color-halo));
 }
-.top-search {
-  color: var(--color-ink-dim);
-  background: color-mix(in srgb, var(--color-panel) 55%, transparent);
-  border: 1px solid var(--color-rule);
-}
-.top-icon:active,
-.top-search:active {
+.top-icon:active {
   transform: scale(0.97);
 }
 @media (hover: hover) {
   .top-icon:hover {
     color: var(--color-ink);
     background-color: color-mix(in srgb, var(--color-ink) 8%, transparent);
-  }
-  .top-search:hover {
-    color: var(--color-ink);
-    border-color: color-mix(in srgb, var(--color-ink) 24%, transparent);
   }
 }
 
