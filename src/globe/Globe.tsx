@@ -759,9 +759,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const stepLens = (d: -1 | 1) => {
     setLens((l) => {
       if (!l) return l;
+      // a year at a time, to its last change here: two entries of one year would show one year twice
       const ticks = ticksNow.current;
-      const next = d > 0 ? ticks.find((t) => t.index > l.index) : [...ticks].reverse().find((t) => t.index < l.index || (t.index === l.index && t.year < l.year));
-      return next ? { ...l, index: next.index, year: next.year } : l;
+      const years = d > 0 ? ticks.filter((t) => t.year > l.year) : ticks.filter((t) => t.year < l.year);
+      if (!years.length) return l;
+      const y = d > 0 ? years[0].year : years[years.length - 1].year;
+      const next = years.filter((t) => t.year === y).pop()!;
+      return { ...l, index: next.index, year: next.year };
     });
   };
   /** the rim turned: onto a tick, or to a year between them (the map as it stood then) */
@@ -1110,6 +1114,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         span={LENS_SPAN}
         empty={lensInfo?.empty ?? null}
         bounds={hostSize}
+        room={insets}
         touch={coarse}
         growing={growing}
         onMove={(x, y) => setLens((l) => (l ? { ...l, x, y } : l))}
@@ -1166,10 +1171,10 @@ function graphicsOf(e: RomeEvent, changed: RegionId[]) {
 }
 
 // the first stop of the first path, the villages above the last easy crossing of the Tiber: the
-// camera holds the crossing (Tiber Island) from about 400 km up
+// camera holds the crossing (Tiber Island) from about 480 km up, as close as the imagery stays sharp on a phone
 const FIRST_STOP = 'iron-age-villages-1000bce';
 const TIBER_CROSSING: LonLat = [12.4777, 41.8906];
-const FIRST_STOP_DISTANCE = 0.063;
+const FIRST_STOP_DISTANCE = 0.075;
 
 // the middle of the engine's home view, and how far (radians) a place may lie from it before the
 // whole planet is turned toward it

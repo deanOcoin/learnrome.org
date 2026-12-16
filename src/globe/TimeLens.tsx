@@ -34,6 +34,8 @@ interface Props {
   /** said inside the glass where nothing differs */
   empty: string | null;
   bounds: { w: number; h: number };
+  /** the map's free area, as insets: the lens let go outside it closes */
+  room: { top: number; right: number; bottom: number; left: number };
   touch: boolean;
   /** still growing out of the entry's place: no readout yet */
   growing: boolean;
@@ -145,8 +147,11 @@ export function TimeLens(props: Props) {
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  const outOfMap = (x: number, y: number) => x < 0 || y < 0 || x > cb.current.bounds.w || y > cb.current.bounds.h;
-  const band = touch ? 26 : 16;
+  const outOfMap = (x: number, y: number) => {
+    const { bounds: b, room: m } = cb.current;
+    return x < m.left || y < m.top || x > b.w - m.right || y > b.h - m.bottom;
+  };
+  const band = touch ? 22 : 16;
   const D = view.r * 2;
   const knob = angleOf(year);
   const nowAt = angleOf(nowYear);
@@ -308,7 +313,7 @@ export function TimeLens(props: Props) {
           <circle className="time-lens-knob" cx={kx} cy={ky} r={touch ? 5 : 4} />
         </svg>
         {!growing && (
-          <div className={`time-lens-readout${big ? '' : ' time-lens-readout-small'}`} style={{ top: Math.round(view.r * 0.16) + 4 }}>
+          <div className={`time-lens-readout${big ? '' : ' time-lens-readout-small'}`} style={{ top: Math.max(touch ? 26 : 18, Math.round(view.r * 0.16) + 4) - 6 }}>
             <div className="time-lens-year tnum">{formatYear(year)}</div>
             <div className="time-lens-relation">{relation}</div>
           </div>
@@ -375,7 +380,11 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
     else if (view.y - view.r - GAP_PX - h >= T) setPos({ left: cx, top: view.y - view.r - GAP_PX - h });
     else if (view.x + view.r + GAP_PX + W <= R) setPos({ left: view.x + view.r + GAP_PX, top: cy });
     else if (view.x - view.r - GAP_PX - W >= L) setPos({ left: view.x - view.r - GAP_PX - W, top: cy });
-    else setPos({ left: cx, top: Math.max(T, B - h) });
+    // no room beside it either: on a phone's map the strip would lie over the glass and take the
+    // hand that turns it, so it waits (its line is said aloud all the same); on a wider map it
+    // keeps to the corner of the map, clear of as much of the glass as it can be
+    else if (R - L < 600) setPos(null);
+    else setPos({ left: view.x > (L + R) / 2 ? L : R - W, top: Math.max(T, B - h) });
   }, [view.x, view.y, view.r, bounds.w, bounds.h, room.top, room.right, room.bottom, room.left, W, line, rows.length, notes.length]);
   return (
     <div ref={ref} className="time-lens-strip" style={{ width: W, left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}>
