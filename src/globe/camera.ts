@@ -157,6 +157,17 @@ export class GlobeCamera {
     return Math.min(MAX_DISTANCE, Math.max(MIN_DISTANCE * 4, d));
   }
 
+  /**
+   * the distance at which a cap of angular radius r (radians), looked at straight down at its
+   * centre, spans px pixels from its centre to its edge: what brings a time lens's circle under a
+   * glass of that size
+   */
+  distanceForArc(r: number, px: number) {
+    const tb = Math.max(1e-6, px) / this.focalPx();
+    const d = Math.sin(r) / tb - 1 + Math.cos(r);
+    return Math.min(MAX_DISTANCE, Math.max(MIN_DISTANCE, d));
+  }
+
   /** the distance at which the whole planet sits comfortably in the free area */
   globeDistance(margin = 0.86) {
     const f = this.free();
@@ -169,6 +180,42 @@ export class GlobeCamera {
   lonLat(): LonLat {
     return toLonLat(this.view.target);
   }
+}
+
+/** region outlines as regions.json has them: polygons of rings of [lon, lat] */
+export interface RegionOutlines {
+  features: { id: string; geometry: { coordinates: number[][][][] } }[];
+}
+
+/**
+ * a few points on a region's edge for the camera to take in with its name: the far ends of its
+ * largest part in eight directions, each drawn in toward the name by `pull` (1 at the edge itself).
+ * a region's name stands near its middle, and framed by the names alone the far end of a long land
+ * fell off the screen (Mesopotamia's to the head of the Persian Gulf, in 114)
+ */
+export function regionReach(id: string, shapes: RegionOutlines, anchor?: LonLat | readonly [number, number], pull = 1): LonLat[] {
+  const f = shapes.features.find((x) => x.id === id);
+  if (!f) return [];
+  // the largest part by its points: an island off a coast is not what the region is
+  let ring: number[][] = [];
+  for (const poly of f.geometry.coordinates) if ((poly[0]?.length ?? 0) > ring.length) ring = poly[0];
+  if (!ring.length) return [];
+  const dirs: [number, number][] = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const out: LonLat[] = [];
+  for (const [dx, dy] of dirs) {
+    let best = ring[0];
+    let bv = -Infinity;
+    for (const q of ring) {
+      const v = q[0] * dx + q[1] * dy;
+      if (v > bv) {
+        bv = v;
+        best = q;
+      }
+    }
+    const a = anchor ?? best;
+    out.push([a[0] + (best[0] - a[0]) * pull, a[1] + (best[1] - a[1]) * pull]);
+  }
+  return out;
 }
 
 // flights: van Wijk and Nuij's smooth zoom-and-pan, carried onto the sphere. long hops rise
