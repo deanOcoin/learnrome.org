@@ -5,9 +5,10 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffec
 import { GlobeEngine, type LensAsk, type Pick, type RegionGeo, type RegionGlobe } from './engine';
 import { LensStrip, TimeLens, noChange, relationOf, type LensTick } from './TimeLens';
 import { onLensRequest, setLensOffer, setLensOpen } from '../lib/lensBridge';
-import { LENS_KM, changedHere, lensBetween, lensCaveats, lensDefault, lensDiff, lensLine, lensState, stateInYear, type LensDeps, type LensState, type RegionShapes } from '../lib/lens';
+import { LENS_KM, changedHere, lensBetween, lensCaveats, lensDefault, lensDiff, lensLine, lensState, stateInYear, type LensDeps, type LensRule, type LensState, type RegionShapes } from '../lib/lens';
 import { km } from '../lib/placeCandidates';
 import { motionOK } from '../lib/motion';
+import { useViewport } from '../lib/useViewport';
 import { World, type CompiledWorld } from './world';
 import { useWorldNotesState, wantWorldNotes } from '../lib/worldNotes';
 import { REGION_META } from '../data/regionMeta';
@@ -173,6 +174,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // the region outlines as lens.ts reads them (what setRegions was given)
   const regionsRef = useRef<RegionShapes | null>(null);
   const [hostSize, setHostSize] = useState({ w: 1, h: 1 });
+  // the reading is a sheet under the map (a phone, a tablet upright, a short window): it drops to its
+  // peek as the lens opens, so the glass waits for that and the map follows the glass, at any width.
+  // the shell's own rule (useViewport), never the user agent
+  const sheetDock = useRef(false);
+  sheetDock.current = useViewport().dock === 'bottom';
   // the world layer has come: the lens can compare powers, places and how much was known
   const [worldIn, setWorldIn] = useState(false);
   const lensDeps = (): LensDeps | null => (regionsRef.current ? { regions: regionsRef.current, world: worldRef.current, works: loreNow.current.works } : null);
@@ -198,7 +204,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const state = { index: c.index, year: c.year };
     let center: LonLat = [c.center[0], c.center[1]];
     let radiusKm = c.radiusKm;
-    if (c.rule !== 'authored') {
+    if (fitsChanged(c.rule)) {
       const d = lensDiff(i, state, center, radiusKm, deps);
       const fit = changedFit(center, radiusKm, d.territory.filter((t) => t.share > 0).map((t) => t.region), deps.regions);
       if (fit) ({ center, radiusKm } = fit);
@@ -239,12 +245,15 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const ins = P.insets;
     const free = { l: ins.left, r: w - ins.right, t: ins.top, b: h - ins.bottom };
     // a phone on its side: the screen's year block stands over the top of the map, and the glass
-    // keeps clear of it (read from the page, so the globe never imports the shell)
-    let block: { l: number; t: number; r: number; b: number } | null = null;
+    // keeps clear of it (read from the page, so the globe never imports the shell). the whole block
+    // with the strip's air, as the strip measures it: the year's own line alone left the era and the
+    // ruler under it beneath the glass at 667x375
+    let block: ScreenBox | null = null;
     if (h < 500 && w > h) {
-      const yb = document.querySelector('.stage-caption .year-face')?.parentElement?.getBoundingClientRect();
-      const hb = host.getBoundingClientRect();
-      if (yb && yb.height > 0 && yb.bottom - hb.top < (free.t + free.b) / 2 && yb.left - hb.left < free.r) block = { l: yb.left - hb.left, t: yb.top - hb.top, r: yb.right - hb.left, b: yb.bottom - hb.top };
+      const cap = document.querySelector('.stage-caption');
+      const cs = cap && getComputedStyle(cap);
+      const seen = !!cs && cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
+      block = yearBlock(seen ? cap!.getBoundingClientRect() : null, host.getBoundingClientRect(), free);
     }
     const fw = Math.max(1, free.r - free.l);
     const narrow = fw < 600;
@@ -338,12 +347,16 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       }
     }
     // on a phone the strip can only go under the glass: where the map is tall enough, the glass sits
-    // up enough to leave it room
-    if (narrow && fh > 2 * r + 16 && free.b - (y + r) < LENS_STRIP_ROOM) y = Math.max(y - r * 0.5, Math.min(y, free.b - r - LENS_STRIP_ROOM), free.t + r + 8);
+    // up enough to leave it room, but never back over the year block it stepped below (at 667x375 it
+    // went up over the era and the ruler). a tablet's map is wide: its strip goes under, over or beside
+    if (narrow && fh > 2 * r + 16 && free.b - (y + r) < LENS_STRIP_ROOM) {
+      const up = Math.max(y - r * 0.5, Math.min(y, free.b - r - LENS_STRIP_ROOM), free.t + r + 8);
+      if (!block || Math.hypot(Math.min(block.r, Math.max(block.l, x)) - x, Math.min(block.b, Math.max(block.t, up)) - up) >= r + 4) y = up;
+    }
     // and the map moves with it: the camera brings the place under the glass, so the ground compared
-    // is the ground the entry is about (the free area is a phone's width; on a wide map the glass is
-    // on its place already, or held off the reading's edge)
-    const shift = narrow && p && inFree(p) ? { x: Math.round(x - p.x), y: Math.round(y - p.y) } : { x: 0, y: 0 };
+    // is the ground the entry is about (a phone's width, or a sheet under the map at any width; beside
+    // the reading the glass is on its place already, or held off the reading's edge)
+    const shift = mapFollows(sheetDock.current, fw) && p && inFree(p) ? { x: Math.round(x - p.x), y: Math.round(y - p.y) } : { x: 0, y: 0 };
     const ground = (gx: number, gy: number) => engine.groundAt(gx - shift.x - sh.x, gy - shift.y - sh.y);
     // it never opens on nothing: what the glass will show once the camera has settled
     const geo = lensGeo({ x, y, r }, ground);
@@ -414,9 +427,10 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const finishLensRef = useRef(finishLens);
   finishLensRef.current = finishLens;
   /**
-   * open the lens asked for. on a phone the sheet drops to its peek as the lens opens and the map
-   * grows under it, so the glass is placed once that has settled: measured while the sheet was up,
-   * the entry's place lay under it, and the glass went to ground the entry is not about
+   * open the lens asked for. where the reading is a sheet (a phone, a tablet upright) it drops to its
+   * peek as the lens opens and the map grows under it, so the glass is placed once that has settled:
+   * measured while the sheet was up, the entry's place moved down under a glass that stayed (Dacia's
+   * glass over the Baltic on an upright tablet, where the map is wider than a phone's)
    */
   const askLens = (ask: LensAsk & { keep?: LensKeep }) => {
     window.clearTimeout(pendingAsk.current);
@@ -426,7 +440,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (!engine || !host) return;
     if (!lensRef.current) lensOpener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     const P = propsRef.current;
-    if (lensRef.current || host.clientWidth - P.insets.left - P.insets.right >= 600) return finishLens(lensForRef.current(ask));
+    if (lensRef.current || !mapFollows(sheetDock.current, host.clientWidth - P.insets.left - P.insets.right)) return finishLens(lensForRef.current(ask));
     // the map's first state has nothing earlier to hold up: said at once, and a phone's sheet is
     // left where it was rather than dropped for a glass that will not open
     const deps = lensDeps();
@@ -897,7 +911,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       if (!settled) saidLens.current = '';
       return;
     }
-    const words = `${formatYear(settled.year)}. ${lensInfo.empty ? `${lensInfo.empty}.` : lensInfo.line}`;
+    const words = lensWords(settled.year, lensInfo);
     if (words === saidLens.current) return;
     saidLens.current = words;
     sayLens?.(words);
@@ -1501,6 +1515,39 @@ const coarse = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer:
  */
 function lensMore(index: number, note: string | null, swapTitle: string | null): { index: number; note: string | null; swapTitle: string | null } {
   return { index, note, swapTitle };
+}
+
+/**
+ * where the glass waits for the chrome to settle before it is placed, and the map moves to keep the
+ * entry's place under a glass held off it: a sheet under the map at any width (a phone, a tablet
+ * upright, a short window: the sheet drops to its peek as the lens opens), or a map narrower than
+ * 600 px beside the reading. a wide map beside the reading has its glass placed at once, on its place
+ */
+export function mapFollows(sheet: boolean, freeW: number): boolean {
+  return sheet || freeW < 600;
+}
+
+/** fit the glass to the land that changed: never for a pair (its own circle) or a work (Hadrian's Wall, not the land near it) */
+export function fitsChanged(rule: LensRule): boolean {
+  return rule !== 'authored' && rule !== 'built';
+}
+
+/** what a screen reader hears as the glass settles: its line, which names both years (the slider says the lens's); the year only where nothing differs */
+export function lensWords(year: number, info: { line: string; empty: string | null }): string {
+  return info.empty ? `${formatYear(year)}. ${info.empty}.` : info.line;
+}
+
+type ScreenBox = { l: number; t: number; r: number; b: number };
+
+/**
+ * the year's block over the top of a phone's map on its side, in the host's frame with the strip's
+ * 8 px of air, where it hangs from the upper half of the free area and reaches into it; else null.
+ * at 667x375 the whole block (the year, its era, its ruler) reaches past the free area's middle
+ */
+export function yearBlock(cap: { left: number; top: number; right: number; bottom: number; width: number; height: number } | null, host: { left: number; top: number }, free: ScreenBox): ScreenBox | null {
+  if (!cap || cap.width <= 0 || cap.height <= 0) return null;
+  if (cap.top - host.top >= (free.t + free.b) / 2 || cap.left - host.left >= free.r) return null;
+  return { l: cap.left - host.left - 8, t: cap.top - host.top - 8, r: cap.right - host.left + 8, b: cap.bottom - host.top + 8 };
 }
 
 /** the middle of the free area insets leave on a w by h screen, as the camera keeps it (camera.ts free) */

@@ -1,7 +1,7 @@
 // where the time lens's glass goes and what the camera takes in: the free area's middle as insets
 // move, the land a lens centers on, the circle a glass of some size shows, and a broad frame's reach
 import { describe, expect, it } from 'vitest';
-import { NOTHING_EARLIER, NO_EARLIER_CHANGE, changedFit, fallbackState, settleShift, shiftedInsets } from './Globe';
+import { NOTHING_EARLIER, NO_EARLIER_CHANGE, changedFit, fallbackState, fitsChanged, lensWords, mapFollows, settleShift, shiftedInsets, yearBlock } from './Globe';
 import { EVENTS } from '../data/events';
 import { GlobeCamera, reachBeyond, regionReach } from './camera';
 import { REGION_META } from '../data/regionMeta';
@@ -38,6 +38,35 @@ describe('the lens on a phone', () => {
   });
   it('fits nothing where none of the changed land is in the circle', () => {
     expect(changedFit([-30, 40], 300, ['dacia'], shapes)).toBeNull();
+  });
+  it('waits for a sheet at any width, and follows the glass under it', () => {
+    // an upright tablet's map is 820 px wide: its sheet still drops as the lens opens (Dacia's glass went over the Baltic)
+    expect(mapFollows(true, 820)).toBe(true);
+    expect(mapFollows(true, 360)).toBe(true);
+    // a phone on its side beside the reading, narrower than 600
+    expect(mapFollows(false, 207)).toBe(true);
+    // a wide map beside the reading is placed at once, as it was
+    expect(mapFollows(false, 761)).toBe(false);
+  });
+  it('fits the glass to changed land, but never for a pair or a work', () => {
+    expect(fitsChanged('own-change')).toBe(true);
+    expect(fitsChanged('last-change-here')).toBe(true);
+    expect(fitsChanged('authored')).toBe(false);
+    expect(fitsChanged('built')).toBe(false);
+  });
+  it('says the line once, and the year only where nothing differs', () => {
+    const line = 'Inside, 241 BCE: Sicilia as a Roman province. Outside, 215 BCE: Sicilia contested.';
+    expect(lensWords(-241, { line, empty: null })).toBe(line);
+    expect(lensWords(100, { line: '', empty: 'No change here between 100 and 101 CE' })).toBe('100 CE. No change here between 100 and 101 CE.');
+  });
+  it("keeps the glass clear of the whole year block on a small phone's side", () => {
+    // 667x375: the year, its era and its ruler reach past the free area's middle
+    const free = { l: 11, r: 218, t: 56, b: 246 };
+    const b = yearBlock({ left: 20, top: 66, right: 160, bottom: 167, width: 140, height: 101 }, { left: 0, top: 0 }, free);
+    expect(b).toEqual({ l: 12, t: 58, r: 168, b: 175 });
+    // nothing to keep clear of where it is not seen, or hangs from the lower half
+    expect(yearBlock(null, { left: 0, top: 0 }, free)).toBeNull();
+    expect(yearBlock({ left: 20, top: 200, right: 160, bottom: 240, width: 140, height: 40 }, { left: 0, top: 0 }, free)).toBeNull();
   });
 });
 
