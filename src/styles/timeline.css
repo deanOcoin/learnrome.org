@@ -225,59 +225,37 @@
 /* ---------------------------------------------------------------------------
    The event list (the phone's 'every event, in order')
    --------------------------------------------------------------------------- */
-/* night, lit faintly from the top */
+/* the night itself: a flat dark, no glow */
 .tl-list {
-  background:
-    radial-gradient(120% 38% at 50% 0%, color-mix(in srgb, var(--color-accent) 5%, transparent), transparent 70%),
-    linear-gradient(180deg, var(--color-sea), var(--color-space) 55%);
+  background: var(--color-space);
 }
-/* the head: a fill that fades down, its bottom edge a hairline that fades at both ends, and a soft
-   shadow the list scrolls under */
+/* the head: a flat panel with one hairline under it, and a soft shadow the list scrolls under */
 .tl-list-head {
-  background:
-    radial-gradient(130% 70% at 0% 0%, color-mix(in srgb, var(--color-accent) 6%, transparent), transparent 65%),
-    linear-gradient(180deg, var(--color-panel-2), var(--color-panel));
-  border-bottom: 1px solid transparent;
-  border-image: linear-gradient(
-      90deg,
-      transparent,
-      color-mix(in srgb, var(--color-line-bright) 85%, transparent) 15%,
-      color-mix(in srgb, var(--color-line-bright) 85%, transparent) 85%,
-      transparent
-    )
-    1;
+  background: var(--color-panel);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 13%, transparent);
   box-shadow: 0 12px 26px -18px color-mix(in srgb, var(--color-space) 95%, transparent);
 }
-/* the date field and its Go, as surfaces lit from above; the note under them on glass */
+/* the date field and its Go: flat planes with a hairline; the note under them a panel */
 .tl-list-find input,
 .tl-list-find form > button {
-  border-radius: 10px;
-  border-color: transparent;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 80%, transparent), color-mix(in srgb, var(--color-panel-2) 70%, transparent))
-      padding-box,
-    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 16%, transparent), color-mix(in srgb, var(--color-ink) 4%, transparent)) border-box;
+  border-radius: 6px;
+  border-color: color-mix(in srgb, var(--color-ink) 14%, transparent);
+  background: var(--color-panel-2);
   transition:
     color var(--dur-quick) ease,
-    box-shadow var(--dur-quick) ease;
+    border-color var(--dur-quick) ease;
 }
+/* a field being typed in: its hairline brightens, in ivory (gold is for Rome and the year) */
 .tl-list-find input:focus {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 85%, transparent), color-mix(in srgb, var(--color-panel-2) 75%, transparent))
-      padding-box,
-    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 70%, transparent), color-mix(in srgb, var(--color-accent) 25%, transparent))
-      border-box;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
 }
 .tl-list-find form > button:active {
   color: var(--color-ink);
 }
 .tl-list-find form ~ div {
-  border-radius: 12px;
-  border-color: transparent;
-  background:
-    linear-gradient(180deg, var(--color-panel-2), var(--color-panel) 45%, color-mix(in srgb, var(--color-sea) 96%, var(--color-panel))) padding-box,
-    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 18%, transparent), color-mix(in srgb, var(--color-ink) 4%, transparent)) border-box;
+  border-radius: 6px;
+  border-color: color-mix(in srgb, var(--color-ink) 13%, transparent);
+  background: var(--color-panel);
   box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--color-space) 95%, transparent);
 }
 /* the event list leaving after a jump from its date field: the field's note on that jump ('Nearest
@@ -286,47 +264,23 @@
   visibility: hidden;
 }
 
-/* an era's head in the list: a band that fades down, a hairline under it that starts in gold */
+/* an era's head in the list: a flat band with a hairline under it */
 .tl-list-era {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--color-panel-2) 92%, transparent),
-    color-mix(in srgb, var(--color-panel) 75%, transparent)
-  );
-  border-bottom: 1px solid transparent;
-  border-image: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--color-accent) 55%, transparent),
-      color-mix(in srgb, var(--color-line-bright) 70%, transparent) 30%,
-      transparent
-    )
-    1;
+  background: var(--color-panel);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent);
 }
-/* a row: its separator a hairline that fades at both ends; a press lights it */
+/* a row: its separator a faint hairline; a press lights it */
 .tl-row {
   position: relative;
-  border-bottom: 1px solid transparent;
-  border-image: linear-gradient(
-      90deg,
-      transparent,
-      color-mix(in srgb, var(--color-line) 90%, transparent) 10%,
-      color-mix(in srgb, var(--color-line) 90%, transparent) 90%,
-      transparent
-    )
-    1;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 7%, transparent);
   transition: background-color var(--dur-quick) ease;
 }
 .tl-row:active {
-  background-color: color-mix(in srgb, var(--color-panel-3) 55%, transparent);
+  background-color: color-mix(in srgb, var(--color-ink) 6%, transparent);
 }
-/* the event being read: a gold wash that fades across, and a lit mark at its edge */
+/* the event being read: a faint ivory wash and a gold mark at its edge, the list's one gold (now) */
 .tl-row-on {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--color-accent) 15%, transparent),
-    color-mix(in srgb, var(--color-accent) 5%, transparent) 50%,
-    transparent
-  );
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
 }
 .tl-row-on::before {
   content: '';
@@ -334,16 +288,14 @@
   left: 0;
   top: 12px;
   bottom: 12px;
-  width: 2.5px;
+  width: 2px;
   border-radius: 0 2px 2px 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 60%, var(--color-ink)), var(--color-accent));
-  box-shadow: 0 0 10px color-mix(in srgb, var(--color-accent) 60%, transparent);
+  background: var(--color-accent);
 }
-/* a turning point's mark: a small lit bead */
+/* a turning point's mark: a small ivory dot */
 .tl-dot {
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--color-accent) 55%, var(--color-ink)), var(--color-accent) 70%);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--color-accent) 50%, transparent);
-  opacity: 0.85;
+  background: var(--color-ink);
+  opacity: 0.7;
 }
 @media (forced-colors: active) {
   .tl-row-on {

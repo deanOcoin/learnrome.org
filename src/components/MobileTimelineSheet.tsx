@@ -98,8 +98,8 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
         <div className={COLUMN}>
           <div className="flex items-center justify-between gap-3 px-4 py-2.5">
             <div>
-              <div className="text-gold text-[12px] font-semibold leading-[1.35]">Every event, in order</div>
-              <div className="tnum text-[13px] font-medium tracking-[-0.01em] text-ink">{events.length} of them, from the first huts to 1453</div>
+              <div className="text-[13px] font-semibold leading-[1.35] text-ink">Every event, in order</div>
+              <div className="tnum text-[13px] font-medium tracking-[-0.01em] text-ink-dim">{events.length} of them, from the first huts to 1453</div>
             </div>
             <CloseButton onClose={exit.close} />
           </div>
@@ -125,14 +125,14 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
                 className="tl-list-era flex items-center gap-2 border-b px-3"
                 style={{ height: ROW_H }}
               >
-                <span className="text-[12.5px] font-semibold tracking-[-0.005em] text-accent">{row.era}</span>
+                <span className="text-[13px] font-semibold tracking-[-0.005em] text-ink">{row.era}</span>
                 {/* how much of the era has been read, once any of it has */}
-                <span className="tnum whitespace-nowrap text-[11px] font-medium text-ink-dim">
+                <span className="tnum whitespace-nowrap text-[12px] font-medium text-ink-dim">
                   {row.read > 0 ? `· ${row.read} of ${row.count} read` : row.count}
                 </span>
                 {/* how many rulers' stories stand on its rows, with a coin so the rows' coins explain themselves */}
                 {row.stories > 0 && (
-                  <span className="tnum ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-ink-dim">
+                  <span className="tnum ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-medium text-ink-dim">
                     <StoryCoin id={row.coin!} size={14} />
                     {row.stories === 1 ? '1 story' : `${row.stories} stories`}
                   </span>
@@ -156,7 +156,7 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
                     {rowDate(row.event)}
                   </span>
                   {row.index === place ? (
-                    <span className="mt-px block text-[10.5px] font-medium leading-[12px] text-accent">Your place</span>
+                    <span className="mt-px block text-[10.5px] font-medium leading-[12px] text-ink">Your place</span>
                   ) : (
                     <span className="mt-px block min-h-3 text-[10.5px] leading-[12px] text-ink-dim">{row.event.dateNote === 'c.' ? '' : formatEventNote(row.event)}</span>
                   )}
@@ -164,7 +164,7 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
                 <span className="min-w-0 flex-1">
                   <span
                     className={`line-clamp-2 text-[13.5px] leading-tight tracking-[-0.01em] ${
-                      row.index === index ? 'font-semibold text-accent' : 'font-medium text-ink'
+                      row.index === index ? 'font-semibold text-ink' : 'font-medium text-ink'
                     }`}
                   >
                     {row.event.title}
@@ -173,7 +173,7 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
                     // a row a story stands on says so in place of the headline, which the reading has.
                     // one line: where it is too narrow for the length too (a long name, a small phone)
                     // the length wraps out of sight whole, rather than the line ending in half a word
-                    <span className="mt-0.5 flex h-[1.25em] flex-wrap overflow-hidden text-[11.5px] font-medium leading-tight text-accent">
+                    <span className="mt-0.5 flex h-[1.25em] flex-wrap overflow-hidden text-[11.5px] font-medium leading-tight text-ink-dim">
                       <span className="max-w-full truncate">
                         <span className="sr-only">, with </span>
                         {storyWords(story)}
