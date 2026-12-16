@@ -224,6 +224,10 @@
 .time-lens-strip.time-lens-strip-in {
   opacity: 1;
 }
+/* while it waits for the glass's year it is out of reach too: a row pressed unseen opened a reading */
+.time-lens-strip:not(.time-lens-strip-in) {
+  pointer-events: none;
+}
 /* beside the glass in a narrow column: each row's year over its title */
 .time-lens-strip-narrow .time-lens-row {
   flex-direction: column;
