@@ -136,6 +136,8 @@ interface Action {
   hint?: string;
   /** the word for what it is, where it is one of the story's own things: 'Path', 'Filter' */
   what?: string;
+  /** what a path is about, said after its length: shown, never searched */
+  pitch?: string;
   /** other words it answers to, searched but not shown ('tours' finds Paths) */
   aka?: string;
   group: string;
@@ -328,6 +330,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
           label: t.title,
           hint: partWay ? `Stopped at ${at + 1} of ${stops}` : `About ${t.minutes} minutes`,
           what: KIND_WORD.path,
+          // a path that answers a question says what it is: "why did rome fall" leads with one
+          pitch: t.pitch,
           aka: 'tour path',
           group: 'Paths',
           run: close(() => app.startTour(t.id, partWay ? at : 0)),
@@ -784,7 +788,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         return {
           when: null,
           title: <Marked pieces={marked(c.label, words)} />,
-          line: c.hint ? marked(c.hint, words) : null,
+          line: c.hint ? marked(c.pitch ? `${c.hint}. ${c.pitch}` : c.hint, words) : null,
           what: c.what ?? '',
           label: `${c.label}${c.what ? `, ${c.what}` : ''}${c.hint ? `. ${c.hint}` : ''}`,
         };
@@ -794,7 +798,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         // where the sentence is from, without the date the column already gives
         const from = readingLine(row.hit, e).replace(`, ${formatEventRange(e)}`, '');
         // a phone has no room for the date column beside a sentence: there the date follows where it is from
-        const lineDate = isEssay(e.id) ? undefined : formatEventRange(e);
+        // its era kept on the line with its number: '410 CE' broke after 410
+        const lineDate = isEssay(e.id) ? undefined : formatEventRange(e).replace(/ (BCE|CE)\b/g, '\u00a0$1');
         return { when: <EventWhen e={e} />, title: null, line: [{ text: from, hit: false }], what: '', label: readingLabel(row.hit, e), lineDate };
       }
     }
