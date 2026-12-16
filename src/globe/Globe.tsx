@@ -253,7 +253,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       const cap = document.querySelector('.stage-caption');
       const cs = cap && getComputedStyle(cap);
       const seen = !!cs && cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
-      block = yearBlock(seen ? cap!.getBoundingClientRect() : null, host.getBoundingClientRect(), free);
+      block = yearBlock(seen ? wordsBox(cap!) : null, host.getBoundingClientRect(), free);
     }
     const fw = Math.max(1, free.r - free.l);
     const narrow = fw < 600;
@@ -342,8 +342,17 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       if (block.r + r + 8 <= free.r - r - 8) x = Math.round(block.r + r + 8);
       else if (block.b + 4 + r <= free.b - r - 8) y = Math.round(block.b + 4 + r);
       else {
-        r = Math.max(40, Math.round((free.b - 8 - (block.b + 4)) / 2));
-        y = Math.round(block.b + 4 + r);
+        // smaller, beside the words or below them, whichever leaves the larger glass
+        const beside = Math.floor((free.r - block.r - 16) / 2);
+        const below = Math.round((free.b - 8 - (block.b + 4)) / 2);
+        if (beside >= below && beside >= 40) {
+          r = beside;
+          x = Math.round(block.r + r + 8);
+          y = Math.min(free.b - r - 8, Math.max(free.t + r + 8, y));
+        } else {
+          r = Math.max(40, below);
+          y = Math.round(block.b + 4 + r);
+        }
       }
     }
     // on a phone the strip can only go under the glass: where the map is tall enough, the glass sits
@@ -1540,6 +1549,32 @@ export function lensWords(year: number, info: { line: string; empty: string | nu
 }
 
 type ScreenBox = { l: number; t: number; r: number; b: number };
+
+/**
+ * the extent of an element's words, not its box: the year's caption keeps a fixed width once its
+ * ruler line wraps, and a glass that kept clear of the empty part shrank to its floor beside it
+ */
+function wordsBox(el: Element): { left: number; top: number; right: number; bottom: number; width: number; height: number } {
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  let l = Infinity;
+  let t = Infinity;
+  let r = -Infinity;
+  let b = -Infinity;
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.textContent?.trim()) continue;
+    range.selectNodeContents(n);
+    for (const q of range.getClientRects()) {
+      // a visually hidden line (the screen reader's 'who ruled') is a pixel: no words to keep clear of
+      if (q.width <= 1 || q.height <= 1) continue;
+      l = Math.min(l, q.left);
+      t = Math.min(t, q.top);
+      r = Math.max(r, q.right);
+      b = Math.max(b, q.bottom);
+    }
+  }
+  return l < r ? { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t } : el.getBoundingClientRect();
+}
 
 /**
  * the year's block over the top of a phone's map on its side, in the host's frame with the strip's
