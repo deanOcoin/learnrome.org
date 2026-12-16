@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asLine, boxOverGlass, insideLine, noChange, relationOf, rimAngle, rimFraction, rimStops, stopFrom, stopRange } from './TimeLens';
+import { asLine, boxOverGlass, freeRuns, hintWords, insideLine, nearestIn, noChange, phoneOnSide, relationOf, rimAngle, rimFraction, rimStops, stopFrom, stopRange } from './TimeLens';
 
 describe('the rim spaced by the changes inside the circle', () => {
   const span: [number, number] = [-1000, 476];
@@ -75,6 +75,49 @@ describe('the strip keeps clear of the glass', () => {
     expect(boxOverGlass({ left: 8, top: 497, w: 340, h: 269 }, glass)).toBe(true);
     // beside it, on the right
     expect(boxOverGlass({ left: 710, top: 200, w: 180, h: 400 }, glass)).toBe(false);
+  });
+});
+
+describe('the strip keeps clear of the chrome', () => {
+  it('finds the stretches nothing covers, whatever order the cuts come in', () => {
+    // 1440 wide, the year block at the left and the path bar beside it, overlapping cuts merged
+    expect(freeRuns(8, 842, [[304, 855], [12, 292]])).toEqual([[8, 12], [292, 304]]);
+    expect(freeRuns(8, 842, [[100, 200], [150, 260]])).toEqual([[8, 100], [260, 842]]);
+    expect(freeRuns(8, 842, [])).toEqual([[8, 842]]);
+    expect(freeRuns(8, 842, [[0, 900]])).toEqual([]);
+  });
+
+  it('stands a box as near as it can to where it wants to be, in a stretch long enough for it', () => {
+    const runs: [number, number][] = [[8, 100], [260, 842]];
+    expect(nearestIn(runs, 340, 300)).toBe(300);
+    // pushed out of the cut to the nearest edge that holds it
+    expect(nearestIn(runs, 340, 150)).toBe(260);
+    // a stretch too short is passed over
+    expect(nearestIn(runs, 600, 0)).toBeNull();
+    expect(nearestIn(runs, 80, 0)).toBe(8);
+  });
+});
+
+describe('the newcomer’s hint', () => {
+  it('offers the double press only where it has somewhere to go, and names it where the globe says', () => {
+    expect(hintWords(false, '85 CE, The Agri Decumates')).toEqual({ turn: 'Turn the rim to change the year.', press: 'Double-click', to: '85 CE, The Agri Decumates.' });
+    expect(hintWords(true, '85 CE, The Agri Decumates')).toEqual({ turn: 'Turn the rim or twist two fingers.', press: 'Double-tap', to: '85 CE, The Agri Decumates.' });
+    // nowhere to step: only how to turn the rim
+    expect(hintWords(false, null)).toEqual({ turn: 'Turn the rim to change the year.', press: null, to: null });
+    expect(hintWords(true, null).press).toBeNull();
+    // the globe has not said: the step offered, unnamed
+    expect(hintWords(false, undefined)).toEqual({ turn: 'Turn the rim to change the year.', press: 'Double-click', to: null });
+    // a title's own stop is not doubled
+    expect(hintWords(false, '476 CE, Did Rome Fall?').to).toBe('476 CE, Did Rome Fall?');
+  });
+
+  it('is dropped on a phone held on its side, kept on one held upright and on a desktop', () => {
+    expect(phoneOnSide(true, { w: 852, h: 393 })).toBe(true);
+    expect(phoneOnSide(true, { w: 667, h: 375 })).toBe(true);
+    expect(phoneOnSide(true, { w: 393, h: 852 })).toBe(false);
+    expect(phoneOnSide(false, { w: 1280, h: 400 })).toBe(false);
+    // a tablet on its side has the room
+    expect(phoneOnSide(true, { w: 1180, h: 820 })).toBe(false);
   });
 });
 
