@@ -1176,3 +1176,65 @@
     background: CanvasText;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   The planes (3.2): the sheet's chips, cards, rows and measures flat, each inside one hairline,
+   with no glow. a chosen sort is an ivory fill, the open ruler's card and row an ivory edge; the
+   keyboard's ring is ivory. gold stays on the rulers' own coins and on Rome's dates
+   --------------------------------------------------------------------------- */
+.rl-chip {
+  background: none;
+  border-color: var(--color-rule);
+}
+.rl-chip-on {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  border-color: color-mix(in srgb, var(--color-ink) 34%, transparent);
+  box-shadow: none;
+}
+.rl-chip-on .rl-chip-n {
+  color: var(--color-ink-dim);
+}
+.rl-feature {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-ink) 3%, transparent);
+  border-color: var(--color-rule-faint);
+  box-shadow: none;
+}
+.rl-feature::after {
+  display: none;
+}
+.rl-feature[aria-current='true'] {
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  border-color: color-mix(in srgb, var(--color-ink) 34%, transparent);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .rl-feature:hover {
+    border-color: color-mix(in srgb, var(--color-ink) 22%, transparent);
+    box-shadow: none;
+  }
+}
+.rl-rank::before {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  box-shadow: none;
+}
+.rl-rank[aria-current='true']::before {
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 30%, transparent);
+}
+.rl-sheet .rc-row:focus-visible::before,
+.rl-sheet .rl-rank:focus-visible::before {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-ink) 80%, transparent);
+}
+.rl-measures[data-first='land'] > [data-key='land'],
+.rl-measures[data-first='deaths'] > [data-key='deaths'],
+.rl-measures[data-first='years'] > [data-key='years'] {
+  background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 26%, transparent);
+  box-shadow: none;
+}
+.rl-measure {
+  border-radius: 6px;
+}

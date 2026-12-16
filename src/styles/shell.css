@@ -618,7 +618,13 @@
     font-size: 22px;
   }
 }
-/* on a small phone a third row of buttons left the year sitting on the card */
+/* a phone upright: the cream way in takes the row, the other two share the next */
+@media (max-width: 639px) {
+  .opening:not(.opening-hero) .btn-primary {
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+}
 @media (max-width: 359px) {
   .opening-way {
     padding-inline: 10px;

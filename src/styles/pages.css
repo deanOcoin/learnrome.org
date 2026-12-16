@@ -43,7 +43,7 @@
   white-space: nowrap;
 }
 .lr-page-open:hover {
-  border-color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-ink) 60%, transparent);
 }
 .lr-page-main {
   padding-top: 22px;
@@ -74,7 +74,7 @@
   margin: 32px 0 8px;
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--color-ink);
 }
 .lr-page-main ul {
   font-size: 15px;
@@ -92,7 +92,7 @@
 }
 .lr-page-main a:hover,
 .lr-page-foot a:hover {
-  text-decoration-color: var(--color-accent);
+  text-decoration-color: var(--color-ink);
 }
 .lr-page-turn {
   display: flex;
@@ -118,7 +118,7 @@
   color: var(--color-ink-dim);
 }
 .lr-page-turn a:hover {
-  color: var(--color-accent);
+  color: var(--color-ink);
 }
 .lr-page-foot {
   padding-top: 6px;
@@ -127,7 +127,7 @@
   color: var(--color-ink-dim);
 }
 .lr-page :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-ink);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -203,18 +203,18 @@
   color: var(--color-ink-dim);
   font-variant-numeric: tabular-nums;
 }
-/* the one gold button on the page: the story is what the app has and the page hasn't. an entry's
+/* the one cream button on the page: the story is what the app has and the page hasn't. an entry's
    page has the same button for the same reason (.lr-page-see): the globe in that year */
 .lr-page-main .lr-page-play,
 .lr-page-main .lr-page-see {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 70%, transparent);
+  border: 1px solid var(--color-ink);
   border-radius: 999px;
   padding: 9px 17px 9px 15px;
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  color: var(--color-accent);
+  background: var(--color-ink);
+  color: var(--color-space);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.3;
@@ -232,8 +232,7 @@
 }
 .lr-page-main .lr-page-play:hover,
 .lr-page-main .lr-page-see:hover {
-  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
-  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-ink) 86%, var(--color-space));
 }
 /* how it ended, in the list's word, before the sentence that tells it */
 .lr-page-tag {
@@ -282,7 +281,7 @@
 }
 .lr-page-quote {
   margin: 1.1em 0;
-  border-left: 2px solid color-mix(in srgb, var(--color-accent) 75%, transparent);
+  border-left: 2px solid var(--color-rule);
   padding-left: 18px;
 }
 .lr-page-quote p:first-child {
@@ -311,7 +310,7 @@
   margin-top: 2px;
 }
 .lr-page-tally strong {
-  color: var(--color-accent);
+  color: var(--color-ink);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -422,7 +421,7 @@
   text-decoration-line: none;
 }
 .lr-page-main .lr-page-eras a:hover {
-  border-color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-ink) 60%, transparent);
 }
 .lr-page-main h2[id] {
   scroll-margin-top: 20px;
@@ -478,13 +477,13 @@
   font-size: 13px;
   color: var(--color-ink-dim);
 }
-/* a story to watch, marked as the sheet marks it: the gold and a play mark drawn with borders */
+/* a story to watch, marked as the sheet marks it: a play mark drawn with borders */
 .lr-page-story {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   margin-left: 10px;
-  color: var(--color-accent);
+  color: var(--color-ink);
   white-space: nowrap;
 }
 .lr-page-story::before {

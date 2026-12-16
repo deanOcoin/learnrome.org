@@ -824,8 +824,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // on a small phone the opening leaves the globe so little height that the key lay on the big
   // year while Rome grows: there it waits until the opening is over
   const keyWaits = !side && app.opening && keyBottom - 40 < topH + 10 + 84;
-  // on a desktop the opening's title stands where the key would: it comes with the first choice
-  const keyShown = !sheetTall && keyFits && !keyWaits && !(openingHero && app.opening);
+  // the opening's title stands where the key would on a desktop, and just under it on a phone: it
+  // comes with the first choice
+  const keyShown = !sheetTall && keyFits && !keyWaits && !(app.opening && (openingHero || openingUp));
   // the play speed, beside the key while history plays on a side dock
   const speedShown = side && app.playing && !sheetTall;
   const [keyBox, setKeyBox] = useState<{ left: number; right: number; h: number } | null>(null);
