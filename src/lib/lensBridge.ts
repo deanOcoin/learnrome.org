@@ -12,7 +12,7 @@ export interface LensRequest {
   toggle?: boolean;
 }
 
-// not 'learnrome:...', which is the shape of a storage key (security.test.ts keeps those on a list)
+// named apart from the app's storage keys, which the tests keep on a list and read from the source
 const EVENT = 'lr-lens-request';
 
 export function requestLens(req: LensRequest = {}): void {
