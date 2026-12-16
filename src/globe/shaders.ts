@@ -48,10 +48,32 @@ uniform float uTintFade;
 uniform sampler2D uOverlayLens;
 uniform vec4 uLens;
 uniform vec4 uLensBox; // the lens target's corner and 1 / its size, buffer px
+// how far the fills outside an open lens have stepped back, 0 to 1
+uniform float uLensDim;
+uniform float uDpr;
+// 0 close in, 1 with the planet seen whole (about 2.2 radii out and more, the film's wide shots)
+uniform float uFar;
 varying vec2 vUv;
 varying vec3 vPos;
 
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+// CIE lightness from linear luminance and back: Rome's gold is set apart from the ground in it
+float lstar(float y) { return y > 0.008856 ? 116.0 * pow(y, 1.0 / 3.0) - 16.0 : 903.3 * y; }
+float ylin(float l) { float f = (l + 16.0) / 116.0; return l > 8.0 ? f * f * f : l / 903.3; }
+
+// the territory a few device px from this pixel, from whichever target this pixel shows: the lens's
+// own inside the glass, the year on screen's everywhere else
+vec4 territoryAt(vec2 d, bool glass) {
+  return glass ? texture2D(uOverlayLens, (gl_FragCoord.xy + d - uLensBox.xy) * uLensBox.zw) : texture2D(uOverlay, (gl_FragCoord.xy + d) / uViewport);
+}
+// how far a fill (a) is cut off at a neighbour (b): nothing there (a hatch's or a dot's thin part
+// still counts as fill), or a land of another colour
+float cutAt(vec4 a, vec4 b) {
+  float there = smoothstep(0.04, 0.1, b.a);
+  vec3 ca = a.rgb / max(a.a, 1e-3);
+  vec3 cb = b.rgb / max(b.a, 1e-3);
+  return max(1.0 - there, smoothstep(0.035, 0.09, length(ca - cb)) * there);
+}
 
 // tiny ripples so the sun's glint on open water breaks up when you're close
 float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -66,7 +88,13 @@ void main() {
   vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), up) + vec3(1e-6, 0.0, 0.0));
   vec3 north = cross(up, east);
 
-  vec3 albedo = texture2D(uColor, uColorUV.xy + vUv * uColorUV.zw).rgb;
+  vec2 cuv = uColorUV.xy + vUv * uColorUV.zw;
+  vec3 albedo = texture2D(uColor, cuv).rgb;
+  // six levels coarser, for the country round a pixel rather than the pixel (Rome's gold below): at
+  // four, the gold went light and dark with every patch of sand, the land's own texture turned over.
+  // the slopes are taken here, where every pixel runs, so the read can sit behind a branch
+  vec2 cdx = dFdx(cuv) * 64.0;
+  vec2 cdy = dFdy(cuv) * 64.0;
 
   // terrain tile: east slope | north slope on top, water mask below
   vec2 tuv = clamp(uTerrainUV.xy + vUv * uTerrainUV.zw, 0.0, 1.0);
@@ -84,6 +112,12 @@ void main() {
 
   // the ancient world gets the same Earth with a slightly drier, warmer grade
   albedo = mix(vec3(lum(albedo)), albedo, mix(1.0, 0.9, land));
+  // the land a touch warmer still, its shadows kept
+  albedo = mix(albedo, albedo * vec3(1.06, 1.0, 0.9), land);
+  // and the sea deeper and a richer blue, the shallows still showing through
+  float sl = lum(albedo);
+  vec3 sea = (vec3(sl) + (albedo - vec3(sl)) * 1.28) * vec3(0.54, 0.82, 1.16);
+  albedo = mix(albedo, max(sea, vec3(0.0)), water);
 
   // territory, drawn in screen space and laid into the land so it takes the terrain's light
   vec4 ov = texture2D(uOverlay, gl_FragCoord.xy / uViewport);
@@ -96,8 +130,17 @@ void main() {
     inLens = 1.0 - smoothstep(uLens.z - uLens.w, uLens.z, lensD);
     if (inLens > 0.0) ov = mix(ov, texture2D(uOverlayLens, (gl_FragCoord.xy - uLensBox.xy) * uLensBox.zw), inLens);
   }
+  bool glass = inLens > 0.5;
+  // the fill as drawn, before it steps back close in: the inner stroke goes by this
+  vec4 ovRaw = ov;
   // territory steps back as you come in close, the land itself is the point down there
   ov *= uTintFade;
+  // while the lens is open the lands outside it step back about a quarter, so the eye goes inside:
+  // a little thinner and a third of their colour gone. thinner alone let the forest through Gaul's
+  // gold and turned it to mud
+  float back = uLens.z > 0.0 ? uLensDim * (1.0 - inLens) : 0.0;
+  float outside = 1.0 - 0.15 * back;
+  ov *= outside;
   if (ov.a > 0.002) {
     // Rome's own lands keep close to one lightness wherever they lie: the land moves the gold a
     // little, so texture and river valleys still read, and the relief comes from the light. it had
@@ -113,14 +156,52 @@ void main() {
     float rg = tint.g / max(tint.r, 1e-3);
     float warm = smoothstep(0.35, 0.6, (tint.r - tint.b) / max(tint.r, 1e-3)) * (1.0 - smoothstep(0.82, 0.9, rg));
     float strong = smoothstep(0.3, 0.55, ov.a) * warm;
-    float k = mix(clamp(pow(l / 0.16, 0.55), 0.42, 1.45), 1.08 * clamp(pow(l / 0.16, 0.22), 0.82, 1.18), strong);
+    float kRome = 1.08 * clamp(pow(l / 0.16, 0.22), 0.82, 1.18);
+    float k = mix(clamp(pow(l / 0.16, 0.55), 0.42, 1.45), kRome, strong);
     vec3 tinted = tint * k;
     // and a strong fill is laid on more fully from a distance, so little of the land's own colour
     // shows through it: forest and sand under the same gold give the same gold. coming in over a
     // province the land's own texture is what there is to see, and it shows again
     float a = clamp(ov.a, 0.0, 1.0);
     a = 1.0 - pow(1.0 - a, 1.0 + 0.3 * strong * clamp((uTintFade - 0.7) / 0.3, 0.0, 1.0));
+    if (strong > 0.01) {
+      // Rome's gold clears the ground it lies on by more than ten steps of lightness, so Roman Syria
+      // reads as Roman over the steppe and the empire survives a grey copy. over bright dry country
+      // (the Syrian steppe is 68 in the imagery, Egypt 72, Tunisia 57; Gaul and Italy 25 to 33) all
+      // of Rome's golds go darker and deeper together, so a province still stands lighter than a
+      // client; elsewhere they keep their own lightness. judged by the country round about, never
+      // the single pixel, so the gold changes with the region and the ridges under it keep their
+      // texture. the province's gold (its luminance, 0.237) is the one set against the ground
+      vec3 reg = textureGrad(uColor, cuv, cdx, cdy).rgb;
+      reg = mix(vec3(lum(reg)), reg, mix(1.0, 0.9, land)) * mix(vec3(1.0), vec3(1.06, 1.0, 0.9), land);
+      float lr = lum(reg);
+      float lg = lstar(lr);
+      float yNat = 0.237 * 1.08 * clamp(pow(lr / 0.16, 0.22), 0.82, 1.18);
+      // the province's gold as it would show laid on at a over this country, and as it should
+      float lNat = lstar(mix(lr, yNat, a));
+      float dry = smoothstep(49.0, 58.0, lg) * strong;
+      float lWant = mix(lNat, min(lNat, lg - 17.0), dry);
+      float yWant = max(0.012, (ylin(lWant) - (1.0 - a) * lr) / max(a, 0.05));
+      vec3 deep = max(mix(vec3(lum(tint)), tint, 1.0 + 0.3 * dry), vec3(0.0));
+      deep *= lum(tint) / max(lum(deep), 1e-4);
+      tinted = mix(tinted, deep * kRome * min(1.0, yWant / yNat), strong);
+    }
+    tinted = mix(tinted, vec3(lum(tinted)), 0.35 * back);
     albedo = mix(albedo, tinted, a * land);
+    // a crisp inner edge in the fill's own colour, a fifth lighter and a pixel and a half wide:
+    // where this fill meets nothing, or another colour, that far away. it keeps its strength close
+    // in, where the fill steps back, and a faint fill (a people barely known) has none. not across
+    // the lens's soft rim, where the two years' territories are mixed
+    float edgeW = smoothstep(0.4, 0.49, ovRaw.a) * abs(inLens * 2.0 - 1.0);
+    if (edgeW > 0.01) {
+      float px = 1.5 * uDpr;
+      float cut = cutAt(ovRaw, territoryAt(vec2(px, 0.0), glass));
+      cut = max(cut, cutAt(ovRaw, territoryAt(vec2(-px, 0.0), glass)));
+      cut = max(cut, cutAt(ovRaw, territoryAt(vec2(0.0, px), glass)));
+      cut = max(cut, cutAt(ovRaw, territoryAt(vec2(0.0, -px), glass)));
+      vec3 lighter = min(tinted * 1.7 + 0.01, vec3(1.0));
+      albedo = mix(albedo, lighter, cut * edgeW * 0.9 * outside * land);
+    }
   }
 
   // what the Mediterranean world couldn't yet see recedes behind a veil
@@ -136,14 +217,19 @@ void main() {
   vec3 n = normalize(east * (-slope.x * ex) + north * (-slope.y * ex) + up);
 
   float mus = dot(up, uSun);
-  vec3 sunAtGround = SUN_I * sunlightAt(RG, mus);
-  float ndl = max(0.0, dot(n, uSun));
+  // seen whole, the planet is lit as a film lights it: the sun wraps a little past the terminator
+  // and dies over a band, warmed by the long way through the air there. half the band a film would
+  // give it, and the warmth taken no lower than a sun eight degrees up, so a desert by the
+  // terminator goes amber and never rust
+  float wrapK = 0.1 * uFar;
+  vec3 sunAtGround = SUN_I * mix(sunlightAt(RG, mus), transmittanceTo(RG, max(mus, 0.14)), uFar);
+  float ndl = max(0.0, (dot(n, uSun) + wrapK) / (1.0 + wrapK));
   // keep relief from lighting up past the terminator
-  ndl *= smoothstep(-0.06, 0.08, mus);
+  ndl *= smoothstep(mix(-0.06, -0.1, uFar), mix(0.08, 0.19, uFar), mus);
   float dayness = smoothstep(-0.25, 0.15, mus);
-  vec3 skyAmbient = vec3(0.32, 0.42, 0.62) * (0.3 + 0.7 * dayness) * dayness;
-  // moonlight: the night side keeps its continents, just
-  vec3 night = vec3(0.034, 0.042, 0.068);
+  vec3 skyAmbient = vec3(0.32, 0.42, 0.62) * (0.3 + 0.7 * dayness) * dayness * mix(1.0, 0.9, uFar);
+  // moonlight: the night side keeps its continents, just; from far out a little darker, against deeper space
+  vec3 night = mix(vec3(0.034, 0.042, 0.068), vec3(0.022, 0.028, 0.05), uFar);
   vec3 L = albedo / PI * (sunAtGround * ndl + skyAmbient) + albedo * night;
 
   // open water: a GGX sun glint and a little sky at grazing angles
@@ -168,8 +254,9 @@ void main() {
     float F = 0.02 + 0.98 * pow(max(0.0, 1.0 - vdh), 5.0);
     float nv = max(0.05, dot(nw, V));
     float nl = max(0.0, dot(nw, uSun));
-    // seen from orbit the glint is a broad soft sheen, not a hot spot
-    float spec = min(D * F * 0.25 / nv, 1.2) * 0.16;
+    // seen from orbit the glint is a broad soft sheen, not a hot spot; with the whole planet in
+    // view it was a white haze over the Atlantic, so there it is only a trace
+    float spec = min(D * F * 0.25 / nv, 1.2) * 0.16 * mix(1.0, 0.18, uFar);
     L += water * (1.0 - veil * 0.7) * spec * sunAtGround * nl;
     float Fv = 0.02 + 0.98 * pow(max(0.0, 1.0 - nv), 5.0);
     L += water * Fv * vec3(0.08, 0.14, 0.26) * dayness;
@@ -185,14 +272,21 @@ void main() {
   // than half a level in 255 on average (measured 2026-12-15)
   vec3 haze = scatter(uCamPos, rd, tStart, max(tStart, tEnd), uSun, 4, trans);
   // the real thing washes the ground out more than a map can afford; keep a third of it,
-  // which still thickens properly toward the limb
-  L = L * mix(vec3(1.0), trans, 0.42) + haze * 0.3;
+  // which still thickens properly toward the limb (a little less from far out, where the limb's
+  // own light carries the air)
+  L = L * mix(vec3(1.0), trans, mix(0.42, 0.37, uFar)) + haze * mix(0.3, 0.25, uFar);
+  if (uFar > 0.0) {
+    // the limb: a thin cold edge where the planet turns away, bright on the sun's side and a
+    // trace on the night's
+    float fres = pow(1.0 - max(0.0, dot(up, V)), 6.0);
+    L += vec3(0.16, 0.3, 0.62) * fres * (0.12 + 0.88 * smoothstep(-0.2, 0.55, mus)) * 1.2 * uFar;
+  }
 
   if (inLens > 0.0) {
-    // the glass: a breath more light inside, falling off into a soft shade just inside the rim,
-    // so the circle reads as a lens laid on the planet rather than a hole cut in it
-    float edge = smoothstep(uLens.z - uLens.w * 4.0, uLens.z - uLens.w * 0.5, lensD);
-    L *= mix(1.04, 0.8, edge) * inLens + (1.0 - inLens);
+    // the glass: a breath more light inside, falling off into a soft shade over the last 14 px
+    // inside the rim, so the circle reads as a lens laid on the planet rather than a hole cut in it
+    float shade = smoothstep(uLens.z - 14.0 * uDpr, uLens.z - uLens.w * 0.5, lensD);
+    L *= mix(1.03, 0.74, shade * shade) * inLens + (1.0 - inLens);
   }
 
   gl_FragColor = vec4(displayColour(L, uExposure), 1.0);
@@ -215,6 +309,7 @@ uniform mat4 uInvViewProj;
 uniform vec3 uCamPos;
 uniform vec3 uSun;
 uniform float uExposure;
+uniform float uFar;
 varying vec2 vNdc;
 void main() {
   vec4 w = uInvViewProj * vec4(vNdc, 1.0, 1.0);
@@ -226,6 +321,10 @@ void main() {
   vec3 trans;
   vec3 L = scatter(uCamPos, rd, max(0.0, ta.x), ta.y, uSun, 14, trans);
   float t = dot(trans, vec3(0.3333));
+  // from far out the air is a thin luminous rim, a little brighter than the physics gives, with a
+  // faint cold line round the night side where the planet's edge would be lost against space
+  float thick = 1.0 - t;
+  L = L * mix(1.0, 1.6, uFar) + vec3(0.05, 0.11, 0.26) * thick * thick * 1.7 * uFar;
   gl_FragColor = vec4(displayColour(L, uExposure), t);
 }
 `;
@@ -287,7 +386,8 @@ void main() {
   vec3 eq = transpose(uSky) * rd;
   vec2 uv = vec2(atan(eq.x, eq.z) / 6.2831853 + 0.5, asin(clamp(eq.y, -1.0, 1.0)) / 3.14159265 + 0.5);
   float l = texture2D(uMilky, uv).r * ${MILKY_SPAN.toFixed(2)};
-  vec3 col = vec3(0.62, 0.66, 0.78) * l * 0.045 + vec3(0.004, 0.005, 0.009);
+  // deep space: the band a breath over black, and the black itself nearly true
+  vec3 col = vec3(0.6, 0.64, 0.78) * l * 0.032 + vec3(0.0016, 0.0021, 0.004);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -352,14 +452,20 @@ void main() {
   vec3 colour = lens ? uColorL : uColor;
   float pulse = lens ? 0.0 : uPulse;
   vec2 fc = (gl_FragCoord.xy + uFragOffset) / uDpr;
-  if (pattern > 0.5 && pattern < 1.5) {
-    // breakaway: Roman fabric not obeying Rome, the provincial colour cut by a hatch
-    float s = mod(fc.x + fc.y, 8.0);
-    a *= smoothstep(2.4, 3.4, s) * (1.0 - smoothstep(6.6, 7.6, s)) * 0.85 + 0.15;
+  if (lens && pattern > 0.5) {
+    // inside the time lens a hatch or a grid of dots under the glass's own edges was noise: the
+    // held-but-not-for-long and the breaking-away lands are a light wash there
+    a *= 0.55;
+  } else if (pattern > 0.5 && pattern < 1.5) {
+    // breakaway: Roman fabric not obeying Rome, the provincial colour cut by a hatch. a soft one,
+    // half the fill's strength between its bands, so it reads as a texture and not as noise
+    float s = mod(fc.x + fc.y, 9.0);
+    a *= mix(0.5, 1.0, smoothstep(2.2, 3.4, s) * (1.0 - smoothstep(6.8, 8.0, s)));
   } else if (pattern > 1.5) {
-    // transient: held, but not for long
-    vec2 cell = mod(fc, 7.0) - 3.5;
-    a *= mix(0.25, 1.0, smoothstep(1.2, 2.0, length(cell)));
+    // transient: held, but not for long. a fill with small soft gaps, far enough apart to read as
+    // one land
+    vec2 cell = mod(fc, 9.0) - 4.5;
+    a *= mix(0.45, 1.0, smoothstep(1.0, 2.0, length(cell)));
   }
   vec3 col = mix(colour, vec3(1.0, 0.96, 0.88), pulse * 0.7);
   a = max(a, pulse * 0.55);

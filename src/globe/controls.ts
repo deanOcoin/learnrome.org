@@ -6,8 +6,44 @@
 // slides, for a phone held in one hand; a key pushes the globe the way a flick would
 
 import { Quaternion, Vector3 } from 'three';
-import { frameAt, raySphere } from './geo';
+import { frameAt, raySphere, toLonLat, toVec } from './geo';
 import type { GlobeCamera } from './camera';
+
+// a thumb on a phone from far out: the planet turns at one rate for every pixel, the rate at the
+// middle of the view. holding the ground under the thumb, as a mouse does, turned it by a great arc
+// for each pixel near the limb, and one casual swipe sent Europe off the screen. from this distance
+// out (earth radii), where the planet is mostly in view
+export const ARC_FROM = 0.8;
+// and the middle of the view is held to the lands this history is about, with a give past them
+// that springs back: degrees of longitude and latitude, and how far past it a drag can stretch
+export const BAND = { lon0: -20, lon1: 90, lat0: 10, lat1: 60 };
+export const BAND_GIVE = 9;
+// a flick under a thumb from far out coasts less far, and never faster than this (radians a ms)
+const ARC_SPIN_MS = 300;
+const ARC_SPIN_MAX = 0.0016;
+
+export interface Band {
+  lon0: number;
+  lon1: number;
+  lat0: number;
+  lat1: number;
+}
+
+/** the band, widened to take in where a drag began (a view the app flew outside it is not pulled back by a touch) */
+export function bandFrom(lon: number, lat: number): Band {
+  return { lon0: Math.min(BAND.lon0, lon), lon1: Math.max(BAND.lon1, lon), lat0: Math.min(BAND.lat0, lat), lat1: Math.max(BAND.lat1, lat) };
+}
+
+/** a degree past the band shows as less than one, up to BAND_GIVE at the most */
+export function give(x: number, lo: number, hi: number): number {
+  const soft = (over: number) => BAND_GIVE * (1 - Math.exp(-over / BAND_GIVE));
+  return x < lo ? lo - soft(lo - x) : x > hi ? hi + soft(x - hi) : x;
+}
+
+/** where the view's middle shows for where the thumb has taken it, as [lon, lat] */
+export function inBand(lon: number, lat: number, b: Band): [number, number] {
+  return [give(lon, b.lon0, b.lon1), give(lat, b.lat0, b.lat1)];
+}
 
 export interface ControlEvents {
   change: () => void;
@@ -51,6 +87,13 @@ export class Controls {
   private owed = { z: 0, x: 0, y: 0 };
   // the camera's distance when a press came down, which a one-thumb zoom scales from
   private dist0 = 0;
+  // a thumb's drag from far out (ARC_FROM): where it has taken the view's middle, before the band's
+  // give, and the band it is held to
+  private arc: { raw: Vector3; band: Band } | null = null;
+  // a flick's coast that is held to the band, and where a drag let go past the band springs back to
+  private spinBand: Band | null = null;
+  private spinMs = 420;
+  private spring: Vector3 | null = null;
   enabled = true;
   /** off under reduced motion: a wheel's zoom and a key's push land at once */
   glide = true;
@@ -131,6 +174,9 @@ export class Controls {
     this.el.setPointerCapture(e.pointerId);
     this.ptrs.set(e.pointerId, { x, y, x0: x, y0: y, t0: performance.now(), button: e.button });
     this.spin = null;
+    this.spinBand = null;
+    this.spring = null;
+    this.arc = null;
     this.owed.z = 0;
     this.samples = [];
     // a tap still waiting to count: a press right beside it is probably the second half of a
@@ -151,6 +197,10 @@ export class Controls {
       this.mode = again ? 'zoom' : turn ? 'turn' : 'rotate';
       this.grab = turn ? null : this.hit(x, y);
       this.dist0 = this.cam.view.distance;
+      if (this.mode === 'rotate' && e.pointerType === 'touch' && this.cam.view.distance > ARC_FROM) {
+        const [lon, lat] = toLonLat(this.cam.view.target);
+        this.arc = { raw: this.cam.view.target.clone(), band: bandFrom(lon, lat) };
+      }
     } else if (this.ptrs.size === 2) {
       const [a, b] = [...this.ptrs.values()];
       this.mode = 'pinch';
@@ -184,7 +234,27 @@ export class Controls {
       this.dragOn = true;
       this.on.drag?.(true);
     }
-    if (this.mode === 'rotate') {
+    if (this.mode === 'rotate' && this.arc) {
+      // the view's middle turns by the drag at the middle's own rate, and shows through the band's give
+      const k = this.cam.view.distance / this.cam.focalPx();
+      const axis = this.cam.up.clone().multiplyScalar(x - px).add(this.cam.right.clone().multiplyScalar(y - py));
+      const ang = axis.length() * k;
+      if (ang > 0) {
+        const a = this.arc;
+        a.raw.applyQuaternion(new Quaternion().setFromAxisAngle(axis.normalize(), -ang)).normalize();
+        // past the band's give the thumb only stretches it further: kept within reach of it, so the
+        // view's middle never wraps round the planet behind the band
+        const [lon, lat] = toLonLat(a.raw);
+        const rl = Math.min(Math.min(179, a.band.lon1 + 60), Math.max(Math.max(-179, a.band.lon0 - 60), lon));
+        const rt = Math.min(Math.min(89, a.band.lat1 + 60), Math.max(Math.max(-89, a.band.lat0 - 60), lat));
+        toVec(rl, rt, a.raw);
+        const [sl, st] = inBand(rl, rt, a.band);
+        const q = new Quaternion().setFromUnitVectors(this.cam.view.target, toVec(sl, st));
+        this.rotateRig(q);
+        this.sample(q);
+      }
+      this.on.change();
+    } else if (this.mode === 'rotate') {
       if (this.grab) {
         const q = this.pin(this.grab, x, y);
         if (q) this.sample(q);
@@ -275,9 +345,15 @@ export class Controls {
           this.waiting = { x: p.x, y: p.y };
           this.pendingTap = window.setTimeout(() => this.flushTap(), DOUBLE_MS);
         }
-      } else if (!multi && this.mode === 'rotate') this.fling();
+      } else if (!multi && this.mode === 'rotate') {
+        // let go past the band: it springs back, and does not coast on out
+        const back = this.arc ? this.backToBand(this.arc.band) : null;
+        if (back) this.springTo(back);
+        else this.fling();
+      }
       this.mode = 'none';
       this.grab = null;
+      this.arc = null;
     } else if (this.ptrs.size === 1) {
       // lifting one finger of two goes back to dragging from where the other one is
       const [rest] = [...this.ptrs.values()];
@@ -303,6 +379,10 @@ export class Controls {
     const axis = new Vector3(total.x, total.y, total.z).normalize();
     if (total.w < 0) axis.negate();
     this.spin = { axis, rate: angle / dt };
+    // a thumb's flick from far out coasts a shorter way, held to the band
+    this.spinMs = this.arc ? ARC_SPIN_MS : 420;
+    this.spinBand = this.arc ? this.arc.band : null;
+    if (this.arc) this.spin.rate = Math.min(ARC_SPIN_MAX, this.spin.rate * 0.8);
     // the loop may have parked between the last move and the finger lifting: wake it, or the
     // fling would wait for whatever next woke it, and then jump
     this.on.change();
@@ -320,15 +400,46 @@ export class Controls {
     if (this.spin) {
       const ang = this.spin.rate * dtMs;
       this.rotateRig(new Quaternion().setFromAxisAngle(this.spin.axis, ang));
-      this.spin.rate *= Math.exp(-dtMs / 420);
+      this.spin.rate *= Math.exp(-dtMs / this.spinMs);
       if (this.spin.rate < 2e-6) this.spin = null;
+      // a coast held to the band stops at its edge and settles back onto it
+      const back = this.spinBand ? this.backToBand(this.spinBand) : null;
+      if (back) {
+        this.spin = null;
+        this.springTo(back);
+      }
+      if (!this.spin) this.spinBand = null;
       this.on.change();
     }
-    return !!this.spin || this.owed.z !== 0;
+    if (this.spring) {
+      const q = new Quaternion().setFromUnitVectors(this.cam.view.target, this.spring);
+      const left = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
+      if (left < 2e-4 || !this.glide) {
+        this.rotateRig(q);
+        this.spring = null;
+      } else this.rotateRig(new Quaternion().slerp(q, 1 - Math.exp(-dtMs / 140)));
+      this.on.change();
+    }
+    return !!this.spin || this.owed.z !== 0 || !!this.spring;
+  }
+
+  /** the nearest point of the band to the view's middle, or null while it is inside */
+  private backToBand(b: Band): Vector3 | null {
+    const [lon, lat] = toLonLat(this.cam.view.target);
+    const cl = Math.min(b.lon1, Math.max(b.lon0, lon));
+    const ct = Math.min(b.lat1, Math.max(b.lat0, lat));
+    return Math.abs(cl - lon) > 0.05 || Math.abs(ct - lat) > 0.05 ? toVec(cl, ct) : null;
+  }
+
+  private springTo(to: Vector3) {
+    this.spring = to;
+    this.on.change();
   }
 
   stopSpin() {
     this.spin = null;
+    this.spinBand = null;
+    this.spring = null;
     this.owed.z = 0;
   }
 
@@ -342,8 +453,11 @@ export class Controls {
     // one press goes a sixth of the window's height over the ground, and no more than a seventh
     // of the way to the pole from far out, where the window holds the whole planet
     const reach = Math.min(0.25, (this.cam.height / 6 / this.cam.focalPx()) * this.cam.view.distance);
-    if (this.glide && !this.ptrs.size) this.spin = { axis: axis.normalize(), rate: reach / 420 };
-    else {
+    if (this.glide && !this.ptrs.size) {
+      this.spin = { axis: axis.normalize(), rate: reach / 420 };
+      this.spinMs = 420;
+      this.spinBand = null;
+    } else {
       // under a hand the coast would wait for the hand to lift (step), so the turn lands at once,
       // and the hand holds what the turn brought under it: the point it had would pull it back
       const q = new Quaternion().setFromAxisAngle(axis.normalize(), reach);

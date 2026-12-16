@@ -67,6 +67,11 @@ const ROMAN_STYLE: Record<string, { colour: string; strength: number; pattern: n
   'rival-steppe': { colour: '--color-rival-steppe', strength: 0.58, pattern: 0 },
 };
 
+/** the css colour variable a corpus status is drawn in, or null for a land the corpus leaves to the world layer */
+export function statusColourVar(status: string): string | null {
+  return ROMAN_STYLE[status]?.colour ?? null;
+}
+
 /** world family -> css colour variable */
 export function familyColourVar(family: string): string {
   switch (family) {

@@ -50,7 +50,8 @@ import { globeIsUp } from './watchdog';
 import { smallScreen } from './support';
 import { makeTransmittanceTexture } from './atmosphere';
 import { FULLSCREEN_VERT, LAMP_FRAG, LAMP_VERT, MILKY_BAKE_FRAG, MILKY_FRAG, SKY_FRAG } from './shaders';
-import { KEEP_GEOMETRY, OverlayLayer, familyColourVar } from './overlay';
+import { KEEP_GEOMETRY, OverlayLayer, familyColourVar, statusColourVar } from './overlay';
+import { cssLinear } from './palette';
 import { LineSet, type LineStyle } from './lines';
 import { LabelLayer, isGlyph, type LabelSpec } from './labels';
 import { loadStars, skyMatrix } from './stars';
@@ -185,6 +186,11 @@ const WARM_SLICE_MS = 4;
 const LENS_NAMES = 4;
 // the Roman borders the time lens cuts at its rim, and draws again inside it for its own year
 const LENS_LINES = ['province', 'frontierGlow', 'frontier', 'contested', 'rival', 'lost'] as const;
+// the one slow pulse of the changed lands' edges as the lens's year changes, seconds; and their
+// strength after it, and at its height
+const LENS_PULSE = 1.8;
+const LENS_EDGE = 0.78;
+const LENS_EDGE_PEAK = 1;
 
 const STYLES: Record<string, LineStyle> = {
   province: { colour: '--color-ink', width: 0.8, opacity: 0.2 },
@@ -266,6 +272,11 @@ export class GlobeEngine {
   /** the lens's year's borders, drawn only inside the glass */
   private lensLines = new Map<string, LineSet>();
   private lensKey = '';
+  /** the edges of the lands whose standing differs between the two years, inside the glass: a set a colour */
+  private lensDiff: LineSet[] = [];
+  private lensDiffKey = '';
+  /** seconds into the one slow pulse those edges give as the lens's year changes */
+  private lensPulse = LENS_PULSE;
   private lensProj = new Matrix4();
   private lensNarrow = new Matrix4();
   private milkyRT: WebGLRenderTarget | null = null;
@@ -473,6 +484,10 @@ export class GlobeEngine {
       uLensBox: { value: new Vector4(0, 0, 1, 1) },
       // added to gl_FragCoord by the fills' patterns, so a hatch keeps its phase in the lens's target
       uFragOffset: { value: new Vector2(0, 0) },
+      // how far the lands outside an open lens have stepped back (eased in the loop)
+      uLensDim: { value: 0 },
+      // the planet seen whole: its far-view light (render)
+      uFar: { value: 0 },
       uKnownA: { value: this.knownTex[0] },
       uKnownB: { value: this.knownTex[1] },
       uKnownMix: { value: 1 },
@@ -514,6 +529,7 @@ export class GlobeEngine {
           uSun: this.shared.uSun,
           uExposure: this.shared.uExposure,
           uTransmittance: this.shared.uTransmittance,
+          uFar: this.shared.uFar,
         },
         depthTest: false,
         depthWrite: false,
@@ -734,6 +750,8 @@ export class GlobeEngine {
     const lands = this.flight ? this.flight.start + this.flight.duration : 0;
     this.overlay?.setRoman(control, new Set(changed), instant || this.reduceMotion, lands);
     this.rebuildRomanLines();
+    // the year on screen changed under an open lens: what differs between the two is new
+    if (this.lens) this.rebuildLensDiff();
     this.relabel();
     this.dirty = true;
   }
@@ -1525,6 +1543,56 @@ export class GlobeEngine {
     }
   }
 
+  /**
+   * only the difference glows: the lands whose standing differs between the lens's year and the
+   * year on screen get a bright edge inside the glass, in their colour in the lens's year (the
+   * names' ivory where that year leaves them to the world layer), and one slow pulse as either
+   * year changes. a set of lines a colour, made only when the two years' statuses change
+   */
+  private rebuildLensDiff() {
+    const lens = this.lens;
+    const key = lens ? this.regions.map((r) => `${this.control[r.id as RegionId] ?? ''}>${lens.control[r.id as RegionId] ?? ''}`).join(',') : '';
+    if (key === this.lensDiffKey) return;
+    this.lensDiffKey = key;
+    for (const l of this.lensDiff) l.dispose();
+    this.lensDiff = [];
+    if (!lens || this.storyOn) return;
+    const shown = (s: string) => s !== 'unshown' && s !== 'lost';
+    const byColour = new Map<string, LonLat[][]>();
+    for (const r of this.regions) {
+      const now = this.control[r.id as RegionId] ?? 'unshown';
+      const then = lens.control[r.id as RegionId] ?? 'unshown';
+      if (now === then || (!shown(now) && !shown(then))) continue;
+      const colour = (shown(then) && statusColourVar(then)) || '--color-ink';
+      const lines = byColour.get(colour) ?? [];
+      lines.push(...this.outlineOf(r.id as RegionId));
+      byColour.set(colour, lines);
+    }
+    for (const [colour, lines] of byColour) {
+      const l = new LineSet(this.lineScene, this.shared, { colour, width: 2, opacity: LENS_EDGE, lit: false }, 5);
+      l.mat.uniforms.uLensSide.value = -1;
+      // bright: the land's own colour a third of the way to white
+      const c = cssLinear(colour);
+      l.mat.uniforms.uColor.value = c.map((v) => v + (1 - v) * 0.35);
+      l.set(lines, 0);
+      this.lensDiff.push(l);
+    }
+    this.lensPulse = this.reduceMotion ? LENS_PULSE : 0;
+    this.pulseLensDiff();
+  }
+
+  /** where the changed lands' edges are in their pulse: up out of nothing, a slow swell, and settled */
+  private pulseLensDiff() {
+    const t = this.lensPulse / LENS_PULSE;
+    const rise = Math.min(1, this.lensPulse / 0.3);
+    const swell = t < 1 ? Math.sin(Math.PI * t) : 0;
+    const o = (LENS_EDGE + (LENS_EDGE_PEAK - LENS_EDGE) * swell) * (this.reduceMotion ? 1 : rise);
+    for (const l of this.lensDiff) {
+      l.hold(o);
+      l.mat.uniforms.uWidth.value = 2 + swell;
+    }
+  }
+
   private romanGroups(control: Record<string, ControlStatus>): Record<string, LonLat[][]> {
     const groups: Record<string, LonLat[][]> = { province: [], frontier: [], contested: [], rival: [], lost: [] };
     for (const arc of this.arcs) {
@@ -1576,6 +1644,7 @@ export class GlobeEngine {
     if (!was || !l || was.control !== l.control || was.year !== l.year) {
       this.overlay?.setLensRoman(l ? l.control : null, !was ? (this.reduceMotion ? 'instant' : 'now') : this.reduceMotion ? 'instant' : 'lens');
       this.rebuildLensLines();
+      this.rebuildLensDiff();
       this.relabel();
     }
     // moved: the few names the glass holds are the ones now under it (made at most every NAMES_MS)
@@ -2230,6 +2299,18 @@ export class GlobeEngine {
     if (this.overlay?.animate(dt)) animating = true;
     for (const l of this.romanLines.values()) if (l.animate(dt)) animating = true;
     for (const l of this.lensLines.values()) if (l.animate(dt, 0.4)) animating = true;
+    if (this.lensPulse < LENS_PULSE) {
+      this.lensPulse = Math.min(LENS_PULSE, this.lensPulse + dt);
+      this.pulseLensDiff();
+      animating = true;
+    }
+    // the lands outside an open lens step back over a moment; closed, the shader drops it at once
+    const ld = this.shared.uLensDim;
+    const dimTo = this.lens ? 1 : 0;
+    if (ld.value !== dimTo) {
+      ld.value = dimTo === 0 || this.reduceMotion ? dimTo : Math.min(1, ld.value + dt / 0.4);
+      animating = true;
+    }
     if (this.worldLines) {
       if (this.worldLines.firm.animate(dt)) animating = true;
       if (this.worldLines.soft.animate(dt)) animating = true;
@@ -2402,13 +2483,22 @@ export class GlobeEngine {
     const sh = this.shared;
     sh.uCamPos.value.copy(cam.position);
     // studio light from the upper left, so whatever you look at is lit and the terminator
-    // falls across the far limb
+    // falls across the far limb. with the planet seen whole it comes a little more from the
+    // side, so the night takes the far edge as it does in a photograph of the Earth
+    const d = cam.view.distance;
+    const far = Math.min(1, Math.max(0, (d - 1.6) / 0.7));
+    sh.uFar.value = far * far * (3 - 2 * far);
+    const f = sh.uFar.value;
     const back = cam.forward.clone().negate();
-    sh.uSun.value.copy(cam.right).multiplyScalar(-0.6).addScaledVector(cam.up, 0.55).addScaledVector(back, 0.58).normalize();
+    sh.uSun.value
+      .copy(cam.right)
+      .multiplyScalar(-0.6 - 0.07 * f)
+      .addScaledVector(cam.up, 0.55 - 0.065 * f)
+      .addScaledVector(back, 0.58 - 0.04 * f)
+      .normalize();
     sh.uPxPerRad.value = cam.focalPx() / Math.max(1e-6, cam.view.distance);
     // relief exaggeration eases off as you come in, so mountains read from orbit without
     // turning into cliffs up close
-    const d = cam.view.distance;
     sh.uExag.value = 3 + 9 * Math.min(1, Math.max(0, (d - 0.08) / 2.2));
     sh.uTintFade.value = 0.5 + 0.5 * Math.min(1, Math.max(0, (d - 0.05) / 0.5));
     sh.uInvViewProj.value.multiplyMatrices(cam.cam.projectionMatrix, cam.cam.matrixWorldInverse).invert();
@@ -2590,6 +2680,7 @@ export class GlobeEngine {
     this.overlayRT.dispose();
     this.lensRT?.dispose();
     for (const l of this.lensLines.values()) l.dispose();
+    for (const l of this.lensDiff) l.dispose();
     this.milkyRT?.dispose();
     for (const t of this.knownTex) t.dispose();
     this.renderer.dispose();
