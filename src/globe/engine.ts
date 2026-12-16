@@ -2073,13 +2073,21 @@ export class GlobeEngine {
       // BCE, Carthage over Tunisia before 146. where the lens's corpus holds the ground, it names it
       if (this.world) {
         const nowPowers = new Set(this.world.active(this.year).map((a) => `${a.polity.id}#${a.phase.name ?? a.polity.name}`));
+        // a power whose own name stands far off (the Achaemenid Empire's is in Iran) is named in the
+        // glass where it holds the ground below the glass's middle
+        const g = this.controls.hit(lens.x, lens.y + lens.r * 0.3);
+        const mid = g ? toLonLat(g) : null;
+        const under = mid ? this.world.polityAt(mid, lens.year)?.polity.id : undefined;
         for (const a of this.world.active(lens.year)) {
           const name = a.phase.name ?? a.polity.name;
           if (nowPowers.has(`${a.polity.id}#${name}`)) continue;
-          if (this.regions.some((r) => shown(lens.control[r.id as RegionId] ?? 'unshown') && inBox(a.phase.label, r.box) && r.polys.some((p) => inPolygon(a.phase.label, p)))) continue;
+          const p0 = this.screenOf(a.phase.label);
+          const near = !!p0 && (p0.x - lens.x) ** 2 + (p0.y - lens.y) ** 2 < lens.r * lens.r;
+          const at = near || a.polity.id !== under || !mid ? a.phase.label : mid;
+          if (this.regions.some((r) => shown(lens.control[r.id as RegionId] ?? 'unshown') && inBox(at, r.box) && r.polys.some((p) => inPolygon(at, p)))) continue;
           said.push({
             id: `lens:p:${a.polity.id}`,
-            at: a.phase.label,
+            at,
             text: name.replace(/^the /, ''),
             kind: 'polity',
             priority: 2300 + (3 - a.polity.rank) * 40,

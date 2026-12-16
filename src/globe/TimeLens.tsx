@@ -363,12 +363,14 @@ interface StripProps {
 }
 
 const GAP_PX = 14;
+// the narrowest the strip goes to stand beside the lens
+const MIN_W = 240;
 
 /** under the lens: what differs, in a sentence; the entries in between, each opening its reading; and what the map cannot say */
 export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen }: StripProps) {
   const ref = useRef<HTMLDivElement>(null);
   const W = Math.min(340, bounds.w - room.left - room.right - 16);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; w?: number } | null>(null);
   // under the glass where it fits, else over it, else beside it, else at the foot of the map
   useLayoutEffect(() => {
     const el = ref.current;
@@ -379,11 +381,17 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
     const T = room.top + 8;
     const B = bounds.h - room.bottom - 8;
     const cx = Math.min(R - W, Math.max(L, view.x - W / 2));
-    const cy = Math.min(B - h, Math.max(T, view.y - h / 2));
     if (view.y + view.r + GAP_PX + h <= B) setPos({ left: cx, top: view.y + view.r + GAP_PX });
     else if (view.y - view.r - GAP_PX - h >= T) setPos({ left: cx, top: view.y - view.r - GAP_PX - h });
-    else if (view.x + view.r + GAP_PX + W <= R) setPos({ left: view.x + view.r + GAP_PX, top: cy });
-    else if (view.x - view.r - GAP_PX - W >= L) setPos({ left: view.x - view.r - GAP_PX - W, top: cy });
+    // beside it, a little narrower if that is what it takes (its height measured at full width
+    // grows a line or two narrower, which the room above and below it leaves)
+    else if (R - (view.x + view.r + GAP_PX) >= MIN_W) {
+      const w = Math.min(W, R - (view.x + view.r + GAP_PX));
+      setPos({ left: view.x + view.r + GAP_PX, top: Math.min(B - h * (W / w), Math.max(T, view.y - (h * (W / w)) / 2)), w });
+    } else if (view.x - view.r - GAP_PX - L >= MIN_W) {
+      const w = Math.min(W, view.x - view.r - GAP_PX - L);
+      setPos({ left: view.x - view.r - GAP_PX - w, top: Math.min(B - h * (W / w), Math.max(T, view.y - (h * (W / w)) / 2)), w });
+    }
     // no room beside it either: on a phone's map the strip would lie over the glass and take the
     // hand that turns it, so it waits (its line is said aloud all the same); on a wider map it
     // keeps to the corner of the map, clear of as much of the glass as it can be
@@ -391,7 +399,7 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
     else setPos({ left: view.x > (L + R) / 2 ? L : R - W, top: Math.max(T, B - h) });
   }, [view.x, view.y, view.r, bounds.w, bounds.h, room.top, room.right, room.bottom, room.left, W, line, rows.length, notes.length]);
   return (
-    <div ref={ref} className="time-lens-strip" style={{ width: W, left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}>
+    <div ref={ref} className="time-lens-strip" style={{ width: pos?.w ?? W, left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}>
       <p className="time-lens-line">{line}</p>
       {rows.length > 0 && (
         <ul className="time-lens-rows" aria-label="In between">

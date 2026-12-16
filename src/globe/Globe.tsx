@@ -169,6 +169,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // the region outlines as lens.ts reads them (what setRegions was given)
   const regionsRef = useRef<RegionShapes | null>(null);
   const [hostSize, setHostSize] = useState({ w: 1, h: 1 });
+  // the world layer has come: the lens can compare powers, places and how much was known
+  const [worldIn, setWorldIn] = useState(false);
   const lensDeps = (): LensDeps | null => (regionsRef.current ? { regions: regionsRef.current, world: worldRef.current, works: loreNow.current.works } : null);
   /** the ground under a lens and how far its rim reaches, km; null off the planet */
   const lensGeo = (v: { x: number; y: number; r: number }) => {
@@ -553,6 +555,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         if (!alive) return;
         const w = new World(world.default as unknown as CompiledWorld);
         worldRef.current = w;
+        setWorldIn(true);
         if (!engine.storyActive) engine.setYear(propsRef.current.event.year);
         engine.setWorld(w);
         propsRef.current.onWorld?.(w);
@@ -588,22 +591,32 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const ease = 1 - (1 - grow) ** 3;
   const lensView = lens && growing ? { x: lens.fx + (lens.x - lens.fx) * ease, y: lens.fy + (lens.y - lens.fy) * ease, r: Math.max(2, lens.r * ease) } : lens;
 
-  // the lens's year drawn by the engine: a new entry keeps the glass where it is, on the year it shows
+  // the lens's year drawn by the engine: a new entry keeps the glass where it is, on the year it
+  // shows. a new year redraws the glass's borders and edges, so while the rim turns quickly the glass
+  // takes a new year at most every LENS_YEAR_MS (the last one always), and follows the hand at once
+  const lensYearAt = useRef<{ at: number; year: number; control: Record<RegionId, ControlStatus> | null }>({ at: 0, year: 0, control: null });
+  const lensYearTimer = useRef(0);
   useEffect(() => {
     const engine = engineRef.current;
+    window.clearTimeout(lensYearTimer.current);
     if (!engine || !dataReady) return;
     if (!lens || !lensView || engine.storyActive) {
       engine.applyLens(null);
+      lensYearAt.current = { at: 0, year: 0, control: null };
       return;
     }
     const P = propsRef.current;
-    engine.applyLens({
-      x: lensView.x,
-      y: lensView.y,
-      r: lensView.r,
-      year: growing ? P.event.year : lens.year,
-      control: growing ? P.control : buildControlTimeline(P.events).stateAt(lens.index),
-    });
+    const year = growing ? P.event.year : lens.year;
+    const ctl = growing ? P.control : buildControlTimeline(P.events).stateAt(lens.index);
+    const was = lensYearAt.current;
+    const apply = (y: number, c: Record<RegionId, ControlStatus>) => {
+      engine.applyLens({ x: lensView.x, y: lensView.y, r: lensView.r, year: y, control: c });
+      if (y !== was.year || c !== was.control) lensYearAt.current = { at: performance.now(), year: y, control: c };
+    };
+    const soon = was.control && (year !== was.year || ctl !== was.control) && performance.now() - was.at < LENS_YEAR_MS;
+    if (!soon || !was.control) return apply(year, ctl);
+    apply(was.year, was.control);
+    lensYearTimer.current = window.setTimeout(() => apply(year, ctl), LENS_YEAR_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lens, grow, dataReady, event.id, control]);
 
@@ -633,7 +646,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // the ticks for where the lens is, kept between its turns (a turn does not move the ground)
   const geoKey = settled ? `${Math.round(settled.x / 6)},${Math.round(settled.y / 6)},${Math.round(settled.r / 6)}` : '';
   const lensGeoNow = useMemo(() => (settled ? lensGeo(settled) : null), [geoKey, dataReady, event.id, viewKey]);
-  const lensTicks = useMemo(() => (lensGeoNow ? ticksAt(lensGeoNow.center, lensGeoNow.radiusKm) : []), [lensGeoNow, lore.works]);
+  const lensTicks = useMemo(() => (lensGeoNow ? ticksAt(lensGeoNow.center, lensGeoNow.radiusKm) : []), [lensGeoNow, lore.works, worldIn]);
   const ticksNow = useRef(lensTicks);
   ticksNow.current = lensTicks;
   const lensInfo = useMemo(() => {
@@ -659,7 +672,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     });
     return { line: lensLine(d), empty: null, rows: rows.slice(-4), more: Math.max(0, rows.length - 4), notes: notes.slice(0, 2) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settled?.index, settled?.year, lensGeoNow, event.id, lore.works]);
+  }, [settled?.index, settled?.year, lensGeoNow, event.id, lore.works, worldIn]);
   // a screen reader hears what the glass shows each time its year settles
   const { onSay: sayLens } = props;
   const saidLens = useRef('');
@@ -745,7 +758,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const c = deps && i >= 0 ? lensDefault(i, deps) : null;
     setLensOffer(c && deps && lensDiff(i, c, c.center, c.radiusKm, deps).layers.length ? { event: event.id, year: c.year } : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [event.id, dataReady, lore.works]);
+  }, [event.id, dataReady, lore.works, worldIn]);
   const lensIsOpen = !!lens;
   useEffect(() => {
     if (lensIsOpen) return;
@@ -1156,6 +1169,8 @@ interface LensAt extends LensState {
 
 // how long the lens takes to grow out of the entry's place
 const LENS_GROW_MS = 240;
+// the quickest the glass takes one year after another while its rim turns
+const LENS_YEAR_MS = 70;
 // the years the rim runs through, the corpus's own: the epilogue's few entries after 476 are
 // reached by a step past its end, and would have taken two fifths of the rim
 const LENS_SPAN: [number, number] = [-1000, 476];
