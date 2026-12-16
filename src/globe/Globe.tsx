@@ -228,7 +228,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const ins = P.insets;
     const free = { l: ins.left, r: w - ins.right, t: ins.top, b: h - ins.bottom };
     // a phone on its side: the screen's year block stands over the top of the map, and the glass
-    // keeps below it (read from the page, so the globe never imports the shell)
+    // keeps clear of it (read from the page, so the globe never imports the shell)
     let block: { l: number; t: number; r: number; b: number } | null = null;
     if (h < 500 && w > h) {
       const yb = document.querySelector('.stage-caption .year-face')?.parentElement?.getBoundingClientRect();
