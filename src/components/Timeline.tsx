@@ -49,7 +49,7 @@ const ERA_FONT = '500 12px "Inter Variable", system-ui, sans-serif';
 const YEAR_FONT = '500 12px "Inter Variable", system-ui, sans-serif';
 // the air between two years' labels, and the finest step each view rules in: the whole story in
 // centuries at most, an era opened up in 25 years at most
-const YEAR_AIR = 22;
+const YEAR_AIR = 30;
 const FINEST_WHOLE = 100;
 const FINEST_OPENED = 25;
 const LEGEND = 'How much of the map Rome held';

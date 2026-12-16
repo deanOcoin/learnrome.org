@@ -178,7 +178,8 @@ export function yearMarks(o: {
   held?: [number, number][];
 }): YearMark[] {
   const cands: { year: number; rank: number; x: number; half: number }[] = [];
-  for (let y = Math.ceil(o.from / 10) * 10; y <= o.to; y += 10) {
+  // every fifth year, so the 25s are there as well as the 10s
+  for (let y = Math.ceil(o.from / 5) * 5; y <= o.to; y += 5) {
     const rank = roundness(y);
     if (rank < o.finest) continue;
     const year = y === 0 ? 1 : y;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barToView, makeTimelineScale, rebalanceSegments, spanWindow, TIMELINE_SEGMENTS, viewEdges, viewToBar, WHOLE_VIEW, yearsWindow, type ScaleView } from './timelineScale';
+import { barToView, makeTimelineScale, rebalanceSegments, spanWindow, TIMELINE_SEGMENTS, viewEdges, viewToBar, WHOLE_VIEW, yearMarks, yearsWindow, type ScaleView } from './timelineScale';
 
 describe('makeTimelineScale', () => {
   const scale = makeTimelineScale();
@@ -201,5 +201,65 @@ describe('a view of the scale with a stretch opened up', () => {
     const { a, b } = viewEdges(half);
     expect(b - a).toBeCloseTo(half.f, 12);
     for (const t of ts) expect(barToView(half, viewToBar(half, t))).toBeCloseTo(t, 9);
+  });
+});
+
+describe('yearMarks', () => {
+  const scale = makeTimelineScale();
+  const label = (y: number) => (y < 0 ? `${-y} BCE` : `${y} CE`);
+  // a bar 1200px long, labels reckoned at 7px a character
+  const marksFor = (view: ScaleView, finest: number, w = 1200, even = true) => {
+    const x = (y: number) => 18 + viewToBar(view, scale.toT(y)) * (w - 36);
+    const width = (y: number) => label(y).length * 7;
+    return { x, width, marks: yearMarks({ from: -1000, to: 1453, finest, x, width, lo: 18, hi: w - 18, air: 30, even }) };
+  };
+  const apart = (m: { year: number; x: number }[], width: (y: number) => number, air: number) => {
+    for (let i = 1; i < m.length; i++) {
+      const gap = m[i].x - width(m[i].year) / 2 - (m[i - 1].x + width(m[i - 1].year) / 2);
+      expect(gap).toBeGreaterThanOrEqual(air - 1e-6);
+    }
+  };
+
+  it('never lets two labels meet, nor run off the bar', () => {
+    for (const view of [WHOLE_VIEW, { v0: 0.4, v1: 0.6, f: 0.6 }, { v0: 0.05, v1: 0.2, f: 0.55 }]) {
+      const { marks, width } = marksFor(view, view === WHOLE_VIEW ? 100 : 25);
+      expect(marks.length).toBeGreaterThan(2);
+      apart(marks, width, 30);
+      for (const m of marks) {
+        expect(m.x - width(m.year) / 2).toBeGreaterThanOrEqual(18);
+        expect(m.x + width(m.year) / 2).toBeLessThanOrEqual(1182);
+      }
+    }
+  });
+
+  it('rules the whole story in centuries at the finest, and an era opened up in 25s or 50s', () => {
+    const whole = marksFor(WHOLE_VIEW, 100).marks;
+    expect(whole.every((m) => m.year === 1 || m.year % 100 === 0)).toBe(true);
+    // the Principate opened up, as One era does
+    const win = spanWindow(scale, -27, 180);
+    const era = marksFor({ ...win, f: 0.64 }, 25).marks.filter((m) => m.year >= -27 && m.year <= 180);
+    expect(era.length).toBeGreaterThanOrEqual(4);
+    expect(era.every((m) => m.year === 1 || m.year % 25 === 0)).toBe(true);
+    expect(era.some((m) => m.year % 100 !== 0 && m.year !== 1)).toBe(true);
+  });
+
+  it('names 1 CE where the count turns, never a year 0', () => {
+    const { marks } = marksFor(WHOLE_VIEW, 100);
+    expect(marks.some((m) => m.year === 0)).toBe(false);
+    expect(marks.some((m) => m.year === 1)).toBe(true);
+  });
+
+  it('keeps clear of a held stretch', () => {
+    const x = (y: number) => 18 + scale.toT(y) * 1164;
+    const width = (y: number) => label(y).length * 7;
+    const held: [number, number][] = [[x(1) - 40, x(1) + 40]];
+    const marks = yearMarks({ from: -1000, to: 1453, finest: 100, x, width, lo: 18, hi: 1182, air: 30, held });
+    for (const m of marks) expect(m.x + width(m.year) / 2 <= held[0][0] || m.x - width(m.year) / 2 >= held[0][1]).toBe(true);
+  });
+
+  it('still finds a few round years on a line too short to rule evenly', () => {
+    const { marks, width } = marksFor(WHOLE_VIEW, 100, 300, false);
+    expect(marks.length).toBeGreaterThanOrEqual(2);
+    apart(marks, width, 30);
   });
 });
