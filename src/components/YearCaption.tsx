@@ -24,10 +24,12 @@ let notes: Notes | null = null;
 const toLine = (y: number) => (y < 0 ? y + 1 : y);
 const fromLine = (l: number) => (l <= 0 ? l - 1 : l);
 
-// the year's face, and the mark's, shared with the hidden copy that measures them. a display size
-// set tight and strong; the mark a small semibold label rather than spaced-out small caps
-const FACE: CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 620, fontSize: 44, letterSpacing: '-0.035em' };
-const MARK = 'year-mark ml-1.5 align-[0.35em] text-[0.36em] font-semibold tracking-[0.01em]';
+// the year's face, and the mark's, shared with the hidden copy that measures them, so the probe
+// measures the light digits the reader sees. a figure set light and tabular: 56px beside the
+// reading, 40 on a phone; the mark 22px (0.39 of 56) in limestone at a regular weight
+const FACE: CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 56, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums' };
+const FACE_PHONE: CSSProperties = { ...FACE, fontSize: 40 };
+const MARK = 'year-mark ml-2 align-baseline text-[0.393em] font-normal tracking-[0]';
 const DIGITS = [...'0123456789'];
 
 // the widest of the numbers lo to hi, given each digit's width. the face has no tabular figures and
@@ -62,7 +64,7 @@ const QUICK_MS = 350;
 
 const RULE_MS = 1300;
 
-export default function YearCaption({ top, left }: { top: number; left: number }) {
+export default function YearCaption({ top, left, receded = false }: { top: number; left: number; /** the opening's card is up: the year steps back */ receded?: boolean }) {
   const app = useApp();
   const { year, era: eraId } = app.event;
   const era = ERAS.find((e) => e.id === eraId);
@@ -82,7 +84,9 @@ export default function YearCaption({ top, left }: { top: number; left: number }
   // the era's note and the ruler's line belong to the page at rest beside the reader. while Rome
   // grows behind the opening (and on a phone, which has this caption only then) the caption is
   // the bare year and name it always was, and all of it unread
-  const live = useViewport().dock === 'side' && !app.opening;
+  const side = useViewport().dock === 'side';
+  const live = side && !app.opening;
+  const face = side ? FACE : FACE_PHONE;
   const [noteOpen, setNoteOpen] = useState(false);
   const eraBtn = useRef<HTMLButtonElement>(null);
   const noteId = useId();
@@ -301,9 +305,9 @@ export default function YearCaption({ top, left }: { top: number; left: number }
   return (
     <>
       {/* over the path's bar while the note is open, so the note is never under it */}
-      <div className="stage-caption pad-x-safe pointer-events-none absolute z-10 select-none" style={{ top, left, zIndex: noted && noteOpen ? 35 : undefined }} aria-hidden={noted ? undefined : true}>
+      <div className={`stage-caption pad-x-safe pointer-events-none absolute z-10 select-none ${receded ? 'is-receded' : ''}`} style={{ top, left, zIndex: noted && noteOpen ? 35 : undefined }} aria-hidden={noted ? undefined : true}>
         <div className="relative w-fit" aria-hidden="true">
-          <div className="tnum whitespace-nowrap leading-none text-ink" style={FACE}>
+          <div className="tnum whitespace-nowrap leading-none text-ink" style={face}>
             {/* year-face: the digits lit from above, fading down (shell.css) */}
             <span ref={numRef} className="year-face inline-block">
               {Math.abs(year)}
@@ -334,7 +338,7 @@ export default function YearCaption({ top, left }: { top: number; left: number }
       </div>
       {/* every digit and both marks in the caption's face, unseen, measured before a count. outside
           the caption, so its text is never read as part of the year */}
-      <span ref={probeRef} className="year-probe" style={{ ...FACE, fontVariantNumeric: 'tabular-nums', fontFeatureSettings: "'tnum'" }} aria-hidden="true">
+      <span ref={probeRef} className="year-probe tnum" style={face} aria-hidden="true">
         {DIGITS.map((d) => (
           <span key={d}>{d}</span>
         ))}

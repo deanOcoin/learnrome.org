@@ -1,0 +1,47 @@
+/* the dark the interface stands in (AppShell.tsx): one layer over the globe and under every
+   control. a fade from the top for the bar, a fade from the foot for the timeline, and on a
+   desktop with the reading open a plane under the reading column only, feathering into the map
+   over 96px at its left edge. the camera frames the event's place left of that feather
+   (AppShell's insets), so the scrim never lies over what the entry is about */
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--color-space) 82%, transparent),
+        color-mix(in srgb, var(--color-space) 46%, transparent) 54px,
+        transparent 120px
+      )
+      top / 100% 120px no-repeat,
+    linear-gradient(
+        to top,
+        color-mix(in srgb, var(--color-space) 94%, transparent),
+        color-mix(in srgb, var(--color-space) 84%, transparent) calc(var(--scrim-bottom, 0px) - 36px),
+        transparent var(--scrim-bottom, 0px)
+      )
+      bottom / 100% var(--scrim-bottom, 0px) no-repeat;
+}
+.scrim::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--color-space) 92%, transparent),
+    color-mix(in srgb, var(--color-space) 92%, transparent) var(--scrim-reader, 0px),
+    transparent calc(var(--scrim-reader, 0px) + 96px)
+  );
+  opacity: 0;
+  transition: opacity var(--dur-move) var(--ease-glide);
+}
+.scrim[data-reader]::before {
+  opacity: 1;
+}
+@media (forced-colors: active) {
+  .scrim {
+    display: none;
+  }
+}

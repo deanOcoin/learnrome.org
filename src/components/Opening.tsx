@@ -29,6 +29,8 @@ interface Props {
   /** the story behind what the globe shows, once the stories' index is here */
   story?: StoryOffer | null;
   onStory?: (id: string) => void;
+  /** a desktop's: the title at its full size, at the low left */
+  hero?: boolean;
 }
 
 const TITLE = 'The story of Rome, on a globe';
@@ -37,7 +39,7 @@ const STORIES = `${STORY_COUNT_WORDS} rulers have an animated story along the wa
 // for someone who reads the card before looking up: what is happening on the globe meanwhile
 const GROWS = 'Behind this card, Rome grows in gold from one town to the whole Mediterranean.';
 
-export default function Opening({ shown, place, grows: mayGrow, onHeight, onBegin, onPaths, onExplore, onSay, story, onStory }: Props) {
+export default function Opening({ shown, place, grows: mayGrow, onHeight, onBegin, onPaths, onExplore, onSay, story, onStory, hero = false }: Props) {
   // true only while the run is still to come, running or at its rest: once a hand has stopped it
   // the map behind is the open event's, with no gold on it, and the card no longer says otherwise.
   // the card stands on its foot, so losing the sentence lowers its top and its buttons stay where
@@ -88,36 +90,38 @@ export default function Opening({ shown, place, grows: mayGrow, onHeight, onBegi
     };
   }, [shown, onExplore]);
 
+  // no box: a title, what the place is, one cream way in and the others as plain words, standing
+  // in a pool of the dark the interface stands in (shell.css)
   return (
     <section
       ref={ref}
       aria-labelledby="opening-title"
       data-shown={shown ? '' : undefined}
-      // until it is up it is laid out (the globe frames itself above it) but out of reach
+      // until it is up it is laid out (the globe frames itself beside it) but out of reach
       inert={!shown}
-      className="opening glass-strong pointer-events-auto absolute z-30 rounded-2xl px-5 pb-4 pt-[18px]"
+      className={`opening pointer-events-auto absolute z-30 ${hero ? 'opening-hero' : ''}`}
       style={place}
     >
-      <h2 id="opening-title" className="opening-title text-[19px] leading-tight text-ink">
+      <h2 id="opening-title" className="opening-title text-ink">
         {TITLE}
       </h2>
       {/* on a short screen the planet needs the room more than where the story runs or what the
           globe is doing, and on a phone held sideways more than any sentence: the title and the
           buttons say enough */}
-      <p className="mt-1.5 text-[13px] leading-relaxed text-ink-dim short-480:hidden">
+      <p className="opening-dek text-pretty text-ink-dim short-480:hidden">
         <span className="low-700:hidden">{WHERE} </span>
         {STORIES}
         {grows && <span className="low-700:hidden"> {GROWS}</span>}
       </p>
-      <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-3 text-[13px]">
-        <button type="button" onClick={onBegin} className="btn-accent tap inline-flex items-center gap-2 rounded-full border px-4 py-2 font-medium text-accent">
+      <div className="opening-ways flex flex-wrap items-center gap-x-1 gap-y-2">
+        <button type="button" onClick={onBegin} className="btn-primary tap inline-flex h-11 items-center gap-2 rounded-full pl-5 pr-4 font-medium">
           Start at the beginning
           <ArrowGlyph dir="right" size={10} />
         </button>
-        <button type="button" onClick={onPaths} className="dlg-btn tap rounded-full px-3.5 py-2">
+        <button type="button" onClick={onPaths} className="opening-way tap h-11 rounded-full px-4">
           Choose a path
         </button>
-        <button type="button" onClick={onExplore} className="dlg-btn tap rounded-full px-3.5 py-2">
+        <button type="button" onClick={onExplore} className="opening-way tap h-11 rounded-full px-4">
           Explore on my own
         </button>
       </div>
@@ -125,7 +129,7 @@ export default function Opening({ shown, place, grows: mayGrow, onHeight, onBegi
           behind what the globe shows. its room is kept while the index comes, so
           the card never grows under the globe that framed itself above it */}
       {onStory && (
-        <div className="opening-story mt-3 border-t border-line/60 pt-1.5 [@media(max-height:620px)]:hidden">
+        <div className="opening-story [@media(max-height:620px)]:hidden">
           {story ? <WatchStory offer={story} onPlay={() => onStory(story.id)} /> : <div className="min-h-[44px]" aria-hidden="true" />}
         </div>
       )}

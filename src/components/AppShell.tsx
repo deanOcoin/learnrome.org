@@ -84,6 +84,10 @@ const PreludeLine = lazyOr<{ place: React.CSSProperties }>(() => import('./Prelu
 const PathStops = lazyOr(() => import('./PathStops'), NotLoaded);
 
 const GAP = 12;
+// how far the reading's scrim feathers into the map at its left edge (scrim.css)
+const SCRIM_FEATHER = 96;
+// the opening's title stands in line with the year above it
+const HERO_LEFT = 24;
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 const NO_AVOID: { x: number; y: number; w: number; h: number }[] = [];
 // hidden, not display: none: the chrome keeps its size and place (the sheet's height is written
@@ -305,13 +309,19 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // buttons beside it ran under the card), and the globe frames itself beside it. its width is
   // known before the offer is, so nothing shifts when it arrives
   const openingAside = side && vp.h < 520;
-  // wide enough on a desktop for its three ways in on one row
-  const openingW = openingAside ? Math.min(340, Math.round(vp.w * 0.42)) : Math.min(520, vp.w - GAP * 2);
+  // on a desktop the offer is a title and its ways in at the low left, with no box, and the globe
+  // frames itself in the room right of it: the empire the film ends on stays in sight beside it
+  const openingHero = side && !openingAside;
+  // wide enough for the title in two lines and the three ways in on one row
+  const openingW = openingAside ? Math.min(340, Math.round(vp.w * 0.42)) : openingHero ? Math.min(580, Math.round(vp.w * 0.42)) : Math.min(520, vp.w - GAP * 2);
   const openingUp = app.opening && openingH > 0;
-  const openingRoomH = openingUp && !openingAside ? openingH + GAP : 0;
+  const openingRoomH = openingUp && !openingAside && !openingHero ? openingH + GAP : 0;
   const openingRoomW = app.opening && openingAside ? openingW + GAP * 2 : 0;
-  // only once the offer is there to stand in its place
-  const foldedAway = openingUp && openingAside;
+  // the hero's room at the left, known before it is up, so nothing shifts when it arrives
+  const openingRoomL = app.opening && openingHero ? HERO_LEFT + openingW + GAP * 2 : 0;
+  // only once the offer is there to stand in its place. on a desktop the folded reading waits too:
+  // one way on at a time, and it named an entry the card is not about
+  const foldedAway = openingUp && side;
   // the opening ends with a choice (useAppState): the reading comes back (whichever layout the
   // window is in by then), and if the reader is still on the event it opened with and has pressed
   // nothing on the globe, the globe turns from the planet to it (a path, or a move to another
@@ -403,9 +413,11 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     if (side) {
       return {
         top: topH,
-        right: readerOpen ? panelW + GAP * 2 : openingRoomW,
+        // the reading stands on its scrim, which feathers into the map left of the column: the
+        // camera frames the event's place in the map that is clear of it
+        right: readerOpen ? panelW + GAP * 2 + SCRIM_FEATHER : openingRoomW,
         bottom: timelineH + GAP * 2 + openingRoomH,
-        left: 0,
+        left: openingRoomL,
       };
     }
     // on a phone the globe's window between the top bar and the sheet is a few hundred px, and the
@@ -415,7 +427,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     const bottom = Math.min(sheetH, vp.h * 0.62) + openingRoomH;
     const underRow = rowShown && vp.h - bottom - (rowTopOverSheet + tourH) >= 80;
     return { top: underRow ? rowTopOverSheet + tourH : topH, right: 0, bottom, left: 0 };
-  }, [side, readerOpen, panelW, timelineH, sheetH, vp.h, rowShown, rowTopOverSheet, openingRoomH, openingRoomW]);
+  }, [side, readerOpen, panelW, timelineH, sheetH, vp.h, rowShown, rowTopOverSheet, openingRoomH, openingRoomW, openingRoomL]);
 
   // somewhere else in the app asked the globe to look at a place. the dock is read through a
   // ref so that turning the phone doesn't replay the last request
@@ -706,6 +718,12 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // beside the offer when it stands at the right, as beside the open reader
   const controlsRight = side ? (readerOpen ? panelW + GAP * 2 : openingRoomW || GAP) : GAP;
 
+  // the column's height: five buttons on a side dock (zoom, zoom, the event, the world, north), two
+  // on a phone, and the lens's once the globe is up to open it. 36px each under a mouse, 44 under
+  // a finger, with a little for the hairline between
+  const lensShown = globeDrawn && !filming;
+  const ctlBtnH = side && !coarse ? 36 : 44;
+  const ctlColH = ((side ? 5 : 2) + (lensShown ? 1 : 0)) * ctlBtnH + (side ? 8 : 4);
   // the globe's buttons, measured where they stand: a notch's inset is in their offset and the
   // phone's column is narrower than the side dock's, neither of which a constant knows
   const ctlRef = useRef<HTMLDivElement>(null);
@@ -756,7 +774,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // the reader): there the card steps left of the column instead
   // (taller by its way back while the reader looks elsewhere)
   const foldedH = 64 + (app.away || app.selectedRegion || app.selectedPolity ? 50 : 0);
-  const foldedShift = side && !readerOpen && !openingRoomW && vp.h - controlsBottom - 188 < topH + 4 + foldedH + GAP ? 48 + GAP : 0;
+  const foldedShift = side && !readerOpen && !openingRoomW && vp.h - controlsBottom - ctlColH < topH + 4 + foldedH + GAP ? 48 + GAP : 0;
   // the open key (300) and the theme chip (about 120) side by side need about 430px left of the
   // globe buttons. on a narrow side dock they don't get it, and the chip slid under the reader;
   // stacked above the key it ran into the year caption on short screens, so there it rides in
@@ -772,9 +790,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // the path row floats over the globe: clear of the reader (open, or folded to its card), of the
   // year, and of the globe controls wherever their column reaches up to it
   // the year at its widest, with a step's 'how long' beside it (1000 BCE, 247 years earlier)
-  const captionW = 264;
+  const captionW = 300;
   const tourRight = side ? (readerOpen ? insets.right : FOLDED_W + GAP * 2 + foldedShift) : 0;
-  const ctlTop = vp.h - controlsBottom - (side ? 188 : 92);
+  const ctlTop = vp.h - controlsBottom - ctlColH;
   // beside the year where there's room; on a narrower side dock under it, from the left edge
   const tourLow = side && vp.w - tourRight - captionW < 440;
   const tourTop = !side ? rowTopOverSheet : tourLow ? topH + 104 : topH + 4;
@@ -806,7 +824,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // on a small phone the opening leaves the globe so little height that the key lay on the big
   // year while Rome grows: there it waits until the opening is over
   const keyWaits = !side && app.opening && keyBottom - 40 < topH + 10 + 84;
-  const keyShown = !sheetTall && keyFits && !keyWaits;
+  // on a desktop the opening's title stands where the key would: it comes with the first choice
+  const keyShown = !sheetTall && keyFits && !keyWaits && !(openingHero && app.opening);
   // the play speed, beside the key while history plays on a side dock
   const speedShown = side && app.playing && !sheetTall;
   const [keyBox, setKeyBox] = useState<{ left: number; right: number; h: number } | null>(null);
@@ -848,13 +867,17 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // the explore hint, on a side dock: beside the key where there is room for it
   const hintLeft = keyShown ? (keyBox ? keyBox.right + GAP : pastKey) : GAP;
   const hintBeside = vp.w - hintLeft - (controlsRight + 48 + GAP * 2) >= 300;
-  const openingLeft = side && keyOpen && centred < pastKey && pastKey + openingW <= vp.w - GAP * 2 - 48 ? pastKey : centred;
+  const openingLeft = openingHero ? HERO_LEFT : side && keyOpen && centred < pastKey && pastKey + openingW <= vp.w - GAP * 2 - 48 ? pastKey : centred;
+  // the hero stands a little clear of the timeline, the card above a phone's sheet
+  const openingFoot = openingHero ? openingBottom + GAP : openingBottom;
   const openingPlace = useMemo<React.CSSProperties>(
     () =>
       openingAside
         ? { right: `calc(${GAP}px + env(safe-area-inset-right, 0px))`, top: openingTop, width: openingW }
-        : { left: openingLeft, width: openingW, bottom: openingBottom },
-    [openingAside, openingTop, openingW, openingLeft, openingBottom]
+        : openingHero
+          ? { left: `calc(${HERO_LEFT}px + env(safe-area-inset-left, 0px))`, width: openingW, bottom: openingFoot }
+          : { left: openingLeft, width: openingW, bottom: openingFoot },
+    [openingAside, openingHero, openingTop, openingW, openingLeft, openingFoot]
   );
 
   // where the chrome floats over the globe, so names on the planet keep clear of it
@@ -864,8 +887,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     const r: { x: number; y: number; w: number; h: number; film?: true }[] = [{ x: 0, y: 0, w: vp.w, h: topH }];
     // the year: always there on a side dock, and on a phone while the opening counts Rome's years.
     // on a side dock it has who ruled under it, two lines of them in a year of four emperors
-    if (side || app.opening || phonePlay) r.push({ x: 0, y: topH, w: app.opening ? 176 : 210, h: app.opening ? 76 : side ? 122 : 84 });
-    const ctlH = side ? 188 : 92;
+    // (the year is 56px light on a side dock, 40 on a phone)
+    if (side || app.opening || phonePlay) r.push({ x: 0, y: topH, w: side ? 240 : 180, h: side ? (app.opening ? 96 : 140) : 84 });
+    const ctlH = ctlColH;
     r.push({ x: vp.w - controlsRight - 48, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH, film: true });
     r.push({ x: 0, y: vp.h - controlsBottom - 40, w: side && app.tagFilter !== 'all' ? 260 : 120, h: 40, film: true });
     // the reader and the timeline: a name running under the edge of a panel was cut in half
@@ -880,9 +904,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     // the path row, on either dock: a name under its glass could be neither read nor told apart
     if (rowShown) r.push({ x: barX, y: tourTop, w: barW, h: tourH });
     // (not up while the film plays: its room is the film's own then)
-    if (openingUp) r.push({ ...(openingAside ? { x: vp.w - GAP - openingW, y: openingTop, w: openingW, h: openingH } : { x: openingLeft, y: vp.h - openingBottom - openingH, w: openingW, h: openingH }), film: true });
+    if (openingUp) r.push({ ...(openingAside ? { x: vp.w - GAP - openingW, y: openingTop, w: openingW, h: openingH } : { x: openingLeft, y: vp.h - openingFoot - openingH, w: openingW, h: openingH }), film: true });
     return r;
-  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingBottom, openingH, foldedAway, app.opening, phonePlay]);
+  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingFoot, openingH, foldedAway, app.opening, phonePlay, ctlColH]);
 
   // where the globe will sit, for the planet drawn while it loads (here, and on the globe's own
   // curtain until its first frame)
@@ -900,7 +924,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const band = stacked ? 120 : vp.w >= 768 && vp.h <= 480 ? 56 : 68;
   const filmBottom = insets.bottom - openingRoomH + lineH;
   filmRoom.current = {
-    insets: { ...insets, right: 0, bottom: filmBottom },
+    insets: { ...insets, right: 0, left: 0, bottom: filmBottom },
     card: insets,
     cardAvoid: avoid,
     avoid: [...avoid.filter((a) => !a.film), { x: 0, y: vp.h - openingBottom - band, w: vp.w, h: band }],
@@ -1013,6 +1037,13 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           (a box of its own would take the globe's presses; this one has none). while the opening's
           film plays it is inert and stays in sight: a press on it reaches the film, not the page */}
       <div className="contents" inert={storyMode || preludePhase === 'playing'} style={storyMode ? CHROME_HIDDEN : undefined}>
+      {/* the dark the interface stands in: over the planet and under every control (scrim.css) */}
+      <div
+        aria-hidden="true"
+        className="scrim"
+        data-reader={side && readerOpen ? '' : undefined}
+        style={{ '--scrim-reader': `${panelW + GAP * 2}px`, '--scrim-bottom': side ? `${timelineH + GAP * 2 + 24}px` : '0px' } as React.CSSProperties}
+      />
       {/* a first visit's offer of the paths, over the planet: first in the page while it is up
           (it is placed absolutely, so its place here is free), so the first Tab finds its buttons
           and a screen reader meets it before the top bar */}
@@ -1020,6 +1051,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           <Opening
             shown={openingShown}
             place={openingPlace}
+            hero={openingHero}
             // after the film the map behind it rests on Trajan's: nothing grows, so it does not say so
             grows={webgl && !glFailed && motionOK() && !filming && !filmed.current}
             onHeight={setOpeningH}
@@ -1051,7 +1083,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             }}
           />
       )}
-      <TopBar compact={vp.compact || !side} wide={side && vp.w >= 1180} onMenu={() => setMenu(true)} pathsLit={app.opening && planetSeen} />
+      <TopBar compact={vp.compact || !side} wide={side && vp.w >= 1180} onMenu={() => setMenu(true)} />
       {/* the offer to carry on a path sits where the path bar would, and comes straight after the
           top bar in the page, so the keyboard and a screen reader meet it near the top too */}
       <OfferSlot place={tourPlace} hidden={sheetTall || tourShown || storyOfferShown} onShown={setOfferShown} onSay={setSpoken} />
@@ -1080,10 +1112,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           only then: its sheet and timeline stay with the reading at 1000 BCE, and a globe of 14 CE
           under them with no year of its own said the wrong one */}
       <AppProvider value={yearApp}>
-        {side && <YearCaption top={topH + 10} left={20} />}
+        {side && <YearCaption top={topH + 10} left={20} receded={openingUp && openingShown && !filming} />}
         {!side && (yearUp || yearFading) && (
           <div className={yearUp ? 'year-in' : 'year-out'}>
-            <YearCaption top={topH + 10} left={20} />
+            <YearCaption top={topH + 10} left={20} receded={openingUp && openingShown && !filming} />
           </div>
         )}
       </AppProvider>
@@ -1105,6 +1137,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         >
           <GlobeControls
             minimal={!side}
+            // the time lens is the globe's: its button only once the globe is there to hear it
+            lens={lensShown}
             // a zoom by the buttons leaves the event's own view as much as one by the wheel does
             onZoomIn={() => {
               globeRef.current?.zoomIn();

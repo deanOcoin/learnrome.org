@@ -34,30 +34,19 @@
   color: color-mix(in srgb, var(--color-ink) 80%, var(--color-ink-dim));
   transition: color var(--dur-quick) ease;
 }
-/* the shortcut as a small frosted key: a fill that fades, an edge lit along its top, set in the
-   app's own face rather than the browser's monospace */
+/* the shortcut as a small key: one hairline, set in the app's own face rather than the browser's
+   monospace */
 .kbd-soft {
   font-family: var(--font-ui);
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--color-ink-dim);
-  border: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent);
-  border-top-color: color-mix(in srgb, var(--color-ink) 19%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 9%, transparent), color-mix(in srgb, var(--color-ink) 2%, transparent))
-    padding-box;
+  border: 1px solid var(--color-rule);
+  background: none;
 }
 @media (hover: hover) {
   .top-pill:hover:not(:disabled):not(.top-pill-lit) .top-pill-label {
     color: var(--color-ink);
-  }
-  /* the glass lifts: its edge brightens a touch (a soft ink line rather than the shared solid
-     one) and a faint light gathers under it. ink, not gold: nothing up here is gold */
-  .glass.btn-glass.top-pill:hover:not(:disabled) {
-    border-color: color-mix(in srgb, var(--color-ink) 15%, transparent);
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--color-ink) 12%, transparent),
-      0 10px 30px -14px color-mix(in srgb, var(--color-space) 90%, transparent),
-      0 0 22px -8px color-mix(in srgb, var(--color-ink) 22%, transparent);
   }
 }
 
@@ -65,29 +54,24 @@
    The year (YearCaption.tsx). The count, the era's entrance and the rule are played from script;
    at rest the rule is invisible, so nothing is left behind without the animation.
    --------------------------------------------------------------------------- */
-/* the digits lit from above: full ink at the top, fading a little toward the foot. gradient text
-   can't carry the caption's text-shadow (it paints over the fill), so the halo that keeps the year
-   legible over bright land is a drop-shadow on the digits instead */
+/* the digits light and flat, in ivory: a figure, not a headline. the halo that keeps the year
+   legible over bright land is a drop-shadow on the digits */
 .year-face {
-  background-image: linear-gradient(180deg, var(--color-ink) 30%, color-mix(in srgb, var(--color-ink) 62%, var(--color-ink-dim)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--color-ink);
   text-shadow: none;
   filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--color-space) 90%, transparent))
     drop-shadow(0 0 10px color-mix(in srgb, var(--color-space) 70%, transparent));
 }
 @media (forced-colors: active) {
   .year-face {
-    background: none;
     color: CanvasText;
     filter: none;
   }
 }
 /* the mark and the lines under the year are small, and the caption's soft glow left them at about
-   2:1 on pale desert: the tight, deeper halo the film's line has, and the mark a lighter ink */
+   2:1 on pale desert: the tight, deeper halo the film's line has. the mark in limestone */
 .year-mark {
-  color: color-mix(in srgb, var(--color-ink) 72%, var(--color-ink-dim));
+  color: var(--color-ink-dim);
 }
 .year-mark,
 .era-line,
@@ -115,9 +99,9 @@
 }
 /* the time-passed chip's place, on the mark's baseline */
 .year-passed-at {
-  top: 23px;
+  top: 30px;
 }
-/* how long the step was, as a small pill of glass. the pill is drawn around the words rather than
+/* how long the step was, as a small flat pill. the pill is drawn around the words rather than
    padded into them, so the words sit where they always did */
 .year-passed {
   position: relative;
@@ -130,13 +114,8 @@
   z-index: -1;
   inset: -4px -7px;
   border-radius: 999px;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 80%, transparent), color-mix(in srgb, var(--color-panel) 76%, transparent))
-      padding-box,
-    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 20%, transparent), color-mix(in srgb, var(--color-ink) 4%, transparent))
-      border-box;
-  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--color-space) 90%, transparent);
+  border: 1px solid var(--color-rule);
+  background: color-mix(in srgb, var(--color-panel) 88%, transparent);
 }
 /* every digit and both marks in the year's face, never seen: a count measures them to make room
    for the widest year it will pass through */
@@ -150,24 +129,39 @@
 }
 
 /* ---------------------------------------------------------------------------
-   The globe's buttons (GlobeControls.tsx): the shared glass column, with a hairline between the
-   zoom and the views that fades out at both ends
+   The globe's buttons (GlobeControls.tsx): ivory marks standing on the scrim, no column round
+   them, with a hairline between the zoom and the views
    --------------------------------------------------------------------------- */
-.ctl-sep {
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-line-bright) 95%, transparent), transparent);
+.glass.ctl-col {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: color-mix(in srgb, var(--color-ink) 80%, transparent);
 }
-/* 'Back to this event', once the globe has been turned away from it: lit gold, the one button in
-   the column that is the way back. two classes, so it holds over the ghost button's own hover */
+.ctl-btn {
+  filter: drop-shadow(0 0 4px var(--color-halo)) drop-shadow(0 1px 1px var(--color-halo));
+}
+.ctl-sep {
+  background: var(--color-rule);
+}
+/* 'Back to this event', once the globe has been turned away from it: the one ringed button in
+   the column, the way back. two classes, so it holds over the ghost button's own hover */
 .ctl-btn.ctl-back {
-  color: var(--color-accent);
-  background-image: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-accent) 30%, transparent), color-mix(in srgb, var(--color-accent) 8%, transparent) 60%, transparent 78%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 42%, transparent);
+  color: var(--color-ink);
+  background-image: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 55%, transparent);
+}
+/* the lens, open: its button filled, so it reads as the way to close it */
+.ctl-btn[aria-pressed='true'] {
+  color: var(--color-ink);
+  background-color: color-mix(in srgb, var(--color-ink) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 45%, transparent);
 }
 @media (hover: hover) {
   .ctl-btn.ctl-back.btn-ghost:hover:not(:disabled):not([aria-disabled='true']) {
-    color: var(--color-accent);
-    background-color: transparent;
-    background-image: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--color-accent) 42%, transparent), color-mix(in srgb, var(--color-accent) 12%, transparent) 60%, transparent 80%);
+    color: var(--color-ink);
+    background-color: color-mix(in srgb, var(--color-ink) 10%, transparent);
+    background-image: none;
   }
 }
 /* what the lit button shows, said beside it: 'Show Cannae'. it comes when the globe is first
@@ -183,12 +177,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 5px 11px;
-  border-radius: 9999px;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 12%, var(--color-panel-2)), var(--color-panel));
-  box-shadow: 0 8px 22px -12px color-mix(in srgb, var(--color-space) 90%, transparent);
+  border-radius: 6px;
+  border: 1px solid var(--color-rule);
+  background: var(--color-panel);
   font: 500 12px/1.2 var(--font-ui);
-  color: var(--color-accent);
+  color: var(--color-ink);
   pointer-events: none;
   opacity: 0;
   transform: translateY(-50%);
@@ -239,63 +232,42 @@
 }
 
 /* ---------------------------------------------------------------------------
-   The dock (AppShell.tsx): the timeline's glass frame and the play column at its left
+   The dock (AppShell.tsx): no frame of its own. the timeline stands on the scrim's bottom fade
+   (scrim.css), and the play column at its left is set off by one hairline
    --------------------------------------------------------------------------- */
-/* a highlight just inside the top edge, brightest in the middle and fading to both ends, so the
-   bar reads as one lit sheet of glass */
-.dock-frame::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 6%;
-  right: 6%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-ink) 15%, transparent), transparent);
-  pointer-events: none;
+.glass.dock-frame {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
 }
-/* the column keeps its 1px edge (it holds the timeline where it was), drawn as a line that fades
-   at both ends, and a warm light gathers behind play; more of it while it plays */
 .play-edge {
-  border-image: linear-gradient(
-      180deg,
-      transparent,
-      color-mix(in srgb, var(--color-line-bright) 80%, transparent) 30%,
-      color-mix(in srgb, var(--color-line-bright) 80%, transparent) 70%,
-      transparent
-    )
-    1;
-  background: radial-gradient(46px 46px at 50% 36%, color-mix(in srgb, var(--color-accent) 11%, transparent), transparent);
-  transition: background-color var(--dur-move) ease;
+  border-image: none;
+  border-color: var(--color-rule-faint);
+  background: none;
 }
-.play-edge.is-playing {
-  background: radial-gradient(52px 52px at 50% 36%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent);
-}
-/* play is lit from above: brightest at its crown, a bright top edge, a soft glow. playing, it
-   carries a faint ring as well, the one glow that says time is running */
+/* play is an ivory ring that turns gold only while it plays: the one gold control, and only
+   while time is running */
 .btn-accent.play-btn {
-  background-image: radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--color-accent) 32%, transparent), color-mix(in srgb, var(--color-accent) 8%, transparent) 75%);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--color-accent) 45%, transparent),
-    0 6px 18px -8px color-mix(in srgb, var(--color-accent) 70%, transparent);
+  background: none;
+  color: var(--color-ink);
+  border-color: color-mix(in srgb, var(--color-ink) 40%, transparent);
+  box-shadow: none;
 }
 .is-playing > .btn-accent.play-btn {
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--color-accent) 45%, transparent),
-    0 0 0 4px color-mix(in srgb, var(--color-accent) 10%, transparent),
-    0 0 22px -2px color-mix(in srgb, var(--color-accent) 50%, transparent);
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  box-shadow: none;
 }
 @media (hover: hover) {
   .btn-accent.play-btn:hover:not(:disabled) {
-    background-image: radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--color-accent) 42%, transparent), color-mix(in srgb, var(--color-accent) 12%, transparent) 75%);
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--color-accent) 55%, transparent),
-      0 8px 24px -8px color-mix(in srgb, var(--color-accent) 80%, transparent);
+    background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+    border-color: color-mix(in srgb, var(--color-ink) 62%, transparent);
+    box-shadow: none;
   }
   .is-playing > .btn-accent.play-btn:hover:not(:disabled) {
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--color-accent) 55%, transparent),
-      0 0 0 4px color-mix(in srgb, var(--color-accent) 14%, transparent),
-      0 0 26px -2px color-mix(in srgb, var(--color-accent) 60%, transparent);
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    border-color: var(--color-accent);
+    box-shadow: none;
   }
 }
 
@@ -410,43 +382,19 @@
 }
 
 /* ---------------------------------------------------------------------------
-   The path bar (TourBar.tsx). The same glass as everything over the globe, warmed from the left
-   where the path's name is, with its edge lit gold there and fading to the glass's own. The
-   offer to carry on stays plain glass: quieter than the bar it becomes, only its button is gold
+   The path bar (TourBar.tsx). The same plane as everything over the globe; the offer to carry on
+   is the same plane, quieter than the bar it becomes
    --------------------------------------------------------------------------- */
 .glass.path-bar {
-  background:
-    radial-gradient(70% 180% at 0% 50%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 70%) padding-box,
-    linear-gradient(
-        165deg,
-        color-mix(in srgb, var(--color-panel-3) 62%, transparent),
-        color-mix(in srgb, var(--color-panel) 70%, transparent) 55%,
-        color-mix(in srgb, var(--color-sea) 74%, transparent)
-      )
-      padding-box,
-    linear-gradient(
-        100deg,
-        color-mix(in srgb, var(--color-accent) 42%, transparent),
-        color-mix(in srgb, var(--color-ink) 6%, transparent) 32%,
-        color-mix(in srgb, var(--color-ink) 15%, transparent)
-      )
-      border-box;
+  background: color-mix(in srgb, var(--color-panel) 94%, transparent);
 }
-/* without backdrop-filter, glass would be see-through to the point of unreadable (as index.css
-   does for .glass, which this rule outranks) */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass.path-bar {
-    background: color-mix(in srgb, var(--color-panel) 94%, transparent);
-  }
-}
-/* the progress: a track that fades down rather than a flat line, and gold that brightens toward
-   where you've got to */
+/* the progress: a faint track, and ivory as far as you've got */
 .path-track {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 7%, transparent), color-mix(in srgb, var(--color-ink) 13%, transparent));
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
 }
 /* the path's progress grows rather than resizes: one full-width bar, scaled */
 .tour-fill {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 45%, transparent), var(--color-accent));
+  background: color-mix(in srgb, var(--color-ink) 78%, transparent);
   transform-origin: left;
   transition: transform var(--dur-move) var(--ease-glide);
 }
@@ -455,11 +403,10 @@
     background: Highlight;
   }
 }
-/* the step back: a ring lit along its top instead of a flat line round it, the same 1px */
+/* the step back: one hairline round it */
 .path-step {
-  border: 1px solid color-mix(in srgb, var(--color-ink) 11%, transparent);
-  border-top-color: color-mix(in srgb, var(--color-ink) 20%, transparent);
-  background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 7%, transparent), transparent);
+  border: 1px solid var(--color-rule);
+  background-image: none;
 }
 
 /* the count, which opens the list of the path's stops: the bar's dim words until pointed at */
@@ -486,19 +433,19 @@
   transform: scale(0.96);
 }
 
-/* the play speed beside the key (AppShell, PlaySpeed): the one in use on a gold wash */
+/* the play speed beside the key (AppShell, PlaySpeed): the one in use underlined in gold, as every
+   chosen state is */
 .play-speed {
   transition: color var(--dur-quick) ease, background-color var(--dur-quick) ease;
 }
 .play-speed[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-ink);
+  background: none;
+  box-shadow: inset 0 -1px 0 var(--color-accent);
 }
 @media (hover: hover) {
   .play-speed:hover {
     color: var(--color-ink);
-  }
-  .play-speed[aria-pressed='true']:hover {
-    color: var(--color-accent);
   }
 }
 /* the line a first 'Explore on my own' gets by the timeline: in softly, as the path bar comes */
@@ -512,7 +459,7 @@
 .offer-fill {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 14%, transparent), color-mix(in srgb, var(--color-accent) 40%, transparent));
+  background: color-mix(in srgb, var(--color-ink) 14%, transparent);
   transform: scaleX(0);
   transform-origin: left;
   animation: next-step linear forwards;
@@ -560,27 +507,24 @@
 }
 
 /* ---------------------------------------------------------------------------
-   The gold pill over the globe ('The page has drifted', AppShell.tsx) is glass and btn-accent.
-   btn-accent's hover wash (index.css, unlayered) outranked .glass and replaced the pill's dark
-   glass with a thin gold one, and its gold text fell below 4.5:1 over bright land. the glass
-   stays, a little deeper, under the gold. at rest its edge is lit gold, with a soft gold glow
+   The pill over the globe ('The page has drifted', AppShell.tsx): the plane, ivory words, and a
+   brighter hairline, since it asks for a tap
    --------------------------------------------------------------------------- */
 .glass.drift-pill {
-  border-color: color-mix(in srgb, var(--color-accent) 34%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--color-accent) 22%, transparent),
-    0 10px 30px -14px color-mix(in srgb, var(--color-space) 90%, transparent),
-    0 8px 26px -12px color-mix(in srgb, var(--color-accent) 45%, transparent);
+  background: var(--color-panel);
+  border-color: color-mix(in srgb, var(--color-ink) 34%, transparent);
+  color: var(--color-ink);
 }
 @media (hover: hover) {
   .glass.btn-accent:hover:not(:disabled) {
-    background-color: color-mix(in srgb, var(--color-accent) 16%, color-mix(in srgb, var(--color-panel) 80%, transparent));
+    background-color: var(--color-panel-3);
   }
 }
 
 /* ---------------------------------------------------------------------------
-   The opening (Opening.tsx): a first visit's offer of the paths, over the planet. it waits,
-   laid out but unseen, while the globe has the window to itself, then rises into place
+   The opening (Opening.tsx): a first visit's offer, over the planet. no box: a large title, what
+   the place is, one cream way in and the others as words, in a pool of the dark the interface
+   stands in. it waits, laid out but unseen, while the globe has the window, then rises into place
    --------------------------------------------------------------------------- */
 .opening {
   opacity: 0;
@@ -593,25 +537,92 @@
   opacity: 1;
   transform: none;
 }
+/* the pool: wider than the words and soft at every edge, so the planet behind a line of them never
+   takes its contrast, and nothing reads as a box */
+.opening::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -56px -72px -36px -64px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-space) 78%, transparent) 55%, transparent);
+  pointer-events: none;
+}
 /* where the card needs the sheet's place, keep the sheet measured for the first choice */
 @media (max-height: 540px) {
   .opening ~ .reader-sheet {
     visibility: hidden;
   }
 }
-/* on a small phone a third row of buttons left the year sitting on the card */
-@media (max-width: 359px) {
-  .opening {
-    padding-inline: 12px;
-  }
-  .opening .dlg-btn {
-    padding-inline: 10px;
-  }
-}
 .opening-title {
   font-family: var(--font-display);
-  font-weight: 640;
-  letter-spacing: -0.016em;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+.opening-hero .opening-title {
+  font-size: 52px;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+.opening-dek {
+  margin-top: 10px;
+  max-width: 34em;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.opening-hero .opening-dek {
+  margin-top: 16px;
+  font-size: 17px;
+}
+.opening-ways {
+  margin-top: 16px;
+  margin-left: -2px;
+  font-size: 14px;
+}
+.opening-hero .opening-ways {
+  margin-top: 22px;
+  font-size: 15px;
+}
+.opening-way {
+  color: color-mix(in srgb, var(--color-ink) 80%, transparent);
+  transition: color var(--dur-quick) ease;
+}
+@media (hover: hover) {
+  .opening-way:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+    text-underline-offset: 5px;
+  }
+}
+.opening-story {
+  margin-top: 14px;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-rule);
+}
+.opening-hero .opening-story {
+  margin-top: 20px;
+  max-width: 30rem;
+}
+/* a desktop window short of room: the title a size down, so the card leaves the planet its height */
+@media (max-height: 760px) {
+  .opening-hero .opening-title {
+    font-size: 42px;
+  }
+}
+/* a phone held sideways: the card stands at the top right, in the folded reading's place */
+@media (max-height: 520px) {
+  .opening-title {
+    font-size: 22px;
+  }
+}
+/* on a small phone a third row of buttons left the year sitting on the card */
+@media (max-width: 359px) {
+  .opening-way {
+    padding-inline: 10px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .opening {
@@ -759,35 +770,37 @@
     gap: 6px;
   }
 }
-/* the top bar's Paths, lit while the opening offers them: the same way in, up here */
-.top-seg.top-pill-lit {
-  color: var(--color-accent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 22%, transparent), color-mix(in srgb, var(--color-accent) 7%, transparent));
-}
-.top-pill-lit .top-pill-label {
-  color: var(--color-accent);
-}
 
-/* the top bar's three text buttons share one sheet of glass: each a segment that lights under
-   the pointer, hairlines between them */
-.top-seg {
+/* the top bar's three controls stand on the scrim's top fade: ivory marks with the names' halo
+   and no box round them. search alone is a field, a breath of ivory inside one hairline */
+.top-icon,
+.top-search {
   transition:
     color var(--dur-quick) ease,
     background-color var(--dur-quick) ease,
+    border-color var(--dur-quick) ease,
     transform var(--dur-tap) var(--ease-glide);
 }
-.top-seg:active {
+.top-icon {
+  color: color-mix(in srgb, var(--color-ink) 88%, transparent);
+  filter: drop-shadow(0 0 4px var(--color-halo)) drop-shadow(0 1px 1px var(--color-halo));
+}
+.top-search {
+  color: var(--color-ink-dim);
+  background: color-mix(in srgb, var(--color-panel) 55%, transparent);
+  border: 1px solid var(--color-rule);
+}
+.top-icon:active,
+.top-search:active {
   transform: scale(0.97);
 }
 @media (hover: hover) {
-  .top-seg:hover:not(.top-pill-lit) {
+  .top-icon:hover {
     color: var(--color-ink);
     background-color: color-mix(in srgb, var(--color-ink) 8%, transparent);
   }
-}
-.top-sep {
-  width: 1px;
-  height: 14px;
-  flex: none;
-  background: color-mix(in srgb, var(--color-ink) 14%, transparent);
+  .top-search:hover {
+    color: var(--color-ink);
+    border-color: color-mix(in srgb, var(--color-ink) 24%, transparent);
+  }
 }

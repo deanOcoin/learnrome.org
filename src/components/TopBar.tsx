@@ -1,16 +1,16 @@
-// the strip across the top: the name, one way to find anything, and a menu. it floats over
-// space with a fade under it rather than sitting in a bar, so the globe runs to the edge
+// the strip across the top: the name, one way to find anything, the rulers and a menu. it
+// stands on the scrim's top fade rather than in a bar, so the globe runs to the edge; three
+// controls and no boxes. the paths, Common mistakes and At a glance are rows in the menu (their
+// keys and their links go on as before)
 
 import { useApp } from '../lib/useAppState';
 import { preloadRulers } from '../lib/rulers';
-import { RouteGlyph, ErrataGlyph, PlatesGlyph } from './ui';
 
 interface Props {
   compact: boolean;
-  wide: boolean;
+  /** a wide side dock (the search field has its full width) */
+  wide?: boolean;
   onMenu: () => void;
-  /** a first visit's opening is offering the paths: Paths lights to match */
-  pathsLit?: boolean;
 }
 
 // heavier and tighter than before at the same width, so nothing beside it moves; Rome in a gold
@@ -23,9 +23,11 @@ export function Wordmark({ size = 19 }: { size?: number }) {
   );
 }
 
-export default function TopBar({ compact, wide, onMenu, pathsLit = false }: Props) {
+export default function TopBar({ compact, onMenu }: Props) {
   const app = useApp();
   const mac = typeof navigator !== 'undefined' && /Mac|iP(hone|ad|od)/.test(navigator.platform);
+  // a finger's 44px on a phone, 36 under a mouse
+  const box = compact ? 'h-11 min-w-11' : 'h-9 min-w-9';
   return (
     <header className="topbar pad-top-safe pad-x-safe pointer-events-none absolute inset-x-0 top-0 z-30">
       <div className="flex h-14 items-center gap-3 px-3 sm:px-4">
@@ -36,7 +38,7 @@ export default function TopBar({ compact, wide, onMenu, pathsLit = false }: Prop
           title="Start somewhere: the guided paths"
         >
           <Wordmark size={compact ? 17 : 19} />
-          {!compact && <span className="over-globe top-range tnum hidden text-[10.5px] font-medium tracking-[0.01em] text-ink-dim md:inline">1000 BCE to 476 CE</span>}
+          {!compact && <span className="over-globe top-range tnum hidden text-[11px] font-medium text-ink-dim md:inline">1000 BCE to 476 CE</span>}
         </button>
 
         <div className="flex min-w-0 flex-1 justify-center">
@@ -44,89 +46,47 @@ export default function TopBar({ compact, wide, onMenu, pathsLit = false }: Prop
             <button
               type="button"
               onClick={() => app.setShowPalette(true)}
-              className="glass btn-glass top-pill top-search pointer-events-auto flex h-9 w-full max-w-[420px] items-center gap-2.5 rounded-full px-3.5 text-left text-[12.5px] text-ink-dim"
+              className="top-search top-pill pointer-events-auto flex h-9 w-full max-w-[420px] items-center gap-2.5 rounded-[6px] px-3.5 text-left text-[13px]"
               title={`Search everything (${mac ? '⌘' : 'Ctrl+'}K)`}
             >
               <SearchGlyph />
               <span className="min-w-0 flex-1 truncate">Search for an event, a person, a place or a year</span>
-              <kbd className="kbd-soft rounded-[5px] px-1.5 text-[10px] leading-[1.5]">{mac ? '⌘K' : 'Ctrl K'}</kbd>
+              <kbd className="kbd-soft rounded-[4px] px-1.5 text-[10.5px] leading-[1.5]">{mac ? '⌘K' : 'Ctrl K'}</kbd>
             </button>
           )}
         </div>
 
-        <nav className="pointer-events-auto flex items-center gap-1.5" aria-label="Main">
-          {/* one sheet of glass for the three, rather than three pills side by side: the same
-              buttons with less outline between them */}
-          {wide && (
-            <div className="glass top-group flex h-9 items-center rounded-full p-[3px]">
-              {/* lit while a first visit's opening offers the paths: the same way in, up here */}
-              <TextButton onClick={() => app.setShowLanding(true)} glyph={<RouteGlyph />} label="Paths" lit={pathsLit} />
-              <span className="top-sep" aria-hidden="true" />
-              {/* the rulers beside the paths: the two ways through the story */}
-              <TextButton onClick={() => app.openRulers(null)} onIntent={preloadRulers} glyph={<RulersGlyph />} label="Rulers" />
-              <span className="top-sep" aria-hidden="true" />
-              <TextButton onClick={() => app.setShowMisconceptions(true)} glyph={<ErrataGlyph />} label="Common mistakes" />
-              <span className="top-sep" aria-hidden="true" />
-              <TextButton onClick={() => app.setShowGlance(true)} glyph={<PlatesGlyph />} label="At a glance" />
-            </div>
-          )}
+        <nav className="pointer-events-auto flex items-center gap-1" aria-label="Main">
           {compact && (
-            <button type="button" onClick={() => app.setShowPalette(true)} aria-label="Search" className="glass btn-glass top-pill flex h-11 w-11 items-center justify-center rounded-full text-ink">
+            <button type="button" onClick={() => app.setShowPalette(true)} aria-label="Search" title="Search" className={`top-icon top-pill flex items-center justify-center rounded-[6px] ${box}`}>
               <SearchGlyph />
             </button>
           )}
-          {/* the segments don't fit a narrower bar: the rulers keep a way in beside search, the
-              same glass as it, named in words (an unnamed wreath was easy to miss). the others are
-              a row each in the menu. on the narrowest phones the wreath goes and the word stays */}
-          {!wide && (
-            <button
-              type="button"
-              onClick={() => app.openRulers(null)}
-              onPointerEnter={preloadRulers}
-              onPointerDown={preloadRulers}
-              onFocus={preloadRulers}
-              title="Rulers (R)"
-              className={`glass btn-glass top-pill flex items-center justify-center gap-1.5 rounded-full text-[12.5px] text-ink ${compact ? 'h-11 px-3.5 max-[359px]:px-3' : 'h-9 px-3'}`}
-            >
-              <span className="max-[359px]:hidden">
-                <RulersGlyph />
-              </span>
-              Rulers
-            </button>
-          )}
-          {/* white like the other glass, not gold: only gold things turn gold. data-menu: where the
-              path bar leaves focus when nothing nearer can take it */}
+          {/* the rulers beside search: named in words (an unnamed wreath was easy to miss), on the
+              fade with no box. on the narrowest phones the wreath goes and the word stays */}
           <button
             type="button"
-            onClick={onMenu}
-            data-menu=""
-            aria-label="Menu"
-            className={`glass btn-glass top-pill flex items-center justify-center rounded-full text-ink ${compact ? 'h-11 w-11' : 'h-9 w-9'}`}
+            onClick={() => app.openRulers(null)}
+            onPointerEnter={preloadRulers}
+            onPointerDown={preloadRulers}
+            onFocus={preloadRulers}
+            title="Rulers (R)"
+            className={`top-icon top-pill flex items-center justify-center gap-1.5 rounded-[6px] text-[13px] ${compact ? 'h-11 px-2.5 max-[359px]:px-2' : 'h-9 px-2.5'}`}
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            <span className="max-[359px]:hidden">
+              <RulersGlyph />
+            </span>
+            <span className="top-pill-label">Rulers</span>
+          </button>
+          {/* data-menu: where the path bar leaves focus when nothing nearer can take it */}
+          <button type="button" onClick={onMenu} data-menu="" aria-label="Menu" title="Menu" className={`top-icon top-pill flex items-center justify-center rounded-[6px] ${box}`}>
+            <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
             </svg>
           </button>
         </nav>
       </div>
     </header>
-  );
-}
-
-function TextButton({ onClick, onIntent, glyph, label, lit = false }: { onClick: () => void; onIntent?: () => void; glyph: React.ReactNode; label: string; lit?: boolean }) {
-  return (
-    // the label a step brighter than its glyph, both to full ink on hover (top-pill, shell.css)
-    <button
-      type="button"
-      onClick={onClick}
-      onPointerEnter={onIntent}
-      onPointerDown={onIntent}
-      onFocus={onIntent}
-      className={`top-seg top-pill tap flex h-full items-center gap-1.5 rounded-full px-3 text-[12px] text-ink-dim ${lit ? 'top-pill-lit' : ''}`}
-    >
-      {glyph}
-      <span className="top-pill-label whitespace-nowrap">{label}</span>
-    </button>
   );
 }
 
