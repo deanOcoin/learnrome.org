@@ -4,7 +4,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GlobeEngine, type LensAsk, type Pick, type RegionGeo, type RegionGlobe } from './engine';
 import { LensStrip, TimeLens, noChange, relationOf, type LensTick } from './TimeLens';
-import { onLensRequest, setLensOpen } from '../lib/lensBridge';
+import { onLensRequest, setLensOpen, setLensReady } from '../lib/lensBridge';
 import { LENS_KM, changedHere, lensBetween, lensCaveats, lensChoiceOf, lensDefault, lensDiff, lensLine, lensState, stateInYear, type LensDeps, type LensState, type RegionShapes } from '../lib/lens';
 import { km } from '../lib/placeCandidates';
 import { motionOK } from '../lib/motion';
@@ -193,9 +193,9 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     return { center: c, radiusKm: Math.max(40, Math.round((edge ? km(c, edge) : LENS_KM) / 10) * 10) };
   };
   /**
-   * the entry's own lens: the state lens.ts chooses and its circle, centered on the land that
-   * changed inside it and fitted to that land (an authored pair keeps its own circle). the reading's
-   * row is offered from this and the glass opens on it, so the two always say the same year
+   * the entry's own lens: lens.ts lensChoiceOf, the state and its circle fitted to the land that
+   * changed (an authored pair keeps its own), with the pair's line. the glass opens on it; the
+   * reading's row names the same year from lensOffer.gen.ts, which a test writes from it
    */
   const lensChoice = (k: number, i: number, deps: LensDeps): { state: LensState; center: LonLat; radiusKm: number; pair: LensAt['pair'] } | null => {
     const P = propsRef.current;
@@ -972,8 +972,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   );
   useEffect(() => setLensOpen(!!lens), [lens]);
   useEffect(() => () => setLensOpen(false), []);
-  // the reading's 'Compare with' row reads the same choice from a table made from lens.ts at build
-  // time (lensOffer.gen.ts, lensOfferYear), so it is never late and costs a step nothing
+  // the reading's 'Compare with' row reads the same choice from a table lens.test.ts writes from
+  // lens.ts (lensOffer.gen.ts, lensOfferYear), so it is never late and costs a step nothing. that
+  // table was made with the world and the works in: until both are here the glass would choose
+  // without them, so the row keeps its room until the globe says so
+  const lensReadyNow = worldIn && lore.works.length > 0;
+  useEffect(() => setLensReady(lensReadyNow), [lensReadyNow]);
+  useEffect(() => () => setLensReady(false), []);
   const lensIsOpen = !!lens;
   useEffect(() => {
     if (lensIsOpen) return;

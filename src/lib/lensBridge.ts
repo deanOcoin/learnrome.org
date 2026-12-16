@@ -40,3 +40,18 @@ export function subscribeLens(fn: () => void): () => void {
   subs.add(fn);
   return () => subs.delete(fn);
 }
+
+/**
+ * whether the globe has what the lens chooses with (the world layer and the works): the reading's
+ * 'Compare with' row names a year from a table made with both, and keeps its room until then, so it
+ * never names a year the glass would not open on. the globe sets it, the same subscribers hear it
+ */
+let ready = false;
+export function setLensReady(v: boolean): void {
+  if (v === ready) return;
+  ready = v;
+  for (const s of subs) s();
+}
+export function lensReady(): boolean {
+  return ready;
+}

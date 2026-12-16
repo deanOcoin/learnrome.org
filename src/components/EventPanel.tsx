@@ -9,7 +9,7 @@ import type { Prose } from '../data/events/full';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { reportNamed, reportPointed, reportThreadAt, reportThreadOpen, useLanding } from '../lib/landing';
 import { eventPlace, howFar, sameGround, threadEnds } from '../lib/eventPlace';
-import { lensOpen, requestLens, subscribeLens } from '../lib/lensBridge';
+import { lensOpen, lensReady, requestLens, subscribeLens } from '../lib/lensBridge';
 import { LENS_OFFER } from '../lib/lensOffer.gen';
 import { writtenWhen } from '../data/writers';
 import { useReadLog } from '../lib/readLog';
@@ -1499,17 +1499,17 @@ function JourneyNote({
  * open, it puts it away
  */
 function CompareRow({ event, changes }: { event: RomeEvent; changes: boolean }) {
-  // the world layer arrives with the globe chunk, as the lens's listener does. all asked every
-  // render: a hook behind && is a hook some renders skip
-  const world = useWorld();
+  // all asked every render: a hook behind && is a hook some renders skip
   const lost = useGlobeLost();
   const open = useSyncExternalStore(subscribeLens, lensOpen, () => false);
+  const ready = useSyncExternalStore(subscribeLens, lensReady, () => false);
   const year: number | undefined = LENS_OFFER[event.id];
   // over the lands the entry changed (the globe centers it on them), or over its one place
   if (!globeAvailable() || lost || !(changes || eventPlace(event)) || year == null) return null;
-  // its room is kept from the first paint until the globe can answer a press: the row arriving
-  // pushed the text under the reader's eyes down a line
-  if (!world) return <div aria-hidden="true" className="mt-2 min-h-[44px]" />;
+  // its room is kept from the first paint until the globe has what the lens chooses with (the world
+  // and the works, as the table had): the row arriving pushed the text under the reader's eyes down
+  // a line, and before the works the glass opened on another year than the row named
+  if (!ready) return <div aria-hidden="true" className="mt-2 min-h-[44px]" />;
   // how far, as the lens's own readout says it, counted without a year 0: after a quiet entry the
   // sentence above names the last change, and a year beside it with nothing to say how it was
   // chosen read as a second, contradicting answer to the same question. the year after a city
