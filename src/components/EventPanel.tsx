@@ -1495,8 +1495,8 @@ function JourneyNote({
  * globe's time lens over the entry's place (src/lib/lensBridge.ts: the reading never imports the
  * globe, which would pull three.js into the first paint). the year is the one the lens opens on
  * (lens.ts lensOfferYear), from a table made from it ahead of time (lensOffer.gen.ts), so the row and
- * the glass never disagree and the row is never late; no year, no row. pressed while the lens is
- * open, it puts it away
+ * the glass never disagree and a step costs nothing for it; no year, no row. pressed while the lens
+ * is open, it puts it away
  */
 function CompareRow({ event, changes }: { event: RomeEvent; changes: boolean }) {
   // all asked every render: a hook behind && is a hook some renders skip
@@ -1506,9 +1506,9 @@ function CompareRow({ event, changes }: { event: RomeEvent; changes: boolean }) 
   const year: number | undefined = LENS_OFFER[event.id];
   // over the lands the entry changed (the globe centers it on them), or over its one place
   if (!globeAvailable() || lost || !(changes || eventPlace(event)) || year == null) return null;
-  // its room is kept from the first paint until the globe has what the lens chooses with (the world
-  // and the works, as the table had): the row arriving pushed the text under the reader's eyes down
-  // a line, and before the works the glass opened on another year than the row named
+  // its room is kept from the first paint until the globe has what the lens chooses with (the
+  // outlines, the world and the works, as the table had): the row arriving pushed the text under the
+  // reader's eyes down a line, and before the works the glass opened on another year than it named
   if (!ready) return <div aria-hidden="true" className="mt-2 min-h-[44px]" />;
   // how far, as the lens's own readout says it, counted without a year 0: after a quiet entry the
   // sentence above names the last change, and a year beside it with nothing to say how it was

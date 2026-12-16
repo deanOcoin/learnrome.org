@@ -641,7 +641,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         propsRef.current.onReady?.();
         // what was built and the lay of the land come now, behind the first frame: small files,
         // and a globe they never reach says nothing wrong without them
-        void import('../data/works').then(
+        // asked again if it fails, as the world is: the reading's Compare row waits for the works
+        void retryImport(() => import('../data/works'), true).then(
           (m) => {
             if (!alive) return;
             setLore((l) => ({ ...l, works: m.WORKS, work: new Map(m.WORKS.map((w) => [w.id, w])) }));
@@ -659,7 +660,12 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         );
       },
       failed: () => propsRef.current.onFailed?.(),
-      lost: () => propsRef.current.onLost?.(),
+      lost: () => {
+        // the row goes back to its room until a globe has the lens's data again: a restored context
+        // otherwise showed it for a frame before this globe went
+        setLensReady(false);
+        propsRef.current.onLost?.();
+      },
       restored: () => propsRef.current.onRestored?.(),
       // a story's Roman lands are the app's own fold of the corpus at that event
       romanAfter: (id) => {
@@ -973,10 +979,10 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   useEffect(() => setLensOpen(!!lens), [lens]);
   useEffect(() => () => setLensOpen(false), []);
   // the reading's 'Compare with' row reads the same choice from a table lens.test.ts writes from
-  // lens.ts (lensOffer.gen.ts, lensOfferYear), so it is never late and costs a step nothing. that
-  // table was made with the world and the works in: until both are here the glass would choose
-  // without them, so the row keeps its room until the globe says so
-  const lensReadyNow = worldIn && lore.works.length > 0;
+  // lens.ts (lensOffer.gen.ts, lensOfferYear), so a step costs nothing for it. that table was made
+  // with the outlines, the world and the works: until all three are here the glass opens on nothing
+  // or chooses without them, so the row keeps its room until the globe says so
+  const lensReadyNow = dataReady && worldIn && lore.works.length > 0;
   useEffect(() => setLensReady(lensReadyNow), [lensReadyNow]);
   useEffect(() => () => setLensReady(false), []);
   const lensIsOpen = !!lens;
