@@ -460,12 +460,13 @@ void main() {
     // breakaway: Roman fabric not obeying Rome, the provincial colour cut by a hatch. a soft one,
     // half the fill's strength between its bands, so it reads as a texture and not as noise
     float s = mod(fc.x + fc.y, 9.0);
-    a *= mix(0.5, 1.0, smoothstep(2.2, 3.4, s) * (1.0 - smoothstep(6.8, 8.0, s)));
+    a *= mix(0.58, 1.0, smoothstep(2.2, 3.4, s) * (1.0 - smoothstep(6.8, 8.0, s)));
   } else if (pattern > 1.5) {
     // transient: held, but not for long. a fill with small soft gaps, far enough apart to read as
-    // one land
-    vec2 cell = mod(fc, 9.0) - 4.5;
-    a *= mix(0.45, 1.0, smoothstep(1.0, 2.0, length(cell)));
+    // one land; shallow, since Rome's gold is darker over the desert and every gap there let the
+    // bright sand through as a point of light
+    vec2 cell = mod(fc, 10.0) - 5.0;
+    a *= mix(0.6, 1.0, smoothstep(0.9, 1.8, length(cell)));
   }
   vec3 col = mix(colour, vec3(1.0, 0.96, 0.88), pulse * 0.7);
   a = max(a, pulse * 0.55);

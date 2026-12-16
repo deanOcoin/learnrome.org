@@ -2038,8 +2038,10 @@ export class GlobeEngine {
         specs.push({ id: i ? `${ROME_NAME_ID}:${i}` : ROME_NAME_ID, at: c.at, text: rome.text, kind: 'polity', priority: 900 - i, maxZoom: ROME_NAME_MAX_ZOOM, variant: 'gl-rank-1 gl-rome', group: ROME_NAME_ID, nudge: true });
       });
     }
-    // the city's word stands in for the land's name wherever that is not drawn
-    const owed = rome?.text === 'Rome';
+    // the city's word stands in for the land's name wherever that is not drawn, and before Rome
+    // holds any land at all (the villages above the Tiber): from the whole planet in, the place the
+    // story is about is named
+    const owed = rome?.text === 'Rome' || !named;
     // the entry's marks and its thread are pinned: one that carries a place's name at that place
     // ('Granicus', 'Chaeronea, 338 BCE') stands for it, and the place's own name, printed too, said the
     // word twice. a tie shows only from near, so a place under one keeps its name
@@ -2120,6 +2122,7 @@ export class GlobeEngine {
         if (this.thread && this.thread.at[0] === t.at[0] && this.thread.at[1] === t.at[1]) continue;
         specs.push({ id: `t:${t.id}`, at: t.at, text: t.text, kind: 'marker', priority: 1700, minZoom: tieZoom, glyph: isGlyph(t.glyph) ? t.glyph : 'tie', variant: 'gl-tie', press: true, nudge: true });
       }
+      this.rankNames(specs);
       this.stepBack(specs, standsFor);
       const pt = this.point;
       if (pt && !pt.region) specs.push({ id: 'point', at: pt.at, text: '', kind: 'marker', priority: 2600, pinned: true, over: true, glyph: 'ring', variant: 'gl-point' });
@@ -2157,6 +2160,24 @@ export class GlobeEngine {
   }
 
   /**
+   * the names in the order they matter to the story: Rome's own name, the city of Rome and the
+   * entry's own marks, journeys and lens at full strength; the great powers next; lesser powers
+   * and the provinces a step back; towns, roads, rivers and the land's own names quietest. a share
+   * of each one's ink (labels.ts keeps its halo and a floor), so a crowded year reads in that
+   * order. the reading's own places are lifted out of it again by stepBack
+   */
+  private rankNames(specs: LabelSpec[]) {
+    for (const s of specs) {
+      if (s.pinned || s.lens || s.group === ROME_NAME_ID || s.id === 'c:rome' || s.kind === 'marker' || s.kind === 'movement' || s.kind === 'arrow') continue;
+      const v = s.variant ?? '';
+      if (s.kind === 'polity') s.dim = v.includes('gl-rank-1') || v.includes('gl-rival') ? 0.75 : v.includes('gl-soft') ? 0.55 : 0.68;
+      else if (s.kind === 'region') s.dim = v.includes('gl-rival') ? 0.6 : 0.8;
+      else if (s.kind === 'place') s.dim = v.includes('gl-rank-1') ? 0.8 : v.includes('gl-rank-2') ? 0.6 : 0.48;
+      else if (s.kind === 'feature') s.dim = 0.5;
+    }
+  }
+
+  /**
    * the reading names a few places: their names stand, at any scale, and every other name steps
    * back, so the eye finds them. further back while a link in the text is pointed at, when only
    * that place keeps its full strength. the entry's own marks and journeys, a thread and Rome's
@@ -2184,6 +2205,8 @@ export class GlobeEngine {
         s.priority += 600;
         s.nudge = true;
         s.strong = true;
+        // the places the reading is about stand with Rome's own name, whatever their rank
+        s.dim = undefined;
       }
       if (pt) s.dim = pointed(s) ? 1 : on ? 0.7 : POINT_DIM;
       else if (!on) s.dim = FOCUS_DIM;
