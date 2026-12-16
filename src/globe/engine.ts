@@ -2040,10 +2040,10 @@ export class GlobeEngine {
         specs.push({ id: i ? `${ROME_NAME_ID}:${i}` : ROME_NAME_ID, at: c.at, text: rome.text, kind: 'polity', priority: 900 - i, maxZoom: ROME_NAME_MAX_ZOOM, variant: 'gl-rank-1 gl-rome', group: ROME_NAME_ID, nudge: true });
       });
     }
-    // the city's word stands in for the land's name wherever that is not drawn, and before Rome
-    // holds any land at all (the villages above the Tiber): from the whole planet in, the place the
-    // story is about is named
-    const owed = rome?.text === 'Rome' || !named;
+    // the city's word stands in for the land's name wherever that is not drawn. not before Rome holds
+    // any land: the opening says "no Rome yet" over the villages of 1000 BCE, and a name from the
+    // whole planet out would say otherwise
+    const owed = rome?.text === 'Rome';
     // the entry's marks and its thread are pinned: one that carries a place's name at that place
     // ('Granicus', 'Chaeronea, 338 BCE') stands for it, and the place's own name, printed too, said the
     // word twice. a tie shows only from near, so a place under one keeps its name
