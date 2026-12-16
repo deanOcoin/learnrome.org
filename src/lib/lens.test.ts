@@ -12,7 +12,7 @@ import { LENS_PAIRS } from '../data/lensPairs';
 import { importProse, PROSE_ERAS } from '../data/events/generated/prose-index.gen';
 import type { Source } from '../types';
 import { eventPlace } from './eventPlace';
-import { lastChangeHere, lensBetween, lensCaveats, lensDefault, lensDiff, lensLine, lensState, pairLens, stateInYear, type RegionShapes } from './lens';
+import { changedHere, lastChangeHere, lensBetween, lensCaveats, lensDefault, lensDiff, lensLine, lensState, pairLens, stateInYear, type RegionShapes } from './lens';
 import lensSource from './lens.ts?raw';
 import pairsSource from '../data/lensPairs.ts?raw';
 
@@ -259,6 +259,14 @@ describe('lensBetween', () => {
     expect(lensBetween(0, EVENTS.length - 1, [29.9, 31.2], 600, deps)).not.toContain('pyrrhus-280bce');
     // a change it does draw is still there: Dacia made a province under Trajan
     expect(lensBetween(0, EVENTS.length - 1, [23.31, 45.62], 600, deps)).toContain('dacian-wars-101ce');
+  });
+
+  it('says what each entry in between did inside the circle', () => {
+    // under Jerusalem, Trajan's Dacian wars are there for Nabataea, which their title does not say
+    expect(changedHere('dacian-wars-101ce', [35.23, 31.78], 400, deps)).toBe('Arabia Petraea as a Roman province');
+    expect(changedHere('dacian-wars-101ce', [23.31, 45.62], 600, deps)).toBe('Dacia as a Roman province');
+    // there for a place alone: nothing to add
+    expect(changedHere('vesuvius-79ce', [14.49, 40.75], 200, deps)).toBe(null);
   });
 });
 

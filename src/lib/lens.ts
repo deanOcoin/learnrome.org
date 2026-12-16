@@ -222,15 +222,16 @@ export function lensDiff(screen: number | LensState, lens: number | LensState, c
   for (let k = 0; k < c.samples.length; k++) if (hA.at[k] !== hB.at[k]) moved++;
 
   const territory: LensDiff['territory'] = [];
-  for (const [region, count] of c.count) {
-    const a = sA[region] ?? 'unshown';
-    const b = sB[region] ?? 'unshown';
-    if (a === b) continue;
-    // the same power drawn there on both sides is no change: left to the world on one side, a rival
-    // of the world's own kind on the other (Adiabene, Parthia's in 113 and in 117)
-    if (world && drawnAt(region, a, A.year, world) === drawnAt(region, b, B.year, world)) continue;
-    territory.push({ region, screen: a, lens: b, share: count / n, screenRuler: hA.rulers.get(region), lensRuler: hB.rulers.get(region) });
-  }
+  const differ = [...c.count].filter(([region]) => (sA[region] ?? 'unshown') !== (sB[region] ?? 'unshown'));
+  // the same power drawn there on both sides is no change: left to the world on one side, a rival
+  // of the world's own kind on the other (Adiabene, Parthia's in 113 and in 117). a side at a time,
+  // as holders() asks, so the world keeps one year to hand
+  const drawnA = world ? differ.map(([region]) => drawnAt(region, sA[region] ?? 'unshown', A.year, world)) : [];
+  const drawnB = world ? differ.map(([region]) => drawnAt(region, sB[region] ?? 'unshown', B.year, world)) : [];
+  differ.forEach(([region, count], k) => {
+    if (world && drawnA[k] === drawnB[k]) return;
+    territory.push({ region, screen: sA[region] ?? 'unshown', lens: sB[region] ?? 'unshown', share: count / n, screenRuler: hA.rulers.get(region), lensRuler: hB.rulers.get(region) });
+  });
   territory.sort((a, b) => b.share - a.share || a.region.localeCompare(b.region));
 
   const polities: LensDiff['polities'] = [];
@@ -783,6 +784,28 @@ export function lensLine(d: LensDiff): string {
   if (!inside.length) return `Outside, ${screenYear}: ${list(outside)}; inside, ${lensLabel}, ${lensEarlier ? 'not yet' : 'no longer'}.`;
   if (!outside.length) return `Inside, ${lensLabel}: ${list(inside)}; outside, ${screenYear}, ${lensEarlier ? 'no longer' : 'not yet'}.`;
   return `Inside, ${lensLabel}: ${list(inside)}. Outside, ${screenYear}: ${list(outside)}.`;
+}
+
+/**
+ * what an entry in between did inside the circle, in a few words for its row under the lens:
+ * 'Nabataea as a Roman province' for Trajan's Dacian wars under a lens on Jerusalem, whose title
+ * says nothing of it. null where the entry is there for a place or a work alone
+ */
+export function changedHere(id: string, center: LonLat, radiusKm: number, deps: LensDeps): string | null {
+  const k = byId.get(id);
+  if (k == null) return null;
+  const changes = changesHere(k, circleOf(deps.regions, center, radiusKm), deps.world);
+  const year = EVENTS[k].year;
+  const byTo = new Map<ControlStatus, RegionId[]>();
+  for (const ch of changes) byTo.set(ch.to, [...(byTo.get(ch.to) ?? []), ch.region]);
+  const parts: string[] = [];
+  for (const [to, ids] of byTo) {
+    const words = statusWords(to, ids.length > 1, year);
+    if (!words) continue;
+    const names = ids.map((r) => regionName(r, to, REGION_META[r]?.name ?? r, year));
+    parts.push(`${ids.length > 3 ? `${count(ids.length)} regions` : listed(names)} ${words}`);
+  }
+  return parts.length ? parts.slice(0, 2).join('; ') : null;
 }
 
 // ------------------------------------------------------------------ what the data cannot say
