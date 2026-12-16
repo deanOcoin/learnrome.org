@@ -586,15 +586,15 @@
 /* on a desktop the planet the film ends on runs in under the words' right end: the pool there is
    an even dark across the words, feathered at its edges so it never reads as a box */
 .opening-hero::before {
-  inset: -48px -88px -32px -56px;
+  inset: -120px -170px -32px -56px;
   background: color-mix(in srgb, var(--color-space) 74%, transparent);
   -webkit-mask-image:
-    linear-gradient(to right, transparent, black 56px, black calc(100% - 88px), transparent),
-    linear-gradient(to bottom, transparent, black 48px, black calc(100% - 32px), transparent);
+    linear-gradient(to right, transparent, black 56px, black calc(100% - 170px), transparent),
+    linear-gradient(to bottom, transparent, black 120px, black calc(100% - 32px), transparent);
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(to right, transparent, black 56px, black calc(100% - 88px), transparent),
-    linear-gradient(to bottom, transparent, black 48px, black calc(100% - 32px), transparent);
+    linear-gradient(to right, transparent, black 56px, black calc(100% - 170px), transparent),
+    linear-gradient(to bottom, transparent, black 120px, black calc(100% - 32px), transparent);
   mask-composite: intersect;
 }
 .opening-ways {
