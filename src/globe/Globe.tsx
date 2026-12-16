@@ -206,6 +206,17 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const pair = c.rule === 'authored' && c.line && P.events[k] ? { event: P.events[k].id, index: c.index, year: c.year, at: center, line: c.line } : undefined;
     return { state, center, radiusKm, pair };
   };
+  /** where the first land an entry's own change moved is named (Pompey's East for an entry with no one place); null where it moved none */
+  const ownChangeAt = (k: number): LonLat | null => {
+    const P = propsRef.current;
+    const e = P.events[k];
+    if (!e || k <= 0) return null;
+    const tl = buildControlTimeline(P.events);
+    const a = tl.stateAt(k - 1);
+    const b = tl.stateAt(k);
+    const id = (Object.keys(e.control ?? {}) as RegionId[]).find((r) => a[r] !== b[r] && REGION_META[r]);
+    return (id && REGION_META[id]?.labelAnchor) || null;
+  };
   /** the states of the map that change something inside a circle: the rim's ticks */
   const ticksAt = (center: LonLat, radiusKm: number): LensTick[] => {
     const deps = lensDeps();
@@ -254,9 +265,15 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     // an authored pair's own sentence, kept with the glass for as long as it sits on the pair's place
     let pair: LensAt['pair'] = undefined;
     // the entry's own: over the land its change touched, on the state before it (lensChoice)
+    const k0 = k < 0 ? i : k;
+    // an entry with no place of its own opens only on a real change, never on a century back
+    const placeless = own && !eventPlace(P.events[k0]);
     if (own) {
-      const c = lensChoice(k < 0 ? i : k, i, deps);
+      const c = lensChoice(k0, i, deps);
       if (c) ({ center, radiusKm, state, pair } = c);
+      // lens.ts chose nothing: the entry's own ground where it has any (its place, or the first land
+      // its own change moved), not whatever is mid-screen (the Twelve Tables opened over Athens)
+      else if (!ask.keep) center = eventPlace(P.events[k0])?.at ?? ownChangeAt(k0);
     }
     // the second look, once the camera has brought the ground under where the glass goes
     if (ask.keep) ({ state, radiusKm, pair } = ask.keep);
@@ -268,10 +285,15 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (ask.index != null) state = lensState(ask.index);
     if (!state) {
       // the last change to the ground here before the year on screen, else about a century back
-      // (there is no year 0: a century before 50 CE is 51 BCE)
-      const before = ticksAt(center, radiusKm).filter((t) => t.index <= i && t.index > 0);
-      const y0 = P.event.year;
-      state = before.length ? lensState(before[before.length - 1].index - 1) : stateInYear(y0 > 0 && y0 - 100 <= 0 ? y0 - 101 : y0 - 100);
+      // (there is no year 0: a century before 50 CE is 51 BCE), never before the map's first year
+      const s = fallbackState(i, P.event.year, ticksAt(center, radiusKm).filter((t) => t.index <= i && t.index > 0), placeless);
+      // nothing earlier to hold up here: said, and the glass stays shut (the first stop of the first
+      // path opened on 1100 BCE, a year the map does not have, with nothing in it)
+      if (typeof s === 'string') {
+        P.onSay?.(`${s}.`);
+        return null;
+      }
+      state = s;
     }
     // on screen: where the ground is, if that is in the free area; else the free area's middle
     const p = scr(center);
@@ -396,6 +418,14 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (!lensRef.current) lensOpener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     const P = propsRef.current;
     if (lensRef.current || host.clientWidth - P.insets.left - P.insets.right >= 600) return finishLens(lensForRef.current(ask));
+    // the map's first state has nothing earlier to hold up: said at once, and a phone's sheet is
+    // left where it was rather than dropped for a glass that will not open
+    const deps = lensDeps();
+    const k = P.events.findIndex((e) => e.id === (ask.event ?? P.event.id));
+    if (!ask.at && ask.x == null && ask.index == null && ask.year == null && deps && k >= 0 && k <= stateInYear(LENS_SPAN[0]).index && !lensDefault(k, deps)) {
+      P.onSay?.(`${NOTHING_EARLIER}.`);
+      return;
+    }
     setLensOpen(true);
     lensPending.current = true;
     const t0 = performance.now();
@@ -770,7 +800,10 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const ctl = growing ? P.control : buildControlTimeline(P.events).stateAt(lens.index);
     const was = lensYearAt.current;
     const apply = (y: number, c: Record<RegionId, ControlStatus>) => {
-      engine.applyLens({ x: lensView.x, y: lensView.y, r: lensView.r, year: y, control: c });
+      // the authored pair's place keeps its name in the glass while it shows the pair's own year
+      const pr = lens.pair;
+      const own = pr && pr.event === P.event.id && pr.year === y && !growing ? pr.at : undefined;
+      engine.applyLens({ x: lensView.x, y: lensView.y, r: lensView.r, year: y, control: c, own });
       if (y !== was.year || c !== was.control) lensYearAt.current = { at: performance.now(), year: y, control: c };
     };
     const soon = !sw && was.control && (year !== was.year || ctl !== was.control) && performance.now() - was.at < LENS_YEAR_MS;
@@ -1430,6 +1463,24 @@ const LENS_YEAR_MS = 70;
 // the years the rim runs through, the corpus's own: the epilogue's few entries after 476 are
 // reached by a step past its end, and would have taken two fifths of the rim
 const LENS_SPAN: [number, number] = [-1000, 476];
+// what the lens says where it has nothing to hold up: the map's first state, or an entry with no
+// place of its own where nothing in the circle changed before it
+export const NOTHING_EARLIER = 'Nothing earlier on this map';
+export const NO_EARLIER_CHANGE = 'No earlier change here on this map';
+
+/**
+ * the state a lens opens on where nothing chose one, for the entry at i in `year`: the state before
+ * the last change inside the circle up to the entry (`before`, the rim's ticks), else about a
+ * century back (there is no year 0: a century before 50 CE is 51 BCE) but never before the map's
+ * first year; an entry with no place of its own only on a real change. what to say where there is
+ * nothing earlier to hold up
+ */
+export function fallbackState(i: number, year: number, before: readonly { index: number }[], placeless: boolean): LensState | string {
+  if (before.length) return lensState(before[before.length - 1].index - 1);
+  const s = placeless ? null : stateInYear(Math.max(LENS_SPAN[0], year > 0 && year - 100 <= 0 ? year - 101 : year - 100));
+  if (s && s.index < i) return s;
+  return s || i === 0 ? NOTHING_EARLIER : NO_EARLIER_CHANGE;
+}
 
 const coarse = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 

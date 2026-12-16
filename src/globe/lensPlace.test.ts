@@ -1,7 +1,8 @@
 // where the time lens's glass goes and what the camera takes in: the free area's middle as insets
 // move, the land a lens centers on, the circle a glass of some size shows, and a broad frame's reach
 import { describe, expect, it } from 'vitest';
-import { changedFit, settleShift, shiftedInsets } from './Globe';
+import { NOTHING_EARLIER, NO_EARLIER_CHANGE, changedFit, fallbackState, settleShift, shiftedInsets } from './Globe';
+import { EVENTS } from '../data/events';
 import { GlobeCamera, reachBeyond, regionReach } from './camera';
 import { REGION_META } from '../data/regionMeta';
 import regions from '../data/regions.json';
@@ -71,5 +72,31 @@ describe("an entry's frame", () => {
   it('finds a region by its largest part', () => {
     expect(regionReach('mesopotamia', shapes).length).toBe(8);
     expect(regionReach('no-such-region', shapes)).toEqual([]);
+  });
+});
+
+describe('the lens where nothing chose a year', () => {
+  const at = (id: string) => EVENTS.findIndex((e) => e.id === id);
+  it('says there is nothing earlier at the map\'s first state, never a year before it', () => {
+    // the first stop of the first path opened on 1100 BCE
+    expect(fallbackState(0, EVENTS[0].year, [], false)).toBe(NOTHING_EARLIER);
+    expect(fallbackState(0, EVENTS[0].year, [], true)).toBe(NOTHING_EARLIER);
+  });
+  it('goes about a century back, but not past 1000 BCE', () => {
+    const i = at('rome-founding-753bce');
+    const s = fallbackState(i, -753, [], false);
+    expect(typeof s).toBe('object');
+    if (typeof s === 'object') {
+      expect(s.year).toBe(-853);
+      expect(s.index).toBeLessThan(i);
+    }
+    const t = fallbackState(at('olympic-games-776bce'), -776, [], false);
+    if (typeof t === 'object') expect(t.year).toBeGreaterThanOrEqual(-1000);
+  });
+  it('opens an entry with no place only on a real change inside the circle', () => {
+    const i = at('antonine-plague-165ce');
+    expect(fallbackState(i, 165, [], true)).toBe(NO_EARLIER_CHANGE);
+    const s = fallbackState(i, 165, [{ index: i - 10 }, { index: i - 3 }], true);
+    expect(s).toEqual({ index: i - 4, year: EVENTS[i - 4].year });
   });
 });

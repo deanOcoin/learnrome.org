@@ -59,6 +59,7 @@ import { World, drawOrder, type ActivePhase } from './world';
 import { boxOf, capOf, densify, inBox, inPolygon, raySphere, toLonLat, toVec, type Box, type LonLat } from './geo';
 import { romeLands, romeName, storyLandAt, type RomeLand, type RomeName } from './romeName';
 import { WORK_LOOKS, besideOf, labelOf, nearestLine, partsOf, sitesIn, stands, type WorkPart } from './works';
+import { km as kmBetween } from '../lib/placeCandidates';
 import type { ControlStatus, Marker, Movement, RegionId, RegionMeta, RivalId } from '../types';
 import type { SiteWork, Work } from '../data/works/types';
 import type { Feature, River } from '../data/terrain/types';
@@ -128,6 +129,8 @@ export interface Lens {
   r: number;
   year: number;
   control: Record<RegionId, ControlStatus>;
+  /** an authored pair's place, while the glass shows the pair's own year: its name stays in the glass */
+  own?: LonLat;
 }
 
 /** a lens asked for by place or by screen point, and by an event or a year */
@@ -194,6 +197,8 @@ const WARM_SLICE_MS = 4;
 
 // how many of the lens's year's names the glass holds at most
 const LENS_NAMES = 4;
+// an authored pair's own place is the lens year's city this near the pair's center, km
+const OWN_PLACE_KM = 40;
 // the Roman borders the time lens cuts at its rim, and draws again inside it for its own year
 const LENS_LINES = ['province', 'frontierGlow', 'frontier', 'contested', 'rival', 'lost'] as const;
 // the one slow pulse of the changed lands' edges as the lens's year changes, seconds; and their
@@ -2198,9 +2203,21 @@ export class GlobeEngine {
         }
         const nowPlaces = new Map(this.world.places(this.year).map((p) => [p.place.id, p.name]));
         const thenPlaces = this.world.places(lens.year);
+        // the places the line speaks of come before the lands: a city renamed (Byzantium under the
+        // glass over Constantinople, Jerusalem over Aelia Capitolina), founded or gone, and an
+        // authored pair's own place by whatever name, which the regions' names had crowded out
+        let mine: (typeof thenPlaces)[number] | null = null;
+        if (lens.own) {
+          let best = OWN_PLACE_KM;
+          for (const p of thenPlaces) {
+            const d = (p.place.rank ?? 3) > 2 ? Infinity : kmBetween(p.place.at, lens.own);
+            if (d <= best) [best, mine] = [d, p];
+          }
+        }
         for (const p of thenPlaces) {
-          if (nowPlaces.get(p.place.id) === p.name || (p.place.rank ?? 3) > 2) continue;
-          said.push({ id: `lens:c:${p.place.id}`, at: p.place.at, text: p.name, kind: 'region', priority: 2200 - (p.place.rank ?? 3) * 20, minZoom: (p.place.rank ?? 3) === 1 ? 0 : 14, variant: 'gl-lens', lens: true });
+          const rank = p.place.rank ?? 3;
+          if (p !== mine && (nowPlaces.get(p.place.id) === p.name || rank > 2)) continue;
+          said.push({ id: `lens:c:${p.place.id}`, at: p.place.at, text: p.name, kind: 'region', priority: p === mine ? 2700 : 2600 - rank * 20, minZoom: rank === 1 || p === mine ? 0 : 14, variant: 'gl-lens', lens: true });
         }
         // a place the year on screen has and the glass's later year has lost (Pompeii in 80 CE
         // against 79) is a hollow ring there, its name in limestone: a destruction shows in the
@@ -2210,7 +2227,7 @@ export class GlobeEngine {
           for (const p of this.world.places(this.year)) {
             const rank = p.place.rank ?? 3;
             if (then.has(p.place.id) || rank > 2) continue;
-            said.push({ id: `lens:g:${p.place.id}`, at: p.place.at, text: p.name, kind: 'place', priority: 2260 - rank * 20, minZoom: rank === 1 ? 0 : 14, glyph: 'gone', variant: 'gl-lens gl-gone', lens: true });
+            said.push({ id: `lens:g:${p.place.id}`, at: p.place.at, text: p.name, kind: 'place', priority: 2660 - rank * 20, minZoom: rank === 1 ? 0 : 14, glyph: 'gone', variant: 'gl-lens gl-gone', lens: true });
           }
         }
       }
@@ -2220,7 +2237,7 @@ export class GlobeEngine {
         const stood = new Set([...then.own, ...[...then.inPlace.values()].flat()].map((w) => w.id));
         for (const w of [...this.sites.own, ...[...this.sites.inPlace.values()].flat()]) {
           if (stood.has(w.id) || w.rank > 2) continue;
-          said.push({ id: `lens:g:${w.id}`, at: w.at, text: w.name.replace(/^The (.)/, (_, c: string) => c.toUpperCase()), kind: 'place', priority: 2270 - w.rank * 20, minZoom: w.rank === 1 ? 0 : 14, glyph: 'gone', variant: 'gl-lens gl-gone', lens: true });
+          said.push({ id: `lens:g:${w.id}`, at: w.at, text: w.name.replace(/^The (.)/, (_, c: string) => c.toUpperCase()), kind: 'place', priority: 2670 - w.rank * 20, minZoom: w.rank === 1 ? 0 : 14, glyph: 'gone', variant: 'gl-lens gl-gone', lens: true });
         }
       }
       // a few, the largest lands first: where a whole country changed hands (Italy in 476 against
@@ -2229,7 +2246,11 @@ export class GlobeEngine {
         const p = this.screenOf(x.at);
         return p && (p.x - lens.x) ** 2 + (p.y - lens.y) ** 2 < lens.r * lens.r;
       });
-      specs.push(...inGlass.sort((a, b) => b.priority - a.priority).slice(0, LENS_NAMES));
+      // the places first, but never all of the few: where lands changed hands too, the largest of
+      // them keeps its name
+      const ranked = inGlass.sort((a, b) => b.priority - a.priority);
+      const places = ranked.filter((x) => x.id.startsWith('lens:c:') || x.id.startsWith('lens:g:')).slice(0, LENS_NAMES - 1);
+      specs.push(...[...places, ...ranked.filter((x) => !places.includes(x))].slice(0, LENS_NAMES));
     }
     const carded = this.cardPlace();
     const extras = this.extras;
