@@ -197,8 +197,9 @@ const WARM_SLICE_MS = 4;
 
 // how many of the lens's year's names the glass holds at most
 const LENS_NAMES = 4;
-// an authored pair's own place is the lens year's city this near the pair's center, km
-const OWN_PLACE_KM = 40;
+// an authored pair's own place is the lens year's city this near the pair's center, km (Pompeii's
+// center has none in 80 CE: Neapolis, 22 km off, is not the pair's place)
+const OWN_PLACE_KM = 15;
 // the Roman borders the time lens cuts at its rim, and draws again inside it for its own year
 const LENS_LINES = ['province', 'frontierGlow', 'frontier', 'contested', 'rival', 'lost'] as const;
 // the one slow pulse of the changed lands' edges as the lens's year changes, seconds; and their
@@ -2216,8 +2217,11 @@ export class GlobeEngine {
         }
         for (const p of thenPlaces) {
           const rank = p.place.rank ?? 3;
-          if (p !== mine && (nowPlaces.get(p.place.id) === p.name || rank > 2)) continue;
-          said.push({ id: `lens:c:${p.place.id}`, at: p.place.at, text: p.name, kind: 'region', priority: p === mine ? 2700 : 2600 - rank * 20, minZoom: rank === 1 || p === mine ? 0 : 14, variant: 'gl-lens', lens: true });
+          const changed = nowPlaces.get(p.place.id) !== p.name && rank <= 2;
+          if (!changed && p !== mine) continue;
+          // the pair's own place under the same name in both years is a bearing, after what changed
+          // (the Second Temple's ring at Jerusalem in 71 CE): where they meet it steps a line aside
+          said.push({ id: `lens:c:${p.place.id}`, at: p.place.at, text: p.name, kind: 'region', priority: changed ? 2600 - rank * 20 : 2550, minZoom: rank === 1 || p === mine ? 0 : 14, variant: 'gl-lens', lens: true, nudge: !changed });
         }
         // a place the year on screen has and the glass's later year has lost (Pompeii in 80 CE
         // against 79) is a hollow ring there, its name in limestone: a destruction shows in the

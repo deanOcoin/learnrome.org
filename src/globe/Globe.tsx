@@ -248,6 +248,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     }
     const fw = Math.max(1, free.r - free.l);
     const narrow = fw < 600;
+    // a path's bar over the top of a wide map: the glass and its readout keep below it (at 1280x800
+    // the glass's top went under it, readout and all)
+    const bar = narrow ? null : document.querySelector('.path-bar')?.getBoundingClientRect();
+    if (bar && bar.height > 0) {
+      const b = Math.round(bar.bottom - host.getBoundingClientRect().top + 8);
+      if (b > free.t && b < (free.t + free.b) / 2) free.t = b;
+    }
     const i = Math.max(0, P.events.findIndex((e) => e.id === P.event.id));
     const k = ask.event ? P.events.findIndex((e) => e.id === ask.event) : i;
     // the camera may still be gliding into the free area the chrome has just set (a phone's sheet
@@ -1063,7 +1070,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const swapTitle = useMemo(() => {
     if (!settled) return null;
     const t = swapTarget(settled);
-    return t && t.id !== event.id ? t.title : null;
+    // with its year first: an entry from before the glass's year is no surprise ('85 CE, The Agri Decumates')
+    return t && t.id !== event.id ? `${formatYear(t.year)}, ${t.title}` : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settled, lensTicks, event.id, viewKey]);
 
