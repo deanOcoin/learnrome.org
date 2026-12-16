@@ -1002,8 +1002,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     // (the year is 56px light on a side dock, 40 on a phone; it stands clear of a notch at the left)
     if (side || app.opening || phonePlay) r.push({ x: 0, y: topH, w: (side ? 240 : 180) + safe.l, h: side ? (app.opening ? 96 : 140) : 84 });
     const ctlH = ctlColH;
-    r.push({ x: vp.w - controlsRight - 48, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH, film: true });
-    r.push({ x: 0, y: vp.h - controlsBottom - 40, w: side && app.tagFilter !== 'all' ? 260 : 120, h: 40, film: true });
+    // (the buttons and the key stand clear of a notch, as their own offsets do)
+    r.push({ x: vp.w - controlsRight - 48 - safe.r, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH, film: true });
+    r.push({ x: 0, y: vp.h - controlsBottom - 40, w: (side && app.tagFilter !== 'all' ? 260 : 120) + safe.l, h: 40, film: true });
     // the reader and the timeline: a name running under the edge of a panel was cut in half
     // ("Thes" for Thessalonica beside the reader), and half a name reads worse than none
     if (side) {
