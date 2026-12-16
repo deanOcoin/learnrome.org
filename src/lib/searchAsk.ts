@@ -162,6 +162,32 @@ export function pinnedFor(q: string): readonly Answer[] | null {
   return (k && byKey.get(k)) || null;
 }
 
+// entries that are an argument about the story rather than a moment in it. the corpus files each
+// at a year so the timeline has somewhere to put it (the argument over the West stands at 565, the
+// end of Justinian's reign), and in a list of results that year reads as the date of an event: 89
+// years after the fall, it looked like a mistake. search labels them Essay and gives no year
+export const ESSAYS: ReadonlySet<string> = new Set(['why-west-fell-565ce']);
+
+/** an entry that is an essay, not an event: listed without a year */
+export const isEssay = (id: string): boolean => ESSAYS.has(id);
+
+/**
+ * a question that asks for an explanation: "why did rome fall", "how did the republic die", "how
+ * was rome governed". a path or an essay answers it better than any one event, so they lead. "when"
+ * and "who" ask for a date and a name, and keep the event or the ruler first
+ */
+export function asksWhy(q: string): boolean {
+  const words = split(q.slice(0, 200));
+  return words.includes('why') || words[0] === 'how';
+}
+
+/** a question's answers with the paths, then the essays, ahead of the rest; the table's order otherwise */
+export function explainFirst(answers: readonly Answer[]): Answer[] {
+  const rank = (a: Answer) => ('path' in a ? 0 : 'event' in a && isEssay(a.event) ? 1 : 2);
+  // a stable sort: within a rank the table's order stands
+  return [...answers].sort((a, b) => rank(a) - rank(b));
+}
+
 /** what a ruler is found by: the name a reader knows, and the other names they go by */
 export interface Named {
   readonly id: string;

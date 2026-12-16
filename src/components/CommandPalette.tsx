@@ -1,10 +1,10 @@
 // cmd-k / ctrl-k: everything the toolbar offers, addressable by typing. with nothing typed yet it
 // offers the way back: what was open lately, and the next turning point not yet read
 
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useModalFocus } from '../lib/useModalFocus';
 import { useExit, useHeld } from '../lib/useExit';
-import { search, whenStood, type SearchHit, type Stood } from '../lib/search';
+import { search, whenStood, yearsAsked, type SearchHit, type Stood } from '../lib/search';
 import { useApp, TAG_FILTERS } from '../lib/useAppState';
 import { useWorld } from '../lib/worldContext';
 import { useRecent } from '../lib/recent';
@@ -15,7 +15,7 @@ import { eventIndexById } from '../data/events';
 import { fuzzyFind, SUBSEQUENCE_MAX, type FuzzyHit } from '../lib/fuzzy';
 import { REGION_META } from '../data/regionMeta';
 import { regionName } from '../data/regionNames';
-import { formatEventDate, formatEventNote, formatEventRange, formatSpan, formatYear, type RegionId, type Tag } from '../types';
+import { formatEventNote, formatEventRange, formatYear, type RegionId, type RomeEvent, type Tag } from '../types';
 import { plain } from './Inline';
 import { countWord } from './ui';
 import { clearSearchSeed, peekSearchSeed } from '../lib/searchSeed';
@@ -25,8 +25,8 @@ import { useReadingSearch } from '../lib/useReadingSearch';
 import { readingLabel, readingLine, readingUses, type ReadingHit } from '../lib/readingSearch';
 import { heardOf } from '../lib/horizonWords';
 import { preloadRulers, storyMinutes, useRulerIndex } from '../lib/rulers';
-import { eventWords, ordinaryWord, pinnedFor, rulersInRole, rulersNamed, wholeWords } from '../lib/searchAsk';
-import { StoryCoin } from './StoryCard';
+import { asksWhy, eventWords, explainFirst, isEssay, ordinaryWord, pinnedFor, rulersInRole, rulersNamed, wholeWords } from '../lib/searchAsk';
+import { around, compactSpan, hasHit, KIND_WORD, marked, markWords, type Piece } from '../lib/searchRows';
 import { globeAvailable } from '../lib/places';
 import { natureCard, workCard } from '../globe/card';
 import type { Work } from '../data/works/types';
@@ -38,6 +38,10 @@ interface Place {
   kind: 'place' | 'polity' | 'region' | 'zone' | 'work' | 'nature';
   name: string;
   hint: string;
+  /** the one word for what it is, in the row's last column: 'Road', 'River', 'Power' */
+  what: string;
+  /** the years in the date column, where it has some: a road's first, a power's span */
+  when?: string;
   /** other names it answers to, searched but not shown */
   aka?: string;
   /** a zone has none until it is chosen: its spot is worked out then (World.zoneSpot), not for all 95 */
@@ -59,12 +63,16 @@ const WATER_DISTANCE: Record<number, number> = { 1: 1.2, 2: 0.6, 3: 0.3 };
 /** what was built and the land's own names as rows to find: each says what it is in its card's first words */
 function loreRows(works: readonly Work[], rivers: readonly River[], features: readonly Feature[]): Place[] {
   const said = (text: string) => text.replace(/\.$/, '');
+  const about = (approx: boolean | undefined, y: number) => `${approx ? 'c. ' : ''}${compactSpan(y)}`;
   return [
     ...works.map((w): Place => ({
       id: `work:${w.id}`,
       kind: 'work',
       name: w.name,
       hint: said(workCard(w, 'bare').lines[0].text),
+      what: KIND_WORD[w.kind],
+      // the year it was built, or its first stretch opened
+      when: w.kind === 'site' ? about(w.approx, w.from) : about(w.stretches[0].approx ?? w.approx, w.stretches[0].from),
       // a line is looked at where its name stands, or at the middle of its first stretch
       at: w.kind === 'site' ? w.at : (w.label ?? w.stretches[0].path[Math.floor(w.stretches[0].path.length / 2)]),
       distance: w.kind === 'site' ? 0.14 : LINE_DISTANCE[w.rank],
@@ -76,6 +84,7 @@ function loreRows(works: readonly Work[], rivers: readonly River[], features: re
       kind: 'nature',
       name: n.name,
       hint: said(natureCard(n, 'bare').lines[0].text),
+      what: 'kind' in n ? KIND_WORD[n.kind] : KIND_WORD.river,
       // found by the name it has now as well: 'Rhine' for Rhenus
       aka: n.today,
       at: 'kind' in n ? n.at : n.label,
@@ -92,6 +101,8 @@ interface RulerRow {
   name: string;
   full?: string;
   hint: string;
+  /** the reign, as the date column sets it */
+  when: string;
   /** other names they are found by, searched but not shown ('Octavian') */
   aka?: readonly string[];
   /** a story to watch, as its length is said: '6 min' */
@@ -100,13 +111,16 @@ interface RulerRow {
   role: string;
 }
 
-// an event row may carry the name of its own group ('Recently visited'); otherwise it is one of the 'Events'
-// a reading row is a sentence from an entry's text (useReadingSearch), always last
+// an event row may carry the name of its own group ('Recently visited'); otherwise it is one of the
+// results. `lead` is an answer pinned to a question, or a year's own entry: its line is its headline,
+// or what it is from the year asked. a reading row is a sentence from an entry's text
+// (useReadingSearch), always last. a year row goes to the year asked for, ahead of its entries
 type Row =
   | { kind: 'cmd'; cmd: Action }
-  | { kind: 'event'; hit: SearchHit; group?: string }
+  | { kind: 'event'; hit: SearchHit; group?: string; lead?: boolean }
   | { kind: 'place'; place: Place }
   | { kind: 'ruler'; ruler: RulerRow }
+  | { kind: 'year'; year: number; hint: string }
   | { kind: 'read'; hit: ReadingHit };
 
 // letters that only turn up in order, scattered through a name, are not a match: with
@@ -117,6 +131,8 @@ interface Action {
   id: string;
   label: string;
   hint?: string;
+  /** the word for what it is, where it is one of the story's own things: 'Path', 'Filter' */
+  what?: string;
   /** other words it answers to, searched but not shown ('tours' finds Paths) */
   aka?: string;
   group: string;
@@ -135,10 +151,80 @@ const rowKey = (row: Row): string =>
         ? `ruler:${row.ruler.id}`
         : row.kind === 'read'
           ? `read:${row.hit.index}`
-          : row.hit.event.id;
+          : row.kind === 'year'
+            ? `year:${row.year}`
+            : row.hit.event.id;
+
+const isPath = (row: Row) => row.kind === 'cmd' && row.cmd.id.startsWith('tour-');
+const isEssayRow = (row: Row) => row.kind === 'event' && isEssay(row.hit.event.id);
 
 // Cmd-K opened this and closes it again, the same way Escape does
 const isToggleKey = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
+
+/**
+ * after a choice the keyboard's place is the reading, which now shows what was chosen: the open
+ * column (Space and the arrows read on from there), else the folded reading's own button, else a
+ * phone's sheet. handed back to the search button, as a dialog closed with Escape does, it wore the
+ * ring up there over the new entry. it is marked so it wears no ring for a move the reader didn't
+ * make (search-reading.css); the next Tab rings whatever it reaches
+ */
+function landInReading() {
+  const shown = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].find((el) => el.getClientRects().length > 0 && !el.closest('[inert]'));
+  const to = shown('[data-reader-scroll]') ?? shown('.reader-card-btn') ?? shown('[data-sheet-toggle]');
+  if (!to) return;
+  to.setAttribute('data-search-landed', '');
+  to.addEventListener('blur', () => to.removeAttribute('data-search-landed'), { once: true });
+  to.focus({ preventScroll: true });
+}
+
+/** a line of a row: plain text, or pieces with the matched words marked */
+function Marked({ pieces }: { pieces: readonly Piece[] }) {
+  return (
+    <>
+      {pieces.map((p, k) =>
+        p.hit ? (
+          <span key={k} className="search-hit">
+            {p.text}
+          </span>
+        ) : (
+          <Fragment key={k}>{p.text}</Fragment>
+        )
+      )}
+    </>
+  );
+}
+
+// an entry's line under its title: where the words were found when the title doesn't say them
+// (its headline, or the names it puts on the globe), or what it is from the year asked for
+function eventLine(hit: SearchHit, words: readonly string[], lead: boolean, titleHit: boolean): Piece[] | null {
+  const e = hit.event;
+  // a year's entries: how far each is from it, where it isn't exactly that year
+  if (hit.note) return hit.note === 'exactly the year you asked for' ? null : [{ text: hit.note.charAt(0).toUpperCase() + hit.note.slice(1), hit: false }];
+  const headline = marked(plain(e.headline), words);
+  if (lead) return around(headline);
+  if (titleHit || !words.length) return null;
+  if (hasHit(headline)) return around(headline);
+  // the names it draws on the globe: the wall's entry is "A Frontier You Can Touch"
+  for (const m of [...(e.markers ?? []), ...(e.movements ?? [])]) {
+    const label = marked(m.label, words);
+    if (hasHit(label)) return [{ text: 'On the globe: ', hit: false }, ...label];
+  }
+  return null;
+}
+
+// an entry's date as the date column sets it: the year, its qualifier beneath ('August 2'). an
+// essay has none: it is dated where the corpus files it, which is no event's date
+function EventWhen({ e }: { e: RomeEvent }) {
+  if (isEssay(e.id)) return null;
+  const note = formatEventNote(e);
+  return (
+    <>
+      {/* 'c.' is part of the date and stays on its line */}
+      <span className="search-when-year">{note === 'c.' ? `c. ${formatEventRange(e)}` : formatEventRange(e)}</span>
+      {note && note !== 'c.' && <span className="search-when-note">{note}</span>}
+    </>
+  );
+}
 
 export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const app = useApp();
@@ -219,8 +305,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         return {
           id: `tour-${t.id}`,
           label: t.title,
-          hint: partWay ? `Path, stopped at ${at + 1} of ${stops}` : `Path, about ${t.minutes} minutes`,
-          aka: 'tour',
+          hint: partWay ? `Stopped at ${at + 1} of ${stops}` : `About ${t.minutes} minutes`,
+          what: KIND_WORD.path,
+          aka: 'tour path',
           group: 'Paths',
           run: close(() => app.startTour(t.id, partWay ? at : 0)),
         };
@@ -228,7 +315,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       ...TAG_FILTERS.map((t) => ({
         id: `tag-${t.value}`,
         label: t.value === 'all' ? 'Show every event' : `Only show events about ${t.label.toLowerCase()}`,
-        hint: 'Filter',
+        what: KIND_WORD.filter,
+        aka: 'filter',
         group: 'Filter',
         run: close(() => app.setTagFilter(t.value as Tag | 'all')),
       })),
@@ -276,6 +364,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         // meta.name is what the globe calls it in the years it isn't renamed. not "as a Roman
         // province": Celtiberia's Hispania Interior and Northern Britain's Inter Vallum never were one
         hint: now === meta.name ? `Today ${meta.modernHint}` : `Called ${meta.name} in other years`,
+        what: KIND_WORD.region,
         aka: `${meta.name} ${meta.modernHint}`,
         at: meta.labelAnchor,
         distance: REGION_DISTANCE[meta.labelMinZoom] ?? 0.4,
@@ -288,12 +377,17 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       // a phase can carry the name the globe shows for those years (Parthia is "the Parthian
       // kingdom" until 148 BCE); find it by that too, but list it under its usual name
       const phaseNames = [...new Set(p.phases.map((x) => x.name).filter((n): n is string => !!n && n !== p.name))];
+      const from = p.phases[0].from;
+      const to = p.phases[p.phases.length - 1].to;
       out.push({
         id: `polity:${p.id}`,
         kind: 'polity',
         name: p.name + (p.aka ? ` (${p.aka})` : ''),
-        hint: `${formatYear(p.phases[0].from)} to ${formatYear(p.phases[p.phases.length - 1].to)}`,
-        aka: phaseNames.join(' '),
+        // its years are the date column's; searched here too, as they were when they were the hint
+        hint: phaseNames.length ? `Also ${phaseNames.join(', ')}` : 'A power on the globe',
+        what: KIND_WORD.polity,
+        when: compactSpan(from, to),
+        aka: `${phaseNames.join(' ')} ${formatYear(from)} ${formatYear(to)}`,
         at: ph.label,
         distance: 0.9,
       });
@@ -305,6 +399,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         kind: 'place',
         name: names.join(', later '),
         hint: pl.modern ? `Today ${pl.modern}` : 'A place on the globe',
+        what: KIND_WORD.place,
         at: pl.at,
         distance: 0.14,
         stood: pl.spans?.map(([from, to]) => [from, to ?? undefined] as const),
@@ -312,7 +407,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     }
     // the horizon's zones: found by name alone, since the hint is the same few words on every one
     for (const z of world.data.zones) {
-      out.push({ id: `zone:${z.id}`, kind: 'zone', name: z.name, hint: heardOf(z.knownFrom) });
+      out.push({ id: `zone:${z.id}`, kind: 'zone', name: z.name, hint: heardOf(z.knownFrom), what: KIND_WORD.zone });
     }
     return out;
   }, [world, year, control, lore]);
@@ -337,7 +432,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
             id: r.id,
             name: r.name,
             full: r.full,
-            hint: `${r.role.charAt(0).toUpperCase()}${r.role.slice(1)}, ${formatSpan(r.from, r.to)}`,
+            hint: `${r.role.charAt(0).toUpperCase()}${r.role.slice(1)}, ${compactSpan(r.from, r.to)}`,
+            when: compactSpan(r.from, r.to),
             aka: r.aka,
             role: r.role,
             story: r.story && rulerIndex.playable(r.id) ? storyMinutes(r.story.minutes) : undefined,
@@ -377,7 +473,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     if (rulersListed) preloadRulers();
   }, [rulersListed]);
 
-  const { events: eventHits, commands, ambiguous, zero, eventsBest, commandsBest } = useMemo(() => {
+  const { events: eventHits, commands, ambiguous, zero, years, eventsBest, commandsBest } = useMemo(() => {
     const r = search(app.events, q, 8, ownWord);
     const found = q.trim() === '' ? [] : real(fuzzyFind(actions, (a) => [a.label, a.hint ?? '', a.group, a.aka ?? ''], q, 6, 1));
     // nine with nothing typed: the rulers joined the places to go, and Play stays on the list
@@ -388,6 +484,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       ambiguous: r.kind === 'ambiguous' ? r : null,
       // "0": there is no such year. a line says so, over the entries either side of the year 1
       zero: r.kind === 'zero',
+      // a year asked for ("44 BCE"), or a number on both sides of the year 1 ("476"): each is a row
+      // of its own, the year itself, with its entries under it
+      years: yearsAsked(app.events, r, 8),
       // a year search has no score: it is exactly what was asked for
       eventsBest: r.kind === 'hits' ? (r.best ?? Infinity) : 0,
       commandsBest: found[0]?.score ?? 0,
@@ -415,6 +514,10 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     return rows;
   }, [recent, read, app.event.id, app.index, app.events]);
 
+  // a question that asks why or how ("why did rome fall"): the paths and the essays that answer it
+  // come before any one event (searchAsk.ts)
+  const why = useMemo(() => asksWhy(q), [q]);
+
   // one flat list so up/down crosses the section breaks, the best-matched kind first:
   // "rubicon" finds the Rubicon, "play" the Play command though "display" is in a
   // headline, "africa proconsularis" the region before events that only say Africa.
@@ -439,21 +542,37 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     ];
     // with nothing typed the way back comes first, then the commands in their own order
     if (!q.trim()) return [...memoryRows, ...cmds];
-    // a number on both sides of the year 1 is a question back, and nothing is listed under it until
-    // it is answered: "476" used to show four rows that only had 476 in their dates
+    // a year asked for is the first row, and its entries are under it before anything is chosen:
+    // Enter used to open the nearest entry with no word of what else happened that year. a number
+    // on both sides of the year 1 lists both years so, the one with more of the story first
+    if (years.length) {
+      const out: Row[] = [];
+      for (const y of years) {
+        out.push({ kind: 'year', year: y.year, hint: y.hint });
+        out.push(...y.hits.map((h): Row => ({ kind: 'event', hit: h, lead: true })));
+      }
+      // an entry near both years is listed once, under the first
+      const seen = new Set<string>();
+      return [...out.filter((r) => !seen.has(rowKey(r)) && !!seen.add(rowKey(r))), ...read];
+    }
     if (ambiguous) return [];
     if (zero) return evs;
     const ranked = groups.sort((x, y) => y.best - x.best).flatMap((g) => g.rows);
-    if (!pinned) return [...ranked, ...read];
+    if (!pinned) {
+      // a question that asks why: the paths and essays found lead, in their own order
+      if (!why) return [...ranked, ...read];
+      const lead = [...ranked.filter(isPath), ...ranked.filter(isEssayRow)];
+      return [...lead, ...ranked.filter((r) => !lead.includes(r)), ...read];
+    }
     // a pinned question: its answers are the answer, each as the row it would be anyway (an event,
-    // a ruler, a path), each kind under its heading once (pinnedFor groups them). no ranked event,
-    // place or ruler follows: those are the rows that were wrong, "first emperor" finding Abritus.
-    // a command that matches may stay, and the reading comes last as it always does
+    // a ruler, a path). no ranked event, place or ruler follows: those are the rows that were wrong,
+    // "first emperor" finding Abritus. asked why or how, the paths and essays come first. a command
+    // that matches may stay, and the reading comes last as it always does
     const first: Row[] = [];
-    for (const a of pinned) {
+    for (const a of why ? explainFirst(pinned) : pinned) {
       if ('event' in a) {
         const i = eventIndexById(a.event);
-        if (i >= 0) first.push({ kind: 'event', hit: { index: i, event: app.events[i] } });
+        if (i >= 0) first.push({ kind: 'event', hit: { index: i, event: app.events[i] }, lead: true });
       } else if ('ruler' in a) {
         // not there until the roster is: a moment after search opens
         const r = rulerList.find((x) => x.id === a.ruler);
@@ -465,28 +584,35 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     }
     const keys = new Set(first.map(rowKey));
     return [...first, ...cmds.filter((r) => !keys.has(rowKey(r))), ...read];
-  }, [q, memoryRows, commands, eventHits, placeHits, eventsBest, commandsBest, placeFound, rulerFound, rulerRows, named, pinned, rulerList, actions, app.events, reading.hits, ambiguous, zero]);
+  }, [q, memoryRows, commands, eventHits, placeHits, eventsBest, commandsBest, placeFound, rulerFound, rulerRows, named, pinned, why, rulerList, actions, app.events, reading.hits, ambiguous, zero, years]);
   // what's drawn holds still while the sheet leaves: opening an event takes it out of the recent
   // rows, and the list reshuffled under the fade with the highlight on another row
   const shown = useHeld(flat, exit.leaving);
+  const shownQ = useHeld(q, exit.leaving);
+  // the words a row marks where it found them
+  const words = useMemo(() => markWords(shownQ), [shownQ]);
 
   useEffect(() => setCursor(0), [q]);
   useEffect(() => {
     listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [cursor]);
 
-  // the rows in runs that share a heading, so each heading can name its group for a screen reader
+  // the rows in runs that share a heading, so each heading can name its group for a screen reader.
+  // with words typed every row says what it is in its own last column, and only the reading's
+  // sentences, a different thing, have a heading over them. with nothing typed the headings say why
+  // each row is there: visited lately, not read yet, a place to go, a thing to do
   const runs = useMemo(() => {
-    const out: { group: string; start: number; rows: typeof shown }[] = [];
+    const out: { group: string | null; start: number; rows: typeof shown }[] = [];
+    const typed = !!shownQ.trim();
     shown.forEach((row, i) => {
       const g =
-        row.kind === 'cmd' ? row.cmd.group : row.kind === 'place' ? 'On the globe' : row.kind === 'ruler' ? 'Rulers' : row.kind === 'read' ? 'In the reading' : (row.group ?? 'Events');
+        row.kind === 'read' ? 'In the reading' : typed ? null : row.kind === 'cmd' ? row.cmd.group : row.kind === 'event' ? (row.group ?? null) : null;
       const last = out[out.length - 1];
       if (last && last.group === g) last.rows.push(row);
       else out.push({ group: g, start: i, rows: [row] });
     });
     return out;
-  }, [shown]);
+  }, [shown, shownQ]);
 
   // a finger is the main pointer: asked of the device, never the user-agent. a laptop with a touch
   // screen answers fine, and keeps its key
@@ -499,21 +625,25 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   // said once typing pauses, not on every key
   const count = useMemo(() => {
     if (!q.trim()) return '';
-    if (ambiguous) return `${ambiguous.query} could be either side of the year 1: ${-ambiguous.bce} BCE or ${ambiguous.ce} CE`;
     if (zero) return NO_YEAR_ZERO;
     if (!flat.length) return looking ? 'Looking in the reading' : 'Nothing matches';
     const n = (k: number, one: string, many: string) => (k ? `${k} ${k === 1 ? one : many}` : '');
     // counted from the list itself: a pinned answer is a row whichever search would have found it
     const of = (kind: Row['kind']) => flat.filter((r) => r.kind === kind).length;
-    return [
-      n(of('event'), 'event', 'events'),
-      n(of('place'), 'on the globe', 'on the globe'),
-      n(of('ruler'), 'ruler', 'rulers'),
-      n(of('read'), 'in the reading', 'in the reading'),
-      n(of('cmd'), 'other result', 'other results'),
-    ]
-      .filter(Boolean)
-      .join(', ');
+    const both = ambiguous ? `${ambiguous.query} could be either side of the year 1: ${-ambiguous.bce} BCE or ${ambiguous.ce} CE. ` : '';
+    return (
+      both +
+      [
+        n(of('year'), 'year', 'years'),
+        n(of('event'), 'event', 'events'),
+        n(of('place'), 'on the globe', 'on the globe'),
+        n(of('ruler'), 'ruler', 'rulers'),
+        n(of('read'), 'in the reading', 'in the reading'),
+        n(of('cmd'), 'other result', 'other results'),
+      ]
+        .filter(Boolean)
+        .join(', ')
+    );
   }, [q, ambiguous, zero, flat, looking]);
   const [announced, setAnnounced] = useState('');
   useEffect(() => {
@@ -521,18 +651,16 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     return () => window.clearTimeout(t);
   }, [count]);
 
-  // choosing BCE or CE removes the button that had focus; put it back in the field, where
-  // the arrows and Enter work
-  function pickYear(text: string) {
-    setQ(text);
-    inputRef.current?.focus();
-  }
-
   function activate(i: number) {
     const row = flat[i];
     if (!row) return;
+    // the keyboard goes on from the reading, not from the button that opened search
+    landInReading();
     if (row.kind === 'cmd') row.cmd.run();
-    else if (row.kind === 'ruler') {
+    else if (row.kind === 'year') {
+      const y = row.year;
+      leaveWith(() => app.jumpToYear(y));
+    } else if (row.kind === 'ruler') {
       const id = row.ruler.id;
       leaveWith(() => app.openRulers(id));
     } else if (row.kind === 'place') {
@@ -564,6 +692,84 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     } else leaveWith(() => app.jumpFree(row.hit.index));
   }
 
+  // one row, whatever it is: the date column, the title and the line under it, and the word for
+  // what it is. the reading's sentence takes the title's place
+  function rowParts(row: Row): { when: ReactNode; title: ReactNode; line: Piece[] | null; what: string; label: string } {
+    switch (row.kind) {
+      case 'event': {
+        const e = row.hit.event;
+        const essay = isEssay(e.id);
+        const title = marked(e.title, words);
+        const line = row.group
+          ? row.hit.note
+            ? [{ text: row.hit.note, hit: false }]
+            : null
+          : eventLine(row.hit, words, !!row.lead, hasHit(title));
+        const date = essay ? 'Essay' : `${formatEventRange(e)}${formatEventNote(e) ? ` (${formatEventNote(e)})` : ''}`;
+        return {
+          when: <EventWhen e={e} />,
+          title: <Marked pieces={title} />,
+          line,
+          what: essay ? KIND_WORD.essay : KIND_WORD.event,
+          label: `${e.title}, ${date}${line ? `. ${line.map((p) => p.text).join('')}` : ''}`,
+        };
+      }
+      case 'year':
+        return {
+          when: <span className="search-when-year">{formatYear(row.year)}</span>,
+          title: `Go to ${formatYear(row.year)}`,
+          line: [{ text: row.hint, hit: false }],
+          what: KIND_WORD.year,
+          label: `Go to ${formatYear(row.year)}. ${row.hint}`,
+        };
+      case 'place': {
+        const p = row.place;
+        const title = marked(p.name, words);
+        const line = marked(p.hint, words);
+        return {
+          when: p.when ? <span className="search-when-year">{p.when}</span> : null,
+          title: <Marked pieces={title} />,
+          line,
+          what: p.what,
+          label: `${p.name}, ${p.what}${p.when ? `, ${p.when}` : ''}. ${p.hint}`,
+        };
+      }
+      case 'ruler': {
+        const r = row.ruler;
+        const title = marked(r.name, words);
+        // found by another name ("octavian"): that name is the match, and the row says so
+        const other = !hasHit(title) && words.length ? (r.aka ?? []).find((a) => hasHit(marked(a, words))) : undefined;
+        const role = `${r.role.charAt(0).toUpperCase()}${r.role.slice(1)}`;
+        const line: Piece[] = other
+          ? [{ text: 'Also called ', hit: false }, ...marked(other, words)]
+          : [{ text: r.story ? `${role}. Story, ${r.story}` : role, hit: false }];
+        return {
+          when: <span className="search-when-year">{r.when}</span>,
+          title: <Marked pieces={title} />,
+          line,
+          what: KIND_WORD.ruler,
+          label: `${r.name}, ${r.hint}${r.story ? `. Story, ${r.story}` : ''}${other ? `. Also called ${other}` : ''}`,
+        };
+      }
+      case 'cmd': {
+        const c = row.cmd;
+        return {
+          when: null,
+          title: <Marked pieces={marked(c.label, words)} />,
+          line: c.hint ? marked(c.hint, words) : null,
+          what: c.what ?? '',
+          label: `${c.label}${c.what ? `, ${c.what}` : ''}${c.hint ? `. ${c.hint}` : ''}`,
+        };
+      }
+      case 'read': {
+        const e = app.events[row.hit.index];
+        // where the sentence is from, without the date the column already gives
+        const from = readingLine(row.hit, e).replace(`, ${formatEventRange(e)}`, '');
+        return { when: <EventWhen e={e} />, title: null, line: [{ text: from, hit: false }], what: '', label: readingLabel(row.hit, e) };
+      }
+    }
+  }
+
   return (
     <div
       ref={exit.ref}
@@ -580,13 +786,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       aria-modal={!exit.leaving}
       aria-label="Search"
     >
-      <div
-        className="glass-strong plate-in flex w-full flex-col overflow-hidden sm:h-auto sm:max-w-xl sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* the line under the field fades at both ends, warm where the typing is */}
-        <div className="dlg-hair-gold flex shrink-0 items-center gap-2 border-b px-4">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={`shrink-0 transition-colors ${q ? 'text-accent' : 'text-ink-dim'}`}>
+      <div className="search-panel glass-strong plate-in flex w-full flex-col overflow-hidden sm:h-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="search-field-row flex shrink-0 items-center gap-3 pl-4 pr-2">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={`search-glass shrink-0 ${q ? 'text-ink' : 'text-ink-dim'}`}>
             <circle cx="7" cy="7" r="4.6" stroke="currentColor" strokeWidth="1.4" />
             <path d="M10.6 10.6 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
           </svg>
@@ -626,192 +828,102 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
             aria-expanded={shown.length > 0}
             aria-controls={listId}
             aria-activedescendant={shown.length ? optionId(Math.min(cursor, shown.length - 1)) : undefined}
-            className="tnum h-14 w-full bg-transparent text-[15px] text-ink placeholder:text-ink-dim/70 focus:outline-none no-ring"
+            className="search-input tnum w-full bg-transparent text-ink placeholder:text-ink-dim focus:outline-none no-ring"
           />
           {/* on a phone search fills the screen and this is its only way out: .tap gives it a finger's 44px.
-              a keycap names a key, and a touch screen has none: there it is a word */}
-          {touch ? (
-            <button type="button" onClick={exit.close} aria-label="Close search" className="btn-ghost tap shrink-0 rounded-md px-2 py-1 text-[13px] text-ink-dim">
-              Close
-            </button>
-          ) : (
-            <button type="button" onClick={exit.close} aria-label="Close search (Esc)" className="keycap dlg-key btn-ghost tap shrink-0 px-2 py-1 text-[11px] text-ink-dim">
-              esc
-            </button>
-          )}
+              a key is named for a keyboard, and a touch screen has none: there it is a word */}
+          <button type="button" onClick={exit.close} aria-label={touch ? 'Close search' : 'Close search (Esc)'} className="search-close tap shrink-0">
+            {touch ? 'Close' : 'Esc'}
+          </button>
         </div>
 
         {/* tabIndex -1: Chrome and Firefox make a scroller with no tab stops in it a tab stop
             itself; the arrows in the field already move through it */}
-        <div ref={listRef} tabIndex={-1} className="scroll-slim min-h-0 flex-1 overflow-y-auto py-1 sm:max-h-[56vh] sm:flex-none">
+        <div ref={listRef} tabIndex={-1} className="search-list scroll-slim min-h-0 flex-1 overflow-y-auto sm:flex-none">
           {ambiguous && (
-            <div className="px-3 py-2.5">
-              <p className="text-[12.5px] text-ink-dim">
-                There's a {ambiguous.query} on both sides of the year 1. Which one did you mean?
-              </p>
-              <div className="mt-2 flex gap-2">
-                {/* grey, so grey on hover: only what is already gold turns gold */}
-                <button
-                  type="button"
-                  onClick={() => pickYear(`${-ambiguous.bce} BCE`)}
-                  className="dlg-btn tnum flex-1 rounded-lg py-2 text-[13px] text-ink!"
-                >
-                  {-ambiguous.bce} <span className="era-mark">BCE</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => pickYear(`${ambiguous.ce} CE`)}
-                  className="dlg-btn tnum flex-1 rounded-lg py-2 text-[13px] text-ink!"
-                >
-                  {ambiguous.ce} <span className="era-mark">CE</span>
-                </button>
-              </div>
-            </div>
+            <p className="search-note">
+              There is a <span className="tnum">{ambiguous.query}</span> on both sides of the year 1.
+            </p>
           )}
 
-          {/* while the reading is still being looked through, nothing found yet is not "nothing" */}
-          {zero && <p className="px-4 pb-1 pt-3 text-[12.5px] text-ink-dim">{NO_YEAR_ZERO}</p>}
+          {zero && <p className="search-note">{NO_YEAR_ZERO}</p>}
 
           {/* anywhere: a pasted word with no space in it wraps inside the sheet */}
           {shown.length === 0 && !ambiguous && (
-            <p className="px-3 py-6 text-center text-[13px] text-ink-dim [overflow-wrap:anywhere]">
+            <p className="search-empty [overflow-wrap:anywhere]">
               {looking ? 'Looking in the reading…' : <>Nothing here matches “{q}”. Try a year, a name, or a place.</>}
             </p>
           )}
 
           <div role="listbox" id={listId} aria-label="Results">
-            {runs.map((run) => (
-              <div key={`${run.group}-${run.start}`} role="group" aria-labelledby={`${listId}-g${run.start}`}>
-                {/* hidden, or a screen reader says the heading twice: once naming the group, once as text */}
-                <div
-                  id={`${listId}-g${run.start}`}
-                  aria-hidden="true"
-                  className="eyebrow px-4 pb-1 pt-2.5 leading-[14.25px] text-ink-dim!"
-                >
-                  {run.group}
-                </div>
-                {run.rows.map((row, j) => {
-                  const i = run.start + j;
-                  const active = i === cursor;
-                  const key = rowKey(row);
-                  // an event's date is set in two lines (the year, then its qualifier); said as one.
-                  // a sentence from the reading is said with the line that says where it is from
-                  const named =
-                    row.kind === 'event'
-                      ? `${formatEventDate(row.hit.event)}, ${row.hit.event.title}${row.hit.note ? `. ${row.hit.note}` : ''}`
-                      : row.kind === 'read'
-                        ? readingLabel(row.hit, app.events[row.hit.index])
-                        : row.kind === 'ruler'
-                          ? `${row.ruler.name}, ${row.ruler.hint}${row.ruler.story ? `. Story, ${row.ruler.story}` : ''}`
-                          : undefined;
-                  return (
-                    // not a button: the field keeps focus and points at the row, so a row is no
-                    // tab stop, and a focusable one would end the dialog's Tab loop out of reach.
-                    // a row takes the highlight when the mouse moves over it, not when it comes to
-                    // lie under a mouse standing still: the list opening, filtering or scrolling
-                    // beneath the pointer sends the row a mouseenter all the same, and Enter on the
-                    // empty field then opened whatever the pointer rested on, not the first row
-                    <div
-                      key={key}
-                      id={optionId(i)}
-                      role="option"
-                      aria-label={named}
-                      aria-selected={active}
-                      data-active={active}
-                      onMouseMove={(e) => {
-                        if (e.movementX || e.movementY) setCursor(i);
-                      }}
-                      onClick={() => activate(i)}
-                      className="dlg-option flex min-h-[44px] w-full items-center gap-3 px-4 py-2 text-left"
-                    >
+            {runs.map((run) => {
+              const rows = run.rows.map((row, j) => {
+                const i = run.start + j;
+                const active = i === cursor;
+                const parts = rowParts(row);
+                return (
+                  // not a button: the field keeps focus and points at the row, so a row is no
+                  // tab stop, and a focusable one would end the dialog's Tab loop out of reach.
+                  // a row takes the highlight when the mouse moves over it, not when it comes to
+                  // lie under a mouse standing still: the list opening, filtering or scrolling
+                  // beneath the pointer sends the row a mouseenter all the same, and Enter on the
+                  // empty field then opened whatever the pointer rested on, not the first row
+                  <div
+                    key={rowKey(row)}
+                    id={optionId(i)}
+                    role="option"
+                    aria-label={parts.label}
+                    aria-selected={active}
+                    data-active={active}
+                    data-kind={row.kind}
+                    onMouseMove={(e) => {
+                      if (e.movementX || e.movementY) setCursor(i);
+                    }}
+                    onClick={() => activate(i)}
+                    className="search-row"
+                  >
+                    <span className="search-when tnum" aria-hidden="true">
+                      {parts.when}
+                    </span>
+                    <span className="search-what" aria-hidden="true">
                       {row.kind === 'read' ? (
-                        <span className="min-w-0 flex-1 py-0.5">
-                          {/* pieces, never markup: a matched word is its own element */}
-                          <span className={`search-reading-sentence${row.hit.explained ? ' search-reading-explained' : ''}`}>
-                            {/* a common mistake's own sentence is quoted, as the reading quotes it: said, not asserted */}
-                            {row.hit.part === 'claim' && '“'}
-                            {row.hit.pieces.map((p, k) =>
-                              p.hit ? (
-                                <span key={k} className="search-reading-hit">
-                                  {p.text}
-                                </span>
-                              ) : (
-                                <Fragment key={k}>{p.text}</Fragment>
-                              )
-                            )}
-                            {row.hit.part === 'claim' && '”'}
-                          </span>
-                          <span className={`mt-0.5 block truncate text-[11px] ${active ? 'text-accent' : 'text-ink-dim'}`}>
-                            {readingLine(row.hit, app.events[row.hit.index])}
-                          </span>
+                        // a sentence from the reading, two lines at most; pieces, never markup
+                        <span className={`search-reading-sentence${row.hit.explained ? ' search-reading-explained' : ''}`}>
+                          {/* a common mistake's own sentence is quoted, as the reading quotes it: said, not asserted */}
+                          {row.hit.part === 'claim' && '“'}
+                          <Marked pieces={row.hit.pieces} />
+                          {row.hit.part === 'claim' && '”'}
                         </span>
-                      ) : row.kind === 'place' ? (
-                        <span className="min-w-0 flex-1">
-                          <span className={`block truncate text-[13.5px] ${active ? 'text-accent' : 'text-ink'}`}>{row.place.name}</span>
-                          <span className="block truncate text-[11px] text-ink-dim">{row.place.hint}</span>
-                        </span>
-                      ) : row.kind === 'ruler' ? (
-                        <>
-                          <span className="min-w-0 flex-1">
-                            <span className={`block truncate text-[13.5px] ${active ? 'text-accent' : 'text-ink'}`}>{row.ruler.name}</span>
-                            <span className="tnum block truncate text-[11px] text-ink-dim">{row.ruler.hint}</span>
-                          </span>
-                          {/* a story to watch: the coin and the length, as the rulers' sheet marks them */}
-                          {row.ruler.story && (
-                            <span className="search-ruler-story flex shrink-0 items-center gap-2">
-                              <StoryCoin id={row.ruler.id} size={20} />
-                              <span className={`tnum text-[11.5px] ${active ? 'text-accent' : 'text-ink-dim'}`}>Story, {row.ruler.story}</span>
-                            </span>
-                          )}
-                        </>
-                      ) : row.kind === 'event' ? (
-                        <>
-                          {/* the year never wraps; its qualifier ('August 2', 'traditional') sits dim
-                              beneath, so every row keeps the same rhythm. 'c.' is part of the date and
-                              stays on its line: 94px, the widest, 'c. 1000–800 BCE', sets at about 92 */}
-                          <span className="tnum w-[94px] shrink-0">
-                            <span className={`block whitespace-nowrap text-[11px] font-medium transition-colors ${active ? 'text-accent' : 'text-ink-dim'}`}>
-                              {formatEventNote(row.hit.event) === 'c.' ? `c. ${formatEventRange(row.hit.event)}` : formatEventRange(row.hit.event)}
-                            </span>
-                            {formatEventNote(row.hit.event) && formatEventNote(row.hit.event) !== 'c.' && (
-                              <span className="block text-[10.5px] leading-tight text-ink-dim">{formatEventNote(row.hit.event)}</span>
-                            )}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className={`block truncate text-[13.5px] ${active ? 'text-accent' : 'text-ink'}`}>
-                              {row.hit.event.title}
-                            </span>
-                            {row.hit.note && (
-                              <span className="block truncate text-[11px] text-ink-dim">{row.hit.note}</span>
-                            )}
-                          </span>
-                        </>
                       ) : (
-                        <>
-                          <span className="min-w-0 flex-1">
-                            <span className={`block truncate text-[13.5px] ${active ? 'text-accent' : 'text-ink'}`}>
-                              {row.cmd.label}
-                            </span>
-                            {row.cmd.hint && (
-                              <span className="block truncate text-[11px] text-ink-dim">{row.cmd.hint}</span>
-                            )}
-                          </span>
-                          {active && (
-                            <span className="shrink-0 text-[10.5px] font-medium text-accent/85" aria-hidden="true">
-                              Enter
-                            </span>
-                          )}
-                        </>
+                        <span className="search-title">{parts.title}</span>
                       )}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
+                      {parts.line && (
+                        <span className="search-line">
+                          <Marked pieces={parts.line} />
+                        </span>
+                      )}
+                    </span>
+                    {parts.what && (
+                      <span className="search-kind" aria-hidden="true">
+                        {parts.what}
+                      </span>
+                    )}
+                  </div>
+                );
+              });
+              if (!run.group) return <Fragment key={`rows-${run.start}`}>{rows}</Fragment>;
+              return (
+                <div key={`${run.group}-${run.start}`} role="group" aria-labelledby={`${listId}-g${run.start}`}>
+                  {/* hidden, or a screen reader says the heading twice: once naming the group, once as text */}
+                  <div id={`${listId}-g${run.start}`} aria-hidden="true" className="search-group">
+                    {run.group}
+                  </div>
+                  {rows}
+                </div>
+              );
+            })}
           </div>
-          {reading.state === 'failed' && (
-            <p className="px-4 pb-2.5 pt-2 text-[12px] text-ink-dim">The reading didn’t arrive, so only titles and places were searched.</p>
-          )}
+          {reading.state === 'failed' && <p className="search-note">The reading didn’t arrive, so only titles and places were searched.</p>}
           <div className="sr-only" aria-live="polite" aria-atomic="true">
             {announced}
           </div>

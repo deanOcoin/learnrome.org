@@ -1,15 +1,188 @@
-/* search over the book's own words, its zones, and the row in a power's panel: the search part's. tokens only */
+/* search, the row in a power's panel that asks it for that power, and where search leaves the
+   keyboard after a choice: the search part's. tokens only. the panel's plane is the sheets' own
+   (.glass-strong, dialogs.css); what is drawn on it is here. the newer tokens (--color-rule) are read
+   with the old look's equivalent behind them, so this sheet reads the same on either */
 
 @layer components {
+  /* a flat plane, one hairline, small corners: the sheets' own look, at a list's width */
+  @media (min-width: 40rem) {
+    .search-panel {
+      max-width: 640px;
+      border-radius: 6px;
+    }
+  }
+
+  /* the field: a line of type on the plane, a hairline under it. no glow, no gold: gold is Rome and
+     the year on screen, and a field being typed in is neither */
+  .search-field-row {
+    min-height: 56px;
+    border-bottom: 1px solid var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
+  }
+  .search-glass {
+    transition: color var(--dur-quick) ease;
+  }
+  /* 17px: a phone zooms the page into a field set any smaller */
+  .search-input {
+    height: 56px;
+    font-size: 17px;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+  }
+  .search-input::placeholder {
+    color: var(--color-ink-dim);
+    opacity: 1;
+  }
+  /* the way out, as a word: 'Esc' where there is a keyboard, 'Close' on a touch screen */
+  .search-close {
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-ink-dim);
+    transition: color var(--dur-quick) ease;
+  }
+  @media (hover: hover) {
+    .search-close:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  .search-list {
+    padding: 4px 0 8px;
+  }
+  @media (min-width: 40rem) {
+    .search-list {
+      max-height: min(60vh, 560px);
+    }
+  }
+
+  /* a line said over the list: no year 0, a number on both sides of the year 1 */
+  .search-note {
+    padding: 12px 16px 4px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--color-ink-dim);
+  }
+  .search-empty {
+    padding: 28px 16px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--color-ink-dim);
+  }
+  /* a heading over a run of rows: why they are there (visited lately, not read yet), or the
+     reading's sentences. sentence case, a step quieter than the rows */
+  .search-group {
+    padding: 14px 16px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-ink-dim);
+  }
+
+  /* a row: the date, then what it is called with the line that says where the words were found,
+     then the word for what it is. the date and that word are quiet; the title is the row */
+  .search-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    min-height: 44px;
+    padding: 9px 16px;
+    cursor: pointer;
+    transition: background-color var(--dur-quick) ease;
+  }
+  /* the row the arrows are on: a fill, as every chosen state is. never gold, never a ring */
+  .search-row[data-active='true'] {
+    background-color: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  }
+  .search-when {
+    flex: none;
+    width: 104px;
+    padding-top: 2px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--color-ink-dim);
+  }
+  .search-when-year {
+    display: block;
+    white-space: nowrap;
+  }
+  .search-when-note {
+    display: block;
+    font-size: 12px;
+    color: color-mix(in srgb, var(--color-ink-dim) 85%, transparent);
+  }
+  .search-row[data-active='true'] .search-when {
+    color: color-mix(in srgb, var(--color-ink) 80%, var(--color-ink-dim));
+  }
+  .search-what {
+    flex: 1;
+    min-width: 0;
+  }
+  /* two lines at most: a long title says all of itself rather than ending in dots at a phone's width */
+  .search-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: 15px;
+    line-height: 1.35;
+    color: var(--color-ink);
+    text-wrap: pretty;
+  }
+  .search-line {
+    display: block;
+    overflow: hidden;
+    margin-top: 2px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--color-ink-dim);
+  }
+  .search-kind {
+    flex: none;
+    padding-top: 3px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--color-ink-dim);
+  }
+  /* the words that matched, wherever they are found: the ink's own color at a firmer weight */
+  .search-hit {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .search-title .search-hit {
+    font-weight: 620;
+  }
+
+  /* a phone: the date column narrows, and the date may take two lines rather than push the title */
+  @media (max-width: 639.98px) {
+    .search-row {
+      gap: 12px;
+      padding: 10px 16px;
+    }
+    .search-when {
+      width: 78px;
+      font-size: 12.5px;
+    }
+    .search-when-year {
+      white-space: normal;
+    }
+    .search-title {
+      font-size: 16px;
+    }
+  }
+
   /* a sentence from the reading, two lines at most: a row is a pointer to the paragraph, not the
-     paragraph. a little dimmer than ink, so the words that matched stand out by weight and colour */
+     paragraph. a little dimmer than ink, so the words that matched stand out by weight and color */
   .search-reading-sentence {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.45;
     color: color-mix(in srgb, var(--color-ink) 72%, var(--color-ink-dim));
     overflow-wrap: anywhere;
@@ -19,7 +192,7 @@
     -webkit-line-clamp: 3;
     line-clamp: 3;
   }
-  /* a phone's row holds about 110 characters in two lines, and a sentence is shown whole up to
+  /* a phone's row holds about 90 characters in two lines, and a sentence is shown whole up to
      160: a line more, so the matched word is never the part the clamp hides. the explained row
      shows up to 200 (EXPLAINED_WINDOW), which a 360px phone needs five lines for */
   @media (max-width: 639.98px) {
@@ -32,10 +205,6 @@
       line-clamp: 5;
     }
   }
-  .search-reading-hit {
-    font-weight: 600;
-    color: var(--color-ink);
-  }
 
   /* the row in a power's panel that looks for it in the story: a text button a finger can take */
   .polity-find {
@@ -47,5 +216,21 @@
     text-align: left;
     font-size: 13.5px;
     color: var(--color-accent);
+  }
+}
+
+/* where search leaves the keyboard after a choice (CommandPalette, landInReading): the reading, or
+   its folded button, holds focus so the next Tab, Space or arrow goes on from there. no ring: the
+   reader didn't move to it, and a ring round the whole column read as a fault. the next Tab rings
+   what it reaches. unlayered, to beat the global ring */
+[data-search-landed]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  .search-row[data-active='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

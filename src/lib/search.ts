@@ -2,7 +2,7 @@
 
 import { isYearZero, parseDateInput, snapToEvent, wordsAndYear, yearDistance } from './dateParser';
 import { fuzzyFind, SUBSEQUENCE_MAX } from './fuzzy';
-import type { RomeEvent } from '../types';
+import { formatEventRange, type RomeEvent } from '../types';
 
 export interface SearchHit {
   index: number;
@@ -24,7 +24,8 @@ export type SearchResult =
   | { kind: 'zero'; hits: SearchHit[] }
   | { kind: 'empty'; query: string };
 
-function yearNote(asked: number, e: RomeEvent): string {
+/** where an entry stands from the year asked for: 'exactly the year you asked for', '3 years later' */
+export function yearNote(asked: number, e: RomeEvent): string {
   const bracketed = e.yearEnd != null && asked >= e.year && asked <= e.yearEnd;
   if (bracketed) return 'covers the year you asked for';
   // from the end of a span that is over by then: "2000" is 547 years after 1453, not 1524 after 476
@@ -54,7 +55,7 @@ function nearestByYear(events: RomeEvent[], year: number, count: number): Search
 
 // an entry dated to a year: on it, or a span that holds it. the epilogue's thousand-year span
 // (476 to 1453) holds every later year and is dated to none of them
-const datedTo = (e: RomeEvent, year: number) => yearDistance(e, year) === 0 && (e.yearEnd ?? e.year) - e.year < 100;
+export const datedTo = (e: RomeEvent, year: number) => yearDistance(e, year) === 0 && (e.yearEnd ?? e.year) - e.year < 100;
 
 // an entry's title and headline, and the names it puts on the globe, which count as its name: the
 // wall's entry is "A Frontier You Can Touch", and Hadrian's Wall is what it draws
@@ -89,6 +90,46 @@ export function whenStood(events: readonly RomeEvent[], open: number, stood: Sto
     if (inside(e.year) && (best < 0 || Math.abs(e.year - now) < Math.abs(events[best].year - now))) best = i;
   });
   return best;
+}
+
+/** a year asked for, as search lists it: a row for the year itself, then its entries */
+export interface YearAsked {
+  year: number;
+  /** the entries dated to it, or the nearest when none is, each with its note */
+  hits: SearchHit[];
+  /** what the year's own row says it opens */
+  hint: string;
+}
+
+const entryWord = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`;
+
+/** what going to a year opens, said before it is chosen: its entries, or the entry nearest it */
+export function yearHint(events: RomeEvent[], year: number): string {
+  const own = events.filter((e) => datedTo(e, year)).length;
+  if (own) return `${entryWord(own)} this year`;
+  const snap = snapToEvent(events, year);
+  const e = events[snap.index];
+  // the epilogue's thousand years hold every year from 476 to 1453, and date none of them
+  if (snap.bracketed) return `Inside ${e.title}, ${formatEventRange(e)}`;
+  return `No entry this year. Opens the nearest, ${formatEventRange(e)}`;
+}
+
+/**
+ * the years a search asked for, each with its entries: a year typed ("44 BCE", "753") is one; a
+ * number on both sides of the year 1 ("476", "79") is both, the one with more of the story first
+ * (its entries' weight; CE on a tie, the reading a bare number gets everywhere else). nothing is
+ * chosen for the reader: the list shows both, and the first row is only where Enter starts
+ */
+export function yearsAsked(events: RomeEvent[], r: SearchResult, each = 8): YearAsked[] {
+  if (r.kind === 'hits' && r.asked != null) {
+    return [{ year: r.asked, hits: r.hits.slice(0, each), hint: yearHint(events, r.asked) }];
+  }
+  if (r.kind !== 'ambiguous') return [];
+  const weight = (y: number) => events.reduce((s, e) => s + (datedTo(e, y) ? e.weight : 0), 0);
+  const years = weight(r.bce) > weight(r.ce) ? [r.bce, r.ce] : [r.ce, r.bce];
+  // fewer under each: two years' worth is still one list
+  const n = Math.min(each, 3);
+  return years.map((year) => ({ year, hits: nearestByYear(events, year, n), hint: yearHint(events, year) }));
 }
 
 export function search(
