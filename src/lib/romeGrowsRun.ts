@@ -55,7 +55,12 @@ export function runRomeGrows(show: (i: number | null) => void, done: () => void,
     if (e?.type === 'keydown' && (e as KeyboardEvent).key === 'Escape') return;
     if (e?.type === 'pointerdown' && k >= 0 && e.target instanceof Element && e.target.closest('.globe-host')) e.stopPropagation();
     detach();
-    if (e && showing != null) {
+    // a step goes on from what the run showed: an arrow or a Page key (not Shift's era jump), or
+    // the timeline's own arrows, pressed or keyed
+    const key = e?.type === 'keydown' ? (e as KeyboardEvent) : null;
+    const onStep = e?.target instanceof Element && !!e.target.closest('[data-step]');
+    const stepped = (key && !key.shiftKey && /^(ArrowLeft|ArrowRight|PageUp|PageDown)$/.test(key.key)) || ((e?.type === 'pointerdown' || key) && onStep);
+    if (stepped && showing != null) {
       restStop.shown = showing;
       restStop.at = performance.now();
     }

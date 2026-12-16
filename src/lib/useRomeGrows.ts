@@ -35,10 +35,16 @@ export const GROWTH_STEP_MS = 3600;
 /** what a hand does that stops the run, or cancels it before it starts */
 export const STOPS = ['pointerdown', 'touchstart', 'keydown', 'wheel'] as const;
 
-/** what the run was showing when a press, a key or a wheel stopped it, and when (performance.now()).
- * the timeline follows the run, so a step that stops it steps from what it showed (useAppState's
- * step), not from the reader's own entry under the card */
+/** what the run was showing when a step stopped it (an arrow or a Page key, or the timeline's own
+ * arrows: [data-step]), and when (performance.now()). the timeline follows the run, so that step
+ * goes on from what it showed (useAppState's step), not from the reader's own entry under the card.
+ * any other stop puts the globe back on the reader's entry and leaves nothing here */
 export const restStop = { shown: -1, at: -Infinity };
+/** the index a step should go on from, if a step stopped the run a moment ago (a button's press
+ * comes before its click) */
+export function restStepFrom(): number | null {
+  return performance.now() - restStop.at < 700 ? restStop.shown : null;
+}
 
 /** whether one of those is a stop: every one but Tab, and Shift by itself (Shift+Tab begins with it) */
 export function stopsRun(e: Event): boolean {

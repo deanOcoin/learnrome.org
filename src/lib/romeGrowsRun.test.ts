@@ -25,10 +25,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function send(type: string, o: { key?: string; on?: string } = {}) {
+function send(type: string, o: { key?: string; on?: string; shift?: boolean } = {}) {
   const e = new Event(type, { cancelable: true });
   Object.defineProperty(e, 'target', { value: new El(o.on ?? '.top-bar') });
   if (o.key) Object.defineProperty(e, 'key', { value: o.key });
+  Object.defineProperty(e, 'shiftKey', { value: !!o.shift });
   win.dispatchEvent(e);
 }
 
@@ -50,6 +51,23 @@ it('a key that stops the rest leaves what it showed for the step it makes', asyn
   expect(shown.at(-1)).toBeNull();
   expect(done).toHaveBeenCalledOnce();
   expect(restStop).toEqual({ shown: rest, at: 5000 });
+});
+
+it('a stop that is not a step (End, an era jump, a press on the globe) leaves nothing to step from', async () => {
+  for (const stop of [{ key: 'End' }, { key: 'ArrowRight', shift: true }, { on: '.globe-host' }]) {
+    vi.resetModules();
+    const { shown, restStop } = await atRest();
+    send(stop.on ? 'pointerdown' : 'keydown', stop);
+    expect(shown.at(-1)).toBeNull();
+    expect(restStop.at).toBe(-Infinity);
+  }
+});
+
+it("a press on the timeline's own arrow stops it as a step", async () => {
+  const { restStop } = await atRest();
+  now = 7000;
+  send('pointerdown', { on: '[data-step]' });
+  expect(restStop).toEqual({ shown: eventIndexById(GROWTH_REST), at: 7000 });
 });
 
 it('a choice on the card, the sheet or Escape does not stop it, and leaves nothing to step from', async () => {

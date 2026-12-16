@@ -39,7 +39,7 @@ import type { GlobeStoryPort } from '../globe/storyTypes';
 import { loadRulerIndex, useRulerIndex } from './rulers';
 import type { StoryOffer } from './rulerIndex';
 import { seedSearch } from './searchSeed';
-import { restStop } from './useRomeGrows';
+import { restStop, restStepFrom } from './useRomeGrows';
 
 const LS_LAST = 'learnrome:last-event';
 const LS_DEPTH = 'learnrome:depth';
@@ -595,8 +595,7 @@ export function useAppState() {
       // of the timeline's arrow a moment before its click) steps from what the globe and the
       // timeline were showing, not from the reader's own entry under the card: 114 CE goes on to
       // 117, not 776 BCE
-      const stopped = performance.now() - restStop.at < 700;
-      const from = stopped ? restStop.shown : index;
+      const from = restStepFrom() ?? index;
       restStop.at = -Infinity;
       if (!visibleSet) {
         moveKind.current = 'step';

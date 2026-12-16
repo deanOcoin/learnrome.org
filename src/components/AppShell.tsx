@@ -8,7 +8,7 @@ import { forwardRef, Suspense, useCallback, useEffect, useLayoutEffect, useMemo,
 import type { PathLeftProps, PathStageProps } from './TourBar';
 import { lazyOr } from '../lib/lazyOr';
 import { AppProvider, useApp } from '../lib/useAppState';
-import { GROWTH_REST, romeGrowsWaiting, useRomeGrows } from '../lib/useRomeGrows';
+import { GROWTH_REST, restStepFrom, romeGrowsWaiting, useRomeGrows } from '../lib/useRomeGrows';
 import { useRulerIndex } from '../lib/rulers';
 import { endPrelude, fitPrelude, onPreludeLift, preludePressed, useFilmIndex, usePreludePhase } from '../lib/prelude';
 import { tourFurthest, useTourMemory, type TourMark } from '../lib/tourMemory';
@@ -1269,7 +1269,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           </div>
           <div ref={dockRef} className="glass dock-frame pad-bottom-safe absolute z-20 flex items-stretch overflow-hidden rounded-2xl" style={{ left: GAP, right: GAP, bottom: GAP }}>
             <NextStepLine />
-            <PlayControls />
+            <PlayControls shown={growing} />
             <div className="min-w-0 flex-1" style={steppedBack}>
               <FilmFollows events={app.events}>
                 {(film) => <Timeline events={app.events} index={film ?? growing ?? app.index} onSelect={app.jumpFree} visible={app.visibleSet} compact={vp.h < 700} />}
@@ -1562,9 +1562,11 @@ function StepFill({ due, className }: { due: number; className: string }) {
   return <span className={`next-step ${className}`} style={{ animationDuration: `${ms}ms` }} aria-hidden="true" />;
 }
 
-function PlayControls() {
+// shown: the entry the timeline marks while the opening's run shows another than the reader's. the
+// arrows go on from it, and stay live for the click that follows a press that stopped the run
+function PlayControls({ shown }: { shown: number | null }) {
   const app = useApp();
-  const nb = useNeighbours();
+  const nb = useNeighbours(shown);
   return (
     // play-edge: the column's 1px edge stays (it holds the timeline where it was) but fades at both
     // ends, with a warm light behind play that grows while it plays (shell.css)
@@ -1586,8 +1588,9 @@ function PlayControls() {
       <div className="flex text-ink-dim">
         <button
           type="button"
-          onClick={() => nb.prev && nb.go(-1)}
+          onClick={() => (nb.prev || restStepFrom() != null) && nb.go(-1)}
           aria-disabled={!nb.prev || undefined}
+          data-step
           className="btn-ghost hit-l relative flex h-7 w-7 items-center justify-center rounded-full"
           aria-label={nb.onPath ? 'Previous stop' : 'Previous event'}
           title={`${nb.onPath ? 'Previous stop' : 'Previous event'} (←)`}
@@ -1596,8 +1599,9 @@ function PlayControls() {
         </button>
         <button
           type="button"
-          onClick={() => nb.next && nb.go(1)}
+          onClick={() => (nb.next || restStepFrom() != null) && nb.go(1)}
           aria-disabled={!nb.next || undefined}
+          data-step
           className="btn-ghost hit-r relative flex h-7 w-7 items-center justify-center rounded-full"
           aria-label={nb.onPath ? 'Next stop' : 'Next event'}
           title={`${nb.onPath ? 'Next stop' : 'Next event'} (→)`}

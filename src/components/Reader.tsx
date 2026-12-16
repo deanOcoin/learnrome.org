@@ -280,14 +280,15 @@ function FoldGlyph() {
  * anywhere else they go to the neighbouring event the arrows would, skipping whatever the
  * theme filter hides. the phone sheet's arrows can share this
  */
-export function useNeighbours(): { onPath: boolean; prev: RomeEvent | null; next: RomeEvent | null; go: (dir: 1 | -1) => void } {
+export function useNeighbours(from?: number | null): { onPath: boolean; prev: RomeEvent | null; next: RomeEvent | null; go: (dir: 1 | -1) => void } {
   const app = useApp();
   if (app.tour && app.tourPos >= 0) {
     const stop = (p: number) => (p >= 0 && p < app.tourSteps.length ? app.events[app.tourSteps[p]] : null);
     return { onPath: true, prev: stop(app.tourPos - 1), next: stop(app.tourPos + 1), go: (dir) => app.tourStep(dir) };
   }
+  // from: the entry the timeline shows, where that is not the reader's own (the opening's run)
   const near = (dir: 1 | -1) => {
-    let i = app.index + dir;
+    let i = (from ?? app.index) + dir;
     while (i >= 0 && i < app.events.length && app.visibleSet && !app.visibleSet.has(i)) i += dir;
     return i >= 0 && i < app.events.length ? app.events[i] : null;
   };
