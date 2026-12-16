@@ -13,7 +13,7 @@ import { useWorldNotesState, wantWorldNotes } from '../lib/worldNotes';
 import { REGION_META } from '../data/regionMeta';
 import { regionName } from '../data/regionNames';
 import { STATUS_LABEL, formatEventRange, formatYear, type ControlStatus, type RegionId, type RomeEvent } from '../types';
-import type { Insets } from './camera';
+import { reachBeyond, type Insets } from './camera';
 import { angleBetween, inPolygon, toVec, type LonLat } from './geo';
 import { ON_THE_GLOBE_ID, type CardTarget } from '../lib/globeCard';
 import { cardFor, cardSaid, cardPosition, natureCard, workCard, workInPlaceCard, type Card, type CardFit } from './card';
@@ -229,10 +229,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const free = { l: ins.left, r: w - ins.right, t: ins.top, b: h - ins.bottom };
     // a phone on its side: the screen's year block stands over the top of the map, and the glass
     // keeps below it (read from the page, so the globe never imports the shell)
+    let block: { l: number; t: number; r: number; b: number } | null = null;
     if (h < 500 && w > h) {
       const yb = document.querySelector('.stage-caption .year-face')?.parentElement?.getBoundingClientRect();
       const hb = host.getBoundingClientRect();
-      if (yb && yb.height > 0 && yb.bottom - hb.top < (free.t + free.b) / 2 && yb.left - hb.left < free.r) free.t = Math.max(free.t, Math.round(yb.bottom - hb.top) + 4);
+      if (yb && yb.height > 0 && yb.bottom - hb.top < (free.t + free.b) / 2 && yb.left - hb.left < free.r) block = { l: yb.left - hb.left, t: yb.top - hb.top, r: yb.right - hb.left, b: yb.bottom - hb.top };
     }
     const fw = Math.max(1, free.r - free.l);
     const narrow = fw < 600;
@@ -286,7 +287,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
           ? Math.min(fw * 0.47, fh * 0.4, Math.max(fw * 0.45, px))
           : Math.min(320, Math.max(140, px), fh * 0.36, fw * 0.36))
     );
-    const x = fw > 2 * r + 16 ? Math.min(free.r - r - 8, Math.max(free.l + r + 8, at.x)) : (free.l + free.r) / 2;
+    let x = fw > 2 * r + 16 ? Math.min(free.r - r - 8, Math.max(free.l + r + 8, at.x)) : (free.l + free.r) / 2;
     // on a wide map the strip stands beside the glass when it fits neither under nor over it: the
     // glass is no wider than leaves its narrow column (160 px and the gap) on one side
     if (!narrow && ask.r == null) {
@@ -294,6 +295,17 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       if (side < r) r = Math.max(140, Math.round(side));
     }
     let y = fh > 2 * r + 16 ? Math.min(free.b - r - 8, Math.max(free.t + r + 8, at.y)) : (free.t + free.b) / 2;
+    // the year block over a phone's map on its side is in the way only where the glass meets it: the
+    // glass steps right of it, else below it, and is made smaller only where neither fits (it covers
+    // a corner, and keeping the whole map's top clear of it halved the glass)
+    if (block && Math.hypot(Math.min(block.r, Math.max(block.l, x)) - x, Math.min(block.b, Math.max(block.t, y)) - y) < r + 4) {
+      if (block.r + r + 8 <= free.r - r - 8) x = Math.round(block.r + r + 8);
+      else if (block.b + 4 + r <= free.b - r - 8) y = Math.round(block.b + 4 + r);
+      else {
+        r = Math.max(40, Math.round((free.b - 8 - (block.b + 4)) / 2));
+        y = Math.round(block.b + 4 + r);
+      }
+    }
     // on a phone the strip can only go under the glass: where the map is tall enough, the glass sits
     // up enough to leave it room
     if (narrow && fh > 2 * r + 16 && free.b - (y + r) < LENS_STRIP_ROOM) y = Math.max(y - r * 0.5, Math.min(y, free.b - r - LENS_STRIP_ROOM), free.t + r + 8);
@@ -327,8 +339,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       lensPending.current = true;
       const c = center;
       const s = state;
+      const askedOn = P.event.id;
       pendingAsk.current = window.setTimeout(() => {
         if (engineRef.current !== engine || !lensPending.current) return;
+        // the reader has moved on during the flight: the lens was for the entry they left
+        if (propsRef.current.event.id !== askedOn) return closeLensRef.current();
         lensPending.current = false;
         finishLensRef.current(lensForRef.current({ ...ask, at: c, placed: true, r: own ? r : ask.r, keep: { state: s, radiusKm, pair } }));
       }, wait + 40);
@@ -386,8 +401,10 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const t0 = performance.now();
     let key = JSON.stringify(P.insets);
     let since = t0;
+    const askedOn = P.event.id;
     const tick = () => {
       if (engineRef.current !== engine || !lensPending.current) return;
+      if (propsRef.current.event.id !== askedOn) return closeLensRef.current();
       const now = performance.now();
       const ins = propsRef.current.insets;
       const k = JSON.stringify(ins);
@@ -449,7 +466,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // else has moved it (a hand, a link, a button, a story, the opening's planet)
   const looked = useRef<string | null>(null);
   const lookAt = (engine: GlobeEngine, e: RomeEvent, changed: RegionId[], instant = false) => {
-    const pts = focusPoints(e, changed, loreNow.current.works, worldRef.current);
+    const pts = focusPoints(e, changed, loreNow.current.works, worldRef.current, regionsRef.current);
     // the first stop is about one river crossing: the camera goes down to it, not out to Latium
     if (e.id === FIRST_STOP) engine.frame([TIBER_CROSSING], { min: FIRST_STOP_DISTANCE, max: FIRST_STOP_DISTANCE, instant });
     else if (pts.length) engine.frame(pts, { min: 0.3, instant });
@@ -462,7 +479,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const engine = engineRef.current;
     const P = propsRef.current;
     if (!engine || engine.storyActive || P.still || P.opening || !looked.current?.startsWith(`${P.event.id} `)) return;
-    const pts = focusPoints(P.event, P.changed, loreNow.current.works, worldRef.current);
+    const pts = focusPoints(P.event, P.changed, loreNow.current.works, worldRef.current, regionsRef.current);
     if (`${P.event.id} ${pts.join(' ')}` !== looked.current) lookAt(engine, P.event, P.changed);
   };
 
@@ -700,6 +717,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       .catch(() => undefined);
     return () => {
       alive = false;
+      window.clearTimeout(pendingAsk.current);
+      lensPending.current = false;
       engine.dispose();
       engineRef.current = null;
     };
@@ -959,7 +978,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       // nothing of this ground's own to open: no jump to an entry about somewhere else
       const words = `No entry here in ${formatYear(l.year)}`;
       P.onSay?.(`${words}.`);
-      setSwapNote(words);
+      setSwapNote({ text: words, index: l.index, year: l.year });
       return;
     }
     swapTo.current = target.id;
@@ -967,6 +986,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const next = { ...l, index: i, year: P.event.year };
     setLens(next);
     setSettled(next);
+    // an entry from before the year the glass showed (nothing here changed between them): said, so the
+    // screen's year is no surprise
+    if (target.year !== l.year) {
+      const why = `${formatYear(target.year)}: the last entry here before ${formatYear(l.year)}`;
+      P.onSay?.(`${why}.`);
+      setSwapNote({ text: why, index: next.index, year: next.year });
+    }
     P.onOpenEvent(target.id);
   };
   /**
@@ -991,13 +1017,14 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     return last && last.year === l.year ? P.events[last.index] ?? null : null;
   };
   // what the glass says for a moment when a swap has nothing to open
-  const [swapNote, setSwapNote] = useState<string | null>(null);
+  const [swapNote, setSwapNote] = useState<{ text: string; index: number; year: number } | null>(null);
   useEffect(() => {
     if (!swapNote) return;
     const t = window.setTimeout(() => setSwapNote(null), 2600);
     return () => window.clearTimeout(t);
   }, [swapNote]);
-  useEffect(() => setSwapNote(null), [lens?.index, lens?.year, !!lens]);
+  // and it goes as the glass turns to another state, or closes
+  useEffect(() => setSwapNote((n) => (n && lens && n.index === lens.index && n.year === lens.year ? n : null)), [lens?.index, lens?.year, !!lens]);
   // what Return, a double-click or a double tap would open, named before it happens (the slider's
   // description); null where there is nothing to open
   const swapTitle = useMemo(() => {
@@ -1325,7 +1352,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     </div>
     {lens && lensView && dataReady && (
       <TimeLens
-        {...lensMore(lens.index, swapNote, swapTitle)}
+        {...lensMore(lens.index, swapNote?.text ?? null, swapTitle)}
         view={lensView}
         year={lens.year}
         nowYear={event.year}
@@ -1507,7 +1534,7 @@ const HOME: LonLat = [22, 30];
 const FAR_FROM_HOME = 0.6;
 
 /** what the camera should look at for an event: its markers, journeys and the road or wall it is about, else the places its own words name; and the regions it touched */
-function focusPoints(e: RomeEvent, changed: RegionId[], works: readonly Work[], world: World | null): LonLat[] {
+function focusPoints(e: RomeEvent, changed: RegionId[], works: readonly Work[], world: World | null, shapes: RegionShapes | null = null): LonLat[] {
   const pts: LonLat[] = [];
   for (const m of e.markers ?? []) pts.push(m.at);
   for (const mv of e.movements ?? []) pts.push(...mv.path);
@@ -1522,6 +1549,9 @@ function focusPoints(e: RomeEvent, changed: RegionId[], works: readonly Work[], 
     const m = REGION_META[id];
     if (m) pts.push(m.labelAnchor);
   }
+  // and the far end of a changed land its name alone leaves out of a broad frame (Mesopotamia's, to
+  // the head of the Persian Gulf in 114)
+  pts.push(...reachBeyond(pts, changed.map((id) => ({ id, anchor: REGION_META[id]?.labelAnchor })), shapes));
   return pts;
 }
 

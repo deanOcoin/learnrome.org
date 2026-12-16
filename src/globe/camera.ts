@@ -4,7 +4,7 @@
 // the reading panel and timeline leave free, not the middle of the canvas
 
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
-import { angleBetween, frameAt, slerp, toVec, toLonLat, type LonLat } from './geo';
+import { angleBetween, capOf, frameAt, slerp, toVec, toLonLat, type LonLat } from './geo';
 
 export interface Insets {
   top: number;
@@ -216,6 +216,41 @@ export function regionReach(id: string, shapes: RegionOutlines, anchor?: LonLat 
     out.push([a[0] + (best[0] - a[0]) * pull, a[1] + (best[1] - a[1]) * pull]);
   }
   return out;
+}
+
+// a frame wider than this (radians) is about a broad change, not one place: only then is a changed
+// land's far end worth taking in
+const BROAD = (3 * Math.PI) / 180;
+
+/**
+ * the far ends of the lands an entry changed that its frame leaves out: for a frame about a broad
+ * change, a changed region with a good part of itself (three of its eight far ends) well beyond the
+ * frame (half again past its edge) brings those ends in, drawn toward its name as far as keeps the
+ * frame within a third again of its size. a frame about one place, or a region already mostly in
+ * view, is left as it was
+ */
+export function reachBeyond(points: LonLat[], changed: { id: string; anchor?: readonly [number, number] }[], shapes: RegionOutlines | null): LonLat[] {
+  const cap = shapes && changed.length ? capOf(points) : null;
+  if (!cap || cap.radius < BROAD) return [];
+  const ends: { anchor: readonly [number, number]; at: LonLat }[] = [];
+  for (const c of changed) {
+    const all = regionReach(c.id, shapes!, c.anchor);
+    const far = all.filter((q) => angleBetween(toVec(q[0], q[1]), cap.center) > cap.radius * 1.5);
+    if (far.length >= 3) for (const q of far) ends.push({ anchor: c.anchor ?? q, at: q });
+  }
+  if (!ends.length) return [];
+  const at = (k: number) => ends.map(({ anchor: a, at: q }): LonLat => [a[0] + (q[0] - a[0]) * k, a[1] + (q[1] - a[1]) * k]);
+  // as far out as keeps the frame within a third again of its size
+  let lo = 0;
+  let hi = 1;
+  if (capOf([...points, ...at(1)])!.radius > cap.radius * 1.35) {
+    for (let n = 0; n < 12; n++) {
+      const mid = (lo + hi) / 2;
+      if (capOf([...points, ...at(mid)])!.radius > cap.radius * 1.35) hi = mid;
+      else lo = mid;
+    }
+  } else lo = 1;
+  return lo > 0.05 ? at(lo) : [];
 }
 
 // flights: van Wijk and Nuij's smooth zoom-and-pan, carried onto the sphere. long hops rise
