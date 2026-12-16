@@ -327,3 +327,37 @@
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   The paths (Landing.tsx): one list, its rows between hairlines rather than eight boxes in a box.
+   under a pointer a wash comes up behind the row, reaching a little into the margin so the words
+   stay where they are
+   --------------------------------------------------------------------------- */
+.path-list > li + li {
+  border-top: 1px solid var(--color-rule);
+}
+.path-row {
+  position: relative;
+  isolation: isolate;
+  border-radius: 6px;
+}
+.path-row::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -12px;
+  border-radius: 6px;
+  pointer-events: none;
+  transition: background-color var(--dur-quick) ease;
+}
+@media (hover: hover) {
+  .path-row:hover::before {
+    background-color: color-mix(in srgb, var(--color-ink) 4%, transparent);
+  }
+  .path-row:hover .btn-primary {
+    background: color-mix(in srgb, var(--color-ink) 86%, var(--color-space));
+  }
+}
+.path-row:active::before {
+  background-color: color-mix(in srgb, var(--color-ink) 7%, transparent);
+}

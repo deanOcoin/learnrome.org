@@ -75,6 +75,68 @@ function RowText({ label, hint, id }: { label: string; hint?: string; id?: strin
   );
 }
 
+// a setting's row: a finger's height on a touch screen, 40 under a mouse, as the rows above
+const SETTING = 'flex min-h-[44px] pointer-fine:min-h-[40px] items-center justify-between gap-3 py-1';
+
+// the play's three paces, in milliseconds a stop
+const PACES = [
+  { ms: 2500, label: 'Brisk' },
+  { ms: 4000, label: 'Steady' },
+  { ms: 6500, label: 'Slow' },
+] as const;
+
+// which events the timeline and the globe offer: the row says what is chosen and opens the
+// choices under it as plain words, the chosen one underlined. choosing closes it, and the
+// keyboard goes back to the row it opened from
+function TopicSetting() {
+  const app = useApp();
+  const [open, setOpen] = useState(false);
+  const rowRef = useRef<HTMLButtonElement>(null);
+  const list = useId();
+  const label = useId();
+  const name = (v: Tag | 'all') => (v === 'all' ? 'Everything' : (TAG_FILTERS.find((t) => t.value === v)?.label ?? 'Everything'));
+  return (
+    <>
+      <button
+        ref={rowRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={list}
+        onClick={() => setOpen((o) => !o)}
+        className={`${SETTING} dlg-setting w-full text-left`}
+      >
+        <span id={label} className="text-[13.5px] leading-snug text-ink">
+          Only show events about
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5 text-[13px] text-ink-dim">
+          {name(app.tagFilter)}
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true" className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
+            <path d="M2 3.75 5 6.75l3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </button>
+      {open && (
+        <div id={list} role="group" aria-labelledby={label} className="dlg-words flex flex-wrap gap-x-3.5 gap-y-1 pb-2 pt-0.5 text-[13px] font-medium pointer-coarse:gap-y-4 pointer-coarse:pb-3">
+          {TAG_FILTERS.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              aria-pressed={app.tagFilter === t.value}
+              onClick={() => {
+                app.setTagFilter(t.value);
+                rowRef.current?.focus();
+                setOpen(false);
+              }}
+            >
+              {name(t.value)}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 // 'Forget what I've read', which the About sheet keeps at the foot of a long page, offered where
 // people look for it. here it asks first, in place: every other row in the menu only opens
 // something, and a stray press shouldn't clear a reader's marks. focus follows the row as it
@@ -155,6 +217,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
   const go = (fn: () => void) => () => exit.leaveWith(fn);
   const depthLabel = useId();
   const depthHint = useId();
+  const paceLabel = useId();
 
   // the spacing is set so the card holds everything in a 720px window (a 1280x720 laptop) without
   // scrolling. on a shorter screen it scrolls, as it always has
@@ -172,32 +235,22 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
       {onFixView && <Row icon={<RecentreGlyph />} label="Fix the view" hint="If the page has drifted or zoomed, this puts it back" onClick={go(onFixView)} />}
       <ForgetRow />
 
-      {/* the captions set solid (a 10px line stood in a 15px box) and the gaps a little closer */}
-      <div className="dlg-hair-t mt-1 space-y-2.5 border-t px-3 pb-0.5 pt-2.5 pointer-fine:space-y-2">
-        <label className="block">
-          <span className="eyebrow block leading-[14px]">Only show events about</span>
-          <select
-            value={app.tagFilter}
-            onChange={(e) => app.setTagFilter(e.target.value as Tag | 'all')}
-            className="dlg-field mt-1 h-9 w-full rounded-lg px-3 text-[13.5px] text-ink pointer-coarse:h-11"
-          >
-            {TAG_FILTERS.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.value === 'all' ? 'Everything' : t.label}
-              </option>
-            ))}
-          </select>
-        </label>
+      {/* the settings, in the reading's own terms: plain words, the chosen one ivory with a gold
+          line under it (Short and Full exactly as the reader shows them). they were a form, two
+          browser selects, a boxed switch and a gold checkbox. every row is a finger's height */}
+      <div className="dlg-hair-t mt-1 border-t px-3 pb-0.5 pt-1.5">
+        <TopicSetting />
 
-        {/* the same two words as the reader's own toggle */}
-        <div>
-          <span id={depthLabel} className="eyebrow block leading-[14px]">
-            How much to read
+        <div className={SETTING}>
+          <span className="min-w-0">
+            <span id={depthLabel} className="block text-[13.5px] leading-snug text-ink">
+              How much to read
+            </span>
+            <span id={depthHint} className="block text-[11.5px] leading-tight text-ink-dim">
+              The first paragraph, or everything
+            </span>
           </span>
-          <span id={depthHint} className="mt-0.5 block text-[11.5px] leading-tight text-ink-dim">
-            The first paragraph, or everything
-          </span>
-          <div className="dlg-field mt-1 flex overflow-hidden rounded-lg" role="group" aria-labelledby={depthLabel} aria-describedby={depthHint}>
+          <span className="dlg-words flex shrink-0 items-center gap-x-3.5 text-[13px] font-medium" role="group" aria-labelledby={depthLabel} aria-describedby={depthHint}>
             {(['brief', 'full'] as const).map((d) => (
               <button
                 key={d}
@@ -207,44 +260,52 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
                 onClick={asSheet ? go(() => app.setDepth(d)) : () => app.setDepth(d)}
                 // the reader's own choice, not what playback is showing for now
                 aria-pressed={app.ownDepth === d}
-                className={`h-9 flex-1 text-[13px] transition-colors pointer-coarse:h-11 ${app.ownDepth === d ? 'dlg-seg-on font-medium' : 'text-ink-dim hover:text-ink'}`}
               >
                 {d === 'brief' ? 'Short' : 'Full'}
               </button>
             ))}
-          </div>
+          </span>
         </div>
 
-        <label className="flex cursor-pointer items-center justify-between gap-3 pointer-coarse:min-h-11">
-          <span>
+        {/* the whole row is the switch, so a finger has all of it */}
+        <button type="button" role="switch" aria-checked={veil} onClick={() => onVeil(!veil)} className={`${SETTING} dlg-setting w-full text-left`}>
+          <span className="min-w-0">
             <span className="block text-[13.5px] leading-snug text-ink">Veil the unknown world</span>
-            <span className="block text-[11.5px] leading-tight text-ink-dim">Dim what the Mediterranean hadn't heard of yet</span>
+            <span className="block text-[11.5px] leading-tight text-ink-dim">Dim what the Mediterranean hadn&apos;t heard of yet</span>
           </span>
-          <input type="checkbox" checked={veil} onChange={(e) => onVeil(e.target.checked)} className="h-5 w-5 accent-[var(--color-accent)]" />
-        </label>
+          <span className="dlg-switch shrink-0" aria-hidden="true" />
+        </button>
 
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[13.5px] text-ink">Play through history</span>
-          <div className="flex items-center gap-2">
-            <select
-              value={app.playMs}
-              onChange={(e) => app.setPlayMs(Number(e.target.value))}
-              aria-label="Play speed"
-              className="dlg-field h-9 rounded-lg px-2 text-[12.5px] text-ink-dim"
-            >
-              <option value={2500}>Brisk</option>
-              <option value={4000}>Steady</option>
-              <option value={6500}>Slow</option>
-            </select>
-            {/* 36px tall beside the speed, with .tap's 44px for a finger */}
-            <button
-              type="button"
-              onClick={go(() => app.setPlaying((p) => !p))}
-              className="btn-accent tap h-9 rounded-lg border px-3 text-[12.5px] font-medium text-accent"
-            >
-              {app.playing ? 'Pause' : 'Play'}
-            </button>
-          </div>
+        <div className={SETTING}>
+          <span className="text-[13.5px] leading-snug text-ink">Play through history</span>
+          {/* an ivory ring with its word, as the timeline's own play is */}
+          <button type="button" onClick={go(() => app.setPlaying((p) => !p))} className="dlg-play tap -mr-1 flex h-9 shrink-0 items-center gap-2 rounded-full pl-1 pr-2.5 text-[13px] font-medium">
+            <span className="dlg-play-ring flex h-7 w-7 items-center justify-center rounded-full" aria-hidden="true">
+              {app.playing ? (
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
+                  <rect x="1.5" y="1" width="2.4" height="8" rx=".6" />
+                  <rect x="6.1" y="1" width="2.4" height="8" rx=".6" />
+                </svg>
+              ) : (
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
+                  <path d="M2.5 1.2v7.6a.5.5 0 0 0 .76.43l6.1-3.8a.5.5 0 0 0 0-.86l-6.1-3.8a.5.5 0 0 0-.76.43Z" />
+                </svg>
+              )}
+            </span>
+            {app.playing ? 'Pause' : 'Play'}
+          </button>
+        </div>
+        <div className={SETTING}>
+          <span id={paceLabel} className="text-[13.5px] leading-snug text-ink">
+            Pace
+          </span>
+          <span className="dlg-words flex shrink-0 items-center gap-x-3.5 text-[13px] font-medium" role="group" aria-labelledby={paceLabel}>
+            {PACES.map((p) => (
+              <button key={p.ms} type="button" onClick={() => app.setPlayMs(p.ms)} aria-pressed={app.playMs === p.ms}>
+                {p.label}
+              </button>
+            ))}
+          </span>
         </div>
       </div>
     </>
@@ -274,7 +335,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
           </div>
           {body}
           <div className="px-3 pt-3">
-            <button type="button" onClick={exit.close} className="dlg-btn h-11 w-full rounded-xl text-[13px]">
+            <button type="button" onClick={exit.close} className="btn-ghost h-11 w-full rounded-[6px] text-[13.5px] text-ink-dim">
               Close
             </button>
           </div>

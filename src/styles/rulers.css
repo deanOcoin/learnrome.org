@@ -1258,3 +1258,126 @@
   background: none;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 34%, transparent);
 }
+
+/* ---------------------------------------------------------------------------
+   The controls in plain words, the rulers with a story as rows (3.2). The sorts are the reading's
+   Short and Full (.dlg-words, dialogs.css): the chosen one ivory with a gold line under it. The
+   filter is a word that turns on and off and a line that opens the endings with their counts. A
+   ruler with a story is a row like the others, its coin larger and its story marked by a small
+   ivory ring; the page open beside the list is an ivory fill. Every word a finger's 44px tall
+   --------------------------------------------------------------------------- */
+.rl-seg {
+  gap: 18px;
+  padding: 0 1px;
+  border-radius: 0;
+  background: none;
+}
+.rl-seg > .rl-seg-btn,
+.rl-seg > .rl-seg-btn[aria-pressed='true'] {
+  flex: 0 0 auto;
+  height: auto;
+  padding: 4px 1px;
+  border-radius: 2px;
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (max-width: 400px) {
+  .rl-seg {
+    align-self: flex-start;
+    gap: 14px;
+  }
+  .rl-seg > .rl-seg-btn {
+    font-size: 12.5px;
+  }
+}
+.rl-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rl-filter-line,
+.rl-endings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 20px;
+  row-gap: 2px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.rl-endings {
+  column-gap: 16px;
+  padding: 0 0 4px;
+}
+.rl-filter-line > button,
+.rl-endings > button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.rl-endings-btn {
+  gap: 5px;
+}
+@media (pointer: coarse) {
+  .rl-seg > .rl-seg-btn,
+  .rl-filter-line > button,
+  .rl-endings > button {
+    min-height: 44px;
+    align-items: center;
+  }
+  .rl-filter-line,
+  .rl-endings {
+    row-gap: 0;
+  }
+}
+.rl-feature,
+.rl-feature[aria-current='true'] {
+  margin: 2px 0;
+  padding: 10px 12px 10px 8px;
+  border-color: transparent;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+}
+.rl-feature[aria-current='true'] {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+@media (hover: hover) {
+  .rl-feature:hover {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  }
+}
+.rl-feature.plate::before {
+  display: none;
+}
+.rl-story {
+  gap: 6px;
+  color: var(--color-ink-dim);
+}
+.rl-story-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding-left: 1px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 55%, transparent);
+  color: var(--color-ink);
+}
+/* the page's one cream button: its length in the button's own dark ink */
+.btn-primary .rl-play-len {
+  border-left-color: color-mix(in srgb, var(--color-space) 28%, transparent);
+  color: color-mix(in srgb, var(--color-space) 72%, var(--color-ink));
+}
+.rl-actions .rl-plain {
+  height: 40px;
+}
+@media (pointer: coarse) {
+  .rl-play,
+  .rl-actions .rl-plain {
+    height: 44px;
+  }
+}

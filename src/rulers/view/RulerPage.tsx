@@ -171,7 +171,8 @@ export default function RulerPage({ r, single, headingRef, onBack, onClose, onRu
               onPointerEnter={() => preloadStory(r.id)}
               onPointerDown={() => preloadStory(r.id)}
               onFocus={() => preloadStory(r.id)}
-              className="btn-accent rl-play inline-flex items-center gap-2 rounded-full border px-4 text-[13.5px] font-semibold text-accent"
+              // the one cream button on the page: playing the story is what the page is for
+              className="btn-primary rl-play inline-flex items-center gap-2 rounded-full px-4 text-[13.5px] font-semibold"
             >
               <PlayGlyph size={11} />
               {left === null ? 'Play the story' : 'Carry on the story'}
@@ -189,7 +190,7 @@ export default function RulerPage({ r, single, headingRef, onBack, onClose, onRu
             </span>
           )}
           {first && (
-            <button type="button" onClick={() => onEvent(first.id)} className="dlg-btn inline-flex items-center gap-2 rounded-full px-3.5 text-[13px]">
+            <button type="button" onClick={() => onEvent(first.id)} className="btn-ghost rl-plain inline-flex items-center gap-2 rounded-[6px] px-2.5 text-[13px] text-ink-dim">
               <PinGlyph size={13} />
               Open on the globe
             </button>
@@ -435,7 +436,7 @@ function RulerShare({ r }: { r: Ruler }) {
         <button
           type="button"
           onClick={() => sharing.press({ title: `${r.name}, ${reignRange(r)}`, url: rulerAddress(r.id) })}
-          className="dlg-btn rl-share inline-flex items-center gap-2 rounded-full px-3.5 text-[13px]"
+          className="btn-ghost rl-plain rl-share inline-flex items-center gap-2 rounded-[6px] px-2.5 text-[13px] text-ink-dim"
         >
           <ShareGlyph size={13} />
           {sharing.said ?? 'Share'}

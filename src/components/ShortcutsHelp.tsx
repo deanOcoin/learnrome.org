@@ -4,6 +4,7 @@
 
 import { dockFor } from '../lib/useViewport';
 import { useExit } from '../lib/useExit';
+import { globeAvailable } from '../lib/places';
 import { Veil, SheetHeader } from './ui';
 
 interface Props {
@@ -20,6 +21,8 @@ interface Row {
   only?: () => boolean;
 }
 
+const MAC = typeof navigator !== 'undefined' && /Mac|iP(hone|ad|od)/.test(navigator.platform);
+
 // an arrow key's cap carries a drawn arrow: the type's own arrows came out about 5px tall
 const ARROWS: Record<string, string> = { '→': 'M2 7h10M8.5 3.5 12 7l-3.5 3.5', '←': 'M12 7H2M5.5 3.5 2 7l3.5 3.5' };
 
@@ -34,6 +37,10 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       { keys: ['←'], say: 'Left arrow', action: 'The event before, or the stop before' },
       { keys: ['Shift', '→'], say: 'Shift and right arrow', action: 'The start of the next era' },
       { keys: ['Shift', '←'], say: 'Shift and left arrow', action: 'The start of the era before' },
+      // useAppState's: a presenter's clicker sends these, and away from the reading they step as
+      // the arrows do (in the reading they scroll it, as the note under the list says)
+      { keys: ['Page Down'], action: 'The next event, as the right arrow' },
+      { keys: ['Page Up'], action: 'The event before, as the left arrow' },
       { keys: ['Space'], action: 'Play through history, or pause' },
       { keys: ['Home'], action: 'The first entry, 1000 BCE' },
       { keys: ['End'], action: 'The last entry' },
@@ -43,6 +50,8 @@ const GROUPS: { name: string; rows: Row[] }[] = [
     name: 'Reading',
     rows: [
       { keys: ['/'], say: 'Slash', action: 'Search for an event, a person, a place or a year' },
+      // the one that works from a text field too (useAppState's, before its input check)
+      { keys: [MAC ? '⌘' : 'Ctrl', 'K'], say: MAC ? 'Command K' : 'Control K', action: 'Search from anywhere, even while typing' },
       { keys: ['B'], action: 'Switch between Short and Full' },
       { keys: ['R'], action: 'The rulers, and their stories' },
       // one at a time: help over the welcome closes to the welcome
@@ -59,6 +68,8 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       { keys: ['F'], action: 'Center the globe on this event' },
       { keys: ['W'], action: 'Pull back to see the whole world' },
       { keys: ['N'], action: 'Turn north up and look straight down' },
+      // the globe's own (Globe.tsx), so only where there is a globe
+      { keys: ['T'], action: 'Compare with another year', only: globeAvailable },
       { keys: ['+'], say: 'Plus', action: 'Closer' },
       { keys: ['−'], say: 'Minus', action: 'Further away' },
       { keys: ['J'], action: 'Look further left' },
@@ -92,7 +103,7 @@ export default function ShortcutsHelp({ onClose }: Props) {
               <h2 className="eyebrow">{g.name}</h2>
               <dl className="mt-1.5">
                 {g.rows.filter((r) => !r.only || r.only()).map((r) => (
-                  <div key={r.keys.join('+')} className="flex min-h-[34px] items-center gap-3 py-1">
+                  <div key={r.keys.join('+')} className="flex min-h-[34px] items-center gap-3 py-0.5">
                     <dt className={`flex ${k === 2 ? 'w-[66px]' : 'w-[84px]'} shrink-0 items-center gap-1`}>
                       {r.say && <span className="sr-only">{r.say}</span>}
                       {r.keys.map((c) => (
@@ -119,10 +130,9 @@ export default function ShortcutsHelp({ onClose }: Props) {
 
         <p className="mt-5 text-[12px] leading-relaxed text-ink-dim">
           {/* true of the reading: with focus in it, these three scroll the entry (useAppState's readerKey) */}
-          While the keyboard is in the reading, Space, Home and End move through the entry itself, as on any page. A
-          presenter’s clicker works too: away from the reading, Page Down and Page Up step like the arrows. None of these
-          are needed: everything has a button on screen too. With a mouse, drag the globe to spin it, scroll to come
-          closer, and right-drag to tilt toward the horizon.
+          While the keyboard is in the reading, Space, Home, End, Page Up and Page Down move through the entry itself, as
+          on any page. None of these are needed: everything has a button on screen too. With a mouse, drag the globe to
+          spin it, scroll to come closer, and right-drag to tilt toward the horizon.
         </p>
       </div>
     </Veil>

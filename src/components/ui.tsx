@@ -203,7 +203,7 @@ export function SheetHeader({
           <h1
             tabIndex={-1}
             data-autofocus
-            className="sheet-title text-[26px] leading-[1.12] text-ink sm:text-[30px]"
+            className="sheet-title text-balance text-[26px] leading-[1.12] text-ink sm:text-[30px]"
             style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.024em' }}
           >
             {title}
@@ -227,17 +227,18 @@ export function SpanBar({
   from,
   to,
   upTo,
-  tone = 'accent',
+  tone = 'ink',
 }: {
   from: number;
   to: number;
   /** a path walked part way: the stretch up to this year fills, the rest waits, dimmer */
   upTo?: number;
-  tone?: 'accent' | 'patina';
+  /** ivory, at about 60% (gold is Rome's and the year's, not a path's or a reign's), or patina */
+  tone?: 'ink' | 'patina';
 }) {
   const t0 = timelineScale.toT(from);
   const t1 = timelineScale.toT(to);
-  const color = tone === 'patina' ? 'var(--color-patina)' : 'var(--color-accent)';
+  const color = tone === 'patina' ? 'var(--color-patina)' : 'color-mix(in srgb, var(--color-ink) 62%, transparent)';
   const fill = `linear-gradient(90deg, color-mix(in srgb, ${color} 55%, transparent), ${color})`;
   const tu = upTo == null ? null : timelineScale.toT(Math.min(to, Math.max(from, upTo)));
   return (
@@ -265,7 +266,7 @@ export function SpanBar({
             left: `${t0 * 100}%`,
             width: `${Math.max(1.2, (tu - t0) * 100)}%`,
             background: fill,
-            boxShadow: `0 0 8px color-mix(in srgb, ${color} 55%, transparent)`,
+            boxShadow: tone === 'patina' ? `0 0 8px color-mix(in srgb, ${color} 55%, transparent)` : undefined,
           }}
         />
       )}

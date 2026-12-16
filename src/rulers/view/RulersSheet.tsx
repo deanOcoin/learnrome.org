@@ -1,7 +1,7 @@
 // the sheet's own styles come with its chunk, never with the page: vite links the sheet before
 // the chunk's code runs, so it never draws unstyled (about 5 KB of first paint saved)
 import '../../styles/rulers.css';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { SheetHeader, Veil } from '../../components/ui';
 import { DUR, EASE_GLIDE, motionOK, play } from '../../lib/motion';
 import { useExit } from '../../lib/useExit';
@@ -364,7 +364,8 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
   }, []);
 
   const sortRow = (
-    <div ref={sideways} className="rl-seg rc-seg" role="group" aria-label="Sort the rulers" onKeyDown={(e) => walk(e, (el) => chooseSort(el.dataset.sort as SortKey))}>
+    // plain words, the chosen one ivory and underlined in gold, as the reading's Short and Full
+    <div ref={sideways} className="rl-seg dlg-words" role="group" aria-label="Sort the rulers" onKeyDown={(e) => walk(e, (el) => chooseSort(el.dataset.sort as SortKey))}>
       {SORTS.map((s) => (
         <button
           key={s.key}
@@ -373,7 +374,7 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
           tabIndex={s.key === sortKey ? 0 : -1}
           aria-pressed={s.key === sortKey}
           onClick={() => chooseSort(s.key)}
-          className={`rl-seg-btn ${s.key === sortKey ? 'text-ink' : 'text-ink-dim hover:text-ink'}`}
+          className="rl-seg-btn"
         >
           {s.label}
         </button>
@@ -382,44 +383,59 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
   );
 
   const total = kept.length;
-  const [chipFocus, setChipFocus] = useState<string>('story');
+  // the filter in plain words: 'With a story' turns on and off, and 'How it ended' says what it
+  // shows and opens the endings under it, each with its count, the chosen one underlined. it was
+  // thirteen outlined chips, a shop's filter bar, cut mid-chip on a phone. choosing closes the
+  // list and the keyboard goes back to the line it opened from
+  const [endingsOpen, setEndingsOpen] = useState(false);
+  const endingsRef = useRef<HTMLButtonElement>(null);
+  const endingsList = useId();
+  const endingNow = ending ? chips.find((c) => c.how === ending) : undefined;
   const chipRow = (
-    <div ref={sideways} className="rl-chips" role="group" aria-label="Show only" onKeyDown={(e) => walk(e)}>
-      <button
-        type="button"
-        tabIndex={chipFocus === 'story' ? 0 : -1}
-        onFocus={() => setChipFocus('story')}
-        aria-pressed={storied}
-        onClick={() => chooseStoried(!storied)}
-        className={`rl-chip ${storied ? 'rl-chip-on' : ''}`}
-      >
-        With a story
-        <span className="rl-chip-n tnum">{stories.length}</span>
-      </button>
-      <span className="rl-chips-rule" aria-hidden="true" />
-      <span className="eyebrow rl-chips-label" aria-hidden="true">
-        How it ended
-      </span>
-      {[{ how: null as Ending | null, label: 'All', count: total }, ...chips].map((c) => {
-        const key = c.how ?? 'all';
-        const on = ending === c.how;
-        return (
-          <button
-            key={key}
-            type="button"
-            tabIndex={chipFocus === key ? 0 : -1}
-            onFocus={() => setChipFocus(key)}
-            aria-pressed={on}
-            // the row's own label is no longer theirs alone, so each says what it filters by
-            aria-label={`How it ended: ${c.label}, ${c.count}`}
-            onClick={() => chooseEnding(on && c.how !== null ? null : c.how)}
-            className={`rl-chip ${on ? 'rl-chip-on' : ''}`}
-          >
-            {c.label}
-            <span className="rl-chip-n tnum">{c.count}</span>
-          </button>
-        );
-      })}
+    <div className="rl-filters">
+      <div className="rl-filter-line dlg-words">
+        <button type="button" aria-pressed={storied} onClick={() => chooseStoried(!storied)}>
+          With a story
+          <span className="rl-chip-n tnum">{stories.length}</span>
+        </button>
+        <button
+          ref={endingsRef}
+          type="button"
+          aria-expanded={endingsOpen}
+          aria-controls={endingsList}
+          onClick={() => setEndingsOpen((o) => !o)}
+          className="rl-endings-btn"
+        >
+          How it ended:
+          <span className="text-ink">{endingNow ? endingNow.label : 'All'}</span>
+          <span className="rl-chip-n tnum">{endingNow ? endingNow.count : total}</span>
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true" className={`self-center transition-transform duration-200 ${endingsOpen ? 'rotate-180' : ''}`}>
+            <path d="M2 3.75 5 6.75l3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
+      {endingsOpen && (
+        <div id={endingsList} role="group" aria-label="How it ended" className="rl-endings dlg-words" onKeyDown={(e) => walk(e)}>
+          {[{ how: null as Ending | null, label: 'All', count: total }, ...chips].map((c) => {
+            const on = ending === c.how;
+            return (
+              <button
+                key={c.how ?? 'all'}
+                type="button"
+                aria-pressed={on}
+                onClick={() => {
+                  chooseEnding(on && c.how !== null ? null : c.how);
+                  endingsRef.current?.focus();
+                  setEndingsOpen(false);
+                }}
+              >
+                {c.label}
+                <span className="rl-chip-n tnum">{c.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 
@@ -465,7 +481,7 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
       onClick={() => start && onPlay(start, true)}
       aria-disabled={!start}
       title={start ? undefined : 'No story is ready yet'}
-      className="btn-accent rl-chain inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[12.5px] font-semibold text-accent pointer-coarse:h-10"
+      className="btn-accent rl-chain inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[12.5px] font-semibold pointer-coarse:h-11"
     >
       <ChainGlyph size={13} />
       {chainSays}

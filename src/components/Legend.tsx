@@ -7,6 +7,7 @@ import type { ControlStatus, RegionId } from '../types';
 import type { Work } from '../data/works/types';
 import { globeAvailable } from '../lib/places';
 import { useExit } from '../lib/useExit';
+import { KeyGlyph } from './ui';
 import '../styles/chrome.css';
 
 // the open key's head, its label for Rome and about eight rows: with less room than this (a
@@ -255,10 +256,12 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
           role="region"
           aria-label="Key to the globe"
         >
-          <div className="flex shrink-0 items-center justify-between">
-            {/* held to the 15px line the 10px label had */}
+          {/* held to the 15px line the 10px label had. on a touch screen the head is a finger's
+              height, its top in the plane's own padding, so Hide is a whole 44px target: its reach
+              (.tap) was cut by the plane's edge to 27 */}
+          <div className="flex shrink-0 items-center justify-between pointer-coarse:-mt-2.5 pointer-coarse:min-h-11">
             <span className="eyebrow leading-[15px]">Key</span>
-            <button ref={hideRef} type="button" onClick={exit.close} className="btn-ghost tap rounded-full px-1.5 py-0.5 text-[11px] text-ink-dim hover:text-ink" aria-label="Hide the key">
+            <button ref={hideRef} type="button" onClick={exit.close} className="btn-ghost tap rounded-full px-1.5 py-0.5 text-[11px] text-ink-dim hover:text-ink pointer-coarse:-mr-2 pointer-coarse:h-11 pointer-coarse:px-3 pointer-coarse:text-[12px]" aria-label="Hide the key">
               Hide
             </button>
           </div>
@@ -354,16 +357,14 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
             setWhole(false);
             setOpen(true);
           }}
-          className={`btn-glass glass tap group flex select-none items-center gap-2 rounded-[6px] py-1.5 pl-2 pr-3 ${folded ? 'key-return' : ''}`}
+          // an ivory mark and its name on the fade, as the globe's own buttons are: it was the last
+          // boxed thing on the globe, and its 11px limestone word fell under 4.5:1 over the desert.
+          // the halo (.key-fold) holds it on sand and snow; a finger's 44px on a touch screen
+          className={`key-fold btn-ghost tap flex h-9 select-none items-center gap-1.5 rounded-[6px] pl-1.5 pr-2.5 pointer-coarse:h-11 pointer-coarse:pl-2.5 pointer-coarse:pr-3.5 ${folded ? 'key-return' : ''}`}
           aria-label="Open the key to the globe"
         >
-          {/* the ramp as one bar, firm fading to loose, the four steps' width */}
-          <span
-            className="swatch dlg-swatch h-2.5 w-14 rounded-full"
-            style={{ background: `linear-gradient(90deg, ${RAMP.map((s) => s.fill).join(', ')})` }}
-            aria-hidden="true"
-          />
-          <span className="whitespace-nowrap text-[11px] text-ink-dim transition-colors group-hover:text-ink">Key</span>
+          <KeyGlyph />
+          <span className="whitespace-nowrap text-[12px] font-medium">Key</span>
         </button>
         {chip}
         </div>

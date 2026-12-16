@@ -93,7 +93,7 @@ export default function RulerList(p: ListProps) {
           <section key={g.era} className="rl-era" aria-labelledby={`rl-era-${g.era}`}>
             {/* the era stays in view as its rulers run under it, the corrections' pattern (.dlg-sticky) */}
             <div className="rl-era-head dlg-sticky">
-              <h3 id={`rl-era-${g.era}`} className="eyebrow text-gold leading-[16.5px]">
+              <h3 id={`rl-era-${g.era}`} className="text-[13px] font-semibold leading-[16.5px] text-ink">
                 {g.title}
               </h3>
               <span className="tnum text-[10.5px] text-ink-dim">{reignRange({ from: g.first, to: g.last })}</span>
@@ -241,7 +241,10 @@ function FeatureRow({ r, p, rank, compact }: { r: Ruler; p: ListProps; rank?: Ra
             <span className="rl-name min-w-0 truncate">{r.name}</span>
             {minutes && (
               <span className="rl-story ml-auto shrink-0">
-                <PlayGlyph size={9} />
+                {/* a small ivory ring, the story's mark; its length in limestone */}
+                <span className="rl-story-ring">
+                  <PlayGlyph size={8} />
+                </span>
                 <span aria-hidden="true">{`Story, ${minutes}`}</span>
                 <span className="sr-only">{`, a story of ${r.story?.minutes} minutes`}</span>
               </span>
@@ -344,7 +347,7 @@ function GreyCard({ r, onEvent }: { r: Ruler; onEvent: (id: string) => void }) {
             <PinGlyph size={13} />
           </span>
           <span className="min-w-0">
-            <span className="block text-[13px] font-medium text-accent group-hover:underline underline-offset-[3px]">Open on the globe</span>
+            <span className="block text-[13px] font-medium text-ink group-hover:underline underline-offset-[3px]">Open on the globe</span>
             <span className="rl-go-what tnum block text-[12px]">
               <span className="sr-only">: </span>
               {first.title}, {formatYear(first.year)}

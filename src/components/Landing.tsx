@@ -118,62 +118,45 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
         </div>
 
         <div className="welcome-paths scroll-slim fade-b min-h-0 flex-1 overflow-y-auto px-5 pb-1 pt-4 sm:px-7 low:flex-none low:overflow-visible low:pb-7 max-sm:flex-none max-sm:overflow-visible max-sm:pb-7 short-480:pb-3">
+          {/* one list, the paths as rows between hairlines (they were eight boxes in a box). the
+              one cream button is on the likeliest start: a path left part way, or else the first */}
           {carryOn.length > 0 && (
             <>
-              <h2 className="eyebrow path-group mb-2.5">Carry on</h2>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {carryOn.map((c) => (
-                  // alone it takes the whole row: it's the likeliest thing to want, and its bar has
-                  // the room to show how far it got
-                  <PathCard key={c.id} card={c} wide={carryOn.length === 1} onStart={(from) => start(c, from)} />
+              <h2 className="eyebrow path-group mb-1">Carry on</h2>
+              <ul className="path-list">
+                {carryOn.map((c, i) => (
+                  <PathRow key={c.id} card={c} primary={i === 0} onStart={(from) => start(c, from)} />
                 ))}
-              </div>
-              {others.length > 0 && <h2 className="eyebrow path-group mb-2.5 mt-5">Other paths</h2>}
+              </ul>
+              {others.length > 0 && <h2 className="eyebrow path-group mb-1 mt-5">Other paths</h2>}
             </>
           )}
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {others.map((c) => (
-              <PathCard key={c.id} card={c} wide={false} onStart={(from) => start(c, from)} />
+          <ul className="path-list">
+            {others.map((c, i) => (
+              <PathRow key={c.id} card={c} primary={carryOn.length === 0 && i === 0} onStart={(from) => start(c, from)} />
             ))}
-          </div>
+          </ul>
         </div>
         </div>
 
         <div className="shrink-0 px-5 pb-5 sm:px-7 sm:pb-6">
           <div className="rule-ticks" />
-          {/* pills: the first an ivory ring (.btn-accent), the others quiet hairlines (.dlg-btn, dialogs.css),
-              each with its own hover and press. on a phone the row wraps: 14px between
-              the rows keeps each button's 44px reach (.tap, about 6px past its edges) clear of the
-              other row's. at 8px a press just under one button landed on the one below it */}
-          <div className="mt-3.5 flex flex-wrap items-center gap-x-2 gap-y-3.5 text-[12.5px]">
+          {/* the other ways on, in plain words: the cream button above is the one to press. on a
+              phone the row wraps, 14px between the rows keeping each word's 44px reach (.tap) clear
+              of the other row's */}
+          <div className="-ml-2 mt-2.5 flex flex-wrap items-center gap-x-1 gap-y-3.5 text-[13px]">
             {/* from the opening it ends it, and the reading comes back. closing the paths any other
                 way (the cross, Escape) goes back to the opening's offer */}
-            <button
-              type="button"
-              onClick={app.opening ? () => leaveFor(onExplore) : exit.close}
-              className="btn-accent tap rounded-full border px-3.5 py-1.5 font-medium"
-            >
+            <button type="button" onClick={app.opening ? () => leaveFor(onExplore) : exit.close} className="btn-ghost tap rounded-[6px] px-2 py-1.5 font-medium text-ink">
               Just let me explore
             </button>
-            <button
-              type="button"
-              onClick={() => leaveFor(onGlance)}
-              className="dlg-btn tap rounded-full px-3 py-1.5"
-            >
+            <button type="button" onClick={() => leaveFor(onGlance)} className="btn-ghost tap rounded-[6px] px-2 py-1.5 text-ink-dim">
               Rome at a glance
             </button>
-            <button
-              type="button"
-              onClick={() => leaveFor(onMisconceptions)}
-              className="dlg-btn tap hidden rounded-full px-3 py-1.5 sm:block"
-            >
+            <button type="button" onClick={() => leaveFor(onMisconceptions)} className="btn-ghost tap hidden rounded-[6px] px-2 py-1.5 text-ink-dim sm:block">
               Common mistakes
             </button>
-            <button
-              type="button"
-              onClick={() => leaveFor(onSurprise)}
-              className="dlg-btn tap ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5"
-            >
+            <button type="button" onClick={() => leaveFor(onSurprise)} className="btn-ghost tap -mr-2 ml-auto inline-flex items-center gap-1.5 rounded-[6px] px-2 py-1.5 text-ink-dim">
               Surprise me
               <ArrowGlyph dir="right" size={10} />
             </button>
@@ -189,89 +172,93 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
   );
 }
 
-function PathCard({ card, wide, onStart }: { card: Card; wide: boolean; onStart: (fromStop: number) => void }) {
+function PathRow({ card, primary, onStart }: { card: Card; primary: boolean; onStart: (fromStop: number) => void }) {
   const { title, pitch, stops, minutes, from, to, at, partWay, walked } = card;
   return (
-    <div className={`flex flex-col ${wide ? 'sm:col-span-2' : ''}`}>
-      {/* a path part way resumes where it stopped; one walked to its end starts again. a column,
-          not a button's centred content: across a row the titles start level and the bars end level */}
+    <li>
+      {/* a path part way resumes where it stopped; one walked to its end starts again. the whole
+          row is the button; its cream word is only the mark of the likeliest one */}
       <button
         type="button"
         onClick={() => onStart(partWay ? at : 0)}
-        className={`plate plate-hover dlg-card group flex flex-1 flex-col rounded-[6px] px-4 py-3.5 text-left ${partWay ? 'dlg-card-accent' : ''}`}
+        className="path-row group grid w-full gap-x-7 gap-y-2.5 py-3.5 text-left sm:grid-cols-[minmax(0,1fr)_minmax(150px,190px)] sm:items-center"
       >
-        <div className="flex w-full items-center justify-between gap-2">
-          <span className="numeral-label">
+        <span className="min-w-0">
+          <span className="block text-balance text-[17px] leading-snug text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '-0.014em' }}>
+            {title}
+          </span>
+          <span className="prose-body mt-0.5 line-clamp-2 block text-pretty text-[13px] leading-snug text-ink-dim">{pitch}</span>
+          <span className="tnum mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] leading-snug text-ink-dim">
             <span aria-hidden="true">Path {figure(card.n)}</span>
             <span className="sr-only">Path {card.n + 1}.</span>
+            <span aria-hidden="true">·</span>
+            {partWay ? (
+              <span className="font-medium text-ink">
+                Stopped at {at + 1} of {stops.length}
+              </span>
+            ) : (
+              <span>
+                {stops.length} stops, about {minutes} minutes
+              </span>
+            )}
+            {walked && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-medium text-patina">Walked</span>
+              </>
+            )}
+            {card.stories.length > 0 && <StoryCoins stories={card.stories} />}
           </span>
-          {partWay ? (
-            <span className="tnum text-[10.5px] font-medium text-ink-dim">
-              Stopped at {at + 1} of {stops.length}
-            </span>
-          ) : (
-            <span className="tnum text-[10.5px] text-ink-dim">
-              {walked && (
-                <>
-                  <span className="font-medium text-patina">Walked</span>
-                  <span aria-hidden="true"> · </span>
-                  <span className="sr-only">, </span>
-                </>
-              )}
-              {stops.length} stops, about {minutes} minutes
+        </span>
+        <span className="flex flex-col gap-2.5">
+          {primary && (
+            <span className="btn-primary inline-flex h-8 items-center self-start rounded-full px-4 text-[13px] font-semibold sm:self-end">
+              {partWay ? 'Carry on' : 'Start'}
             </span>
           )}
-        </div>
-        <div
-          className="mt-1.5 text-[15.5px] leading-snug text-ink transition-colors duration-200 group-hover:text-ink"
-          style={{ fontFamily: 'var(--font-display)', fontWeight: 620, letterSpacing: '-0.014em' }}
-        >
-          {title}
-        </div>
-        <p className="prose-body mt-1 text-[12.5px] leading-snug text-ink-dim">{pitch}</p>
-        {card.stories.length > 0 && <StoryCoins stories={card.stories} />}
-        <div className="mt-auto w-full pt-3">
-          {/* on the timeline's own scale, so the slice is visible before choosing; filled as far
-              as the stop it was left at */}
-          <SpanBar from={from} to={to} upTo={partWay ? EVENTS[stops[at]].year : undefined} />
-          <div className="tnum mt-1 flex justify-between text-[10px] text-ink-dim">
-            <span>{formatYear(from)}</span>
-            <span>{formatYear(to)}</span>
-          </div>
-        </div>
+          <span className="block w-full">
+            {/* on the timeline's own scale, so the slice is visible before choosing; filled as far
+                as the stop it was left at */}
+            <SpanBar from={from} to={to} upTo={partWay ? EVENTS[stops[at]].year : undefined} />
+            <span className="tnum mt-1 flex justify-between text-[10.5px] text-ink-dim">
+              <span>{formatYear(from)}</span>
+              <span>{formatYear(to)}</span>
+            </span>
+          </span>
+        </span>
       </button>
-      {/* close under its card, its reach growing only downward (reach-down, dialogs.css): a reach
-          centred on it took the card's bottom edge. the margin under it keeps that reach off the
-          next card */}
+      {/* close under its row, its reach growing only downward (reach-down, dialogs.css): a reach
+          centred on it took the row's bottom edge */}
       {partWay && (
-        <div className="flex justify-end">
+        <div className="-mt-1.5 flex justify-end">
           <button
             type="button"
             onClick={() => onStart(0)}
             aria-label={`Start over from the first stop of ${title}`}
-            className="btn-ghost tap reach-down mb-2.5 mt-1 rounded-full px-2 py-1 text-[12px] text-ink-dim hover:text-ink"
+            className="btn-ghost tap reach-down mb-2.5 rounded-[6px] px-2 py-1 text-[12px] text-ink-dim hover:text-ink"
           >
             Start over
           </button>
         </div>
       )}
-    </div>
+    </li>
   );
 }
 
 // the stories a path passes: the first few coins, overlapping like a short stack, and how many.
 // the coins are pictures of the names, so the words carry it for a screen reader
-const COINS = 7;
+const COINS = 5;
 function StoryCoins({ stories }: { stories: StoryOffer[] }) {
   const n = stories.length;
   return (
-    <div className="mt-2.5 flex items-center gap-2" title={stories.map((s) => s.name).join(', ')}>
-      <span className="flex shrink-0 -space-x-1.5" aria-hidden="true">
+    <span className="inline-flex items-center gap-1.5" title={stories.map((s) => s.name).join(', ')}>
+      <span aria-hidden="true">·</span>
+      <span className="flex shrink-0 -space-x-1" aria-hidden="true">
         {stories.slice(0, COINS).map((s) => (
-          <img key={s.id} src={coinSrc(s.id)} alt="" width={20} height={20} loading="lazy" className="h-5 w-5 rounded-full ring-[1.5px] ring-panel" />
+          <img key={s.id} src={coinSrc(s.id)} alt="" width={16} height={16} loading="lazy" className="h-4 w-4 rounded-full ring-[1.5px] ring-panel" />
         ))}
       </span>
-      <span className="tnum text-[11.5px] leading-snug text-ink-dim">{n === 1 ? `${stories[0].name}’s story on the way` : `${n} rulers’ stories on the way`}</span>
-    </div>
+      <span>{n === 1 ? `${stories[0].name}’s story on the way` : `${n} rulers’ stories on the way`}</span>
+    </span>
   );
 }

@@ -8,7 +8,7 @@ import { preloadRulers } from '../lib/rulers';
 
 interface Props {
   compact: boolean;
-  /** a wide side dock (the search field has its full width) */
+  /** a wide side dock. unused since search became a word on the fade like the others */
   wide?: boolean;
   onMenu: () => void;
 }
@@ -26,8 +26,10 @@ export function Wordmark({ size = 19 }: { size?: number }) {
 export default function TopBar({ compact, onMenu }: Props) {
   const app = useApp();
   const mac = typeof navigator !== 'undefined' && /Mac|iP(hone|ad|od)/.test(navigator.platform);
-  // a finger's 44px on a phone, 36 under a mouse
-  const box = compact ? 'h-11 min-w-11' : 'h-9 min-w-9';
+  // a finger's 44px on a phone and on any touch screen (an iPad on its side has the desktop's
+  // bar), 36 under a mouse
+  const box = compact ? 'h-11 min-w-11' : 'h-9 min-w-9 pointer-coarse:h-11 pointer-coarse:min-w-11';
+  const tall = compact ? 'h-11' : 'h-9 pointer-coarse:h-11';
   return (
     <header className="topbar pad-top-safe pad-x-safe pointer-events-none absolute inset-x-0 top-0 z-30">
       <div className="flex h-14 items-center gap-3 px-3 sm:px-4">
@@ -35,36 +37,32 @@ export default function TopBar({ compact, onMenu }: Props) {
           type="button"
           onClick={() => app.setShowLanding(true)}
           // a finger's height on a phone, where the name is a button like the others
-          className={`pointer-events-auto flex gap-2.5 rounded-md pr-1 ${compact ? 'min-h-11 items-center' : 'items-baseline py-1'}`}
+          className={`pointer-events-auto flex gap-2.5 rounded-md pr-1 ${compact ? 'min-h-11 items-center' : 'items-baseline py-1 pointer-coarse:min-h-11 pointer-coarse:items-center'}`}
           title="Start somewhere: the guided paths"
         >
           <Wordmark size={compact ? 17 : 19} />
           {!compact && <span className="over-globe top-range tnum hidden text-[11px] font-medium text-ink-dim md:inline">1000 BCE to 476 CE</span>}
         </button>
 
-        <div className="flex min-w-0 flex-1 justify-center">
-          {!compact && (
-            <button
-              type="button"
-              onClick={() => app.setShowPalette(true)}
-              className="top-search top-pill pointer-events-auto flex h-9 w-full max-w-[420px] items-center gap-2.5 rounded-[6px] px-3.5 text-left text-[13px]"
-              title={`Search everything (${mac ? '⌘' : 'Ctrl+'}K)`}
-            >
-              <SearchGlyph />
-              <span className="min-w-0 flex-1 truncate">Search for an event, a person, a place or a year</span>
-              <kbd className="kbd-soft rounded-[4px] px-1.5 text-[10.5px] leading-[1.5]">{mac ? '⌘K' : 'Ctrl K'}</kbd>
-            </button>
-          )}
-        </div>
+        <div className="min-w-0 flex-1" />
 
+        {/* three controls on the fade and no box round any of them: search, the rulers, the menu.
+            search was a field across the middle with a keycap in it, the one thing up here that
+            looked like every other web app; its shortcut is in its tooltip and in the list of keys */}
         <nav className="pointer-events-auto flex items-center gap-1" aria-label="Main">
-          {compact && (
-            <button type="button" onClick={() => app.setShowPalette(true)} aria-label="Search" title="Search" className={`top-icon top-pill flex items-center justify-center rounded-[6px] ${box}`}>
-              <SearchGlyph />
-            </button>
-          )}
-          {/* the rulers beside search: named in words (an unnamed wreath was easy to miss), on the
-              fade with no box. on the narrowest phones the wreath goes and the word stays */}
+          <button
+            type="button"
+            onClick={() => app.setShowPalette(true)}
+            aria-label="Search"
+            aria-keyshortcuts={mac ? 'Meta+K /' : 'Control+K /'}
+            title={`Search for an event, a person, a place or a year (${mac ? '⌘K' : 'Ctrl+K'})`}
+            className={`top-icon top-pill flex items-center justify-center gap-1.5 rounded-[6px] text-[13px] ${compact ? box : `${tall} px-2.5`}`}
+          >
+            <SearchGlyph />
+            {!compact && <span className="top-pill-label">Search</span>}
+          </button>
+          {/* the rulers named in words, which say it better than a wreath did at this size (it read
+              as a pair of brackets) */}
           <button
             type="button"
             onClick={() => app.openRulers(null)}
@@ -72,11 +70,8 @@ export default function TopBar({ compact, onMenu }: Props) {
             onPointerDown={preloadRulers}
             onFocus={preloadRulers}
             title="Rulers (R)"
-            className={`top-icon top-pill flex items-center justify-center gap-1.5 rounded-[6px] text-[13px] ${compact ? 'h-11 px-2.5 max-[359px]:px-2' : 'h-9 px-2.5'}`}
+            className={`top-icon top-pill flex items-center justify-center rounded-[6px] text-[13px] ${tall} ${compact ? 'px-2.5 max-[359px]:px-2' : 'px-2.5'}`}
           >
-            <span className="max-[359px]:hidden">
-              <RulersGlyph />
-            </span>
             <span className="top-pill-label">Rulers</span>
           </button>
           {/* data-menu: where the path bar leaves focus when nothing nearer can take it */}

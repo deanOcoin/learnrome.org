@@ -2,7 +2,6 @@ import { useState, type KeyboardEvent } from 'react';
 import { groups } from '../order';
 import type { Ruler } from '../types';
 import Coin from './Coin';
-import { numberWords } from './model';
 
 /** the coin next along from `at` by the arrow pressed: along the row, or the nearest above or below */
 function along(coins: HTMLElement[], at: HTMLElement, key: string): HTMLElement | undefined {
@@ -53,8 +52,8 @@ export default function Cabinet({ roster, onOpen, onWarm }: { roster: readonly R
   return (
     <div className="rl-cabinet" onKeyDown={onKeyDown}>
       <p className="rl-cabinet-lead prose-body">
-        {numberWords(stories.length, true)} rulers have a story of their own, a few minutes long, each drawn in a look of its own age. Choose a coin to
-        open a ruler&rsquo;s page.
+        {/* how many have one, the sheet's lead already says: here only what a story is */}
+        Each story is a few minutes long, drawn in a look of its own age. Choose a coin to open a ruler&rsquo;s page.
       </p>
       {eras.map((g) => (
         <section key={g.era} className="rl-tray" aria-label={g.title}>
