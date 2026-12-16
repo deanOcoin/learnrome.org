@@ -2253,8 +2253,11 @@ export class GlobeEngine {
       // the places first, but never all of the few: where lands changed hands too, the largest of
       // them keeps its name
       const ranked = inGlass.sort((a, b) => b.priority - a.priority);
-      const places = ranked.filter((x) => x.id.startsWith('lens:c:') || x.id.startsWith('lens:g:')).slice(0, LENS_NAMES - 1);
-      specs.push(...[...places, ...ranked.filter((x) => !places.includes(x))].slice(0, LENS_NAMES));
+      const isPlace = (x: LabelSpec) => x.id.startsWith('lens:c:') || x.id.startsWith('lens:g:');
+      const places = ranked.filter(isPlace);
+      const head = places.slice(0, LENS_NAMES - 1);
+      // then the lands, and only then the places left over: a fourth place never takes a land's slot
+      specs.push(...[...head, ...ranked.filter((x) => !isPlace(x)), ...places.slice(head.length)].slice(0, LENS_NAMES));
     }
     const carded = this.cardPlace();
     const extras = this.extras;
