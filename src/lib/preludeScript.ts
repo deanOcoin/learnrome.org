@@ -186,8 +186,9 @@ export function makePrelude(o: { start: StoryView; end: StoryView; compact?: boo
     { id: 'cannae', at: cannae, text: 'Cannae', glyph: 'battle' },
     // the last line's four lands, each named in its words: on a phone the globe's own names
     // had room for one of them
-    // Rome's on its eastern land, beside the three: on a small phone Italy lies under the big year
-    { id: 'rome-land', at: [31.5, 39], text: 'Rome', glyph: 'land', ink: '--color-accent' },
+    // Rome's on Latium, where the globe always writes it (the engine puts a story's name for Rome
+    // where romeName would): an empire's name over Anatolia read as a claim about Anatolia
+    { id: 'rome-land', at: [12.7, 41.7], text: 'Rome', glyph: 'land', ink: '--color-accent' },
     // (each on its own land south of the silk's line, which would strike a name through, and far
     // enough apart east to west to stand side by side on the narrowest phone. a people's name
     // has no article on the globe)
