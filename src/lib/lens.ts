@@ -560,11 +560,19 @@ const NEAR = 0.6;
 /** the circle the last change near a place is looked for in */
 const nearOf = (regions: RegionShapes, center: LonLat, radiusKm: number) => circleOf(regions, center, Math.round(radiusKm * NEAR));
 
+/**
+ * a change that is only the map beginning to draw a land in another power's hands: the corpus turns
+ * the East on with Pyrrhus (Macedon 'comes onto the map' in 280, though it was Macedon all along).
+ * that is the map's own history, not a change on the ground, so it is no 'last change'. a land the
+ * map first draws as Rome's (Britain in 43) is a conquest, and counts
+ */
+const mapTurnedOn = (d: ControlChange) => d.from === 'unshown' && d.to.startsWith('rival-');
+
 function lastChangeIn(i: number, c: Circle, world: LensDeps['world'], withinYears = Infinity): { index: number; changes: ControlChange[] } | null {
   for (let k = i - 1; k > 0; k--) {
     // the corpus runs in year order: once one entry is too far back, every one before it is
     if (yearsBetween(EVENTS[k].year, EVENTS[i].year) > withinYears) return null;
-    const changes = changesHere(k, c, world);
+    const changes = changesHere(k, c, world).filter((d) => !mapTurnedOn(d));
     if (changes.length) return { index: k, changes };
   }
   return null;

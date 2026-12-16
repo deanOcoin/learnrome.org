@@ -423,11 +423,20 @@ describe('lensBetween', () => {
 
 describe('lastChangeHere', () => {
   it('names the change around the entry’s place that the lens looks back past, never one far off', () => {
-    // a proclamation at Isthmia: not Spain's provinces, the latest change anywhere on the map
+    // a proclamation at Isthmia: not Spain's provinces, the latest change anywhere on the map; and
+    // not the map first drawing Macedon under Pyrrhus's entry (it was Macedon all along): nothing
     const i = at('freedom-greeks-196bce');
-    const last = lastChangeHere(i, deps)!;
-    expect(last.changes.length).toBeGreaterThan(0);
-    expect(last.changes.some((c) => c.region.startsWith('hispania'))).toBe(false);
+    expect(lastChangeHere(i, deps)).toBeNull();
+    expect(lastChangeHere(i, deps, LENS_KM, Infinity)?.changes.some((c) => c.region.startsWith('hispania')) ?? false).toBe(false);
+    // a land the map first draws as Rome's is a conquest, and still counts as a change somewhere
+    let conquest = false;
+    for (let k = 0; k < EVENTS.length && !conquest; k++) conquest = !!lastChangeHere(k, deps, LENS_KM, Infinity)?.changes.some((c) => c.from === 'unshown' && !c.to.startsWith('rival-'));
+    expect(conquest).toBe(true);
+    // the map turning on a rival's land is never a 'last change', anywhere
+    for (let k = 0; k < EVENTS.length; k++) {
+      const l = lastChangeHere(k, deps, LENS_KM, Infinity);
+      if (l) expect(l.changes.some((c) => c.from === 'unshown' && c.to.startsWith('rival-')), EVENTS[k].id).toBe(false);
+    }
     // and the lens opens on the map before that same change, however far back it is (the lens
     // looks back without a bound; only the reading's sentence is bounded)
     for (let k = 0; k < EVENTS.length; k++) {
@@ -456,16 +465,17 @@ describe('lastChangeHere', () => {
   });
 
   it('names a change well inside any glass the globe opens there, never one grazed at the rim', () => {
-    // Isthmia's 'near here' is not Zama's Italy, 450 km across the sea; nor Rome's Narbonensis, 470 km off
-    const isthmia = lastChangeHere(at('freedom-greeks-196bce'), deps)!;
-    expect(EVENTS[isthmia.index].id).not.toBe('zama-202bce');
-    expect(isthmia.changes.some((c) => c.region === 'magna-graecia')).toBe(false);
+    // Isthmia's 'near here' is not Zama's Italy, 450 km across the sea (nor anything: see above);
+    // nor Rome's Narbonensis, 470 km off
+    const isthmia = lastChangeHere(at('freedom-greeks-196bce'), deps, LENS_KM, Infinity);
+    expect(isthmia && EVENTS[isthmia.index].id).not.toBe('zama-202bce');
+    expect(isthmia?.changes.some((c) => c.region === 'magna-graecia') ?? false).toBe(false);
     for (const id of ['assassination-44bce', 'rubicon-49bce']) {
       expect(lastChangeHere(at(id), deps, LENS_KM, Infinity)!.changes.some((c) => c.region === 'gallia-narbonensis'), id).toBe(false);
       expect(lastChangeHere(at(id), deps)?.changes.some((c) => c.region === 'gallia-narbonensis') ?? false, id).toBe(false);
     }
     // what the reading calls near here, and the lens opens before, is there in a smaller glass on the same ground
-    for (const id of ['freedom-greeks-196bce', 'cynoscephalae-197bce', 'assassination-44bce', 'rubicon-49bce']) {
+    for (const id of ['assassination-44bce', 'rubicon-49bce']) {
       const i = at(id);
       const c = lensDefault(i, deps)!;
       expect(c.rule, id).toBe('last-change-here');
