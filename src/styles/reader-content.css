@@ -424,8 +424,15 @@
    put a button over a button (EventPanel marks them data-stacked) sit 44px apart so neither takes
    the other's taps, and a wrap with plain words under a button keeps a reading gap */
 @media (pointer: coarse) {
+  /* each word a finger's 44px both ways (Full is the narrower word, 24px): the two stand far enough
+     apart that their reaches meet without crossing, and a reach is drawn over what follows it in
+     the page (the meta line under it took its foot) */
+  .rc-depth {
+    column-gap: 20px;
+  }
   .rc-depth > button::after {
-    inset: -9px -7px;
+    inset: -10px;
+    z-index: 1;
   }
   .meta-line {
     row-gap: 8px;
@@ -435,6 +442,8 @@
   }
   .meta-hit::after {
     height: max(100%, 44px);
+    /* over whatever follows the line in the page, which took all of it but the words' own 20px */
+    z-index: 1;
   }
   .era-chips {
     row-gap: 15px;
@@ -538,38 +547,6 @@
 }
 .story-coin-lost {
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--color-accent) 70%, transparent), color-mix(in srgb, var(--color-accent) 25%, transparent));
-}
-/* the card: a flat plane with one hairline, its edge brightening under the pointer; its play an
-   ivory ring (gold is for what is playing) */
-.story-card {
-  background: var(--color-panel-2);
-  border: 1px solid var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
-  transition:
-    border-color var(--dur-quick) ease,
-    transform var(--dur-tap) var(--ease-glide);
-}
-.story-card:active {
-  transform: scale(0.985);
-}
-.story-card-play {
-  color: var(--color-ink);
-  border: 1px solid color-mix(in srgb, var(--color-ink) 50%, transparent);
-  transition:
-    border-color var(--dur-quick) ease,
-    background-color var(--dur-quick) ease;
-}
-@media (hover: hover) {
-  .story-card:hover {
-    border-color: color-mix(in srgb, var(--color-ink) 28%, transparent);
-  }
-  .story-card:hover .story-card-play {
-    border-color: var(--color-ink);
-    background-color: color-mix(in srgb, var(--color-ink) 8%, transparent);
-  }
-}
-/* its room while the rulers' index is on its way: the same box, quieter */
-.story-card-room {
-  background: color-mix(in srgb, var(--color-ink) 3%, transparent);
 }
 /* the era's stories at its opening: a coin and a name, in the turning points' pills' quieter twin */
 .era-stories {

@@ -49,7 +49,8 @@ const warm = (id: string, many = false) => {
 
 /**
  * one quiet row that plays a ruler's story: the play mark the dock's play button has, and the
- * words. 'again' once the story has been watched, where the card stood
+ * words. 'again' once the story has been watched. the opening's offer and the reading's are this
+ * same row (a bordered card with a coin in the reading made the one offer two things)
  */
 export function WatchStory({ offer, onPlay, className = '', again = false }: { offer: StoryOffer; onPlay: () => void; className?: string; again?: boolean }) {
   return (
@@ -61,7 +62,12 @@ export function WatchStory({ offer, onPlay, className = '', again = false }: { o
 
 const ROW = 'group flex min-h-[44px] w-full items-center gap-3 rounded-xl text-left';
 
-function RowWords({ offer, again }: { offer: StoryOffer; again: boolean }) {
+/**
+ * the row's play ring and words: 'Watch Trajan’s story, 5 min', 'Carry on Trajan’s story, from
+ * 1:46' where it was left part way, 'Watch Trajan’s story again' once seen to its end. `told`
+ * adds how it is told after its length, where there is room for it (the reading)
+ */
+function RowWords({ offer, again, place = null, told = false }: { offer: StoryOffer; again: boolean; place?: number | null; told?: boolean }) {
   return (
     <>
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-ink/40 text-ink transition-colors group-hover:border-ink group-hover:bg-ink/10">
@@ -69,86 +75,56 @@ function RowWords({ offer, again }: { offer: StoryOffer; again: boolean }) {
           <path d="M3.4 1.6v8.8L10.4 6Z" fill="currentColor" />
         </svg>
       </span>
-      <span className="text-[14px] leading-snug text-ink underline-offset-[3px] group-hover:underline">
-        Watch {offer.name}’s story{again ? ' again' : ''}
-        <span className="tnum text-ink-dim" aria-hidden="true">
-          , {storyMinutes(offer.minutes)}
-        </span>
-        <span className="sr-only">, {minutesSaid(offer.minutes)}</span>
+      <span className="min-w-0 text-pretty text-[14px] leading-snug text-ink underline-offset-[3px] group-hover:underline">
+        {place !== null ? 'Carry on' : 'Watch'} {offer.name}’s story{again && place === null ? ' again' : ''}
+        {place !== null ? (
+          <>
+            <span className="tnum text-ink-dim" aria-hidden="true">
+              , from {placeShown(place)}
+            </span>
+            <span className="sr-only">, from {placeSaid(place)}</span>
+          </>
+        ) : (
+          <>
+            <span className="tnum text-ink-dim" aria-hidden="true">
+              , {storyMinutes(offer.minutes)}
+              {told && !again && offer.told ? `, ${offer.told}` : ''}
+            </span>
+            <span className="sr-only">
+              , {minutesSaid(offer.minutes)}
+              {told && !again && offer.told ? `, ${offer.told}` : ''}
+            </span>
+          </>
+        )}
       </span>
     </>
   );
 }
 
-// the card's height, kept while the rulers' index is on its way so nothing under it moves when it
-// comes; the watched row's is the quiet row's own
-export const CARD_H = 64;
+// the row's height, kept while the rulers' index is on its way so nothing under it moves when it
+// comes: a reading wide enough says it on one line, a phone's may take two
 export const ROW_H = 44;
 
 /**
- * the story an entry offers, high in the reading: the ruler's coin, what pressing does, how long it
- * takes and how it is told. left part way, the same card carries on from where it was left, and
- * says from where. once watched to its end it is the quiet row, 'Watch Trajan's story again'
+ * the story an entry offers, high in the reading: the opening's row, with how the story is told.
+ * left part way, the same row carries on from where it was left, and says from where; once
+ * watched to its end it offers it again
  */
 export function StoryCard({ offer, watched, onPlay, className = '' }: { offer: StoryOffer; watched: boolean; onPlay: () => void; className?: string }) {
   // where the story was left (watchLog.ts keeps a place only well inside a story), or null
   const place = useStoryPlaces().get(offer.id) ?? null;
-  // the card and the quiet row it becomes are one button, not two: a story opened from the card
-  // and watched to its end closes onto the row, and the focus goes back to what opened it only
-  // if that is still in the page
-  if (watched && place === null)
-    return (
-      <button type="button" onClick={onPlay} {...warm(offer.id)} className={`${ROW} ${className}`}>
-        <RowWords offer={offer} again />
-      </button>
-    );
+  // one button whatever it says: a story opened from it and watched to its end closes onto the same
+  // button, and the focus goes back to what opened it only if that is still in the page
   return (
-    <button
-      type="button"
-      onClick={onPlay}
-      {...warm(offer.id)}
-      // a container, so the card fits its words to its own width and not the window's: a phone's
-      // reading is narrower than a narrow desktop reader. under 360 px the play mark goes (the
-      // whole card is the button), and the words have its room
-      className={`story-card group @container flex w-full items-center gap-3 rounded-[6px] pl-2.5 pr-3 text-left ${className}`}
-      style={{ height: CARD_H }}
-    >
-      <StoryCoin id={offer.id} size={42} />
-      <span className="min-w-0 flex-1">
-        {/* never cut: a long name takes a second line ("Carry on Romulus Augustulus’s story" in a
-            340 px reader), which the card's height has room for at this leading, and "story" is
-            always there to say what the card is */}
-        <span className="line-clamp-2 text-[15px] font-semibold leading-[1.2] tracking-[-0.006em] text-ink">
-          {place === null ? 'Watch' : 'Carry on'} {offer.name}’s story
-        </span>
-        <span className="mt-0.5 block truncate text-[12.5px] leading-snug text-ink-dim">
-          {place !== null && (
-            <>
-              <span className="tnum" aria-hidden="true">
-                from {placeShown(place)},{' '}
-              </span>
-              <span className="sr-only">, from {placeSaid(place)}</span>
-            </>
-          )}
-          <span className="tnum" aria-hidden="true">
-            {storyMinutes(offer.minutes)}
-          </span>
-          <span className="sr-only">, {minutesSaid(offer.minutes)}</span>
-          {place === null && offer.told && `, ${offer.told}`}
-        </span>
-      </span>
-      <span aria-hidden="true" className="story-card-play flex h-8 w-8 shrink-0 items-center justify-center rounded-full @max-[360px]:hidden">
-        <svg width="11" height="11" viewBox="0 0 12 12">
-          <path d="M3.4 1.6v8.8L10.4 6Z" fill="currentColor" />
-        </svg>
-      </span>
+    <button type="button" onClick={onPlay} {...warm(offer.id)} className={`${ROW} ${className}`}>
+      <RowWords offer={offer} again={watched} place={place} told />
     </button>
   );
 }
 
-/** the card's room while the index is on its way: the same box, empty and quiet */
-export function StoryCardRoom({ watched, className = '' }: { watched: boolean; className?: string }) {
-  return <div aria-hidden="true" className={`${watched ? '' : 'story-card-room rounded-[6px]'} ${className}`} style={{ height: watched ? ROW_H : CARD_H }} />;
+/** the row's room while the index is on its way: empty, the row's own height */
+export function StoryCardRoom({ className = '' }: { watched?: boolean; className?: string }) {
+  return <div aria-hidden="true" className={className} style={{ height: ROW_H }} />;
 }
 
 /**

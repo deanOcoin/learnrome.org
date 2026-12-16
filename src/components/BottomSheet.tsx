@@ -336,6 +336,11 @@ export default function BottomSheet({
     selected: false,
     startTop: 0,
     inText: false,
+    // a pull down at full that began as the text's scroll: once the text reaches its top, the rest
+    // of the same pull is the sheet's, as a native sheet does. the browser has the gesture by then
+    // (its pointer is cancelled), so the touch events carry it from there (`byTouch`)
+    handoff: false,
+    byTouch: false,
   });
   // true while a finger that started on the reading is lowering the sheet (usePauseOnRead)
   const puttingAway = useRef(false);
@@ -449,6 +454,10 @@ export default function BottomSheet({
     d.waiting = false;
     // a word picked out by a long press since the finger landed: the browser has this one
     if (who === 'text' || (!d.selected && selecting())) {
+      // the text scrolls back toward its top under a pull down at full: watched, so the sheet can
+      // take what is left of the pull once it gets there
+      d.handoff = who === 'text' && snapRef.current === 'full' && y > d.downY && Math.abs(y - d.downY) > Math.abs(x - d.downX) && !(!d.selected && selecting());
+      d.lastY = y;
       detach.current?.();
       return;
     }
@@ -477,6 +486,11 @@ export default function BottomSheet({
   const judgeRef = useRef(judge);
   judgeRef.current = judge;
 
+  // what the touch listeners below call, set further down once the functions exist
+  const handOffRef = useRef<(y: number, t: number) => void>(() => {});
+  const moveRef = useRef<(e: PointerEvent) => void>(() => {});
+  const endDragRef = useRef<(t: number) => void>(() => {});
+
   // the one listener that can keep the browser from scrolling the text under a drag that is the
   // sheet's: it has to be able to cancel, so it can't be passive, and it cancels nothing else.
   // before usePauseOnRead, so it has answered by the time that hook hears the same move
@@ -496,13 +510,36 @@ export default function BottomSheet({
         if (e.touches.length > 1 || !e.cancelable) return letGo();
         judgeRef.current(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp);
       }
+      if (d.handoff && !d.active) {
+        const y = e.touches[0]?.clientY ?? d.lastY;
+        if (e.touches.length > 1) d.handoff = false;
+        // at the top, and still going down: the sheet takes the pull from this point on
+        else if (scroller.scrollTop < 1 && y > d.lastY) handOffRef.current(y, e.timeStamp);
+        d.lastY = y;
+      } else if (d.byTouch && d.active && e.touches[0]) {
+        moveRef.current({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY, timeStamp: e.timeStamp, pointerId: d.pointerId } as PointerEvent);
+      }
       if (d.active && e.cancelable) e.preventDefault();
     };
+    // the end of a pull the touch events carried (the pointer's own end never comes: the browser
+    // cancelled it when it began scrolling the text)
+    const onTouchEnd = (e: TouchEvent) => {
+      const d = drag.current;
+      if (e.touches.length) return;
+      d.handoff = false;
+      if (!d.byTouch) return;
+      d.byTouch = false;
+      endDragRef.current(e.timeStamp);
+    };
     scroller.addEventListener('touchmove', onTouchMove, { passive: false });
+    scroller.addEventListener('touchend', onTouchEnd);
+    scroller.addEventListener('touchcancel', onTouchEnd);
     // a long press that opened the browser's menu
     scroller.addEventListener('contextmenu', letGo);
     return () => {
       scroller.removeEventListener('touchmove', onTouchMove);
+      scroller.removeEventListener('touchend', onTouchEnd);
+      scroller.removeEventListener('touchcancel', onTouchEnd);
       scroller.removeEventListener('contextmenu', letGo);
     };
   }, [scroller]);
@@ -604,6 +641,30 @@ export default function BottomSheet({
     if (next < min) next = min;
     applyHeight(next);
   };
+  moveRef.current = onMove;
+  endDragRef.current = endDrag;
+  // a pull down at full that scrolled the text back to its top goes on as the sheet's drag, measured
+  // from where the text got there, so the sheet moves from where it is, by no jump
+  handOffRef.current = (y: number, t: number) => {
+    const d = drag.current;
+    const el = rootRef.current;
+    if (!el) return;
+    d.handoff = false;
+    d.byTouch = true;
+    d.active = true;
+    d.axis = 'y';
+    d.startY = y;
+    d.startH = hold(el);
+    d.startTop = 0;
+    d.inText = false;
+    d.dx = 0;
+    d.lastY = y;
+    d.lastT = t;
+    d.velocity = 0;
+    puttingAway.current = true;
+    el.setAttribute('data-lift', '');
+    setDragging(true);
+  };
 
   // the drag is heard on the window until the pointer lifts or is taken away
   const follow = (id: number) => {
@@ -646,6 +707,8 @@ export default function BottomSheet({
     }
     if (takesItsOwnDrag(e.target, sc)) return;
     d.from = 'body';
+    d.handoff = false;
+    d.byTouch = false;
     d.waiting = true;
     d.axis = 'undecided';
     d.pointerId = e.pointerId;
@@ -672,6 +735,8 @@ export default function BottomSheet({
     d.dx = 0;
     d.from = 'grip';
     d.waiting = false;
+    d.handoff = false;
+    d.byTouch = false;
     setDragging(true);
     follow(e.pointerId);
   };

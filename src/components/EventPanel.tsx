@@ -12,7 +12,7 @@ import { eventPlace, howFar, sameGround, threadEnds } from '../lib/eventPlace';
 import { lensOpen, requestLens, subscribeLens } from '../lib/lensBridge';
 import { writtenWhen } from '../data/writers';
 import { useReadLog } from '../lib/readLog';
-import { gapPhrase, lasted } from '../lib/timeWords';
+import { gapPhrase, lasted, yearsBetween } from '../lib/timeWords';
 import { useViewport } from '../lib/useViewport';
 import { JOURNEY_GROUPS, eraFacts, journeyBetween, journeyLine, lastChangeBefore, turningPointsAhead, type EraFacts } from '../lib/journey';
 import { globeAvailable, placesFor, placesInBody, useGlobeLost, type Place, type PlaceLinks } from '../lib/places';
@@ -1485,6 +1485,10 @@ function CompareRow({ event, events, index, changes }: { event: RomeEvent; event
   // its room is kept from the first paint, where a globe is coming: the row arriving with the
   // globe pushed the text under the reader's eyes down a line
   if (!world) return <div aria-hidden="true" className="mt-2 min-h-[44px]" />;
+  // how far back, as the lens's own readout says it: after a quiet entry the sentence above names
+  // the last change, and a year beside it with nothing to say how it was chosen read as a second,
+  // contradicting answer to the same question
+  const back = Math.abs(yearsBetween(event.year, year));
   return (
     <button
       type="button"
@@ -1499,6 +1503,7 @@ function CompareRow({ event, events, index, changes }: { event: RomeEvent; event
         ) : (
           <>
             Compare with <span className="tnum whitespace-nowrap">{formatYear(year)}</span>
+            {!changes && <span className="tnum whitespace-nowrap font-normal text-ink-dim">{`, ${back === 1 ? 'a year' : `${back.toLocaleString('en-US')} years`} earlier`}</span>}
           </>
         )}
       </span>
