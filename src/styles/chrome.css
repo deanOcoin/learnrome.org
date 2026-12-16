@@ -188,3 +188,9 @@
     animation: none;
   }
 }
+
+/* the folded key over the map: a lighter plane than a sheet's, so at a finger's size it never
+   weighs more than the land it stands on */
+[data-key-folded] > .glass {
+  background: color-mix(in srgb, var(--color-panel) 70%, transparent);
+}

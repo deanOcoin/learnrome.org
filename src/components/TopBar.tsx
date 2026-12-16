@@ -34,7 +34,8 @@ export default function TopBar({ compact, onMenu }: Props) {
         <button
           type="button"
           onClick={() => app.setShowLanding(true)}
-          className="pointer-events-auto flex items-baseline gap-2.5 rounded-md py-1 pr-1"
+          // a finger's height on a phone, where the name is a button like the others
+          className={`pointer-events-auto flex gap-2.5 rounded-md pr-1 ${compact ? 'min-h-11 items-center' : 'items-baseline py-1'}`}
           title="Start somewhere: the guided paths"
         >
           <Wordmark size={compact ? 17 : 19} />
