@@ -194,6 +194,13 @@ describe('lensLine', () => {
     // Armenia the client and Armenia the kingdom are one name said once
     const a = lensLine(lensDiff(at('trajan-parthia-114ce'), stateInYear(100), [44.58, 33.09], 600, deps));
     expect(a.match(/Armenia/g)?.length ?? 0).toBeLessThanOrEqual(1);
+    // and wherever the glass sits over the Tigris, at the sizes a screen gives it
+    for (const r of [250, 300, 350, 400, 450, 500]) {
+      for (const y of [100, 113]) {
+        const l = lensLine(lensDiff(at('trajan-parthia-114ce'), stateInYear(y), [42.0, 35.5], r, deps));
+        expect(l.match(/Armenia/g)?.length ?? 0, `${y}, ${r} km: ${l}`).toBeLessThanOrEqual(1);
+      }
+    }
   });
 
   it('an authored pair says its own line', () => {

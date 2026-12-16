@@ -706,10 +706,8 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[]
     g.share += t.share;
     groups.set(s, g);
   }
-  for (const [ruler, share] of rulerShare) {
-    said.add(sameName(ruler));
-    items.push({ words: ruler, score: 10 + share * 100 });
-  }
+  // the regions first, so a power of the same name is not said again beside them: 'Armenia as
+  // Rome's client', never 'Armenia as Rome's client and Armenia'
   for (const [status, g] of groups) {
     // named as the glass's own labels name them in that year (regionNames)
     const names = g.ids.map((id) => regionName(id, status, REGION_META[id]?.name ?? id, year));
@@ -717,6 +715,11 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[]
     if (!words) continue;
     if (g.ids.length <= 3) for (const nm of names) said.add(sameName(nm));
     items.push({ words: `${g.ids.length > 3 ? `${count(g.ids.length)} regions` : listed(names)} ${words}`, score: 10 + g.share * 100 });
+  }
+  for (const [ruler, share] of rulerShare) {
+    if (said.has(sameName(ruler))) continue;
+    said.add(sameName(ruler));
+    items.push({ words: ruler, score: 10 + share * 100 });
   }
   // the world's powers drawn on this side only, unless one is already said by that name
   for (const p of d.polities) if (p.side === side && p.share >= 0.05 && !said.has(sameName(p.name))) items.push({ words: p.name, score: 5 + p.share * 100 });
