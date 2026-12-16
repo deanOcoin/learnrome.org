@@ -673,6 +673,8 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[]
   const items: { words: string; score: number }[] = [];
   const said = new Set<string>();
   const close = (k: number) => !near || k <= Math.max(100, d.radiusKm / 4);
+  // and among those, the nearer first: what stands at the center is what the lens is about
+  const far = (k: number) => (8 * k) / d.radiusKm;
   // territory: who holds each region on this side. ground the corpus leaves to the world, and a
   // rival's ground where the world draws a power of the rival's kind, is named for that power (as
   // the globe names it); the same power on both sides is no change worth a word
@@ -719,13 +721,13 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[]
   // the world's powers drawn on this side only, unless one is already said by that name
   for (const p of d.polities) if (p.side === side && p.share >= 0.05 && !said.has(sameName(p.name))) items.push({ words: p.name, score: 5 + p.share * 100 });
   // works, the best known first
-  for (const w of d.works) if (w.side === side && close(w.km)) items.push({ words: inSentence(w.name), score: 40 - w.rank * 10 });
+  for (const w of d.works) if (w.side === side && close(w.km)) items.push({ words: inSentence(w.name), score: 40 - w.rank * 10 - far(w.km) });
   // places: a new name by the name on this side, then what stands only here, named or counted
-  for (const p of d.places) if (p[side] && p[other] && close(p.km)) items.push({ words: p[side]!, score: 45 - p.rank * 10 });
+  for (const p of d.places) if (p[side] && p[other] && close(p.km)) items.push({ words: p[side]!, score: 45 - p.rank * 10 - far(p.km) });
   const only = d.places.filter((p) => p[side] && !p[other] && close(p.km));
   if (only.length) {
     const words = only.length <= 2 ? listed(only.map((p) => p[side]!)) : `${count(only.length)} ${only.every((p) => p.kind === 'city' || p.kind === 'port' || p.kind == null) ? 'towns' : 'places'}`;
-    items.push({ words, score: Math.max(...only.map((p) => 35 - p.rank * 10)) + only.length });
+    items.push({ words, score: Math.max(...only.map((p) => 35 - p.rank * 10 - far(p.km))) + only.length });
   }
   if (d.known && d.layers.includes('known') && d.known[side] > d.known[other]) {
     items.push({ words: `${Math.round(d.known[side] * 100)}% of the circle known, against ${Math.round(d.known[other] * 100)}%`, score: 25 });
