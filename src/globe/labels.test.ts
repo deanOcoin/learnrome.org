@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { besideLine, landHolds, landRoom, onSand } from './labels';
+import { besideLine, crosses, landHolds, landRoom, onSand } from './labels';
 
 describe('the ground under a name', () => {
   it('knows the bright sand the finding measured, and not the green or the sea', () => {
@@ -7,6 +7,18 @@ describe('the ground under a name', () => {
     for (const at of [[38.5, 33.5], [30.5, 27.5], [35.44, 30.33], [38.27, 34.55], [45, 24]] as [number, number][]) expect(onSand(at), `${at}`).toBe(true);
     // Rome, Gaul, Anatolia, the Aegean, Britain
     for (const at of [[12.5, 41.9], [2.5, 46.5], [32.5, 39.5], [25, 38], [-1.5, 52.5]] as [number, number][]) expect(onSand(at), `${at}`).toBe(false);
+  });
+});
+
+describe('a road through a name', () => {
+  const name: [number, number, number, number] = [100, 100, 160, 112];
+  it('is seen running through it, ending in it, or passing by', () => {
+    expect(crosses(name, 80, 90, 180, 120)).toBe(true);
+    expect(crosses(name, 120, 60, 130, 106)).toBe(true);
+    expect(crosses(name, 80, 90, 180, 95)).toBe(false);
+    expect(crosses(name, 170, 60, 200, 140)).toBe(false);
+    // its bounds overlap the name's, but it runs past a corner
+    expect(crosses(name, 150, 90, 175, 108)).toBe(false);
   });
 });
 

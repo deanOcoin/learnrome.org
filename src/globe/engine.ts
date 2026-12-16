@@ -336,6 +336,9 @@ export class GlobeEngine {
   private riverOff = new Map<string, readonly [number, number]>();
   /** the stretches a step opened, still drawing themselves in: a batch a step, each with how far it has got */
   private drawing: { keys: Set<string>; sets: Map<string, LineSet>; drawn: number }[] = [];
+  /** the open entry's own work, heavier, by look and rank (layOwn), and the stretches it holds */
+  private ownWork = new Map<string, LineSet>();
+  private ownKey = '';
   private sites: { own: SiteWork[]; inPlace: Map<string, SiteWork[]> } = { own: [], inPlace: new Map() };
   private rivers: { river: River; great: boolean; line: LonLat[]; box: Box }[] = [];
   private riverNames: readonly River[] = [];
@@ -935,6 +938,8 @@ export class GlobeEngine {
     const focus = this.romanLines.get('focus');
     focus?.set(g.focus.flatMap((id) => this.outlineOf(id)));
     if (!drawn && !passing) this.drawOwn(g.id);
+    // the last entry's own work steps back to the weight of the rest, and this one's (once drawn) stands out
+    this.layOwn(new Set(this.drawing.flatMap((b) => [...b.keys])));
     this.relabel();
     this.dirty = true;
   }
@@ -1620,6 +1625,7 @@ export class GlobeEngine {
     const lens = this.lens && !this.storyOn ? this.lens : null;
     const side = lens ? 1 : 0;
     for (const l of this.workLines.values()) l.mat.uniforms.uLensSide.value = side;
+    for (const l of this.ownWork.values()) l.mat.uniforms.uLensSide.value = side;
     for (const b of this.drawing) for (const l of b.sets.values()) l.mat.uniforms.uLensSide.value = side;
     const parts = lens ? this.workParts.filter((p) => stands(p.from, p.to, lens.year)) : [];
     const key = lens ? `${lens.year}:${parts.map((p) => p.key).join(',')}` : '';
@@ -1777,6 +1783,8 @@ export class GlobeEngine {
     const opened = had && !this.reduceMotion && this.extras && (!instant || this.storyOn) ? standing.filter((p) => !had.has(p.key) && span <= WORK_SPAN[p.work.rank - 1]) : [];
     this.workKey = key;
     this.standing = standing;
+    // the provinces' names keep clear of the roads where they can (labels.ts)
+    this.labels.setRoads(standing.map((p) => p.line));
     this.lineNames = [];
     const seen = new Set<string>();
     for (const p of standing) {
@@ -1829,6 +1837,37 @@ export class GlobeEngine {
         this.workSet(look, rank).setParts(parts.map((p) => ({ key: p.key, lines: () => [p.line] })));
       }
     }
+    this.layOwn(busy);
+  }
+
+  /**
+   * the road, route or wall the open entry is about, over its own stretches once they have drawn
+   * themselves in: a step heavier, in ivory on a dark casing, so the subject stands out of every
+   * other line on the land (the Via Appia was drawn at the weight of the road beside it and of the
+   * provinces' borders). gone under a story and when the entry changes
+   */
+  private layOwn(busy: Set<string>) {
+    const id = this.event?.id;
+    const parts = id && !this.storyOn ? this.standing.filter((p) => p.work.event === id && !busy.has(p.key)) : [];
+    const key = parts.map((p) => p.key).join(',');
+    if (key === this.ownKey) return;
+    this.ownKey = key;
+    for (const l of this.ownWork.values()) l.dispose();
+    this.ownWork.clear();
+    for (const look of WORK_LOOKS) {
+      for (const rank of [1, 2, 3]) {
+        const lines = parts.filter((p) => p.look === look && p.work.rank === rank).map((p) => p.line);
+        if (!lines.length) continue;
+        const base = STYLES[look];
+        const l = new LineSet(this.lineScene, this.shared, { ...base, colour: '--color-ink', width: base.width + 1, opacity: 1, rim: Math.max(1.2, base.rim ?? 0) }, 3);
+        // it comes up from nothing over the line already there, rather than blink on
+        l.set(lines, 0);
+        l.target = 0;
+        if (this.lens) l.mat.uniforms.uLensSide.value = 1;
+        this.ownWork.set(look + rank, l);
+      }
+    }
+    this.dirty = true;
   }
 
   /**
@@ -1884,6 +1923,11 @@ export class GlobeEngine {
       l.mat.uniforms.uRim.value = (l.style.rim ?? 0) * fine;
     };
     for (const [id, l] of this.workLines) {
+      l.target = on && span <= WORK_SPAN[Number(id.slice(-1)) - 1] ? l.style.opacity : 0;
+      size(l);
+    }
+    // the entry's own work shows as its rank's set does, over it
+    for (const [id, l] of this.ownWork) {
       l.target = on && span <= WORK_SPAN[Number(id.slice(-1)) - 1] ? l.style.opacity : 0;
       size(l);
     }
@@ -2488,6 +2532,7 @@ export class GlobeEngine {
       if (l.mesh) l.mesh.visible = l.opacity > 0.002;
     };
     this.workLines.forEach(fade);
+    this.ownWork.forEach(fade);
     this.lensWorks.forEach(fade);
     this.riverLines.forEach(fade);
     const th = this.thread;
@@ -2832,6 +2877,7 @@ export class GlobeEngine {
     for (const l of this.eventLines) l.dispose();
     this.thread?.lines.forEach((l) => l.dispose());
     for (const l of this.workLines.values()) l.dispose();
+    for (const l of this.ownWork.values()) l.dispose();
     for (const l of this.lensWorks.values()) l.dispose();
     for (const b of this.drawing) for (const l of b.sets.values()) l.dispose();
     for (const l of this.riverLines) l.dispose();

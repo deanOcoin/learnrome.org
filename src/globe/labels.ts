@@ -220,6 +220,17 @@ export function landHolds(land: number, pxPerRad: number, w: number): boolean {
   return Math.sqrt(land) * pxPerRad >= FAR_FIT * w;
 }
 
+/** a straight stretch from a to b passes through the rectangle */
+export function crosses(r: readonly [number, number, number, number], ax: number, ay: number, bx: number, by: number): boolean {
+  if (Math.max(ax, bx) < r[0] || Math.min(ax, bx) > r[2] || Math.max(ay, by) < r[1] || Math.min(ay, by) > r[3]) return false;
+  const inside = (x: number, y: number) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3];
+  if (inside(ax, ay) || inside(bx, by)) return true;
+  // which side of the stretch each corner lies on: corners on both sides mean it runs through
+  const side = (x: number, y: number) => Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax));
+  const s = [side(r[0], r[1]), side(r[2], r[1]), side(r[0], r[3]), side(r[2], r[3])];
+  return s.some((v) => v > 0) && s.some((v) => v < 0);
+}
+
 /** a land of this area at this scale keeps its name a line of this height off its point and still on it */
 export function landRoom(land: number, pxPerRad: number, step: number, h: number): boolean {
   return (Math.sqrt(land) * pxPerRad) / 2 >= Math.abs(step) + h;
@@ -273,6 +284,18 @@ export class LabelLayer {
   }
   /** names that may show; the rest are hidden (a story's cinematic shot quiets the app's names). null: all */
   only: ((s: LabelSpec) => boolean) | null = null;
+  private roads: readonly (readonly LonLat[])[] = [];
+  private roadPts: Vector3[][] = [];
+  /**
+   * the roads, routes and walls on the land: a region's name keeps clear of them where it can (a
+   * line up or down, on its own land), rather than have the Via Appia run through LATIUM
+   */
+  setRoads(lines: readonly (readonly LonLat[])[]) {
+    if (lines === this.roads) return;
+    this.roads = lines;
+    this.roadPts = lines.map((l) => l.map((p) => toVec(p[0], p[1])));
+    this.stale = true;
+  }
   /** an opacity of the owner's own, by id, times the fade toward the limb; 0 hides and frees the space */
   readonly alpha = new Map<string, number>();
   private measure: Live[] = [];
@@ -503,6 +526,8 @@ export class LabelLayer {
     const lo = free.x + pad;
     const hi = free.x + free.w - pad;
     let groups: Set<string> | null = null;
+    // the roads on screen as stretches (x0, y0, x1, y1 each), made only if a region's name asks
+    let roadSegs: number[] | null = null;
     for (const c of cands) {
       const { l } = c;
       const s = l.spec;
@@ -582,6 +607,26 @@ export class LabelLayer {
           rect[0] += dx;
           rect[2] += dx;
         }
+        // a region's name keeps clear of the roads drawn through its land where it can: a line or
+        // two up or down, still on its land and over nothing else. where it cannot, it stays
+        if (s.kind === 'region' && s.land != null && !s.pinned && !s.lens && this.roadPts.length) {
+          const segs = (roadSegs ??= this.projectRoads(cam));
+          const crossed = (q: Rect) => {
+            for (let i = 0; i < segs.length; i += 4) if (crosses(q, segs[i], segs[i + 1], segs[i + 2], segs[i + 3])) return true;
+            return false;
+          };
+          if (crossed(rect)) {
+            for (const d of [-(l.h + 2), l.h + 2, -2 * (l.h + 2), 2 * (l.h + 2)]) {
+              if (!landRoom(s.land, c.px, d, l.h)) continue;
+              const q: Rect = [rect[0], rect[1] + d, rect[2], rect[3] + d];
+              if (!crossed(q) && !hits(q)) {
+                rect = q;
+                y += d;
+                break;
+              }
+            }
+          }
+        }
         // Rome's name beside an entry's own mark (Cannae's, a few pixels east of Latium from far
         // out): a line above it, or below, where it would otherwise not be on the globe at all
         if (s.nudge && hits(rect)) {
@@ -655,6 +700,30 @@ export class LabelLayer {
       l.shown = true;
       this.showing.push(l);
     }
+  }
+
+  /** the roads on this side of the planet, projected, as flat stretches; a line breaks at the horizon */
+  private projectRoads(cam: GlobeCamera): number[] {
+    const out: number[] = [];
+    const eye = cam.position;
+    const p = { x: 0, y: 0, front: false, facing: 0 };
+    for (const line of this.roadPts) {
+      let had = false;
+      let ax = 0;
+      let ay = 0;
+      for (const v of line) {
+        const q = v.dot(eye) > 1 ? cam.project(v, p) : null;
+        if (!q || !q.front) {
+          had = false;
+          continue;
+        }
+        if (had) out.push(ax, ay, q.x, q.y);
+        ax = q.x;
+        ay = q.y;
+        had = true;
+      }
+    }
+    return out;
   }
 
   /** the topmost name a press opens under a screen point, if any */
