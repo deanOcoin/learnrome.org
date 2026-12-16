@@ -193,7 +193,7 @@ export interface LensDiff {
    * and as it was then (Hasmonean Judaea in 63 to 41 BCE, under no king, against the Hasmonean
    * kingdom before)
    */
-  territory: { region: RegionId; screen: ControlStatus; lens: ControlStatus; share: number; screenRuler?: string; lensRuler?: string; screenClient?: string; lensClient?: string }[];
+  territory: { region: RegionId; screen: ControlStatus; lens: ControlStatus; share: number; screenRuler?: string; lensRuler?: string; screenClient?: string; lensClient?: string; screenClientId?: string; lensClientId?: string }[];
   /** world powers drawn in the circle on one side only, by the name the world gives them that year, the largest first */
   polities: { id: string; name: string; kind: string; family: string; side: 'screen' | 'lens'; share: number }[];
   /**
@@ -244,11 +244,9 @@ export function lensDiff(screen: number | LensState, lens: number | LensState, c
   // a client kingdom drawn on the other side as a power in its own right is that power, named as
   // the world names it in the client's own year: Pompey left Hyrcanus high priest without the
   // crown, so the client of 63 to 41 BCE is Hasmonean Judaea, not the Hasmonean kingdom
-  // (and one drawn as a power on its own side too: Zama's Numidia, the client region and the
-  // Kingdom of Numidia, is one state, said once)
   const clientAs = (mine: Holders, theirs: Holders, region: RegionId) => {
     const c = mine.clients.get(region);
-    return c && (theirs.rulerIds.get(region) === c.id || mine.polities.has(c.id)) ? c.name : undefined;
+    return c && theirs.rulerIds.get(region) === c.id ? c.name : undefined;
   };
   const differ = [...c.count].filter(([region]) => (sA[region] ?? 'unshown') !== (sB[region] ?? 'unshown'));
   // the same power drawn there on both sides is no change: left to the world on one side, a rival
@@ -267,6 +265,8 @@ export function lensDiff(screen: number | LensState, lens: number | LensState, c
       lensRuler: hB.rulers.get(region),
       screenClient: clientAs(hA, hB, region),
       lensClient: clientAs(hB, hA, region),
+      screenClientId: hA.clients.get(region)?.id,
+      lensClientId: hB.clients.get(region)?.id,
     });
   });
   territory.sort((a, b) => b.share - a.share || a.region.localeCompare(b.region));
@@ -578,15 +578,21 @@ const nearOf = (regions: RegionShapes, center: LonLat, radiusKm: number) => circ
  * a change that is only the map beginning to draw a land in another power's hands: the corpus turns
  * the East on with Pyrrhus (Macedon 'comes onto the map' in 280, though it was Macedon all along).
  * that is the map's own history, not a change on the ground, so it is no 'last change'. a land the
- * map first draws as Rome's (Britain in 43) is a conquest, and counts
+ * map first draws as Rome's (Britain in 43) is a conquest, and counts, but for the named exceptions
  */
-const mapTurnedOn = (d: ControlChange) => d.from === 'unshown' && d.to.startsWith('rival-');
+// the exceptions, by entry and region: a first drawing as a rival's that was a conquest in that
+// year (Hamilcar's Spain from 237), and first drawings as Rome's that were not (Rhodes and the
+// islands stayed free allies after Pompey's East; Dalmatia was Illyricum's long before 16 BCE)
+const CONQUEST_FIRST = new Set(['barcid-spain-237bce']);
+const NOT_A_CONQUEST = new Set(['pompey-east-66bce:rhodes-aegean', 'danube-frontier-16bce:dalmatia']);
+const mapTurnedOn = (d: ControlChange, k: number) =>
+  NOT_A_CONQUEST.has(`${EVENTS[k].id}:${d.region}`) || (d.from === 'unshown' && d.to.startsWith('rival-') && !CONQUEST_FIRST.has(EVENTS[k].id));
 
 function lastChangeIn(i: number, c: Circle, world: LensDeps['world'], withinYears = Infinity): { index: number; changes: ControlChange[] } | null {
   for (let k = i - 1; k > 0; k--) {
     // the corpus runs in year order: once one entry is too far back, every one before it is
     if (yearsBetween(EVENTS[k].year, EVENTS[i].year) > withinYears) return null;
-    const changes = changesHere(k, c, world).filter((d) => !mapTurnedOn(d));
+    const changes = changesHere(k, c, world).filter((d) => !mapTurnedOn(d, k));
     if (changes.length) return { index: k, changes };
   }
   return null;
@@ -893,9 +899,11 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[]
     said.add(sameName(ruler));
     items.push({ words: ruler, score: 10 + share * 100 });
   }
-  // the world's powers drawn on this side only, unless one is already said by that name
+  // the world's powers drawn on this side only, unless one is already said by that name, or as a
+  // client region of this side (Zama's Numidia: the client and the Kingdom of Numidia are one state)
+  const clientIds = new Set(d.territory.filter((t) => t[side] === 'client').map((t) => (side === 'screen' ? t.screenClientId : t.lensClientId)));
   for (const p of d.polities) {
-    if (p.side !== side || p.share < 0.05 || said.has(sameName(p.name))) continue;
+    if (p.side !== side || p.share < 0.05 || said.has(sameName(p.name)) || clientIds.has(p.id)) continue;
     said.add(sameName(p.name));
     items.push({ words: p.name, score: 5 + p.share * 100 });
   }
@@ -1034,9 +1042,10 @@ export function lensCaveats(d: LensDiff, between: readonly string[], sourcesOf?:
     const at = h.event == null ? undefined : byId.get(h.event);
     if (at != null && h.center && at === d.screen.index && d.screen.year === EVENTS[at].year && km(h.center, d.center) <= d.radiusKm) push(h.hedge);
   }
-  // a hedge already says the map's color overstates: then the general note gives its place to the
-  // particular ones below (a line's own works dated roughly, a legend in between)
-  const hedged = out.length > 0;
+  // a hedge that says the map's color overstates (they open 'The map ...'): then the general note
+  // gives its place to the particular ones below (a line's own works dated roughly, a legend in
+  // between). a hedge about something else (Bar Kokhba's sources) leaves it be
+  const hedged = out.some((n) => n.startsWith('The map '));
   if (d.territory.some((t) => t.screen === 'transient' || t.lens === 'transient')) out.push('Held, but not for long is hindsight: no one at the time knew it would not last.');
   // two of each at most, legends before reconstructions, the latest sources first: a strip, not a list
   const entries = between.map((id) => EVENTS[byId.get(id) ?? -1]).filter((e): e is RomeEvent => !!e);

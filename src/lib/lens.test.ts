@@ -487,6 +487,19 @@ describe('the historian’s second reading', () => {
     const zc = lensDefault(z, deps)!;
     const outside = lensLine(lensDiff(z, zc, zc.center, zc.radiusKm, deps)).split(/Inside,/)[0];
     expect((outside.match(/Numidia/g) ?? []).length).toBeLessThanOrEqual(1);
+    // Pydna's clients keep their own names: Genthius's Ardiaei were never Rome's client
+    const pyd = at('pydna-168bce');
+    const pc0 = lensDefault(pyd, deps);
+    if (pc0) expect(lensLine(lensDiff(pyd, pc0, pc0.center, pc0.radiusKm, deps))).not.toMatch(/Ardiaei/);
+    // a hedge about the sources, not the map's color, leaves the general note in place
+    const bk = at('bar-kokhba-132ce');
+    const bd = lensDiff(bk, stateInYear(100), [35.23, 31.78], 400, deps);
+    expect(lensCaveats(bd, [])).toContain('The map colors whole provinces, not exact borders.');
+    // the map's own first drawings are no 'last change', with Hamilcar's Spain a conquest all the same
+    for (const [id, [from, rows]] of Object.entries(LAST_CHANGE_HERE)) {
+      expect(from === 'pompey-east-66bce' && rows.some(([r]) => r === 'rhodes-aegean'), id).toBe(false);
+    }
+    expect(EVENTS[lastChangeHere(at('scipio-spain-209bce'), deps, LENS_KM, Infinity)?.index ?? 0]?.id).toBe('barcid-spain-237bce');
     // the Peloponnesian War's glass over Syracuse grazes Latium at its rim: no Latium note there
     const p = at('peloponnesian-war-431bce');
     const pc = lensDefault(p, deps);
@@ -511,7 +524,8 @@ describe('lastChangeHere', () => {
     // the map turning on a rival's land is never a 'last change', anywhere
     for (let k = 0; k < EVENTS.length; k++) {
       const l = lastChangeHere(k, deps, LENS_KM, Infinity);
-      if (l) expect(l.changes.some((c) => c.from === 'unshown' && c.to.startsWith('rival-')), EVENTS[k].id).toBe(false);
+      // (but for a first drawing that was a conquest in its year: Hamilcar's Spain)
+      if (l && EVENTS[l.index].id !== 'barcid-spain-237bce') expect(l.changes.some((c) => c.from === 'unshown' && c.to.startsWith('rival-')), EVENTS[k].id).toBe(false);
     }
     // and the lens opens on the map before that same change, however far back it is (the lens
     // looks back without a bound; only the reading's sentence is bounded)
