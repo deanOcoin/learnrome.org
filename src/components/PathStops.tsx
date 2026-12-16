@@ -115,7 +115,7 @@ export default function PathStops({ tour, stops, at, asSheet, place, onGo, onClo
   if (asSheet) {
     return (
       <div {...root} className="veil-in dlg dlg-veil-sheet fixed inset-0 z-50 flex flex-col justify-end">
-        <div className="menu-sheet glass-strong plate-in flex max-h-[72dvh] flex-col rounded-t-3xl pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]" onClick={(e) => e.stopPropagation()}>
+        <div className="menu-sheet rc-dialog-sheet plate-in flex max-h-[72dvh] flex-col pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]" onClick={(e) => e.stopPropagation()}>
           <div className="flex h-7 shrink-0 items-center justify-center" aria-hidden="true">
             <span className="dlg-grip h-1 w-10 rounded-full" />
           </div>
@@ -133,7 +133,7 @@ export default function PathStops({ tour, stops, at, asSheet, place, onGo, onClo
 
   return (
     <div {...root} className="dlg fixed inset-0 z-50">
-      <div className="glass-strong plate-in absolute flex flex-col overflow-hidden rounded-2xl p-1" style={place} onClick={(e) => e.stopPropagation()}>
+      <div className="reader-plane plate-in absolute flex flex-col overflow-hidden p-1" style={place} onClick={(e) => e.stopPropagation()}>
         <div className="shrink-0">{head}</div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{list}</div>
       </div>

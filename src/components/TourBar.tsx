@@ -87,9 +87,9 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
   const inHeader = phone && step >= 0;
   useEffect(() => {
     if (!inHeader) return;
-    setPathWays({ onExit });
+    setPathWays({ onExit, onStops, stopsOpen });
     return () => setPathWays(null);
-  }, [inHeader, onExit]);
+  }, [inHeader, onExit, onStops, stopsOpen]);
   useLayoutEffect(() => {
     if (!barTakesFocus()) return;
     if (nextRef.current) nextRef.current.focus({ preventScroll: true });

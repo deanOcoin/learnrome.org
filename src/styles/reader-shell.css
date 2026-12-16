@@ -141,6 +141,16 @@
   border: 1px solid var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
   border-radius: 6px;
 }
+/* a sheet that comes up from a phone's foot over the reading (the path's stops): the reading
+   sheet's own plane, one hairline along its top and a 16px radius. unlayered, so the radius beats
+   whatever a shared sheet class rounds it to */
+.rc-dialog-sheet {
+  background: var(--color-panel);
+  border: 0;
+  border-top: 1px solid var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
+  border-radius: 16px 16px 0 0;
+  box-shadow: none;
+}
 .reader-card-btn {
   transition:
     border-color var(--dur-quick) ease,

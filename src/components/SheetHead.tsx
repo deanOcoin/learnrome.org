@@ -26,6 +26,9 @@ import WayBack from './WayBack';
 export interface PathWays {
   /** byKey: Leave was pressed from the keyboard */
   onExit: (byKey: boolean) => void;
+  /** the list of the path's stops, and whether it is open */
+  onStops?: () => void;
+  stopsOpen?: boolean;
 }
 let pathWays: PathWays | null = null;
 const pathSubs = new Set<() => void>();
@@ -102,6 +105,26 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
             )}
           </button>
         )}
+        {/* where the reader is in the path, the way to its list of stops (where a reader looks to see
+            what is coming), while the shell has handed that over */}
+        {path && ways?.onStops && (
+          <button
+            type="button"
+            onClick={ways.onStops}
+            aria-haspopup="dialog"
+            aria-expanded={!!ways.stopsOpen}
+            aria-label={`Stop ${app.tourPos + 1} of ${stopCount}. Show the path’s stops`}
+            title="The path’s stops"
+            className="path-count tnum -mr-1 flex h-11 shrink-0 items-center gap-1 rounded-full px-1.5 text-[13px] text-ink-dim"
+          >
+            <span>
+              <span className="font-semibold text-ink">{app.tourPos + 1}</span> of {stopCount}
+            </span>
+            <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" className="shrink-0 opacity-70">
+              <path d="M1.6 2.9 4 5.3l2.4-2.4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
         {/* data-sheet-toggle: at a peek the reading is inert and this is what brings it up, so
             whatever has to hand focus on there (the path bar) finds it by this */}
         {/* under a history this row has nothing to say (no arrows, and the history's own heading
@@ -120,8 +143,12 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
               screen reader (its name), so this is for the eye; the button keeps its name below */}
           {path && (
             <span className="sheet-path tnum block min-w-0 truncate text-[13px] leading-tight text-ink-dim" aria-hidden="true">
-              <span className="font-semibold text-ink">{app.tourPos + 1}</span> of {stopCount}
-              {' · '}
+              {!ways?.onStops && (
+                <>
+                  <span className="font-semibold text-ink">{app.tourPos + 1}</span> of {stopCount}
+                  {' · '}
+                </>
+              )}
               {nb.next ? (
                 <>
                   Next: <span className="text-ink">{nb.next.title}</span>
@@ -136,7 +163,7 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
             <span ref={titleRef} className="block min-w-0">
               <span className="flex items-baseline gap-2">
                 <span className="tnum text-[11px] font-semibold leading-tight text-accent">{onEvent ? formatYear(event.year) : app.selectedRegion ? 'A region’s story' : 'Beyond Rome'}</span>
-                {path && (
+                {path && !ways?.onStops && (
                   <span className="tnum text-[11px] font-medium leading-tight text-ink-dim">
                     {app.tourPos + 1} of {stopCount}
                   </span>
