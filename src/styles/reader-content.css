@@ -3,6 +3,93 @@
    the same element should be able to override goes in @layer components */
 
 @layer components {
+  /* the reading's type, Inter only and sentence case: the title first and largest, the dek under it,
+     then the body. a phone's sheet a step smaller; a landscape phone, with about 170px for the whole
+     reader, smaller again so there is room to read */
+  .rc-title {
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.022em;
+  }
+  .rc-dek {
+    font-size: 19px;
+    font-weight: 400;
+    line-height: 1.45;
+    letter-spacing: -0.008em;
+    color: color-mix(in srgb, var(--color-ink) 86%, var(--color-ink-dim));
+  }
+  .rc-body {
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.6;
+  }
+  .sheet-scroll .rc-title {
+    font-size: 30px;
+    line-height: 1.1;
+  }
+  .sheet-scroll .rc-dek {
+    font-size: 18px;
+  }
+  @media (max-height: 440px) {
+    .rc-title,
+    .sheet-scroll .rc-title {
+      font-size: 24px;
+    }
+    .rc-dek,
+    .sheet-scroll .rc-dek {
+      font-size: 16px;
+      line-height: 1.4;
+    }
+  }
+  /* a section's label: 13px, ivory, in the text's own case. the eyebrow it replaces was a step
+     quieter than its text and read as a form's caption */
+  .rc-label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0;
+    color: var(--color-ink);
+  }
+  /* each section stands under one hairline, as a page's do: no box where a rule will do */
+  .rc-section {
+    border-top: 1px solid var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
+    padding-top: 14px;
+  }
+  /* the few things the reading still sets apart (a common mistake, the end of the story, a story to
+     watch): a flat plane a step lighter than the scrim, with one hairline */
+  .rc-plane {
+    background: var(--color-panel-2);
+    border: 1px solid var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
+  }
+  /* the one cream primary on a screen: ivory, with the space's black for its words */
+  .rc-primary {
+    background: var(--color-ink);
+    color: var(--color-space);
+    transition: background-color var(--dur-quick) ease;
+  }
+  @media (hover: hover) {
+    .rc-primary:hover {
+      background: color-mix(in srgb, var(--color-ink) 86%, transparent);
+    }
+  }
+  /* the time lens's row in 'On the globe': plain words with the lens drawn beside them */
+  .rc-compare > span {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
+    text-underline-offset: 4px;
+    transition: text-decoration-color var(--dur-quick) ease;
+  }
+  @media (hover: hover) {
+    .rc-compare:hover > span {
+      text-decoration-color: var(--color-ink);
+    }
+  }
+  .rc-compare[aria-pressed='true'] > span {
+    text-decoration-color: var(--color-accent);
+  }
+
   /* the meta line wraps, so its small buttons reach 44px across and, for a mouse, 24px up and down:
      a 17px row's reach passes its edges by 3.5px, so wrapped rows stand 7px apart and neither row's
      reach takes the other's. touch gets its height below */
@@ -57,70 +144,53 @@
     line-height: 1.9;
   }
 
-  /* the evidence: a pill with a fill that fades and an edge lit from above, the same size the
-     dashed one was. firm evidence is quiet; legend, reconstruction or disagreement is gold */
+  /* how sure we are, in plain words rather than a chip: firm evidence is quiet text; a legend, a
+     reconstruction or a disagreement is ivory with a dotted line under it, as a word with a note
+     is, and the line goes solid while its note is open */
   .rc-evidence {
-    border: 1px solid transparent;
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    text-decoration-color: transparent;
     transition:
       color var(--dur-quick) ease,
-      box-shadow var(--dur-quick) ease;
+      text-decoration-color var(--dur-quick) ease;
   }
   .rc-evidence[data-evidence='firm'] {
-    /* lighter than the dim ink around it: on the pill's own fill that measured 3.6 to 1 */
-    color: color-mix(in srgb, var(--color-ink) 50%, var(--color-ink-dim));
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 9%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent)) padding-box,
-      linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 24%, transparent), color-mix(in srgb, var(--color-ink) 7%, transparent)) border-box;
+    color: var(--color-ink-dim);
   }
   .rc-evidence[data-evidence='soft'] {
-    color: var(--color-accent);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 18%, transparent), color-mix(in srgb, var(--color-accent) 5%, transparent)) padding-box,
-      linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 62%, transparent), color-mix(in srgb, var(--color-accent) 20%, transparent)) border-box;
+    color: color-mix(in srgb, var(--color-ink) 88%, transparent);
+    text-decoration-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
   }
-  /* open, its hint showing under the line: it glows as the thing being read about */
   .rc-evidence[aria-expanded='true'] {
-    box-shadow: 0 0 14px -4px color-mix(in srgb, var(--color-accent) 60%, transparent);
-  }
-  .rc-evidence[data-evidence='firm'][aria-expanded='true'] {
     color: var(--color-ink);
-    box-shadow: 0 0 14px -4px color-mix(in srgb, var(--color-ink) 35%, transparent);
+    text-decoration-style: solid;
+    text-decoration-color: color-mix(in srgb, var(--color-ink) 60%, transparent);
   }
 
-  /* a theme is a word until it's wanted: a soft pill comes up behind it under the pointer, and
-     stays lit in gold while it filters the timeline. drawn behind the word (the button is its own
-     stacking context), so the line keeps its spacing */
+  /* a theme is a word until it's wanted: it brightens under the pointer, and while it filters the
+     timeline it carries the gold line every chosen state does */
   .rc-tag {
-    isolation: isolate;
-    transition: color var(--dur-quick) ease;
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+    text-decoration-color: transparent;
+    transition:
+      color var(--dur-quick) ease,
+      text-decoration-color var(--dur-quick) ease;
   }
-  .rc-tag::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: -1px -5px;
-    border-radius: 9999px;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 11%, transparent), color-mix(in srgb, var(--color-ink) 4%, transparent));
-    opacity: 0;
-    transition: opacity var(--dur-quick) ease;
-    pointer-events: none;
-  }
-  .rc-tag[aria-pressed='true']::before {
-    opacity: 1;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 22%, transparent), color-mix(in srgb, var(--color-accent) 7%, transparent));
-    box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 38%, transparent),
-      0 0 14px -4px color-mix(in srgb, var(--color-accent) 60%, transparent);
+  .rc-tag[aria-pressed='true'] {
+    text-decoration-color: var(--color-accent);
   }
   @media (hover: hover) {
     .rc-evidence[data-evidence='firm']:hover {
       color: var(--color-ink);
+      text-decoration-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
     }
     .rc-evidence[data-evidence='soft']:hover {
-      box-shadow: 0 0 14px -4px color-mix(in srgb, var(--color-accent) 60%, transparent);
-    }
-    .rc-tag:hover::before {
-      opacity: 1;
+      color: var(--color-ink);
     }
   }
 
@@ -162,8 +232,9 @@
     line-height: 1.9;
   }
 
-  /* a status dot, and the ring it sends out when the camera lands on what it names. the ring is
-     drawn at rest (opacity 0) so the animation only has to move it */
+  /* a status dot, in the map's own colour for that hold, and the ring it sends out when the camera
+     lands on what it names. the ring is drawn at rest (opacity 0) so the animation only has to
+     move it. no glow: the colour is the point */
   .status-dot {
     position: relative;
     display: inline-block;
@@ -173,13 +244,6 @@
     border-radius: 9999px;
     /* forced colours would paint every dot the same, or not at all, and the colour is the point */
     forced-color-adjust: none;
-  }
-  /* a filled dot is a lit bead: a highlight along its top and a soft glow of its own colour (the
-     dot sets its colour to its fill). a hollow one, land Rome has lost, stays a dashed ring */
-  .status-dot:not([data-hollow]) {
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--color-ink) 32%, transparent),
-      0 0 9px -1px color-mix(in srgb, currentColor 65%, transparent);
   }
   .status-ring {
     position: absolute;
@@ -211,24 +275,21 @@
     border-image: linear-gradient(180deg, var(--color-patina), color-mix(in srgb, var(--color-patina) 15%, transparent)) 1;
   }
 
-  /* a gold chip: the way back, a turning point ahead. lit like the gold buttons, more quietly: a
-     fill that fades down, an edge brightest at the top, and a glow under the pointer */
+  /* a turning point ahead, in the era's line: a quiet ivory pill with one hairline */
   .rc-chip {
-    color: var(--color-accent);
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 17%, transparent), color-mix(in srgb, var(--color-accent) 5%, transparent)) padding-box,
-      linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 58%, transparent), color-mix(in srgb, var(--color-accent) 18%, transparent)) border-box;
-    border: 1px solid transparent;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-ink) 9%, transparent);
+    color: var(--color-ink);
+    background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+    border: 1px solid var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
     transition:
-      box-shadow var(--dur-quick) ease,
+      border-color var(--dur-quick) ease,
       transform var(--dur-tap) var(--ease-glide);
   }
   .rc-chip:active {
     transform: scale(0.97);
   }
 
-  /* Short or Full: a track with a fill that fades, the chosen half a lit gold thumb */
+  /* a switch elsewhere (the timeline's, the rulers' sort): a track with a fill that fades, the
+     chosen half a lit gold thumb */
   .rc-seg {
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 65%, transparent), color-mix(in srgb, var(--color-panel-2) 30%, transparent)) padding-box,
@@ -246,19 +307,43 @@
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-ink) 13%, transparent);
   }
 
-  /* in the phone's sheet the switch is a thumb's: taller, and each half reaches 44px up and down
-     (the track doesn't clip there; its halves are round already) */
-  .rc-seg-thumb > button {
-    position: relative;
+  /* the reading's Short or Full: two plain words, the chosen one in ivory with a gold line under
+     it (a chosen state is an underline, never a ring: a ring is keyboard focus's alone) */
+  .rc-depth {
+    column-gap: 14px;
   }
-  .rc-seg-thumb > button::after {
+  .rc-depth > button {
+    position: relative;
+    padding: 4px 1px;
+    border-radius: 2px;
+    color: var(--color-ink-dim);
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+    text-decoration-color: transparent;
+    transition:
+      color var(--dur-quick) ease,
+      text-decoration-color var(--dur-quick) ease;
+  }
+  .rc-depth > button[aria-pressed='true'] {
+    color: var(--color-ink);
+    text-decoration-color: var(--color-accent);
+  }
+  @media (hover: hover) {
+    .rc-depth > button:hover {
+      color: var(--color-ink);
+    }
+  }
+  /* for a mouse each word reaches 24px; for a finger 44px up and down and half the gap on either
+     side, without moving a word */
+  .rc-depth > button::after {
     content: '';
     position: absolute;
-    inset: -7px 0;
+    inset: -1px -7px;
   }
-  /* the reading is held at Short while the story plays: the switch still shows what the reader
+  /* the reading is held at Short while the story plays: the words still show what the reader
      chose, set back, so it doesn't read as a choice just made */
-  .rc-seg[data-held] {
+  .rc-depth[data-held] {
     opacity: 0.55;
   }
 
@@ -274,9 +359,8 @@
     position: absolute;
     z-index: -1;
     inset: 0 -10px;
-    border-radius: 12px;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 75%, transparent), color-mix(in srgb, var(--color-panel-2) 30%, transparent));
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-ink) 8%, transparent);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--color-ink) 5%, transparent);
     opacity: 0;
     transition: opacity var(--dur-quick) ease;
     pointer-events: none;
@@ -311,16 +395,13 @@
     .rc-next:hover .rc-lean-right {
       transform: translateX(2px);
     }
+    .rc-chip:hover {
+      border-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
+    }
     .rc-next:hover {
-      box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--color-accent) 60%, transparent);
+      border-color: color-mix(in srgb, var(--color-ink) 28%, transparent);
     }
   }
-}
-
-/* a gold eyebrow (an era's start, the end, the next card). unlayered, like .eyebrow, and one class
-   more specific, so its colour wins */
-.eyebrow.rc-gold {
-  color: var(--color-accent);
 }
 
 /* on touch, small controls reach 44px. the meta line's first row reaches up into the gap under
@@ -328,6 +409,9 @@
    put a button over a button (EventPanel marks them data-stacked) sit 44px apart so neither takes
    the other's taps, and a wrap with plain words under a button keeps a reading gap */
 @media (pointer: coarse) {
+  .rc-depth > button::after {
+    inset: -9px -7px;
+  }
   .meta-line {
     row-gap: 8px;
   }
@@ -382,17 +466,14 @@
   inset: -4px -4px -22px;
 }
 
-/* the start of an era: a gold hairline, brightest where it starts and fading out to the right,
-   with a little of its light falling on the lines under it */
+/* the start of an era: one closed line under a faint hairline (the section after it brings its own) */
 .era-start {
-  background: radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 70%);
+  border-top: 1px solid var(--color-rule-faint, color-mix(in srgb, var(--color-ink) 7%, transparent));
 }
-.era-start::before {
-  content: '';
-  display: block;
-  height: 1px;
-  margin-bottom: 9px;
-  background: linear-gradient(90deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 35%, transparent) 35%, transparent 85%);
+/* a path's line for its stop, in a phone's reading: set in from a faint rule, as an aside is */
+.rc-path-note {
+  border-left: 1px solid var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
+  padding-left: 12px;
 }
 
 /* the paragraph a search result opened on: tinted for two seconds, the tint reaching 6px past the
@@ -428,13 +509,11 @@
 [aria-expanded='true'] > .rc-chevron {
   transform: rotate(180deg);
 }
-/* what a cause or a consequence opens: a quiet inset under its row, lit from above like the other
-   surfaces, a step darker than the panel so it reads as set into it */
+/* what a cause or a consequence opens: a flat inset under its row with one hairline */
 .rc-peek {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-sea) 55%, transparent), color-mix(in srgb, var(--color-sea) 28%, transparent)) padding-box,
-    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 10%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent)) border-box;
-  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--color-ink) 3.5%, transparent);
+  border: 1px solid var(--color-rule-faint, color-mix(in srgb, var(--color-ink) 7%, transparent));
+  border-radius: 6px;
 }
 
 /* the rulers' stories in the reading (StoryCard.tsx). the coin is the site's own drawing of the
@@ -445,33 +524,37 @@
 .story-coin-lost {
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--color-accent) 70%, transparent), color-mix(in srgb, var(--color-accent) 25%, transparent));
 }
-/* the card: gold, as what matters is, and a soft glow under the pointer like the gold chips */
+/* the card: a flat plane with one hairline, its edge brightening under the pointer; its play an
+   ivory ring (gold is for what is playing) */
 .story-card {
+  background: var(--color-panel-2);
+  border: 1px solid var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
   transition:
-    box-shadow var(--dur-quick) ease,
+    border-color var(--dur-quick) ease,
     transform var(--dur-tap) var(--ease-glide);
 }
 .story-card:active {
   transform: scale(0.985);
 }
 .story-card-play {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 24%, transparent), color-mix(in srgb, var(--color-accent) 9%, transparent)) padding-box,
-    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 70%, transparent), color-mix(in srgb, var(--color-accent) 22%, transparent)) border-box;
-  border: 1px solid transparent;
-  transition: box-shadow var(--dur-quick) ease;
+  color: var(--color-ink);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 50%, transparent);
+  transition:
+    border-color var(--dur-quick) ease,
+    background-color var(--dur-quick) ease;
 }
 @media (hover: hover) {
   .story-card:hover {
-    box-shadow: 0 0 22px -8px color-mix(in srgb, var(--color-accent) 60%, transparent);
+    border-color: color-mix(in srgb, var(--color-ink) 28%, transparent);
   }
   .story-card:hover .story-card-play {
-    box-shadow: 0 0 12px -3px color-mix(in srgb, var(--color-accent) 70%, transparent);
+    border-color: var(--color-ink);
+    background-color: color-mix(in srgb, var(--color-ink) 8%, transparent);
   }
 }
 /* its room while the rulers' index is on its way: the same box, quieter */
 .story-card-room {
-  background: linear-gradient(110deg, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 70%);
+  background: color-mix(in srgb, var(--color-ink) 3%, transparent);
 }
 /* the era's stories at its opening: a coin and a name, in the turning points' pills' quieter twin */
 .era-stories {
@@ -499,12 +582,10 @@
 }
 .era-story {
   color: var(--color-ink);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 10%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent)) padding-box,
-    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 45%, transparent), color-mix(in srgb, var(--color-accent) 10%, transparent)) border-box;
-  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  border: 1px solid var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
   transition:
-    box-shadow var(--dur-quick) ease,
+    border-color var(--dur-quick) ease,
     transform var(--dur-tap) var(--ease-glide);
 }
 .era-story:active {
@@ -512,6 +593,6 @@
 }
 @media (hover: hover) {
   .era-story:hover {
-    box-shadow: 0 0 12px -4px color-mix(in srgb, var(--color-accent) 60%, transparent);
+    border-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
   }
 }

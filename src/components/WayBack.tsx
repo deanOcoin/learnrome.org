@@ -43,7 +43,7 @@ export default function WayBack({ className = '', compact = false, barHidden = f
         aria-label={said}
         // a long title is cut short in a narrow reader: the whole of it on hover
         title={said}
-        className="way-back-btn group flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 text-left text-[12.5px] font-medium text-accent"
+        className="way-back-btn group flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 text-left text-[12.5px] font-medium text-ink"
       >
         <span className="way-back-arrow shrink-0">
           <ReturnGlyph size={12} />

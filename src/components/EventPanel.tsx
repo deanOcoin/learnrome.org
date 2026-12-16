@@ -1,4 +1,4 @@
-import { Fragment, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Fragment, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { REGION_META } from '../data/regionMeta';
 import { regionName } from '../data/regionNames';
 import { READ_MINUTES } from '../data/events';
@@ -8,7 +8,9 @@ import { useProse } from '../lib/prose';
 import type { Prose } from '../data/events/full';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { reportNamed, reportPointed, reportThreadAt, reportThreadOpen, useLanding } from '../lib/landing';
-import { howFar, sameGround, threadEnds } from '../lib/eventPlace';
+import { eventPlace, howFar, sameGround, threadEnds } from '../lib/eventPlace';
+import { lensOpen, requestLens, subscribeLens } from '../lib/lensBridge';
+import { writtenWhen } from '../data/writers';
 import { useReadLog } from '../lib/readLog';
 import { gapPhrase, lasted } from '../lib/timeWords';
 import { useViewport } from '../lib/useViewport';
@@ -122,7 +124,7 @@ export function WhoRuled({ ruled, onRuler }: { ruled: Ruled | null; onRuler: (id
           Who ruled<span className="sr-only"> the Romans in this year</span>:{' '}
           {ruled.parts.map((p, i) =>
             p.id ? (
-              <button key={p.id} type="button" onPointerEnter={preloadRulers} onFocus={preloadRulers} onClick={() => onRuler(p.id!)} className="who-hit rounded-sm font-medium text-ink underline decoration-accent/45 decoration-dotted underline-offset-[3px]">
+              <button key={p.id} type="button" onPointerEnter={preloadRulers} onFocus={preloadRulers} onClick={() => onRuler(p.id!)} className="who-hit rounded-sm font-medium text-ink underline decoration-ink/35 decoration-dotted underline-offset-[3px]">
                 {p.text}
               </button>
             ) : (
@@ -177,22 +179,21 @@ const TAG_EVENTS: Record<Tag, string> = {
 };
 const tagLabel = (t: Tag) => TAG_FILTERS.find((f) => f.value === t)?.label ?? t;
 
-// an era named at the start of a line, the way the live region names it as you cross into it:
-// 'The Principate', 'The Regal period'
-const eraSaid = (era: (typeof ERAS)[number]) => {
-  const s = eraPhrase(era.name);
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
-
 // a link in the reading is about to go with the event it sits in, or a button with what it
 // changes. Chrome and Firefox would drop focus to the page, where Space plays the story; hand it
 // to the reading first
 const keepFocus = (from: HTMLElement) => (from.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
 
-// where a region stands, said so it can follow 'from' or 'to'. Parthia's hands are Persian ones
-// once the Sasanians take over in 224
+// where a region stands, said so it can follow 'from' or 'to', in the words a newcomer reads the
+// map by (the key's own: Rome is brighter where its hold is firmer). 'the Roman core' and 'outside
+// the story' were the corpus's words, and nobody could find either on the globe. Parthia's hands
+// are Persian ones once the Sasanians take over in 224
 function said(s: ControlStatus, year: number): string {
   switch (s) {
+    case 'core':
+      return 'Rome’s own land';
+    case 'client':
+      return 'a client state under Rome';
     case 'transient':
       return 'a brief Roman hold';
     case 'lost':
@@ -214,24 +215,29 @@ function said(s: ControlStatus, year: number): string {
   }
 }
 
-/** the end of a sentence that names one region or several: 'go from the Roman core to contested ground' */
+/** the end of a sentence that names one region or several: 'go from Rome's own land to contested ground' */
 function changeTail(from: ControlStatus, to: ControlStatus, many: boolean, year: number): string {
   if (to === 'lost') return many ? 'are lost to Rome' : 'is lost to Rome';
-  if (to === 'unshown') return many ? 'pass out of the story' : 'passes out of the story';
+  // a land the map hadn't drawn before simply comes onto it; one it stops drawing leaves it
+  if (to === 'unshown') return many ? 'drop off the map' : 'drops off the map';
+  if (from === 'unshown') {
+    const how = to === 'rival-steppe' ? 'held by the peoples of the steppe' : to.startsWith('rival-') ? `in ${said(to, year)}` : `as ${said(to, year)}`;
+    return `${many ? 'come' : 'comes'} onto the map ${how}`;
+  }
   return `${many ? 'go' : 'goes'} from ${said(from, year)} to ${said(to, year)}`;
 }
 
 // the same in the past tense, for the last change before a quiet event: [one, several]
 function went(to: ControlStatus, many: boolean, year: number): string {
   const v: Record<ControlStatus, [string, string]> = {
-    core: ['joined the Roman core', 'joined the Roman core'],
+    core: ['became Rome’s own land', 'became Rome’s own land'],
     provincial: ['became a Roman province', 'became Roman provinces'],
     client: ['became a client state', 'became client states'],
     contested: ['became contested ground', 'became contested ground'],
     transient: ['came briefly under Rome', 'came briefly under Rome'],
     breakaway: ['broke away from Rome', 'broke away from Rome'],
     lost: ['was lost to Rome', 'were lost to Rome'],
-    unshown: ['passed out of the story', 'passed out of the story'],
+    unshown: ['dropped off the map', 'dropped off the map'],
     'rival-carthage': ['went to Carthage', 'went to Carthage'],
     'rival-hellenistic': ['went to a Hellenistic kingdom', 'went to Hellenistic kingdoms'],
     'rival-parthia': year < 224 ? ['went to Parthia', 'went to Parthia'] : ['went to Persia', 'went to Persia'],
@@ -509,7 +515,7 @@ function RegionName({ region, status, year, onOpen }: { region: RegionId; status
       type="button"
       onClick={(e) => onOpen(region, e.currentTarget)}
       // held with its comma, it would inherit the nowrap; a name that has to wrap reads left to right
-      className="inline-hit whitespace-normal rounded-sm text-left font-medium text-ink underline decoration-accent/45 decoration-dotted underline-offset-[3px] transition-colors hover:text-accent hover:decoration-solid"
+      className="inline-hit whitespace-normal rounded-sm text-left font-medium text-ink underline decoration-ink/35 decoration-dotted underline-offset-[3px] transition-colors hover:decoration-ink hover:decoration-solid"
     >
       {name}
       <span className="sr-only">, open its history</span>
@@ -526,7 +532,7 @@ function TitleLink({ event, after = '', dated = false, onPick }: { event: RomeEv
   return (
     <button type="button" onClick={(e) => onPick(event.id, e.currentTarget)} className="inline-hit group/title rounded-sm text-left">
       {/* dotted at rest, like the region names: on a phone there's no hover to find it by */}
-      <span className="text-accent underline decoration-accent/45 decoration-dotted underline-offset-[3px] group-hover/title:decoration-solid">{event.title}</span>
+      <span className="font-medium text-ink underline decoration-ink/35 decoration-dotted underline-offset-[3px] group-hover/title:decoration-solid group-hover/title:decoration-ink">{event.title}</span>
       {/* the year, for a listener, where the sentence doesn't say it */}
       {dated && <span className="sr-only">, {formatYear(event.year)}</span>}
       {after && <span aria-hidden="true">{after}</span>}
@@ -575,7 +581,7 @@ function ChangeLines({
         const names: ReactNode[] = shown.map((r) => <RegionName key={r} region={r} status={nameAs === 'to' ? g.to : g.from} year={year} onOpen={onOpen} />);
         if (!all)
           names.push(
-            <button key="more" type="button" onClick={() => showAll(g)} className="inline-hit whitespace-normal rounded-sm text-left font-medium text-accent underline-offset-[3px] hover:underline">
+            <button key="more" type="button" onClick={() => showAll(g)} className="inline-hit whitespace-normal rounded-sm text-left font-medium text-ink underline decoration-ink/35 underline-offset-[3px] hover:decoration-ink">
               {g.regions.length - 5} more
               <span className="sr-only">: show them</span>
             </button>
@@ -866,35 +872,13 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
     firstTextShown = true;
   }, [prose, failed, event.id, cadence]);
 
-  // where there's room it heads the entry, like a part title. on a phone or a landscape screen it
-  // would fill the little the half sheet shows, so it follows the title and the headline there.
-  // at the top of the side reader its first line keeps clear of the fold button
-  const band = eraStart && (
-    <EraBand
-      facts={eraStart}
-      index={index}
-      events={events}
-      // nothing yet while the sentences are on their way: their room is kept
-      means={means?.[eraStart.era.id]}
-      first={index === 0}
-      top={!compact}
-      // a laptop's 720px: the band says less, so the entry's own headline still shows under it
-      tight={!compact && viewH <= 720}
-      clearFold={!compact && !sheet}
-      onPick={follow}
-      // known at first paint, so nothing under the band moves when the rulers' index comes in
-      stories={(ERA_STORIES[eraStart.era.id] ?? []).map(([id, name, minutes]) => ({ id, name, minutes }))}
-      watched={watchedLog}
-      onStory={(id) => app.playStory(id)}
-    />
-  );
   // the story this entry offers, high in the reading: after the summary, before what changed on the
   // globe. its room is kept from the first paint, so the card coming in moves nothing
   const story = watch ? (
-    <StoryCard key={watch.id} offer={watch} watched={watchedLog.has(watch.id)} onPlay={() => app.playStory(watch.id)} className="mt-4" />
+    <StoryCard key={watch.id} offer={watch} watched={watchedLog.has(watch.id)} onPlay={() => app.playStory(watch.id)} className="mt-5" />
   ) : offersStory && !rulerIndex ? (
     // the row's room where every story the entry could offer has been watched
-    <StoryCardRoom watched={!!storyIds?.every((id) => watchedLog.has(id))} className="mt-4" />
+    <StoryCardRoom watched={!!storyIds?.every((id) => watchedLog.has(id))} className="mt-5" />
   ) : null;
 
   const keepReading = useMemo(() => {
@@ -905,6 +889,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   }, [brief, allParagraphs, minutes]);
 
   const tags = event.tags;
+  // a path's line about this stop, which a phone's sheet shows in the reading (SheetHead says the first)
+  const pathNote = sheet && app.tour && app.tourPos > 0 ? app.activeTour?.notes?.[event.id] : undefined;
   // on a phone nothing else says who ruled: the caption over the globe is a desktop's
   const who = whoRuledIn(sheet, event.year, rulerIndex);
   // a theme turned on from this line says so right under it, with the way to turn it off: the
@@ -915,20 +901,21 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 
   const meta = (
     <>
-      {/* one line in one voice: the era, the evidence, the themes (each a filter), the length. the
-          dots between them are drawn by the stylesheet, so a wrapped line never starts with one.
-          the length only shows where it shares a row (useLoneLength) */}
-      <div ref={metaRef} className={`meta-line ${low ? 'mt-3' : 'mt-2.5'} flex flex-wrap items-center text-[11.5px] font-[450] leading-[1.5] text-ink-dim`}>
-        {era && <span className="text-ink/80">{era.name}</span>}
-        <span className="meta-sep">
-          {/* firm evidence is a quiet pill; anything less certain is a gold one */}
+      {/* one quiet line in one voice: how sure we are, the themes (each a filter), the length. on a
+          phone, whose globe has no year block over it, the era comes first. the dots between them
+          are drawn by the stylesheet, so a wrapped line never starts with one. the length only
+          shows where it shares a row (useLoneLength) */}
+      <div ref={metaRef} className="meta-line mt-1.5 flex flex-wrap items-center text-[13px] font-medium leading-[1.5] text-ink-dim">
+        {sheet && era && <span>{era.name}</span>}
+        <span className={sheet && era ? 'meta-sep' : undefined}>
+          {/* plain words, not a chip: anything less than firm is underlined, as a word with a note is */}
           <button
             type="button"
             onClick={() => setHintFor(hintOpen ? null : event.id)}
             aria-expanded={hintOpen}
             aria-controls="evidence-hint"
             data-evidence={event.reliability === 'well-attested' ? 'firm' : 'soft'}
-            className="meta-hit rc-evidence rounded-full px-1.5 leading-[1.5]"
+            className="meta-hit rc-evidence rounded-sm leading-[1.5]"
           >
             {/* in an element of its own, so a new label replaces whatever stands there (a page translator's copy) */}
             <span>{rel.label}</span>
@@ -950,7 +937,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
                 aria-label={`Show only ${TAG_EVENTS[t]}`}
                 // a hint only when it adds to the name; the same words twice were read twice
                 title={on ? 'Showing only these. Press again for every event' : undefined}
-                className={`meta-hit rc-tag rounded-sm ${on ? 'text-accent' : 'text-ink-dim hover:text-ink'}`}
+                className={`meta-hit rc-tag rounded-sm ${on ? 'text-ink' : 'text-ink-dim hover:text-ink'}`}
               >
                 {tagLabel(t)}
               </button>
@@ -972,7 +959,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           stock sentence, a doubtful entry's notes on its sources: who tells us, and what to make
           of them. they come with the text and their own small chunk, and arrive under the
           sentence, so nothing above it moves and the pill keeps the keyboard */}
-      <div id="evidence-hint" hidden={!hintOpen} className="mt-1.5 text-[12px] leading-snug text-ink-dim">
+      <div id="evidence-hint" hidden={!hintOpen} className="mt-1.5 text-[13px] leading-snug text-ink-dim">
         <p>{rel.hint}</p>
         {hintOpen && doubtful && prose && (
           <Suspense fallback={null}>
@@ -1003,14 +990,25 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 
   return (
     <article ref={articleRef} className={bare ? '' : 'scroll-slim h-full overflow-y-auto px-6 py-6'} aria-label="Event details">
-      {!compact && band}
+      {/* the title first, as a page's headline is. in the side reader its first line keeps clear of
+          the fold button; a landscape phone has about 170px for the whole reader, and a smaller
+          title leaves room to read */}
+      <h1 ref={titleRef} data-reader-title="" className={`rc-title text-balance text-ink ${sheet ? 'mt-1' : 'mt-5 pr-9 short:mt-4'}`}>
+        {event.title}
+      </h1>
 
-      {/* beside the fold button in the side reader; in a phone's sheet the row is the reading's own
-          width, a little lower, so the switch's reach (44px) clears the sheet's header */}
-      <div className={`flex items-center justify-between gap-3 ${sheet ? 'mt-1' : 'pr-9'}`}>
-        {/* the year being read is the current thing: gold that fades along it. a span of years
-            says how long it lasted where that fits on the date's last line (useLoneLasted) */}
-        <div ref={dateRef} className="date-line tnum text-gold text-[13px] font-semibold tracking-[0.01em]">
+      {/* the dek, second: what happened, in a sentence */}
+      <p key={event.id} className="rc-dek prose-body mt-2.5 text-balance">
+        <Inline text={event.headline} places={placeLinks} />
+      </p>
+
+      {/* the date line: the year being read is the current thing, so it is gold. a span of years
+          says how long it lasted where that fits on the date's last line (useLoneLasted). Short and
+          Full beside it as two words, the chosen one underlined: in the phone's sheet too (it was
+          only in the menu there, and the first path sends a newcomer looking for it). while
+          playback holds the reading at Short the words still show what the reader chose, dimmed */}
+      <div className={`flex items-center justify-between gap-4 ${low ? 'mt-2.5' : 'mt-4'}`}>
+        <div ref={dateRef} className="date-line tnum min-w-0 text-[13px] font-medium leading-snug text-accent">
           <span>{formatEventDate(event)}</span>
           {span && (
             <>
@@ -1020,58 +1018,80 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             </>
           )}
         </div>
-        {/* in the phone's sheet too: it was only in the menu there, and the first path sends a
-            newcomer looking for it. while playback holds the reading at Short the switch still
-            shows what the reader chose, dimmed (data-held) */}
         <div
-          className={`rc-seg flex shrink-0 rounded-full font-medium ${sheet ? 'rc-seg-thumb text-[12px]' : 'overflow-hidden text-[11px]'}`}
+          className="rc-depth flex shrink-0 items-center text-[13px] font-medium"
           role="group"
           aria-label={held ? 'How much to read. Short while history plays' : 'How much to read'}
           data-held={held || undefined}
         >
           {(['brief', 'full'] as const).map((d) => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => onDepthChange(d)}
-              aria-pressed={chosenDepth === d}
-              className={`rounded-full ${sheet ? 'px-3.5 py-1.5' : 'px-2.5 py-1'} ${chosenDepth === d ? 'text-accent' : 'text-ink/75 hover:text-ink'}`}
-            >
+            <button key={d} type="button" onClick={() => onDepthChange(d)} aria-pressed={chosenDepth === d}>
               {d === 'brief' ? 'Short' : 'Full'}
             </button>
           ))}
         </div>
       </div>
 
-      {/* a landscape phone has about 170px for the whole reader: a smaller title leaves room to read */}
-      <h1
-        ref={titleRef}
-        data-reader-title=""
-        className="mt-1.5 text-balance font-display text-[29px] font-[650] leading-[1.08] tracking-[-0.026em] text-ink short:text-[24px]"
-      >
-        {event.title}
-      </h1>
+      {meta}
 
-      {!low && meta}
+      {/* on a phone the path's line for its stop is here, past its first stop (whose line, how a
+          path works, the sheet's header says): the header stays one row over the reading */}
+      {pathNote && <p className="rc-path-note mt-3 text-pretty text-[13.5px] leading-snug text-ink-dim">{pathNote}</p>}
 
-      {/* on a landscape phone the 18px lead showed one line beside the globe, or none: there it's
-          smaller, and the meta line waits under it */}
-      <p
-        key={event.id}
-        className="prose-body mt-4 text-balance text-[18px] font-medium leading-[1.45] tracking-[-0.011em] text-ink short:mt-3 short:text-[16px] short:leading-[1.4]"
-      >
-        <Inline text={event.headline} places={placeLinks} />
-      </p>
-
-      {low && meta}
-
-      {compact && band}
+      {/* the era an entry opens, folded into one closed line: the year block over the globe already
+          names the era and who ruled, and the whole band ahead of the title pushed it a third of
+          the way down the window */}
+      {eraStart && (
+        <EraLine
+          key={eraStart.era.id}
+          facts={eraStart}
+          index={index}
+          events={events}
+          // nothing yet while the sentence is on its way: its room is kept
+          means={means?.[eraStart.era.id]}
+          first={index === 0}
+          top={!compact}
+          onPick={follow}
+          // known at first paint, so nothing under the line moves when the rulers' index comes in
+          stories={(ERA_STORIES[eraStart.era.id] ?? []).map(([id, name, minutes]) => ({ id, name, minutes }))}
+          watched={watchedLog}
+          onStory={(id) => app.playStory(id)}
+        />
+      )}
 
       {story}
 
-      {/* what changed, straight from the control delta */}
-      <section ref={cardRef} id={ON_THE_GLOBE_ID} className="surface mt-5 rounded-[14px] px-4 py-3" aria-labelledby={`${hid}g`}>
-        <h2 id={`${hid}g`} className="eyebrow">On the globe</h2>
+      {/* what the entry itself does to the map, in plain words, and the way to see it against the
+          map before it. what changed since the reader's last stop is their own trip, not the
+          event: it waits behind a small toggle at the foot */}
+      <section ref={cardRef} id={ON_THE_GLOBE_ID} className="rc-section mt-7" aria-labelledby={`${hid}g`}>
+        <h2 id={`${hid}g`} className="rc-label">
+          On the globe
+        </h2>
+        {diff.length > 0 ? (
+          <div className="mt-2 text-[15px] leading-[1.6]">
+            <ChangeLines key={event.id} changes={diff} year={event.year} nameAs="to" pulse onOpen={openRegion} onHover={relight} />
+            {zones && (
+              // keyed apart from the change lines beside it: two siblings with one key were drawn twice
+              <p key={`${event.id}.horizon`} className="horizon-note mt-2.5 text-ink-dim">
+                <HorizonSaid names={zones} onZone={pickZone} />
+              </p>
+            )}
+          </div>
+        ) : (
+          // for a mouse, the leading gives each name in the sentence a line 24px tall, its reach
+          <p key={event.id} className="quiet-note prose-body mt-2 text-[15px] leading-[1.6] text-ink-dim pointer-fine:leading-[1.8]">
+            {unchangedNote(event, !!zones)}
+            {zones && (
+              <>
+                {' '}
+                <HorizonSaid names={zones} onZone={pickZone} />
+              </>
+            )}
+            <LastChange timeline={app.timeline} events={events} index={index} onOpen={openRegion} onPick={follow} />
+          </p>
+        )}
+        <CompareRow event={event} events={events} index={index} changes={diff.length > 0} />
         {app.jumpFrom != null && (
           <JourneyNote
             key={journeyKey}
@@ -1086,37 +1106,12 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             onOpen={openRegion}
           />
         )}
-        {diff.length > 0 ? (
-          <div className="mt-1.5 text-[13px] leading-[1.6]">
-            {/* under the journey's open groups, the event's own change read as the last of them */}
-            {journeyOpen && <div className="eyebrow mb-1">In {formatEventRange(event)}</div>}
-            <ChangeLines key={event.id} changes={diff} year={event.year} nameAs="to" pulse onOpen={openRegion} onHover={relight} />
-            {zones && (
-              // keyed apart from the change lines beside it: two siblings with one key were drawn twice
-              <p key={`${event.id}.horizon`} className="horizon-note mt-2.5 text-ink-dim">
-                <HorizonSaid names={zones} onZone={pickZone} />
-              </p>
-            )}
-          </div>
-        ) : (
-          // for a mouse, the leading gives each name in the sentence a line 24px tall, its reach
-          <p key={event.id} className="quiet-note prose-body mt-1.5 text-[13.5px] leading-[1.6] text-ink-dim pointer-fine:leading-[1.8]">
-            {unchangedNote(event, !!zones)}
-            {zones && (
-              <>
-                {' '}
-                <HorizonSaid names={zones} onZone={pickZone} />
-              </>
-            )}
-            <LastChange timeline={app.timeline} events={events} index={index} onOpen={openRegion} onPick={follow} />
-          </p>
-        )}
       </section>
 
       <div ref={lateRef}>
-        <div className="prose-body mt-6 text-[16.5px] leading-[1.68] text-ink">
+        <div className="rc-body prose-body mt-7 text-ink">
           {!prose && failed && (
-            <div role="alert" className="surface rounded-[14px] px-4 py-3 text-[14px] text-ink-dim">
+            <div role="alert" className="rc-plane rounded-[6px] px-4 py-3 text-[14px] text-ink-dim">
               The text for this part of the story didn't arrive. It will try again when the connection is back, or{' '}
               <button
                 type="button"
@@ -1124,7 +1119,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
                   keepFocus(e.currentTarget);
                   retry();
                 }}
-                className="text-accent underline-offset-2 hover:underline"
+                className="text-ink underline underline-offset-2"
               >
                 try now
               </button>
@@ -1152,7 +1147,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
                 onDepthChange('full');
               }}
               // a row as tall as a finger, which was a 21px line: the words sit where they did
-              className="mt-0.5 inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium text-accent underline-offset-[3px] hover:underline"
+              className="mt-0.5 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium text-ink underline decoration-ink/30 underline-offset-[4px] hover:decoration-ink"
             >
               Keep reading, about {keepReading === 1 ? 'a minute' : `${keepReading} minutes`} more
               <ArrowGlyph dir="down" size={10} />
@@ -1161,11 +1156,12 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         </div>
 
         {prose && (
-          // gold, lit from its left edge where the old rule stood. a 1px edge all round, so the
-          // padding gives back what the 3px rule took: the text sits where it did
-          <section className="surface-accent mt-6 rounded-[14px] py-[13px] pl-[18px] pr-[15px]" aria-labelledby={`${hid}w`}>
-            <h2 id={`${hid}w`} className="eyebrow text-gold">Why it matters</h2>
-            <div className="prose-body mt-1.5 text-[15px] leading-[1.6] text-ink">
+          // what matters, said under its own name: no box, a hairline over it as every section has
+          <section className="rc-section mt-8" aria-labelledby={`${hid}w`}>
+            <h2 id={`${hid}w`} className="rc-label">
+              Why it matters
+            </h2>
+            <div className="prose-body mt-2 text-[16px] leading-[1.6] text-ink">
               {prose.whyItMatters.split(/\n\s*\n/).map((p, i) => (
                 <p key={`${event.id}.${i}`} data-find={`why:${i}`} className={i > 0 ? 'mt-[0.8em]' : ''}>
                   <Inline text={p} terms={terms} />
@@ -1176,13 +1172,16 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         )}
 
         {prose?.misconception && (
-          <section className="surface-patina mt-4 rounded-[14px] px-4 py-3.5" aria-labelledby={`${hid}m`}>
-            <h2 id={`${hid}m`} className="eyebrow">A common mistake</h2>
+          // the one box the reading keeps: a correction is a thing apart, and reads as one
+          <section className="rc-plane mt-6 rounded-[6px] px-4 py-3.5" aria-labelledby={`${hid}m`}>
+            <h2 id={`${hid}m`} className="rc-label">
+              A common mistake
+            </h2>
             {/* the claim is said in its quotes, set back in grey; the correction beside its rule */}
-            <p key={`${event.id}.claim`} data-find="claim:0" className="prose-body mt-1.5 text-[14px] text-ink-dim">
+            <p key={`${event.id}.claim`} data-find="claim:0" className="prose-body mt-1.5 text-[14.5px] leading-[1.55] text-ink-dim">
               “<Inline text={prose.misconception.claim} />”
             </p>
-            <p key={`${event.id}.correction`} data-find="correction:0" className="rc-correction prose-body mt-2 border-l-2 border-patina pl-3 text-[15px] leading-[1.55] text-ink">
+            <p key={`${event.id}.correction`} data-find="correction:0" className="rc-correction prose-body mt-2 border-l-2 border-patina pl-3 text-[15.5px] leading-[1.55] text-ink">
               <Inline text={prose.misconception.correction} />
             </p>
           </section>
@@ -1191,23 +1190,29 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         {/* both lists wait for the text: drawn under its placeholder, they were pushed down when it
             arrived, which counts as the page shifting under the reader */}
         {!brief && prose && connects.length > 0 && (
-          <section className="mt-6" aria-labelledby={`${hid}l`}>
-            <h2 id={`${hid}l`} className="eyebrow">What led here</h2>
+          <section className="rc-section mt-8" aria-labelledby={`${hid}l`}>
+            <h2 id={`${hid}l`} className="rc-label">
+              What led here
+            </h2>
             <Thread key={event.id} items={connects} year={event.year} read={read} onPick={follow} onShow={showThread} onOpened={rowOpened} far={far} />
           </section>
         )}
 
         {!brief && prose && cameOf.length > 0 && (
-          <section className="mt-5" aria-labelledby={`${hid}c`}>
-            <h2 id={`${hid}c`} className="eyebrow">What came of it</h2>
+          <section className="mt-6" aria-labelledby={`${hid}c`}>
+            <h2 id={`${hid}c`} className="rc-label">
+              What came of it
+            </h2>
             <Thread key={event.id} items={cameOf} year={event.year} read={read} cap onPick={follow} onShow={showThread} onOpened={rowOpened} far={far} />
           </section>
         )}
 
         {/* the place itself through time: other entries the globe marks here, centuries apart */}
         {!brief && prose && ground.length > 0 && (
-          <section className="mt-5" aria-labelledby={`${hid}h`}>
-            <h2 id={`${hid}h`} className="eyebrow">Here in other years</h2>
+          <section className="mt-6" aria-labelledby={`${hid}h`}>
+            <h2 id={`${hid}h`} className="rc-label">
+              Here in other years
+            </h2>
             <Thread key={event.id} items={ground} year={event.year} read={read} cap onPick={follow} onOpened={rowOpened} far={() => ''} />
           </section>
         )}
@@ -1234,7 +1239,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
                 <TourRecap />
               </Suspense>
             )}
-            <NextCard index={index} />
+            <NextCard index={index} sheet={sheet} />
           </>
         )}
       </div>
@@ -1243,18 +1248,19 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 }
 
 /**
- * a thin band over the first event of an era: what it is, how long, what Rome holds as it opens
- * and closes, and the turning points to come
+ * the first event of an era says so in one closed line: 'A new era: the Middle Republic, 264 to
+ * 133 BCE'. opened, it says what the era's name means, how long it runs, what Rome holds as it
+ * opens and closes, the turning points to come and the rulers' stories in it. closed by default:
+ * the year block over the globe already names the era, and the band all this used to be stood
+ * ahead of the entry's own title
  */
-function EraBand({
+function EraLine({
   facts,
   means,
   index,
   events,
   first,
   top,
-  tight,
-  clearFold,
   onPick,
   stories,
   watched,
@@ -1266,13 +1272,8 @@ function EraBand({
   index: number;
   events: RomeEvent[];
   first: boolean;
-  /** heading the entry, or following its headline */
+  /** a column wide enough for the turning points as pills (a phone says them in a sentence) */
   top: boolean;
-  /** heading the entry on a short screen: the counts in a few words and the turning points in a
-   *  sentence, so the entry's own headline is still on the first screen */
-  tight: boolean;
-  /** the first line sits under the side reader's fold button */
-  clearFold: boolean;
   onPick: (id: string, el: HTMLElement) => void;
   /** the stories of the rulers whose reigns run into the era, once the rulers' index is in */
   stories: readonly EraStory[];
@@ -1280,6 +1281,8 @@ function EraBand({
   onStory: (id: string) => void;
 }) {
   const id = useId();
+  // keyed by its era, so a new era starts it closed again
+  const [open, setOpen] = useState(false);
   const ahead = turningPointsAhead(facts, index);
   const regions = (n: number) => `${n} region${n === 1 ? '' : 's'}`;
   // the first count is the map the reader is looking at; the last is dated by the era's last
@@ -1291,64 +1294,61 @@ function EraBand({
       : facts.heldAtStart === facts.heldAtEnd
         ? `Rome holds ${regions(facts.heldAtStart)} now, and as many by ${by}.`
         : `Rome holds ${regions(facts.heldAtStart)} now and ${facts.heldAtEnd} by ${by}.`;
-  const kicker = first ? 'The first era' : 'A new era';
-  const count = `${facts.count} event${facts.count === 1 ? '' : 's'}.`;
+  const count = `${facts.count} event${facts.count === 1 ? '' : 's'} in it.`;
   return (
-    <section className={`era-start text-[12px] leading-[1.5] text-ink-dim ${top ? 'mb-4' : 'mt-5'}`} aria-labelledby={id}>
-      {/* wraps rather than cutting the dates off, which keep together. the dot is for the eye, a
-          colon for the ear */}
-      <h2 id={id} className={clearFold ? 'pr-9' : ''}>
-        <span className="eyebrow rc-gold">{kicker}</span>
-        <span className="sr-only">:</span>{' '}
-        <span aria-hidden="true" className="text-ink-dim">·</span>{' '}
-        <span className="font-medium text-ink">
-          {eraSaid(facts.era)}, <span className="tnum whitespace-nowrap">{formatSpan(facts.era.start, facts.era.end)}</span>
-        </span>
+    <section className="era-start mt-4 text-[13px] leading-[1.55] text-ink-dim" aria-labelledby={`${id}h`}>
+      {/* the heading holds the fold's button, as a heading can't sit inside one. the dates keep
+          together and wrap whole */}
+      <h2 id={`${id}h`}>
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={id} className="rc-row group flex min-h-[44px] w-full items-center gap-3 py-1 text-left">
+          <span className="min-w-0 flex-1 text-pretty">
+            <span className="font-semibold text-ink">{first ? 'The first era' : 'A new era'}:</span> {eraPhrase(facts.era.name)},{' '}
+            <span className="tnum whitespace-nowrap">{formatSpan(facts.era.start, facts.era.end)}</span>
+          </span>
+          <span className="rc-chevron shrink-0 text-ink-dim group-hover:text-ink">
+            <ArrowGlyph dir="down" size={11} />
+          </span>
+        </button>
       </h2>
-      {/* what the name means, the first thing a newcomer wants of it. two lines of room while the
-          sentence is on its way (most are two), so the entry under it hardly moves. on a short
-          screen the count of events runs on from it, and that is all the band says in words */}
-      <p className={`mt-0.5 text-pretty text-ink/90 ${means ? '' : 'min-h-[36px]'}`}>
-        {means}
-        {tight && <span className="tnum text-ink-dim"> {count}</span>}
-      </p>
-      {/* said in words, each title a link, whose reach is its line: 24px tall for a mouse. not on
-          a short laptop: there what Rome holds is on the globe beside it and the turning points
-          are named on the timeline under it, and with them the band pushed the entry's own
-          headline off the first screen */}
-      {!tight && (
-        <p className={`tnum mt-0.5 text-pretty ${top ? '' : 'pointer-fine:leading-[2]'}`}>
-          {count} {held}
-          {/* in a phone's column the pills took a row each, and the band ran taller than a landscape
-              phone's whole reading area: there the turning points run on from the counts, in words */}
-          {!top && ahead.length > 0 && (
-            <>
-              {' '}
-              <AheadSaid key={facts.era.id} ahead={ahead} events={events} onPick={onPick} />
-            </>
-          )}
-        </p>
-      )}
-      {top && !tight && ahead.length > 0 && (
-        // small pills rather than a dotted run, which left a stray dot at the start of a wrapped line
-        <div className="era-chips mt-1.5 flex flex-wrap items-center gap-x-1.5">
-          <span className="mr-0.5">Turning points ahead</span>
-          {ahead.map((i) => (
-            <button
-              key={events[i].id}
-              type="button"
-              onClick={(e) => onPick(events[i].id, e.currentTarget)}
-              className="chip-hit rc-chip inline-flex min-w-0 max-w-full rounded-full px-2 py-px text-[11.5px] font-medium"
-            >
-              {/* the title clips inside, so the pill's touch reach can still pass its edges */}
-              <span className="min-w-0 truncate">{events[i].title}</span>
-              <span className="sr-only">, {formatYear(events[i].year)}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {/* one row that runs on sideways where the band has to stay short, as on a phone */}
-      <EraStories offers={stories} watched={watched} onPlay={onStory} top={top && !tight} />
+      <div id={id} hidden={!open} className="pb-2">
+        {open && (
+          <>
+            {/* what the name means, the first thing a newcomer wants of it */}
+            {means && <p className="text-pretty text-ink/90">{means}</p>}
+            <p className={`tnum mt-1 text-pretty ${top ? '' : 'pointer-fine:leading-[2]'}`}>
+              {count} {held}
+              {/* in a phone's column the pills took a row each: there the turning points run on
+                  from the counts, in words, each title a link whose reach is its line */}
+              {!top && ahead.length > 0 && (
+                <>
+                  {' '}
+                  <AheadSaid key={facts.era.id} ahead={ahead} events={events} onPick={onPick} />
+                </>
+              )}
+            </p>
+            {top && ahead.length > 0 && (
+              // small pills rather than a dotted run, which left a stray dot at the start of a wrapped line
+              <div className="era-chips mt-2 flex flex-wrap items-center gap-x-1.5">
+                <span className="mr-0.5">Turning points ahead</span>
+                {ahead.map((i) => (
+                  <button
+                    key={events[i].id}
+                    type="button"
+                    onClick={(e) => onPick(events[i].id, e.currentTarget)}
+                    className="chip-hit rc-chip inline-flex min-w-0 max-w-full rounded-full px-2 py-px text-[12px] font-medium"
+                  >
+                    {/* the title clips inside, so the pill's touch reach can still pass its edges */}
+                    <span className="min-w-0 truncate">{events[i].title}</span>
+                    <span className="sr-only">, {formatYear(events[i].year)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {/* one row that runs on sideways where the column is narrow, as on a phone */}
+            <EraStories offers={stories} watched={watched} onPlay={onStory} top={top} />
+          </>
+        )}
+      </div>
     </section>
   );
 }
@@ -1372,7 +1372,7 @@ function AheadSaid({ ahead, events, onPick }: { ahead: number[]; events: RomeEve
           // the button goes with the click: keep the keyboard on the first title it uncovered
           requestAnimationFrame(() => ref.current?.querySelectorAll('button')[2]?.focus());
         }}
-        className="inline-hit whitespace-normal rounded-sm text-left font-medium text-accent underline-offset-[3px] hover:underline"
+        className="inline-hit whitespace-normal rounded-sm text-left font-medium text-ink underline decoration-ink/35 underline-offset-[3px] hover:decoration-ink"
       >
         {ahead.length - 2} more
         <span className="sr-only">: show them</span>
@@ -1426,30 +1426,107 @@ function JourneyNote({
   }, [quiet]);
   const line = journeyLine(events, from, to, d);
   if (!line) return null;
+  const when = formatYear(events[from].year);
   return (
-    // invisible, not unmounted: out of sight and out of the accessibility tree, but holding its box
-    // its foot is a hairline that fades, the 1px the rule took given back as padding
-    <div ref={ref} className={`rc-fade-b mt-1.5 pb-[11px] text-[13px] leading-[1.55] ${quiet ? 'invisible' : ''}`}>
-      <p className="text-ink">
-        {line}{' '}
-        <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id} className="tap whitespace-nowrap font-medium text-accent underline-offset-[3px] hover:underline">
-          {open ? 'Hide them' : 'Show them'}
-        </button>
-      </p>
-      <div id={id} hidden={!open} className="mt-2 space-y-2.5">
-        {open &&
-          JOURNEY_GROUPS.filter((g) => d[g.key].length > 0).map((g) => (
-            <div key={g.key}>
-              <div className="eyebrow">
-                {g.label} <span className="tnum text-ink-dim">· {d[g.key].length}</span>
+    // invisible, not unmounted: out of sight and out of the accessibility tree, but holding its box.
+    // the reader's own trip, not the event: one quiet row that opens to the count and the lands
+    <div ref={ref} className={`mt-2 text-[13px] leading-[1.55] ${quiet ? 'invisible' : ''}`}>
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id} className="rc-row group flex min-h-[44px] w-full items-center gap-3 py-1 text-left">
+        <span className="min-w-0 flex-1 text-ink-dim group-hover:text-ink">
+          {back ? 'The map back in ' : 'What changed since '}
+          <span className="tnum whitespace-nowrap">{when}</span>
+          <span className="sr-only">, where you were before</span>
+        </span>
+        <span className="rc-chevron shrink-0 text-ink-dim group-hover:text-ink">
+          <ArrowGlyph dir="down" size={11} />
+        </span>
+      </button>
+      <div id={id} hidden={!open} className="space-y-2.5 pb-1">
+        {open && (
+          <>
+            <p className="text-ink">{line}</p>
+            {JOURNEY_GROUPS.filter((g) => d[g.key].length > 0).map((g) => (
+              <div key={g.key}>
+                <div className="rc-label text-[12.5px]">
+                  {g.label} <span className="tnum font-medium text-ink-dim">· {d[g.key].length}</span>
+                </div>
+                <div className="mt-1">
+                  <ChangeLines changes={d[g.key]} year={year} nameAs={back ? 'from' : 'to'} namesOnly={g.roundTrip} onOpen={onOpen} />
+                </div>
               </div>
-              <div className="mt-1">
-                <ChangeLines changes={d[g.key]} year={year} nameAs={back ? 'from' : 'to'} namesOnly={g.roundTrip} onOpen={onOpen} />
-              </div>
-            </div>
-          ))}
+            ))}
+          </>
+        )}
       </div>
     </div>
+  );
+}
+
+/**
+ * the way to see the entry's change against the map before it: 'Compare with 217 BCE' opens the
+ * globe's time lens over the entry's place (src/lib/lensBridge.ts: the reading never imports the
+ * globe, which would pull three.js into the first paint). shown only once the globe is up and
+ * listening, and only for an entry with one place to open it over. pressed while the lens is open,
+ * it puts it away
+ */
+function CompareRow({ event, events, index, changes }: { event: RomeEvent; events: RomeEvent[]; index: number; changes: boolean }) {
+  // the world layer arrives with the globe chunk, as the lens's listener does. both asked every
+  // render: a hook behind && is a hook some renders skip
+  const world = useWorld();
+  const lost = useGlobeLost();
+  const open = useSyncExternalStore(subscribeLens, lensOpen, () => false);
+  // over the lands the entry changed (the globe centres it on them), or over its one place
+  if (!world || lost || !(changes || eventPlace(event))) return null;
+  const year = events[lensIndex(events, index, changes)]?.year;
+  if (year == null || year === event.year) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => requestLens({ event: event.id, toggle: true })}
+      aria-pressed={open}
+      className="rc-compare group mt-2 flex min-h-[44px] w-full items-center gap-2.5 text-left text-[14px] font-medium text-ink"
+    >
+      <LensGlyph />
+      <span className="min-w-0 flex-1">
+        {open ? (
+          'Close the comparison'
+        ) : (
+          <>
+            Compare with <span className="tnum whitespace-nowrap">{formatYear(year)}</span>
+          </>
+        )}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * the year the lens opens on, as the globe chooses it (Globe.tsx, lensFor): the map as it stood
+ * in the last year before the entry's own change, else a century before an entry that changes
+ * nothing. kept in step by hand, since the reading can't import the globe
+ */
+export function lensIndex(events: readonly RomeEvent[], i: number, changes: boolean): number {
+  const at = (year: number) => {
+    let j = 0;
+    for (let k = 0; k < events.length; k++) if (events[k].year <= year) j = k;
+    return j;
+  };
+  const e = events[i];
+  if (!e) return 0;
+  if (i > 0 && changes) {
+    const before = at(e.year - 1);
+    return events[before].year < e.year ? before : i - 1;
+  }
+  return at(e.year - 100);
+}
+
+/** a small circle with a second, fainter arc inside it: the lens, drawn in the text's own ink */
+function LensGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" className="shrink-0 opacity-80 group-hover:opacity-100">
+      <circle cx="9" cy="9" r="7.25" stroke="currentColor" strokeWidth="1.3" />
+      <path d="M5.2 9a3.8 3.8 0 0 1 3.8-3.8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" opacity=".55" />
+    </svg>
   );
 }
 
@@ -1472,7 +1549,7 @@ function HorizonSaid({ names, onZone }: { names: readonly string[]; onZone: (nam
         <button
           type="button"
           onClick={(e) => onZone(n, e.currentTarget)}
-          className="inline-hit whitespace-normal rounded-sm text-left underline decoration-accent/45 decoration-dotted underline-offset-[3px] transition-colors hover:text-accent hover:decoration-solid"
+          className="inline-hit whitespace-normal rounded-sm text-left underline decoration-ink/35 decoration-dotted underline-offset-[3px] transition-colors hover:decoration-ink hover:decoration-solid"
         >
           {n}
           <span className="sr-only">, show it on the globe</span>
@@ -1497,7 +1574,7 @@ function HorizonSaid({ names, onZone }: { names: readonly string[]; onZone: (nam
             else if (ref.current) (ref.current.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
           });
         }}
-        className="inline-hit whitespace-normal rounded-sm text-left font-medium text-accent underline-offset-[3px] hover:underline"
+        className="inline-hit whitespace-normal rounded-sm text-left font-medium text-ink underline decoration-ink/35 underline-offset-[3px] hover:decoration-ink"
       >
         {`${more} more`}
         <span className="sr-only">: show them</span>
@@ -1655,7 +1732,7 @@ function Thread({
                 {/* what's been read steps back, so the threads still to follow stand out */}
                 <span className={`block text-[14px] font-medium leading-snug tracking-[-0.006em] ${seen ? 'text-ink-dim' : 'text-ink'}`}>{c.title}</span>
                 <span className="tnum mt-0.5 block text-[11.5px] leading-snug text-ink-dim">
-                  <span className="font-medium text-accent/90">{when}</span> · {formatYear(c.year)}
+                  <span className="font-medium text-ink/80">{when}</span> · {formatYear(c.year)}
                   {away && ` · ${away}`}
                 </span>
               </span>
@@ -1681,7 +1758,7 @@ function Thread({
             }}
             // as tall as a row with its title on one line: the title, the gap and the when line
             // (19.25 + 2 + 15.8px) and the row's padding
-            className="rc-row flex min-h-[49px] w-full items-center py-1.5 text-left text-[14px] font-medium leading-snug text-accent"
+            className="rc-row flex min-h-[49px] w-full items-center py-1.5 text-left text-[14px] font-medium leading-snug text-ink underline decoration-ink/35 underline-offset-[4px]"
           >
             {`${items.length - 4} more`}
             <span className="sr-only">: show them</span>
@@ -1727,7 +1804,7 @@ function Peek({ event, onOpen, onShow, onOpened }: { event: RomeEvent; onOpen: (
         <button
           type="button"
           onClick={(e) => onOpen(e.currentTarget)}
-          className="group/open inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium text-accent underline-offset-[3px] hover:underline"
+          className="group/open inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium text-ink underline decoration-ink/35 underline-offset-[4px] hover:decoration-ink"
         >
           Open this event
           <span className="sr-only">: {event.title}</span>
@@ -1752,15 +1829,20 @@ function Peek({ event, onOpen, onShow, onOpened }: { event: RomeEvent; onOpen: (
  * the way to the next one, and the names alone say most of it
  */
 function Sources({ sources, entry, open, setOpen }: { sources: Prose['sources']; entry: RomeEvent; open: boolean; setOpen: (open: boolean) => void }) {
-  // open or shut by the entry: the evidence pill's last line opens it from above
+  // open or shut by the entry: the evidence line's last words open it from above
   const id = useId();
-  const authors = [...new Set(sources.map((s) => s.author))];
-  const names = authors.length < 2 ? authors.join('') : `${authors.slice(0, -1).join(', ')} and ${authors[authors.length - 1]}`;
-  // the fold says what it holds: the notes on a source (Livy's spin on Varro) are part of the lesson
-  const said = sources.some((s) => s.note) ? `${names}, with notes` : names;
+  const rel = RELIABILITY[entry.reliability];
+  // shut, it says how sure we are and who tells us, each writer with how long after the event they
+  // wrote where that is known: the distance is most of what a reader needs to weigh them. each
+  // writer once, at their first mention
+  const firsts = [...new Map(sources.map((s) => [s.author, s] as const)).values()];
+  const who = firsts.map((s) => {
+    const when = writtenWhen(s, entry);
+    return when ? `${s.author}, ${when}` : s.author;
+  });
+  const said = `${rel.label}. ${who.join('; ')}${sources.some((s) => s.note) ? ', with notes' : ''}.`;
   return (
-    // a hairline that fades in place of the rule: the 1px it drew is padding now
-    <section className="rc-fade-t mb-1 mt-5 pt-[7px]" aria-labelledby={`${id}h`} data-sources="">
+    <section className="rc-section mb-1 mt-8" aria-labelledby={`${id}h`} data-sources="">
       {/* the heading holds the fold's button, as a heading can't sit inside one */}
       <h2>
         <button
@@ -1771,38 +1853,49 @@ function Sources({ sources, entry, open, setOpen }: { sources: Prose['sources'];
           className="rc-row group flex min-h-[44px] w-full items-center gap-3 py-1.5 text-left"
         >
           <span className="min-w-0 flex-1">
-            <span id={`${id}h`} className="eyebrow block">Where this comes from</span>
-            {!open && <span className="mt-0.5 block truncate text-[12.5px] leading-snug text-ink-dim">{said}</span>}
+            <span id={`${id}h`} className="rc-label block">
+              Where this comes from
+            </span>
+            {!open && <span className="mt-1 line-clamp-2 block text-[13px] leading-snug text-ink-dim">{said}</span>}
           </span>
           <span className="rc-chevron shrink-0 text-ink-dim group-hover:text-ink">
             <ArrowGlyph dir="down" size={11} />
           </span>
         </button>
       </h2>
-      <ul id={id} hidden={!open} className="mt-1 space-y-2 pb-1 text-[12.5px] leading-snug text-ink-dim">
-        {sources.map((s, i) => (
-          <li key={i}>
-            {/* the work is told apart by its colour, upright like the rest */}
-            <span className="font-medium text-ink">{s.author}</span>, <cite className="not-italic text-ink/80">{s.work}</cite>
-            <Written source={s} entry={entry} />
-            {s.note && (
-              <span>
-                . <Inline text={s.note} />
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
+      <div id={id} hidden={!open} className="pb-1">
+        {/* how sure we are, in plain words, ahead of the writers it rests on */}
+        <p className="text-[14px] leading-[1.5] text-ink">
+          <span className="font-semibold">{rel.label}.</span> <span className="text-ink-dim">{rel.hint}</span>
+        </p>
+        <ul className="rc-sources mt-3 space-y-3 text-[13.5px] leading-[1.5] text-ink-dim">
+          {sources.map((s, i) => (
+            <li key={i}>
+              {/* the work is told apart by its colour, upright like the rest; when it was written
+                  follows it, in the work's own tone */}
+              <span className="font-semibold text-ink">{s.author}</span>, <cite className="not-italic text-ink/80">{s.work}</cite>
+              <Written source={s} entry={entry} />
+              {s.note && (
+                <span>
+                  . <Inline text={s.note} />
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
 
 /**
- * the end of an entry asks you on to the next: the next event (or stop) with its headline, the
- * whole card one button. at the very end, a way to the paths; on a path's last stop, nothing,
- * since the recap above says what comes next
+ * the end of an entry, where there is nowhere next: at the very end, a way to the paths; at the
+ * end of a theme, the way to every event. the next event (or stop) itself is one Next per screen:
+ * the side reader's foot and the sheet's header already offer it, title and all, and a second
+ * card for the same press read as another feature. it stays only where the foot is gone (a
+ * landscape phone's side reader). on a path's last stop, nothing: the recap above says what's next
  */
-function NextCard({ index }: { index: number }) {
+function NextCard({ index, sheet }: { index: number; sheet: boolean }) {
   const app = useApp();
   const { onPath, next, go } = useNeighbours();
   const id = useId();
@@ -1810,12 +1903,13 @@ function NextCard({ index }: { index: number }) {
   // reading and nothing else: a second 'Back to' here, beside a second 'Next', read as two more
   // features and not as the same press
   if (onPath && !next) return null;
+  if (next && sheet) return null;
   if (!next) {
     // with a theme on, the end of the theme isn't the end of the story
     const filtered = app.tagFilter !== 'all' && index < app.events.length - 1;
     return (
-      <section className="surface-accent mt-8 rounded-2xl px-4 py-3.5" aria-labelledby={id}>
-        <h2 id={id} className="eyebrow rc-gold">
+      <section className="rc-plane mt-8 rounded-[6px] px-4 py-3.5" aria-labelledby={id}>
+        <h2 id={id} className="rc-label">
           {filtered ? 'The last of this theme' : 'The end'}
         </h2>
         <p className="mt-1 font-display text-[19px] font-semibold leading-tight tracking-[-0.02em] text-ink">
@@ -1833,7 +1927,7 @@ function NextCard({ index }: { index: number }) {
               app.setTagFilter('all');
             } else app.setShowLanding(true);
           }}
-          className="btn-accent mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium text-accent"
+          className="rc-primary mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold"
         >
           {filtered ? 'Show every event' : 'Choose a path'}
           <ArrowGlyph dir="right" size={10} />
@@ -1849,10 +1943,10 @@ function NextCard({ index }: { index: number }) {
         go(1);
       }}
       aria-label={`Read next: ${next.title}`}
-      // a card to choose: a fill that fades, and a lit edge that brightens and glows under the pointer
-      className="surface plate plate-hover rc-next group mt-8 block w-full rounded-2xl px-4 py-3.5 text-left"
+      // a flat plane, shown only on a screen too short for the side reader's foot (short:)
+      className="rc-plane rc-next group mt-8 hidden w-full rounded-[6px] px-4 py-3.5 text-left short:block"
     >
-      <span key={`${next.id}.when`} className="eyebrow rc-gold tnum flex items-center gap-1.5">
+      <span key={`${next.id}.when`} className="rc-label tnum flex items-center gap-1.5">
         {onPath ? 'Next stop' : 'Next'} · {formatYear(next.year)}
         <span className="rc-lean-right ml-auto opacity-70 group-hover:opacity-100">
           <ArrowGlyph dir="right" size={11} />

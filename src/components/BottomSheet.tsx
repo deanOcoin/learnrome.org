@@ -685,7 +685,7 @@ export default function BottomSheet({
       // reader-shell.css
       data-snap={snap}
       // h-[55dvh] is only a fallback until the imperative style.height lands
-      className="reader-sheet glass-strong pad-x-safe absolute inset-x-0 bottom-0 z-20 flex h-[55dvh] flex-col rounded-t-3xl border-b-0"
+      className="reader-sheet pad-x-safe absolute inset-x-0 bottom-0 z-20 flex h-[55dvh] flex-col"
       // height is deliberately not in this style object: settle() and the drag write it
       // directly, and a React-owned value would snap the sheet back on any re-render
       style={{

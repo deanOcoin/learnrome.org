@@ -14,6 +14,7 @@ import { coinSrc, storyAt, storyWords, watchWords } from '../lib/pathStories';
 import { useStoryPlaces, useWatchLog } from '../lib/watchLog';
 import { barTakesFocus, handOnToBar, keepFocus } from './AppShell';
 import { ArrowGlyph, CloseGlyph } from './ui';
+import { setPathWays } from './SheetHead';
 
 interface Props {
   tour: Tour;
@@ -79,12 +80,26 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
   const app = useApp();
   const nextRef = useRef<HTMLButtonElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  // on a phone, on the path, the bar is a row of the sheet's header (SheetHead): 'Stop 1 of 30 ·
+  // Next: …' over the reading, where a box over the globe took a sixth of the screen. this hands
+  // the header the shell's way to leave and draws nothing here. off the path the bar stays, with
+  // its way back
+  const inHeader = phone && step >= 0;
+  useEffect(() => {
+    if (!inHeader) return;
+    setPathWays({ onExit });
+    return () => setPathWays(null);
+  }, [inHeader, onExit]);
   useLayoutEffect(() => {
-    if (barTakesFocus()) nextRef.current?.focus({ preventScroll: true });
+    if (!barTakesFocus()) return;
+    if (nextRef.current) nextRef.current.focus({ preventScroll: true });
+    else document.querySelector<HTMLElement>('[data-path-next]')?.focus({ preventScroll: true });
   }, []);
   useLayoutEffect(() => {
     const el = barRef.current;
-    if (!el || !onHeight) return;
+    if (!onHeight) return;
+    // drawn in the header, the bar takes no room over the globe
+    if (!el) return void onHeight(0);
     const measure = () => onHeight(Math.round(el.offsetHeight));
     measure();
     const ro = new ResizeObserver(measure);
@@ -93,7 +108,7 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
       ro.disconnect();
       onHeight(0);
     };
-  }, [onHeight]);
+  }, [onHeight, inHeader]);
   // at a stop: the path's line about it, and the story its event offers. the path waits while the
   // story plays, and closing it comes back here (a story over the app leaves the reading alone)
   const ix = useRulerIndex();
@@ -244,6 +259,8 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
       )}
     </div>
   );
+
+  if (inHeader) return null;
 
   if (phone) {
     return (

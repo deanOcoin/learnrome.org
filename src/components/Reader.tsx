@@ -157,7 +157,7 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
         ref={openRef}
         type="button"
         onClick={onToggle}
-        className="reader-card-btn glass group flex items-center gap-3 rounded-2xl py-2.5 pl-4 pr-3 text-left"
+        className="reader-card-btn reader-plane group flex items-center gap-3 py-2.5 pl-4 pr-3 text-left"
         style={{ maxWidth: FOLDED_W }}
         aria-label={`${formatYear(app.event.year)}, ${app.event.title}. Read: open the reading panel`}
       >
@@ -173,14 +173,14 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
         </span>
       </button>
       {/* folded away is when the reader is out on the globe, and still needs the way back */}
-      <WayBack compact className="reader-card-back glass mt-1.5 rounded-full pl-3.5 pr-1" />
+      <WayBack compact className="reader-card-back reader-plane mt-1.5 pl-3.5 pr-1" />
     </div>
   );
 
   const aside = (open || leaving === 'aside') && (
     <aside
       ref={asideRef}
-      className={`reader-aside glass-strong pointer-events-auto absolute z-20 flex flex-col overflow-hidden rounded-2xl ${open ? '' : 'reader-leaving'}`}
+      className={`reader-aside pointer-events-auto absolute z-20 flex flex-col overflow-hidden ${open ? '' : 'reader-leaving'}`}
       style={open ? style : kept.current.open}
       aria-label="Reading"
       inert={!open}

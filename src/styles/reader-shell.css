@@ -11,22 +11,19 @@
   letter-spacing: -0.012em;
 }
 
-/* how far through the reading, along the strip's foot and the sheet header's: a line that runs
-   from faint to full gold, its leading end the brightest, with one soft glow. a position, not an
+/* how far through the reading, along the strip's foot and the sheet header's: an ivory hairline
+   that runs from faint to firm (gold is kept for Rome and the year on screen). a position, not an
    animation, so it tracks under reduced motion too */
 .reader-progress,
 .sheet-progress {
   position: absolute;
   inset: auto 0 0 0;
-  height: 2px;
-  border-radius: 0 2px 2px 0;
+  height: 1px;
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--color-accent) 18%, transparent),
-    color-mix(in srgb, var(--color-accent) 70%, transparent) 60%,
-    var(--color-accent)
+    color-mix(in srgb, var(--color-ink) 12%, transparent),
+    color-mix(in srgb, var(--color-ink) 55%, transparent)
   );
-  box-shadow: 0 0 10px 0 color-mix(in srgb, var(--color-accent) 45%, transparent);
   transform: scaleX(0);
   transform-origin: left center;
   pointer-events: none;
@@ -41,32 +38,25 @@
 }
 
 /* ---------------------------------------------------------------------------
-   The way back (WayBack.tsx): a band across the top of the reader while it shows anything but the
-   reader's own place. gold, as the things that move you on are, lit from the left where its
-   arrow is and gone before the far edge. it comes in with the look it heads
+   The way back (WayBack.tsx): a row across the top of the reader while it shows anything but the
+   reader's own place. plain ivory words over a hairline, as the rest of the reading is: gold is
+   kept for Rome and the year on screen. it comes in with the look it heads
    --------------------------------------------------------------------------- */
 .way-back {
   position: relative;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--color-accent) 15%, transparent),
-    color-mix(in srgb, var(--color-accent) 5%, transparent) 55%,
-    transparent 92%
-  );
+  color: var(--color-ink);
   animation: way-back-in var(--dur-turn) var(--ease-glide) both;
 }
-/* its foot: a hairline, gold where the arrow is, fading out along the row */
+.way-back .way-back-btn {
+  color: var(--color-ink);
+}
+/* its foot: one hairline */
 .way-back::after {
   content: '';
   position: absolute;
   inset: auto 0 0 0;
   height: 1px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--color-accent) 55%, transparent),
-    color-mix(in srgb, var(--color-line-bright) 70%, transparent) 45%,
-    transparent
-  );
+  background: var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
   pointer-events: none;
 }
 .way-back-btn {
@@ -89,7 +79,7 @@
   .way-back-btn:hover .way-back-title {
     text-decoration: underline;
     text-underline-offset: 3px;
-    text-decoration-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+    text-decoration-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
   }
 }
 @keyframes way-back-in {
@@ -102,7 +92,7 @@
     transform: none;
   }
 }
-/* under the folded reader's card it is a pill of glass like the card, with no foot */
+/* under the folded reader's card it is a flat plane like the card, with no foot */
 .reader-card .way-back {
   max-width: 320px;
   animation: none;
@@ -110,19 +100,9 @@
 .reader-card .way-back::after {
   display: none;
 }
-/* in the phone sheet's header it is a rounded bar of its own, with no foot */
+/* in the phone sheet's header it sits on the sheet's own plane, its hairline under it */
 .sheet-head .way-back {
   margin-top: 2px;
-  border-radius: 12px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--color-accent) 17%, transparent),
-    color-mix(in srgb, var(--color-accent) 6%, transparent) 60%,
-    color-mix(in srgb, var(--color-accent) 2%, transparent)
-  );
-}
-.sheet-head .way-back::after {
-  display: none;
 }
 
 /* ---------------------------------------------------------------------------
@@ -146,89 +126,44 @@
   pointer-events: none;
 }
 
-/* light catching the panel's top edge: brightest in the middle, gone before the corners */
-.reader-aside::after {
-  content: '';
-  position: absolute;
-  z-index: 30;
-  inset: 0 14% auto;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--color-ink) 30%, transparent) 50%,
-    transparent
-  );
-  pointer-events: none;
+/* the reading has no box of its own on a desktop: it stands on the scrim the shell lays under its
+   column, so nothing here draws a fill, an edge or a shadow (and no backdrop-filter anywhere) */
+.reader-aside {
+  background: none;
+  border: 0;
+  box-shadow: none;
 }
 
-/* the folded card: glass that lifts when a pointer comes to it, and gives a little when pressed */
+/* the folded card, and the way back under it: a flat plane with one hairline, as the dialogs are.
+   a press gives a little */
+.reader-plane {
+  background: var(--color-panel);
+  border: 1px solid var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
+  border-radius: 6px;
+}
 .reader-card-btn {
   transition:
-    box-shadow var(--dur-quick) ease,
+    border-color var(--dur-quick) ease,
     transform var(--dur-tap) var(--ease-glide);
 }
 .reader-card .reader-card-btn:active {
   transform: scale(0.98);
 }
-/* its Read pill: a quiet lit pill, gold when the card is wanted (gold is already its hover) */
+/* its Read: plain words with an arrow, brightening when the card is wanted */
 .reader-card-read {
-  position: relative;
-  isolation: isolate;
   color: var(--color-ink-dim);
-  background:
-    linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--color-ink) 9%, transparent),
-        color-mix(in srgb, var(--color-ink) 2%, transparent)
-      )
-      padding-box,
-    linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--color-ink) 22%, transparent),
-        color-mix(in srgb, var(--color-ink) 5%, transparent)
-      )
-      border-box;
   border-color: transparent;
   transition: color var(--dur-quick) ease;
 }
-/* the gold comes in by opacity: a gradient can't be eased from one to another */
-.reader-card-read::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -1px;
-  border-radius: inherit;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--color-accent) 26%, transparent),
-    color-mix(in srgb, var(--color-accent) 8%, transparent)
-  );
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 48%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--color-accent) 40%, transparent),
-    0 6px 18px -8px color-mix(in srgb, var(--color-accent) 65%, transparent);
-  opacity: 0;
-  transition: opacity var(--dur-quick) ease;
-}
 .reader-card-btn:focus-visible .reader-card-read {
-  color: var(--color-accent);
-}
-.reader-card-btn:focus-visible .reader-card-read::before {
-  opacity: 1;
+  color: var(--color-ink);
 }
 @media (hover: hover) {
   .reader-card .reader-card-btn:hover {
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--color-ink) 10%, transparent),
-      0 0 0 1px color-mix(in srgb, var(--color-accent) 16%, transparent),
-      0 14px 36px -16px color-mix(in srgb, var(--color-accent) 38%, transparent);
+    border-color: color-mix(in srgb, var(--color-ink) 28%, transparent);
   }
   .reader-card-btn:hover .reader-card-read {
-    color: var(--color-accent);
-  }
-  .reader-card-btn:hover .reader-card-read::before {
-    opacity: 1;
+    color: var(--color-ink);
   }
 }
 
@@ -251,32 +186,19 @@
   overflow-anchor: none;
 }
 
-/* the fold button: a small raised disc, opaque, its edge lit from above. the rows above the
-   heading pass under it before the strip comes, and the chevron never sits on text. its hover
-   stays opaque for the same reason (a ghost button's own hover is see-through) */
+/* the fold button: an ivory mark on a disc of the scrim's own dark, so it shows as no disc at all
+   and the rows above the heading still pass under it, never through it. its hover stays opaque
+   for the same reason (a ghost button's own hover is see-through) */
 .reader-fold {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(180deg, var(--color-panel-3), var(--color-panel-2)) padding-box,
-    linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--color-ink) 24%, var(--color-panel-3)),
-        color-mix(in srgb, var(--color-ink) 3%, var(--color-panel-2))
-      )
-      border-box;
-  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--color-space) 90%, transparent);
+  border: 0;
+  background: color-mix(in srgb, var(--color-space) 94%, transparent);
+  color: color-mix(in srgb, var(--color-ink) 72%, transparent);
 }
 @media (hover: hover) {
   .reader-fold.btn-ghost:hover:not(:disabled):not([aria-disabled='true']),
   .reader-aside:has(.reader-strip-title:hover) .reader-fold {
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 9%, var(--color-panel-3)), var(--color-panel-3)) padding-box,
-      linear-gradient(
-          180deg,
-          color-mix(in srgb, var(--color-ink) 34%, var(--color-panel-3)),
-          color-mix(in srgb, var(--color-ink) 6%, var(--color-panel-2))
-        )
-        border-box;
+    background: color-mix(in srgb, var(--color-ink) 9%, var(--color-space));
+    color: var(--color-ink);
   }
 }
 
@@ -297,7 +219,8 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  background: linear-gradient(180deg, var(--color-panel-2), color-mix(in srgb, var(--color-panel-2) 45%, var(--color-panel)));
+  /* the scrim's own dark, a shade deeper, so the strip reads as the column going on, not a bar */
+  background: color-mix(in srgb, var(--color-space) 96%, transparent);
   transition: opacity var(--dur-quick) ease;
 }
 /* a soft edge, so the text doesn't stop at a line */
@@ -305,22 +228,16 @@
   content: '';
   position: absolute;
   inset: 100% 0 auto 0;
-  height: 18px;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-panel-2) 45%, var(--color-panel)), transparent);
+  height: 22px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-space) 96%, transparent), transparent);
 }
-/* the progress line's track: a hairline that fades at both ends */
+/* the progress line's track: one faint hairline */
 .reader-strip-back::before {
   content: '';
   position: absolute;
   inset: auto 0 0 0;
   height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--color-ink) 10%, transparent) 20%,
-    color-mix(in srgb, var(--color-ink) 10%, transparent) 80%,
-    transparent
-  );
+  background: var(--color-rule-faint, color-mix(in srgb, var(--color-ink) 7%, transparent));
 }
 .reader-strip[data-titled] .reader-strip-back,
 .reader-strip[data-headless][data-scrolled] .reader-strip-back {
@@ -332,9 +249,9 @@
 .reader-scroll:focus-visible .reader-strip-back,
 .reader-scroll:focus-visible .reader-strip-title {
   box-shadow:
-    inset 0 2px 0 var(--color-accent),
-    inset 2px 0 0 var(--color-accent),
-    inset -2px 0 0 var(--color-accent);
+    inset 0 2px 0 var(--color-ink),
+    inset 2px 0 0 var(--color-ink),
+    inset -2px 0 0 var(--color-ink);
 }
 .reader-scroll:focus-visible .reader-strip-back::after {
   inset-inline: 2px;
@@ -395,28 +312,19 @@
   z-index: 1;
 }
 
-/* the steps at the panel's foot. the border keeps its pixel (the cells' height is measured with
-   it) and is drawn as a hairline that fades at both ends, over a fill lit faintly from above */
+/* the steps at the column's foot. the border keeps its pixel (the cells' height is measured with
+   it) and is one hairline on the scrim, with no fill under it */
 .reader-foot {
-  border-top-color: transparent;
-  background:
-    linear-gradient(
-        90deg,
-        transparent,
-        color-mix(in srgb, var(--color-line-bright) 85%, transparent) 18%,
-        color-mix(in srgb, var(--color-line-bright) 85%, transparent) 82%,
-        transparent
-      )
-      top / 100% 1px no-repeat border-box,
-    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 3.5%, transparent), transparent 85%) padding-box;
+  border-top-color: var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
+  background: none;
 }
-/* between the two: a hairline that fades top and bottom */
+/* between the two: a faint hairline that stops short of both ends */
 .reader-foot-div {
   background: linear-gradient(
     180deg,
-    transparent 10%,
-    color-mix(in srgb, var(--color-line-bright) 80%, transparent) 50%,
-    transparent 90%
+    transparent 18%,
+    var(--color-rule-faint, color-mix(in srgb, var(--color-ink) 7%, transparent)) 18% 82%,
+    transparent 82%
   );
 }
 /* a cell answers a pointer with light from its own side, and its arrow lights and leans the way
@@ -447,10 +355,9 @@
 }
 .reader-step-arrow {
   display: flex;
-  color: color-mix(in srgb, var(--color-accent) 72%, transparent);
+  color: color-mix(in srgb, var(--color-ink) 62%, transparent);
   transition:
     color var(--dur-quick) ease,
-    filter var(--dur-quick) ease,
     transform var(--dur-quick) var(--ease-glide);
 }
 @media (hover: hover) {
@@ -458,8 +365,7 @@
     opacity: 1;
   }
   .reader-step:not([aria-disabled='true']):hover .reader-step-arrow {
-    color: var(--color-accent);
-    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--color-accent) 70%, transparent));
+    color: var(--color-ink);
   }
   .reader-step-prev:not([aria-disabled='true']):hover .reader-step-arrow {
     transform: translateX(-2px);
@@ -492,42 +398,15 @@
    The phone and tablet sheet
    --------------------------------------------------------------------------- */
 
-/* at full height the reading is the page, and all the globe could add under it is noise: the sheet
-   takes the panel's own fill (its top colour fading into its body), coming in as it rises.
-   webkit's blur doesn't reach over the globe's canvas, and at 88% the names on the planet read
-   through the glass there ('Rome' under the header). a layer of its own, under everything in the
-   sheet, so the fill fades by opacity */
-.reader-sheet::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(
-    180deg,
-    var(--color-panel-2),
-    var(--color-panel) 32%,
-    color-mix(in srgb, var(--color-panel) 75%, var(--color-sea))
-  );
-  opacity: 0;
-  transition: opacity var(--dur-move) var(--ease-glide);
-}
-.reader-sheet[data-snap='full']::before {
-  opacity: 1;
-}
-/* light catching the sheet's top edge, gone before its rounded corners */
-.reader-sheet::after {
-  content: '';
-  position: absolute;
-  inset: 0 18% auto;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--color-ink) 32%, transparent) 50%,
-    transparent
-  );
-  pointer-events: none;
+/* an opaque plane at every height, one hairline along its top edge and a 16px radius: nothing of
+   the globe reads through it (at 88% glass, 'Rome' showed under the header), and no blur. the
+   border is the sheet's only one, and the peek is measured with it */
+.reader-sheet {
+  background: var(--color-panel);
+  border: 0;
+  border-top: 1px solid var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -18px 40px -24px color-mix(in srgb, var(--color-space) 90%, transparent);
 }
 
 /* the grab handle: a pill lit in its middle, that brightens and widens a little while held */
@@ -560,18 +439,11 @@
   }
 }
 
-/* the foot over the timeline: the border keeps its pixel (the peek is measured with it), drawn as
-   a hairline that fades at both ends */
+/* the foot over the timeline: the border keeps its pixel (the peek is measured with it), one
+   hairline */
 .sheet-foot {
-  border-top-color: transparent;
-  background: linear-gradient(
-      90deg,
-      transparent,
-      color-mix(in srgb, var(--color-line-bright) 80%, transparent) 20%,
-      color-mix(in srgb, var(--color-line-bright) 80%, transparent) 80%,
-      transparent
-    )
-    top / 100% 1px no-repeat border-box;
+  border-top-color: var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
+  background: var(--color-panel);
 }
 
 /* a peek is the header and the timeline and nothing else: a rounding pixel mustn't show half a
@@ -584,20 +456,22 @@
   pointer-events: none;
 }
 
-/* over the reading (z-index), so its soft edge lies on the text scrolling up under it */
+/* over the reading (z-index), so its soft edge lies on the text scrolling up under it. solid, the
+   sheet's own plane, so nothing scrolled under it shows through half cut */
 .sheet-head {
   position: relative;
   z-index: 1;
+  background: var(--color-panel);
 }
-/* the text fades as it goes up under the header rather than stopping at its foot. only while the
-   reading is scrolled (at the top, the date sits just under the header and mustn't dim) and not at
-   a peek, where the timeline is right under it */
+/* the text fades as it goes up under the header rather than stopping at its foot, at a line: a
+   title half under it read as clipped. only while the reading is scrolled (at the top, the title
+   sits just under the header and mustn't dim) and not at a peek, where the timeline is right under it */
 .sheet-head::after {
   content: '';
   position: absolute;
   inset: 100% 0 auto 0;
-  height: 16px;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-panel-2) 88%, transparent), transparent);
+  height: 28px;
+  background: linear-gradient(to bottom, var(--color-panel), color-mix(in srgb, var(--color-panel) 70%, transparent) 40%, transparent);
   opacity: 0;
   transition: opacity var(--dur-quick) ease;
   pointer-events: none;
@@ -637,6 +511,22 @@
 }
 .sheet-arrow[aria-disabled='true']::before {
   opacity: 0.35;
+}
+/* on a path, while the entry's own heading shows: the path's line in the middle, over the place the
+   year and title come into. it gives way to them as they come, and comes back with the heading */
+.sheet-path {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  transition: opacity var(--dur-quick) ease;
+}
+.sheet-head[data-compact] .sheet-path {
+  opacity: 0;
+}
+.sheet-head[data-instant] .sheet-path {
+  transition: none;
 }
 /* the year and title in the middle, shown once the article's own heading isn't */
 .sheet-compact {

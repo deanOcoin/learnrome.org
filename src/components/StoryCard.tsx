@@ -64,7 +64,7 @@ const ROW = 'group flex min-h-[44px] w-full items-center gap-3 rounded-xl text-l
 function RowWords({ offer, again }: { offer: StoryOffer; again: boolean }) {
   return (
     <>
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent transition-colors group-hover:border-accent/75 group-hover:bg-accent/20">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-ink/40 text-ink transition-colors group-hover:border-ink group-hover:bg-ink/10">
         <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M3.4 1.6v8.8L10.4 6Z" fill="currentColor" />
         </svg>
@@ -110,7 +110,7 @@ export function StoryCard({ offer, watched, onPlay, className = '' }: { offer: S
       // a container, so the card fits its words to its own width and not the window's: a phone's
       // reading is narrower than a narrow desktop reader. under 360 px the play mark goes (the
       // whole card is the button), and the words have its room
-      className={`story-card surface-accent group @container flex w-full items-center gap-3 rounded-[14px] pl-2.5 pr-3 text-left ${className}`}
+      className={`story-card group @container flex w-full items-center gap-3 rounded-[6px] pl-2.5 pr-3 text-left ${className}`}
       style={{ height: CARD_H }}
     >
       <StoryCoin id={offer.id} size={42} />
@@ -137,7 +137,7 @@ export function StoryCard({ offer, watched, onPlay, className = '' }: { offer: S
           {place === null && offer.told && `, ${offer.told}`}
         </span>
       </span>
-      <span aria-hidden="true" className="story-card-play flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-accent @max-[360px]:hidden">
+      <span aria-hidden="true" className="story-card-play flex h-8 w-8 shrink-0 items-center justify-center rounded-full @max-[360px]:hidden">
         <svg width="11" height="11" viewBox="0 0 12 12">
           <path d="M3.4 1.6v8.8L10.4 6Z" fill="currentColor" />
         </svg>
@@ -148,7 +148,7 @@ export function StoryCard({ offer, watched, onPlay, className = '' }: { offer: S
 
 /** the card's room while the index is on its way: the same box, empty and quiet */
 export function StoryCardRoom({ watched, className = '' }: { watched: boolean; className?: string }) {
-  return <div aria-hidden="true" className={`${watched ? '' : 'story-card-room rounded-[14px]'} ${className}`} style={{ height: watched ? ROW_H : CARD_H }} />;
+  return <div aria-hidden="true" className={`${watched ? '' : 'story-card-room rounded-[6px]'} ${className}`} style={{ height: watched ? ROW_H : CARD_H }} />;
 }
 
 /**

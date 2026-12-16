@@ -6,7 +6,7 @@
 // header or sits below what the sheet shows, or the sheet is down at a peek, the year and title
 // come into the middle
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { formatYear, type RomeEvent } from '../types';
 import { useApp } from '../lib/useAppState';
 import { motionOK, useStepCadence } from '../lib/motion';
@@ -14,8 +14,29 @@ import { timePassed } from '../lib/timeWords';
 import { useHeadingPlace, useNeighbours, useReadingProgress } from './Reader';
 import { useSheetScroller, type SnapId } from './BottomSheet';
 import { usePageTurn } from './PanelContent';
-import { ArrowGlyph } from './ui';
+import { ArrowGlyph, CloseGlyph } from './ui';
 import WayBack from './WayBack';
+
+/**
+ * on a phone the path's bar is a row of this header, not a box over the globe: the bar (TourBar,
+ * which loads with the path) hands over the shell's own ways to leave the path, and while it is
+ * mounted the header uses them. at full height the shell takes the bar away, and the header
+ * leaves the path itself
+ */
+export interface PathWays {
+  /** byKey: Leave was pressed from the keyboard */
+  onExit: (byKey: boolean) => void;
+}
+let pathWays: PathWays | null = null;
+const pathSubs = new Set<() => void>();
+export function setPathWays(w: PathWays | null): void {
+  pathWays = w;
+  for (const s of pathSubs) s();
+}
+const subscribePath = (fn: () => void) => {
+  pathSubs.add(fn);
+  return () => void pathSubs.delete(fn);
+};
 
 // `shown`: while the opening's film or Rome's growth has the globe, the entry the globe and the big
 // year are on, named without the arrows (the page is not the reader's yet): the sheet had named the
@@ -43,9 +64,17 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
   const chip = useTimeChip(snap === 'peek' && onEvent && !shown);
   const event = shown ?? app.event;
   const arrowStyle = shown ? ({ visibility: 'hidden' } as const) : undefined;
+  // a path's stop: the header is the path's row, 'Stop 1 of 30 · Next: The Traditional Founding
+  // of Rome', and the arrows walk it. 'Stop 2' beside the arrow read as where the reader was
+  const path = onEvent && nb.onPath && !shown ? app.activeTour : null;
+  const ways = useSyncExternalStore(subscribePath, () => pathWays, () => null);
+  const stopCount = app.tourSteps.length;
+  // the path's first line, how a path works, is said once: at its first stop. the later stops'
+  // lines are in the reading itself (EventPanel), so the header stays one row
+  const hint = path && app.tourPos === 0 ? path.notes?.[app.event.id] : undefined;
 
-  const prevLabel = nb.prev ? (nb.onPath ? `Stop ${app.tourPos}` : formatYear(nb.prev.year)) : '';
-  const nextLabel = nb.next ? (nb.onPath ? `Stop ${app.tourPos + 2}` : formatYear(nb.next.year)) : '';
+  const prevLabel = nb.prev && !nb.onPath ? formatYear(nb.prev.year) : '';
+  const nextLabel = nb.next && !nb.onPath ? formatYear(nb.next.year) : '';
   // an arrow with nowhere to go is aria-disabled rather than disabled: the one that took a keyboard
   // there keeps the focus (a disabled button drops it to the page, where Space starts playback)
   return (
@@ -84,13 +113,33 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
           type="button"
           data-sheet-toggle=""
           onClick={onToggleSize}
-          className={`flex min-w-0 flex-1 flex-col justify-center text-left ${onEvent ? 'min-h-[44px]' : snap === 'peek' ? 'min-h-[44px] pl-3' : 'h-[6px] overflow-hidden'}`}
+          className={`relative flex min-w-0 flex-1 flex-col justify-center text-left ${onEvent ? 'min-h-[44px]' : snap === 'peek' ? 'min-h-[44px] pl-3' : 'h-[6px] overflow-hidden'}`}
         >
+          {/* on a path, while the entry's own title is in view: where the reader is in the path and
+              what comes next, in one line. the arrow beside it is the way on */}
+          {path && (
+            <span className="sheet-path tnum block min-w-0 truncate text-[13px] leading-tight text-ink-dim" aria-hidden={compact || undefined}>
+              <span className="font-semibold text-ink">{app.tourPos + 1}</span> of {stopCount}
+              {' · '}
+              {nb.next ? (
+                <>
+                  Next: <span className="text-ink">{nb.next.title}</span>
+                </>
+              ) : (
+                'the end of the path'
+              )}
+            </span>
+          )}
           {/* never display:none: hidden, it still names the button */}
           <span className="sheet-compact min-w-0">
             <span ref={titleRef} className="block min-w-0">
               <span className="flex items-baseline gap-2">
                 <span className="tnum text-[11px] font-semibold leading-tight text-accent">{onEvent ? formatYear(event.year) : app.selectedRegion ? 'A region’s story' : 'Beyond Rome'}</span>
+                {path && (
+                  <span className="tnum text-[11px] font-medium leading-tight text-ink-dim">
+                    {app.tourPos + 1} of {stopCount}
+                  </span>
+                )}
                 {chip && (
                   <span key={chip.key} className="sheet-chip tnum text-[10.5px] font-semibold leading-tight" aria-hidden="true">
                     {chip.text}
@@ -106,6 +155,7 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
           <button
             type="button"
             onClick={nb.next ? () => nb.go(1) : undefined}
+            data-path-next={path ? '' : undefined}
             aria-disabled={!nb.next || undefined}
             aria-label={nb.onPath ? (nb.next ? `Next stop, stop ${app.tourPos + 2}: ${nb.next.title}` : 'End of the path') : nb.next ? `Next event, ${nextLabel}` : 'Next event'}
             style={arrowStyle}
@@ -119,7 +169,25 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
             <ArrowGlyph dir="right" size={14} />
           </button>
         )}
+        {/* the path's own way out, where the bar's was: the shell's (which offers the path back
+            for a few seconds) while the bar is loaded, else the path simply ends */}
+        {path && (
+          <button
+            type="button"
+            onClick={(e) => {
+              const byKey = e.currentTarget.matches(':focus-visible');
+              if (ways) ways.onExit(byKey);
+              else app.setTour(null);
+            }}
+            aria-label="Leave the path"
+            title="Leave the path"
+            className="btn-ghost flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-dim"
+          >
+            <CloseGlyph size={11} />
+          </button>
+        )}
       </div>
+      {hint && <p className="sheet-path-hint mx-auto w-full max-w-[36em] pb-1 pl-[56px] pr-3 text-[12.5px] leading-snug text-ink-dim">{hint}</p>}
       {/* under the arrows and part of the header, so it shows at a peek too: the way back to the
           reader's place while the sheet shows anything else */}
       <WayBack barHidden={snap === 'full'} className="mx-auto w-full max-w-[36em] pl-3 pr-1" />
