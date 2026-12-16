@@ -5,7 +5,10 @@ import { LENS_DISSOLVE_S, RIPPLE_MS, rippleDelays } from './overlay';
 
 describe('a change spreading out', () => {
   it('starts on the nearest land at once and reaches the farthest last, in proportion between', () => {
-    expect(rippleDelays([0.3, 0.1, 0.2])).toEqual([RIPPLE_MS, 0, RIPPLE_MS / 2]);
+    const [far, near, mid] = rippleDelays([0.3, 0.1, 0.2]);
+    expect(near).toBe(0);
+    expect(far).toBeCloseTo(RIPPLE_MS, 6);
+    expect(mid).toBeCloseTo(RIPPLE_MS / 2, 6);
   });
 
   it('is a few hundred ms across the whole change, however wide', () => {
