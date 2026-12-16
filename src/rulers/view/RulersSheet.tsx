@@ -394,9 +394,11 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
   const chipRow = (
     <div className="rl-filters">
       <div className="rl-filter-line dlg-words">
+        {/* the words and the count in one run, so the chosen one's line runs under both */}
         <button type="button" aria-pressed={storied} onClick={() => chooseStoried(!storied)}>
-          With a story
-          <span className="rl-chip-n tnum">{stories.length}</span>
+          <span>
+            With a story <span className="rl-chip-n tnum">{stories.length}</span>
+          </span>
         </button>
         <button
           ref={endingsRef}
@@ -429,8 +431,9 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
                   setEndingsOpen(false);
                 }}
               >
-                {c.label}
-                <span className="rl-chip-n tnum">{c.count}</span>
+                <span>
+                  {c.label} <span className="rl-chip-n tnum">{c.count}</span>
+                </span>
               </button>
             );
           })}
