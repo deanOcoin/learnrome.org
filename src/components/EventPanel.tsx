@@ -15,7 +15,7 @@ import { useReadLog } from '../lib/readLog';
 import { gapPhrase, lasted, yearsBetween } from '../lib/timeWords';
 import { useViewport } from '../lib/useViewport';
 import { JOURNEY_GROUPS, eraFacts, journeyBetween, journeyLine, turningPointsAhead, type EraFacts } from '../lib/journey';
-import type { RegionShapes } from '../lib/lens';
+import { LAST_CHANGE_HERE } from '../lib/lastChange.gen';
 import { globeAvailable, placesFor, placesInBody, useGlobeLost, type Place, type PlaceLinks } from '../lib/places';
 import { HORIZON_EVENTS } from '../data/world/generated/horizon-events.gen';
 import { HORIZON_HEARD, horizonNames } from '../lib/horizonSaid';
@@ -1644,46 +1644,22 @@ function unchangedNote(e: RomeEvent, horizon = false): string {
   return horizon ? 'No frontier moves.' : 'No frontier moves. The globe shows the world as it stood that year.';
 }
 
-// lens.ts and the region outlines come with the globe; the reading asks for the same chunks, once,
-// and never in the first paint
-type LensKit = { lens: typeof import('../lib/lens'); regions: RegionShapes };
-let lensKit: Promise<LensKit> | null = null;
-
 /**
- * the last change to the ground around the entry's place, as the time lens finds it (lens.ts
- * lastChangeHere): the change the lens looks back past, never the latest one anywhere on the map
- * (Spain, for a proclamation at Isthmia). undefined until lens.ts has come
+ * after a quiet event, the change that made the map around it, the one the time lens looks back
+ * past (lens.ts lastChangeHere, near the entry's place, never the latest change anywhere on the map:
+ * Spain, for a proclamation at Isthmia). read from a small table made from lens.ts with the globe's
+ * world (lastChange.gen.ts, checked against it in lens.test.ts), so it is there at first paint and
+ * never arrives under the reader's eyes; lens.ts itself comes only with the globe
  */
-function useLastChangeHere(index: number) {
-  const world = useWorld();
-  const lost = useGlobeLost();
-  // with a globe coming, its world too: the lens weighs what it draws, and the sentence would change under the reader
-  const waiting = !world && !lost && globeAvailable();
-  const [kit, setKit] = useState<LensKit | null>(null);
-  useEffect(() => {
-    let alive = true;
-    lensKit ??= Promise.all([import('../lib/lens'), import('../data/regions.json')]).then(([lens, r]) => ({ lens, regions: r.default as unknown as RegionShapes }));
-    lensKit.then(
-      (k) => alive && setKit(k),
-      () => (lensKit = null)
-    );
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return useMemo(() => (kit && !waiting ? kit.lens.lastChangeHere(index, { regions: kit.regions, world }) : undefined), [kit, index, world, waiting]);
-}
-
-/** after a quiet event, the change that made the map around it, the one the time lens looks back past */
 function LastChange({ timeline, events, index, onOpen, onPick }: { timeline: ControlTimeline; events: RomeEvent[]; index: number; onOpen: (r: RegionId, el: HTMLElement) => void; onPick: (id: string, el: HTMLElement) => void }) {
-  const last = useLastChangeHere(index);
-  if (!last) return null;
-  const at = events[last.index];
+  const row = LAST_CHANGE_HERE[events[index]?.id];
+  const at = row ? events.find((e) => e.id === row[0]) : undefined;
+  if (!row || !at) return null;
   const year = events[index].year;
   const now = timeline.stateAt(index);
   // one kind of change, or the two biggest, each with a couple of names and a count of the rest
   const byTo = new Map<ControlStatus, RegionId[]>();
-  for (const c of last.changes) byTo.set(c.to, [...(byTo.get(c.to) ?? []), c.region]);
+  for (const [region, to] of row[1]) byTo.set(to, [...(byTo.get(to) ?? []), region]);
   const kinds = [...byTo.entries()].sort((a, b) => b[1].length - a[1].length);
   const clause = ([to, regions]: [ControlStatus, RegionId[]], cap: number) => {
     const shown = regions.length > cap ? regions.slice(0, cap - 1) : regions;
