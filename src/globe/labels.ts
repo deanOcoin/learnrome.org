@@ -200,6 +200,8 @@ interface Live {
   order: number;
   /** the last pass that looked at it */
   pass: number;
+  /** the dimming written to the element, which follows spec.dim only while the name shows */
+  dim: number | undefined;
 }
 
 export class LabelLayer {
@@ -265,7 +267,14 @@ export class LabelLayer {
           // a heavier face is a wider name
           if (cur.laid && !this.measure.includes(cur)) this.measure.push(cur);
         }
-        if (cur.spec.dim !== s.dim) setDim(cur.el, s.dim);
+        // the dimming is written only to a name that shows. written to every name at each step (the
+        // reading's places change with the entry) it restyled hundreds of hidden names, their text
+        // and their marks, through an inherited property, and the next pass's measure paid for all
+        // of it: a desktop scrub's style work went up by half. a hidden name takes it as it shows
+        if (cur.shown && cur.dim !== s.dim) {
+          setDim(cur.el, s.dim);
+          cur.dim = s.dim;
+        }
         cur.spec = s;
         toVec(s.at[0], s.at[1], cur.pos);
         continue;
@@ -289,7 +298,7 @@ export class LabelLayer {
       if (s.ink) el.style.setProperty('--color-ink', `var(${s.ink})`);
       setDim(el, s.dim);
       this.root.appendChild(el);
-      const l: Live = { spec: s, el, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false, op: '0', tf: '', flip: false, t, dy: 0, laid: false, order: 0, pass: 0 };
+      const l: Live = { spec: s, el, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false, op: '0', tf: '', flip: false, t, dy: 0, laid: false, order: 0, pass: 0, dim: s.dim };
       this.live.set(s.id, l);
     }
     this.cells.clear();
@@ -558,7 +567,13 @@ export class LabelLayer {
       }
       const op = c.fade.toFixed(2);
       if (op !== l.op) {
-        if (l.op === '0') l.el.style.visibility = '';
+        if (l.op === '0') {
+          if (l.dim !== s.dim) {
+            setDim(l.el, s.dim);
+            l.dim = s.dim;
+          }
+          l.el.style.visibility = '';
+        }
         l.el.style.opacity = op;
         l.op = op;
       }
