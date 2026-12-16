@@ -40,10 +40,4 @@
     right: -6px;
   }
 
-  /* a story's coin, 13px: up into the empty band over it rather than down onto the ticks under
-     it, which a finger aims at too. not wider at the sides: coins stand 16px apart in a crowded
-     stretch, and a wider reach took the face of the coin beside it */
-  .tl-coin::before {
-    inset: -25px -6px -6px;
-  }
 }
