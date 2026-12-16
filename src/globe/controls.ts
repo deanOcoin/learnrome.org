@@ -28,6 +28,16 @@ export const ARC_SPIN_MS = 300;
 export const ARC_COAST = (12 * Math.PI) / 180;
 const ARC_SPIN_MAX = ARC_COAST / ARC_SPIN_MS;
 
+// and from the whole world out, where the planet is a phone's width across, a thumb drawn across
+// the screen's narrow side turns it this far at most (radians). the middle's own rate there is
+// about 0.27 degrees a pixel, and the drag of that flick alone turned the globe 76 degrees
+export const ARC_SWEEP = (60 * Math.PI) / 180;
+
+/** radians a pixel of a thumb's drag from far out: the middle of the view's own rate, held to ARC_SWEEP across the narrow side */
+export function arcRate(distance: number, focalPx: number, side: number): number {
+  return Math.min(distance / focalPx, ARC_SWEEP / Math.max(1, side));
+}
+
 /** how far a coast that starts at this rate (radians a ms) and slows at this one turns the globe in all */
 export function coastArc(rate: number, ms: number): number {
   return rate * ms;
@@ -252,7 +262,7 @@ export class Controls {
     }
     if (this.mode === 'rotate' && this.arc) {
       // the view's middle turns by the drag at the middle's own rate, and shows through the band's give
-      const k = this.cam.view.distance / this.cam.focalPx();
+      const k = arcRate(this.cam.view.distance, this.cam.focalPx(), Math.min(this.cam.width, this.cam.height));
       const axis = this.cam.up.clone().multiplyScalar(x - px).add(this.cam.right.clone().multiplyScalar(y - py));
       const ang = axis.length() * k;
       if (ang > 0) {

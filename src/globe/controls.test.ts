@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARC_COAST, ARC_SPIN_MS, BAND, BAND_GIVE, arcSpinRate, bandFrom, coastArc, give, inBand } from './controls';
+import { ARC_COAST, ARC_SPIN_MS, BAND, BAND_GIVE, arcRate, arcSpinRate, bandFrom, coastArc, give, inBand } from './controls';
 
 // one quick flick across a phone from far out (280 px in 80 ms at the whole world's distance)
 // carried the globe from Europe to Brazil: its coast is held to a sensible arc
@@ -11,6 +11,17 @@ describe("a thumb's flick from far out", () => {
     expect(deg(coastArc(arcSpinRate(fast), ARC_SPIN_MS))).toBeLessThanOrEqual(12.001);
     expect(deg(coastArc(arcSpinRate(fast * 10), ARC_SPIN_MS))).toBeLessThanOrEqual(12.001);
     expect(deg(ARC_COAST)).toBeLessThanOrEqual(15);
+  });
+
+  it('turns the globe a sensible arc for the drag itself from the whole world out, and as before from nearer', () => {
+    const deg = (r: number) => (r * 180) / Math.PI;
+    // an iPhone, 393 by 852: the camera's focal length in px for its 32 degree view
+    const focal = 426 / Math.tan((16 * Math.PI) / 180);
+    // the whole world (7 radii out): 280 px of drag and the most it can coast, together under 60 degrees
+    expect(deg(280 * arcRate(7, focal, 393) + ARC_COAST)).toBeLessThan(60);
+    expect(deg(393 * arcRate(7, focal, 393))).toBeCloseTo(60, 5);
+    // a province's distance keeps the middle's own rate
+    expect(arcRate(1.2, focal, 393)).toBeCloseTo(1.2 / focal, 9);
   });
 
   it('still coasts a slow flick in proportion to the hand', () => {
