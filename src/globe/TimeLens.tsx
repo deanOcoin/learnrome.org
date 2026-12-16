@@ -56,8 +56,9 @@ interface Props {
 const GAP = 14;
 // a turn this near a tick (degrees) settles on it
 const SNAP = 3.2;
-// a wheel's travel, in px, that makes one step: a trackpad sends many small deltas
-const WHEEL_STEP = 60;
+// a wheel's travel, in px, that makes one step: a mouse's notch is one (Chrome sends 50 to 120 px
+// for it), a trackpad sends many small deltas that add up to one
+const WHEEL_STEP = 40;
 // a swipe along the readout this long (px) is a step
 const SWIPE_STEP = 44;
 
@@ -137,7 +138,9 @@ export function TimeLens(props: Props) {
       e.stopPropagation();
       // a pinch on a trackpad comes as the wheel with ctrl held: it is not a turn
       if (e.ctrlKey) return;
-      wheel.current += Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      // a wheel that counts in lines rather than pixels: a line is about 16 px
+      const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+      wheel.current += (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * k;
       if (Math.abs(wheel.current) >= WHEEL_STEP) {
         cb.current.onStep(wheel.current > 0 ? 1 : -1);
         wheel.current = 0;
@@ -328,7 +331,8 @@ export function TimeLens(props: Props) {
           type="button"
           className="time-lens-close"
           aria-label="Close the time lens"
-          style={{ left: view.x + view.r * 0.7071 + (touch ? 10 : 8), top: view.y - view.r * 0.7071 - (touch ? 10 : 8) }}
+          // up on the right, clear of the rim's own reach (a hand on the hairline turns time)
+          style={{ left: view.x + (view.r + (touch ? 38 : 26)) * 0.7071, top: view.y - (view.r + (touch ? 38 : 26)) * 0.7071 }}
           onClick={onClose}
         >
           <svg viewBox="0 0 12 12" aria-hidden="true">
