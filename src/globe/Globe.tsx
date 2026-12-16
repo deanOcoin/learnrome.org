@@ -793,9 +793,14 @@ function wordPlaces(e: RomeEvent, world: World | null, alone: boolean): LonLat[]
   return rome && prose && /\bRome\b/.test(`${e.title} ${prose.body}`) ? [rome] : [];
 }
 
-/** the events tied to this one (what led to it, what came of it) that put a mark of their own on the globe, the nearest in time first, six at most */
+/**
+ * the events that led to this one and put a mark of their own on the globe, the nearest in time
+ * first, six at most. what came of it is not marked: the globe shows the world as it stood that
+ * year, and Trasimene's swords on the map of 390 BCE said otherwise. a row of What came of it
+ * still draws its line when pointed at (the thread)
+ */
 function tiesOf(e: RomeEvent, events: RomeEvent[]) {
-  const tied = events.filter((o) => e.connects?.includes(o.id) || o.connects?.includes(e.id));
+  const tied = events.filter((o) => o.year <= e.year && (e.connects?.includes(o.id) || o.connects?.includes(e.id)));
   return tied
     .map((o) => ({ o, there: threadEnds(e, o)?.there }))
     .filter((t) => t.there?.mark)
