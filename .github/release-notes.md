@@ -1,6 +1,18 @@
 The complete site as static files: HTML, JS, CSS, fonts, the event corpus, the globe's imagery tiles and a reading page for every event. Unzip it onto any static host (or run `npx serve .` inside the folder) and it works as-is. There is no server, no analytics and no network call at runtime.
 
-Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.1.3-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.2.0-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+
+New in 3.2:
+
+- The time lens. On any entry with a place, press the lens beside the globe, T, or "Compare with" in the reading, and a glass opens over the entry's own ground showing it in another year: the territory, the frontier, the roads and works that stood, and that year's names. A line under it says what differs, which entries fall in between and what each changed there, and where the map simplifies. Turn its rim (or twist two fingers on a phone) to move through the years that changed something inside it; Return, a double-click or a double-tap steps through, and the glass's year becomes the globe's. Seventeen comparisons are written by hand, each with the sources' doubt beside its claim, among them the founding of Rome, Dacia, Alexandria, Jerusalem under Bar Kokhba, Gaul, Vesuvius, Teutoburg and Italy in 476.
+- A change spreads out from where it happened. When an entry moves a frontier, the lands take their new color outward from its place, nearest first, once the camera has landed.
+- A calmer screen. The interface is flat planes of near-black with one hairline, no frosted glass; the top bar is Search, Rulers and Menu; the reading stands on the night beside the globe, with no box around it; gold is kept for Rome's lands and the year.
+- The globe reads better: a deeper sea and warmer land, lit from far out like a film's Earth; Rome's gold holds over desert and forest alike; names on gold or bright sand stay readable; from far out small lands' names give way rather than stack, and the entry's own lands keep theirs; the entry's own road, route or wall is drawn a step heavier; and in the opening's film Rome's name stands on Latium.
+- The timeline has a scale of round years under the line, a hairline between eras too narrow to name, and on a phone a swipe up from it lifts the reading instead of jumping it.
+- Search lists each result with its date, the words that matched and what it is; a year typed comes first with who ruled then.
+- The reading offers "Compare with" and a year wherever the lens has something to show, names the last change near a quiet entry's place, and its foot gives an entry's whole span.
+- On a phone held sideways the reading runs down beside a timeline wide enough to use, and the controls step out of each other's way.
+- Touch targets, focus rings, headings and landmarks were gone over; the reading is the page's main part on a phone and a desktop alike.
 
 In 3.1.3:
 
