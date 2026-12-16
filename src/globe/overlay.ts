@@ -42,6 +42,10 @@ interface Fill {
   pulse: number;
   /** the flash holds until then (performance.now), so it is still bright when the camera lands */
   pulseAt: number;
+  /** the time lens's strength for this fill (Roman fills only); 0 while the lens is closed */
+  lensStrength: number;
+  /** on this side of the planet, as the last cull found it */
+  facing: boolean;
 }
 
 const ROMAN_STYLE: Record<string, { colour: string; strength: number; pattern: number }> = {
@@ -106,6 +110,8 @@ export class OverlayLayer {
   private selection: Mesh | null = null;
   private selectionMat: ShaderMaterial;
   private romanGeoms = new Map<string, BufferGeometry>();
+  /** 1 while the lens's year is being drawn; shared by every Roman fill */
+  private lensPass: IUniform<number> = { value: 0 };
 
   constructor(
     private shared: Record<string, IUniform>,
@@ -117,6 +123,7 @@ export class OverlayLayer {
       if (!g) continue;
       this.romanGeoms.set(id, g);
       const f = this.makeFill(g, 0);
+      f.mat.uniforms.uLensPass = this.lensPass;
       // the corpus claims its pixels
       f.mat.stencilWrite = true;
       f.mat.stencilRef = 3;
@@ -139,10 +146,15 @@ export class OverlayLayer {
       uniforms: {
         uCamPos: this.shared.uCamPos,
         uDpr: this.shared.uDpr,
+        uFragOffset: this.shared.uFragOffset ?? { value: [0, 0] },
         uColor: { value: [0, 0, 0] },
         uStrength: { value: 0 },
         uPattern: { value: 0 },
         uPulse: { value: 0 },
+        uLensPass: { value: 0 },
+        uColorL: { value: [0, 0, 0] },
+        uStrengthL: { value: 0 },
+        uPatternL: { value: 0 },
       },
       blending: NoBlending,
       depthTest: false,
@@ -156,7 +168,7 @@ export class OverlayLayer {
     const mat = this.material();
     const mesh = new Mesh(g, mat);
     mesh.renderOrder = order;
-    return { mesh, mat, strength: 0, target: 0, colour: [0, 0, 0], colourTo: [0, 0, 0], mixT: 1, pulse: 0, pulseAt: 0 };
+    return { mesh, mat, strength: 0, target: 0, colour: [0, 0, 0], colourTo: [0, 0, 0], mixT: 1, pulse: 0, pulseAt: 0, lensStrength: 0, facing: false };
   }
 
   /**
@@ -191,6 +203,47 @@ export class OverlayLayer {
       }
       // claim pixels only where the corpus actually says something
       f.mat.stencilWrite = target > 0;
+    }
+  }
+
+  /**
+   * the corpus as it stood in the lens's year: each Roman fill keeps a second colour and strength
+   * for it, read only while drawLens runs. the same meshes, so the lens costs no geometry
+   */
+  setLensRoman(control: Record<RegionId, ControlStatus> | null) {
+    for (const [id, f] of this.roman) {
+      const style = control ? ROMAN_STYLE[control[id as RegionId] ?? 'unshown'] : undefined;
+      f.lensStrength = style ? style.strength : 0;
+      f.mat.uniforms.uStrengthL.value = f.lensStrength;
+      f.mat.uniforms.uPatternL.value = style ? style.pattern : 0;
+      if (style) f.mat.uniforms.uColorL.value = cssLinear(style.colour);
+    }
+  }
+
+  /**
+   * draw the lens's year: the scene once more with every Roman fill at its lens status, claiming
+   * the stencil where that year's corpus has a say, so the world's fills and borders give way to
+   * it there as they do to the year on screen. the world itself stays the year on screen's
+   */
+  drawLens(draw: () => void) {
+    this.lensPass.value = 1;
+    const was: [Fill, boolean, boolean][] = [];
+    for (const f of this.roman.values()) {
+      was.push([f, f.mesh.visible, f.mat.stencilWrite]);
+      f.mesh.visible = f.facing && f.lensStrength > 0.002;
+      f.mat.stencilWrite = f.lensStrength > 0;
+    }
+    const sel = this.selection?.visible;
+    if (this.selection) this.selection.visible = false;
+    try {
+      draw();
+    } finally {
+      this.lensPass.value = 0;
+      for (const [f, v, st] of was) {
+        f.mesh.visible = v;
+        f.mat.stencilWrite = st;
+      }
+      if (this.selection) this.selection.visible = sel ?? true;
     }
   }
 
@@ -320,7 +373,8 @@ export class OverlayLayer {
     const distance = camera.length();
     const check = (f: Fill) => {
       const b = f.mesh.geometry.boundingSphere!;
-      f.mesh.visible = (f.strength > 0.002 || f.pulse > 0) && b.center.dot(camera) + b.radius * distance >= 0.99;
+      f.facing = b.center.dot(camera) + b.radius * distance >= 0.99;
+      f.mesh.visible = (f.strength > 0.002 || f.pulse > 0) && f.facing;
     };
     this.roman.forEach(check);
     this.world.forEach(check);

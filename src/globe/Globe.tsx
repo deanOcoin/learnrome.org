@@ -2,7 +2,8 @@
 // layer) arrives with this chunk, after the reading panel and timeline have painted
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { GlobeEngine, type Pick, type RegionGeo, type RegionGlobe } from './engine';
+import { GlobeEngine, type LensAsk, type Pick, type RegionGeo, type RegionGlobe } from './engine';
+import { TimeLens, type LensState } from './TimeLens';
 import { World, type CompiledWorld } from './world';
 import { useWorldNotesState, wantWorldNotes } from '../lib/worldNotes';
 import { REGION_META } from '../data/regionMeta';
@@ -150,6 +151,45 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const sayRef = useRef<Pick | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
+  // the time lens: where it is and which event's map it shows. the engine draws it, TimeLens holds it
+  const [lens, setLens] = useState<LensState | null>(null);
+  const lensRef = useRef(lens);
+  lensRef.current = lens;
+  const [hostSize, setHostSize] = useState({ w: 1, h: 1 });
+  const lensFor = (ask: LensAsk | null): LensState | null => {
+    const host = hostRef.current;
+    const engine = engineRef.current;
+    if (!ask || !host || !engine) return null;
+    const P = propsRef.current;
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    const tl = buildControlTimeline(P.events);
+    const i = Math.max(0, P.events.findIndex((e) => e.id === P.event.id));
+    let index: number;
+    if (ask.event) index = Math.max(0, P.events.findIndex((e) => e.id === ask.event));
+    else if (ask.year != null) index = lastAtOrBefore(P.events, ask.year);
+    // the map before the entry's own change, as it stood in the last year before the entry's (so the
+    // glass never carries the year on screen); an entry that changes nothing, a century before it
+    else if (i > 0 && tl.diffAt(i).length) {
+      const before = lastAtOrBefore(P.events, P.event.year - 1);
+      index = P.events[before].year < P.event.year ? before : i - 1;
+    } else index = lastAtOrBefore(P.events, P.event.year - 100);
+    const r = ask.r ?? Math.round(Math.min(210, Math.max(110, Math.min(w, h) * 0.2)));
+    let at: { x: number; y: number } | null = null;
+    if (ask.at) at = engine.screenOf(ask.at);
+    else if (ask.x != null && ask.y != null) at = { x: ask.x, y: ask.y };
+    else {
+      // over what the entry changed, when that is in view; else the middle of the free area
+      const first = P.changed.map((id) => REGION_META[id]?.labelAnchor).find(Boolean);
+      const p = first ? engine.screenOf(first) : null;
+      const ins = P.insets;
+      at = p && p.x > ins.left + r * 0.5 && p.x < w - ins.right - r * 0.5 && p.y > ins.top && p.y < h - ins.bottom ? p : { x: ins.left + (w - ins.left - ins.right) / 2, y: ins.top + (h - ins.top - ins.bottom) / 2 };
+    }
+    if (!at) return null;
+    return { x: at.x, y: at.y, r, index };
+  };
+  const lensForRef = useRef(lensFor);
+  lensForRef.current = lensFor;
   // the event last put on the globe: a story that ends on another one frames that instead
   const lastEvent = useRef<string | null>(null);
   // the event the globe showed when `still` began: going back to it when still ends is no flight
@@ -325,7 +365,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       },
       storyBegan: () => {
         looked.current = null;
-        if (alive) setTip(null);
+        if (alive) {
+          setTip(null);
+          setLens(null);
+        }
+      },
+      lens: (ask) => {
+        if (alive) setLens(lensForRef.current(ask));
       },
       // the story is over: the app's picture as the props hold it now, and the camera back where
       // it was (or on the app's new event, if the story ended by opening one)
@@ -422,6 +468,64 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   }, []);
 
   const { event, control, insets, selectedRegion, selectedPolity, veil = true, avoid } = props;
+
+  // the lens's year drawn by the engine: a new entry keeps the glass where it is, on the year it shows
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine || !dataReady) return;
+    if (!lens || engine.storyActive) {
+      engine.applyLens(null);
+      return;
+    }
+    const P = propsRef.current;
+    engine.applyLens({ x: lens.x, y: lens.y, r: lens.r, year: P.events[lens.index].year, control: buildControlTimeline(P.events).stateAt(lens.index) });
+  }, [lens, dataReady, event.id]);
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const ro = new ResizeObserver(() => setHostSize({ w: host.clientWidth, h: host.clientHeight }));
+    ro.observe(host);
+    return () => ro.disconnect();
+  }, []);
+  // Escape closes the lens before anything else it would close
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !lensRef.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setLens(null);
+    };
+    window.addEventListener('keydown', onEsc, true);
+    return () => window.removeEventListener('keydown', onEsc, true);
+  }, []);
+  // T opens the lens over the entry's change, and closes it
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 't' && e.key !== 'T') return;
+      const t = e.target as HTMLElement;
+      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector('[aria-modal="true"]') || engineRef.current?.storyActive) return;
+      e.preventDefault();
+      if (lensRef.current) setLens(null);
+      else {
+        setLens(lensForRef.current({}));
+        // the glass takes the keyboard, so its arrows move it at once
+        requestAnimationFrame(() => document.querySelector<HTMLElement>('.time-lens')?.focus());
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const stepLens = (d: -1 | 1) => {
+    setLens((l) => {
+      if (!l) return l;
+      const P = propsRef.current;
+      const tl = buildControlTimeline(P.events);
+      // a step is a change of the map: events that changed nothing would show the same glass
+      for (let j = l.index + d; j >= 0 && j < P.events.length; j += d) if (tl.diffAt(j).length) return { ...l, index: j };
+      return l;
+    });
+  };
 
   // a card belongs to the moment it was raised: a new event moves the camera away from it, and
   // Escape puts it away like everything else that floats over the globe (the app sees the card
@@ -719,6 +823,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   }, [tip, tipBody, room, keyBox]);
 
   return (
+    <>
     <div className="globe-host absolute inset-0 overflow-hidden" role="img" aria-label={`Globe showing ${formatYear(event.year)}: ${event.title}`} aria-describedby={ON_THE_GLOBE_ID}>
       <div ref={hostRef} className="absolute inset-0 touch-none select-none" />
       <div ref={labelRef} className="gl-labels pointer-events-none absolute inset-0 overflow-hidden" />
@@ -729,8 +834,27 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         </div>
       )}
     </div>
+    {lens && dataReady && (
+      <TimeLens
+        lens={lens}
+        year={props.events[lens.index].year}
+        nowYear={event.year}
+        bounds={hostSize}
+        onMove={(x, y) => setLens((l) => (l ? { ...l, x, y } : l))}
+        onStep={stepLens}
+        onClose={() => setLens(null)}
+      />
+    )}
+    </>
   );
 });
+
+/** the last event at or before a year (the first, for a year before them all) */
+function lastAtOrBefore(events: RomeEvent[], year: number): number {
+  let j = 0;
+  for (let k = 0; k < events.length; k++) if (events[k].year <= year) j = k;
+  return j;
+}
 
 export default Globe;
 

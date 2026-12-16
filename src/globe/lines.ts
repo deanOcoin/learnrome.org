@@ -1,7 +1,7 @@
 // borders, outlines and the paths armies and peoples took, drawn on the sphere with a width
 // measured in screen pixels so they stay crisp at every distance
 
-import { DoubleSide, Mesh, NormalBlending, Scene, ShaderMaterial, type IUniform } from 'three';
+import { DoubleSide, Mesh, NormalBlending, Scene, ShaderMaterial, Vector4, type IUniform } from 'three';
 import { LINE_FRAG, LINE_VERT } from './shaders';
 import { joinLines, lineBuffers, lineGeometry, type LineBuffers } from './mesh';
 import { cssLinear } from './palette';
@@ -52,6 +52,9 @@ export class LineSet {
         uLength: { value: 1 },
         uLit: { value: style.lit === false ? 0 : 1 },
         uTail: { value: 0 },
+        // the time lens's circle, shared; which side of it this set draws on (0: both)
+        uLens: shared.uLens ?? { value: new Vector4() },
+        uLensSide: { value: 0 },
       },
       transparent: true,
       blending: NormalBlending,

@@ -43,6 +43,11 @@ uniform float uSlopeK;
 uniform float uExposure;
 uniform float uPxPerRad;
 uniform float uTintFade;
+// the time lens: another year's territory inside a circle on screen. x, y, radius and feather in
+// the drawing buffer's pixels (gl_FragCoord's frame); a radius of 0 is a closed lens
+uniform sampler2D uOverlayLens;
+uniform vec4 uLens;
+uniform vec4 uLensBox; // the lens target's corner and 1 / its size, buffer px
 varying vec2 vUv;
 varying vec3 vPos;
 
@@ -82,6 +87,15 @@ void main() {
 
   // territory, drawn in screen space and laid into the land so it takes the terrain's light
   vec4 ov = texture2D(uOverlay, gl_FragCoord.xy / uViewport);
+  // inside the lens the other year's territory, over the same ground: only the overlay changes,
+  // so the terrain runs on through the glass and the centuries change in it
+  float inLens = 0.0;
+  float lensD = 0.0;
+  if (uLens.z > 0.0) {
+    lensD = length(gl_FragCoord.xy - uLens.xy);
+    inLens = 1.0 - smoothstep(uLens.z - uLens.w, uLens.z, lensD);
+    if (inLens > 0.0) ov = mix(ov, texture2D(uOverlayLens, (gl_FragCoord.xy - uLensBox.xy) * uLensBox.zw), inLens);
+  }
   // territory steps back as you come in close, the land itself is the point down there
   ov *= uTintFade;
   if (ov.a > 0.002) {
@@ -173,6 +187,13 @@ void main() {
   // the real thing washes the ground out more than a map can afford; keep a third of it,
   // which still thickens properly toward the limb
   L = L * mix(vec3(1.0), trans, 0.42) + haze * 0.3;
+
+  if (inLens > 0.0) {
+    // the glass: a breath more light inside, falling off into a soft shade just inside the rim,
+    // so the circle reads as a lens laid on the planet rather than a hole cut in it
+    float edge = smoothstep(uLens.z - uLens.w * 4.0, uLens.z - uLens.w * 0.5, lensD);
+    L *= mix(1.04, 0.8, edge) * inLens + (1.0 - inLens);
+  }
 
   gl_FragColor = vec4(displayColour(L, uExposure), 1.0);
 }
@@ -316,22 +337,32 @@ uniform float uStrength;
 uniform float uPattern; // 0 solid, 1 hatched, 2 dotted
 uniform float uPulse;
 uniform float uDpr;
+// 1 while the lens's year is drawn: a Roman fill takes its status for that year (L), and no flash
+uniform float uLensPass;
+uniform vec3 uColorL;
+uniform float uStrengthL;
+uniform float uPatternL;
+uniform vec2 uFragOffset; // the lens's target is a square cut from the window: where it lies in it
 varying vec3 vPos;
 void main() {
   if (dot(normalize(vPos), uCamPos) < 1.0) discard;
-  float a = uStrength;
-  vec2 fc = gl_FragCoord.xy / uDpr;
-  if (uPattern > 0.5 && uPattern < 1.5) {
+  bool lens = uLensPass > 0.5;
+  float a = lens ? uStrengthL : uStrength;
+  float pattern = lens ? uPatternL : uPattern;
+  vec3 colour = lens ? uColorL : uColor;
+  float pulse = lens ? 0.0 : uPulse;
+  vec2 fc = (gl_FragCoord.xy + uFragOffset) / uDpr;
+  if (pattern > 0.5 && pattern < 1.5) {
     // breakaway: Roman fabric not obeying Rome, the provincial colour cut by a hatch
     float s = mod(fc.x + fc.y, 8.0);
     a *= smoothstep(2.4, 3.4, s) * (1.0 - smoothstep(6.6, 7.6, s)) * 0.85 + 0.15;
-  } else if (uPattern > 1.5) {
+  } else if (pattern > 1.5) {
     // transient: held, but not for long
     vec2 cell = mod(fc, 7.0) - 3.5;
     a *= mix(0.25, 1.0, smoothstep(1.2, 2.0, length(cell)));
   }
-  vec3 col = mix(uColor, vec3(1.0, 0.96, 0.88), uPulse * 0.7);
-  a = max(a, uPulse * 0.55);
+  vec3 col = mix(colour, vec3(1.0, 0.96, 0.88), pulse * 0.7);
+  a = max(a, pulse * 0.55);
   gl_FragColor = vec4(col * a, a);
 }
 `;
@@ -388,16 +419,26 @@ uniform vec3 uSun;
 uniform float uLit;
 uniform float uTail; // px of line behind its head drawn hotter (a story's route); 0 for none
 uniform float uRim; // px of dark edge either side of the line (a road, which is pale on pale land); 0 for none
+// the time lens (GLOBE_FRAG's uLens) and which side of it this line belongs to: 1 the year on
+// screen, gone inside the glass; -1 the lens's year, drawn only inside it; 0 everywhere
+uniform vec4 uLens;
+uniform float uLensSide;
 varying float vSide;
 varying float vAlong;
 varying vec3 vPos;
 void main() {
   if (dot(normalize(vPos), uCamPos) < 0.995) discard;
   if (vAlong > uProgress * uLength) discard;
+  float lensCut = 1.0;
+  if (uLensSide != 0.0) {
+    float inside = uLens.z > 0.0 ? 1.0 - smoothstep(uLens.z - uLens.w, uLens.z, length(gl_FragCoord.xy - uLens.xy)) : 0.0;
+    lensCut = uLensSide > 0.0 ? 1.0 - inside : inside;
+    if (lensCut <= 0.0) discard;
+  }
   float edge = clamp(uWidth * 0.5 + 0.5 - abs(vSide), 0.0, 1.0);
   // with no rim this is the line's own coverage, as it always was
   float cover = clamp(uWidth * 0.5 + uRim + 0.5 - abs(vSide), 0.0, 1.0);
-  float a = uOpacity * (edge + (cover - edge) * 0.5);
+  float a = uOpacity * (edge + (cover - edge) * 0.5) * lensCut;
   if (uDash.y > 0.0) {
     float d = mod(vAlong * uPxPerRad, uDash.x + uDash.y);
     a *= smoothstep(uDash.x + 0.8, uDash.x, d) * smoothstep(0.0, 0.8, d);

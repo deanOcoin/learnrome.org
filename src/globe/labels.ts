@@ -177,6 +177,8 @@ export interface LabelSpec {
   dim?: number;
   /** one of the places the reading is about: set a little stronger. a class on the name it already has, so it never blinks as that changes */
   strong?: boolean;
+  /** a name of the time lens's year: shown only whole inside the lens, where every other name gives way */
+  lens?: boolean;
 }
 
 interface Live {
@@ -214,6 +216,17 @@ export class LabelLayer {
   private drawn: { id: string; press: boolean; rect: [number, number, number, number] }[] = [];
   /** screen rectangles the chrome sits in (the year, the key, the buttons): names keep clear */
   avoid: [number, number, number, number][] = [];
+  /** the time lens, css px: x, y, radius. only its own names stand inside it */
+  private lensCircle: [number, number, number] | null = null;
+
+  setLens(c: [number, number, number] | null) {
+    const was = this.lensCircle;
+    if (!c && !was) return;
+    if (c && was && c[0] === was[0] && c[1] === was[1] && c[2] === was[2]) return;
+    this.lensCircle = c;
+    this.stale = true;
+    this.onChange?.();
+  }
   /** names that may show; the rest are hidden (a story's cinematic shot quiets the app's names). null: all */
   only: ((s: LabelSpec) => boolean) | null = null;
   /** an opacity of the owner's own, by id, times the fade toward the limb; 0 hides and frees the space */
@@ -529,6 +542,12 @@ export class LabelLayer {
           }
         }
       }
+      // the lens shows another year: the year on screen's names stay out of it, and its own stay in
+      const lc = this.lensCircle;
+      if (lc ? (s.lens ? !rectInCircle(rect, lc, 10) : rectHitsCircle(rect, lc, 4)) : s.lens) {
+        this.hide(l);
+        continue;
+      }
       const hit = hits(rect);
       // a name the window edge would cut in half reads worse than no name at all
       const cut = rect[0] < pad || rect[1] < pad || rect[2] > cam.width - pad || rect[3] > cam.height - pad;
@@ -612,4 +631,18 @@ export class LabelLayer {
     for (const l of this.live.values()) l.el.remove();
     this.live.clear();
   }
+}
+
+/** some of the rectangle lies within the circle, widened by pad */
+function rectHitsCircle(r: [number, number, number, number], c: [number, number, number], pad: number): boolean {
+  const dx = c[0] - Math.max(r[0], Math.min(c[0], r[2]));
+  const dy = c[1] - Math.max(r[1], Math.min(c[1], r[3]));
+  return dx * dx + dy * dy < (c[2] + pad) * (c[2] + pad);
+}
+
+/** all of the rectangle lies within the circle, pad inside its rim */
+function rectInCircle(r: [number, number, number, number], c: [number, number, number], pad: number): boolean {
+  const R = Math.max(0, c[2] - pad);
+  for (const x of [r[0], r[2]]) for (const y of [r[1], r[3]]) if ((x - c[0]) ** 2 + (y - c[1]) ** 2 > R * R) return false;
+  return true;
 }

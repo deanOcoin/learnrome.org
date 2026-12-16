@@ -30,6 +30,7 @@ import {
   SrcAlphaFactor,
   Vector2,
   Vector3,
+  Vector4,
   WebGLRenderTarget,
   WebGLRenderer,
   GreaterStencilFunc,
@@ -113,8 +114,29 @@ export interface GlobeCallbacks {
   romanAfter?: (eventId: string) => Record<RegionId, ControlStatus> | null;
   /** a story took the globe: whatever the app had raised over it goes */
   storyBegan?: () => void;
+  /** the time lens asked for from outside the app (the debug hook): the app owns its state */
+  lens?: (ask: LensAsk | null) => void;
   /** a story ended and its layers are gone: give the globe the app's picture back and take the camera back to `back` */
   storyEnded?: (back: ViewState | null, watched: boolean) => void;
+}
+
+/** the time lens on screen: css px, and the corpus as it stood in its year */
+export interface Lens {
+  x: number;
+  y: number;
+  r: number;
+  year: number;
+  control: Record<RegionId, ControlStatus>;
+}
+
+/** a lens asked for by place or by screen point, and by an event or a year */
+export interface LensAsk {
+  x?: number;
+  y?: number;
+  at?: LonLat;
+  r?: number;
+  event?: string;
+  year?: number;
 }
 
 export interface RegionGeo {
@@ -158,6 +180,11 @@ const PREFETCH_HOLD_MS = 15000;
 const FAST_STEP_MS = 450;
 // a slice of warming ahead, when the page has no idle time to offer
 const WARM_SLICE_MS = 4;
+
+// how many of the lens's year's names the glass holds at most
+const LENS_NAMES = 4;
+// the Roman borders the time lens cuts at its rim, and draws again inside it for its own year
+const LENS_LINES = ['province', 'frontierGlow', 'frontier', 'contested', 'rival', 'lost'] as const;
 
 const STYLES: Record<string, LineStyle> = {
   province: { colour: '--color-ink', width: 0.8, opacity: 0.2 },
@@ -233,6 +260,14 @@ export class GlobeEngine {
   private tiles: TileLayer | null = null;
   private overlay: OverlayLayer | null = null;
   private overlayRT: WebGLRenderTarget;
+  /** the time lens's year, drawn only while the lens is open; made on first use, let go on close */
+  private lensRT: WebGLRenderTarget | null = null;
+  private lens: Lens | null = null;
+  /** the lens's year's borders, drawn only inside the glass */
+  private lensLines = new Map<string, LineSet>();
+  private lensKey = '';
+  private lensProj = new Matrix4();
+  private lensNarrow = new Matrix4();
   private milkyRT: WebGLRenderTarget | null = null;
   private spaceScene = new Scene();
   private globeScene = new Scene();
@@ -431,6 +466,13 @@ export class GlobeEngine {
       uViewportCss: { value: new Vector2(1, 1) },
       uDpr: { value: 1 },
       uOverlay: { value: this.overlayRT.texture },
+      // never read while the lens is closed (uLens.z 0): the territory stands in for it
+      uOverlayLens: { value: this.overlayRT.texture },
+      uLens: { value: new Vector4(0, 0, 0, 1) },
+      // the lens's own target covers only its square: x, y of its corner and 1 / its size, buffer px
+      uLensBox: { value: new Vector4(0, 0, 1, 1) },
+      // added to gl_FragCoord by the fills' patterns, so a hatch keeps its phase in the lens's target
+      uFragOffset: { value: new Vector2(0, 0) },
       uKnownA: { value: this.knownTex[0] },
       uKnownB: { value: this.knownTex[1] },
       uKnownMix: { value: 1 },
@@ -633,6 +675,15 @@ export class GlobeEngine {
     for (const k of ['province', 'frontierGlow', 'frontier', 'contested', 'rival', 'lost', 'focus', 'selectionGlow', 'selection', 'point']) {
       this.romanLines.set(k, new LineSet(this.lineScene, this.shared, STYLES[k], k === 'selection' || k === 'point' ? 4 : k === 'selectionGlow' ? 3 : 1));
     }
+    // the year on screen's borders stop at the lens's rim; inside it, the lens's year's own
+    for (const k of LENS_LINES) {
+      this.romanLines.get(k)!.mat.uniforms.uLensSide.value = 1;
+      const l = new LineSet(this.lineScene, this.shared, STYLES[k], 1);
+      l.mat.uniforms.uLensSide.value = -1;
+      this.lensLines.set(k, l);
+    }
+    this.lensKey = '';
+    if (this.lens) this.overlay.setLensRoman(this.lens.control);
     const firm = new LineSet(this.overlay.scene, this.shared, STYLES.worldFirm, 4, 'overlay');
     const soft = new LineSet(this.overlay.scene, this.shared, STYLES.worldSoft, 4, 'overlay');
     // world borders live in the territory target: under the corpus, above the world's fills
@@ -1450,10 +1501,28 @@ export class GlobeEngine {
     const key = this.regions.map((r) => this.control[r.id as RegionId] ?? '').join(',');
     if (key === this.romanKey) return;
     this.romanKey = key;
+    const groups = this.romanGroups(this.control);
+    for (const [k, lines] of Object.entries(groups)) this.romanLines.get(k)?.set(lines);
+    this.romanLines.get('frontierGlow')?.set(groups.frontier);
+  }
+
+  /** the lens's year's borders, built only when its statuses change */
+  private rebuildLensLines() {
+    const lens = this.lens;
+    const key = lens ? this.regions.map((r) => lens.control[r.id as RegionId] ?? '').join(',') : '';
+    if (key === this.lensKey) return;
+    this.lensKey = key;
+    const groups = lens ? this.romanGroups(lens.control) : null;
+    for (const k of LENS_LINES) this.lensLines.get(k)?.set(groups ? (k === 'frontierGlow' ? groups.frontier : groups[k]) : []);
+    // drawn whole at once: the glass shows a year, it does not animate into one
+    for (const l of this.lensLines.values()) l.hold(l.target);
+  }
+
+  private romanGroups(control: Record<string, ControlStatus>): Record<string, LonLat[][]> {
     const groups: Record<string, LonLat[][]> = { province: [], frontier: [], contested: [], rival: [], lost: [] };
     for (const arc of this.arcs) {
-      const sa = this.control[arc.a] ?? 'unshown';
-      const sb = this.control[arc.b] ?? 'unshown';
+      const sa = control[arc.a] ?? 'unshown';
+      const sb = control[arc.b] ?? 'unshown';
       const ra = ROMAN.has(sa);
       const rb = ROMAN.has(sb);
       const line = pairsOf(arc.line);
@@ -1468,9 +1537,55 @@ export class GlobeEngine {
         if (sa !== sb) groups.rival.push(line);
       }
     }
-    for (const r of this.regions) if (this.control[r.id] === 'lost') groups.lost.push(...this.outlineOf(r.id as RegionId));
-    for (const [k, lines] of Object.entries(groups)) this.romanLines.get(k)?.set(lines);
-    this.romanLines.get('frontierGlow')?.set(groups.frontier);
+    for (const r of this.regions) if (control[r.id] === 'lost') groups.lost.push(...this.outlineOf(r.id as RegionId));
+    return groups;
+  }
+
+  // ------------------------------------------------------------ the time lens
+
+  /**
+   * open, move or close the time lens. inside its circle the territory and Rome's frontier are
+   * the lens's year's, over the same ground; outside, the year on screen. the extra pass (the
+   * corpus drawn again into a second target, cut to the lens's square) runs only while it is open
+   */
+  applyLens(l: Lens | null) {
+    const was = this.lens;
+    this.lens = l;
+    if (!l) {
+      this.shared.uLens.value.set(0, 0, 0, 1);
+      this.shared.uOverlayLens.value = this.overlayRT.texture;
+      this.lensRT?.dispose();
+      this.lensRT = null;
+      this.labels.setLens(null);
+    } else {
+      if (!this.lensRT) {
+        // sized to the lens's square in render(): a few MB, where a second window-sized target with
+        // its four samples was over a hundred on a large screen
+        this.lensRT = new WebGLRenderTarget(1, 1, { samples: 4, stencilBuffer: true, depthBuffer: true, resolveDepthBuffer: false, resolveStencilBuffer: false, storeMultisampledDepthBuffer: false });
+        this.shared.uOverlayLens.value = this.lensRT.texture;
+      }
+      this.labels.setLens([l.x, l.y, l.r]);
+    }
+    if (!was || !l || was.control !== l.control || was.year !== l.year) {
+      this.overlay?.setLensRoman(l ? l.control : null);
+      this.rebuildLensLines();
+      this.relabel();
+    }
+    // moved: the few names the glass holds are the ones now under it (made at most every NAMES_MS)
+    else if (was.x !== l.x || was.y !== l.y || was.r !== l.r) this.relabel();
+    this.dirty = true;
+  }
+
+  /** where a place is on screen, css px; null behind the planet */
+  screenOf(at: LonLat): { x: number; y: number } | null {
+    this.cam.update();
+    const p = this.cam.project(toVec(at[0], at[1]), { x: 0, y: 0, front: false, facing: 0 });
+    return p.front ? { x: p.x, y: p.y } : null;
+  }
+
+  /** for shooting and the console: ask the app for a lens (null closes it) */
+  setLens(ask: LensAsk | null) {
+    this.cb.lens?.(ask);
   }
 
   private applyYear(instant: boolean) {
@@ -1800,6 +1915,37 @@ export class GlobeEngine {
       });
     }
     specs.push(...polityLabels);
+    // inside the time lens: the lands whose standing differs between its year and the year on
+    // screen, named as they were then. everything else is said by the fills and the frontier
+    const lens = this.lens;
+    if (lens && !this.storyOn) {
+      const said: LabelSpec[] = [];
+      for (const r of this.regions) {
+        const now = this.control[r.id] ?? 'unshown';
+        const then = lens.control[r.id as RegionId] ?? 'unshown';
+        if (now === then || (!shown(then) && !shown(now))) continue;
+        const m = this.regionMeta[r.id as RegionId];
+        if (!m) continue;
+        said.push({
+          id: `lens:${r.id}`,
+          at: m.labelAnchor,
+          text: shown(then) ? regionName(r.id as RegionId, then, m.name, lens.year) : m.name,
+          kind: 'region',
+          priority: 2400 + (statusRank[then] ?? 30) - m.labelMinZoom * 10,
+          minZoom: 9 + m.labelMinZoom * 9,
+          variant: `gl-lens${then.startsWith('rival') ? ' gl-rival' : ''}`,
+          muted: !shown(then),
+          lens: true,
+        });
+      }
+      // a few, the largest lands first: where a whole country changed hands (Italy in 476 against
+      // 117) every province of it differs, and seven names filled the glass
+      const inGlass = said.filter((x) => {
+        const p = this.screenOf(x.at);
+        return p && (p.x - lens.x) ** 2 + (p.y - lens.y) ** 2 < lens.r * lens.r;
+      });
+      specs.push(...inGlass.sort((a, b) => b.priority - a.priority).slice(0, LENS_NAMES));
+    }
     const carded = this.cardPlace();
     const extras = this.extras;
     // Rome, named as the powers are. above every province and city it could meet, so at the widths
@@ -2272,6 +2418,8 @@ export class GlobeEngine {
       r.setClearColor(0x000000, 0);
       r.clear(true, true, true);
       r.render(this.overlay.scene, cam.cam);
+      const lens = this.lens;
+      if (lens && this.lensRT) this.renderLens(lens, this.lensRT);
     }
     r.setRenderTarget(null);
     r.setClearColor(0x000000, 1);
@@ -2309,6 +2457,53 @@ export class GlobeEngine {
     } else if (!this.ready && !this.gaveUp && this.tiles?.baseFailed()) {
       this.gaveUp = true;
       this.cb.failed('imagery');
+    }
+  }
+
+  /**
+   * the lens's year into its own target, which covers only the lens's square: the camera's
+   * projection is narrowed to that square (a scale and shift in clip space), so the second pass
+   * costs the lens's pixels and its memory, not the window's
+   */
+  private renderLens(lens: Lens, rt: WebGLRenderTarget) {
+    const r = this.renderer;
+    const sh = this.shared;
+    const cam = this.cam.cam;
+    const dpr = this.dpr;
+    const W = sh.uViewport.value.x;
+    const H = sh.uViewport.value.y;
+    const cx = lens.x * dpr;
+    const cy = H - lens.y * dpr;
+    const rr = lens.r * dpr;
+    sh.uLens.value.set(cx, cy, rr, Math.max(1.5, 2.2 * dpr));
+    const S = 2 * Math.ceil(rr + 4);
+    const x0 = Math.floor(cx - S / 2);
+    const y0 = Math.floor(cy - S / 2);
+    if (rt.width !== S || rt.height !== S) rt.setSize(S, S);
+    sh.uLensBox.value.set(x0, y0, 1 / S, 1 / S);
+    // clip space of the whole window to clip space of the square
+    const kx = W / S;
+    const ky = H / S;
+    const ox = ((x0 + S / 2) / W) * 2 - 1;
+    const oy = ((y0 + S / 2) / H) * 2 - 1;
+    const proj = this.lensProj.copy(cam.projectionMatrix);
+    const narrow = this.lensNarrow.set(kx, 0, 0, -ox * kx, 0, ky, 0, -oy * ky, 0, 0, 1, 0, 0, 0, 0, 1);
+    cam.projectionMatrix.premultiply(narrow);
+    // the world's borders are widened in the target's own pixels
+    const vw = sh.uViewportCss.value;
+    const vwx = vw.x;
+    const vwy = vw.y;
+    vw.set(S / dpr, S / dpr);
+    sh.uFragOffset.value.set(x0, y0);
+    try {
+      r.setRenderTarget(rt);
+      r.clear(true, true, true);
+      const overlay = this.overlay!;
+      overlay.drawLens(() => r.render(overlay.scene, cam));
+    } finally {
+      cam.projectionMatrix.copy(proj);
+      vw.set(vwx, vwy);
+      sh.uFragOffset.value.set(0, 0);
     }
   }
 
@@ -2385,6 +2580,8 @@ export class GlobeEngine {
     this.worldLines?.firm.dispose();
     this.worldLines?.soft.dispose();
     this.overlayRT.dispose();
+    this.lensRT?.dispose();
+    for (const l of this.lensLines.values()) l.dispose();
     this.milkyRT?.dispose();
     for (const t of this.knownTex) t.dispose();
     this.renderer.dispose();
