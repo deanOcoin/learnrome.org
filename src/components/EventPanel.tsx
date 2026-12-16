@@ -186,13 +186,14 @@ const tagLabel = (t: Tag) => TAG_FILTERS.find((f) => f.value === t)?.label ?? t;
 const keepFocus = (from: HTMLElement) => (from.closest('[data-reader-scroll]') as HTMLElement | null)?.focus({ preventScroll: true });
 
 // where a region stands, said so it can follow 'from' or 'to', in the words a newcomer reads the
-// map by (the key's own: Rome is brighter where its hold is firmer). 'the Roman core' and 'outside
-// the story' were the corpus's words, and nobody could find either on the globe. Parthia's hands
-// are Persian ones once the Sasanians take over in 224
+// map by (the key's own: Rome is brighter where its hold is firmer). 'the Roman core' is the key's
+// own name for the brightest gold, and the honest one: before the Social War most of it was allies'
+// land, not Rome's ('Rome's own land' said otherwise of Cannae's Campania). Parthia's hands are
+// Persian ones once the Sasanians take over in 224
 function said(s: ControlStatus, year: number): string {
   switch (s) {
     case 'core':
-      return 'Rome’s own land';
+      return 'the Roman core';
     case 'client':
       return 'a client state under Rome';
     case 'transient':
@@ -216,7 +217,7 @@ function said(s: ControlStatus, year: number): string {
   }
 }
 
-/** the end of a sentence that names one region or several: 'go from Rome's own land to contested ground' */
+/** the end of a sentence that names one region or several: 'go from the Roman core to contested ground' */
 function changeTail(from: ControlStatus, to: ControlStatus, many: boolean, year: number): string {
   if (to === 'lost') return many ? 'are lost to Rome' : 'is lost to Rome';
   // a land the map hadn't drawn before simply comes onto it; one it stops drawing leaves it
@@ -228,10 +229,30 @@ function changeTail(from: ControlStatus, to: ControlStatus, many: boolean, year:
   return `${many ? 'go' : 'goes'} from ${said(from, year)} to ${said(to, year)}`;
 }
 
+const ROMAN_HOLD = new Set<ControlStatus>(['core', 'provincial', 'client']);
+
+/**
+ * went, knowing where the land stood before: one the map had not drawn came onto it, and one
+ * coming back to a Roman standing it had held before came back (Campania after Hannibal did not
+ * 'join' anything, and Moesia in 270 had been a province for centuries)
+ */
+function wentFrom(to: ControlStatus, from: ControlStatus | undefined, wasRoman: boolean, many: boolean, year: number): string {
+  if (from === 'unshown' && to !== 'unshown' && to !== 'lost') {
+    const how = to === 'rival-steppe' ? 'held by the peoples of the steppe' : to.startsWith('rival-') ? `in ${said(to, year)}` : `as ${said(to, year)}`;
+    return `came onto the map ${how}`;
+  }
+  if (wasRoman && from && !ROMAN_HOLD.has(from) && ROMAN_HOLD.has(to)) {
+    if (to === 'core') return 'came back to the Roman core';
+    if (to === 'provincial') return many ? 'were Roman provinces again' : 'was a Roman province again';
+    return 'came back under Rome';
+  }
+  return went(to, many, year);
+}
+
 // the same in the past tense, for the last change before a quiet event: [one, several]
 function went(to: ControlStatus, many: boolean, year: number): string {
   const v: Record<ControlStatus, [string, string]> = {
-    core: ['became Rome’s own land', 'became Rome’s own land'],
+    core: ['joined the Roman core', 'joined the Roman core'],
     provincial: ['became a Roman province', 'became Roman provinces'],
     client: ['became a client state', 'became client states'],
     contested: ['became contested ground', 'became contested ground'],
@@ -1653,21 +1674,35 @@ function unchangedNote(e: RomeEvent, horizon = false): string {
  */
 function LastChange({ timeline, events, index, onOpen, onPick }: { timeline: ControlTimeline; events: RomeEvent[]; index: number; onOpen: (r: RegionId, el: HTMLElement) => void; onPick: (id: string, el: HTMLElement) => void }) {
   const row = LAST_CHANGE_HERE[events[index]?.id];
-  const at = row ? events.find((e) => e.id === row[0]) : undefined;
+  const atIx = row ? events.findIndex((e) => e.id === row[0]) : -1;
+  const at = atIx >= 0 ? events[atIx] : undefined;
   if (!row || !at) return null;
   const year = events[index].year;
   const now = timeline.stateAt(index);
-  // one kind of change, or the two biggest, each with a couple of names and a count of the rest
-  const byTo = new Map<ControlStatus, RegionId[]>();
-  for (const [region, to] of row[1]) byTo.set(to, [...(byTo.get(to) ?? []), region]);
-  const kinds = [...byTo.entries()].sort((a, b) => b[1].length - a[1].length);
-  const clause = ([to, regions]: [ControlStatus, RegionId[]], cap: number) => {
+  // where each land stood just before that change, and whether Rome had held it before: a land
+  // coming onto the map, or back to Rome, is said so
+  const before = timeline.stateAt(atIx - 1);
+  const heldBefore = (r: RegionId) => {
+    for (let k = atIx - 1; k >= 0; k--) if (ROMAN_HOLD.has(timeline.stateAt(k)[r])) return true;
+    return false;
+  };
+  // one kind of change, or the two biggest, each with a couple of names and a count of the rest.
+  // grouped by what was said of them, so 'came back' and 'joined' never share a verb
+  const byWords = new Map<string, RegionId[]>();
+  for (const [region, to] of row[1]) {
+    const key = `${to}|${before[region] === 'unshown' ? 'new' : ROMAN_HOLD.has(to) && !ROMAN_HOLD.has(before[region]) && heldBefore(region) ? 'back' : 'plain'}`;
+    byWords.set(key, [...(byWords.get(key) ?? []), region]);
+  }
+  const kinds = [...byWords.entries()].sort((a, b) => b[1].length - a[1].length);
+  const clause = ([key, regions]: [string, RegionId[]], cap: number) => {
+    const to = key.split('|')[0] as ControlStatus;
     const shown = regions.length > cap ? regions.slice(0, cap - 1) : regions;
     const names: ReactNode[] = shown.map((r) => <RegionName key={r} region={r} status={now[r]} year={year} onOpen={onOpen} />);
     if (regions.length > shown.length) names.push(`${regions.length - shown.length} more`);
+    const r0 = regions[0];
     return (
       <>
-        {spoken(names)} {went(to, regions.length > 1, at.year)}
+        {spoken(names)} {wentFrom(to, before[r0], heldBefore(r0), regions.length > 1, at.year)}
       </>
     );
   };
