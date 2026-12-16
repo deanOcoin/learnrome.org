@@ -275,6 +275,13 @@
   background: var(--color-ink);
 }
 
+/* the chosen row's words, and the field's glass once something is typed: ivory, not gold (the
+   search's own markup asks for gold; unlayered, this outranks it) */
+.dlg-option[data-active='true'] .text-accent,
+.dlg-hair-gold .text-accent {
+  color: var(--color-ink);
+}
+
 /* a field (a select, the corrections' filter, the depth switch): a darker well inside a hairline.
    focused, its hairline turns ivory */
 .dlg-field {
