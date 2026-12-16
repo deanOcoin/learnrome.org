@@ -116,9 +116,10 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
           className={`relative flex min-w-0 flex-1 flex-col justify-center text-left ${onEvent ? 'min-h-[44px]' : snap === 'peek' ? 'min-h-[44px] pl-3' : 'h-[6px] overflow-hidden'}`}
         >
           {/* on a path, while the entry's own title is in view: where the reader is in the path and
-              what comes next, in one line. the arrow beside it is the way on */}
+              what comes next, in one line. the arrow beside it is the way on, and says the same to a
+              screen reader (its name), so this is for the eye; the button keeps its name below */}
           {path && (
-            <span className="sheet-path tnum block min-w-0 truncate text-[13px] leading-tight text-ink-dim" aria-hidden={compact || undefined}>
+            <span className="sheet-path tnum block min-w-0 truncate text-[13px] leading-tight text-ink-dim" aria-hidden="true">
               <span className="font-semibold text-ink">{app.tourPos + 1}</span> of {stopCount}
               {' · '}
               {nb.next ? (

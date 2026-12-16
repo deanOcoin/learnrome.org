@@ -1478,7 +1478,7 @@ function CompareRow({ event, events, index, changes }: { event: RomeEvent; event
   const world = useWorld();
   const lost = useGlobeLost();
   const open = useSyncExternalStore(subscribeLens, lensOpen, () => false);
-  // over the lands the entry changed (the globe centres it on them), or over its one place
+  // over the lands the entry changed (the globe centers it on them), or over its one place
   if (!globeAvailable() || lost || !(changes || eventPlace(event))) return null;
   const year = events[lensIndex(events, index, changes)]?.year;
   if (year == null || year === event.year) return null;

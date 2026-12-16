@@ -80,7 +80,7 @@ export default function RegionHistoryPanel({
     >
       {/* the way back is the reader's own row above this (WayBack): one place for it, whatever is open */}
       <div className="text-[12px] font-medium text-ink-dim">A region&rsquo;s story</div>
-      <h1 ref={titleRef} tabIndex={-1} data-reader-title="" className="no-ring mt-1 text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.025em' }}>
+      <h1 ref={titleRef} tabIndex={-1} data-reader-title="" className="rc-title no-ring mt-1 text-balance text-ink">
         {/* a name written to sit inside a sentence ("the Proto-Villanovan communities") heads the page with a capital */}
         {name.charAt(0).toUpperCase() + name.slice(1)}
       </h1>
@@ -96,7 +96,7 @@ export default function RegionHistoryPanel({
       {history.length > 0 && <RegionArc history={history} events={events} year={year} status={nowStatus} fast={fast} />}
 
       <section aria-labelledby={hid}>
-        <h2 id={hid} className="eyebrow mt-5">Everything that ever happened to it</h2>
+        <h2 id={hid} className="rc-label mt-6">Everything that ever happened to it</h2>
         {history.length === 0 ? (
           <p className="prose-body mt-2 text-[13.5px] text-ink-dim">
             Nothing changes here in the whole story. It stays on the edge of things, watching.
@@ -115,7 +115,8 @@ export default function RegionHistoryPanel({
                     type="button"
                     onClick={() => onJump(h.index)}
                     aria-current={isNow ? 'true' : undefined}
-                    className={`history-row w-full rounded-[14px] border px-3 py-2 text-left ${isNow ? 'surface-accent' : 'surface'} ${isLater ? 'region-later' : ''}`}
+                    data-now={isNow || undefined}
+                    className={`rc-hrow w-full rounded-[6px] px-3 py-2 text-left ${isLater ? 'region-later' : ''}`}
                   >
                     <div className="flex items-baseline justify-between gap-3">
                       {/* on the gold of the row on screen, ink: gold on gold was hard to read */}

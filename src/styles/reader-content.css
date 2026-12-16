@@ -74,6 +74,21 @@
       background: color-mix(in srgb, var(--color-ink) 86%, transparent);
     }
   }
+  /* a row of a region's or a power's history: one faint hairline round it, brightening under the
+     pointer; the row in the year on screen a step lighter, on the reading's plane */
+  .rc-hrow {
+    border: 1px solid var(--color-rule-faint, color-mix(in srgb, var(--color-ink) 7%, transparent));
+    transition: border-color var(--dur-quick) ease;
+  }
+  .rc-hrow[data-now] {
+    background: var(--color-panel-2);
+    border-color: var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
+  }
+  @media (hover: hover) {
+    button.rc-hrow:hover {
+      border-color: color-mix(in srgb, var(--color-ink) 28%, transparent);
+    }
+  }
   /* the time lens's row in 'On the globe': plain words with the lens drawn beside them */
   .rc-compare > span {
     text-decoration: underline;

@@ -58,7 +58,7 @@ export default function PolityPanel({ id, year }: Props) {
       <div className="tnum text-[12px] font-medium tracking-[0.01em] text-ink-dim">
         Beyond Rome · {formatYear(from)} to {formatYear(to)}
       </div>
-      <h1 data-reader-title="" className="mt-1 text-[28px] leading-[1.1] text-ink" style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.025em' }}>
+      <h1 data-reader-title="" className="rc-title mt-1 text-balance text-ink">
         {asHeading(title)}
       </h1>
       {title !== p.name && <p className="mt-1.5 text-[13px] text-ink-dim">Usually remembered as {p.name}.</p>}
@@ -85,7 +85,7 @@ export default function PolityPanel({ id, year }: Props) {
           In {formatYear(year)}: {now.note}
         </p>
       )}
-      <div className="surface mt-5 rounded-[14px] border px-4 py-3 text-[13.5px] leading-snug">
+      <div className="rc-plane mt-5 rounded-[6px] px-4 py-3 text-[13.5px] leading-snug">
         {known ? (
           <span className="text-ink">
             Known around the Mediterranean from about {formatYear(p.knownFrom!)}.
@@ -121,10 +121,10 @@ export default function PolityPanel({ id, year }: Props) {
       {watch && <WatchStory offer={watch} onPlay={() => app.playStory(watch.id)} className="mt-1.5" />}
       {p.phases.length > 1 && (
         <section aria-labelledby={`${hid}s`}>
-          <h2 id={`${hid}s`} className="eyebrow mt-6">How its shape changed</h2>
+          <h2 id={`${hid}s`} className="rc-label mt-6">How its shape changed</h2>
           <ol className="mt-2 space-y-2">
             {p.phases.map((ph, i) => (
-              <li key={i} className={`rounded-xl border px-3 py-2 ${now === ph ? 'surface-patina phase-now' : 'surface'}`}>
+              <li key={i} data-now={now === ph || undefined} className="rc-hrow rounded-[6px] px-3 py-2">
                 <div className={`tnum text-[11px] font-medium ${now === ph ? 'text-patina' : 'text-ink-dim'}`}>
                   {formatYear(ph.from)} to {formatYear(ph.to)}
                   {ph.name && ph.name !== p.name ? `, as ${ph.name}` : ''}
@@ -137,7 +137,7 @@ export default function PolityPanel({ id, year }: Props) {
       )}
       {p.sources && p.sources.length > 0 && (
         <section className="fade-rule mt-6 pt-3" aria-labelledby={`${hid}w`}>
-          <h2 id={`${hid}w`} className="eyebrow">Where this comes from</h2>
+          <h2 id={`${hid}w`} className="rc-label">Where this comes from</h2>
           <ul className="mt-1.5 space-y-1 text-[12px] text-ink-dim">
             {p.sources.map((s) => (
               <li key={s}>{s}</li>
