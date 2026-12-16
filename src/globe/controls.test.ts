@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { BAND, BAND_GIVE, bandFrom, give, inBand } from './controls';
+import { ARC_COAST, ARC_SPIN_MS, BAND, BAND_GIVE, arcSpinRate, bandFrom, coastArc, give, inBand } from './controls';
+
+// one quick flick across a phone from far out (280 px in 80 ms at the whole world's distance)
+// carried the globe from Europe to Brazil: its coast is held to a sensible arc
+describe("a thumb's flick from far out", () => {
+  it('coasts at most about twelve degrees once the thumb lifts, however fast the flick', () => {
+    const deg = (r: number) => (r * 180) / Math.PI;
+    // 280 px in 80 ms at about 2.3 mrad a px (the whole world on a phone)
+    const fast = (280 * 0.0023) / 80;
+    expect(deg(coastArc(arcSpinRate(fast), ARC_SPIN_MS))).toBeLessThanOrEqual(12.001);
+    expect(deg(coastArc(arcSpinRate(fast * 10), ARC_SPIN_MS))).toBeLessThanOrEqual(12.001);
+    expect(deg(ARC_COAST)).toBeLessThanOrEqual(15);
+  });
+
+  it('still coasts a slow flick in proportion to the hand', () => {
+    const slow = 0.0002;
+    expect(arcSpinRate(slow)).toBeCloseTo(slow * 0.8, 9);
+    expect(arcSpinRate(slow * 2)).toBeGreaterThan(arcSpinRate(slow));
+  });
+});
 
 // a thumb's drag from far out is held to the lands this history is about, with a give past them
 describe('the band a phone drag is held to', () => {

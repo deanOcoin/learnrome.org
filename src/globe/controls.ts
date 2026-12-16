@@ -19,9 +19,24 @@ export const ARC_FROM = 0.8;
 // Han China, the Kushans and the Americas, and a thumb must reach them as a mouse does
 export const BAND = { lon0: -180, lon1: 180, lat0: -50, lat1: 70 };
 export const BAND_GIVE = 9;
-// a flick under a thumb from far out coasts less far, and never faster than this (radians a ms)
-const ARC_SPIN_MS = 300;
-const ARC_SPIN_MAX = 0.0016;
+// a flick under a thumb from far out coasts less far: at most this arc once the thumb has lifted
+// (radians), over a coast that slows at this rate. the drag itself follows the thumb; it was the
+// coast after one quick flick across a phone (280 px in 80 ms) that carried Europe off past the
+// Atlantic to Brazil, and the event's place with it. east and west stay free: this is how far one
+// flick goes, not where it may go
+export const ARC_SPIN_MS = 300;
+export const ARC_COAST = (12 * Math.PI) / 180;
+const ARC_SPIN_MAX = ARC_COAST / ARC_SPIN_MS;
+
+/** how far a coast that starts at this rate (radians a ms) and slows at this one turns the globe in all */
+export function coastArc(rate: number, ms: number): number {
+  return rate * ms;
+}
+
+/** the rate a thumb's flick from far out coasts at: a little under the hand's, and never past ARC_COAST in all */
+export function arcSpinRate(rate: number): number {
+  return Math.min(ARC_SPIN_MAX, rate * 0.8);
+}
 
 export interface Band {
   lon0: number;
@@ -384,7 +399,7 @@ export class Controls {
     // a thumb's flick from far out coasts a shorter way, held to the band
     this.spinMs = this.arc ? ARC_SPIN_MS : 420;
     this.spinBand = this.arc ? this.arc.band : null;
-    if (this.arc) this.spin.rate = Math.min(ARC_SPIN_MAX, this.spin.rate * 0.8);
+    if (this.arc) this.spin.rate = arcSpinRate(this.spin.rate);
     // the loop may have parked between the last move and the finger lifting: wake it, or the
     // fling would wait for whatever next woke it, and then jump
     this.on.change();
