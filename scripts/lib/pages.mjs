@@ -198,7 +198,7 @@ export function renderSite({ events, moved, eras, formatEventDate, formatEventRa
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#04060c">
+<meta name="theme-color" content="#03050b">
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="${policy}">
