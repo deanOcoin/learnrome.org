@@ -294,13 +294,20 @@ const GAP_OWNER = [
   { at: [15.27, 41.0], id: 'samnium' }, // the Hirpini by Beneventum and Aeclanum, Samnites
 ];
 const GAP_NEAR = 0.35;
+// which named gaps closed, by their place in GAP_OWNER, on land and in the fills
+const gapsClosed = { land: new Set(), fills: new Set() };
 function closeGaps(parts, union, clip, what, within = null) {
   const changed = new Map();
   for (const poly of union ?? []) {
     for (const hole of poly.slice(1)) {
       const cx = hole.reduce((t, p) => t + p[0], 0) / hole.length;
       const cy = hole.reduce((t, p) => t + p[1], 0) / hole.length;
-      const named = GAP_OWNER.find((g) => Math.hypot(g.at[0] - cx, g.at[1] - cy) <= GAP_NEAR);
+      // the nearest named point, not the first within reach: Reate's and Falacrinae's are 0.3 apart
+      let named = null;
+      for (const g of GAP_OWNER) {
+        const d = Math.hypot(g.at[0] - cx, g.at[1] - cy);
+        if (d <= GAP_NEAR && (!named || d < Math.hypot(named.at[0] - cx, named.at[1] - cy))) named = g;
+      }
       if (!named || !parts.has(named.id)) continue;
       try {
         let gap = [[hole]];
@@ -308,6 +315,7 @@ function closeGaps(parts, union, clip, what, within = null) {
         if (within) gap = within.has(named.id) ? pc.intersection(gap, pc.union(...within.get(named.id))) : [];
         if (!gap.length) continue;
         parts.set(named.id, pc.union(parts.get(named.id), gap));
+        gapsClosed[clip ? 'land' : 'fills'].add(GAP_OWNER.indexOf(named));
         changed.set(named.id, [...(changed.get(named.id) ?? []), gap]);
       } catch (err) {
         console.warn(`could not close the gap by ${named.id}: ${err.message}`);
@@ -351,7 +359,9 @@ for (const [id, gaps] of fillGaps) {
     if (off) { console.error(`GAP closed in the tint but not on land: ${id}, ${off}`); process.exitCode = 1; }
   }
 }
-for (const g of GAP_OWNER) if (!landGaps.has(g.id) || !fillGaps.has(g.id)) console.warn(`a named gap by ${g.id} at ${g.at} closed nowhere: is it still there?`);
+GAP_OWNER.forEach((g, i) => {
+  if (!gapsClosed.land.has(i) || !gapsClosed.fills.has(i)) console.warn(`the named gap by ${g.id} at ${g.at} did not close on land and in the tint: is it still there?`);
+});
 
 function countPoints(mp) {
   return mp.reduce((s, p) => s + p.reduce((t, r) => t + r.length, 0), 0);
