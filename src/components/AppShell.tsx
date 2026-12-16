@@ -918,20 +918,30 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // there only the folded pill, 40px, has to clear the row)
   // and on a short screen on its side (a phone's browser bars take its height) the folded key must
   // also clear the year block above it, measured, since the ruler's line can take two lines: it
-  // stood on Principate and Trajan's name in Safari
-  const [yearFoot, setYearFoot] = useState(0);
+  // stood on Principate and Trajan's name in Safari. where it can't stand under the block it stands
+  // beside it, to its right, and only where there is no room there either does it wait
+  const [yearBox, setYearBox] = useState<{ bottom: number; right: number } | null>(null);
   useLayoutEffect(() => {
-    if (!side) return setYearFoot(0);
+    if (!side) return setYearBox(null);
     const el = document.querySelector<HTMLElement>('.stage-caption');
-    if (!el) return setYearFoot(0);
+    if (!el) return setYearBox(null);
     // watched, not read once: the line of who ruled arrives after the year and can take two lines
-    const measure = () => setYearFoot(el.getBoundingClientRect().bottom);
+    const measure = () => {
+      const b = el.getBoundingClientRect();
+      setYearBox((was) => (was && was.bottom === b.bottom && was.right === b.right ? was : { bottom: b.bottom, right: b.right }));
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, [side, vp.w, vp.h]);
-  const keyFits = (!tourOverKey || keyBottom - (side ? 72 : 40) >= tourTop + tourH + GAP / 2) && (!side || !yearFoot || keyBottom - 40 >= yearFoot + GAP / 2);
+  // the folded pill: a finger's 44 px, a pointer's 40
+  const pillH = coarse ? 44 : 40;
+  const keyUnderYear = !side || !yearBox || keyBottom - pillH >= yearBox.bottom + GAP / 2;
+  // beside the block: from its right edge to the globe's buttons, room for the pill (about 90 px)
+  const keyBesideYear = !keyUnderYear && !!yearBox && vp.w - Math.max(ctlRight, controlsRight + 48 + GAP) - (yearBox.right + GAP) >= 90;
+  const keyFits = (!tourOverKey || keyBottom - (side ? 72 : 40) >= tourTop + tourH + GAP / 2) && (keyUnderYear || keyBesideYear);
+  const keyLeft = keyBesideYear && yearBox ? Math.round(yearBox.right + GAP) : GAP;
 
   // the folded key (and the filter chip beside it), measured: a card raised low on the globe lay
   // over it. the globe keeps a card clear of this box rather than of a strip across its room: a
@@ -1299,7 +1309,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         // the key, and beside it in the side dock the theme filter if one is on (the phone's rail
         // carries its own), so the shorter timeline is never a mystery. and while history plays,
         // how fast: just above the pause button, where a reader who finds it too fast looks
-        <div ref={keyRef} inert={filming} className="pad-x-safe pointer-events-none absolute z-10 flex items-end gap-2" style={{ left: GAP, bottom: controlsBottom, opacity: filming ? 0 : undefined, transition: 'bottom 260ms cubic-bezier(0.2,0.7,0.3,1), opacity 600ms ease' }}>
+        <div ref={keyRef} inert={filming} className="pad-x-safe pointer-events-none absolute z-10 flex items-end gap-2" style={{ left: keyLeft, bottom: controlsBottom, opacity: filming ? 0 : undefined, transition: 'bottom 260ms cubic-bezier(0.2,0.7,0.3,1), opacity 600ms ease' }}>
           {keyShown && (
             <Legend
               year={shownEvent.year}

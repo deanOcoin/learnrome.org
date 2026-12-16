@@ -82,7 +82,7 @@ const TEMPLATE_TAGS = [
   /<link rel="manifest" href="\/manifest\.webmanifest">/g,
   /<body class="lr-page">/g,
   /<(?:header|main|footer|p|ul|li|div|span|blockquote) class="lr-page-[a-z-]+">/g,
-  /<nav class="lr-page-turn" aria-label="Before and next">/g,
+  /<nav class="lr-page-turn" aria-label="Previous and next">/g,
   /<nav class="lr-page-eras" aria-label="Eras">/g,
   /<h2 id="[a-z0-9-]+">/g,
   new RegExp(`<a(?: class="lr-page-(?:mark|open|play|see)"| rel="(?:prev|next)")? href="${VALUE}">`, 'g'),

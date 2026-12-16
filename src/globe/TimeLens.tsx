@@ -903,6 +903,9 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
       ref={ref}
       className={`time-lens-strip time-lens-strip-${pos?.form ?? 'full'}${pos?.bare ? ' time-lens-strip-bare' : ''}${shown && pos ? ' time-lens-strip-in' : ''}`}
       style={{ width: pos?.w ?? W, left: pos?.left ?? 0, top: pos?.top ?? 0 }}
+      // out of reach while it waits for the glass's year, to a key as to a pointer: Tab landed on a
+      // row no one could see yet. (where it has no room at all it stays readable, for screen readers)
+      inert={!shown}
     >
       {/* cut to the lines its place has room for, the whole sentence still read out */}
       <p className={`time-lens-line${pos?.lines ? ' time-lens-line-cut' : ''}`} style={pos?.lines ? { WebkitLineClamp: pos.lines } : undefined}>

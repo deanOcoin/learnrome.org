@@ -280,8 +280,8 @@ ${paragraphs(e.body)}
 <h2>Why it matters</h2>
 ${paragraphs(e.whyItMatters)}
 ${mistake}${ruled}${sources}</main>
-<nav class="lr-page-turn" aria-label="Before and next">
-${turn(before, 'prev', 'Before')}
+<nav class="lr-page-turn" aria-label="Previous and next">
+${turn(before, 'prev', 'Previous')}
 ${turn(next, 'next', 'Next')}
 </nav>
 ${foot(everyEntry, `/?e=${e.id}`)}
@@ -509,8 +509,8 @@ ${watch}${r.card ? `${paragraphs(r.card)}\n` : ''}<h2>How ${he} came to power</h
 <h2>How it ended</h2>
 <p><span class="lr-page-tag">${esc(endingOf(r))}</span> ${inline(r.ended.line)}</p>
 ${s ? storyText(s, r) + questions(s, r) : ''}${measures(r)}${entries}${sources}</main>
-<nav class="lr-page-turn" aria-label="Before and next">
-${rulerTurn(before, 'prev', 'Before')}
+<nav class="lr-page-turn" aria-label="Previous and next">
+${rulerTurn(before, 'prev', 'Previous')}
 ${rulerTurn(next, 'next', 'Next')}
 </nav>
 ${foot(everyRuler, `/?r=${r.id}`)}

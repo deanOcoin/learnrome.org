@@ -261,7 +261,7 @@ function went(to: ControlStatus, many: boolean, year: number): string {
     lost: ['was lost to Rome', 'were lost to Rome'],
     unshown: ['dropped off the map', 'dropped off the map'],
     'rival-carthage': ['went to Carthage', 'went to Carthage'],
-    'rival-hellenistic': ['went to a Hellenistic kingdom', 'went to Hellenistic kingdoms'],
+    'rival-hellenistic': ['passed into Hellenistic hands', 'passed into Hellenistic hands'],
     'rival-parthia': year < 224 ? ['went to Parthia', 'went to Parthia'] : ['went to Persia', 'went to Persia'],
     'rival-celtic': ['went to the Celts', 'went to the Celts'],
     'rival-germanic': ['went to the Germanic peoples', 'went to the Germanic peoples'],
