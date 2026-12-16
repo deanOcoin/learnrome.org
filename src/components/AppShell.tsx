@@ -916,7 +916,22 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const keyCeil = Math.max(side ? topH + 84 : topH, tourOverKey ? tourTop + tourH : 0);
   // (a phone's key opens as a panel over the foot of the screen when it has too little room, so
   // there only the folded pill, 40px, has to clear the row)
-  const keyFits = !tourOverKey || keyBottom - (side ? 72 : 40) >= tourTop + tourH + GAP / 2;
+  // and on a short screen on its side (a phone's browser bars take its height) the folded key must
+  // also clear the year block above it, measured, since the ruler's line can take two lines: it
+  // stood on Principate and Trajan's name in Safari
+  const [yearFoot, setYearFoot] = useState(0);
+  useLayoutEffect(() => {
+    if (!side) return setYearFoot(0);
+    const el = document.querySelector<HTMLElement>('.stage-caption');
+    if (!el) return setYearFoot(0);
+    // watched, not read once: the line of who ruled arrives after the year and can take two lines
+    const measure = () => setYearFoot(el.getBoundingClientRect().bottom);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [side, vp.w, vp.h]);
+  const keyFits = (!tourOverKey || keyBottom - (side ? 72 : 40) >= tourTop + tourH + GAP / 2) && (!side || !yearFoot || keyBottom - 40 >= yearFoot + GAP / 2);
 
   // the folded key (and the filter chip beside it), measured: a card raised low on the globe lay
   // over it. the globe keeps a card clear of this box rather than of a strip across its room: a
