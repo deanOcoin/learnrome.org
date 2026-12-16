@@ -560,6 +560,7 @@ const boxesMeet = (a: Box, b: Box) => a.left < b.left + b.w && b.left < a.left +
  */
 export function insideLine(view: LensView, foot: number): { left: number; top: number; w: number; lines: number } | null {
   const top = view.y - view.r + foot + 2;
+  // never so many that the words cover the ground the glass is for, or narrow to a few words a line
   const lines = Math.min(4, Math.floor((view.y + view.r - RIM_BAND - top) / INSIDE_LH));
   if (lines < 1) return null;
   const far = Math.max(Math.abs(top - view.y), Math.abs(top + lines * INSIDE_LH - view.y));
@@ -674,8 +675,10 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
       const bare = ro && rel && hinted ? ro.offsetTop + rel.offsetTop + rel.offsetHeight + 8 : foot;
       const roomy = (s: ReturnType<typeof insideLine>): s is NonNullable<ReturnType<typeof insideLine>> => !!s && s.lines >= 2 && s.w >= 100;
       const inWith = insideLine(view, foot);
-      if (roomy(inWith)) return { ...inWith, form: 'inside' };
       const inBare = hinted ? insideLine(view, bare) : null;
+      // the hint stays only where the whole line still fits beside it
+      const allOf = (s: NonNullable<ReturnType<typeof insideLine>>) => tall(s.w, 'inside') <= s.lines * INSIDE_LH + 1;
+      if (roomy(inWith) && (!roomy(inBare) || allOf(inWith))) return { ...inWith, form: 'inside' };
       if (roomy(inBare)) {
         giveUpHint?.();
         return { ...inBare, form: 'inside' };
