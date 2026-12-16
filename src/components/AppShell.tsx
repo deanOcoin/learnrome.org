@@ -1281,7 +1281,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
               : { left: GAP, right: GAP + 48 + GAP, bottom: controlsBottom + 48 }
           }
         >
-          <p className="glass explore-hint max-w-[34rem] rounded-2xl px-3.5 py-2 text-pretty text-center text-[12.5px] leading-snug text-ink">
+          <p className="glass explore-hint max-w-[34rem] rounded-[6px] px-3.5 py-2 text-pretty text-center text-[12.5px] leading-snug text-ink">
             {coarse ? 'Drag the timeline to move through time. Tap any land to read its history.' : 'Drag the timeline or use the arrow keys to move through time. Press any land to read its history.'}
           </p>
         </div>

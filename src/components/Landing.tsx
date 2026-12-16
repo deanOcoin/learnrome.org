@@ -198,7 +198,7 @@ function PathCard({ card, wide, onStart }: { card: Card; wide: boolean; onStart:
       <button
         type="button"
         onClick={() => onStart(partWay ? at : 0)}
-        className={`plate plate-hover dlg-card group flex flex-1 flex-col rounded-[14px] px-4 py-3.5 text-left ${partWay ? 'dlg-card-accent' : ''}`}
+        className={`plate plate-hover dlg-card group flex flex-1 flex-col rounded-[6px] px-4 py-3.5 text-left ${partWay ? 'dlg-card-accent' : ''}`}
       >
         <div className="flex w-full items-center justify-between gap-2">
           <span className="numeral-label">

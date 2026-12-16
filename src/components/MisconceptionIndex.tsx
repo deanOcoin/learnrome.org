@@ -170,7 +170,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
             {!prose && !failed && (
               <div role="status" aria-label="Loading the corrections" className="space-y-2 py-2">
                 {Array.from({ length: 6 }, (_, i) => (
-                  <div key={i} className="surface rounded-xl px-4 py-3.5">
+                  <div key={i} className="surface rounded-[6px] px-4 py-3.5">
                     <div className="dlg-skeleton-bar h-[0.8em] w-1/2 rounded-full" />
                     <div className="dlg-skeleton-bar mt-3 h-[0.8em] w-full rounded-full opacity-70" />
                     <div className="dlg-skeleton-bar mt-1.5 h-[0.8em] w-4/5 rounded-full opacity-70" />
@@ -205,7 +205,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                       key={e.id}
                       type="button"
                       onClick={() => exit.leaveWith(() => onJump(e.id), () => app.setShowMisconceptions(true))}
-                      className="plate plate-hover plate-patina dlg-card dlg-card-patina group block w-full rounded-xl px-4 py-3.5 text-left"
+                      className="plate plate-hover plate-patina dlg-card dlg-card-patina group block w-full rounded-[6px] px-4 py-3.5 text-left"
                     >
                       <div className="flex gap-3.5">
                         <span className="tnum shrink-0 pt-0.5 text-[11px] tabular-nums text-ink-dim">
