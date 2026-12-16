@@ -622,14 +622,16 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   const band = bands.find((b) => b.era.id === currentEra);
   const readEra = band && !band.text ? band.era.name : null;
   const yearText = formatYear(current.year);
-  const readW = Math.ceil(textWidth(READOUT_FONT, yearText) + (readEra ? 8 + textWidth(READOUT_ERA_FONT, readEra) : 0));
+  // the year stands centred over the playhead and the era's name, when it is said, after it
+  const yearHalf = Math.ceil(textWidth(READOUT_FONT, yearText) / 2);
+  const eraW = readEra ? Math.ceil(8 + textWidth(READOUT_ERA_FONT, readEra)) : 0;
   const headX = dragX ?? x(current.year);
   // the switch holds the top row's right-hand end: where the readout's line reaches its height
   // (a short dock, a finger's taller switch) the readout keeps left of it
   const switchH = coarse ? 30 : 22;
   const readTop = READ_Y - 11;
   const readRight = readTop < switchH + 2 ? w - SWITCH_W - 8 : w - PAD;
-  const readX = clamp(headX, PAD + readW / 2, Math.max(PAD + readW / 2, readRight - readW / 2));
+  const readX = clamp(headX, PAD + yearHalf, Math.max(PAD + yearHalf, readRight - yearHalf - eraW));
 
   // the reader's place while they look elsewhere: a ring on the baseline, the playhead's quieter
   // twin, with its year over it where the readout leaves room
@@ -641,7 +643,9 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
       const text = formatYear(placeEvent.year);
       const pw = Math.ceil(textWidth(READOUT_ERA_FONT, text));
       const pcx = clamp(px, PAD + pw / 2, w - PAD - pw / 2);
-      placeMark = { x: px, cx: pcx, text: Math.abs(pcx - readX) > (pw + readW) / 2 + 10 ? text : null };
+      // its year gives way where it would meet the readout's
+      const clear = pcx + pw / 2 + 10 < readX - yearHalf || pcx - pw / 2 - 10 > readX + yearHalf + eraW;
+      placeMark = { x: px, cx: pcx, text: clear ? text : null };
     }
   }
 
@@ -1012,18 +1016,14 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
         {/* the current year over the playhead, in gold, on a halo of the dock's own dark rather than
             a box. the era's name follows it where the era's band is too narrow to say it */}
         <g pointerEvents="none" style={{ transform: `translateX(${readX}px)`, transition: glide }}>
-          <text x={0} y={READ_Y} textAnchor="middle" className="tnum tl-halo">
-            <tspan style={{ font: READOUT_FONT, fill: 'var(--color-accent)' }}>{yearText}</tspan>
-            {readEra && (
-              <tspan
-                key={currentEra}
-                dx={8}
-                style={{ font: READOUT_ERA_FONT, fill: 'var(--color-ink-dim)' }}
-              >
-                {readEra}
-              </tspan>
-            )}
+          <text x={0} y={READ_Y} textAnchor="middle" className="tnum tl-halo" style={{ font: READOUT_FONT, fill: 'var(--color-accent)' }}>
+            {yearText}
           </text>
+          {readEra && (
+            <text key={currentEra} x={yearHalf + 8} y={READ_Y} className="tl-halo" style={{ font: READOUT_ERA_FONT, fill: 'var(--color-ink-dim)' }}>
+              {readEra}
+            </text>
+          )}
         </g>
       </svg>
 
