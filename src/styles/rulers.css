@@ -118,7 +118,7 @@
 
 /* ---------------------------------------------------------------------------
    The sort and the filter. The sort is the reader's depth switch at a larger size; the filter is
-   one row of chips that runs off the edge and scrolls sideways, fading where it is cut.
+   a line of words, and the endings open under it (.rl-filters).
    --------------------------------------------------------------------------- */
 .rl-seg {
   display: flex;
@@ -162,128 +162,19 @@
     padding: 0 3px;
   }
 }
-.rl-chips {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-inline: -20px;
-  padding: 2px 20px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-padding-inline: 20px;
-}
 /* a row cut by its edge fades there, on the side that has more (data-more, set as it scrolls) */
-.rl-seg[data-more='right'],
-.rl-chips[data-more='right'] {
+.rl-seg[data-more='right'] {
   mask-image: linear-gradient(90deg, black calc(100% - 30px), transparent);
 }
-.rl-seg[data-more='left'],
-.rl-chips[data-more='left'] {
+.rl-seg[data-more='left'] {
   mask-image: linear-gradient(90deg, transparent, black 30px);
 }
-.rl-seg[data-more='left right'],
-.rl-chips[data-more='left right'] {
+.rl-seg[data-more='left right'] {
   mask-image: linear-gradient(90deg, transparent, black 30px, black calc(100% - 30px), transparent);
-}
-.rl-chips::-webkit-scrollbar {
-  display: none;
-}
-@media (min-width: 40rem) {
-  .rl-chips {
-    margin-inline: -28px -22px;
-    padding-inline: 28px 22px;
-  }
-}
-.rl-chips-label {
-  flex: 0 0 auto;
-  margin-right: 4px;
-  white-space: nowrap;
-}
-/* a hair between the two questions the row asks: has a story, and how it ended */
-.rl-chips-rule {
-  flex: 0 0 auto;
-  align-self: center;
-  width: 1px;
-  height: 16px;
-  margin-inline: 5px 7px;
-  background: var(--color-line-bright);
-}
-/* where there is room the chips wrap onto a second line, all in view, rather than run off the
-   edge: beside a page on a wide sheet, and on a tall screen wide enough for two lines. a phone
-   keeps the one row that slides, with its fade */
-.rl-sheet[data-split] .rl-chips {
-  flex-wrap: wrap;
-  row-gap: 6px;
-  overflow: visible;
-}
-@media (min-width: 40rem) and (min-height: 600px) {
-  .rl-chips {
-    flex-wrap: wrap;
-    row-gap: 6px;
-    overflow: visible;
-  }
-}
-.rl-chip {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  height: 28px;
-  align-items: center;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  font-size: 12px;
-  font-weight: 520;
-  white-space: nowrap;
-  color: var(--color-ink-dim);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 7%, transparent), color-mix(in srgb, var(--color-ink) 2%, transparent)) padding-box,
-    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 18%, transparent), color-mix(in srgb, var(--color-ink) 5%, transparent)) border-box;
-  transition:
-    color var(--dur-quick) ease,
-    box-shadow var(--dur-quick) ease,
-    transform var(--dur-tap) var(--ease-glide);
 }
 .rl-chip-n {
   font-size: 11px;
   color: color-mix(in srgb, var(--color-ink-dim) 75%, transparent);
-}
-.rl-chip:active {
-  transform: scale(0.97);
-}
-.rl-chip-on {
-  color: var(--color-accent);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 20%, transparent), color-mix(in srgb, var(--color-accent) 6%, transparent)) padding-box,
-    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 60%, transparent), color-mix(in srgb, var(--color-accent) 18%, transparent)) border-box;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--color-ink) 9%, transparent),
-    0 0 14px -5px color-mix(in srgb, var(--color-accent) 60%, transparent);
-}
-.rl-chip-on .rl-chip-n {
-  color: color-mix(in srgb, var(--color-accent) 75%, var(--color-ink-dim));
-}
-@media (pointer: coarse) {
-  .rl-chip {
-    position: relative;
-    height: 34px;
-  }
-  /* a finger's forty points without a taller chip: the press reaches into the row's own padding */
-  .rl-chip::after {
-    content: '';
-    position: absolute;
-    /* from inside the chip's hairline: one point of border and three of the row's padding */
-    inset: -4px 0;
-  }
-  .rl-chips {
-    padding-block: 3px;
-  }
-}
-@media (hover: hover) {
-  .rl-chip:hover:not(.rl-chip-on) {
-    color: var(--color-ink);
-  }
 }
 .rl-note {
   margin: 8px 0 4px;
@@ -1164,7 +1055,6 @@
 }
 
 @media (forced-colors: active) {
-  .rl-chip-on,
   .rl-seg-btn[aria-pressed='true'],
   .rl-feature[aria-current='true'],
   .rl-rank[aria-current='true'] {
@@ -1178,23 +1068,10 @@
 }
 
 /* ---------------------------------------------------------------------------
-   The planes (3.2): the sheet's chips, cards, rows and measures flat, each inside one hairline,
+   The planes (3.2): the sheet's cards, rows and measures flat, each inside one hairline,
    with no glow. a chosen sort is an ivory fill, the open ruler's card and row an ivory edge; the
    keyboard's ring is ivory. gold stays on the rulers' own coins and on Rome's dates
    --------------------------------------------------------------------------- */
-.rl-chip {
-  background: none;
-  border-color: var(--color-rule);
-}
-.rl-chip-on {
-  color: var(--color-ink);
-  background: color-mix(in srgb, var(--color-ink) 9%, transparent);
-  border-color: color-mix(in srgb, var(--color-ink) 34%, transparent);
-  box-shadow: none;
-}
-.rl-chip-on .rl-chip-n {
-  color: var(--color-ink-dim);
-}
 .rl-feature {
   border-radius: 6px;
   background: color-mix(in srgb, var(--color-ink) 3%, transparent);
