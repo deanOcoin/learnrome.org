@@ -1071,12 +1071,15 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const engine = engineRef.current;
     const ticks = ticksNow.current.filter((t) => t.index <= l.index);
     const from = ticks.length ? ticks[ticks.length - 1].index : 0;
-    // under the glass's middle, not anywhere in it: a phone's glass is wide enough to take in Greece
-    // from over Dacia, and a double-tap opened Plutarch's Parallel Lives at Chaeronea
+    // in the glass and on the ground it is about: within the near circle of its middle (the distance
+    // the reading's 'near here' uses), however wide the glass is drawn. a phone's glass takes in
+    // Greece from over Dacia, and a double-tap opened Plutarch's Parallel Lives at Chaeronea, while
+    // Judaea's own province (6 CE, at Caesarea) is the step Bar Kokhba's glass should offer
+    const geo = lensGeo(l);
     const inside = (e: RomeEvent) => {
       const at = eventPlace(e)?.at;
       const q = at && engine?.screenOf(at);
-      return !!q && Math.hypot(q.x - l.x, q.y - l.y) < l.r / 3;
+      return !!q && !!geo && Math.hypot(q.x - l.x, q.y - l.y) < l.r * 0.95 && km(geo.center, at) <= Math.min(geo.radiusKm, LENS_KM * 0.6);
     };
     for (let k = l.index; k >= from; k--) if (P.events[k] && inside(P.events[k])) return P.events[k];
     // else the change to this ground in the lens's own year, wherever its entry is set
@@ -1250,6 +1253,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // only for the entry the globe shows, and only while the globe is on it: a reader who has
   // turned it away is reading the map, and has every name at its own strength
   const wandered = useWandered();
+
   const focus = useNamed(!still && !opening && !wandered && rested ? event.id : null);
   const focusNow = useRef(focus);
   focusNow.current = focus;
