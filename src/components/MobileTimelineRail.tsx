@@ -239,9 +239,9 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   // home from a scrub is always a glide, however fast the events went by under the finger
   const glide = scrubbing ? 'none' : settle ? GLIDE : fast || openedOn != null ? 'none' : GLIDE;
   const eraName = ERAS.find((e) => e.id === current.era)?.name;
-  // the year over the knob keeps inside the rail: a 'c.'-less year is at most '1453 CE' wide, so a
-  // fixed half-width is near enough and needs no measuring
-  const readX = Math.min(Math.max(cx, PAD + 26), w - PAD - 26);
+  // the year over the knob keeps inside the rail: no year is wider than '1000 BCE', so a fixed
+  // half-width is near enough and needs no measuring
+  const readX = Math.min(Math.max(cx, PAD + 32), w - PAD - 32);
 
   // the path's stops as beads on the line, any within 3px of the last skipped (the one the
   // reader stands on always draws)

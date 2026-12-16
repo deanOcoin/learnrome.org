@@ -209,7 +209,6 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   const shares = useExtentShares();
   const wrapRef = useRef<HTMLDivElement>(null);
   const { w } = useElementSize(wrapRef);
-  const [hover, setHover] = useState<number | null>(null);
   // the pointer over the strip, for the preview: the year under it and the event a press would choose
   const [pointer, setPointer] = useState<Pointer | null>(null);
   const [animating, setAnimating] = useState(false);
@@ -479,7 +478,6 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     setDragging(true);
     setSettle(false);
     setDragX(under(clientX, rect!));
-    setHover(i);
     aim(clientX, rect!, touch);
     pushedRef.current = i !== index;
     if (i !== index) onSelect(i);
@@ -489,7 +487,6 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     const i = rect && nearestTo(clientX, rect);
     if (i == null) return;
     if (draggingRef.current) setDragX(under(clientX, rect!));
-    setHover((prev) => (prev === i ? prev : i));
     // the preview: wherever a mouse goes over the strip, and under a finger only while it drags
     if (!touch || draggingRef.current) aim(clientX, rect!, touch);
     // one scrub is one step back in the browser's history, not one per event it passed
@@ -514,7 +511,6 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   const onStripUp = (e: React.PointerEvent<SVGRectElement>) => scrubEnd(e.currentTarget, e.pointerId);
   const leave = () => {
     if (draggingRef.current) return;
-    setHover(null);
     setPointer(null);
   };
 
@@ -602,6 +598,15 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     );
   }, [shares, events, x, w, HILL, TICK_BASE]);
 
+  // the event nearest the pointer, found again whenever the strip moves under a still pointer (a
+  // step, an era opening), so the preview never names the event that was there before
+  const near = useMemo(() => {
+    if (!pointer || w === 0) return null;
+    const pool = visible ? events.filter((_, i) => visible.has(i)) : events;
+    if (pool.length === 0) return null;
+    return events.indexOf(pool[snapToEvent(pool, yearAt(pointer.x)).index]);
+  }, [pointer, yearAt, events, visible, w]);
+
   if (w === 0) {
     return <div ref={wrapRef} className="w-full" style={{ height: H }} />;
   }
@@ -666,12 +671,12 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
 
   // the preview: under a mouse whenever it is over the strip and not dragging it (the playhead is
   // the pointer then), under a finger while it drags, where the finger hides the readout
-  const previewed = hover != null && pointer && (pointer.touch ? dragging : !dragging) ? events[hover] : null;
+  const previewed = near != null && pointer && (pointer.touch ? dragging : !dragging) ? events[near] : null;
   const pointerYear = pointer ? formatYear(yearAt(pointer.x)) : '';
   const previewDate = previewed ? formatEventDate(previewed) : '';
-  const hoverStop = previewed ? stopNo(hover!) : -1;
+  const hoverStop = previewed ? stopNo(near!) : -1;
   // the nearest event's tick, lit under a mouse; a drag's playhead already stands there
-  const lit = hover != null && pointer && !dragging && !pointer.touch ? events[hover] : null;
+  const lit = near != null && pointer && !dragging && !pointer.touch ? events[near] : null;
 
   // a band too narrow for its name says it over itself: while it is pointed at or has the
   // keyboard (timeline.css shows its note then, so a window losing focus can't strand it), and for
@@ -1044,7 +1049,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 {hoverStop >= 0 ? `Stop ${hoverStop + 1} of ${path.stops.length}` : 'Off the path, which stays open'}
               </div>
             )}
-            {app.away && hover === app.place && <div className="mt-1 text-[12px] font-medium leading-tight text-ink-dim">Where you were reading</div>}
+            {app.away && near === app.place && <div className="mt-1 text-[12px] font-medium leading-tight text-ink-dim">Where you were reading</div>}
           </div>,
           document.body
         )}
