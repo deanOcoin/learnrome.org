@@ -194,6 +194,9 @@ function landInReading(move = true, read = false) {
     flushSync(() => card.click());
     to = shown('[data-reader-scroll]') ?? card;
   }
+  // a city or a work takes a phone's sheet down to its peek, where its reading goes inert and focus
+  // would fall to the page: the keyboard waits on the sheet's own toggle instead
+  if (move && !read && to.matches('.sheet-scroll')) to = shown('[data-sheet-toggle]') ?? to;
   if (move && !to.hasAttribute('data-reader-scroll')) {
     to.focus({ preventScroll: true });
     return;
