@@ -94,6 +94,30 @@ describe('lensDefault', () => {
     expect(lensDefault(at('antonine-plague-165ce'), deps)).toBeNull();
   });
 
+  it('a quiet entry about a work at its own place: the year before the work stood, so the line leads with it', () => {
+    const i = at('hadrians-wall-122ce');
+    const c = lensDefault(i, deps)!;
+    expect(c).toMatchObject({ rule: 'built', year: 121, center: [-2.5, 55] });
+    const d = lensDiff(i, c, c.center, c.radiusKm, deps);
+    // nothing else differs there between the two, so the globe keeps the glass on the Wall
+    expect(d.territory).toEqual([]);
+    expect(lensLine(d)).toBe("Outside, 122 CE: Hadrian's Wall; inside, 121 CE, not yet.");
+    // a temple begun in its entry's year and dedicated years later is not on the map yet: no such lens
+    expect(lensDefault(at('parthenon-447bce'), deps)?.rule).not.toBe('built');
+  });
+
+  it('a new power’s arrival names that power: the Sasanians in 224', () => {
+    const i = at('sassanids-224ce');
+    expect(eventPlace(EVENTS[i])).toBeNull();
+    const c = lensDefault(i, deps)!;
+    expect(c).toMatchObject({ rule: 'authored', year: 223 });
+    expect(c.line).toMatch(/Outside, 224 CE: the Sasanian Empire/);
+    const d = lensDiff(i, c, c.center, c.radiusKm, deps);
+    expect(d.polities.find((p) => p.id === 'sasanian')?.side).toBe('screen');
+    expect(d.polities.find((p) => p.name === 'Persis')?.side).toBe('lens');
+    expect(lensLine(d)).toBe(c.line);
+  });
+
   it('else the state before the last change to that ground', () => {
     const i = at('greek-doctors-219bce');
     const c = lensDefault(i, deps)!;

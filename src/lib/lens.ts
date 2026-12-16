@@ -486,9 +486,10 @@ function lineDistance(path: readonly (readonly [number, number])[], center: LonL
 /**
  * how the lens's state was chosen: written for the entry by hand; the year after a city or a work
  * at the entry's own mark ended with it; the state before the entry's own change to the ground in
- * the circle; before the last change to that ground; about a century earlier
+ * the circle; the year before the entry's own work stood at its place; before the last change to
+ * that ground; about a century earlier
  */
-export type LensRule = 'authored' | 'destroyed' | 'own-change' | 'last-change-here' | 'century';
+export type LensRule = 'authored' | 'destroyed' | 'own-change' | 'built' | 'last-change-here' | 'century';
 
 export interface LensChoice extends LensState {
   rule: LensRule;
@@ -541,6 +542,10 @@ function chooseDefault(i: number, e: RomeEvent, deps: LensDeps, radiusKm: number
     return EVENTS[prev.index].year < e.year ? prev : s;
   };
   if (i > 0 && changesHere(i, c, deps.world).length) return { ...before(i), rule: 'own-change', center, radiusKm };
+  // a quiet entry about a work at its own place: the map the year before the work stood there, so
+  // the line leads with the work (Hadrian's Wall, not Britain eighty years before it)
+  const built = builtWith(e, place, deps);
+  if (built != null && prevYear(built) >= EVENTS[0].year) return { ...stateInYear(prevYear(built)), rule: 'built', center, radiusKm };
   const last = lastChangeIn(i, nearOf(deps.regions, center, radiusKm), deps.world);
   if (last) return { ...before(last.index), rule: 'last-change-here', center, radiusKm };
   const back = centuryBefore(i);
@@ -616,6 +621,30 @@ function fellWith(e: RomeEvent, place: EventPlace, deps: LensDeps): number | nul
     }
   }
   return last == null ? null : nextYear(last);
+}
+
+// a work this near an entry's place is the entry's own ground (a wall's nearest fort, a site's dot)
+const BUILT_KM = 60;
+
+// and this many years before the entry is still its beginning
+const BUILT_YEARS = 5;
+
+/**
+ * the year an entry's own work first stood at the entry's place, where it stands in the entry's
+ * year and began with it; null otherwise (a temple begun in 447 and dedicated in 438 is not on the
+ * map in 447, and a lens on 439 would compare nothing)
+ */
+function builtWith(e: RomeEvent, place: EventPlace, deps: LensDeps): number | null {
+  let first: number | null = null;
+  for (const w of deps.works ?? []) {
+    if (w.event !== e.id) continue;
+    const here = w.kind === 'site' ? (km(place.at, w.at) <= BUILT_KM ? [{ from: w.from, to: w.to }] : []) : w.stretches.filter((s) => lineDistance(s.path, place.at) <= BUILT_KM);
+    for (const s of here) {
+      if (!standsIn(s.from, s.to, e.year) || yearsBetween(s.from, e.year) > BUILT_YEARS) continue;
+      if (first == null || s.from < first) first = s.from;
+    }
+  }
+  return first;
 }
 
 const nextYear = (y: number) => (y === -1 ? 1 : y + 1);

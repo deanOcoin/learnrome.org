@@ -109,6 +109,14 @@ export const LENS_PAIRS: LensPair[] = [
     line: 'Inside, 5 CE: Germania drawn as held by Rome, but not for long. Outside, 9 CE: the Germanic peoples hold it again after the Teutoburg Forest.',
   },
   {
+    // an entry with no one place of its own: the new power's heartland, where the map changes hands
+    event: 'sassanids-224ce',
+    lens: 223,
+    center: [49.5, 31.5],
+    radiusKm: 700,
+    line: 'Inside, 223 CE: Persis, the old Achaemenid heartland. Outside, 224 CE: the Sasanian Empire, after Ardashir, a king from Persis, defeated and killed the last Arsacid ruler of Parthia.',
+  },
+  {
     event: 'constantinople-330ce',
     lens: 300,
     center: [28.98, 41.01],
