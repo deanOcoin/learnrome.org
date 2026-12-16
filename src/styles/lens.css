@@ -167,6 +167,10 @@
   text-wrap: balance;
   pointer-events: none;
 }
+/* 'Double-tap' and 'Double-click' are one word: never broken at the hyphen */
+.time-lens-hint-word {
+  white-space: nowrap;
+}
 
 /* a small x outside the rim, up on its right */
 .time-lens-close {

@@ -132,9 +132,9 @@ export function stopRange(stops: readonly { year: number }[], year: number): [nu
 
 // what a newcomer is told under the readout until the rim first turns in this visit
 const HINT = {
-  mouse: 'Turn the rim to change the year. Double-click to step through.',
-  touch: 'Turn the rim or twist two fingers. Double-tap to step through.',
-};
+  mouse: ['Turn the rim to change the year. ', 'Double-click', ' to step through.'],
+  touch: ['Turn the rim or twist two fingers. ', 'Double-tap', ' to step through.'],
+} as const;
 // the rim has turned in this visit: the hint has done its work (held for the page's life, not stored)
 let turnedOnce = false;
 // when the glass shows its year (performance.now): set as the glass stops growing, read by the strip
@@ -439,7 +439,7 @@ export function TimeLens(props: Props) {
             ) : (
               hint && (
                 <div className="time-lens-hint" style={{ width: Math.max(140, Math.min(260, Math.round(D * 0.6))) }}>
-                  {touch ? HINT.touch : HINT.mouse}
+                  {(touch ? HINT.touch : HINT.mouse).map((s, i) => (i === 1 ? <span key={i} className="time-lens-hint-word">{s}</span> : s))}
                 </div>
               )
             )}
