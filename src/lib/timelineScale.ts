@@ -175,6 +175,9 @@ export function yearMarks(o: {
   /** false where the line is too short to rule evenly (the phone's rail): the roundest years that
    * fit, wherever they fall */
   even?: boolean;
+  /** stretches drawn at scales of their own (an era opened up and the folds either side), in
+   * years: a neighbour across the edge of one never counts against a year */
+  stretches?: [number, number][];
   held?: [number, number][];
 }): YearMark[] {
   const cands: { year: number; rank: number; x: number; half: number }[] = [];
@@ -189,8 +192,9 @@ export function yearMarks(o: {
     // room at this step on either side, where the line goes on that way and a neighbour could be
     // named at all (one hard against the line's end never is)
     const need = 2 * half + o.air;
+    const own = o.stretches?.find(([a, b]) => y >= a && y <= b);
     const room = (n: number) => {
-      if (n < o.from || n > o.to) return true;
+      if (n < o.from || n > o.to || (own && (n < own[0] || n > own[1]))) return true;
       const nx = o.x(n === 0 ? 1 : n);
       const nh = o.width(n === 0 ? 1 : n) / 2;
       return nx - nh < o.lo || nx + nh > o.hi || Math.abs(nx - cx) >= need;

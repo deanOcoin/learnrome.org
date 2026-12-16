@@ -48,7 +48,7 @@ const READOUT_ERA_FONT = '500 12px "Inter Variable", system-ui, sans-serif';
 const ERA_FONT = '500 12px "Inter Variable", system-ui, sans-serif';
 const YEAR_FONT = '500 12px "Inter Variable", system-ui, sans-serif';
 // the air between two years' labels, and the finest step each view rules in: the whole story in
-// centuries at most, an era opened up in 25 years at most
+// centuries at most, an era opened up in 25 years at most (a short one in tens)
 const YEAR_AIR = 30;
 const FINEST_WHOLE = 100;
 const FINEST_OPENED = 25;
@@ -396,16 +396,24 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
         : yearMarks({
             from: scale.domain[0],
             to: scale.domain[1],
-            finest: focused ? FINEST_OPENED : FINEST_WHOLE,
+            // an era of a few decades (the Triumviral's seventeen years) in tens, or it would have none
+            finest: !focused ? FINEST_WHOLE : scale.toYear(view.v1) - scale.toYear(view.v0) < 60 ? 10 : FINEST_OPENED,
             x,
             width: (y) => textWidth(YEAR_FONT, formatYear(y)),
             lo: PAD,
             hi: w - PAD,
             air: YEAR_AIR,
+            stretches: focused
+              ? [
+                  [scale.domain[0], scale.toYear(view.v0)],
+                  [scale.toYear(view.v0), scale.toYear(view.v1)],
+                  [scale.toYear(view.v1), scale.domain[1]],
+                ]
+              : undefined,
           }).map((m) => ({ ...m, text: formatYear(m.year), out: focused && (m.x < fx0 - 0.5 || m.x > fx1 + 0.5) })),
     // fontEpoch: the room is measured text
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [x, scale, w, focused, fx0, fx1, fontEpoch]
+    [x, scale, w, focused, fx0, fx1, view.v0, view.v1, fontEpoch]
   );
 
   // nearest event to a pixel, honouring the tag filter and span snapping
@@ -726,7 +734,8 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   const tipNote = (text: string, x0: number, x1: number, cls?: string, ref?: (el: SVGElement | null) => void, onEnd?: () => void) => {
     const tw = Math.ceil(textWidth(ERA_FONT, text)) + 16;
     const cx = clamp((x0 + x1) / 2, PAD + tw / 2, w - PAD - tw / 2);
-    const top = ERA_Y - 26;
+    // over the line, where it always stood, so it never lies across the years under it
+    const top = TICK_BASE - 20;
     return (
       <g className={cls} ref={ref} onAnimationEnd={onEnd} pointerEvents="none" aria-hidden="true">
         <rect x={cx - tw / 2} y={top} width={tw} height={21} rx={5} fill="var(--color-panel)" stroke={fade('ink', 16)} strokeWidth={1} />
