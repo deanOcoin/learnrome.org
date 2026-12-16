@@ -1,6 +1,17 @@
 The complete site as static files: HTML, JS, CSS, fonts, the event corpus, the globe's imagery tiles and a reading page for every event. Unzip it onto any static host (or run `npx serve .` inside the folder) and it works as-is. There is no server, no analytics and no network call at runtime.
 
-Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.1.2-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.1.3-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+
+In 3.1.3:
+
+- While the opening's film plays, the timeline and the reading follow the year on the globe, and a ring beside Skip empties with the seconds. The card that follows offers the story of the ruler whose empire it rests on, and Explore on my own begins on that map.
+- Rome's lands are one gold from Britain to Egypt, whatever forest or desert lies under them, and the empire's outer edge is a firm line with a soft band either side.
+- The timeline carries a low silhouette of how much of the map Rome held at each event.
+- An entry marked at a place lists what happened on the same ground in other years, and a city's card names every work standing in it that year.
+- Search finds an entry by the places it draws on the globe, and a link to an entry that does not exist opens search with its words.
+- Page Up and Page Down step through events, H folds the reading away, and keyboard focus has a ring of its own.
+- On a phone, small controls are a fingertip's size, and a row of What led here or What came of it shows its line on the globe.
+- The globe asks less of a phone's graphics for the same picture.
 
 In 3.1.2:
 
