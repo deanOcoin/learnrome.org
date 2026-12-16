@@ -138,6 +138,8 @@ export interface LensAsk {
   r?: number;
   event?: string;
   year?: number;
+  /** the state of the map after this entry */
+  index?: number;
 }
 
 export interface RegionGeo {
@@ -1659,6 +1661,13 @@ export class GlobeEngine {
     this.cam.update();
     const p = this.cam.project(toVec(at[0], at[1]), { x: 0, y: 0, front: false, facing: 0 });
     return p.front ? { x: p.x, y: p.y } : null;
+  }
+
+  /** the ground under a point of the screen, css px; null off the planet */
+  groundAt(x: number, y: number): LonLat | null {
+    this.cam.update();
+    const g = this.controls.hit(x, y);
+    return g ? toLonLat(g) : null;
   }
 
   /** for shooting and the console: ask the app for a lens (null closes it) */
