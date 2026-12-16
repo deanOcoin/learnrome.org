@@ -319,7 +319,7 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
         aria-valuenow={now}
         aria-valuetext={readout(now, points, true)}
         aria-describedby={ABOUT_ID}
-        className="extent-curve dlg-track relative w-full overflow-hidden rounded-[10px]"
+        className="extent-curve dlg-track relative w-full overflow-hidden rounded-[6px]"
         style={{ height: CURVE_H }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -472,7 +472,7 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
                   {m.held} of {regions.features.length} regions
                 </span>
               </div>
-              <div className="plate dlg-frame mt-2.5 overflow-hidden rounded-[14px] border">
+              <div className="plate dlg-frame mt-2.5 overflow-hidden rounded-[6px] border">
                 <MiniMap control={m.control} id={String(i)} />
               </div>
               <div className="mt-2.5">

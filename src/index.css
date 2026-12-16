@@ -762,7 +762,7 @@ svg path[data-region]:focus-visible {
   color: color-mix(in srgb, var(--color-ink) 82%, transparent);
 }
 .gl-polity.gl-rank-1 {
-  font-size: calc(16 * var(--gl-u));
+  font-size: calc(15 * var(--gl-u));
   font-weight: 600;
   letter-spacing: -0.008em;
   color: color-mix(in srgb, var(--color-ink) 94%, transparent);
@@ -775,7 +775,7 @@ svg path[data-region]:focus-visible {
 /* Rome's own name on its land: the largest and heaviest on the globe, in the accent gold. a little
    of the ink is mixed in, so the word stands off the gold land it is written on */
 .gl-polity.gl-rome {
-  font-size: calc(18.5 * var(--gl-u));
+  font-size: calc(20 * var(--gl-u));
   font-weight: 680;
   letter-spacing: -0.012em;
   color: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
