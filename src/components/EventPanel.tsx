@@ -670,6 +670,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   const hintOpen = hintFor === event.id;
   const read = useReadLog();
   const cadence = useStepCadence(app.index);
+  const holdBody = cadence === 'fast';
   // a phone, or anything short: room for little more than the title before the fold
   const { compact, h: viewH } = useViewport();
   // a landscape phone has about 170px for the whole reader: there the headline comes before the
@@ -1131,6 +1132,11 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       </section>
 
       <div ref={lateRef}>
+        {/* while the reader steps faster than they could read (a scrub, a held key, fast play) the
+            body and what follows it wait for the steps to stop: drawing each one in passing was
+            most of a desktop scrub's restyling */}
+        {!holdBody && (
+          <>
         <div className="rc-body prose-body mt-7 text-ink">
           {!prose && failed && (
             <div role="alert" className="rc-plane rounded-[6px] px-4 py-3 text-[14px] text-ink-dim">
@@ -1267,6 +1273,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
               </Suspense>
             )}
             <NextCard index={index} sheet={sheet} />
+          </>
+        )}
           </>
         )}
       </div>

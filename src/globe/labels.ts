@@ -278,6 +278,8 @@ interface Live {
   pass: number;
   /** the dimming written to the element, which follows spec.dim only while the name shows */
   dim: number | undefined;
+  /** gl-ground as the element has it, which likewise follows spec.ground only while the name shows */
+  ground: boolean;
 }
 
 export class LabelLayer {
@@ -390,8 +392,13 @@ export class LabelLayer {
           // a heavier face is a wider name
           if (cur.laid && !this.measure.includes(cur)) this.measure.push(cur);
         }
-        // the same width either way: only its ink and halo change
-        if (!cur.spec.ground !== !s.ground) cur.el.classList.toggle('gl-ground', !!s.ground);
+        // the same width either way: only its ink and halo change. like the dimming below, only on
+        // a name that shows: toggled on every name whose ground flipped at each step of a scrub, the
+        // class restyled hundreds of hidden names and their text (a hidden name takes it as it shows)
+        if (cur.shown && cur.ground !== !!s.ground) {
+          cur.el.classList.toggle('gl-ground', !!s.ground);
+          cur.ground = !!s.ground;
+        }
         // the dimming is written only to a name that shows. written to every name at each step (the
         // reading's places change with the entry) it restyled hundreds of hidden names, their text
         // and their marks, through an inherited property, and the next pass's measure paid for all
@@ -423,7 +430,7 @@ export class LabelLayer {
       if (s.ink) el.style.setProperty('--color-ink', `var(${s.ink})`);
       setDim(el, s.dim);
       this.root.appendChild(el);
-      const l: Live = { spec: s, el, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false, op: '0', tf: '', flip: false, t, dy: 0, laid: false, order: 0, pass: 0, dim: s.dim };
+      const l: Live = { spec: s, el, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false, op: '0', tf: '', flip: false, t, dy: 0, laid: false, order: 0, pass: 0, dim: s.dim, ground: !!s.ground };
       this.live.set(s.id, l);
     }
     this.cells.clear();
@@ -777,6 +784,10 @@ export class LabelLayer {
           if (l.dim !== s.dim) {
             setDim(l.el, s.dim);
             l.dim = s.dim;
+          }
+          if (l.ground !== !!s.ground) {
+            l.el.classList.toggle('gl-ground', !!s.ground);
+            l.ground = !!s.ground;
           }
           l.el.style.visibility = '';
         }
