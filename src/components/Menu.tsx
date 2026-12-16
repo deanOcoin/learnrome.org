@@ -26,7 +26,7 @@ interface Props {
 // every row has its glyph, so the column reads as one list rather than some rows and some extras.
 // 44px, a finger's height, the label set snug: at 50 the menu ran past the foot of a 720px window.
 // 40 under a mouse, where the row for the rulers would otherwise tip that window into scrolling
-const ROW = 'flex min-h-[44px] pointer-fine:min-h-[40px] w-full items-center gap-3 rounded-xl px-3 text-left';
+const ROW = 'flex min-h-[44px] pointer-fine:min-h-[40px] w-full items-center gap-3 rounded-[5px] px-3 text-left';
 
 function Row({
   icon,
@@ -288,7 +288,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
 
   return (
     <div {...root} className="dlg fixed inset-0 z-50">
-      <div className="glass-strong plate-in absolute right-3 top-[60px] max-h-[calc(100dvh-76px)] w-[340px] overflow-y-auto rounded-2xl p-2" onClick={(e) => e.stopPropagation()}>
+      <div className="glass-strong plate-in absolute right-3 top-[60px] max-h-[calc(100dvh-76px)] w-[340px] overflow-y-auto rounded-[6px] p-2" onClick={(e) => e.stopPropagation()}>
         {body}
         <p className="px-3 pb-0.5 pt-2 text-[11px] text-ink-dim">
           Made with care by <AuthorLink />

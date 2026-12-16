@@ -1173,6 +1173,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
               maxH={keyBottom - keyCeil - GAP * 2}
               maxW={vp.w - controlsRight - 48 - GAP * 3}
               chip={chipInKey ? chip : undefined}
+              sheetUp={!!(app.showLanding || app.showGlance || app.showMisconceptions || app.showAbout || app.showPalette || app.showHelp || app.rulers || app.story || menu || list || stopsOpen)}
             />
           )}
           {!chipInKey && chip}

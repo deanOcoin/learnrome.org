@@ -144,10 +144,17 @@ interface Props {
   /** the theme filter's chip, on a dock too narrow for it beside the open key: it sits beside the
    *  folded key and at the top of the open one, so it never stacks up into the year caption */
   chip?: ReactNode;
+  /** a sheet has opened over the app: the open key folds away rather than stand behind it */
+  sheetUp?: boolean;
 }
 
-export default function Legend({ year, control, families, veiled, onAbout, maxH, maxW, chip }: Props) {
+export default function Legend({ year, control, families, veiled, onAbout, maxH, maxW, chip, sheetUp = false }: Props) {
   const [open, setOpen] = useState(false);
+  // a sheet opened over it (the paths, search, a menu): the key is folded at once, so it is not
+  // left open behind the sheet and found there when the sheet goes
+  useEffect(() => {
+    if (sheetUp && open) setOpen(false);
+  }, [sheetUp, open]);
   // what was built: the file the globe has fetched already, asked for as the key first opens.
   // where there is no globe there are no lines to explain
   const [works, setWorks] = useState<readonly Work[] | null>(null);
@@ -181,6 +188,18 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
   });
   const hideRef = useRef<HTMLButtonElement>(null);
   const showRef = useRef<HTMLButtonElement>(null);
+  // Escape folds the open key, as it closes a sheet: unless a sheet is up, whose own it is
+  const closeRef = useRef(exit.close);
+  closeRef.current = exit.close;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
+      closeRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
   // the button you pressed disappears as the key opens or folds; keep focus on its counterpart.
   // before paint, so focus never rests on the page for a frame. only when `open` really changes:
   // a has-run flag let StrictMode's second mount put focus on the chip as the page loaded
@@ -222,7 +241,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
           data-leaving={exit.leaving ? '' : undefined}
           // folding, it only stops taking the pointer. it isn't modal: made inert with focus on
           // Hide, it dropped focus to the page for the length of the exit
-          className={`glass plate-in flex flex-col overflow-hidden rounded-2xl px-3.5 pt-2.5 text-[11.5px] leading-tight ${over ? 'key-over' : 'w-[min(300px,calc(100vw-24px))]'} ${exit.leaving ? 'pointer-events-none' : 'pointer-events-auto'}`}
+          className={`glass plate-in flex flex-col overflow-hidden rounded-[6px] px-3.5 pt-2.5 text-[11.5px] leading-tight ${over ? 'key-over' : 'w-[min(300px,calc(100vw-24px))]'} ${exit.leaving ? 'pointer-events-none' : 'pointer-events-auto'}`}
           style={
             over
               ? undefined
@@ -335,7 +354,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
             setWhole(false);
             setOpen(true);
           }}
-          className={`btn-glass glass tap group flex select-none items-center gap-2 rounded-full py-1.5 pl-2 pr-3 ${folded ? 'key-return' : ''}`}
+          className={`btn-glass glass tap group flex select-none items-center gap-2 rounded-[6px] py-1.5 pl-2 pr-3 ${folded ? 'key-return' : ''}`}
           aria-label="Open the key to the globe"
         >
           {/* the ramp as one bar, firm fading to loose, the four steps' width */}

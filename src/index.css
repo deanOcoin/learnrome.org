@@ -751,10 +751,14 @@ svg path[data-region]:focus-visible {
     0 0 6px var(--color-halo),
     0 1px 1px var(--color-halo);
 }
+/* the names, in four steps: Rome's own name and the entry's own places strongest; the great powers
+   next; the lands, the lesser powers and the great cities a step down; towns, roads, rivers and
+   the land's own names quietest. sentence case throughout, as the names are written: no tracked
+   capitals. every step keeps the halo that holds it on snow and sand */
 .gl-region {
-  font: 600 calc(10 * var(--gl-u))/1 var(--font-ui);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 540 calc(11 * var(--gl-u))/1 var(--font-ui);
+  letter-spacing: 0.005em;
+  color: color-mix(in srgb, var(--color-ink) 84%, transparent);
 }
 .gl-region.gl-rival {
   font-weight: 500;
@@ -762,43 +766,52 @@ svg path[data-region]:focus-visible {
 }
 .gl-polity {
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: 520;
   font-size: calc(13 * var(--gl-u));
   line-height: 1;
-  letter-spacing: 0.015em;
-  color: color-mix(in srgb, var(--color-ink) 88%, transparent);
+  letter-spacing: 0;
+  color: color-mix(in srgb, var(--color-ink) 82%, transparent);
 }
 .gl-polity.gl-rank-1 {
   font-size: calc(16 * var(--gl-u));
-  font-weight: 560;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  color: color-mix(in srgb, var(--color-ink) 94%, transparent);
 }
 .gl-polity.gl-rank-3 {
   font-size: calc(11.5 * var(--gl-u));
+  font-weight: 500;
+  color: color-mix(in srgb, var(--color-ink) 72%, transparent);
 }
-/* Rome's own name on its land: a great power's type, in the accent gold. a little of the ink is
-   mixed in, so the word stands off the gold land it is written on */
+/* Rome's own name on its land: the largest and heaviest on the globe, in the accent gold. a little
+   of the ink is mixed in, so the word stands off the gold land it is written on */
 .gl-polity.gl-rome {
-  color: color-mix(in srgb, var(--color-accent) 78%, var(--color-ink));
+  font-size: calc(18.5 * var(--gl-u));
+  font-weight: 680;
+  letter-spacing: -0.012em;
+  color: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
 }
 .gl-polity.gl-soft {
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
 }
 .gl-place {
   display: flex;
   align-items: center;
   gap: 4px;
-  font: 500 calc(10.5 * var(--gl-u))/1 var(--font-ui);
+  font: 460 calc(10.5 * var(--gl-u))/1 var(--font-ui);
+  color: color-mix(in srgb, var(--color-ink) 80%, transparent);
 }
 .gl-place.gl-rank-1 {
   font-size: calc(11.5 * var(--gl-u));
-  font-weight: 600;
+  font-weight: 560;
+  color: color-mix(in srgb, var(--color-ink) 92%, transparent);
 }
 .gl-dot {
   width: 4px;
   height: 4px;
   flex: none;
   border-radius: 50%;
-  background: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 86%, transparent);
   box-shadow: 0 0 0 1px var(--color-halo);
 }
 .gl-place.gl-rank-1 .gl-dot {
@@ -815,7 +828,8 @@ svg path[data-region]:focus-visible {
   display: flex;
   align-items: center;
   gap: 5px;
-  font: 600 calc(11 * var(--gl-u))/1 var(--font-ui);
+  font: 640 calc(12.5 * var(--gl-u))/1 var(--font-ui);
+  letter-spacing: -0.005em;
   color: var(--color-ink);
 }
 /* the name on the left of its point, when the right side was taken */
@@ -888,10 +902,11 @@ svg path[data-region]:focus-visible {
   height: 10px;
   stroke: color-mix(in srgb, var(--color-ink) 72%, transparent);
 }
-/* the names of what was built and of the land itself: small and plain, each in its line's color */
+/* the names of what was built and of the land itself: the quietest step, small and plain, each in
+   its line's color */
 .gl-feature {
-  font: 500 calc(10.5 * var(--gl-u))/1 var(--font-ui);
-  letter-spacing: 0.02em;
+  font: 450 calc(10 * var(--gl-u))/1 var(--font-ui);
+  letter-spacing: 0.01em;
 }
 .gl-road,
 .gl-wall {
@@ -905,17 +920,17 @@ svg path[data-region]:focus-visible {
 .gl-river {
   color: var(--color-river);
 }
-/* open water and high ground are set apart as a map sets them: spaced out, and quiet */
+/* open water and high ground are set apart as a map sets them: a little spaced, and quiet */
 .gl-sea,
 .gl-strait {
-  letter-spacing: 0.16em;
+  letter-spacing: 0.08em;
   color: color-mix(in srgb, var(--color-river) 72%, var(--color-ink));
 }
 /* the names' own cream, darkened rather than thinned: the dim ink is a cool gray and read lavender
    on gold land, and a thinned cream let the snow through it */
 .gl-range,
 .gl-desert {
-  letter-spacing: 0.16em;
+  letter-spacing: 0.08em;
   color: color-mix(in srgb, var(--color-ink) 80%, var(--color-space));
 }
 /* the land's own names, the provinces' and Rome's are set on snow, sand and Rome's gold, where a
@@ -943,9 +958,9 @@ svg path[data-region]:focus-visible {
 .gl-label > :not(.gl-t) {
   opacity: var(--gl-dim, 1);
 }
-/* a place the open entry names in its text stands a little stronger than its neighbors */
+/* a place the open entry names in its text stands with the entry's own marks, above its neighbors */
 .gl-named {
-  font-weight: 600;
+  font-weight: 620;
   color: var(--color-ink);
 }
 /* the place a link in the reading points at: a ring that opens out from it, centered on the point */
