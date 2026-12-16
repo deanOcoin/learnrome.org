@@ -985,7 +985,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         <p>{rel.hint}</p>
         {hintOpen && doubtful && prose && (
           <Suspense fallback={null}>
-            <SourceNotes key={event.id} sources={prose.sources} entry={event} full={!brief} onSources={toSources} />
+            <SourceNotes key={`${event.id}.notes`} sources={prose.sources} entry={event} full={!brief} onSources={toSources} />
           </Suspense>
         )}
       </div>
@@ -1020,7 +1020,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       </h1>
 
       {/* the dek, second: what happened, in a sentence */}
-      <p key={event.id} className="rc-dek prose-body mt-2.5 text-balance">
+      <p key={`${event.id}.dek`} className="rc-dek prose-body mt-2.5 text-balance">
         <Inline text={event.headline} places={placeLinks} />
       </p>
 
@@ -1092,7 +1092,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
         </h2>
         {diff.length > 0 ? (
           <div className="mt-2 text-[15px] leading-[1.6]">
-            <ChangeLines key={event.id} changes={diff} year={event.year} nameAs="to" pulse onOpen={openRegion} onHover={relight} />
+            <ChangeLines key={`${event.id}.changes`} changes={diff} year={event.year} nameAs="to" pulse onOpen={openRegion} onHover={relight} />
             {zones && (
               // keyed apart from the change lines beside it: two siblings with one key were drawn twice
               <p key={`${event.id}.horizon`} className="horizon-note mt-2.5 text-ink-dim">
@@ -1102,7 +1102,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           </div>
         ) : (
           // for a mouse, the leading gives each name in the sentence a line 24px tall, its reach
-          <p key={event.id} className="quiet-note prose-body mt-2 text-[15px] leading-[1.6] text-ink-dim pointer-fine:leading-[1.8]">
+          <p key={`${event.id}.quiet`} className="quiet-note prose-body mt-2 text-[15px] leading-[1.6] text-ink-dim pointer-fine:leading-[1.8]">
             {unchangedNote(event, !!zones)}
             {zones && (
               <>
@@ -1209,8 +1209,10 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           </section>
         )}
 
-        {/* what else stood in the world that year, once the globe's world layer is in */}
-        {prose && <Elsewhere key={event.id} year={event.year} />}
+        {/* what else stood in the world that year, once the globe's world layer is in. each keyed
+            child of this list has a key of its own: Sources shared this one's, and React left the
+            old copies of both behind at every step */}
+        {prose && <Elsewhere key={`${event.id}.elsewhere`} year={event.year} />}
 
         {/* both lists wait for the text: drawn under its placeholder, they were pushed down when it
             arrived, which counts as the page shifting under the reader */}
@@ -1242,7 +1244,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           </section>
         )}
 
-        {!brief && prose && <Sources key={event.id} sources={prose.sources} entry={event} open={sourcesOpen} setOpen={(o) => setSourcesFor(o ? event.id : null)} />}
+        {!brief && prose && <Sources key={`${event.id}.sources`} sources={prose.sources} entry={event} open={sourcesOpen} setOpen={(o) => setSourcesFor(o ? event.id : null)} />}
 
         {/* the entry's last quiet action, Short or Full: send someone its page. its room is kept
             while its code comes, so nothing under it moves */}
