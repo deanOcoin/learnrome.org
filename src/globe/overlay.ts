@@ -48,6 +48,9 @@ interface Fill {
   lensFrom: [number, number, number];
   lensTo: [number, number, number];
   lensMix: number;
+  /** its lens strength when its last change of year began: where the corpus comes to say something
+   *  the world's fill said before, or stops saying it, the two cross by pixels (lensUniforms) */
+  lensStart: number;
   /** on this side of the planet, as the last cull found it */
   facing: boolean;
   /** its new colour waits until then (performance.now): a change spreads out from the entry's place */
@@ -184,6 +187,7 @@ export class OverlayLayer {
         uColorL: { value: [0, 0, 0] },
         uStrengthL: { value: 0 },
         uPatternL: { value: 0 },
+        uClaimL: { value: 1 },
       },
       blending: NoBlending,
       depthTest: false,
@@ -197,7 +201,7 @@ export class OverlayLayer {
     const mat = this.material();
     const mesh = new Mesh(g, mat);
     mesh.renderOrder = order;
-    return { mesh, mat, strength: 0, target: 0, colour: [0, 0, 0], colourTo: [0, 0, 0], mixT: 1, pulse: 0, pulseAt: 0, lensStrength: 0, lensTarget: 0, lensFrom: [0, 0, 0], lensTo: [0, 0, 0], lensMix: 1, facing: false, startAt: 0 };
+    return { mesh, mat, strength: 0, target: 0, colour: [0, 0, 0], colourTo: [0, 0, 0], mixT: 1, pulse: 0, pulseAt: 0, lensStrength: 0, lensTarget: 0, lensFrom: [0, 0, 0], lensTo: [0, 0, 0], lensMix: 1, lensStart: 0, facing: false, startAt: 0 };
   }
 
   /**
@@ -264,14 +268,40 @@ export class OverlayLayer {
       } else f.lensFrom = f.lensStrength > 0.001 ? this.lensColour(f) : colour;
       f.lensTo = colour;
       f.lensTarget = style ? style.strength : 0;
+      f.lensStart = f.lensStrength;
       f.lensMix = 0;
       if (from === 'instant' || !control) {
         f.lensStrength = f.lensTarget;
+        f.lensStart = f.lensTarget;
         f.lensMix = 1;
       }
       f.mat.uniforms.uPatternL.value = style ? style.pattern : 0;
-      f.mat.uniforms.uStrengthL.value = f.lensStrength;
-      f.mat.uniforms.uColorL.value = f.lensMix === 1 ? f.lensTo : this.lensColour(f);
+      this.lensUniforms(f);
+    }
+  }
+
+  /**
+   * a fill's look in the lens's pass this frame. a land the corpus comes to hold where the world's
+   * own fill showed before (or lets go of, back to the world's) would otherwise lose the world's fill
+   * at once and stand bare while the corpus's colour came up: instead a growing share of the glass's
+   * pixels takes the new look whole (a fine, even grain), so the two cross and every frame is a mix
+   * of the old year and the new
+   */
+  private lensUniforms(f: Fill) {
+    const u = f.mat.uniforms;
+    const t = f.lensMix * f.lensMix * (3 - 2 * f.lensMix);
+    if (f.lensMix < 1 && f.lensStart <= 0.002 && f.lensTarget > 0.002) {
+      u.uClaimL.value = t;
+      u.uStrengthL.value = f.lensTarget;
+      u.uColorL.value = f.lensTo;
+    } else if (f.lensMix < 1 && f.lensStart > 0.002 && f.lensTarget <= 0.002) {
+      u.uClaimL.value = 1 - t;
+      u.uStrengthL.value = f.lensStart;
+      u.uColorL.value = f.lensFrom;
+    } else {
+      u.uClaimL.value = 1;
+      u.uStrengthL.value = f.lensStrength;
+      u.uColorL.value = f.lensMix === 1 ? f.lensTo : this.lensColour(f);
     }
   }
 
@@ -290,8 +320,10 @@ export class OverlayLayer {
     const was: [Fill, boolean, boolean][] = [];
     for (const f of this.roman.values()) {
       was.push([f, f.mesh.visible, f.mat.stencilWrite]);
-      f.mesh.visible = f.facing && (f.lensStrength > 0.002 || f.lensTarget > 0);
-      f.mat.stencilWrite = f.lensStrength > 0.002 || f.lensTarget > 0;
+      const u = f.mat.uniforms;
+      const on = u.uClaimL.value > 0.001 && (u.uStrengthL.value > 0.002 || f.lensTarget > 0);
+      f.mesh.visible = f.facing && on;
+      f.mat.stencilWrite = on;
     }
     const sel = this.selection?.visible;
     if (this.selection) this.selection.visible = false;
@@ -474,9 +506,10 @@ export class OverlayLayer {
       if (f.lensMix < 1 || Math.abs(f.lensStrength - f.lensTarget) > 0.001) {
         f.lensMix = Math.min(1, f.lensMix + dt / LENS_DISSOLVE_S);
         f.lensStrength += (f.lensTarget - f.lensStrength) * (1 - Math.exp(-dt / (LENS_DISSOLVE_S / 3)));
-        if (Math.abs(f.lensStrength - f.lensTarget) <= 0.001) f.lensStrength = f.lensTarget;
-        f.mat.uniforms.uStrengthL.value = f.lensStrength;
-        f.mat.uniforms.uColorL.value = f.lensMix === 1 ? f.lensTo : this.lensColour(f);
+        // a crossing with the world's fill ends whole when its grain does, never with a faint tail
+        const crossing = (f.lensStart <= 0.002) !== (f.lensTarget <= 0.002);
+        if (Math.abs(f.lensStrength - f.lensTarget) <= 0.001 || (f.lensMix === 1 && crossing)) f.lensStrength = f.lensTarget;
+        this.lensUniforms(f);
         active = true;
       }
     }

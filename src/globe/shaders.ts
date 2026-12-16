@@ -446,11 +446,19 @@ uniform float uLensPass;
 uniform vec3 uColorL;
 uniform float uStrengthL;
 uniform float uPatternL;
+// the share of the glass's pixels this fill takes while it crosses with the world's fill (overlay.ts
+// lensUniforms): those it leaves are the world's, so the two years mix with nothing bare between
+uniform float uClaimL;
 uniform vec2 uFragOffset; // the lens's target is a square cut from the window: where it lies in it
 varying vec3 vPos;
 void main() {
   if (dot(normalize(vPos), uCamPos) < 1.0) discard;
   bool lens = uLensPass > 0.5;
+  if (lens && uClaimL < 0.999) {
+    // an even grain (interleaved gradient noise), finer than the eye resolves at a device pixel
+    float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    if (n >= uClaimL) discard;
+  }
   float a = lens ? uStrengthL : uStrength;
   float pattern = lens ? uPatternL : uPattern;
   vec3 colour = lens ? uColorL : uColor;

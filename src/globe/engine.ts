@@ -140,6 +140,8 @@ export interface LensAsk {
   year?: number;
   /** the state of the map after this entry */
   index?: number;
+  /** the camera has brought the ground under where the glass goes: open there, wherever that is */
+  placed?: boolean;
 }
 
 export interface RegionGeo {
@@ -279,6 +281,9 @@ export class GlobeEngine {
   private lens: Lens | null = null;
   /** the lens's year's borders, drawn only inside the glass */
   private lensLines = new Map<string, LineSet>();
+  // the last year's borders, fading out while the new year's come up (a pair of sets for each kind)
+  private lensLinesOut = new Map<string, LineSet>();
+  private lensLineKeys = new Map<string, string>();
   private lensKey = '';
   /** the edges of the lands whose standing differs between the two years, inside the glass: a set a colour */
   private lensDiff: LineSet[] = [];
@@ -713,10 +718,14 @@ export class GlobeEngine {
     // the year on screen's borders stop at the lens's rim; inside it, the lens's year's own
     for (const k of LENS_LINES) {
       this.romanLines.get(k)!.mat.uniforms.uLensSide.value = 1;
-      const l = new LineSet(this.lineScene, this.shared, STYLES[k], 1);
-      l.mat.uniforms.uLensSide.value = -1;
-      this.lensLines.set(k, l);
+      for (const into of [this.lensLines, this.lensLinesOut]) {
+        into.get(k)?.dispose();
+        const l = new LineSet(this.lineScene, this.shared, STYLES[k], 1);
+        l.mat.uniforms.uLensSide.value = -1;
+        into.set(k, l);
+      }
     }
+    this.lensLineKeys.clear();
     this.lensKey = '';
     if (this.lens) this.overlay.setLensRoman(this.lens.control);
     const firm = new LineSet(this.overlay.scene, this.shared, STYLES.worldFirm, 4, 'overlay');
@@ -1554,15 +1563,29 @@ export class GlobeEngine {
     if (key === this.lensKey) return;
     this.lensKey = key;
     const groups = lens ? this.romanGroups(lens.control) : null;
-    // each year's borders come up from nothing as its fills dissolve in (animated with the rest)
+    // each year's borders come up from nothing as its fills dissolve in, and the last year's go as
+    // they come (animated with the rest). a kind whose borders are the same in both years stays as
+    // it is, so the frontier the two years share never blinks
     for (const k of LENS_LINES) {
-      const l = this.lensLines.get(k);
-      if (!l) continue;
-      l.set(groups ? (k === 'frontierGlow' ? groups.frontier : groups[k]) : []);
-      l.hold(0);
-      if (l.mesh) l.mesh.visible = true;
-      l.target = groups ? l.style.opacity : 0;
-      if (this.reduceMotion) l.hold(l.target);
+      const lines = groups ? (k === 'frontierGlow' ? groups.frontier : groups[k]) : [];
+      const lk = lines.map((ln) => `${ln.length}:${ln[0]?.[0]?.toFixed(3)},${ln[0]?.[1]?.toFixed(3)}`).join(';');
+      const was = this.lensLines.get(k);
+      const spare = this.lensLinesOut.get(k);
+      if (!was || !spare) continue;
+      if (lk === this.lensLineKeys.get(k) && was.mesh) continue;
+      this.lensLineKeys.set(k, lk);
+      // the old set fades from where it is; the spare takes the new year's lines from nothing
+      was.target = 0;
+      this.lensLinesOut.set(k, was);
+      this.lensLines.set(k, spare);
+      spare.set(lines);
+      spare.hold(0);
+      if (spare.mesh) spare.mesh.visible = true;
+      spare.target = lines.length ? spare.style.opacity : 0;
+      if (this.reduceMotion || !groups) {
+        spare.hold(spare.target);
+        was.hold(0);
+      }
     }
   }
 
@@ -2507,6 +2530,7 @@ export class GlobeEngine {
     if (this.overlay?.animate(dt)) animating = true;
     for (const l of this.romanLines.values()) if (l.animate(dt)) animating = true;
     for (const l of this.lensLines.values()) if (l.animate(dt, 0.4)) animating = true;
+    for (const l of this.lensLinesOut.values()) if (l.animate(dt, 0.4)) animating = true;
     if (this.lensPulse < LENS_PULSE) {
       this.lensPulse = Math.min(LENS_PULSE, this.lensPulse + dt);
       this.pulseLensDiff();
@@ -2892,6 +2916,7 @@ export class GlobeEngine {
     this.overlayRT.dispose();
     this.lensRT?.dispose();
     for (const l of this.lensLines.values()) l.dispose();
+    for (const l of this.lensLinesOut.values()) l.dispose();
     for (const l of this.lensDiff) l.dispose();
     this.milkyRT?.dispose();
     for (const t of this.knownTex) t.dispose();

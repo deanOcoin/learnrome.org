@@ -168,6 +168,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const lensHeld = useRef(false);
   // the entry a swap of the two years opened: the camera stays with the lens rather than fly to it
   const swapTo = useRef<string | null>(null);
+  // a swap under way: the entry it opened, until the event prop brings it (the glass holds till then)
+  const swapping = useRef<{ id: string; at: number } | null>(null);
   // the region outlines as lens.ts reads them (what setRegions was given)
   const regionsRef = useRef<RegionShapes | null>(null);
   const [hostSize, setHostSize] = useState({ w: 1, h: 1 });
@@ -193,7 +195,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       .filter((k): k is number => k != null)
       .map((k) => ({ index: k, year: P.events[k].year }));
   };
-  const lensFor = (ask: LensAsk | null): LensAt | null => {
+  const lensFor = (ask: (LensAsk & { keep?: LensKeep }) | null): LensAt | null => {
     const host = hostRef.current;
     const engine = engineRef.current;
     const deps = lensDeps();
@@ -203,6 +205,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const h = host.clientHeight;
     const ins = P.insets;
     const free = { l: ins.left, r: w - ins.right, t: ins.top, b: h - ins.bottom };
+    // a phone on its side: the screen's year block stands over the top of the map, and the glass
+    // keeps below it (read from the page, so the globe never imports the shell)
+    if (h < 500 && w > h) {
+      const yb = document.querySelector('.stage-caption .year-face')?.parentElement?.getBoundingClientRect();
+      const hb = host.getBoundingClientRect();
+      if (yb && yb.height > 0 && yb.bottom - hb.top < (free.t + free.b) / 2 && yb.left - hb.left < free.r) free.t = Math.max(free.t, Math.round(yb.bottom - hb.top) + 4);
+    }
     const fw = Math.max(1, free.r - free.l);
     const narrow = fw < 600;
     const i = Math.max(0, P.events.findIndex((e) => e.id === P.event.id));
@@ -211,6 +220,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     let radiusKm = LENS_KM;
     let state: LensState | null = null;
     let fit = false;
+    // an authored pair's own sentence, kept with the glass for as long as it sits on the pair's place
+    let pair: LensAt['pair'] = undefined;
     // the entry's own: over its change, on the state before it (lens.ts lensDefault)
     if (!ask.at && ask.x == null) {
       const c = lensDefault(k < 0 ? i : k, deps);
@@ -219,8 +230,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         radiusKm = c.radiusKm;
         state = { index: c.index, year: c.year };
         fit = c.rule !== 'authored';
+        if (c.rule === 'authored' && c.line) pair = { event: P.events[k < 0 ? i : k].id, index: c.index, year: c.year, at: center, line: c.line };
       }
     }
+    // the second look, once the camera has brought the ground under where the glass goes
+    if (ask.keep) ({ state, radiusKm, fit, pair } = ask.keep);
     if (ask.at) center = ask.at;
     else if (ask.x != null && ask.y != null) center = engine.groundAt(ask.x, ask.y);
     if (!center) center = engine.groundAt((free.l + free.r) / 2, (free.t + free.b) / 2);
@@ -267,8 +281,27 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const x = fw > 2 * r + 16 ? Math.min(free.r - r - 8, Math.max(free.l + r + 8, at.x)) : (free.l + free.r) / 2;
     let y = fh > 2 * r + 16 ? Math.min(free.b - r - 8, Math.max(free.t + r + 8, at.y)) : (free.t + free.b) / 2;
     // on a phone the strip can only go under the glass: where the map is tall enough, the glass sits
-    // up enough to leave it room, as long as it still holds most of what it opened for
-    if (narrow && fh > 2 * r + 16 && free.b - (y + r) < LENS_STRIP_ROOM) y = Math.max(y - r * 0.5, Math.min(y, free.b - r - LENS_STRIP_ROOM), free.t + r + 8);
+    // up enough to leave it room
+    if (narrow && fh > 2 * r + 16 && free.b - (y + r) < LENS_STRIP_ROOM) y = Math.max(Math.min(y, free.b - r - LENS_STRIP_ROOM), free.t + r + 8);
+    // the glass stays on its subject: where the ground asked for is off the free area, or the glass
+    // had to stand off it to fit, the camera brings that ground under the glass first, and the glass
+    // opens once it has landed
+    const off = p ? Math.hypot(p.x - x, p.y - y) : Infinity;
+    if (!ask.placed && (!inFree(p) || off > r * 0.25)) {
+      const v = engine.view();
+      const mid = engine.screenOf(v.lonlat);
+      // the ground that will sit where the view's middle is once the place stands at (x, y)
+      const aim = p && mid ? engine.groundAt(mid.x + p.x - x, mid.y + p.y - y) : null;
+      const to = aim ?? center;
+      engine.flyTo({ target: toVec(to[0], to[1]), distance: v.distance, heading: v.heading, tilt: v.tilt });
+      const wait = Math.max(0, engine.landsAt() - performance.now());
+      window.setTimeout(() => {
+        if (engineRef.current !== engine) return;
+        openLensRef.current(lensForRef.current({ ...ask, at: center!, placed: true, keep: { state: state!, radiusKm, fit: false, pair } }));
+        requestAnimationFrame(() => document.querySelector<HTMLElement>('.time-lens')?.focus({ preventScroll: true }));
+      }, wait + 40);
+      return null;
+    }
     // it never opens on nothing: where nothing inside differs, it says so and stays shut
     const geo = lensGeo({ x, y, r });
     if (!geo || !lensDiff(i, state, geo.center, geo.radiusKm, deps).layers.length) {
@@ -278,7 +311,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     // it grows out of the entry's place
     const place = eventPlace(P.event)?.at;
     const from = (place && engine.screenOf(place)) || { x, y };
-    return { x, y, r, index: state.index, year: state.year, fx: from.x, fy: from.y };
+    return { x, y, r, index: state.index, year: state.year, fx: from.x, fy: from.y, pair };
   };
   const lensForRef = useRef(lensFor);
   lensForRef.current = lensFor;
@@ -610,6 +643,12 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       lensYearAt.current = { at: 0, year: 0, control: null };
       return;
     }
+    // a swap of the two years: the glass waits for the entry it opened, and then both years change
+    // together, so the glass never shows a moment that is neither (the event's own effect, below,
+    // gives the year on screen in the same commit)
+    const sw = swapping.current;
+    if (sw && sw.id !== event.id && performance.now() - sw.at < 1500) return;
+    swapping.current = null;
     const P = propsRef.current;
     const year = growing ? P.event.year : lens.year;
     const ctl = growing ? P.control : buildControlTimeline(P.events).stateAt(lens.index);
@@ -618,7 +657,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       engine.applyLens({ x: lensView.x, y: lensView.y, r: lensView.r, year: y, control: c });
       if (y !== was.year || c !== was.control) lensYearAt.current = { at: performance.now(), year: y, control: c };
     };
-    const soon = was.control && (year !== was.year || ctl !== was.control) && performance.now() - was.at < LENS_YEAR_MS;
+    const soon = !sw && was.control && (year !== was.year || ctl !== was.control) && performance.now() - was.at < LENS_YEAR_MS;
     if (!soon || !was.control) return apply(year, ctl);
     apply(was.year, was.control);
     lensYearTimer.current = window.setTimeout(() => apply(year, ctl), LENS_YEAR_MS);
@@ -630,7 +669,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const [settled, setSettled] = useState<LensAt | null>(null);
   useEffect(() => {
     if (!lens) return setSettled(null);
-    if (!settled) return setSettled(lens);
+    if (!settled || settled === lens) return setSettled(lens);
     const t = window.setTimeout(() => setSettled(lens), 120);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -654,9 +693,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const lensTicks = useMemo(() => (lensGeoNow ? ticksAt(lensGeoNow.center, lensGeoNow.radiusKm) : []), [lensGeoNow, lore.works, worldIn]);
   const ticksNow = useRef(lensTicks);
   ticksNow.current = lensTicks;
-  const lensInfo = useMemo(() => {
+  const lastInfo = useRef<LensInfo | null>(null);
+  const lensInfo = useMemo((): LensInfo | null => {
     const deps = lensDeps();
     if (!settled || !deps) return null;
+    // the glass and the screen trade years in one commit; until the entry has come, the words stay
+    const sw = swapping.current;
+    if (sw && sw.id !== event.id && lastInfo.current) return lastInfo.current;
     const P = propsRef.current;
     const i = Math.max(0, P.events.findIndex((e) => e.id === P.event.id));
     const state = { index: settled.index, year: settled.year };
@@ -675,9 +718,14 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       const e = byId.get(id);
       return e ? peekProse(e)?.sources : null;
     });
-    return { line: lensLine(d), empty: null, rows: rows.slice(-4), more: Math.max(0, rows.length - 4), notes: notes.slice(0, 2) };
+    // the historian's sentence holds wherever the glass sits on the pair's place, while it shows the
+    // pair's own two states
+    const pr = settled.pair;
+    const own = pr && pr.event === P.event.id && pr.index === state.index && pr.year === state.year && km(pr.at, center) <= radiusKm * 0.8;
+    return { line: own ? pr.line : lensLine(d), empty: null, rows: rows.slice(-4), more: Math.max(0, rows.length - 4), notes: notes.slice(0, 2) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settled?.index, settled?.year, lensGeoNow, event.id, lore.works, worldIn]);
+  }, [settled?.index, settled?.year, settled?.pair, lensGeoNow, event.id, lore.works, worldIn]);
+  if (lensInfo) lastInfo.current = lensInfo;
   // a screen reader hears what the glass shows each time its year settles
   const { onSay: sayLens } = props;
   const saidLens = useRef('');
@@ -802,13 +850,54 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const l = lensRef.current;
     const P = propsRef.current;
     if (!l || !P.onOpenEvent) return;
-    const target = P.events[l.index];
     const i = P.events.findIndex((e) => e.id === P.event.id);
-    if (!target || i < 0 || target.id === P.event.id) return;
+    if (i < 0) return;
+    const target = swapTarget(l);
+    // the glass on the entry's own state: nothing to trade
+    if (target?.id === P.event.id) return;
+    if (!target) {
+      // nothing of this ground's own to open: no jump to an entry about somewhere else
+      const words = `No entry here in ${formatYear(l.year)}`;
+      P.onSay?.(`${words}.`);
+      setSwapNote(words);
+      return;
+    }
     swapTo.current = target.id;
-    setLens({ ...l, index: i, year: P.event.year });
+    swapping.current = { id: target.id, at: performance.now() };
+    const next = { ...l, index: i, year: P.event.year };
+    setLens(next);
+    setSettled(next);
     P.onOpenEvent(target.id);
   };
+  /**
+   * the entry a swap opens: the latest whose place lies inside the glass, from the state the glass
+   * shows back to the last change to this ground before it. every one of them shows the ground
+   * inside as the glass does; an entry about somewhere else (the last of the year, a far war that
+   * also moved a border here) is never the one
+   */
+  const swapTarget = (l: LensAt): RomeEvent | null => {
+    const P = propsRef.current;
+    const engine = engineRef.current;
+    const ticks = ticksNow.current.filter((t) => t.index <= l.index);
+    const from = ticks.length ? ticks[ticks.length - 1].index : 0;
+    const inside = (e: RomeEvent) => {
+      const at = eventPlace(e)?.at;
+      const q = at && engine?.screenOf(at);
+      return !!q && Math.hypot(q.x - l.x, q.y - l.y) < l.r * 0.95;
+    };
+    for (let k = l.index; k >= from; k--) if (P.events[k] && inside(P.events[k])) return P.events[k];
+    // else the change to this ground in the lens's own year, wherever its entry is set
+    const last = ticks[ticks.length - 1];
+    return last && last.year === l.year ? P.events[last.index] ?? null : null;
+  };
+  // what the glass says for a moment when a swap has nothing to open
+  const [swapNote, setSwapNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!swapNote) return;
+    const t = window.setTimeout(() => setSwapNote(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [swapNote]);
+  useEffect(() => setSwapNote(null), [lens?.index, lens?.year, !!lens]);
 
   // a card belongs to the moment it was raised: a new event moves the camera away from it, and
   // Escape puts it away like everything else that floats over the globe (the app sees the card
@@ -1131,7 +1220,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         relation={relationOf(lens, event.year, props.events.findIndex((e) => e.id === event.id))}
         ticks={lensTicks}
         span={LENS_SPAN}
-        empty={lensInfo?.empty ?? null}
+        empty={swapNote ?? lensInfo?.empty ?? null}
         bounds={hostSize}
         room={insets}
         touch={coarse}
@@ -1171,6 +1260,25 @@ interface LensAt extends LensState {
   r: number;
   fx: number;
   fy: number;
+  /** the historian's pair it opened on: its line holds while the glass shows that pair's two states over its place */
+  pair?: { event: string; index: number; year: number; at: LonLat; line: string };
+}
+
+/** what the strip and the readout say about the glass */
+interface LensInfo {
+  line: string;
+  empty: string | null;
+  rows: { id: string; year: string; title: string }[];
+  more: number;
+  notes: string[];
+}
+
+/** what a lens asked for keeps while the camera brings its ground under the glass */
+interface LensKeep {
+  state: LensState;
+  radiusKm: number;
+  fit: boolean;
+  pair: LensAt['pair'];
 }
 
 // how long the lens takes to grow out of the entry's place
