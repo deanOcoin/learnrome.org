@@ -564,7 +564,7 @@ function statusWords(status: ControlStatus, many: boolean, year: number): string
     case 'provincial':
       return many ? 'as Roman provinces' : 'as a Roman province';
     case 'client':
-      return many ? "as Rome's clients" : "as Rome's client";
+      return many ? 'as Rome’s clients' : 'as Rome’s client';
     case 'contested':
       return 'contested';
     case 'transient':
