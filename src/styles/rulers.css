@@ -1266,9 +1266,13 @@
    ruler with a story is a row like the others, its coin larger and its story marked by a small
    ivory ring; the page open beside the list is an ivory fill. Every word a finger's 44px tall
    --------------------------------------------------------------------------- */
+/* the row scrolls sideways where it has no room, so each word's reach (7px past it) is kept inside
+   the row's padding: past its edge it counted as more to scroll to, and the last word faded */
 .rl-seg {
   gap: 18px;
-  padding: 0 1px;
+  margin-inline: -8px;
+  padding: 0 8px;
+  max-width: calc(100% + 16px);
   border-radius: 0;
   background: none;
 }

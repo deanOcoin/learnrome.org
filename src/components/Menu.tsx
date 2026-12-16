@@ -271,7 +271,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
         <button type="button" role="switch" aria-checked={veil} onClick={() => onVeil(!veil)} className={`${SETTING} dlg-setting w-full text-left`}>
           <span className="min-w-0">
             <span className="block text-[13.5px] leading-snug text-ink">Veil the unknown world</span>
-            <span className="block text-[11.5px] leading-tight text-ink-dim">Dim what the Mediterranean hadn&apos;t heard of yet</span>
+            <span className="block text-pretty text-[11.5px] leading-tight text-ink-dim">Dim what the Mediterranean hadn&apos;t heard of yet</span>
           </span>
           <span className="dlg-switch shrink-0" aria-hidden="true" />
         </button>

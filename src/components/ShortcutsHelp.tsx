@@ -39,8 +39,8 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       { keys: ['Shift', '←'], say: 'Shift and left arrow', action: 'The start of the era before' },
       // useAppState's: a presenter's clicker sends these, and away from the reading they step as
       // the arrows do (in the reading they scroll it, as the note under the list says)
-      { keys: ['Page Down'], action: 'The next event, as the right arrow' },
-      { keys: ['Page Up'], action: 'The event before, as the left arrow' },
+      { keys: ['Page Down'], action: 'As the right arrow' },
+      { keys: ['Page Up'], action: 'As the left arrow' },
       { keys: ['Space'], action: 'Play through history, or pause' },
       { keys: ['Home'], action: 'The first entry, 1000 BCE' },
       { keys: ['End'], action: 'The last entry' },
@@ -51,7 +51,7 @@ const GROUPS: { name: string; rows: Row[] }[] = [
     rows: [
       { keys: ['/'], say: 'Slash', action: 'Search for an event, a person, a place or a year' },
       // the one that works from a text field too (useAppState's, before its input check)
-      { keys: [MAC ? '⌘' : 'Ctrl', 'K'], say: MAC ? 'Command K' : 'Control K', action: 'Search from anywhere, even while typing' },
+      { keys: [MAC ? '⌘' : 'Ctrl', 'K'], say: MAC ? 'Command K' : 'Control K', action: 'Search, even while typing' },
       { keys: ['B'], action: 'Switch between Short and Full' },
       { keys: ['R'], action: 'The rulers, and their stories' },
       // one at a time: help over the welcome closes to the welcome
@@ -91,19 +91,21 @@ export default function ShortcutsHelp({ onClose }: Props) {
   return (
     <Veil exit={exit} label="Keyboard shortcuts">
       <div
-        className="glass-strong plate-in scroll-slim my-0 h-full w-full overflow-y-auto rounded-none p-5 sm:my-auto sm:h-auto sm:max-h-[88dvh] sm:max-w-2xl sm:rounded-2xl sm:p-6"
+        className="glass-strong plate-in scroll-slim my-0 h-full w-full overflow-y-auto rounded-none p-5 sm:my-auto sm:h-auto sm:max-h-[88dvh] sm:max-w-2xl sm:rounded-2xl sm:p-6 lg:max-w-4xl"
         onClick={(e) => e.stopPropagation()}
       >
         <SheetHeader title="Keyboard shortcuts" subtitle="Everything you can do without the mouse." onClose={exit.close} />
 
-        {/* two columns where there is room: the story's keys and the reading's beside the globe's, the longest list */}
+        {/* two columns where there is room: the story's keys and the reading's beside the globe's, the
+            longest list. wider on a large screen, so most actions keep to one line and the whole
+            list still fits a laptop's window */}
         <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">
           {GROUPS.map((g, k) => (
             <section key={g.name} className={k === 2 ? 'sm:col-start-2 sm:row-span-2 sm:row-start-1' : 'sm:col-start-1'} aria-label={g.name}>
               <h2 className="eyebrow">{g.name}</h2>
               <dl className="mt-1.5">
                 {g.rows.filter((r) => !r.only || r.only()).map((r) => (
-                  <div key={r.keys.join('+')} className="flex min-h-[34px] items-center gap-3 py-0.5">
+                  <div key={r.keys.join('+')} className="flex min-h-[32px] items-center gap-3 py-0.5">
                     <dt className={`flex ${k === 2 ? 'w-[66px]' : 'w-[84px]'} shrink-0 items-center gap-1`}>
                       {r.say && <span className="sr-only">{r.say}</span>}
                       {r.keys.map((c) => (

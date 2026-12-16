@@ -251,8 +251,11 @@ const COINS = 5;
 function StoryCoins({ stories }: { stories: StoryOffer[] }) {
   const n = stories.length;
   return (
-    <span className="inline-flex items-center gap-1.5" title={stories.map((s) => s.name).join(', ')}>
-      <span aria-hidden="true">·</span>
+    // on a phone the stories take a line of their own, which never starts with the dot
+    <span className="inline-flex items-center gap-1.5 max-sm:basis-full" title={stories.map((s) => s.name).join(', ')}>
+      <span aria-hidden="true" className="max-sm:hidden">
+        ·
+      </span>
       <span className="flex shrink-0 -space-x-1" aria-hidden="true">
         {stories.slice(0, COINS).map((s) => (
           <img key={s.id} src={coinSrc(s.id)} alt="" width={16} height={16} loading="lazy" className="h-4 w-4 rounded-full ring-[1.5px] ring-panel" />
