@@ -57,7 +57,7 @@ import { LabelLayer, isGlyph, onSand, type LabelSpec } from './labels';
 import { loadStars, skyMatrix } from './stars';
 import { World, drawOrder, type ActivePhase } from './world';
 import { boxOf, capOf, densify, inBox, inPolygon, raySphere, toLonLat, toVec, type Box, type LonLat } from './geo';
-import { romeLands, romeName, storyLandAt, type RomeLand } from './romeName';
+import { romeLands, romeName, storyLandAt, type RomeLand, type RomeName } from './romeName';
 import { WORK_LOOKS, besideOf, labelOf, nearestLine, partsOf, sitesIn, stands, type WorkPart } from './works';
 import type { ControlStatus, Marker, Movement, RegionId, RegionMeta, RivalId } from '../types';
 import type { SiteWork, Work } from '../data/works/types';
@@ -2037,7 +2037,9 @@ export class GlobeEngine {
   private rebuildLabels() {
     // a story can pass through dozens of years without showing a single name from the map
     if (this.labels.only) {
-      this.labels.set(this.storyLayer.labelSpecs());
+      const own = this.storySpecs(romeName(this.control, this.year, this.romeLands, this.arcs));
+      this.groundNames(own);
+      this.labels.set(own);
       return;
     }
     const specs: LabelSpec[] = [];
@@ -2276,17 +2278,21 @@ export class GlobeEngine {
       const pt = this.point;
       if (pt && !pt.region) specs.push({ id: 'point', at: pt.at, text: '', kind: 'marker', priority: 2600, pinned: true, over: true, glyph: 'ring', variant: 'gl-point' });
     }
-    if (this.storyLayer.active) {
-      for (const s of this.storyLayer.labelSpecs()) {
-        // a story's own name for Rome's land stands where the globe's would, on Latium to 476 (the
-        // film's frames hand the engine the app's own fold of the corpus, so named is the app's)
-        if (s.kind === 'polity') s.at = storyLandAt(s.text, s.at, named);
-        specs.push(s);
-      }
-    }
+    if (this.storyLayer.active) specs.push(...this.storySpecs(named));
     this.groundNames(specs);
     // called from inside the frame, which places the new names straight away
     this.labels.set(specs);
+  }
+
+  /**
+   * a story's own names. its name for Rome's land stands where the globe's own would, on Latium to
+   * 476 (the film's frames hand the engine the app's own fold of the corpus, so named is the app's),
+   * whether the story shows the map's names or only its own
+   */
+  private storySpecs(named: RomeName | null): LabelSpec[] {
+    const specs = this.storyLayer.labelSpecs();
+    for (const s of specs) if (s.kind === 'polity') s.at = storyLandAt(s.text, s.at, named);
+    return specs;
   }
 
   /**
