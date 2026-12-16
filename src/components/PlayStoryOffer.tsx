@@ -94,7 +94,7 @@ export default function PlayStoryOffer({ offer, wait, running, onWatch, onKeepGo
         onPointerEnter={() => preloadStory(offer.id)}
         onPointerDown={() => preloadStory(offer.id)}
         onFocus={() => preloadStory(offer.id)}
-        className="btn-accent tap flex min-w-0 shrink basis-full items-center gap-2 rounded-full border border-accent/45 bg-accent/12 py-1 pl-1 pr-3 text-left text-[12.5px] font-medium text-accent @md:basis-auto"
+        className="rc-primary tap flex min-w-0 shrink basis-full items-center gap-2 rounded-full py-1 pl-1 pr-3 text-left text-[12.5px] font-semibold @md:basis-auto"
       >
         <img src={coinSrc(offer.id)} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full" />
         <span className="min-w-0 truncate">
@@ -156,7 +156,7 @@ export function PlaySpeed() {
           type="button"
           onClick={() => app.setPlayMs(ms)}
           aria-pressed={app.playMs === ms}
-          className={`play-speed tap h-full rounded-full px-2.5 text-[12px] leading-none ${app.playMs === ms ? 'font-medium text-accent' : 'text-ink-dim'}`}
+          className={`play-speed tap h-full rounded-full px-2.5 text-[12px] leading-none ${app.playMs === ms ? 'font-medium text-ink underline decoration-accent decoration-2 underline-offset-4' : 'text-ink-dim'}`}
         >
           {name}
         </button>

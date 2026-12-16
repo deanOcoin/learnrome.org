@@ -179,7 +179,8 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
       )}
     </button>
   );
-  const nextLook = 'flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 py-1 pl-3 pr-2.5 text-[12px] font-medium text-accent';
+  // the bar's one action, where it has one: the cream primary (ivory, the space's black for its words)
+  const nextLook = 'rc-primary flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-3 pr-2.5 text-[12px] font-semibold';
   const nextWords = atEnd ? (
     <>
       {/* the long label pushed the close button out of a 320px phone's bar */}
@@ -208,10 +209,10 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
         app.setTour(null);
         app.setShowLanding(true);
       }}
-      className={phone ? 'path-reach flex h-10 shrink-0 items-center rounded-full px-1 @max-3xs:px-0' : `btn-accent tap ${nextLook}`}
+      className={phone ? 'path-reach flex h-10 shrink-0 items-center rounded-full px-1 @max-3xs:px-0' : `tap ${nextLook}`}
     >
       {phone ? (
-        <span className={`btn-accent ${nextLook}`}>
+        <span className={nextLook}>
           {nextWords}
           <ArrowGlyph dir="right" size={10} />
         </span>
@@ -249,7 +250,7 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
           onPointerEnter={() => preloadStory(offer.id)}
           onPointerDown={() => preloadStory(offer.id)}
           onFocus={() => preloadStory(offer.id)}
-          className={`group tap flex min-w-0 items-center gap-2 rounded-full py-0.5 text-left text-[12.5px] text-accent ${phone ? 'min-h-10' : 'ml-auto shrink-0'}`}
+          className={`group tap flex min-w-0 items-center gap-2 rounded-full py-0.5 text-left text-[12.5px] text-ink ${phone ? 'min-h-10' : 'ml-auto shrink-0'}`}
         >
           <img src={coinSrc(offer.id)} alt="" width={22} height={22} className="h-[22px] w-[22px] shrink-0 rounded-full" />
           <span className="underline-offset-[3px] group-hover:underline">
@@ -266,8 +267,8 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
     return (
       // two short rows, so the path's name is never the part cut off: the name, then where you
       // are in it and the ways on; the stop's line under them
-      <div ref={barRef} className="glass path-bar tour-arrive z-20 w-full max-w-2xl rounded-[22px] pb-1 pl-4 pr-1 pt-1.5 text-ink-dim">
-        <p className="text-gold pr-3 pt-0.5 text-[12px] font-semibold leading-snug">{tour.title}</p>
+      <div ref={barRef} className="reader-plane path-bar tour-arrive z-20 w-full max-w-2xl pb-1 pl-4 pr-1 pt-1.5 text-ink-dim">
+        <p className="pr-3 pt-0.5 text-[12px] font-semibold leading-snug text-ink">{tour.title}</p>
         <div className="-ml-2 flex h-10 items-center">
           {count}
           {track}
@@ -288,16 +289,18 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
   return (
     // the count and the icon buttons share the bar's dim colour, set once here. it arrives rather
     // than blinks in (tour-arrive, shell.css)
-    <div ref={barRef} className={`glass path-bar tour-arrive z-20 w-full max-w-2xl py-1.5 pl-4 pr-2 text-ink-dim ${note || offer ? 'rounded-[22px]' : 'rounded-full'}`}>
-      <div className="flex items-center gap-2 @md:gap-3">
-        <span className="text-gold min-w-0 shrink truncate text-[12px] font-semibold">{tour.title}</span>
+    // a flat plane with one hairline, as the dialogs are. on the path its Next is the reading's own
+    // (the foot's Next stop): one Next to a screen, so the bar says where you are and lets you leave.
+    // off the path it keeps its way back, and at the end its way to another path
+    <div ref={barRef} className="reader-plane path-bar tour-arrive z-20 w-full max-w-2xl py-1.5 pl-4 pr-2 text-ink-dim">
+      <div className="flex min-h-8 items-center gap-2 @md:gap-3">
+        <span className="min-w-0 shrink truncate text-[12px] font-semibold text-ink">{tour.title}</span>
         {/* in a narrow bar the progress line goes first (off the path it reads zero anyway), and a
             spacer keeps the buttons at the right-hand end */}
         {track}
         <span className={offPath ? 'flex-1 @md:hidden' : 'flex-1 @sm:hidden'} aria-hidden="true" />
         {count}
-        {prev}
-        {next}
+        {(offPath || atEnd) && next}
         {leave}
       </div>
       {line}
@@ -367,7 +370,7 @@ export function PathLeft({ focus, onCarryOn, onGone }: PathLeftProps) {
         e.stopPropagation();
         onGone();
       }}
-      className="glass tour-arrive z-20 flex min-h-[46px] items-center gap-3 rounded-full py-1.5 pl-4 pr-2 text-ink-dim"
+      className="reader-plane tour-arrive z-20 flex min-h-[46px] items-center gap-3 py-1.5 pl-4 pr-2 text-ink-dim"
     >
       <span className="text-[12.5px] text-ink">You left the path.</span>
       <button
@@ -378,7 +381,7 @@ export function PathLeft({ focus, onCarryOn, onGone }: PathLeftProps) {
           if (e.currentTarget.matches(':focus-visible')) handOnToBar();
           onCarryOn();
         }}
-        className="btn-accent tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-accent/45 bg-accent/12 py-1 pl-3 pr-2.5 text-[12px] font-medium text-accent"
+        className="rc-primary tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-3 pr-2.5 text-[12px] font-semibold"
       >
         Carry on
         <ArrowGlyph dir="right" size={10} />

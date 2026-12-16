@@ -104,7 +104,7 @@ export default function SourceNotes({
         <p className="mt-1.5">
           All the sources are listed at the foot of this entry, under{' '}
           <button type="button" onClick={(e) => onSources(e.currentTarget)} className="inline-hit group/title rounded-sm text-left">
-            <span className="font-medium text-accent underline decoration-accent/45 decoration-dotted underline-offset-[3px] group-hover/title:decoration-solid">Where this comes from</span>
+            <span className="font-medium text-ink underline decoration-ink/35 decoration-dotted underline-offset-[3px] group-hover/title:decoration-solid">Where this comes from</span>
             <span aria-hidden="true">.</span>
           </button>
         </p>

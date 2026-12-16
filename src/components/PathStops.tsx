@@ -76,7 +76,7 @@ export default function PathStops({ tour, stops, at, asSheet, place, onGo, onClo
                 <span className="tnum mt-0.5 block text-[11.5px] leading-snug text-ink-dim">
                   {formatEventRange(e)}
                   {story && (
-                    <span className="text-accent">
+                    <span className="text-ink/85">
                       , with {storyWords(story)}
                       <span aria-hidden="true">, {storyMinutes(story.minutes)}</span>
                       <span className="sr-only">, {story.minutes} minutes</span>

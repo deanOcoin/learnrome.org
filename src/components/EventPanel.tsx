@@ -1187,6 +1187,9 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
           </section>
         )}
 
+        {/* what else stood in the world that year, once the globe's world layer is in */}
+        {prose && <Elsewhere key={event.id} year={event.year} />}
+
         {/* both lists wait for the text: drawn under its placeholder, they were pushed down when it
             arrived, which counts as the page shifting under the reader */}
         {!brief && prose && connects.length > 0 && (
@@ -1476,9 +1479,12 @@ function CompareRow({ event, events, index, changes }: { event: RomeEvent; event
   const lost = useGlobeLost();
   const open = useSyncExternalStore(subscribeLens, lensOpen, () => false);
   // over the lands the entry changed (the globe centres it on them), or over its one place
-  if (!world || lost || !(changes || eventPlace(event))) return null;
+  if (!globeAvailable() || lost || !(changes || eventPlace(event))) return null;
   const year = events[lensIndex(events, index, changes)]?.year;
   if (year == null || year === event.year) return null;
+  // its room is kept from the first paint, where a globe is coming: the row arriving with the
+  // globe pushed the text under the reader's eyes down a line
+  if (!world) return <div aria-hidden="true" className="mt-2 min-h-[44px]" />;
   return (
     <button
       type="button"
@@ -1518,6 +1524,55 @@ export function lensIndex(events: readonly RomeEvent[], i: number, changes: bool
     return events[before].year < e.year ? before : i - 1;
   }
   return at(e.year - 100);
+}
+
+/**
+ * what else stood in the world in the entry's year: the great states the globe draws then, as the
+ * world layer has them, each opening its own history and turning the globe to it. the ones the
+ * Mediterranean had not heard of are said apart. the layer comes with the globe, never in the
+ * first paint: before it is in, and with no globe, there is no line. it stands low in the reading,
+ * so arriving late it moves nothing being read
+ */
+function Elsewhere({ year }: { year: number }) {
+  const app = useApp();
+  const id = useId();
+  const world = useWorld();
+  const lost = useGlobeLost();
+  if (!world || lost) return null;
+  // states, not peoples, and the great ones: the list is ranked and the largest come first
+  const states = world.active(year).filter((a) => a.polity.rank === 1 && (a.polity.kind === 'empire' || a.polity.kind === 'kingdom'));
+  const known = states.filter((a) => a.known).slice(0, 3);
+  const unheard = states.filter((a) => !a.known).slice(0, 2);
+  if (known.length + unheard.length < 2) return null;
+  const name = (a: (typeof states)[number]) => (after: string) => (
+    <button
+      type="button"
+      onClick={() => {
+        app.setSelectedPolity(a.polity.id);
+        app.requestGlobe({ at: [a.phase.label[0], a.phase.label[1]], distance: 1.2 });
+      }}
+      className="inline-hit whitespace-normal rounded-sm text-left font-medium text-ink underline decoration-ink/35 decoration-dotted underline-offset-[3px] transition-colors hover:decoration-ink hover:decoration-solid"
+    >
+      {a.phase.name ?? a.polity.name}
+      <span className="sr-only">, open its history</span>
+      {after && <span aria-hidden="true">{after}</span>}
+    </button>
+  );
+  return (
+    <section className="rc-section mt-8" aria-labelledby={id}>
+      <h2 id={id} className="rc-label">
+        Elsewhere in <span className="tnum">{formatYear(year)}</span>
+      </h2>
+      <p className="mt-2 text-[15px] leading-[1.7] text-ink-dim pointer-fine:leading-[1.8]">
+        {known.length > 0 && <>The globe also draws {spoken(known.map(name), unheard.length ? ';' : '.')}</>}
+        {unheard.length > 0 && (
+          <>
+            {known.length > 0 ? ' and, ' : 'The globe also draws, '}far beyond what the Mediterranean knew, {spoken(unheard.map(name), '.')}
+          </>
+        )}
+      </p>
+    </section>
+  );
 }
 
 /** a small circle with a second, fainter arc inside it: the lens, drawn in the text's own ink */

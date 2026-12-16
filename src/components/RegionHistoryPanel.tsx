@@ -119,7 +119,7 @@ export default function RegionHistoryPanel({
                   >
                     <div className="flex items-baseline justify-between gap-3">
                       {/* on the gold of the row on screen, ink: gold on gold was hard to read */}
-                      <span className={`tnum text-[11px] font-medium tracking-[0.02em] ${isNow ? 'text-ink' : 'text-accent'}`}>{formatYear(e.year)}</span>
+                      <span className={`tnum text-[11px] font-medium tracking-[0.02em] ${isNow ? 'text-accent' : 'text-ink-dim'}`}>{formatYear(e.year)}</span>
                       {isLater && <span className="history-later">Later</span>}
                     </div>
                     <div className="text-[13.5px] font-semibold tracking-[-0.005em] text-ink">{e.title}</div>
@@ -148,7 +148,7 @@ export default function RegionHistoryPanel({
                         onClose();
                       }}
                       // the margins: room for the fade at the foot of the reading, and the row above it
-                      className="ml-3 mt-1 inline-flex min-h-[32px] scroll-mb-14 scroll-mt-24 items-center gap-1.5 text-[12.5px] font-medium text-accent underline-offset-[3px] hover:underline pointer-coarse:min-h-[44px]"
+                      className="ml-3 mt-1 inline-flex min-h-[32px] scroll-mb-14 scroll-mt-24 items-center gap-1.5 text-[12.5px] font-medium text-ink underline decoration-ink/35 underline-offset-[3px] hover:decoration-ink pointer-coarse:min-h-[44px]"
                     >
                       Read this event
                       <ArrowGlyph dir="right" size={10} />

@@ -332,6 +332,9 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
       type="button"
       onClick={event ? onClick : undefined}
       aria-disabled={!event || undefined}
+      // on a path this is its Next (the bar over the globe has none): where a path begun from the
+      // keyboard puts the focus (TourBar)
+      data-path-next={onPath && dir > 0 ? '' : undefined}
       title={`${dir < 0 ? (onPath ? 'Previous stop' : 'Previous event') : onPath ? 'Next stop' : 'Next event'} (${dir < 0 ? '←' : '→'})`}
       className={`reader-step ${dir < 0 ? 'reader-step-prev' : 'reader-step-next'} group flex min-h-[64px] min-w-0 flex-1 items-center gap-2 px-4 ${dir > 0 ? 'flex-row-reverse text-right' : 'text-left'}`}
     >

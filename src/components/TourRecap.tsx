@@ -119,12 +119,12 @@ export default function TourRecap() {
           const id = `${ids}-${k}`;
           const body = (
             <>
-              <span className={`recap-num tnum pt-[2px] text-right text-[11px] ${k === last ? 'text-accent' : 'text-accent/65'}`} aria-hidden="true">
+              <span className={`recap-num tnum pt-[2px] text-right text-[11px] ${k === last ? 'text-ink' : 'text-ink-dim'}`} aria-hidden="true">
                 {k + 1}
               </span>
               <span className="min-w-0">
                 <span className="flex items-baseline justify-between gap-3">
-                  <span id={`${id}-t`} className={`text-[13.5px] font-medium leading-snug ${k === last ? 'text-accent' : 'text-ink'}`}>{e.title}</span>
+                  <span id={`${id}-t`} className={`text-[13.5px] leading-snug ${k === last ? 'font-semibold text-ink' : 'font-medium text-ink'}`}>{e.title}</span>
                   <span id={`${id}-y`} className="tnum shrink-0 text-[11px] text-ink-dim">{formatYear(e.year)}</span>
                 </span>
                 <span id={`${id}-d`} className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-ink-dim">
@@ -174,7 +174,7 @@ export default function TourRecap() {
             setAllFor(tour.id);
           }}
           // gold text that underlines on hover, as the reading's other text buttons do
-          className="-ml-2 mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium text-accent underline-offset-4 hover:underline"
+          className="-ml-2 mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium text-ink underline decoration-ink/35 underline-offset-4 hover:decoration-ink"
         >
           Show all {steps.length}
           <ArrowGlyph dir="down" size={10} />
@@ -203,7 +203,7 @@ export default function TourRecap() {
                     onPointerDown={() => preloadStory(o.id)}
                     onFocus={preloadPlayer}
                     // a story already seen is offered more quietly, as the reading's row is
-                    className={`group -ml-1 flex min-h-[40px] items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] ${g.again ? 'text-ink/80 hover:text-ink' : 'text-accent'}`}
+                    className={`group -ml-1 flex min-h-[40px] items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] ${g.again ? 'text-ink/80 hover:text-ink' : 'font-medium text-ink'}`}
                   >
                     <img src={coinSrc(o.id)} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full" />
                     <span className="underline-offset-[3px] group-hover:underline">
@@ -269,7 +269,7 @@ function NextPath({ tour, mark, onStart }: { tour: Tour; mark?: TourMark; onStar
         <button
           type="button"
           onClick={(e) => onStart(e.currentTarget, at)}
-          className="btn-accent tap inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-[13px] font-semibold text-accent"
+          className="rc-primary tap inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold"
         >
           {at > 0 ? `Carry on from stop ${at + 1}` : 'Start this path'}
           <span className="sr-only">: {tour.title}</span>
