@@ -317,6 +317,9 @@ export class GlobeEngine {
   /** null until a year has been drawn: the first one draws nothing in */
   private workKey: string | null = null;
   private workLines = new Map<string, LineSet>();
+  /** the works that stood in the time lens's year, drawn only inside its glass (a set for each look and rank) */
+  private lensWorks = new Map<string, LineSet>();
+  private lensWorksKey = '';
   /** the stretches each of those sets holds now, by their keys */
   private workLaid = new Map<string, string>();
   /** where each standing line's name stands this year: worked out as the lines change, not for every pass over the names */
@@ -837,6 +840,7 @@ export class GlobeEngine {
     for (const look of WORK_LOOKS) for (const rank of [1, 2, 3]) this.workSet(look, rank);
     this.applyWorks(true);
     this.warmWorks();
+    this.rebuildLensWorks();
     this.relabel();
   }
 
@@ -1597,6 +1601,38 @@ export class GlobeEngine {
     }
   }
 
+  /**
+   * the roads, walls and works that stood in the lens's year, inside its glass: the year on screen's
+   * stop at the rim while it is open, so Via Appia at 312 against 343 BCE is a road there and none
+   * here. each set shows as strongly as the year on screen's of its look and rank (gateLines)
+   */
+  private rebuildLensWorks() {
+    const lens = this.lens && !this.storyOn ? this.lens : null;
+    const side = lens ? 1 : 0;
+    for (const l of this.workLines.values()) l.mat.uniforms.uLensSide.value = side;
+    for (const b of this.drawing) for (const l of b.sets.values()) l.mat.uniforms.uLensSide.value = side;
+    const parts = lens ? this.workParts.filter((p) => stands(p.from, p.to, lens.year)) : [];
+    const key = lens ? `${lens.year}:${parts.map((p) => p.key).join(',')}` : '';
+    if (key === this.lensWorksKey) return;
+    this.lensWorksKey = key;
+    for (const look of WORK_LOOKS) {
+      for (const rank of [1, 2, 3]) {
+        const id = look + rank;
+        const mine = parts.filter((p) => p.look === look && p.work.rank === rank);
+        let set = this.lensWorks.get(id);
+        if (!set) {
+          if (!mine.length) continue;
+          set = new LineSet(this.lineScene, this.shared, STYLES[look], 2);
+          set.mat.uniforms.uLensSide.value = -1;
+          this.lensWorks.set(id, set);
+        }
+        set.setParts(mine.map((p) => ({ key: p.key, lines: () => [p.line] })), 0);
+        set.hold(this.workLines.get(id)?.opacity ?? 0);
+      }
+    }
+    this.dirty = true;
+  }
+
   private romanGroups(control: Record<string, ControlStatus>): Record<string, LonLat[][]> {
     const groups: Record<string, LonLat[][]> = { province: [], frontier: [], contested: [], rival: [], lost: [] };
     for (const arc of this.arcs) {
@@ -1649,6 +1685,7 @@ export class GlobeEngine {
       this.overlay?.setLensRoman(l ? l.control : null, !was ? (this.reduceMotion ? 'instant' : 'now') : this.reduceMotion ? 'instant' : 'lens');
       this.rebuildLensLines();
       this.rebuildLensDiff();
+      this.rebuildLensWorks();
       this.relabel();
     }
     // moved: the few names the glass holds are the ones now under it (made at most every NAMES_MS)
@@ -1761,6 +1798,8 @@ export class GlobeEngine {
         const l = new LineSet(this.lineScene, this.shared, STYLES[look], 2);
         l.set(lines);
         l.hold(0, 0);
+        // under an open lens the year on screen's works stop at its rim
+        if (this.lens) l.mat.uniforms.uLensSide.value = 1;
         sets.set(look + rank, l);
       }
     }
@@ -1839,6 +1878,10 @@ export class GlobeEngine {
       size(l);
     }
     for (const b of this.drawing) b.sets.forEach(size);
+    for (const [id, l] of this.lensWorks) {
+      l.target = this.lens ? (this.workLines.get(id)?.target ?? 0) : 0;
+      size(l);
+    }
     this.riverLines.forEach((l, i) => {
       l.target = on && span <= RIVER_SPAN[i] ? l.style.opacity : 0;
       size(l);
@@ -2024,6 +2067,32 @@ export class GlobeEngine {
           muted: !shown(then),
           lens: true,
         });
+      }
+      // and the world's powers and places of the lens's year that the year on screen does not
+      // have, or calls by another name: the Achaemenid Empire under the glass over Egypt in 431
+      // BCE, Carthage over Tunisia before 146. where the lens's corpus holds the ground, it names it
+      if (this.world) {
+        const nowPowers = new Set(this.world.active(this.year).map((a) => `${a.polity.id}#${a.phase.name ?? a.polity.name}`));
+        for (const a of this.world.active(lens.year)) {
+          const name = a.phase.name ?? a.polity.name;
+          if (nowPowers.has(`${a.polity.id}#${name}`)) continue;
+          if (this.regions.some((r) => shown(lens.control[r.id as RegionId] ?? 'unshown') && inBox(a.phase.label, r.box) && r.polys.some((p) => inPolygon(a.phase.label, p)))) continue;
+          said.push({
+            id: `lens:p:${a.polity.id}`,
+            at: a.phase.label,
+            text: name.replace(/^the /, ''),
+            kind: 'polity',
+            priority: 2300 + (3 - a.polity.rank) * 40,
+            minZoom: a.polity.rank === 1 ? 0 : a.polity.rank === 2 ? 11 : 22,
+            variant: 'gl-lens gl-rival',
+            lens: true,
+          });
+        }
+        const nowPlaces = new Map(this.world.places(this.year).map((p) => [p.place.id, p.name]));
+        for (const p of this.world.places(lens.year)) {
+          if (nowPlaces.get(p.place.id) === p.name || (p.place.rank ?? 3) > 2) continue;
+          said.push({ id: `lens:c:${p.place.id}`, at: p.place.at, text: p.name, kind: 'region', priority: 2200 - (p.place.rank ?? 3) * 20, minZoom: (p.place.rank ?? 3) === 1 ? 0 : 14, variant: 'gl-lens', lens: true });
+        }
       }
       // a few, the largest lands first: where a whole country changed hands (Italy in 476 against
       // 117) every province of it differs, and seven names filled the glass
@@ -2364,6 +2433,7 @@ export class GlobeEngine {
       if (l.mesh) l.mesh.visible = l.opacity > 0.002;
     };
     this.workLines.forEach(fade);
+    this.lensWorks.forEach(fade);
     this.riverLines.forEach(fade);
     const th = this.thread;
     if (th && th.drawn < 1) {
@@ -2707,6 +2777,7 @@ export class GlobeEngine {
     for (const l of this.eventLines) l.dispose();
     this.thread?.lines.forEach((l) => l.dispose());
     for (const l of this.workLines.values()) l.dispose();
+    for (const l of this.lensWorks.values()) l.dispose();
     for (const b of this.drawing) for (const l of b.sets.values()) l.dispose();
     for (const l of this.riverLines) l.dispose();
     this.worldLines?.firm.dispose();

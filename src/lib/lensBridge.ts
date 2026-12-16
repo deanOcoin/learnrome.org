@@ -40,3 +40,22 @@ export function subscribeLens(fn: () => void): () => void {
   subs.add(fn);
   return () => subs.delete(fn);
 }
+
+/**
+ * what the lens would open on for the entry on the globe, once the globe has what it needs to
+ * know: the reading's row says 'Compare with 60 BCE' from it, and shows nothing while it is null
+ * (an entry with nothing to compare, or a globe not up yet). the globe sets it, the same subscribers hear it
+ */
+export interface LensOffer {
+  event: string;
+  year: number;
+}
+let offer: LensOffer | null = null;
+export function setLensOffer(v: LensOffer | null): void {
+  if (v?.event === offer?.event && v?.year === offer?.year) return;
+  offer = v;
+  for (const s of subs) s();
+}
+export function lensOffer(): LensOffer | null {
+  return offer;
+}

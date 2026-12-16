@@ -7,6 +7,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { formatYear } from '../types';
+import { yearsBetween } from '../lib/timeWords';
 
 export interface LensView {
   x: number;
@@ -47,7 +48,9 @@ interface Props {
   onHeld: (held: boolean) => void;
 }
 
-// the rim leaves a gap this wide (degrees) either side of its top, where time begins and ends
+// the rim leaves a gap this wide (degrees) either side of its foot, where time begins and ends:
+// it runs clockwise from there, the earliest years up the left, the turn of the era over the top
+// by the readout, and the empire down the right, as the timeline runs left to right
 const GAP = 14;
 // a turn this near a tick (degrees) settles on it
 const SNAP = 3.2;
@@ -57,6 +60,27 @@ const WHEEL_STEP = 60;
 const SWIPE_STEP = 44;
 
 const deg = (rad: number) => (rad * 180) / Math.PI;
+
+/** where a year stands on the rim, degrees clockwise from the top: from just past its foot, round by the left and the top */
+export function rimAngle(year: number, [y0, y1]: [number, number]): number {
+  return (180 + GAP + ((Math.min(y1, Math.max(y0, year)) - y0) / Math.max(1, y1 - y0)) * (360 - 2 * GAP)) % 360;
+}
+
+/** nothing differs inside the lens, the earlier year first: 'No change here between 60 and 52 BCE' */
+export function noChange(a: number, b: number): string {
+  const [lo, hi] = a <= b ? [a, b] : [b, a];
+  if (lo === hi) return `No change here within ${formatYear(lo)}`;
+  return `No change here between ${(lo < 0) === (hi < 0) ? Math.abs(lo) : formatYear(lo)} and ${formatYear(hi)}`;
+}
+
+/** the lens's year against the year on screen: '8 years earlier', 'a year later', 'earlier the same year' */
+export function relationOf(l: { index: number; year: number }, nowYear: number, nowIndex: number): string {
+  const d = yearsBetween(nowYear, l.year);
+  if (d === 0) return l.index < nowIndex ? 'earlier the same year' : l.index > nowIndex ? 'later the same year' : 'the year on screen';
+  const n = Math.abs(d);
+  return `${n === 1 ? 'a year' : `${n.toLocaleString('en-US')} years`} ${d < 0 ? 'earlier' : 'later'}`;
+}
+
 /** the angle of a point about the centre, clockwise from the top, 0 to 360 */
 const angleAt = (dx: number, dy: number) => (deg(Math.atan2(dx, -dy)) + 360) % 360;
 
@@ -76,19 +100,22 @@ export function TimeLens(props: Props) {
   >(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const lastTap = useRef<{ t: number; x: number; y: number } | null>(null);
+  // a double tap is told by its pointers; the dblclick a browser may send after one is not a second swap
+  const lastKind = useRef('mouse');
   const [leaving, setLeaving] = useState(false);
 
   const arc = 360 - 2 * GAP;
   const [y0, y1] = span;
-  const angleOf = (y: number) => GAP + ((Math.min(y1, Math.max(y0, y)) - y0) / Math.max(1, y1 - y0)) * arc;
+  const angleOf = (y: number) => rimAngle(y, span);
 
   /** a turn to a year by the rim: onto a tick it passes near, else the year itself */
-  const turnTo = (y: number) => {
+  const turnTo = (to: number) => {
+    const y = Math.min(y1, Math.max(y0, to));
     const a = angleOf(y);
     let best: LensTick | null = null;
     let bestD = SNAP;
     for (const t of cb.current.ticks) {
-      const d = Math.abs(angleOf(t.year) - a);
+      const d = Math.abs(((angleOf(t.year) - a + 540) % 360) - 180);
       if (d < bestD) {
         bestD = d;
         best = t;
@@ -149,6 +176,7 @@ export function TimeLens(props: Props) {
         onPointerDown={(e) => {
           if ((e.target as HTMLElement).closest('button')) return;
           e.stopPropagation();
+          lastKind.current = e.pointerType;
           e.currentTarget.setPointerCapture(e.pointerId);
           const rect = e.currentTarget.getBoundingClientRect();
           const cx = rect.left + view.r;
@@ -250,7 +278,7 @@ export function TimeLens(props: Props) {
           props.onHeld(document.activeElement === e.currentTarget);
         }}
         onDoubleClick={(e) => {
-          if ((e.target as HTMLElement).closest('button')) return;
+          if ((e.target as HTMLElement).closest('button') || lastKind.current !== 'mouse') return;
           e.preventDefault();
           onSwap();
         }}
@@ -271,7 +299,7 @@ export function TimeLens(props: Props) {
         }}
       >
         <svg className="time-lens-rim" width={D} height={D} viewBox={`0 0 ${D} ${D}`} aria-hidden="true">
-          {ticks.map((t) => {
+          {ticks.filter((t) => t.year <= y1).map((t) => {
             const [ax, ay] = polar(angleOf(t.year), view.r - 1);
             const [bx, by] = polar(angleOf(t.year), view.r - (t.year === year ? 9 : 5));
             return <line key={t.index} className={t.year === year ? 'time-lens-tick time-lens-tick-on' : 'time-lens-tick'} x1={ax} y1={ay} x2={bx} y2={by} />;

@@ -3,11 +3,10 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GlobeEngine, type LensAsk, type Pick, type RegionGeo, type RegionGlobe } from './engine';
-import { LensStrip, TimeLens, type LensTick } from './TimeLens';
-import { onLensRequest, setLensOpen } from '../lib/lensBridge';
+import { LensStrip, TimeLens, noChange, relationOf, type LensTick } from './TimeLens';
+import { onLensRequest, setLensOffer, setLensOpen } from '../lib/lensBridge';
 import { LENS_KM, lensBetween, lensCaveats, lensDefault, lensDiff, lensLine, lensState, stateInYear, type LensDeps, type LensState, type RegionShapes } from '../lib/lens';
 import { km } from '../lib/placeCandidates';
-import { yearsBetween } from '../lib/timeWords';
 import { motionOK } from '../lib/motion';
 import { World, type CompiledWorld } from './world';
 import { useWorldNotesState, wantWorldNotes } from '../lib/worldNotes';
@@ -258,8 +257,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const r = Math.round(
       ask.r ??
         (narrow
-          ? Math.min(fw * 0.47, fh * 0.46, Math.max(fw * 0.45, px))
-          : Math.min(320, Math.max(140, px), fh * 0.42))
+          ? Math.min(fw * 0.47, fh * 0.4, Math.max(fw * 0.45, px))
+          : Math.min(320, Math.max(140, px), fh * 0.36, fw * 0.36))
     );
     const x = fw > 2 * r + 16 ? Math.min(free.r - r - 8, Math.max(free.l + r + 8, at.x)) : (free.l + free.r) / 2;
     const y = fh > 2 * r + 16 ? Math.min(free.b - r - 8, Math.max(free.t + r + 8, at.y)) : (free.t + free.b) / 2;
@@ -276,8 +275,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   };
   const lensForRef = useRef(lensFor);
   lensForRef.current = lensFor;
+  // what had the keyboard when the lens opened: it has it back when the lens closes
+  const lensOpener = useRef<HTMLElement | null>(null);
   /** open a lens, growing out of the entry's place (at once under reduced motion) */
   const openLens = (l: LensAt | null) => {
+    if (l && !lensRef.current) lensOpener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     setLens(l);
     setGrow(l && motionOK() ? 0 : 1);
   };
@@ -615,9 +617,22 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lens]);
+  // the ground under the lens moves when the camera does (a hand, a flight to another entry): looked
+  // at twice a second while it is open, and what the lens says is made again once it rests
+  const [viewKey, setViewKey] = useState('');
+  useEffect(() => {
+    if (!lens) return;
+    const t = window.setInterval(() => {
+      const v = engineRef.current?.view();
+      if (!v) return;
+      const k = `${v.lonlat[0].toFixed(2)},${v.lonlat[1].toFixed(2)},${v.distance.toFixed(3)},${v.heading.toFixed(2)},${v.tilt.toFixed(2)}`;
+      setViewKey((was) => (was === k ? was : k));
+    }, 500);
+    return () => window.clearInterval(t);
+  }, [!!lens]);
   // the ticks for where the lens is, kept between its turns (a turn does not move the ground)
   const geoKey = settled ? `${Math.round(settled.x / 6)},${Math.round(settled.y / 6)},${Math.round(settled.r / 6)}` : '';
-  const lensGeoNow = useMemo(() => (settled ? lensGeo(settled) : null), [geoKey, dataReady, event.id]);
+  const lensGeoNow = useMemo(() => (settled ? lensGeo(settled) : null), [geoKey, dataReady, event.id, viewKey]);
   const lensTicks = useMemo(() => (lensGeoNow ? ticksAt(lensGeoNow.center, lensGeoNow.radiusKm) : []), [lensGeoNow, lore.works]);
   const ticksNow = useRef(lensTicks);
   ticksNow.current = lensTicks;
@@ -714,10 +729,32 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     []
   );
   useEffect(() => setLensOpen(!!lens), [lens]);
-  useEffect(() => () => setLensOpen(false), []);
+  useEffect(
+    () => () => {
+      setLensOpen(false);
+      setLensOffer(null);
+    },
+    []
+  );
+  // what the lens would open on for this entry, for the reading's row: the year lens.ts chooses,
+  // where something inside its circle differs
   useEffect(() => {
-    if (!lens) lensHeld.current = false;
-  }, [lens]);
+    const deps = lensDeps();
+    const P = propsRef.current;
+    const i = P.events.findIndex((e) => e.id === event.id);
+    const c = deps && i >= 0 ? lensDefault(i, deps) : null;
+    setLensOffer(c && deps && lensDiff(i, c, c.center, c.radiusKm, deps).layers.length ? { event: event.id, year: c.year } : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [event.id, dataReady, lore.works]);
+  const lensIsOpen = !!lens;
+  useEffect(() => {
+    if (lensIsOpen) return;
+    lensHeld.current = false;
+    const back = lensOpener.current;
+    lensOpener.current = null;
+    // only if the keyboard was in the lens as it closed: a press elsewhere has put it where it wants
+    if (back?.isConnected && (!document.activeElement || document.activeElement === document.body)) back.focus({ preventScroll: true });
+  }, [lensIsOpen]);
   /** to the next state that changes something inside, earlier (-1) or later (1) */
   const stepLens = (d: -1 | 1) => {
     setLens((l) => {
@@ -786,7 +823,9 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     engineRef.current?.setNoHand(noHand);
   }, [noHand]);
 
-  const avoidKey = JSON.stringify(avoid ?? []);
+  // the lens's readout is chrome over the globe too: the glass's own names keep clear of its year
+  const readout = lens && grow >= 1 ? { x: lens.x - 92, y: lens.y - lens.r + Math.round(lens.r * 0.16) - 4, w: 184, h: 62 } : null;
+  const avoidKey = JSON.stringify(readout ? [...(avoid ?? []), readout] : avoid ?? []);
   useEffect(() => {
     const engine = engineRef.current;
     if (engine && !engine.storyActive) engine.setAvoid(JSON.parse(avoidKey));
@@ -1068,7 +1107,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         nowYear={event.year}
         relation={relationOf(lens, event.year, props.events.findIndex((e) => e.id === event.id))}
         ticks={lensTicks}
-        span={[props.events[0].year, props.events[props.events.length - 1].year]}
+        span={LENS_SPAN}
         empty={lensInfo?.empty ?? null}
         bounds={hostSize}
         touch={coarse}
@@ -1090,9 +1129,10 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         bounds={hostSize}
         room={insets}
         line={lensInfo.line}
-        rows={lensInfo.rows}
-        more={lensInfo.more}
-        notes={lensInfo.notes}
+        // a phone's map has room for the line, the two latest entries and one note
+        rows={lensNarrow ? lensInfo.rows.slice(-2) : lensInfo.rows}
+        more={lensInfo.more + (lensNarrow ? Math.max(0, lensInfo.rows.length - 2) : 0)}
+        notes={lensNarrow ? lensInfo.notes.slice(0, 1) : lensInfo.notes}
         onOpen={(id) => props.onOpenEvent?.(id)}
       />
     )}
@@ -1111,23 +1151,12 @@ interface LensAt extends LensState {
 
 // how long the lens takes to grow out of the entry's place
 const LENS_GROW_MS = 240;
+// the years the rim runs through, the corpus's own: the epilogue's few entries after 476 are
+// reached by a step past its end, and would have taken two fifths of the rim
+const LENS_SPAN: [number, number] = [-1000, 476];
 
 const coarse = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 
-/** nothing differs inside the lens, the earlier year first: 'No change here between 60 and 52 BCE' */
-function noChange(a: number, b: number): string {
-  const [lo, hi] = a <= b ? [a, b] : [b, a];
-  if (lo === hi) return `No change here within ${formatYear(lo)}`;
-  return `No change here between ${(lo < 0) === (hi < 0) ? Math.abs(lo) : formatYear(lo)} and ${formatYear(hi)}`;
-}
-
-/** the lens's year against the year on screen: '8 years earlier', 'a year later', 'earlier the same year' */
-function relationOf(l: LensState, nowYear: number, nowIndex: number): string {
-  const d = yearsBetween(nowYear, l.year);
-  if (d === 0) return l.index < nowIndex ? 'earlier the same year' : l.index > nowIndex ? 'later the same year' : 'the year on screen';
-  const n = Math.abs(d);
-  return `${n === 1 ? 'a year' : `${n.toLocaleString('en-US')} years`} ${d < 0 ? 'earlier' : 'later'}`;
-}
 
 
 export default Globe;
