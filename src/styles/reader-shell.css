@@ -464,7 +464,7 @@
 .sheet-scroll {
   transition: opacity var(--dur-quick) ease;
 }
-[data-snap='peek']:not([data-lift]) > .sheet-scroll {
+[data-snap='peek']:not([data-lift]) > main > .sheet-scroll {
   opacity: 0;
   pointer-events: none;
 }

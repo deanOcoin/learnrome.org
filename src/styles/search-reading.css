@@ -265,13 +265,22 @@
   }
 }
 
-/* where search leaves the keyboard after a choice (CommandPalette, landInReading): the reading, or
-   its folded button, holds focus so the next Tab, Space or arrow goes on from there. no ring: the
-   reader didn't move to it, and a ring round the whole column read as a fault. the next Tab rings
-   what it reaches. unlayered, to beat the global ring */
+/* where search leaves the keyboard after a choice (CommandPalette, landInReading): the reading
+   holds focus so the next Tab, Space or arrow goes on from there. no ring: the reader didn't move
+   to it, and a ring round the whole column read as a fault. the next Tab rings what it reaches.
+   unlayered, to beat the global ring */
 [data-search-landed]:focus-visible {
   outline: none;
   box-shadow: none;
+}
+/* nor the part of the ring the strip carries (reader-shell.css), which drew it on three sides of
+   the strip once Space had scrolled the reading under it. its soft edge goes back to full width */
+.reader-scroll[data-search-landed]:focus-visible .reader-strip-back,
+.reader-scroll[data-search-landed]:focus-visible .reader-strip-title {
+  box-shadow: none;
+}
+.reader-scroll[data-search-landed]:focus-visible .reader-strip-back::after {
+  inset-inline: 0;
 }
 
 @media (forced-colors: active) {

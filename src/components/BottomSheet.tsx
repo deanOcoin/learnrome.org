@@ -760,33 +760,38 @@ export default function BottomSheet({
       }}
     >
       <ScrollerContext.Provider value={scroller}>
-        {/* touch-none so the browser doesn't claim the gesture */}
-        <div
-          ref={grabRef}
-          className="sheet-grip touch-none shrink-0 cursor-grab active:cursor-grabbing"
-          onPointerDown={onPointerDown}
-        >
-          <div className="flex h-6 items-center justify-center" aria-hidden="true">
-            <span className="sheet-grab h-1 w-10 rounded-full" />
+        {/* the header and the reading are the page's main landmark, as the desktop's reading is, so
+            a screen reader's jump to it lands on the entry (at a peek, on the header's own heading).
+            inside the sheet's dialog, which is no landmark; the timeline under it stays its own */}
+        <main className="flex min-h-0 flex-1 flex-col">
+          {/* touch-none so the browser doesn't claim the gesture */}
+          <div
+            ref={grabRef}
+            className="sheet-grip touch-none shrink-0 cursor-grab active:cursor-grabbing"
+            onPointerDown={onPointerDown}
+          >
+            <div className="flex h-6 items-center justify-center" aria-hidden="true">
+              <span className="sheet-grab h-1 w-10 rounded-full" />
+            </div>
+            {header}
           </div>
-          {header}
-        </div>
 
-        {/* focusable so a keyboard can scroll the reading, and the app's keys leave it to do so. at a
-            peek it can't be seen, so it can't be reached either: Tab and a screen reader go past it
-            (the header's middle button brings it up) */}
-        <div
-          ref={scrollerRef}
-          tabIndex={0}
-          role="region"
-          aria-label="Reading"
-          data-reader-scroll=""
-          inert={snap === 'peek'}
-          onPointerDown={onReadingDown}
-          className="sheet-scroll scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain"
-        >
-          {children}
-        </div>
+          {/* focusable so a keyboard can scroll the reading, and the app's keys leave it to do so. at a
+              peek it can't be seen, so it can't be reached either: Tab and a screen reader go past it
+              (the header's middle button brings it up) */}
+          <div
+            ref={scrollerRef}
+            tabIndex={0}
+            role="region"
+            aria-label="Reading"
+            data-reader-scroll=""
+            inert={snap === 'peek'}
+            onPointerDown={onReadingDown}
+            className="sheet-scroll scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          >
+            {children}
+          </div>
+        </main>
       </ScrollerContext.Provider>
 
       {footer && (

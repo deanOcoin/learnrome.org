@@ -6,7 +6,7 @@
 // header or sits below what the sheet shows, or the sheet is down at a peek, the year and title
 // come into the middle
 
-import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { formatYear, type RomeEvent } from '../types';
 import { useApp } from '../lib/useAppState';
 import { motionOK, useStepCadence } from '../lib/motion';
@@ -84,6 +84,10 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
     // a new reading starts as it stands (data-instant). the row keeps to the reading's column, so on
     // a tablet the title sits over the text and the arrows beside what they step
     <div ref={headRef} className="sheet-head px-3 pb-2" data-compact={compact || undefined} data-instant={heading.instant || undefined}>
+      {/* at a peek the reading is inert, its heading with it: the entry is still the page's heading
+          for a screen reader, which jumps by them, as the desktop's folded card keeps it. not while
+          the opening has the globe on another entry, where the desktop's card is out of sight too */}
+      {snap === 'peek' && !shown && <h1 className="sr-only">{onEvent ? event.title : heading.text || app.event.title}</h1>}
       <div className="mx-auto flex w-full max-w-[36em] items-center gap-2">
         {/* the arrows step events. under a region's or a power's history they are left out: beside
             a heading that named the region they read as the region before and the one after, and
@@ -193,6 +197,18 @@ function PathMiddle({ event, snap, onToggleSize, titleRef, chip, next, pos, coun
       Stop <span className="font-semibold text-ink">{pos + 1}</span> of {count}
     </>
   );
+  // the step's chip after the count, whole or not at all: on a narrow phone '247 years earlier' ran
+  // over the Next arrow, and off a 320px screen. measured before it is painted; one that doesn't
+  // fit is left out (the year and the count already say where the reader is)
+  const lineRef = useRef<HTMLSpanElement>(null);
+  const chipRef = useRef<HTMLSpanElement>(null);
+  // the chip itself, not its key: the same stop reached from the other side says a longer thing
+  const [cramped, setCramped] = useState<typeof chip>(null);
+  useLayoutEffect(() => {
+    const line = lineRef.current?.getBoundingClientRect();
+    const box = chipRef.current?.getBoundingClientRect();
+    if (chip && line && box && box.right > line.right + 0.5) setCramped(chip);
+  }, [chip]);
   return (
     <div className="relative flex min-h-[54px] min-w-0 flex-1 flex-col justify-center">
       {/* data-sheet-toggle: at a peek the reading is inert and this is what brings it up */}
@@ -203,7 +219,7 @@ function PathMiddle({ event, snap, onToggleSize, titleRef, chip, next, pos, coun
         aria-label={`${year}, ${event.title}${ways?.onStops ? '' : `, stop ${pos + 1} of ${count}`}${snap === 'full' ? ', collapse the reading' : ', expand the reading'}`}
         className="absolute inset-0 rounded-lg"
       />
-      <span className="pointer-events-none relative flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[11px] leading-[1.3]">
+      <span ref={lineRef} className="pointer-events-none relative flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[11px] leading-[1.3]">
         <span className="tnum font-semibold text-accent" aria-hidden="true">
           {year}
         </span>
@@ -230,8 +246,8 @@ function PathMiddle({ event, snap, onToggleSize, titleRef, chip, next, pos, coun
             {where}
           </span>
         )}
-        {chip && (
-          <span key={chip.key} className="sheet-chip tnum text-[10.5px] font-semibold leading-tight" aria-hidden="true">
+        {chip && cramped !== chip && (
+          <span key={chip.key} ref={chipRef} className="sheet-chip tnum text-[10.5px] font-semibold leading-tight" aria-hidden="true">
             {chip.text}
           </span>
         )}

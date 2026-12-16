@@ -164,9 +164,9 @@ const rowKey = (row: Row): string =>
 const isPath = (row: Row) => row.kind === 'cmd' && row.cmd.id.startsWith('tour-');
 const isEssayRow = (row: Row) => row.kind === 'event' && isEssay(row.hit.event.id);
 
-// the field's hint, and the same in fewer letters for a field too narrow to hold it
-const HINT_LONG = 'An event, a person, a place or a year';
-const HINT_SHORT = 'Events, people, places, years';
+// the field's hint, and the same in fewer letters for a field too narrow to hold it: the first
+// that fits whole. a 320px phone's field held neither of the first two ('Events, people, places, yea')
+const HINTS = ['An event, a person, a place or a year', 'Events, people, places, years', 'Events, places, years'] as const;
 
 // Cmd-K opened this and closes it again, the same way Escape does
 const isToggleKey = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
@@ -175,11 +175,13 @@ const isToggleKey = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && e.key.toLo
  * after a choice the keyboard's place is the reading, which now shows what was chosen: the open
  * column (Space and the arrows read on from there), else the folded reading's own button, else a
  * phone's sheet. handed back to the search button, as a dialog closed with Escape does, it wore the
- * ring up there over the new entry. it is marked so it wears no ring for a move the reader didn't
- * make (search-reading.css); the next Tab rings whatever it reaches.
+ * ring up there over the new entry. the column is marked so it wears no ring for a move the reader
+ * didn't make (search-reading.css): a ring round all of it read as a fault. a button keeps its
+ * ring: a city or a road opens on the globe and leaves the reading folded, and focus on its Read
+ * with the ring off was focus nobody could see. the next Tab rings whatever it reaches.
  * `read`: what was chosen is something to read (an entry, a year, a history, a sentence). a folded
  * reading opens for it, as its own Read does, and the keyboard lands in the column: left on the
- * card, the entry asked for stayed folded away and focus sat on a button with no ring
+ * card, the entry asked for stayed folded away. a click on a row lands where Enter does
  */
 function landInReading(move = true, read = false) {
   const shown = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].find((el) => el.getClientRects().length > 0 && !el.closest('[inert]'));
@@ -191,6 +193,10 @@ function landInReading(move = true, read = false) {
     // it is handed back to the search button on the way
     flushSync(() => card.click());
     to = shown('[data-reader-scroll]') ?? card;
+  }
+  if (move && !to.hasAttribute('data-reader-scroll')) {
+    to.focus({ preventScroll: true });
+    return;
   }
   to.setAttribute('data-search-landed', '');
   to.addEventListener('blur', () => to.removeAttribute('data-search-landed'), { once: true });
@@ -289,8 +295,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     el.setSelectionRange(el.value.length, el.value.length);
   }, []);
   // the field's hint, whole: a narrow phone's field cut the long one mid-word ('... or a y'), so
-  // where it does not fit the short one says the same
-  const [hintShort, setHintShort] = useState(false);
+  // where it does not fit a shorter one says the same. never measured, the long one stands
+  const [hint, setHint] = useState<string>(HINTS[0]);
   useLayoutEffect(() => {
     const el = inputRef.current;
     const ctx = el && document.createElement('canvas').getContext('2d');
@@ -299,7 +305,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       const cs = getComputedStyle(el);
       ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      setHintShort(room > 0 && ctx.measureText(HINT_LONG).width > room);
+      if (room > 0) setHint(HINTS.find((h) => ctx.measureText(h).width <= room) ?? HINTS[HINTS.length - 1]);
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -891,7 +897,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                 activate(cursor);
               }
             }}
-            placeholder={hintShort ? HINT_SHORT : HINT_LONG}
+            placeholder={hint}
             aria-label="Search events, places and years"
             role="combobox"
             aria-autocomplete="list"
