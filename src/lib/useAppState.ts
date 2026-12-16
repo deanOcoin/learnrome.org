@@ -39,6 +39,7 @@ import type { GlobeStoryPort } from '../globe/storyTypes';
 import { loadRulerIndex, useRulerIndex } from './rulers';
 import type { StoryOffer } from './rulerIndex';
 import { seedSearch } from './searchSeed';
+import { restStop } from './useRomeGrows';
 
 const LS_LAST = 'learnrome:last-event';
 const LS_DEPTH = 'learnrome:depth';
@@ -590,11 +591,18 @@ export function useAppState() {
   // playback and held keys pass push=false and replace instead
   const step = useCallback(
     (dir: 1 | -1, push = true) => {
+      // the step that stopped Rome's growth behind the opening's card (an arrow key, or the press
+      // of the timeline's arrow a moment before its click) steps from what the globe and the
+      // timeline were showing, not from the reader's own entry under the card: 114 CE goes on to
+      // 117, not 776 BCE
+      const stopped = performance.now() - restStop.at < 700;
+      const from = stopped ? restStop.shown : index;
+      restStop.at = -Infinity;
       if (!visibleSet) {
         moveKind.current = 'step';
-        return setIndex(index + dir, push);
+        return setIndex(from + dir, push);
       }
-      let i = index + dir;
+      let i = from + dir;
       while (i >= 0 && i < EVENTS.length && !visibleSet.has(i)) i += dir;
       if (i >= 0 && i < EVENTS.length) {
         moveKind.current = 'step';

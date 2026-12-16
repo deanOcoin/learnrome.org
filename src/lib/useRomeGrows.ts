@@ -35,6 +35,11 @@ export const GROWTH_STEP_MS = 3600;
 /** what a hand does that stops the run, or cancels it before it starts */
 export const STOPS = ['pointerdown', 'touchstart', 'keydown', 'wheel'] as const;
 
+/** what the run was showing when a press, a key or a wheel stopped it, and when (performance.now()).
+ * the timeline follows the run, so a step that stops it steps from what it showed (useAppState's
+ * step), not from the reader's own entry under the card */
+export const restStop = { shown: -1, at: -Infinity };
+
 /** whether one of those is a stop: every one but Tab, and Shift by itself (Shift+Tab begins with it) */
 export function stopsRun(e: Event): boolean {
   if (e.type !== 'keydown') return true;

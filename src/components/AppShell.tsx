@@ -654,9 +654,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const storyIx = useRulerIndex();
   // fixed by whether the film played, not by the run: with no film, Rome grows behind the card
   // from a few seconds in, and the offer would change under the reader's eye. after the film it
-  // holds while the globe rests on Trajan's empire; a press that stops the rest puts the globe
-  // back on the reader's entry, and the offer goes with it
-  const looking = filmed.current && growing != null;
+  // holds from the film's landing while the globe rests on Trajan's empire (a slow phone showed
+  // Romulus's for a frame between the two); a press that stops the rest puts the globe back on
+  // the reader's entry, and the offer goes with it
+  const looking = filmed.current && (growing != null || preludePhase === 'landing');
   const restStory = useMemo(() => {
     if (!app.opening || !storyIx) return null;
     const rest = app.events[eventIndexById(GROWTH_REST)];
