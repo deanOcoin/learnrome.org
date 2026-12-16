@@ -145,6 +145,71 @@ export function viewToBar(v: ScaleView, t: number, edges = viewEdges(v)): number
   return a + ((t - v.v0) / (v.v1 - v.v0)) * (b - a);
 }
 
+// how round a year is, roundest first: a year counts as the largest of these it is a multiple of
+const ROUND = [1000, 500, 100, 50, 25, 10];
+const roundness = (year: number) => (year === 0 ? 100 : ROUND.find((r) => year % r === 0) ?? 1);
+
+export interface YearMark {
+  /** the year the mark names (1 CE where the count turns: there is no year 0) */
+  year: number;
+  x: number;
+}
+
+/**
+ * the round years a timeline names along its line: one quiet tier, no step finer than `finest`.
+ * a year at a step is named only where its neighbours at that step stand far enough off for both
+ * labels (so a stretch is ruled evenly, in whatever step its room allows, and a folded stretch
+ * keeps only its centuries or less), the roundest first, and none that would meet a label already
+ * placed, a held stretch (`held`, in px) or the line's ends. x: where a year stands, in px;
+ * width: how wide its label is
+ */
+export function yearMarks(o: {
+  from: number;
+  to: number;
+  finest: number;
+  x: (year: number) => number;
+  width: (year: number) => number;
+  lo: number;
+  hi: number;
+  air: number;
+  /** false where the line is too short to rule evenly (the phone's rail): the roundest years that
+   * fit, wherever they fall */
+  even?: boolean;
+  held?: [number, number][];
+}): YearMark[] {
+  const cands: { year: number; rank: number; x: number; half: number }[] = [];
+  for (let y = Math.ceil(o.from / 10) * 10; y <= o.to; y += 10) {
+    const rank = roundness(y);
+    if (rank < o.finest) continue;
+    const year = y === 0 ? 1 : y;
+    const cx = o.x(year);
+    const half = o.width(year) / 2;
+    if (cx - half < o.lo || cx + half > o.hi) continue;
+    // room at this step on either side, where the line goes on that way and a neighbour could be
+    // named at all (one hard against the line's end never is)
+    const need = 2 * half + o.air;
+    const room = (n: number) => {
+      if (n < o.from || n > o.to) return true;
+      const nx = o.x(n === 0 ? 1 : n);
+      const nh = o.width(n === 0 ? 1 : n) / 2;
+      return nx - nh < o.lo || nx + nh > o.hi || Math.abs(nx - cx) >= need;
+    };
+    if (o.even !== false && (!room(y - rank) || !room(y + rank))) continue;
+    cands.push({ year, rank, x: cx, half });
+  }
+  cands.sort((a, b) => b.rank - a.rank || a.x - b.x);
+  const taken: [number, number][] = [...(o.held ?? [])];
+  const out: YearMark[] = [];
+  for (const c of cands) {
+    const a = c.x - c.half - o.air / 2;
+    const b = c.x + c.half + o.air / 2;
+    if (taken.some(([p, q]) => a < q && b > p)) continue;
+    taken.push([c.x - c.half - o.air / 2, c.x + c.half + o.air / 2]);
+    out.push({ year: c.year, x: c.x });
+  }
+  return out.sort((a, b) => a.x - b.x);
+}
+
 /** and back: a place along the bar to a place on the scale. a side with no length on the bar
  * stands for the edge of the opened stretch next to it */
 export function barToView(v: ScaleView, u: number, edges = viewEdges(v)): number {

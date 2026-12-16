@@ -10,6 +10,7 @@ import {
   viewEdges,
   viewToBar,
   WHOLE_VIEW,
+  yearMarks,
   yearsWindow,
   type ScaleView,
   type TimelineScale,
@@ -25,23 +26,32 @@ import { reachPath, useExtentShares } from '../lib/useExtentShares';
 
 const PAD = 18;
 
-// three rows and nothing more: the gold year over the playhead (with the legend for Rome's reach
+// four rows and nothing more: the gold year over the playhead (with the legend for Rome's reach
 // at the left and the view's switch at the right), the events standing on their baseline with
-// Rome's reach behind them, and the eras under it with their names inside. the year ruler and the
-// row of landmark titles are gone: at 9px they were the hardest things on the page to read, and
-// the hover preview names the year and the event under the pointer instead
+// Rome's reach behind them, round years under the baseline as on any ruler, and the eras under
+// them with their names inside. the years stand under the line, clear of the gold year and of the
+// reach over it. the row of landmark titles is gone: at 9px it was the hardest thing on the page to
+// read, and the hover preview names the event under the pointer instead
 function dimsFor(compact: boolean) {
   const READ_Y = compact ? 30 : 37; // the gold year's baseline
   const TICK_BASE = compact ? 54 : 68;
-  const ERA_Y = TICK_BASE + 6;
+  // the years' baseline: their figures start clear of the playhead's bead on the line
+  const YEAR_Y = TICK_BASE + (compact ? 13 : 14);
+  const ERA_Y = YEAR_Y + (compact ? 4 : 5);
   const ERA_H = compact ? 18 : 20;
-  return { READ_Y, TICK_BASE, ERA_Y, ERA_H, H: ERA_Y + ERA_H + (compact ? 4 : 6), LEGEND_Y: compact ? 14 : 17, HILL: compact ? 18 : 28, TICK_K: compact ? 0.8 : 1 };
+  return { READ_Y, TICK_BASE, YEAR_Y, ERA_Y, ERA_H, H: ERA_Y + ERA_H + (compact ? 4 : 6), LEGEND_Y: compact ? 14 : 17, HILL: compact ? 18 : 28, TICK_K: compact ? 0.8 : 1 };
 }
 
 // nothing on the strip is set under 12px
 const READOUT_FONT = '600 13px "Inter Variable", system-ui, sans-serif';
 const READOUT_ERA_FONT = '500 12px "Inter Variable", system-ui, sans-serif';
 const ERA_FONT = '500 12px "Inter Variable", system-ui, sans-serif';
+const YEAR_FONT = '500 12px "Inter Variable", system-ui, sans-serif';
+// the air between two years' labels, and the finest step each view rules in: the whole story in
+// centuries at most, an era opened up in 25 years at most
+const YEAR_AIR = 22;
+const FINEST_WHOLE = 100;
+const FINEST_OPENED = 25;
 const LEGEND = 'How much of the map Rome held';
 
 // a token faded towards transparent, for a gradient's stops: the colours stay in index.css
@@ -208,7 +218,7 @@ interface Pointer {
 }
 
 export default function Timeline({ events, index, onSelect, visible, compact = false, noEra = false }: Props) {
-  const { READ_Y, TICK_BASE, ERA_Y, ERA_H, H, LEGEND_Y, HILL, TICK_K } = dimsFor(compact);
+  const { READ_Y, TICK_BASE, YEAR_Y, ERA_Y, ERA_H, H, LEGEND_Y, HILL, TICK_K } = dimsFor(compact);
   const shares = useExtentShares();
   const wrapRef = useRef<HTMLDivElement>(null);
   const { w } = useElementSize(wrapRef);
@@ -374,6 +384,28 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
     // fontEpoch: the fit is measured text
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [x, scale, w, fontEpoch, opened.era]
+  );
+
+  // the years under the line: round years in whatever step the room allows, an era opened up in
+  // 25 years at the finest and the whole story in centuries, the stretches folded either side in
+  // their roundest years only and set back, as their events are
+  const years = useMemo(
+    () =>
+      w <= PAD * 2
+        ? []
+        : yearMarks({
+            from: scale.domain[0],
+            to: scale.domain[1],
+            finest: focused ? FINEST_OPENED : FINEST_WHOLE,
+            x,
+            width: (y) => textWidth(YEAR_FONT, formatYear(y)),
+            lo: PAD,
+            hi: w - PAD,
+            air: YEAR_AIR,
+          }).map((m) => ({ ...m, text: formatYear(m.year), out: focused && (m.x < fx0 - 0.5 || m.x > fx1 + 0.5) })),
+    // fontEpoch: the room is measured text
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [x, scale, w, focused, fx0, fx1, fontEpoch]
   );
 
   // nearest event to a pixel, honouring the tag filter and span snapping
@@ -814,6 +846,24 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           </g>
         )}
 
+        {/* the years under the line, in limestone, on a halo that keeps the stretch's edges off
+            their figures. hidden while the strip glides to a new view, so none jumps a step */}
+        <g className="tl-years" pointerEvents="none" aria-hidden="true" style={{ opacity: animating ? 0 : 1 }}>
+          {years.map((m) => (
+            <text
+              key={m.year}
+              x={m.x}
+              y={YEAR_Y}
+              textAnchor="middle"
+              className="tnum tl-halo"
+              opacity={m.out ? 0.5 : 0.8}
+              style={{ font: YEAR_FONT, fill: 'var(--color-ink-dim)' }}
+            >
+              {m.text}
+            </text>
+          ))}
+        </g>
+
         {/* the path, when one runs. dimmed while the reader is off it, faded out when it ends */}
         {path && (
           <g
@@ -913,8 +963,12 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
         {/* the eras, each under its own stretch of the strip. a press opens an era up; a press on
             the one already open goes back to the even view */}
         <g>
-          {bands.map(({ era, i, x0, x1, text }) => {
+          {bands.map(({ era, i, x0, x1, text }, k) => {
             if (x1 - x0 <= 0) return null;
+            // a band with no room for its name is no tile (an empty one read as an unfinished
+            // button): only a hairline where it meets a neighbour with none either
+            const prev = bands[k - 1];
+            const divider = !text && !!prev && !prev.text && prev.x1 - prev.x0 > 0 && x0 > PAD + 1;
             const active = era.id === currentEra;
             const zoomedHere = opened.era === era.id;
             const toggle = () => {
@@ -956,16 +1010,19 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                     edge: a near miss landed on the strip's magnet */}
                 {coarse && <rect x={x0} y={ERA_Y - 6} width={Math.max(0, x1 - x0)} height={ERA_H + 12} fill="transparent" />}
                 {/* ivory tiles two pixels apart, flat: the era being read is the brightest, the one
-                    opened up a little less, the rest faint and alternating so neighbours part */}
+                    opened up a little less, the rest faint and alternating so neighbours part. a
+                    band without its name shows its tile only under a mouse or the keyboard (the
+                    tile is its target either way) */}
                 <rect
-                  className="tl-band"
+                  className={text ? 'tl-band' : 'tl-band-ghost'}
                   x={x0 + 1}
                   y={ERA_Y}
                   width={bw}
                   height={ERA_H}
                   rx={rx}
-                  fill={fade('ink', active ? 11 : zoomedHere ? 8 : i % 2 === 0 ? 5.5 : 3.5)}
+                  fill={fade('ink', active ? 11 : zoomedHere ? 8 : !text ? 7 : i % 2 === 0 ? 5.5 : 3.5)}
                 />
+                {divider && <rect x={x0 - 0.5} y={ERA_Y + 3} width={1} height={ERA_H - 6} fill={fade('ink', 26)} pointerEvents="none" />}
                 {/* focus ring, drawn inside the band so the dock's edge can't clip it */}
                 <rect
                   x={x0 + 1.75}

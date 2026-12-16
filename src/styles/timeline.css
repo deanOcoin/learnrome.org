@@ -39,6 +39,35 @@
   }
 }
 
+/* a band too narrow for its name has no tile, which read as an empty button: its tile shows only
+   while a mouse points at it or the keyboard is on it, with its name over it */
+.tl-band-ghost {
+  opacity: 0;
+  transition: opacity var(--dur-quick) ease;
+}
+.era-band:focus-visible > .tl-band-ghost {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .era-band:hover > .tl-band-ghost {
+    opacity: 1;
+  }
+}
+
+/* the years under the line step out while the strip glides to a new view and back once it rests;
+   on the phone's rail a year steps out of the gold year's way */
+.tl-years,
+.tl-rail-year {
+  transition: opacity var(--dur-quick) ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-band-ghost,
+  .tl-years,
+  .tl-rail-year {
+    transition: none;
+  }
+}
+
 /* the view's switch: two plain words, the one in force in ivory with a gold line under it */
 .tl-switch {
   gap: 14px;

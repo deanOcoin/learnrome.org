@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERAS, formatEventDate, formatYear, type EraId, type RomeEvent } from '../types';
-import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS } from '../lib/timelineScale';
+import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS, yearMarks } from '../lib/timelineScale';
 import { snapToEvent } from '../lib/dateParser';
 import { useElementSize } from '../lib/useElementSize';
 import { useApp } from '../lib/useAppState';
@@ -34,6 +34,14 @@ const GLIDE = `transform ${DUR.move}ms ${EASE_GLIDE}`;
 // the bubble over the thumb is at most this wide (tl-bubble), and keeps this far from the screen's edges
 const BUBBLE_W = 248;
 const BUBBLE_EDGE = 8;
+// a finger's travel before a press becomes a scrub (sideways) or the sheet's (up or down)
+const SCRUB_LOCK = 6;
+// the round years along the top of the rail, in the gold year's row: centuries at the finest, the
+// air between two, and what a label is wide at 12px (the rail draws before Inter may have come, so
+// it is reckoned rather than measured: Inter's figures and capitals run close to 7px there)
+const YEAR_FONT = '500 12px "Inter Variable", system-ui, sans-serif';
+const YEAR_AIR = 16;
+const yearW = (t: string) => t.length * 7;
 
 interface Props {
   events: RomeEvent[];
@@ -95,6 +103,15 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
 
   const x = useCallback((year: number) => PAD + scale.toT(year) * (w - PAD * 2), [scale, w]);
   const yearAt = useCallback((px: number) => Math.round(scale.toYear(Math.max(0, Math.min(1, (px - PAD) / (w - PAD * 2))))), [scale, w]);
+  const rulerYears = useMemo(
+    () =>
+      w <= PAD * 2
+        ? []
+        : yearMarks({ from: scale.domain[0], to: scale.domain[1], finest: 100, even: false, x, width: (y) => yearW(formatYear(y)), lo: PAD, hi: w - PAD, air: YEAR_AIR }).map(
+            (m) => ({ ...m, text: formatYear(m.year), half: yearW(formatYear(m.year)) / 2 })
+          ),
+    [scale, x, w]
+  );
   const shares = useExtentShares();
   const reach = useMemo(() => {
     if (!shares || shares.length !== events.length || w <= PAD * 2) return null;
@@ -173,24 +190,57 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   }, [settle]);
   const under = (clientX: number, rect: DOMRect) => Math.min(Math.max(clientX - rect.left, PAD), w - PAD);
 
-  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const i = nearestTo(e.clientX, rect);
+  const begin = (el: HTMLDivElement, pointerId: number, clientX: number) => {
+    const rect = el.getBoundingClientRect();
+    const i = nearestTo(clientX, rect);
     if (i == null) return;
     draggingRef.current = true;
     setScrubbing(true);
     setSettle(false);
-    setDragX(under(e.clientX, rect));
+    setDragX(under(clientX, rect));
     setAim({ left: rect.left, top: rect.top - SCRUB_TOP, vw: window.innerWidth });
     pushedRef.current = i !== index;
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
+      el.setPointerCapture(pointerId);
     } catch {
       /* enhancement only */
     }
     if (i !== index) onSelect(i);
   };
+  // a finger's press is only a press until it moves: sideways it becomes a scrub, mostly up or down
+  // it is the sheet's (a lift from the foot of the sheet used to jump the reading a century and
+  // more), and lifted where it landed it is a tap, which goes to the event there as it always has.
+  // a mouse scrubs from its press
+  const pending = useRef<{ id: number; x: number; y: number } | null>(null);
+  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'touch') {
+      begin(e.currentTarget, e.pointerId, e.clientX);
+      return;
+    }
+    pending.current = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+  };
+  // the sheet hears the swipe as a drag from its grip, from where the finger came down, and
+  // follows the finger from there on as it would from the grip itself
+  const handToSheet = (el: HTMLElement, id: number, from: { x: number; y: number }) => {
+    const grip = el.closest('.reader-sheet')?.querySelector('.sheet-grip');
+    grip?.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: from.x, clientY: from.y, button: 0, buttons: 1 })
+    );
+  };
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const p = pending.current;
+    if (p && p.id === e.pointerId) {
+      const dx = Math.abs(e.clientX - p.x);
+      const dy = Math.abs(e.clientY - p.y);
+      if (dx > SCRUB_LOCK && dx > dy) {
+        pending.current = null;
+        begin(e.currentTarget, e.pointerId, e.clientX);
+      } else if (dy > SCRUB_LOCK) {
+        pending.current = null;
+        handToSheet(e.currentTarget, e.pointerId, p);
+      }
+      return;
+    }
     if (!draggingRef.current) return;
     const rect = e.currentTarget.getBoundingClientRect();
     setDragX(under(e.clientX, rect));
@@ -207,6 +257,21 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
     setScrubbing(false);
     setDragX(null);
     setAim(null);
+  };
+  // a finger lifted where it landed: a tap, to the event nearest it
+  const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const p = pending.current;
+    pending.current = null;
+    if (p && p.id === e.pointerId) {
+      const i = nearestTo(p.x, e.currentTarget.getBoundingClientRect());
+      if (i != null && i !== index) onSelect(i);
+      return;
+    }
+    end();
+  };
+  const onCancel = () => {
+    pending.current = null;
+    end();
   };
 
   // play, where a thumb finds it without the menu: a round button at the rail's left end, level
@@ -236,6 +301,9 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
 
   const cx = dragX ?? x(current.year);
   const yearText = formatYear(current.year);
+  // the round years along the top, in the gold year's row: any the gold year would meet gives way
+  // to it, and while a finger scrubs, when the bubble says the year instead, all of them show
+  const goldHalf = Math.ceil(yearText.length * 3.9) + 4;
   // home from a scrub is always a glide, however fast the events went by under the finger
   const glide = scrubbing ? 'none' : settle ? GLIDE : fast || openedOn != null ? 'none' : GLIDE;
   const eraName = ERAS.find((e) => e.id === current.era)?.name;
@@ -297,6 +365,27 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
             <path d={reach.line} fill="none" stroke={fade('accent', 60)} strokeWidth={1} strokeLinejoin="round" />
           </g>
         )}
+
+        {/* round years along the top in limestone, each giving way to the gold year when they
+            would meet (readX is where that stands) */}
+        <g pointerEvents="none" aria-hidden="true">
+          {rulerYears.map((m) => (
+            <text
+              key={m.year}
+              x={m.x}
+              y={READ_Y}
+              textAnchor="middle"
+              className="tnum tl-rail-year"
+              style={{
+                font: YEAR_FONT,
+                fill: 'var(--color-ink-dim)',
+                opacity: !bubble && Math.abs(m.x - readX) < goldHalf + m.half + 6 ? 0 : 0.85,
+              }}
+            >
+              {m.text}
+            </text>
+          ))}
+        </g>
 
         {/* the line the events stand on, fading at both ends */}
         <rect x={PAD} y={BASE - 0.5} width={Math.max(0, w - PAD * 2)} height={1} fill={g.url('line')} />
@@ -449,8 +538,8 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
         style={{ top: SCRUB_TOP, height: SCRUB_H }}
         onPointerDown={onDown}
         onPointerMove={onMove}
-        onPointerUp={end}
-        onPointerCancel={end}
+        onPointerUp={onUp}
+        onPointerCancel={onCancel}
         onLostPointerCapture={end}
         role="slider"
         tabIndex={0}
