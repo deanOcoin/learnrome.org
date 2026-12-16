@@ -1,0 +1,96 @@
+/* the time lens: the ring a hand holds, its year, and the names drawn inside the glass (the glass
+   itself is the engine's: shaders.ts, overlay.ts, engine.ts renderLens) */
+
+/* the time lens's own names: the lands whose standing differs between its year and the year on
+   screen, in sentence case so they read as the glass's words rather than the map's */
+.gl-region.gl-lens {
+  font: 600 calc(12 * var(--gl-u))/1 var(--font-ui);
+  letter-spacing: 0.005em;
+  text-transform: none;
+  color: var(--color-ink);
+}
+.gl-region.gl-lens.gl-rival,
+.gl-region.gl-lens.gl-muted {
+  font-weight: 500;
+  color: color-mix(in srgb, var(--color-ink) 74%, transparent);
+}
+
+/* the time lens's rim. the glass is the engine's; this is the ring a hand holds, its year on it */
+.time-lens {
+  position: absolute;
+  z-index: 15;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-ink) 62%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--color-space) 55%, transparent),
+    0 0 28px 2px color-mix(in srgb, var(--color-space) 60%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 14%, transparent);
+  transition: box-shadow 160ms ease;
+}
+.time-lens.time-lens-held {
+  cursor: grabbing;
+}
+.time-lens:focus-visible {
+  box-shadow:
+    0 0 0 1.5px var(--color-accent),
+    0 0 0 4px color-mix(in srgb, var(--color-space) 55%, transparent),
+    0 0 28px 2px color-mix(in srgb, var(--color-space) 60%, transparent);
+}
+.time-lens-year {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-panel) 88%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-ink) 22%, transparent);
+  backdrop-filter: blur(8px);
+  font: 600 13px/1 var(--font-ui);
+  letter-spacing: 0.005em;
+  color: var(--color-ink);
+  white-space: nowrap;
+  cursor: default;
+}
+.time-lens-year > span {
+  padding: 0 4px;
+}
+.time-lens-step,
+.time-lens-close {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  color: var(--color-ink-dim);
+  cursor: pointer;
+}
+.time-lens-step:hover,
+.time-lens-close:hover {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 10%, transparent);
+}
+.time-lens-step svg,
+.time-lens-close svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.time-lens-close {
+  position: absolute;
+  /* on the ring, low on its right, where it is out of the way of the year */
+  left: calc(50% + 35.36% - 11px);
+  top: calc(50% + 35.36% - 11px);
+  background: color-mix(in srgb, var(--color-panel) 88%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-ink) 22%, transparent);
+}

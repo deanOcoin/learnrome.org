@@ -4,6 +4,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GlobeEngine, type LensAsk, type Pick, type RegionGeo, type RegionGlobe } from './engine';
 import { TimeLens, type LensState } from './TimeLens';
+import { onLensRequest, setLensOpen } from '../lib/lensBridge';
 import { World, type CompiledWorld } from './world';
 import { useWorldNotesState, wantWorldNotes } from '../lib/worldNotes';
 import { REGION_META } from '../data/regionMeta';
@@ -516,6 +517,20 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  // the chrome's button and the reading's link ask through the bridge (src/lib/lensBridge.ts), so
+  // neither imports the globe; and they are told whether it is open, to show their button lit
+  useEffect(
+    () =>
+      onLensRequest((req) => {
+        if (engineRef.current?.storyActive) return;
+        if (lensRef.current && req.toggle) return void setLens(null);
+        setLens(lensForRef.current({ at: req.at, year: req.index != null ? propsRef.current.events[req.index]?.year : undefined }));
+        requestAnimationFrame(() => document.querySelector<HTMLElement>('.time-lens')?.focus());
+      }),
+    []
+  );
+  useEffect(() => setLensOpen(!!lens), [lens]);
+  useEffect(() => () => setLensOpen(false), []);
   const stepLens = (d: -1 | 1) => {
     setLens((l) => {
       if (!l) return l;
