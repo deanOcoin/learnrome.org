@@ -1,13 +1,15 @@
 // the time lens's rim, its readout and the strip under it. the glass itself is drawn by the engine
 // (applyLens). the rim is the clock: a drag along it, the wheel over the lens, a two-finger twist
 // or the arrow keys turn the lens's year, and its ticks are the states of the map that change
-// something inside this circle, which a turn settles on when it passes near one. a drag inside the
-// glass moves it; Return, a double click or a double tap swaps the two years; Escape, the x outside
-// the rim or a drag off the map closes it
+// something inside this circle, one even step apart, so a hand finds each change and a turn shows
+// nothing but them. a drag inside the glass moves it; Return, a double click or a double tap swaps
+// the two years; Escape, the x outside the rim or a drag off the map closes it
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { formatYear } from '../types';
 import { yearsBetween } from '../lib/timeWords';
+import { motionOK } from '../lib/motion';
+import { LENS_DISSOLVE_S } from './overlay';
 
 export interface LensView {
   x: number;
@@ -51,23 +53,92 @@ interface Props {
 }
 
 // the rim leaves a gap this wide (degrees) either side of its foot, where time begins and ends:
-// it runs clockwise from there, the earliest years up the left, the turn of the era over the top
-// by the readout, and the empire down the right, as the timeline runs left to right
+// it runs clockwise from there, the earliest years up the left and the latest down the right, as
+// the timeline runs left to right
 const GAP = 14;
-// a turn this near a tick (degrees) settles on it
-const SNAP = 3.2;
 // a wheel's travel, in px, that makes one step: a mouse's notch is one (Chrome sends 50 to 120 px
 // for it), a trackpad sends many small deltas that add up to one
 const WHEEL_STEP = 40;
 // a swipe along the readout this long (px) is a step
 const SWIPE_STEP = 44;
+// Page Up and Page Down go this many changes at a time
+const PAGE = 5;
+// the glass's other year comes up through it in this long once it has grown (overlay.ts runs the
+// dissolve): its year, the readout and the strip arrive as it ends, never before the glass shows them
+const DISSOLVE_MS = LENS_DISSOLVE_S * 1000;
 
 const deg = (rad: number) => (rad * 180) / Math.PI;
 
-/** where a year stands on the rim, degrees clockwise from the top: from just past its foot, round by the left and the top */
-export function rimAngle(year: number, [y0, y1]: [number, number]): number {
-  return (180 + GAP + ((Math.min(y1, Math.max(y0, year)) - y0) / Math.max(1, y1 - y0)) * (360 - 2 * GAP)) % 360;
+/** the rim's stops: one for each year that changes something inside the circle, on that year's last change */
+export function rimStops(ticks: readonly LensTick[]): LensTick[] {
+  const out: LensTick[] = [];
+  for (const t of ticks) {
+    if (out.length && out[out.length - 1].year === t.year) out[out.length - 1] = t;
+    else out.push(t);
+  }
+  return out;
 }
+
+/**
+ * how far round the rim a year stands, 0 at its start to 1 at its end. with stops, each is one
+ * even step from the next, the span's first and last years a step beyond the first and last of
+ * them, and a year between two stops in proportion; without, the years run evenly
+ */
+export function rimFraction(year: number, [y0, y1]: [number, number], stops: readonly { year: number }[] = []): number {
+  const n = stops.length;
+  if (!n) return (Math.min(y1, Math.max(y0, year)) - y0) / Math.max(1, y1 - y0);
+  const knots = [Math.min(y0, stops[0].year), ...stops.map((s) => s.year), Math.max(y1, stops[n - 1].year)];
+  if (year <= knots[0]) return 0;
+  for (let j = 1; j < knots.length; j++) {
+    if (year > knots[j]) continue;
+    const [a, b] = [knots[j - 1], knots[j]];
+    return (j - 1 + (b > a ? (year - a) / (b - a) : 1)) / (n + 1);
+  }
+  return 1;
+}
+
+/** where a year stands on the rim, degrees clockwise from the top: from just past its foot, round by the left and the top */
+export function rimAngle(year: number, span: [number, number], stops: readonly { year: number }[] = []): number {
+  return (180 + GAP + rimFraction(year, span, stops) * (360 - 2 * GAP)) % 360;
+}
+
+/**
+ * the stop k changes on from a year: from a stop, k stops along; from between two, the next one
+ * later (k = 1) or earlier (k = -1) is the first. held at the first and the last. null for none
+ */
+export function stopFrom(stops: readonly LensTick[], year: number, k: number): LensTick | null {
+  const n = stops.length;
+  if (!n || !k) return null;
+  const on = stops.findIndex((s) => s.year === year);
+  let at: number;
+  if (on >= 0) at = on + k;
+  else {
+    let after = stops.findIndex((s) => s.year > year);
+    if (after < 0) after = n;
+    at = k > 0 ? after + k - 1 : after + k;
+  }
+  return stops[Math.min(n - 1, Math.max(0, at))];
+}
+
+/** how many stops a turn from this year can go back (negative) and on: the most a hand's travel counts */
+export function stopRange(stops: readonly { year: number }[], year: number): [number, number] {
+  const n = stops.length;
+  const on = stops.findIndex((s) => s.year === year);
+  if (on >= 0) return [-on, n - 1 - on];
+  let after = stops.findIndex((s) => s.year > year);
+  if (after < 0) after = n;
+  return [-after, n - after];
+}
+
+// what a newcomer is told under the readout until the rim first turns in this visit
+const HINT = {
+  mouse: 'Turn the rim to change the year. Double-click to step through.',
+  touch: 'Turn the rim or twist two fingers. Double-tap to step through.',
+};
+// the rim has turned in this visit: the hint has done its work (held for the page's life, not stored)
+let turnedOnce = false;
+// when the glass shows its year (performance.now): set as the glass stops growing, read by the strip
+let glassShowsAt = 0;
 
 /** nothing differs inside the lens, the earlier year first: 'No change here between 60 and 52 BCE' */
 export function noChange(a: number, b: number): string {
@@ -88,16 +159,18 @@ export function relationOf(l: { index: number; year: number }, nowYear: number, 
 const angleAt = (dx: number, dy: number) => (deg(Math.atan2(dx, -dy)) + 360) % 360;
 
 export function TimeLens(props: Props) {
-  const { view, year, nowYear, relation, ticks, span, empty, touch, growing, onMove, onStep, onSwap, onClose } = props;
+  const { view, year, nowYear, relation, ticks, span, empty, touch, growing, onMove, onSwap, onClose } = props;
   const ref = useRef<HTMLDivElement>(null);
   const cb = useRef(props);
   cb.current = props;
   const wheel = useRef(0);
-  // what a hand is doing: moving the glass, turning the rim, twisting with two fingers, swiping the readout
+  // what a hand is doing: moving the glass, turning the rim, twisting with two fingers, swiping the
+  // readout. a turn counts the hand's travel round the rim from where it pressed (degrees) and the
+  // stops it has gone so far (k) from the year it began on
   const hand = useRef<
     | { mode: 'move'; id: number; dx: number; dy: number; x0: number; y0: number; t0: number }
-    | { mode: 'rim'; id: number; a: number; year: number }
-    | { mode: 'twist'; a: number; year: number }
+    | { mode: 'rim'; id: number; a: number; travel: number; year: number; k: number }
+    | { mode: 'twist'; a: number; travel: number; year: number; k: number }
     | { mode: 'swipe'; id: number; x: number; done: number }
     | null
   >(null);
@@ -106,27 +179,54 @@ export function TimeLens(props: Props) {
   // a double tap is told by its pointers; the dblclick a browser may send after one is not a second swap
   const lastKind = useRef('mouse');
   const [leaving, setLeaving] = useState(false);
+  const [hint, setHint] = useState(!turnedOnce);
+  // the readout's year arrives as the glass's dissolve ends: at once where nothing grows or dissolves
+  const [shown, setShown] = useState(!growing && !motionOK());
+  useLayoutEffect(() => {
+    if (growing) {
+      setShown(false);
+      return;
+    }
+    const wait = motionOK() ? DISSOLVE_MS : 0;
+    glassShowsAt = performance.now() + wait;
+    if (!wait) return setShown(true);
+    const t = window.setTimeout(() => setShown(true), wait);
+    return () => window.clearTimeout(t);
+  }, [growing]);
 
   const arc = 360 - 2 * GAP;
-  const [y0, y1] = span;
-  const angleOf = (y: number) => rimAngle(y, span);
+  const stops = rimStops(ticks);
+  const angleOf = (y: number) => rimAngle(y, span, stops);
 
-  /** a turn to a year by the rim: onto a tick it passes near, else the year itself */
-  const turnTo = (to: number) => {
-    const y = Math.min(y1, Math.max(y0, to));
-    const a = angleOf(y);
-    let best: LensTick | null = null;
-    let bestD = SNAP;
-    for (const t of cb.current.ticks) {
-      const d = Math.abs(((angleOf(t.year) - a + 540) % 360) - 180);
-      if (d < bestD) {
-        bestD = d;
-        best = t;
-      }
-    }
-    // there is no year 0
-    const whole = Math.round(y) || (y < 0 ? -1 : 1);
-    cb.current.onTurn(best ? best.year : whole, best);
+  /** the newcomer's line goes at the first turn */
+  const turned = () => {
+    turnedOnce = true;
+    setHint(false);
+  };
+  const step = (d: -1 | 1) => {
+    turned();
+    cb.current.onStep(d);
+  };
+  /** a hand's travel round the rim, as whole stops from the year it began on (the nearest one: half a step's travel is the first) */
+  const travelTo = (h: { travel: number; year: number; k: number }, da: number) => {
+    const s = rimStops(cb.current.ticks);
+    const [lo, hi] = stopRange(s, h.year);
+    const unit = arc / (s.length + 1);
+    // held at either end, so turning back starts at once rather than unwinding a turn past it
+    h.travel = Math.min((hi + 0.5) * unit, Math.max((lo - 0.5) * unit, h.travel + da));
+    const k = Math.min(hi, Math.max(lo, Math.round(h.travel / unit)));
+    if (k === h.k) return;
+    h.k = k;
+    const to = k ? stopFrom(s, h.year, k) : null;
+    turned();
+    if (to) cb.current.onTurn(to.year, to);
+    else cb.current.onTurn(h.year, null);
+  };
+  /** to a stop by the keys: k changes along, or the first or the last */
+  const keyTo = (to: LensTick | null) => {
+    if (!to) return;
+    turned();
+    props.onTurn(to.year, to);
   };
 
   // native and not passive: the page must not scroll or zoom under the glass
@@ -142,6 +242,8 @@ export function TimeLens(props: Props) {
       const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
       wheel.current += (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * k;
       if (Math.abs(wheel.current) >= WHEEL_STEP) {
+        turnedOnce = true;
+        setHint(false);
         cb.current.onStep(wheel.current > 0 ? 1 : -1);
         wheel.current = 0;
       }
@@ -156,10 +258,10 @@ export function TimeLens(props: Props) {
   };
   const band = touch ? 22 : 16;
   const D = view.r * 2;
-  const knob = angleOf(year);
+  // the knob turns round the centre rather than jumping across it: its angle unwrapped, from the rim's start
+  const knobTurn = 180 + GAP + rimFraction(year, span, stops) * arc;
   const nowAt = angleOf(nowYear);
   const polar = (a: number, rr: number) => [view.r + rr * Math.sin((a * Math.PI) / 180), view.r - rr * Math.cos((a * Math.PI) / 180)] as const;
-  const [kx, ky] = polar(knob, view.r);
   const [nx0, ny0] = polar(nowAt, view.r + 1);
   const [nx1, ny1] = polar(nowAt, view.r - 9);
   const big = view.r >= 150;
@@ -174,8 +276,8 @@ export function TimeLens(props: Props) {
         tabIndex={0}
         aria-label="Time lens"
         aria-roledescription="time lens"
-        aria-valuemin={y0}
-        aria-valuemax={y1}
+        aria-valuemin={Math.min(span[0], stops[0]?.year ?? span[0])}
+        aria-valuemax={Math.max(span[1], stops[stops.length - 1]?.year ?? span[1])}
         aria-valuenow={year}
         aria-valuetext={`${formatYear(year)}, ${relation}${empty ? `. ${empty}` : ''}`}
         aria-describedby="time-lens-keys"
@@ -194,7 +296,7 @@ export function TimeLens(props: Props) {
           // a second finger: the two turn the rim between them
           if (pointers.current.size === 2) {
             const [p, q] = [...pointers.current.values()];
-            hand.current = { mode: 'twist', a: angleAt(q.x - p.x, q.y - p.y), year };
+            hand.current = { mode: 'twist', a: angleAt(q.x - p.x, q.y - p.y), travel: 0, year, k: 0 };
             return;
           }
           const dx = e.clientX - cx;
@@ -203,7 +305,7 @@ export function TimeLens(props: Props) {
           if ((e.target as HTMLElement).closest('.time-lens-readout') && e.pointerType !== 'mouse') {
             hand.current = { mode: 'swipe', id: e.pointerId, x: e.clientX, done: 0 };
           } else if (d > view.r - band) {
-            hand.current = { mode: 'rim', id: e.pointerId, a: angleAt(dx, dy), year };
+            hand.current = { mode: 'rim', id: e.pointerId, a: angleAt(dx, dy), travel: 0, year, k: 0 };
             e.currentTarget.classList.add('time-lens-turning');
           } else {
             hand.current = { mode: 'move', id: e.pointerId, dx: e.clientX - view.x, dy: e.clientY - view.y, x0: e.clientX, y0: e.clientY, t0: performance.now() };
@@ -218,11 +320,13 @@ export function TimeLens(props: Props) {
             const ps = [...pointers.current.values()];
             if (ps.length < 2) return;
             const [p, q] = ps;
-            let da = angleAt(q.x - p.x, q.y - p.y) - h.a;
+            const a = angleAt(q.x - p.x, q.y - p.y);
+            let da = a - h.a;
             if (da > 180) da -= 360;
             if (da < -180) da += 360;
-            // a quarter turn of the fingers is a quarter of the rim
-            turnTo(h.year + (da / arc) * (y1 - y0));
+            // the fingers turn the rim as far as they turn between them, a change a step
+            h.a = a;
+            travelTo(h, da);
             return;
           }
           if (h.id !== e.pointerId) return;
@@ -239,12 +343,11 @@ export function TimeLens(props: Props) {
             if (da < -180) da += 360;
             // turned by how far the hand went round, not to where it pressed: a press never jumps
             h.a = a;
-            h.year = Math.min(y1, Math.max(y0, h.year + (da / arc) * (y1 - y0)));
-            turnTo(h.year);
+            travelTo(h, da);
           } else if (h.mode === 'swipe') {
             const n = Math.trunc((h.x - e.clientX) / SWIPE_STEP);
             if (n !== h.done) {
-              onStep(n > h.done ? 1 : -1);
+              step(n > h.done ? 1 : -1);
               h.done = n;
             }
           }
@@ -291,14 +394,17 @@ export function TimeLens(props: Props) {
           onSwap();
         }}
         onKeyDown={(e) => {
-          const turn = ({ ArrowLeft: -1, ArrowDown: -1, PageUp: -1, ArrowRight: 1, ArrowUp: 1, PageDown: 1 } as Record<string, -1 | 1>)[e.key];
+          const turn = ({ ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 } as Record<string, -1 | 1>)[e.key];
+          // as a slider's: Page Up goes later, Page Down earlier, a few changes at a time
+          const page = ({ PageUp: PAGE, PageDown: -PAGE } as Record<string, number>)[e.key];
           const move = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key];
           if (e.shiftKey && move) {
             const { w, h } = cb.current.bounds;
             onMove(Math.min(w, Math.max(0, view.x + move[0] * 24)), Math.min(h, Math.max(0, view.y + move[1] * 24)));
-          } else if (turn) onStep(turn);
-          else if (e.key === 'Home' && ticks.length) props.onTurn(ticks[0].year, ticks[0]);
-          else if (e.key === 'End' && ticks.length) props.onTurn(ticks[ticks.length - 1].year, ticks[ticks.length - 1]);
+          } else if (turn) step(turn);
+          else if (page) keyTo(stopFrom(stops, year, page));
+          else if (e.key === 'Home') keyTo(stops[0] ?? null);
+          else if (e.key === 'End') keyTo(stops[stops.length - 1] ?? null);
           else if (e.key === 'Enter') onSwap();
           else if (e.key === 'Escape') onClose();
           else return;
@@ -307,28 +413,39 @@ export function TimeLens(props: Props) {
         }}
       >
         <svg className="time-lens-rim" width={D} height={D} viewBox={`0 0 ${D} ${D}`} aria-hidden="true">
-          {ticks.filter((t) => t.year <= y1).map((t) => {
+          {stops.map((t) => {
             const [ax, ay] = polar(angleOf(t.year), view.r - 1);
             const [bx, by] = polar(angleOf(t.year), view.r - (t.year === year ? 9 : 5));
             return <line key={t.index} className={t.year === year ? 'time-lens-tick time-lens-tick-on' : 'time-lens-tick'} x1={ax} y1={ay} x2={bx} y2={by} />;
           })}
           <line className="time-lens-now" x1={nx0} y1={ny0} x2={nx1} y2={ny1} />
-          <circle className="time-lens-knob" cx={kx} cy={ky} r={touch ? 5 : 4} />
+          <g className="time-lens-knob-turn" style={{ transform: `rotate(${knobTurn}deg)`, transformOrigin: `${view.r}px ${view.r}px` }}>
+            <circle className="time-lens-knob" cx={view.r} cy={0} r={touch ? 5 : 4} />
+          </g>
         </svg>
         {!growing && (
-          <div className={`time-lens-readout${big ? '' : ' time-lens-readout-small'}`} style={{ top: Math.max(touch ? 26 : 18, Math.round(view.r * 0.16) + 4) - 6 }}>
+          <div
+            className={`time-lens-readout${big ? '' : ' time-lens-readout-small'}${shown ? ' time-lens-readout-in' : ''}`}
+            style={{ top: Math.max(touch ? 26 : 18, Math.round(view.r * 0.16) + 4) - 6 }}
+          >
             <div className="time-lens-year tnum">{formatYear(year)}</div>
             <div className="time-lens-relation">{relation}</div>
             {/* under the year it says plainly that nothing differs, never an empty circle */}
-            {empty && (
+            {empty ? (
               <div className="time-lens-empty" style={{ width: Math.max(132, Math.round(D * 0.62)) }}>
                 {empty}
               </div>
+            ) : (
+              hint && (
+                <div className="time-lens-hint" style={{ width: Math.max(140, Math.min(260, Math.round(D * 0.6))) }}>
+                  {touch ? HINT.touch : HINT.mouse}
+                </div>
+              )
             )}
           </div>
         )}
         <span id="time-lens-keys" hidden>
-          Left and right arrows turn its year through the changes inside it, Shift with an arrow moves it, Return swaps the two years, Escape closes it.
+          The arrow keys turn its year through the changes inside it, Page Up and Page Down five at a time, Home and End to the first and the last. Shift with an arrow moves it, Return steps through, Escape closes it.
         </span>
       </div>
       {!growing && (
@@ -368,43 +485,100 @@ interface StripProps {
 }
 
 const GAP_PX = 14;
-// the narrowest the strip goes to stand beside the lens
+// the narrowest the strip goes to stand beside the lens as it is, and narrower still with its
+// rows' years over their titles, rather than lie over the glass
 const MIN_W = 240;
+const NARROW_W = 160;
+// the narrowest a phone's map gives the line alone beside the glass
+const LINE_W = 150;
+
+/** where the strip stands: a box on the map, the line alone beside the glass, or the line inside the glass under its readout */
+type StripAt = { left: number; top: number; w: number; form: 'full' | 'narrow' | 'line' | 'inside' };
+
+/** a box and a circle overlap (css px), with a little air */
+export function boxOverGlass(b: { left: number; top: number; w: number; h: number }, c: { x: number; y: number; r: number }, air = 6): boolean {
+  const nx = Math.min(b.left + b.w, Math.max(b.left, c.x));
+  const ny = Math.min(b.top + b.h, Math.max(b.top, c.y));
+  return Math.hypot(nx - c.x, ny - c.y) < c.r + air;
+}
 
 /** under the lens: what differs, in a sentence; the entries in between, each opening its reading; and what the map cannot say */
 export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen }: StripProps) {
   const ref = useRef<HTMLDivElement>(null);
   const W = Math.min(340, bounds.w - room.left - room.right - 16);
-  const [pos, setPos] = useState<{ left: number; top: number; w?: number } | null>(null);
-  // under the glass where it fits, else over it, else beside it, else at the foot of the map
+  const [pos, setPos] = useState<StripAt | null>(null);
+  // it arrives with the glass's year, as the dissolve ends
+  const [shown, setShown] = useState(() => performance.now() >= glassShowsAt);
+  useEffect(() => {
+    if (shown) return;
+    const t = window.setTimeout(() => setShown(true), Math.max(0, glassShowsAt - performance.now()));
+    return () => window.clearTimeout(t);
+  }, [shown]);
+  // under the glass where it fits, else over it, else beside it on the side with more room (as it
+  // is, then narrower); else on a wide map a corner clear of the glass, and on a phone's the line
+  // alone beside the glass or, failing that, inside it under the readout. never hidden: its words
+  // are the lens's explanation, to the eye and to a screen reader
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const h = el.offsetHeight;
     const L = room.left + 8;
     const R = bounds.w - room.right - 8;
     const T = room.top + 8;
     const B = bounds.h - room.bottom - 8;
-    const cx = Math.min(R - W, Math.max(L, view.x - W / 2));
-    if (view.y + view.r + GAP_PX + h <= B) setPos({ left: cx, top: view.y + view.r + GAP_PX });
-    else if (view.y - view.r - GAP_PX - h >= T) setPos({ left: cx, top: view.y - view.r - GAP_PX - h });
-    // beside it, a little narrower if that is what it takes (its height measured at full width
-    // grows a line or two narrower, which the room above and below it leaves)
-    else if (R - (view.x + view.r + GAP_PX) >= MIN_W) {
-      const w = Math.min(W, R - (view.x + view.r + GAP_PX));
-      setPos({ left: view.x + view.r + GAP_PX, top: Math.min(B - h * (W / w), Math.max(T, view.y - (h * (W / w)) / 2)), w });
-    } else if (view.x - view.r - GAP_PX - L >= MIN_W) {
-      const w = Math.min(W, view.x - view.r - GAP_PX - L);
-      setPos({ left: view.x - view.r - GAP_PX - w, top: Math.min(B - h * (W / w), Math.max(T, view.y - (h * (W / w)) / 2)), w });
-    }
-    // no room beside it either: on a phone's map the strip would lie over the glass and take the
-    // hand that turns it, so it waits (its line is said aloud all the same); on a wider map it
-    // keeps to the corner of the map, clear of as much of the glass as it can be
-    else if (R - L < 600) setPos(null);
-    else setPos({ left: view.x > (L + R) / 2 ? L : R - W, top: Math.max(T, B - h) });
+    const wide = R - L >= 600;
+    const was = { cls: el.className, w: el.style.width };
+    /** the strip's height at a width, in a form */
+    const tall = (w: number, form: StripAt['form']) => {
+      el.className = `time-lens-strip time-lens-strip-${form}`;
+      el.style.width = `${w}px`;
+      return el.offsetHeight;
+    };
+    const place = (): StripAt => {
+      const h = tall(W, 'full');
+      const cx = Math.min(R - W, Math.max(L, view.x - W / 2));
+      if (view.y + view.r + GAP_PX + h <= B) return { left: cx, top: view.y + view.r + GAP_PX, w: W, form: 'full' };
+      if (view.y - view.r - GAP_PX - h >= T) return { left: cx, top: view.y - view.r - GAP_PX - h, w: W, form: 'full' };
+      const right = R - (view.x + view.r + GAP_PX);
+      const left = view.x - view.r - GAP_PX - L;
+      const sides: ['right' | 'left', number][] = right >= left ? [['right', right], ['left', left]] : [['left', left], ['right', right]];
+      const beside = (side: 'right' | 'left', w: number, hh: number, form: StripAt['form']): StripAt => ({
+        left: side === 'right' ? view.x + view.r + GAP_PX : view.x - view.r - GAP_PX - w,
+        top: Math.min(B - hh, Math.max(T, view.y - hh / 2)),
+        w,
+        form,
+      });
+      const tries: [number, StripAt['form']][] = wide ? [[MIN_W, 'full'], [NARROW_W, 'narrow']] : [[MIN_W, 'full'], [LINE_W, 'line']];
+      for (const [min, form] of tries) {
+        for (const [side, space] of sides) {
+          if (space < min) continue;
+          const w = Math.min(W, space);
+          const hh = tall(w, w < MIN_W && form === 'full' ? 'narrow' : form);
+          if (hh <= B - T) return beside(side, w, hh, w < MIN_W && form === 'full' ? 'narrow' : form);
+        }
+      }
+      if (wide) {
+        // a corner of the map clear of the glass, the one away from it first
+        const xs = view.x > (L + R) / 2 ? [L, R - W] : [R - W, L];
+        for (const top of [B - h, T]) for (const left of xs) if (top >= T && !boxOverGlass({ left, top, w: W, h }, view)) return { left, top, w: W, form: 'full' };
+        // nothing on this map keeps clear of a glass this big (the globe should open it smaller)
+        return { left: xs[0], top: Math.max(T, B - h), w: W, form: 'full' };
+      }
+      // a phone's map with no room beside the glass: the line inside it, under the readout
+      const ro = el.parentElement?.querySelector<HTMLElement>('.time-lens-readout');
+      const w = Math.round(Math.min(260, view.r * 2 * 0.8));
+      return { left: view.x - w / 2, top: view.y - view.r + (ro ? ro.offsetTop + ro.offsetHeight : Math.round(view.r * 0.5)) + 2, w, form: 'inside' };
+    };
+    const p = place();
+    el.className = was.cls;
+    el.style.width = was.w;
+    setPos(p);
   }, [view.x, view.y, view.r, bounds.w, bounds.h, room.top, room.right, room.bottom, room.left, W, line, rows.length, notes.length]);
   return (
-    <div ref={ref} className="time-lens-strip" style={{ width: pos?.w ?? W, left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}>
+    <div
+      ref={ref}
+      className={`time-lens-strip time-lens-strip-${pos?.form ?? 'full'}${shown && pos ? ' time-lens-strip-in' : ''}`}
+      style={{ width: pos?.w ?? W, left: pos?.left ?? 0, top: pos?.top ?? 0 }}
+    >
       <p className="time-lens-line">{line}</p>
       {rows.length > 0 && (
         <ul className="time-lens-rows" aria-label="In between">

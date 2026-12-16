@@ -83,6 +83,10 @@
   stroke: color-mix(in srgb, var(--color-space) 70%, transparent);
   stroke-width: 1;
 }
+/* the knob goes round the centre from one change to the next, a short glide rather than a jump */
+.time-lens-knob-turn {
+  transition: transform 120ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
 /* the rim turns: the hand is on time, not on the glass */
 .time-lens.time-lens-turning {
   cursor: grabbing;
@@ -107,6 +111,12 @@
   text-shadow:
     0 1px 2px color-mix(in srgb, var(--color-space) 90%, transparent),
     0 0 14px color-mix(in srgb, var(--color-space) 75%, transparent);
+  /* its year arrives as the glass's dissolve ends, not before the glass shows it */
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+.time-lens-readout.time-lens-readout-in {
+  opacity: 1;
 }
 /* a soft dark fade under the readout, so the year reads over bright desert as over the sea */
 .time-lens-readout::before {
@@ -147,6 +157,16 @@
   text-wrap: balance;
   pointer-events: none;
 }
+/* what a newcomer is told until the rim first turns: how to turn it and how to step through */
+.time-lens-hint {
+  margin: 7px auto 0;
+  white-space: normal;
+  text-align: center;
+  font: 500 12.5px/1.35 var(--font-ui);
+  color: var(--color-ink-dim);
+  text-wrap: balance;
+  pointer-events: none;
+}
 
 /* a small x outside the rim, up on its right */
 .time-lens-close {
@@ -184,7 +204,7 @@
   }
 }
 
-/* the strip under the lens: a flat panel plane with one hairline */
+/* the strip under the lens: a flat panel plane with one hairline. it arrives with the glass's year */
 .time-lens-strip {
   position: absolute;
   z-index: 16;
@@ -193,6 +213,65 @@
   background: color-mix(in srgb, var(--color-panel) 94%, transparent);
   box-shadow: 0 0 0 1px var(--color-rule);
   color: var(--color-ink);
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+.time-lens-strip.time-lens-strip-in {
+  opacity: 1;
+}
+/* beside the glass in a narrow column: each row's year over its title */
+.time-lens-strip-narrow .time-lens-row {
+  flex-direction: column;
+  gap: 2px;
+}
+.time-lens-strip-narrow .time-lens-row-year {
+  min-width: 0;
+}
+/* a phone's map with room for the line alone: the rows and the notes stay for a screen reader */
+.time-lens-strip-line .time-lens-rows,
+.time-lens-strip-line .time-lens-note,
+.time-lens-strip-inside .time-lens-rows,
+.time-lens-strip-inside .time-lens-note {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.time-lens-strip-line .time-lens-line {
+  font-size: 13px;
+  line-height: 1.4;
+}
+/* no room beside the glass either: the line inside it, under the readout, in the readout's own
+   manner (no box, a soft dark pool under it), the hand passing through it to the glass */
+.time-lens-strip.time-lens-strip-inside {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+  text-align: center;
+  text-shadow:
+    0 1px 2px color-mix(in srgb, var(--color-space) 90%, transparent),
+    0 0 12px color-mix(in srgb, var(--color-space) 80%, transparent);
+}
+.time-lens-strip-inside::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -10px -18px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-space) 58%, transparent), color-mix(in srgb, var(--color-space) 26%, transparent) 62%, transparent);
+}
+.time-lens-strip-inside .time-lens-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font: 500 12.5px/1.35 var(--font-ui);
+  text-wrap: balance;
 }
 .time-lens-line {
   font: 400 14px/1.45 var(--font-ui);
@@ -254,7 +333,10 @@ html[data-lens-open='narrow'] .ctl-col {
 
 @media (prefers-reduced-motion: reduce) {
   .time-lens,
-  .time-lens-close {
+  .time-lens-close,
+  .time-lens-knob-turn,
+  .time-lens-readout,
+  .time-lens-strip {
     transition: none;
   }
 }
