@@ -243,17 +243,17 @@ describe('a card for something built, or for the land itself', () => {
     const library: SiteWork = { ...base, id: 'library', kind: 'site', name: 'The Library', what: 'A library', at: [29.9, 31.2], in: 'alexandria', from: -285, approx: true, rank: 2, note: 'Every ship that put in had its books copied.' };
     const full = cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'full', [pharos, library])!;
     expect(says(full).slice(-3)).toEqual(['The Pharos: a lighthouse, from about 280 BCE.', 'The Library: a library, from about 285 BCE.', 'Press Alexandria again to read about each.']);
-    for (const fit of ['short', 'bare'] as const) expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, fit, [pharos, library])!).at(-1)).toBe('Here stood the Pharos and the Library. Press again for each.');
+    for (const fit of ['short', 'bare'] as const) expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, fit, [pharos, library])!).at(-1)).toBe('Standing here: the Pharos and the Library. Press again for each.');
     // and a city with none says nothing more than it did
     expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200)!).some((t) => /^Here|^Press/.test(t))).toBe(false);
     // one work is 'it'; a name keeps its own capital where it has no article to lose; past three, the
     // whole card names the rest and a shorter one counts them
     const bridge: SiteWork = { ...pharos, id: 'bridge', name: "Trajan's Bridge", what: 'A bridge over the Danube' };
     expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'full', [bridge])!).slice(-2)).toEqual(["Trajan's Bridge: a bridge over the Danube, from about 280 BCE.", 'Press Alexandria again to read more.']);
-    expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'bare', [bridge])!).at(-1)).toBe("Here stood Trajan's Bridge. Press again to read more.");
+    expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'bare', [bridge])!).at(-1)).toBe("Standing here: Trajan's Bridge. Press again to read more.");
     const five = [pharos, library, bridge, { ...pharos, id: 'd', name: 'The Museum' }, { ...pharos, id: 'e', name: 'The Heptastadion' }];
     expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'full', five)!).at(-1)).toBe('Also the Museum and the Heptastadion. Press Alexandria again to read about each.');
-    expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'short', five)!).at(-1)).toBe("Here stood the Pharos, the Library and Trajan's Bridge, and 2 others. Press again for each.");
+    expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'short', five)!).at(-1)).toBe("Standing here: the Pharos, the Library and Trajan's Bridge, and 2 others. Press again for each.");
     expect(says(cardFor({ kind: 'place', id: 'alexandria' }, world, -200, 'full', five.slice(0, 4))!).at(-1)).toBe('Also the Museum. Press Alexandria again to read about each.');
   });
 

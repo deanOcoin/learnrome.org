@@ -103,8 +103,9 @@ function placeCard(id: string, world: World, year: number, fit: CardFit, here: r
     lines.push({ text: `${rest.length ? `Also ${listed(rest)}. ` : ''}Press ${title} again to read ${here.length > 1 ? 'about each' : 'more'}.`, tone: 'dim' });
   } else if (here.length) {
     const named = listed(here.slice(0, 3).map((w) => inLine(w.name)));
-    // 'stood' agrees with one work or many, and with a plural name
-    lines.push({ text: `Here stood ${named}${others ? `, and ${others}` : ''}. Press again ${here.length > 1 ? 'for each' : 'to read more'}.`, tone: 'ink' });
+    // no verb to agree with one work or many, or with a plural name, and none that says a work
+    // still standing today (the Great Pyramid, the Pantheon) is gone
+    lines.push({ text: `Standing here: ${named}${others ? `, and ${others}` : ''}. Press again ${here.length > 1 ? 'for each' : 'to read more'}.`, tone: 'ink' });
   }
   return { title, lines };
 }
