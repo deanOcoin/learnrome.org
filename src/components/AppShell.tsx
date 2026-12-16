@@ -812,14 +812,19 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // side too: its six at 44px stood taller than the room over the timeline, and Zoom in lay on the
   // top bar's Menu with the reading folded
   const ctlMinimal = !side || (sideShort && coarse);
-  const ctlColH = ((ctlMinimal ? 2 : 5) + (lensShown ? 1 : 0)) * ctlBtnH + (ctlMinimal ? 4 : 8);
+  const colH = (lens: boolean) => ((ctlMinimal ? 2 : 5) + (lens ? 1 : 0)) * ctlBtnH + (ctlMinimal ? 4 : 8);
+  // where the globe's room under the top bar is shorter than the column (a small phone on its
+  // side: 568 by 320 leaves 96px over a peek), the lens's button goes first: the reading's Compare
+  // row and T still open it
+  const lensInCol = lensShown && vp.h - controlsBottom - colH(true) >= topH;
+  const ctlColH = colH(lensInCol);
   // the globe's buttons, measured where they stand: a notch's inset is in their offset and the
   // phone's column is narrower than the side dock's, neither of which a constant knows
   const ctlRef = useRef<HTMLDivElement>(null);
   const ctlShown = !sheetTall && webgl && !glFailed;
   // out of sight and out of reach: while the film plays, on a phone while the opening's card is up,
-  // and where the column is taller than the globe's room under the top bar (a small phone on its
-  // side with the sheet at half: the lens lay on the Menu). a peek gives it its room back
+  // and where even the column without the lens is taller than the globe's room under the top bar
+  // (568 by 320 with the sheet at half: the lens lay on the Menu). a peek gives it its room back
   const ctlNoRoom = vp.h - controlsBottom - ctlColH < topH;
   const ctlAside = filming || (!side && app.opening && openingUp) || ctlNoRoom;
   const [ctlBox, setCtlBox] = useState<{ left: number; w: number } | null>(null);
@@ -1252,7 +1257,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           <GlobeControls
             minimal={ctlMinimal}
             // the time lens is the globe's: its button only once the globe is there to hear it
-            lens={lensShown}
+            lens={lensInCol}
             // a zoom by the buttons leaves the event's own view as much as one by the wheel does
             onZoomIn={() => {
               globeRef.current?.zoomIn();
