@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { search, whenStood, type Stood } from './search';
+import { search, whenStood, yearsAsked, type Stood } from './search';
+import { snapToEvent } from './dateParser';
 import { fuzzyFind } from './fuzzy';
 import { FULL_EVENTS as EVENTS } from '../data/events/full';
 
@@ -327,6 +328,47 @@ describe('unified search', () => {
       // about half a millisecond on a laptop; the bound leaves room for a loaded test machine
       expect(perKey).toBeLessThan(16);
     });
+  });
+});
+
+describe('a year asked for', () => {
+  const asked = (q: string) => yearsAsked(EVENTS, search(EVENTS, q, 8), 8);
+
+  it('is a row of its own, its entries under it, before anything is chosen', () => {
+    const [y, ...more] = asked('44 BCE');
+    expect(more).toEqual([]);
+    expect(y.year).toBe(-44);
+    const own = EVENTS.filter((e) => e.year === -44 && e.yearEnd == null).map((e) => e.id);
+    expect(own.length).toBeGreaterThan(1);
+    // the year's own entries first, whichever order the search found them in
+    expect(new Set(y.hits.slice(0, own.length).map((h) => h.event.id))).toEqual(new Set(own));
+    expect(y.hint).toBe(`${own.length} entries this year`);
+  });
+
+  it('says what a year with no entry of its own opens', () => {
+    // three campaigns run through 3 BCE, and going there opens the shortest of them: the row names it
+    expect(asked('3 bce')[0].hint).toBe('Inside To the Elbe, 12 BCE – 9 CE');
+    expect(EVENTS[snapToEvent(EVENTS, -3).index].id).toBe('germania-campaigns-12bce');
+    expect(asked('1200')[0].hint).toBe('Inside The Empire That Did Not Fall, 476–1453 CE');
+    expect(asked('2000')[0].hint).toBe('No entry this year. Opens the nearest, 476–1453 CE');
+  });
+
+  it('lists both years of a number on both sides of the year 1, the one with more of the story first', () => {
+    const fall = asked('476');
+    expect(fall.map((y) => y.year)).toEqual([476, -476]);
+    expect(fall[0].hits[0].event.id).toBe('odoacer-476ce');
+    expect(fall[0].hint).toBe('1 entry this year');
+    expect(asked('44').map((y) => y.year)).toEqual([-44, 44]);
+    // three entries under each: two years are still one list
+    for (const y of fall) expect(y.hits.length).toBeLessThanOrEqual(3);
+  });
+
+  it('is nothing for words, or for no year at all', () => {
+    expect(asked('hannibal')).toEqual([]);
+    expect(asked('0')).toEqual([]);
+    expect(asked('')).toEqual([]);
+    // words with a year are a search for the words: the year only ranks them
+    expect(asked('fall of rome 410')).toEqual([]);
   });
 });
 

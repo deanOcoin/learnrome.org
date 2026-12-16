@@ -90,11 +90,11 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
           }}
           placeholder="216 BCE, 476 or Rubicon"
           aria-label="Jump to a date or event"
-          className="tnum w-64 rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[13px] text-ink placeholder:text-ink-dim/70 focus:border-accent/50 pointer-coarse:min-h-11"
+          className="tnum w-64 rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[16px] text-ink placeholder:text-ink-dim focus:border-ink/40 pointer-coarse:min-h-11"
         />
         <button
           type="submit"
-          className="rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[13px] text-ink-dim hover:text-ink pointer-coarse:min-h-11"
+          className="rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[14px] text-ink-dim hover:text-ink pointer-coarse:min-h-11"
         >
           Go
         </button>
@@ -121,9 +121,10 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
                           setFeedback(null);
                           setValue('');
                         }}
-                        className="tnum text-left text-ink-dim hover:text-ink"
+                        className="flex min-h-8 items-baseline gap-3 text-left text-ink-dim hover:text-ink pointer-coarse:min-h-11"
                       >
-                        {formatYear(events[i].year)} · {events[i].title}
+                        <span className="tnum w-[72px] shrink-0 text-[12.5px]">{formatYear(events[i].year)}</span>
+                        <span className="text-ink">{events[i].title}</span>
                       </button>
                     ))}
                   </div>
@@ -138,13 +139,13 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
               <div className="mt-2 flex gap-2">
                 <button
                   onClick={() => jumpToYear(feedback.bce)}
-                  className="tnum flex-1 rounded border border-line bg-panel-2 py-1.5 text-ink hover:border-accent/50"
+                  className="tnum flex-1 rounded border border-line bg-panel-2 py-1.5 text-ink hover:border-ink/40 pointer-coarse:min-h-11"
                 >
                   {-feedback.bce} <span className="era-mark">BCE</span>
                 </button>
                 <button
                   onClick={() => jumpToYear(feedback.ce)}
-                  className="tnum flex-1 rounded border border-line bg-panel-2 py-1.5 text-ink hover:border-accent/50"
+                  className="tnum flex-1 rounded border border-line bg-panel-2 py-1.5 text-ink hover:border-ink/40 pointer-coarse:min-h-11"
                 >
                   {feedback.ce} <span className="era-mark">CE</span>
                 </button>
@@ -164,9 +165,10 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
                       setFeedback(null);
                       setValue('');
                     }}
-                    className="tnum text-left text-ink-dim hover:text-ink"
+                    className="flex min-h-8 items-baseline gap-3 text-left text-ink-dim hover:text-ink pointer-coarse:min-h-11"
                   >
-                    {formatYear(events[i].year)} · {events[i].title}
+                    <span className="tnum w-[72px] shrink-0 text-[12.5px]">{formatYear(events[i].year)}</span>
+                    <span className="text-ink">{events[i].title}</span>
                   </button>
                 ))}
               </div>
@@ -180,12 +182,15 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
             </div>
           )}
 
+          {/* a drawn cross, not a typed one: the glyph sat off its line in Inter */}
           <button
             onClick={() => setFeedback(null)}
-            className="absolute right-2 top-2 text-ink-dim hover:text-ink"
+            className="tap absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-md text-ink-dim hover:text-ink"
             aria-label="Dismiss"
           >
-            ×
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
           </button>
         </div>
       )}

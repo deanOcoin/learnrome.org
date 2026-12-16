@@ -1,8 +1,8 @@
 // cmd-k / ctrl-k: everything the toolbar offers, addressable by typing. with nothing typed yet it
 // offers the way back: what was open lately, and the next turning point not yet read
 
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useModalFocus } from '../lib/useModalFocus';
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { topmostModal, useModalFocus } from '../lib/useModalFocus';
 import { useExit, useHeld } from '../lib/useExit';
 import { search, whenStood, yearsAsked, type SearchHit, type Stood } from '../lib/search';
 import { useApp, TAG_FILTERS } from '../lib/useAppState';
@@ -168,13 +168,17 @@ const isToggleKey = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && e.key.toLo
  * ring up there over the new entry. it is marked so it wears no ring for a move the reader didn't
  * make (search-reading.css); the next Tab rings whatever it reaches
  */
-function landInReading() {
+function landInReading(move = true) {
   const shown = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].find((el) => el.getClientRects().length > 0 && !el.closest('[inert]'));
-  const to = shown('[data-reader-scroll]') ?? shown('.reader-card-btn') ?? shown('[data-sheet-toggle]');
+  const to = move ? (shown('[data-reader-scroll]') ?? shown('.reader-card-btn') ?? shown('[data-sheet-toggle]')) : shown('[data-reader-scroll]');
   if (!to) return;
   to.setAttribute('data-search-landed', '');
   to.addEventListener('blur', () => to.removeAttribute('data-search-landed'), { once: true });
-  to.focus({ preventScroll: true });
+  // a mark on a place focus never reached would take the ring from a later Tab to it
+  window.setTimeout(() => {
+    if (document.activeElement !== to) to.removeAttribute('data-search-landed');
+  }, 400);
+  if (move) to.focus({ preventScroll: true });
 }
 
 /** a line of a row: plain text, or pieces with the matched words marked */
@@ -242,6 +246,20 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const { leaveWith } = exit;
   // the search field takes focus itself; the hook keeps Tab inside and hands focus back on close
   useModalFocus(exit.ref, false);
+  // opened from the page itself (Cmd-K with nothing focused), it has no control to hand focus back
+  // to, and Escape leaves it in the reading (useModalFocus): a place to stand, as after a choice, and
+  // no ring there either. marked on the way down, ahead of the exit's own Escape (useExit), which
+  // listens from an effect, after this one is in place
+  const [fromPage] = useState(() => !document.activeElement || document.activeElement === document.body);
+  useLayoutEffect(() => {
+    if (!fromPage) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing || (e.key !== 'Escape' && !isToggleKey(e))) return;
+      if (exit.ref.current?.getAttribute('aria-modal') === 'true' && topmostModal() === exit.ref.current) landInReading(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [fromPage, exit.ref]);
   useEffect(() => {
     clearSearchSeed();
     const el = inputRef.current;
@@ -694,7 +712,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
 
   // one row, whatever it is: the date column, the title and the line under it, and the word for
   // what it is. the reading's sentence takes the title's place
-  function rowParts(row: Row): { when: ReactNode; title: ReactNode; line: Piece[] | null; what: string; label: string } {
+  function rowParts(row: Row): { when: ReactNode; title: ReactNode; line: Piece[] | null; what: string; label: string; lineDate?: string } {
     switch (row.kind) {
       case 'event': {
         const e = row.hit.event;
@@ -765,7 +783,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         const e = app.events[row.hit.index];
         // where the sentence is from, without the date the column already gives
         const from = readingLine(row.hit, e).replace(`, ${formatEventRange(e)}`, '');
-        return { when: <EventWhen e={e} />, title: null, line: [{ text: from, hit: false }], what: '', label: readingLabel(row.hit, e) };
+        // a phone has no room for the date column beside a sentence: there the date follows where it is from
+        const lineDate = isEssay(e.id) ? undefined : formatEventRange(e);
+        return { when: <EventWhen e={e} />, title: null, line: [{ text: from, hit: false }], what: '', label: readingLabel(row.hit, e), lineDate };
       }
     }
   }
@@ -884,6 +904,8 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                   >
                     <span className="search-when tnum" aria-hidden="true">
                       {parts.when}
+                      {/* a phone's row has no room for a third column: the word goes under the date */}
+                      {parts.what && <span className="search-kind-under">{parts.what}</span>}
                     </span>
                     <span className="search-what" aria-hidden="true">
                       {row.kind === 'read' ? (
@@ -900,6 +922,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                       {parts.line && (
                         <span className="search-line">
                           <Marked pieces={parts.line} />
+                          {parts.lineDate && <span className="search-line-date">, {parts.lineDate}</span>}
                         </span>
                       )}
                     </span>

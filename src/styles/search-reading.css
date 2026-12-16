@@ -156,21 +156,56 @@
     font-weight: 620;
   }
 
-  /* a phone: the date column narrows, and the date may take two lines rather than push the title */
+  /* the phone's places for the word and a sentence's date: set out below, shown there alone */
+  .search-kind-under,
+  .search-line-date {
+    display: none;
+  }
+
+  /* a phone: no third column. the word for what a row is goes under its date, so the title and the
+     line where the words were found have the width, and that line takes two lines rather than end
+     before the match. a sentence from the reading takes the whole row, its date after its source */
   @media (max-width: 639.98px) {
     .search-row {
       gap: 12px;
       padding: 10px 16px;
     }
     .search-when {
-      width: 78px;
+      width: 74px;
       font-size: 12.5px;
     }
     .search-when-year {
       white-space: normal;
     }
+    .search-kind {
+      display: none;
+    }
+    .search-kind-under {
+      display: block;
+      margin-top: 1px;
+      font-size: 12px;
+      color: color-mix(in srgb, var(--color-ink-dim) 85%, transparent);
+    }
+    /* first under an empty date: a path, an essay, a river say what they are where a date would be */
+    .search-when > .search-kind-under:first-child {
+      margin-top: 0;
+      font-size: 12.5px;
+    }
     .search-title {
       font-size: 16px;
+    }
+    .search-line {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      white-space: normal;
+    }
+    .search-row[data-kind='read'] .search-when {
+      display: none;
+    }
+    .search-line-date {
+      display: inline;
     }
   }
 

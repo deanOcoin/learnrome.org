@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askKey, eventWords, grouped, pinnedFor, PINNED, rulersInRole, rulersNamed, wholeWords, type Answer } from './searchAsk';
+import { askKey, asksWhy, ESSAYS, eventWords, explainFirst, grouped, isEssay, pinnedFor, PINNED, rulersInRole, rulersNamed, wholeWords, type Answer } from './searchAsk';
 import { buildReadingIndex, readingUses } from './readingSearch';
 import { FULL_EVENTS as EVENTS } from '../data/events/full';
 import { ROSTER } from '../rulers/roster';
@@ -114,6 +114,28 @@ describe('the questions people ask', () => {
       expect(new Set(runs).size, p.asks[0]).toBe(runs.length);
       expect(kinds.length, p.asks[0]).toBe(p.answers.length);
     }
+  });
+
+  it('leads a why or a how with the path and the essay, and a when or a who with the answer', () => {
+    const order = (q: string) => (asksWhy(q) ? explainFirst(pinnedFor(q) ?? []) : (pinnedFor(q) ?? [])).map(said);
+    expect(order('why did rome fall')).toEqual(['path:why-west-fell', 'why-west-fell-565ce', 'odoacer-476ce']);
+    expect(order('How did Rome fall?').slice(0, 2)).toEqual(['path:why-west-fell', 'why-west-fell-565ce']);
+    expect(order('how did the republic die')[0]).toBe('path:republic-death');
+    // the date first for when, the man first for who
+    expect(order('when did rome fall')[0]).toBe('odoacer-476ce');
+    expect(order('fall of rome')[0]).toBe('odoacer-476ce');
+    expect(order('first emperor')[0]).toBe('ruler:augustus');
+    expect(order('who was the first emperor')[0]).toBe('ruler:augustus');
+    for (const q of ['why', 'why did hannibal cross the alps', 'how was rome governed', 'how']) expect(asksWhy(q), q).toBe(true);
+    for (const q of ['rome', 'when did rome fall', 'who killed caesar', 'showhow', 'first emperor']) expect(asksWhy(q), q).toBe(false);
+  });
+
+  it('knows its essays, and each is an entry of the corpus', () => {
+    const ids = new Set(EVENTS.map((e) => e.id));
+    expect(ESSAYS.size).toBeGreaterThan(0);
+    for (const id of ESSAYS) expect(ids.has(id), id).toBe(true);
+    expect(isEssay('why-west-fell-565ce')).toBe(true);
+    expect(isEssay('odoacer-476ce')).toBe(false);
   });
 
   it('pins nothing else', () => {

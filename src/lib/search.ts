@@ -103,13 +103,16 @@ export interface YearAsked {
 
 const entryWord = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`;
 
-/** what going to a year opens, said before it is chosen: its entries, or the entry nearest it */
+/**
+ * what going to a year opens, said before it is chosen: the entries that begin in it, or the span
+ * it falls inside (3 BCE is in the middle of three campaigns, 1200 inside the epilogue's thousand
+ * years), or the entry nearest it. going there opens the same one (jumpToYear, snapToEvent)
+ */
 export function yearHint(events: RomeEvent[], year: number): string {
-  const own = events.filter((e) => datedTo(e, year)).length;
+  const own = events.filter((e) => e.year === year && datedTo(e, year)).length;
   if (own) return `${entryWord(own)} this year`;
   const snap = snapToEvent(events, year);
   const e = events[snap.index];
-  // the epilogue's thousand years hold every year from 476 to 1453, and date none of them
   if (snap.bracketed) return `Inside ${e.title}, ${formatEventRange(e)}`;
   return `No entry this year. Opens the nearest, ${formatEventRange(e)}`;
 }
