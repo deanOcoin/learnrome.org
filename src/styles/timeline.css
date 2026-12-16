@@ -24,6 +24,21 @@
   backdrop-filter: none;
 }
 
+/* a band too narrow for its era's name says it over itself while a mouse points at it or the
+   keyboard is on it (a finger's press opens the era instead, where the name has room) */
+.tl-band-tip {
+  opacity: 0;
+  transition: opacity var(--dur-quick) ease;
+}
+.era-band:focus-visible > .tl-band-tip {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .era-band:hover > .tl-band-tip {
+    opacity: 1;
+  }
+}
+
 /* the view's switch: two plain words, the one in force in ivory with a gold line under it */
 .tl-switch {
   gap: 14px;
@@ -69,29 +84,31 @@
   }
 }
 
-/* the rail's readout: a pill lit along its top, solid so the track never shows through the year,
-   with a soft glow under it. its notch (a square turned on its corner, two edges drawn) takes the
-   colour of the pill's bottom, where the two meet */
-.tl-chip-box {
-  background:
-    linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--color-accent) 19%, var(--color-panel-2)),
-        color-mix(in srgb, var(--color-accent) 9%, var(--color-panel))
-      )
-      padding-box,
-    linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 80%, transparent), color-mix(in srgb, var(--color-accent) 24%, transparent))
-      border-box;
-  border: 1px solid transparent;
-  box-shadow:
-    0 4px 14px -5px color-mix(in srgb, var(--color-accent) 50%, transparent),
-    0 8px 18px -8px color-mix(in srgb, var(--color-space) 90%, transparent);
+/* the bubble over the thumb while it scrubs the phone's rail: a flat plane, one hairline */
+.tl-bubble {
+  border-radius: 8px;
+  background: var(--color-panel);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
+  box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--color-space) 95%, transparent);
 }
-.tl-notch {
-  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-panel));
-  border-right: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+
+/* the rail's play: an ivory ring, gold only while history plays */
+.tl-rail-play {
+  color: var(--color-ink);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 38%, transparent);
+  transition:
+    color var(--dur-quick) ease,
+    border-color var(--dur-quick) ease,
+    transform var(--dur-tap) var(--ease-glide);
 }
+.tl-rail-play:active {
+  transform: scale(0.95);
+}
+.is-playing > .tl-rail-play {
+  color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+
 /* the knob swells under a finger without a jump */
 .tl-knob circle {
   transition: r var(--dur-tap) var(--ease-glide);

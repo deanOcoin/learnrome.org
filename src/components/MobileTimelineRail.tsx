@@ -1,8 +1,10 @@
-// touch scrubber: the whole rail is the target, the readout sits above the
-// finger, and a tap opens the full timeline sheet for precision.
+// touch scrubber: the whole rail is the target, the year sits above the knob, a bubble over the
+// thumb names the year and the event under it while it drags, and the era's name below opens the
+// full list for precision.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ERAS, formatYear, type EraId, type RomeEvent } from '../types';
+import { createPortal } from 'react-dom';
+import { ERAS, formatEventDate, formatYear, type EraId, type RomeEvent } from '../types';
 import { makeTimelineScale, rebalanceSegments, TIMELINE_SEGMENTS } from '../lib/timelineScale';
 import { snapToEvent } from '../lib/dateParser';
 import { useElementSize } from '../lib/useElementSize';
@@ -10,26 +12,28 @@ import { useApp } from '../lib/useAppState';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { onlyLabel } from './ui';
 import { fade, Stops, useGradientIds, usePathView } from './Timeline';
-import { useExtentShares } from '../lib/useExtentShares';
+import { reachPath, useExtentShares } from '../lib/useExtentShares';
 
-// readout above, track in the middle, era control below, so they never collide
+// the year above, the events on their line in the middle, the era's name below, so they never
+// collide. no box round the line: the sheet's own dark is its ground
 const H = 78;
 const PAD = 10;
-const TRACK_Y = 22;
-const TRACK_H = 16;
-const MID = TRACK_Y + TRACK_H / 2;
-const SCRUB_TOP = TRACK_Y - 16; // 6
+const READ_Y = 16; // the year's baseline
+const BASE = 38; // the events' line
+const TICK_H = 10;
+const ERA_ROW = BASE + 4; // the eras' thin bands under the line
+const ERA_ROW_H = 3;
+const HILL = 14; // Rome's reach at its widest, over the line
+const SCRUB_TOP = 6;
 const SCRUB_H = 44; // ends at 50
 const ERA_TOP = SCRUB_TOP + SCRUB_H + 2; // 52, strictly below the scrub band
 const ERA_BTN_H = H - ERA_TOP; // 26, over the 24px minimum for a target
-// the chip sits wholly above the track, 3px clear of it; its notch reaches down to the knob
-const CHIP_H = 18;
-const CHIP_TOP = TRACK_Y - 3 - CHIP_H; // 1
-const NOTCH = 6; // the turned square's side: it points about 4px below the chip
-const EDGE = 4; // how close the chip may come to the rail's ends
 const TRAIL_MIN = 40;
 const TRAIL_MS = 500; // as long as its animation in timeline.css
 const GLIDE = `transform ${DUR.move}ms ${EASE_GLIDE}`;
+// the bubble over the thumb is at most this wide (tl-bubble), and keeps this far from the screen's edges
+const BUBBLE_W = 248;
+const BUBBLE_EDGE = 8;
 
 interface Props {
   events: RomeEvent[];
@@ -55,17 +59,25 @@ export function PlayGlyph({ playing }: { playing: boolean }) {
   );
 }
 
+/** where the bubble stands: the rail's place on the page and the screen's width, read in the
+ * pointer's handler so a render never measures */
+interface Aim {
+  left: number;
+  top: number;
+  vw: number;
+}
+
 export default function MobileTimelineRail({ events, index, onSelect, visible, onOpenFull }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const eraRef = useRef<HTMLButtonElement>(null);
   const eraNameRef = useRef<HTMLSpanElement>(null);
-  const chipRef = useRef<HTMLDivElement>(null);
   const { w } = useElementSize(wrapRef);
   const [scrubbing, setScrubbing] = useState(false);
   // while a finger is down the knob rides under it, wherever that is, and the event chosen is
   // the nearest one. drawn on the chosen event instead, the knob stood still and then leapt to
   // the next, tens of px at a time where events are sparse. letting go settles it onto the event
   const [dragX, setDragX] = useState<number | null>(null);
+  const [aim, setAim] = useState<Aim | null>(null);
   const [settle, setSettle] = useState(false);
   const draggingRef = useRef(false);
   // whether this scrub has made its one history entry yet (see Timeline.tsx)
@@ -82,24 +94,25 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   );
 
   const x = useCallback((year: number) => PAD + scale.toT(year) * (w - PAD * 2), [scale, w]);
+  const yearAt = useCallback((px: number) => Math.round(scale.toYear(Math.max(0, Math.min(1, (px - PAD) / (w - PAD * 2))))), [scale, w]);
   const shares = useExtentShares();
   const reach = useMemo(() => {
     if (!shares || shares.length !== events.length || w <= PAD * 2) return null;
-    const base = TRACK_Y + TRACK_H;
-    const pts = events.map((e, i) => [x(e.year), base - shares[i] * (TRACK_H - 3)] as const);
-    const line = pts.map(([px, py], k) => `${k ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`).join('');
-    return { line, area: `${line}L${pts[pts.length - 1][0].toFixed(1)} ${base}L${pts[0][0].toFixed(1)} ${base}Z` };
+    return reachPath(
+      events.map((e) => x(e.year)),
+      shares,
+      { lo: PAD, hi: w - PAD, base: BASE, height: HILL }
+    );
   }, [shares, events, x, w]);
 
   const nearestTo = useCallback(
     (clientX: number, rect: DOMRect): number | null => {
-      const t = (clientX - rect.left - PAD) / (w - PAD * 2);
-      const year = Math.round(scale.toYear(Math.max(0, Math.min(1, t))));
+      const year = yearAt(clientX - rect.left);
       const pool = visible ? events.filter((_, i) => visible.has(i)) : events;
       if (pool.length === 0) return null;
       return events.indexOf(pool[snapToEvent(pool, year).index]);
     },
-    [events, scale, visible, w]
+    [events, visible, yearAt]
   );
 
   const current = events[index];
@@ -107,26 +120,12 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
   // play controls on wider screens
   const filterLabel = app.tagFilter === 'all' ? null : onlyLabel(app.tagFilter);
 
-  // the chip's width, measured, so it can come right up to either end of the rail and its notch
-  // still find the knob. a resize observer also catches the font arriving
-  const [chipW, setChipW] = useState(56);
-  const hasWidth = w > 0;
-  useLayoutEffect(() => {
-    const el = chipRef.current;
-    if (!el) return;
-    const measure = () => setChipW(el.offsetWidth);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [hasWidth]);
-  // the chip glides from one event to the next, never into its first place: the measure above (and
-  // another when the font lands) corrects a guess the page has already styled, and with the glide on,
-  // that correction slid on first paint. so nothing glides until the reader first moves
+  // the year glides from one event to the next, never into its first place: nothing glides until
+  // the reader first moves
   const [openedOn, setOpenedOn] = useState<number | null>(index);
   if (openedOn != null && index !== openedOn) setOpenedOn(null);
 
-  // what a move leaves behind, at a reading pace only (see Timeline.tsx): a trail along the track
+  // what a move leaves behind, at a reading pace only (see Timeline.tsx): a trail along the line
   // on a long jump, and the era's name coming in when it changes
   const scrubbed = app.arrival.by === 'scrub';
   const [trail, setTrail] = useState<{ from: number; to: number; key: number } | null>(null);
@@ -182,6 +181,7 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
     setScrubbing(true);
     setSettle(false);
     setDragX(under(e.clientX, rect));
+    setAim({ left: rect.left, top: rect.top - SCRUB_TOP, vw: window.innerWidth });
     pushedRef.current = i !== index;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -206,18 +206,20 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
     draggingRef.current = false;
     setScrubbing(false);
     setDragX(null);
+    setAim(null);
   };
 
   // play, where a thumb finds it without the menu: a round button at the rail's left end, level
-  // with the track, and the rail gives it the room. while history plays it is the way to stop it.
-  // not [data-play]: the path bar's focus waits on the reading here, as it always has on a phone
+  // with the line, and the rail gives it the room. an ivory ring that turns gold while history
+  // plays, when it is the way to stop it. not [data-play]: the path bar's focus waits on the
+  // reading here, as it always has on a phone
   const playBtn = (
     <button
       type="button"
       data-play-rail=""
       onClick={() => app.setPlaying((p) => !p)}
-      className="btn-accent play-btn ml-2.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent"
-      style={{ marginTop: MID - 22 }}
+      className="tl-rail-play play-btn ml-2.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+      style={{ marginTop: BASE - 22 }}
       aria-label={app.playing ? 'Pause' : 'Play through history'}
     >
       <PlayGlyph playing={app.playing} />
@@ -233,14 +235,15 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
     );
 
   const cx = dragX ?? x(current.year);
-  const chipLeft = Math.min(Math.max(cx - chipW / 2, EDGE), w - EDGE - chipW);
-  // the notch points at the knob, staying inside the chip's rounded corners
-  const notchX = Math.min(Math.max(cx, chipLeft + 8), chipLeft + chipW - 8);
+  const yearText = formatYear(current.year);
   // home from a scrub is always a glide, however fast the events went by under the finger
   const glide = scrubbing ? 'none' : settle ? GLIDE : fast || openedOn != null ? 'none' : GLIDE;
   const eraName = ERAS.find((e) => e.id === current.era)?.name;
+  // the year over the knob keeps inside the rail: a 'c.'-less year is at most '1453 CE' wide, so a
+  // fixed half-width is near enough and needs no measuring
+  const readX = Math.min(Math.max(cx, PAD + 26), w - PAD - 26);
 
-  // the path's stops as beads on the track, any within 3px of the last skipped (the one the
+  // the path's stops as beads on the line, any within 3px of the last skipped (the one the
   // reader stands on always draws)
   const stops = path ? new Set(path.stops) : null;
   const marks: { i: number; k: number; x: number }[] = [];
@@ -254,71 +257,30 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
     });
   }
 
+  // the bubble over the thumb while it drags: the year under it and the event the scrub stands on
+  const bubble = scrubbing && aim && dragX != null;
+  const underYear = bubble ? formatYear(yearAt(dragX)) : '';
+  const bubbleDate = bubble ? formatEventDate(current) : '';
+  const bubbleX = aim ? Math.min(Math.max(aim.left + (dragX ?? 0), BUBBLE_EDGE + BUBBLE_W / 2), aim.vw - BUBBLE_EDGE - BUBBLE_W / 2) : 0;
+
   return (
     <div role="region" aria-label="Timeline" className={`flex w-full items-start ${app.playing ? 'is-playing' : ''}`}>
     {playBtn}
     <div ref={wrapRef} className="relative min-w-0 flex-1 select-none">
-      {/* readout floats above the rail, a thumb covers anything printed under it. solid, clear of
-          the track, with a notch that points down at the knob so the two read as one thing */}
-      <div
-        ref={chipRef}
-        className="tl-chip-box pointer-events-none absolute left-0 z-10 flex items-center whitespace-nowrap rounded-full px-2"
-        style={{ top: CHIP_TOP, height: CHIP_H, transform: `translateX(${chipLeft}px)`, transition: glide }}
-      >
-        <span className="tnum text-[11px] font-semibold leading-none text-accent">{formatYear(current.year)}</span>
-      </div>
-      <div
-        aria-hidden="true"
-        className="tl-notch pointer-events-none absolute left-0 z-10"
-        style={{
-          top: CHIP_TOP + CHIP_H - NOTCH / 2 - 1,
-          width: NOTCH,
-          height: NOTCH,
-          transform: `translateX(${notchX - NOTCH / 2}px) rotate(45deg)`,
-          transition: glide,
-        }}
-      />
-
       <svg width={w} height={H} className="block touch-none" role="group" aria-label="Timeline scrubber">
-        {/* the light, as on the desktop timeline (Timeline.tsx): fills that fade down, an edge lit
-            from the middle, a glowing knob */}
         <defs>
-          <clipPath id={g.id('track')}>
-            <rect x={PAD} y={TRACK_Y} width={Math.max(0, w - PAD * 2)} height={TRACK_H} rx={TRACK_H / 2} />
-          </clipPath>
-          <linearGradient id={g.id('well')} x1="0" y1="0" x2="0" y2="1">
-            <Stops s={[[0, fade('space', 55)], [1, fade('panel-3', 35)]]} />
-          </linearGradient>
-          <linearGradient id={g.id('band')} x1="0" y1="0" x2="0" y2="1">
-            <Stops s={[[0, fade('accent', 15)], [1, fade('accent', 5)]]} />
-          </linearGradient>
-          <linearGradient id={g.id('band-alt')} x1="0" y1="0" x2="0" y2="1">
-            <Stops s={[[0, fade('accent', 8)], [1, fade('accent', 2)]]} />
-          </linearGradient>
-          <linearGradient id={g.id('band-on')} x1="0" y1="0" x2="0" y2="1">
-            <Stops s={[[0, fade('accent', 38)], [1, fade('accent', 12)]]} />
+          <linearGradient id={g.id('line')}>
+            <Stops s={[[0, fade('ink', 0)], [0.04, fade('ink', 24)], [0.96, fade('ink', 24)], [1, fade('ink', 0)]]} />
           </linearGradient>
           <linearGradient id={g.id('reach')} x1="0" y1="0" x2="0" y2="1">
-            <Stops s={[[0, fade('accent', 30)], [1, fade('accent', 6)]]} />
-          </linearGradient>
-          <linearGradient id={g.id('edge')}>
-            <Stops s={[[0, fade('accent', 15)], [0.5, fade('accent', 100)], [1, fade('accent', 15)]]} />
+            <Stops s={[[0, fade('accent', 26)], [1, fade('accent', 6)]]} />
           </linearGradient>
           <linearGradient id={g.id('tick')} x1="0" y1="0" x2="0" y2="1">
             <Stops s={[[0, fade('ink', 100)], [1, fade('ink', 40)]]} />
           </linearGradient>
           <linearGradient id={g.id('stem')} x1="0" y1="0" x2="0" y2="1">
-            <Stops s={[[0, fade('accent', 100)], [0.6, fade('accent', 85)], [1, fade('accent', 0)]]} />
+            <Stops s={[[0, fade('accent', 25)], [1, fade('accent', 95)]]} />
           </linearGradient>
-          <linearGradient id={g.id('knob')} x1="0" y1="0" x2="0" y2="1">
-            <Stops s={[[0, 'color-mix(in srgb, var(--color-accent) 72%, var(--color-ink))'], [1, fade('accent', 100)]]} />
-          </linearGradient>
-          <radialGradient id={g.id('halo')}>
-            <Stops s={[[0, fade('accent', 45)], [0.5, fade('accent', 14)], [1, fade('accent', 0)]]} />
-          </radialGradient>
-          <radialGradient id={g.id('bead')} cx="0.38" cy="0.32" r="0.75">
-            <Stops s={[[0, 'color-mix(in srgb, var(--color-accent) 55%, var(--color-ink))'], [1, fade('accent', 100)]]} />
-          </radialGradient>
           <linearGradient id={g.id('trail-right')}>
             <Stops s={[[0, fade('accent', 0)], [1, fade('accent', 100)]]} />
           </linearGradient>
@@ -327,53 +289,54 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
           </linearGradient>
         </defs>
 
-        {/* era bands as the track: tiles a pixel apart in a rounded well, the current era's brighter
-            with its top edge lit */}
-        <g clipPath={g.url('track')}>
-          <rect x={PAD} y={TRACK_Y} width={Math.max(0, w - PAD * 2)} height={TRACK_H} fill={g.url('well')} />
+        {/* Rome's reach behind the events, in its own faint gold: how much of the map it held at
+            each event, as the desktop's timeline draws it */}
+        {reach && (
+          <g pointerEvents="none" aria-hidden="true">
+            <path d={reach.area} fill={g.url('reach')} />
+            <path d={reach.line} fill="none" stroke={fade('accent', 60)} strokeWidth={1} strokeLinejoin="round" />
+          </g>
+        )}
+
+        {/* the line the events stand on, fading at both ends */}
+        <rect x={PAD} y={BASE - 0.5} width={Math.max(0, w - PAD * 2)} height={1} fill={g.url('line')} />
+
+        {/* the eras under the line: thin ivory bands two pixels apart, the one being read brighter */}
+        <g aria-hidden="true">
           {ERAS.map((era, i) => {
             const x0 = Math.max(PAD, x(Math.max(era.start, scale.domain[0])));
             const x1 = Math.min(w - PAD, x(Math.min(era.end, scale.domain[1])));
-            if (x1 - x0 <= 0) return null;
+            if (x1 - x0 <= 2) return null;
             const active = era.id === current.era;
             return (
-              <g key={era.id}>
-                <rect
-                  x={x0 + 0.5}
-                  y={TRACK_Y}
-                  width={Math.max(0, x1 - x0 - 1)}
-                  height={TRACK_H}
-                  rx={Math.min(2.5, Math.max(0, (x1 - x0 - 1) / 2))}
-                  fill={g.url(active ? 'band-on' : i % 2 === 0 ? 'band' : 'band-alt')}
-                />
-                {active && <rect x={x0 + 0.5} y={TRACK_Y} width={Math.max(0, x1 - x0 - 1)} height={1.25} fill={g.url('edge')} />}
-              </g>
+              <rect
+                key={era.id}
+                x={x0 + 1}
+                y={ERA_ROW}
+                width={x1 - x0 - 2}
+                height={ERA_ROW_H}
+                rx={1.5}
+                fill={fade('ink', active ? 42 : i % 2 === 0 ? 14 : 9)}
+              />
             );
           })}
-          {/* Rome's reach along the well, as on the desktop's timeline: how much of the map it held at each event */}
-          {reach && (
-            <g pointerEvents="none" aria-hidden="true">
-              <path d={reach.area} fill={g.url('reach')} />
-              <path d={reach.line} fill="none" stroke={fade('accent', 60)} strokeWidth={1} strokeLinejoin="round" />
-            </g>
-          )}
         </g>
 
-        {/* weight-3 events only, anything more is noise at this size. while a path runs the ones off
-            it dim, and the stops' own ticks give way to their marks (a tick through a ring reads as
-            a glyph, not a stop); they come back as the marks fade */}
+        {/* weight-3 events only, anything more is noise at this size: ivory ticks on the line. while
+            a path runs the ones off it dim, and the stops' own ticks give way to their marks (a
+            tick through a ring reads as a glyph, not a stop); they come back as the marks fade */}
         <g style={{ opacity: pathOn ? 0.35 : 1, transition: 'opacity 200ms ease' }}>
           {events.map((e, i) =>
             e.weight === 3 && !(stops && stops.has(i)) ? (
               <rect
                 key={e.id}
                 x={x(e.year) - 0.75}
-                y={TRACK_Y + 3}
+                y={BASE - TICK_H}
                 width={1.5}
-                height={TRACK_H - 6}
+                height={TICK_H}
                 rx={0.75}
                 fill={g.url('tick')}
-                opacity={visible && !visible.has(i) ? 0.1 : 0.55}
+                opacity={visible && !visible.has(i) ? 0.1 : 0.6}
               />
             ) : null
           )}
@@ -385,19 +348,19 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
                 <rect
                   key={e.id}
                   x={x(e.year) - 0.75}
-                  y={TRACK_Y + 3}
+                  y={BASE - TICK_H}
                   width={1.5}
-                  height={TRACK_H - 6}
+                  height={TICK_H}
                   rx={0.75}
                   fill={g.url('tick')}
-                  opacity={visible && !visible.has(i) ? 0.1 : 0.55}
+                  opacity={visible && !visible.has(i) ? 0.1 : 0.6}
                 />
               ) : null
             )}
           </g>
         )}
 
-        {/* the path's stops: filled up to where the reader is, hollow ahead */}
+        {/* the path's stops: filled up to where the reader is, hollow ahead. ivory: gold is the knob's */}
         {path && (
           <g
             ref={marksRef}
@@ -407,13 +370,13 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
           >
             {marks.map((m) => (
               <g key={m.i} data-mark="">
-                <circle cx={m.x} cy={MID} r={2.5} fill="var(--color-panel)" stroke={fade('accent', 80)} strokeWidth={1} />
+                <circle cx={m.x} cy={BASE} r={2.75} fill="var(--color-panel)" stroke={fade('ink', 65)} strokeWidth={1} />
                 <circle
                   cx={m.x}
-                  cy={MID}
-                  r={3}
-                  fill={g.url('bead')}
-                  style={{ opacity: m.k <= path.at ? 1 : 0, transition: fast ? 'none' : 'opacity 200ms ease' }}
+                  cy={BASE}
+                  r={2.25}
+                  fill="var(--color-ink)"
+                  style={{ opacity: m.k <= path.at ? 0.9 : 0, transition: fast ? 'none' : 'opacity 200ms ease' }}
                 />
               </g>
             ))}
@@ -433,7 +396,7 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
                 key={`trail-${trail.key}`}
                 className={`tl-trail ${b > a ? 'tl-trail-right' : 'tl-trail-left'}`}
                 x={lo}
-                y={MID - 0.75}
+                y={BASE - 0.75}
                 width={hi - lo}
                 height={1.5}
                 rx={0.75}
@@ -446,36 +409,42 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
             );
           })()}
 
-        {/* where the reader was reading, while they look elsewhere: a ring on the track, under the
-            knob. scrubbing back onto it is the way back (see Timeline.tsx) */}
+        {/* where the reader was reading, while they look elsewhere: an ivory ring on the line, under
+            the knob. scrubbing back onto it is the way back (see Timeline.tsx) */}
         {app.away && events[app.place] && (
           <circle
             cx={x(events[app.place].year)}
-            cy={MID}
-            r={5}
+            cy={BASE}
+            r={4.5}
             fill="var(--color-panel)"
-            stroke={fade('accent', 90)}
-            strokeWidth={1.5}
+            stroke={fade('ink', 80)}
+            strokeWidth={1.4}
             pointerEvents="none"
             aria-hidden="true"
           />
         )}
 
-        {/* playhead, a wide obvious thumb rather than a hairline. its stem starts at the track,
-            where the chip's notch meets it */}
-        <g className="tl-knob" style={{ transform: `translateX(${cx}px)`, transition: glide }}>
-          <circle cx={0} cy={MID} r={scrubbing ? 17 : 14} fill={g.url('halo')} />
-          <rect x={-1} y={TRACK_Y} width={2} height={TRACK_H + 4} rx={1} fill={g.url('stem')} />
-          <circle cx={0} cy={MID} r={scrubbing ? 9 : 7} fill={g.url('knob')} />
-          <circle cx={0} cy={MID} r={scrubbing ? 4 : 3} fill="var(--color-panel)" />
+        {/* the playhead, the one gold thing on the rail: a stem from under the year to a knob on the
+            line, a size up under a finger */}
+        <g className="tl-knob" pointerEvents="none" style={{ transform: `translateX(${cx}px)`, transition: glide }}>
+          <rect x={-0.75} y={READ_Y + 5} width={1.5} height={BASE - READ_Y - 5} rx={0.75} fill={g.url('stem')} />
+          <circle cx={0} cy={BASE} r={scrubbing ? 8 : 6} fill="var(--color-accent)" stroke="var(--color-panel)" strokeWidth={1.5} />
+        </g>
+
+        {/* the year over the knob, in gold on a halo of the sheet's dark rather than in a box. the
+            bubble over the thumb says it while a finger drags */}
+        <g pointerEvents="none" style={{ transform: `translateX(${readX}px)`, transition: glide, opacity: bubble ? 0 : 1 }}>
+          <text x={0} y={READ_Y} textAnchor="middle" className="tnum tl-halo" style={{ font: '600 13px "Inter Variable", system-ui, sans-serif', fill: 'var(--color-accent)' }}>
+            {yearText}
+          </text>
         </g>
       </svg>
 
-      {/* hit surface is much taller than the track but must stop above the era
+      {/* hit surface is much taller than the line but must stop above the era
           control, or the button swallows taps meant for the scrubber */}
       <div
-        // its focus ring is drawn round the track (the span inside): round its own box it was two
-        // gold lines the width of the screen, the sheet clipping its ends
+        // its focus ring is drawn round the line (the span inside): round its own box it was two
+        // lines the width of the screen, the sheet clipping its ends
         className="tl-rail-slider no-ring absolute inset-x-0 touch-none"
         style={{ top: SCRUB_TOP, height: SCRUB_H }}
         onPointerDown={onDown}
@@ -493,7 +462,7 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
         // no key handler of its own: the window's arrows already step one event, past the
         // filter and along a tour. a second handler here moved two events per press
       >
-        <span aria-hidden="true" className="tl-rail-ring" style={{ left: PAD, right: PAD, top: TRACK_Y - SCRUB_TOP, height: TRACK_H }} />
+        <span aria-hidden="true" className="tl-rail-ring" style={{ left: PAD - 4, right: PAD - 4, top: BASE - SCRUB_TOP - 14, height: 24 }} />
       </div>
 
       <div className="absolute inset-x-2 flex justify-center gap-1.5" style={{ top: ERA_TOP, height: ERA_BTN_H }}>
@@ -519,13 +488,31 @@ export default function MobileTimelineRail({ events, index, onSelect, visible, o
               app.setTagFilter('all');
             }}
             aria-label={`${filterLabel}. Show every event again`}
-            className="surface-accent flex h-full min-w-0 items-center gap-1 rounded-full border pl-2.5 pr-2 text-[10.5px] font-medium leading-none text-ink"
+            className="surface-accent flex h-full min-w-0 items-center gap-1 rounded-full border pl-2.5 pr-2 text-[12px] font-medium leading-none text-ink"
           >
             <span className="truncate">{filterLabel}</span>
             <span aria-hidden="true" className="text-[12px] text-ink-dim">×</span>
           </button>
         )}
       </div>
+
+      {/* the bubble over the thumb. the sheet clips whatever pokes out of it, so it is drawn at the
+          page's top level, like the desktop's preview. the year under the thumb in gold (the knob
+          stands there), the event the scrub has chosen under it, and its date when that differs */}
+      {bubble &&
+        aim &&
+        createPortal(
+          <div
+            className="tl-bubble pointer-events-none fixed left-0 top-0 z-50 -translate-x-1/2 -translate-y-full px-3 py-2"
+            style={{ transform: `translate(${bubbleX}px, ${aim.top - 10}px)`, maxWidth: BUBBLE_W }}
+            aria-hidden="true"
+          >
+            <div className="tnum text-[15px] font-semibold leading-tight text-accent">{underYear}</div>
+            <div className="mt-0.5 line-clamp-2 text-[13px] font-medium leading-snug text-ink">{current.title}</div>
+            {bubbleDate !== underYear && <div className="tnum mt-0.5 text-[12px] font-medium leading-tight text-ink-dim">{bubbleDate}</div>}
+          </div>,
+          document.body
+        )}
     </div>
     </div>
   );

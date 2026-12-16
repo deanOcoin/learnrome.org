@@ -212,8 +212,6 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   const [hover, setHover] = useState<number | null>(null);
   // the pointer over the strip, for the preview: the year under it and the event a press would choose
   const [pointer, setPointer] = useState<Pointer | null>(null);
-  // an era's band under the pointer or the keyboard: a band too narrow for its name says it then
-  const [bandTip, setBandTip] = useState<EraId | null>(null);
   const [animating, setAnimating] = useState(false);
   const [dragging, setDragging] = useState(false);
   // while the strip is being dragged the playhead rides under the pointer, wherever that is, and
@@ -675,8 +673,9 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   // the nearest event's tick, lit under a mouse; a drag's playhead already stands there
   const lit = hover != null && pointer && !dragging && !pointer.touch ? events[hover] : null;
 
-  // a band too narrow for its name says it over itself while it is pointed at or focused
-  const tipBand = bandTip ? bands.find((b) => b.era.id === bandTip && !b.text && b.x1 - b.x0 > 0) : undefined;
+  // a band too narrow for its name says it over itself: while it is pointed at or has the
+  // keyboard (timeline.css shows its note then, so a window losing focus can't strand it), and for
+  // a moment when the reader moves into its era
   const tipNote = (text: string, x0: number, x1: number, cls?: string, ref?: (el: SVGElement | null) => void, onEnd?: () => void) => {
     const tw = Math.ceil(textWidth(ERA_FONT, text)) + 16;
     const cx = clamp((x0 + x1) / 2, PAD + tw / 2, w - PAD - tw / 2);
@@ -929,10 +928,6 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                 // a click shouldn't take focus: Space after a click plays, as it does everywhere else
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={toggle}
-                onMouseEnter={() => setBandTip(era.id)}
-                onMouseLeave={() => setBandTip((t) => (t === era.id ? null : t))}
-                onFocus={() => setBandTip(era.id)}
-                onBlur={() => setBandTip((t) => (t === era.id ? null : t))}
                 onKeyDown={(e) => {
                   if (e.key !== 'Enter' && e.key !== ' ') return;
                   // the window's own Space would also start playback
@@ -979,7 +974,9 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                   >
                     {text}
                   </text>
-                ) : null}
+                ) : (
+                  tipNote(era.name, x0, x1, 'tl-band-tip')
+                )}
               </g>
             );
           })}
@@ -1003,11 +1000,9 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
               }}
             />
             {!flashBand.text &&
-              !tipBand &&
               tipNote(flashBand.era.name, flashBand.x0, flashBand.x1, 'tl-era-name', onClock(flash.at), () => setFlash((f) => (f?.key === flash.key ? null : f)))}
           </g>
         )}
-        {tipBand && tipNote(tipBand.era.name, tipBand.x0, tipBand.x1)}
 
         {/* the current year over the playhead, in gold, on a halo of the dock's own dark rather than
             a box. the era's name follows it where the era's band is too narrow to say it */}
