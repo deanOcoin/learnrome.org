@@ -263,7 +263,10 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
           : Math.min(320, Math.max(140, px), fh * 0.36, fw * 0.36))
     );
     const x = fw > 2 * r + 16 ? Math.min(free.r - r - 8, Math.max(free.l + r + 8, at.x)) : (free.l + free.r) / 2;
-    const y = fh > 2 * r + 16 ? Math.min(free.b - r - 8, Math.max(free.t + r + 8, at.y)) : (free.t + free.b) / 2;
+    let y = fh > 2 * r + 16 ? Math.min(free.b - r - 8, Math.max(free.t + r + 8, at.y)) : (free.t + free.b) / 2;
+    // on a phone the strip can only go under the glass: where the map is tall enough, the glass sits
+    // up enough to leave it room, as long as it still holds most of what it opened for
+    if (narrow && fh > 2 * r + 16 && free.b - (y + r) < LENS_STRIP_ROOM) y = Math.max(y - r * 0.5, Math.min(y, free.b - r - LENS_STRIP_ROOM), free.t + r + 8);
     // it never opens on nothing: where nothing inside differs, it says so and stays shut
     const geo = lensGeo({ x, y, r });
     if (!geo || !lensDiff(i, state, geo.center, geo.radiusKm, deps).layers.length) {
@@ -1169,6 +1172,8 @@ interface LensAt extends LensState {
 
 // how long the lens takes to grow out of the entry's place
 const LENS_GROW_MS = 240;
+// the room under the glass a phone's strip needs: its line, an entry or two and a note
+const LENS_STRIP_ROOM = 170;
 // the quickest the glass takes one year after another while its rim turns
 const LENS_YEAR_MS = 70;
 // the years the rim runs through, the corpus's own: the epilogue's few entries after 476 are
