@@ -53,6 +53,12 @@
   top: -3px;
   bottom: -22px;
 }
+/* under a finger the era's name reaches 44px (it was 42 on a phone held sideways) */
+@media (pointer: coarse) {
+  .era-name::after {
+    top: -26px;
+  }
+}
 
 /* who ruled Rome that year. its room is kept from the start, so the line coming in (the rulers'
    index arrives at idle) moves nothing, and the note under it stays where it opened */
