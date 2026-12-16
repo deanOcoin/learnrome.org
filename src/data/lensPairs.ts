@@ -1,0 +1,100 @@
+// the time lens's authored stops: an entry, the state its lens opens on, where, and one plain line
+// on what changed there. the screen is always the map at the entry, as the reading shows it, so a
+// line says only what the map draws in the entry's own year and the lens's. every claim is checked
+// against lensDiff in lens.test.ts; where the map's own choice overstates (a province drawn before
+// it was organized), the line says what the map draws
+
+export interface LensPair {
+  /** the entry whose reading opens on this lens: the screen is the map at that entry */
+  event: string;
+  /** the lens: an entry's id (its map, in its year) or a year (the map as it stood then) */
+  lens: string | number;
+  /** [lon, lat] of the circle's center */
+  center: [number, number];
+  /** the circle's radius in km, where the usual one is wrong for it */
+  radiusKm?: number;
+  /** what changed, as the strip under the lens says it */
+  line: string;
+}
+
+export const LENS_PAIRS: LensPair[] = [
+  {
+    event: 'dacian-wars-101ce',
+    lens: 100,
+    center: [23.31, 45.62],
+    line: 'Inside, 100 CE: the Dacians. Outside, 101 CE: Dacia drawn as a Roman province from the first of two wars, which ended in 106.',
+  },
+  {
+    event: 'aurelian-270ce',
+    lens: 250,
+    center: [23.31, 45.62],
+    line: 'Inside, 250 CE: Dacia as a Roman province. Outside, 270 CE: Dacia lost to Rome, given up under Aurelian.',
+  },
+  {
+    event: 'library-alexandria-285bce',
+    lens: -335,
+    center: [29.9, 31.2],
+    line: 'Inside, 335 BCE: Egypt in the Achaemenid Empire, and no Alexandria. Outside, 285 BCE: the Ptolemaic Kingdom, Alexandria and its Library.',
+  },
+  {
+    event: 'bar-kokhba-132ce',
+    lens: 60,
+    center: [35.23, 31.78],
+    radiusKm: 400,
+    line: 'Inside, 60 CE: Jerusalem and its Temple, Masada, Qumran and the Nabataean kingdom. Outside, 132 CE: Jerusalem renamed Aelia Capitolina, the Temple gone, Judaea in revolt and Nabataea a Roman province.',
+  },
+  {
+    event: 'gallic-empire-260ce',
+    lens: 230,
+    center: [8.7, 48.5],
+    line: 'Inside, 230 CE: Gaul and the Rhine under Rome. Outside, 260 CE: the breakaway Gallic Empire, and the Agri Decumates lost to the Alamanni.',
+  },
+  {
+    event: 'narbonensis-121bce',
+    lens: -125,
+    center: [5.37, 43.3],
+    line: 'Inside, 125 BCE: the Gauls, the Ligurians and Massalia, with less of the land known. Outside, 121 BCE: the province of Gallia Narbonensis and the new town of Aquae Sextiae.',
+  },
+  {
+    event: 'alesia-52bce',
+    lens: 'gallic-wars-58bce',
+    center: [4.5, 47.0],
+    line: 'Inside, 58 BCE: Gaul contested in the first year of Caesar’s war. Outside, 52 BCE: after Alesia, the map draws the three Gauls as Roman provinces, though Augustus organized them only later.',
+  },
+  {
+    event: 'trajan-parthia-114ce',
+    lens: 113,
+    center: [44.58, 33.09],
+    line: 'Inside, 113 CE: Mesopotamia under Parthia. Outside, 114 CE: Trajan’s conquests, marked as held only for a moment, since Hadrian gave them up in 117.',
+  },
+  {
+    event: 'teutoburg-9ce',
+    lens: 5,
+    center: [8.13, 52.4],
+    line: 'Inside, 5 CE: Germania drawn as held by Rome, but not for long. Outside, 9 CE: the Germanic peoples hold it again after the Teutoburg Forest.',
+  },
+  {
+    event: 'constantinople-330ce',
+    lens: 300,
+    center: [28.98, 41.01],
+    line: 'Inside, 300 CE: Byzantium. Outside, 330 CE: the same city, refounded as Constantinople.',
+  },
+  {
+    event: 'britain-exit-410ce',
+    lens: 300,
+    center: [1.0, 50.5],
+    line: 'Inside, 300 CE: Britain and northern Gaul under Rome. Outside, 410 CE: Britain and the Rhine lands lost to Rome, Gaul contested, and Lutetia called Parisius.',
+  },
+  {
+    event: 'odoacer-476ce',
+    lens: 470,
+    center: [12.2, 44.42],
+    line: 'Inside, 470 CE: Italy under a western emperor. Outside, 476 CE: the kingdom of Odoacer, with the same cities and roads.',
+  },
+  {
+    event: 'scipio-spain-209bce',
+    lens: 'hannibal-alps-218bce',
+    center: [-0.98, 37.6],
+    line: 'Inside, 218 BCE: southern and eastern Iberia under Carthage. Outside, 209 BCE: the same ground fought over, and Qart Hadasht taken by Rome as Carthago Nova.',
+  },
+];
