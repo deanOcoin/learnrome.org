@@ -620,17 +620,20 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   // the readout: the year in gold over the playhead, no box. when the current era's band is too
   // narrow to say the era's name, the readout says it after the year, in limestone
   const band = bands.find((b) => b.era.id === currentEra);
-  const readEra = band && !band.text ? band.era.name : null;
   const yearText = formatYear(current.year);
   // the year stands centred over the playhead and the era's name, when it is said, after it
   const yearHalf = Math.ceil(textWidth(READOUT_FONT, yearText) / 2);
-  const eraW = readEra ? Math.ceil(8 + textWidth(READOUT_ERA_FONT, readEra)) : 0;
   const headX = dragX ?? x(current.year);
   // the switch holds the top row's right-hand end: where the readout's line reaches its height
   // (a short dock, a finger's taller switch) the readout keeps left of it
   const switchH = coarse ? 30 : 22;
   const readTop = READ_Y - 11;
   const readRight = readTop < switchH + 2 ? w - SWITCH_W - 8 : w - PAD;
+  // the era's name goes where the dock is too short for it beside the year: it would run under the switch
+  const eraName = band && !band.text ? band.era.name : null;
+  const eraFull = eraName ? Math.ceil(8 + textWidth(READOUT_ERA_FONT, eraName)) : 0;
+  const readEra = eraName && readRight - PAD - 2 * yearHalf >= eraFull ? eraName : null;
+  const eraW = readEra ? eraFull : 0;
   const readX = clamp(headX, PAD + yearHalf, Math.max(PAD + yearHalf, readRight - yearHalf - eraW));
 
   // the reader's place while they look elsewhere: a ring on the baseline, the playhead's quieter
