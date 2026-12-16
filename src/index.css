@@ -289,6 +289,14 @@ body {
   outline: none;
   box-shadow: none;
 }
+/* a heading a sheet or a story moves focus to, so a screen reader starts there: it is not a
+   control, and the ring and its dark halo drew a black box behind "Where would you like to start?" */
+h1[tabindex='-1']:focus-visible,
+h2[tabindex='-1']:focus-visible,
+h3[tabindex='-1']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
 /* rings drawn inside their control (reader-shell.css, dialogs.css, and the Short or Full switch,
    whose track clips) sit on dark glass, where the ivory reads alone: an outer edge there would
    fall across what is next to them */
