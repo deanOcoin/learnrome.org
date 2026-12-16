@@ -561,8 +561,14 @@
   letter-spacing: -0.026em;
   text-wrap: balance;
 }
+/* the hero's title is 52px where the card is wide enough to set it in two lines, and steps down with
+   a narrower card (a small laptop), so it never takes a third: the longest line, 'The story of
+   Rome,', is about ten of its ems */
+.opening-hero {
+  container-type: inline-size;
+}
 .opening-hero .opening-title {
-  font-size: 52px;
+  font-size: min(52px, 9.4cqi);
   line-height: 1.02;
   letter-spacing: -0.03em;
 }
@@ -609,7 +615,7 @@
 /* a desktop window short of room: the title a size down, so the card leaves the planet its height */
 @media (max-height: 760px) {
   .opening-hero .opening-title {
-    font-size: 42px;
+    font-size: min(42px, 9.4cqi);
   }
 }
 /* a phone held sideways: the card stands at the top right, in the folded reading's place */
