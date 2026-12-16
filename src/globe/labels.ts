@@ -5,12 +5,13 @@
 import { Vector3 } from 'three';
 import { toVec, type LonLat } from './geo';
 import type { GlobeCamera } from './camera';
+import { LINE_GAPS } from './shaders';
 
 // a feature is a name set on the thing itself with no point of its own: a sea, a range, a river, a road
 export type LabelKind = 'region' | 'polity' | 'place' | 'marker' | 'movement' | 'arrow' | 'feature';
 
 /** the small marks drawn before a name: a city's dot, an event marker's symbol, an arrowhead, a story's marks */
-export type GlyphName = 'dot' | 'battle' | 'siege' | 'political' | 'founding' | 'disaster' | 'arrow' | 'death' | 'crown' | 'ship' | 'city' | 'work' | 'tie' | 'ring';
+export type GlyphName = 'dot' | 'battle' | 'siege' | 'political' | 'founding' | 'disaster' | 'arrow' | 'death' | 'crown' | 'ship' | 'city' | 'work' | 'tie' | 'ring' | 'gone';
 
 // the marks are built with DOM calls from this table rather than parsed from markup, so no
 // string ever becomes HTML here (and a Trusted Types policy would have nothing to object to)
@@ -42,6 +43,8 @@ const SHAPES: Record<Exclude<GlyphName, 'dot'>, { tag: 'path' | 'circle'; attrs:
   tie: [{ tag: 'circle', attrs: { r: '3.2' } }],
   // the place a link in the reading points at
   ring: [{ tag: 'circle', attrs: { r: '5' } }],
+  // inside the time lens, a place or a work its year no longer has: a hollow ring where it stood
+  gone: [{ tag: 'circle', attrs: { r: '3.6' } }],
 };
 
 // the planet in cells of this many degrees a side. a pass asks only the names in the cells the
@@ -82,7 +85,7 @@ export function onSand(at: LonLat): boolean {
 }
 
 type Rect = [number, number, number, number];
-const overlaps =(a: Rect, b: Rect, gap: number) => a[0] - gap < b[2] && a[2] + gap > b[0] && a[1] - gap < b[3] && a[3] + gap > b[1];
+const overlaps = (a: Rect, b: Rect, gap: number) => a[0] - gap < b[2] && a[2] + gap > b[0] && a[1] - gap < b[3] && a[3] + gap > b[1];
 
 /**
  * where a journey's name stands, as its center: beside the middle of the line as drawn on screen,
@@ -198,6 +201,14 @@ export interface LabelSpec {
   dim?: number;
   /** one of the places the reading is about: set a little stronger. a class on the name it already has, so it never blinks as that changes */
   strong?: boolean;
+  /**
+   * its point lies on Rome's gold or on bright sand (engine.ts groundNames): ivory on a deeper halo
+   * (names.css). a class on the name it already has, as strong is: carried in the variant, every
+   * name whose ground flipped was made again with its fade on the very step that changed the map
+   */
+  ground?: boolean;
+  /** the reading's own land or the one a link points at: from far out it keeps its name however small its land (only another name takes its room) */
+  keep?: boolean;
   /** a name of the time lens's year: shown only whole inside the lens, where every other name gives way */
   lens?: boolean;
   /**
@@ -235,6 +246,14 @@ export function crosses(r: readonly [number, number, number, number], ax: number
 export function landRoom(land: number, pxPerRad: number, step: number, h: number): boolean {
   return (Math.sqrt(land) * pxPerRad) / 2 >= Math.abs(step) + h;
 }
+
+/** the same for a step to one side: the name's far end stays on the land */
+export function sideRoom(land: number, pxPerRad: number, step: number, w: number): boolean {
+  return step === 0 || (Math.sqrt(land) * pxPerRad) / 2 >= Math.abs(step) + w / 2;
+}
+
+/** how many names' rectangles the roads can be cut under at once (shaders.ts LINE_FRAG) */
+export const GAPS = LINE_GAPS;
 
 interface Live {
   spec: LabelSpec;
@@ -278,6 +297,8 @@ export class LabelLayer {
     const was = this.lensCircle;
     if (!c && !was) return;
     if (c && was && c[0] === was[0] && c[1] === was[1] && c[2] === was[2]) return;
+    // a phone's key hides while the glass is open, and comes back as it closes
+    if (!c !== !was) this.keyStale = true;
     this.lensCircle = c;
     this.stale = true;
     this.onChange?.();
@@ -286,9 +307,12 @@ export class LabelLayer {
   only: ((s: LabelSpec) => boolean) | null = null;
   private roads: readonly (readonly LonLat[])[] = [];
   private roadPts: Vector3[][] = [];
+  private ownRoads: readonly (readonly LonLat[])[] = [];
+  private ownPts: Vector3[][] = [];
   /**
    * the roads, routes and walls on the land: a region's name keeps clear of them where it can (a
-   * line up or down, on its own land), rather than have the Via Appia run through LATIUM
+   * line or two up or down, or a step to one side, on its own land), and where it cannot, the
+   * lines are cut under it (gaps), rather than have the Via Appia run through LATIUM
    */
   setRoads(lines: readonly (readonly LonLat[])[]) {
     if (lines === this.roads) return;
@@ -296,6 +320,25 @@ export class LabelLayer {
     this.roadPts = lines.map((l) => l.map((p) => toVec(p[0], p[1])));
     this.stale = true;
   }
+  /** the open entry's own road or wall, drawn heavier (engine.ts layOwn): never cut, so a name steps off it rather than over it */
+  setOwnRoads(lines: readonly (readonly LonLat[])[]) {
+    if (lines === this.ownRoads) return;
+    this.ownRoads = lines;
+    this.ownPts = lines.map((l) => l.map((p) => toVec(p[0], p[1])));
+    this.stale = true;
+  }
+  /**
+   * where the lines are cut this pass, css px: the regions' names that still lie over a road. the
+   * line shader leaves those rectangles empty (engine.ts writes them to uGaps), at most GAPS of them
+   */
+  gaps: Rect[] = [];
+  /** the gaps changed in the last pass */
+  gapsMoved = false;
+  /** the folded key at the foot of the map (Legend.tsx): read from the page once per layout, never per frame */
+  private keyEl: Element | null = null;
+  private keyBox: Rect | null = null;
+  private keyStale = true;
+  private keyAt = 0;
   /** an opacity of the owner's own, by id, times the fade toward the limb; 0 hides and frees the space */
   readonly alpha = new Map<string, number>();
   private measure: Live[] = [];
@@ -347,6 +390,8 @@ export class LabelLayer {
           // a heavier face is a wider name
           if (cur.laid && !this.measure.includes(cur)) this.measure.push(cur);
         }
+        // the same width either way: only its ink and halo change
+        if (!cur.spec.ground !== !s.ground) cur.el.classList.toggle('gl-ground', !!s.ground);
         // the dimming is written only to a name that shows. written to every name at each step (the
         // reading's places change with the entry) it restyled hundreds of hidden names, their text
         // and their marks, through an inherited property, and the next pass's measure paid for all
@@ -361,7 +406,7 @@ export class LabelLayer {
       }
       cur?.el.remove();
       const el = document.createElement('div');
-      el.className = `gl-label gl-${s.kind}${s.variant ? ` ${s.variant}` : ''}${s.muted ? ' gl-muted' : ''}${s.strong ? ' gl-named' : ''}`;
+      el.className = `gl-label gl-${s.kind}${s.variant ? ` ${s.variant}` : ''}${s.muted ? ' gl-muted' : ''}${s.strong ? ' gl-named' : ''}${s.ground ? ' gl-ground' : ''}`;
       el.setAttribute('aria-hidden', 'true');
       if (s.glyph) el.appendChild(glyphElement(s.glyph));
       let t: HTMLSpanElement | undefined;
@@ -407,6 +452,8 @@ export class LabelLayer {
     if (same) return;
     // names grow with a wide window (index.css, --gl-u), and the film's four lands change size when a phone turns
     if (resized) this.measure = [...this.live.values()].filter((l) => l.laid);
+    // a new layout: the key may stand somewhere else
+    if (resized || this.avoid !== this.seenAvoid) this.keyStale = true;
     seen.set(pm);
     seen.set(vm, 16);
     seen[32] = cam.width;
@@ -519,15 +566,20 @@ export class LabelLayer {
       held?.push(r);
       routes.push({ r, k: 'claim', id: s.id });
     }
-    const placed: { r: [number, number, number, number]; k: string; id?: string }[] = [...this.avoid.map((r) => ({ r, k: 'avoid' })), ...points, ...claims, ...routes];
+    // the folded key, as the page lays it out (a story has the window to itself)
+    const key = only ? null : this.keyRect();
+    const placed: { r: [number, number, number, number]; k: string; id?: string }[] = [...this.avoid.map((r) => ({ r, k: 'avoid' })), ...(key ? [{ r: key, k: 'avoid' }] : []), ...points, ...claims, ...routes];
+    const gaps: Rect[] = [];
     this.drawn = [];
     const pad = 3;
     const free = cam.free();
     const lo = free.x + pad;
     const hi = free.x + free.w - pad;
     let groups: Set<string> | null = null;
-    // the roads on screen as stretches (x0, y0, x1, y1 each), made only if a region's name asks
+    // the roads on screen as stretches (x0, y0, x1, y1 each), made only if a region's name asks;
+    // the entry's own among them, which is never cut
     let roadSegs: number[] | null = null;
+    let ownSegs: number[] | null = null;
     for (const c of cands) {
       const { l } = c;
       const s = l.spec;
@@ -548,6 +600,8 @@ export class LabelLayer {
       let rect: [number, number, number, number];
       let flip = false;
       let dy = 0;
+      // the lines under this name are cut (a region's name over a road it could not step off)
+      let gap = false;
       // two territory names on one line need more than a word space between them, or they
       // read as a single name ('Kingdom of Mauretania Masaesyli' across Algeria in 216 BCE).
       // a city's dot already separates it, so cities keep the tight spacing (a wider gap there
@@ -591,8 +645,9 @@ export class LabelLayer {
         rect = [x - 6, y - 6, x + 6, y + 6];
       } else {
         // from far out a land smaller on screen than its name goes unnamed (powers, places and the
-        // entry's own marks are not lands, and stay)
-        if (s.land != null && !s.pinned && !s.lens && height > FAR_NAMES && !landHolds(s.land, c.px, l.w)) {
+        // entry's own marks are not lands, and stay; nor do the reading's own lands and the one it
+        // points at, which only another name can take the room of)
+        if (s.land != null && !s.pinned && !s.lens && !s.strong && !s.keep && height > FAR_NAMES && !landHolds(s.land, c.px, l.w)) {
           this.hide(l);
           continue;
         }
@@ -608,23 +663,49 @@ export class LabelLayer {
           rect[2] += dx;
         }
         // a region's name keeps clear of the roads drawn through its land where it can: a line or
-        // two up or down, still on its land and over nothing else. where it cannot, it stays
-        if (s.kind === 'region' && s.land != null && !s.pinned && !s.lens && this.roadPts.length) {
-          const segs = (roadSegs ??= this.projectRoads(cam));
-          const crossed = (q: Rect) => {
-            for (let i = 0; i < segs.length; i += 4) if (crosses(q, segs[i], segs[i + 1], segs[i + 2], segs[i + 3])) return true;
+        // two up or down, or a step to one side, still on its land and over nothing else. where it
+        // cannot, it keeps clear of the entry's own road at least, and the other lines are cut
+        // under it (gaps), so the name reads over them
+        if (s.kind === 'region' && s.land != null && !s.pinned && !s.lens && (this.roadPts.length || this.ownPts.length)) {
+          const segs = (roadSegs ??= this.projectRoads(cam, this.roadPts));
+          const own = (ownSegs ??= this.projectRoads(cam, this.ownPts));
+          const crossed = (q: Rect, set: number[]) => {
+            for (let i = 0; i < set.length; i += 4) if (crosses(q, set[i], set[i + 1], set[i + 2], set[i + 3])) return true;
             return false;
           };
-          if (crossed(rect)) {
-            for (const d of [-(l.h + 2), l.h + 2, -2 * (l.h + 2), 2 * (l.h + 2)]) {
-              if (!landRoom(s.land, c.px, d, l.h)) continue;
-              const q: Rect = [rect[0], rect[1] + d, rect[2], rect[3] + d];
-              if (!crossed(q) && !hits(q)) {
+          if (crossed(rect, segs) || crossed(rect, own)) {
+            const line = l.h + 2;
+            const side = l.w / 3 + 4;
+            const steps: [number, number][] = [
+              [0, -line],
+              [0, line],
+              [-side, 0],
+              [side, 0],
+              [0, -2 * line],
+              [0, 2 * line],
+              [-2 * side, 0],
+              [2 * side, 0],
+              [-side, -line],
+              [side, -line],
+              [-side, line],
+              [side, line],
+            ];
+            const land = s.land;
+            const room = ([dx, dy]: [number, number]) => landRoom(land, c.px, dy, l.h) && sideRoom(land, c.px, dx, l.w);
+            // first a step clear of every line, then one clear of the entry's own
+            search: for (const all of [true, false]) {
+              for (const [dx, dy] of steps) {
+                if (!room([dx, dy])) continue;
+                const q: Rect = [rect[0] + dx, rect[1] + dy, rect[2] + dx, rect[3] + dy];
+                if ((all && crossed(q, segs)) || crossed(q, own) || hits(q)) continue;
                 rect = q;
-                y += d;
-                break;
+                x += dx;
+                y += dy;
+                break search;
               }
+              if (!crossed(rect, own)) break;
             }
+            gap = crossed(rect, segs);
           }
         }
         // Rome's name beside an entry's own mark (Cannae's, a few pixels east of Latium from far
@@ -660,6 +741,7 @@ export class LabelLayer {
         placed.push({ r: rect, k: s.kind });
         this.drawn.push({ id: s.id, press: !!s.press, rect });
       }
+      if (gap && gaps.length < GAPS) gaps.push([rect[0] - 2, rect[1] - 1, rect[2] + 2, rect[3] + 1]);
       if (s.group) (groups ??= new Set()).add(s.group);
       let tf: string;
       if (s.kind === 'arrow' && s.angleFrom) {
@@ -700,14 +782,45 @@ export class LabelLayer {
       l.shown = true;
       this.showing.push(l);
     }
+    const was = this.gaps;
+    this.gapsMoved = gaps.length !== was.length || gaps.some((g, i) => g[0] !== was[i][0] || g[1] !== was[i][1] || g[2] !== was[i][2] || g[3] !== was[i][3]);
+    this.gaps = gaps;
+  }
+
+  /**
+   * the folded key's box, css px in this layer's frame. read from the page only when the layout
+   * changed (a resize, the chrome moved, the glass opened or closed) or the button left the page;
+   * while there is none (the key is open) it is looked for again at most twice a second
+   */
+  private keyRect(): Rect | null {
+    const now = performance.now();
+    if (this.keyEl && !this.keyEl.isConnected) {
+      this.keyEl = null;
+      this.keyStale = true;
+    }
+    if (!this.keyEl && now - this.keyAt > 500) this.keyStale = true;
+    if (!this.keyStale) return this.keyBox;
+    this.keyStale = false;
+    this.keyAt = now;
+    this.keyBox = null;
+    const el = this.root.ownerDocument.querySelector('button[aria-label="Open the key to the globe"]');
+    this.keyEl = el;
+    if (!el) return null;
+    // hidden (a phone's glass is open): its room is the map's
+    const seen = (el as HTMLElement & { checkVisibility?: (o: object) => boolean }).checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true;
+    const b = el.getBoundingClientRect();
+    if (!seen || b.width <= 0 || b.height <= 0) return null;
+    const o = this.root.getBoundingClientRect();
+    this.keyBox = [b.left - o.left, b.top - o.top, b.right - o.left, b.bottom - o.top];
+    return this.keyBox;
   }
 
   /** the roads on this side of the planet, projected, as flat stretches; a line breaks at the horizon */
-  private projectRoads(cam: GlobeCamera): number[] {
+  private projectRoads(cam: GlobeCamera, lines: readonly Vector3[][]): number[] {
     const out: number[] = [];
     const eye = cam.position;
     const p = { x: 0, y: 0, front: false, facing: 0 };
-    for (const line of this.roadPts) {
+    for (const line of lines) {
       let had = false;
       let ax = 0;
       let ay = 0;

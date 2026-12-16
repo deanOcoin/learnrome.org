@@ -234,6 +234,9 @@ export class OverlayLayer {
           const n = c ? c.length() : 0;
           moving.push([f, n > 1e-6 ? Math.acos(Math.min(1, Math.max(-1, c!.dot(from) / n))) : 0]);
         }
+      } else if (f.startAt > now) {
+        // stepped past before its turn in the last step's spread came: it takes its colour now
+        f.startAt = 0;
       }
       f.mat.uniforms.uPattern.value = pattern;
       if (changed.has(id) && !instant) {
@@ -247,9 +250,13 @@ export class OverlayLayer {
       // claim pixels only where the corpus actually says something
       f.mat.stencilWrite = target > 0;
     }
+    // the spread starts when the camera lands, with the flash: on the step's own clock it was spent
+    // before a step that flies there arrived (Gaul had filled out from Alesia in mid-flight)
     const waits = rippleDelays(moving.map(([, d]) => d));
+    const start = Math.max(now, pulseAt);
     moving.forEach(([f], i) => {
-      f.startAt = waits[i] > 0 ? now + waits[i] : 0;
+      const at = start + waits[i];
+      f.startAt = at > now ? at : 0;
     });
   }
 

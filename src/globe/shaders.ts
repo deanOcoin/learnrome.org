@@ -525,6 +525,10 @@ void main() {
 }
 `;
 
+// how many rectangles the roads can be cut under at once (labels.ts gaps): the regions' names that
+// stand over a road they could not step off
+export const LINE_GAPS = 6;
+
 export const LINE_FRAG = /* glsl */ `
 uniform vec3 uCamPos;
 uniform vec3 uColor;
@@ -542,6 +546,10 @@ uniform float uRim; // px of dark edge either side of the line (a road, which is
 // screen, gone inside the glass; -1 the lens's year, drawn only inside it; 0 everywhere
 uniform vec4 uLens;
 uniform float uLensSide;
+// the names a road is cut under, window buffer px: left, bottom, right, top (empty: right <= left).
+// only the works' lines take them (uGapOn), never the entry's own road
+uniform vec4 uGaps[${LINE_GAPS}];
+uniform float uGapOn;
 varying float vSide;
 varying float vAlong;
 varying vec3 vPos;
@@ -558,6 +566,16 @@ void main() {
   // with no rim this is the line's own coverage, as it always was
   float cover = clamp(uWidth * 0.5 + uRim + 0.5 - abs(vSide), 0.0, 1.0);
   float a = uOpacity * (edge + (cover - edge) * 0.5) * lensCut;
+  if (uGapOn > 0.5) {
+    for (int i = 0; i < ${LINE_GAPS}; i++) {
+      vec4 g = uGaps[i];
+      if (g.z <= g.x) continue;
+      // how far inside the rectangle, px: cut whole a px in, feathered over two
+      vec2 d = min(gl_FragCoord.xy - g.xy, g.zw - gl_FragCoord.xy);
+      a *= 1.0 - clamp(min(d.x, d.y) * 0.5 + 0.5, 0.0, 1.0);
+    }
+    if (a <= 0.0) discard;
+  }
   if (uDash.y > 0.0) {
     float d = mod(vAlong * uPxPerRad, uDash.x + uDash.y);
     a *= smoothstep(uDash.x + 0.8, uDash.x, d) * smoothstep(0.0, 0.8, d);

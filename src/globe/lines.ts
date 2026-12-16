@@ -2,7 +2,7 @@
 // measured in screen pixels so they stay crisp at every distance
 
 import { DoubleSide, Mesh, NormalBlending, Scene, ShaderMaterial, Vector4, type IUniform } from 'three';
-import { LINE_FRAG, LINE_VERT } from './shaders';
+import { LINE_FRAG, LINE_GAPS, LINE_VERT } from './shaders';
 import { joinLines, lineBuffers, lineGeometry, type LineBuffers } from './mesh';
 import { cssLinear } from './palette';
 import type { LonLat } from './geo';
@@ -55,6 +55,9 @@ export class LineSet {
         // the time lens's circle, shared; which side of it this set draws on (0: both)
         uLens: shared.uLens ?? { value: new Vector4() },
         uLensSide: { value: 0 },
+        // the names this set is cut under (labels.ts gaps), shared; 1 for the works' own lines
+        uGaps: shared.uGaps ?? { value: Array.from({ length: LINE_GAPS }, () => new Vector4()) },
+        uGapOn: { value: 0 },
       },
       transparent: true,
       blending: NormalBlending,

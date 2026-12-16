@@ -59,3 +59,16 @@
 .gl-ground .gl-dot {
   box-shadow: 0 0 0 1.5px var(--color-space);
 }
+
+/* inside the time lens, a place or a work its year no longer has (Pompeii in 80 CE against 79, the
+   Second Temple in 71 against 70): a hollow ring where it stood and its name in limestone, whatever
+   ground it is on, so a destruction shows in the glass and not only as an absence */
+.gl-label.gl-place.gl-gone {
+  color: var(--color-ink-dim);
+}
+.gl-place.gl-gone .gl-glyph {
+  width: 10px;
+  height: 10px;
+  stroke: var(--color-ink-dim);
+  stroke-width: 1.5;
+}

@@ -49,7 +49,7 @@ import { MANIFEST_MAX_BYTES, MANIFEST_WAIT_MS, fetchJson } from './fetching';
 import { globeIsUp } from './watchdog';
 import { smallScreen } from './support';
 import { makeTransmittanceTexture } from './atmosphere';
-import { FULLSCREEN_VERT, LAMP_FRAG, LAMP_VERT, MILKY_BAKE_FRAG, MILKY_FRAG, SKY_FRAG } from './shaders';
+import { FULLSCREEN_VERT, LAMP_FRAG, LAMP_VERT, LINE_GAPS, MILKY_BAKE_FRAG, MILKY_FRAG, SKY_FRAG } from './shaders';
 import { KEEP_GEOMETRY, OverlayLayer, familyColourVar, statusColourVar } from './overlay';
 import { cssLinear } from './palette';
 import { LineSet, type LineStyle } from './lines';
@@ -62,7 +62,7 @@ import { WORK_LOOKS, besideOf, labelOf, nearestLine, partsOf, sitesIn, stands, t
 import type { ControlStatus, Marker, Movement, RegionId, RegionMeta, RivalId } from '../types';
 import type { SiteWork, Work } from '../data/works/types';
 import type { Feature, River } from '../data/terrain/types';
-import { RIVAL_FAMILY, regionName } from '../data/regionNames';
+import { LOCAL_NAME, RIVAL_FAMILY, regionName } from '../data/regionNames';
 
 // the empire of 117 CE, by its corners: Hadrian's wall country, Cape St Vincent, the Atlas coast,
 // the First Cataract, the head of the Gulf, the Caspian side of Armenia, and Dacia's north
@@ -501,6 +501,8 @@ export class GlobeEngine {
       // never read while the lens is closed (uLens.z 0): the territory stands in for it
       uOverlayLens: { value: this.overlayRT.texture },
       uLens: { value: new Vector4(0, 0, 0, 1) },
+      // where the works' lines are cut under the regions' names (labels.ts gaps), buffer px
+      uGaps: { value: Array.from({ length: LINE_GAPS }, () => new Vector4()) },
       // the lens's own target covers only its square: x, y of its corner and 1 / its size, buffer px
       uLensBox: { value: new Vector4(0, 0, 1, 1) },
       // added to gl_FragCoord by the fills' patterns, so a hatch keeps its phase in the lens's target
@@ -879,7 +881,11 @@ export class GlobeEngine {
   /** the set of lines for one look and rank of work */
   private workSet(look: WorkPart['look'], rank: number): LineSet {
     let set = this.workLines.get(look + rank);
-    if (!set) this.workLines.set(look + rank, (set = new LineSet(this.lineScene, this.shared, STYLES[look], 2)));
+    if (!set) {
+      this.workLines.set(look + rank, (set = new LineSet(this.lineScene, this.shared, STYLES[look], 2)));
+      // cut under a region's name that could not step off it (labels.ts gaps)
+      set.mat.uniforms.uGapOn.value = 1;
+    }
     return set;
   }
 
@@ -1837,6 +1843,7 @@ export class GlobeEngine {
         const lines = parts.filter((p) => p.look === look && p.work.rank === rank).map((p) => p.line);
         if (!lines.length) continue;
         const l = new LineSet(this.lineScene, this.shared, STYLES[look], 2);
+        l.mat.uniforms.uGapOn.value = 1;
         l.set(lines);
         l.hold(0, 0);
         // under an open lens the year on screen's works stop at its rim
@@ -1875,6 +1882,8 @@ export class GlobeEngine {
     const key = parts.map((p) => p.key).join(',');
     if (key === this.ownKey) return;
     this.ownKey = key;
+    // the names step off it rather than have it cut under them (labels.ts)
+    this.labels.setOwnRoads(parts.map((p) => p.line));
     for (const l of this.ownWork.values()) l.dispose();
     this.ownWork.clear();
     for (const look of WORK_LOOKS) {
@@ -2140,7 +2149,9 @@ export class GlobeEngine {
         said.push({
           id: `lens:${r.id}`,
           at: m.labelAnchor,
-          text: shown(then) ? regionName(r.id as RegionId, then, m.name, lens.year) : m.name,
+          // unshown then: the land's own name, not the province it was yet to be (the Nabataean
+          // kingdom's ground in 60 CE is not Arabia Petraea)
+          text: shown(then) ? regionName(r.id as RegionId, then, m.name, lens.year) : LOCAL_NAME[r.id as RegionId] ?? m.name,
           kind: 'region',
           priority: 2400 + (statusRank[then] ?? 30) - m.labelMinZoom * 10,
           minZoom: 9 + m.labelMinZoom * 9,
@@ -2183,9 +2194,30 @@ export class GlobeEngine {
           });
         }
         const nowPlaces = new Map(this.world.places(this.year).map((p) => [p.place.id, p.name]));
-        for (const p of this.world.places(lens.year)) {
+        const thenPlaces = this.world.places(lens.year);
+        for (const p of thenPlaces) {
           if (nowPlaces.get(p.place.id) === p.name || (p.place.rank ?? 3) > 2) continue;
           said.push({ id: `lens:c:${p.place.id}`, at: p.place.at, text: p.name, kind: 'region', priority: 2200 - (p.place.rank ?? 3) * 20, minZoom: (p.place.rank ?? 3) === 1 ? 0 : 14, variant: 'gl-lens', lens: true });
+        }
+        // a place the year on screen has and the glass's later year has lost (Pompeii in 80 CE
+        // against 79) is a hollow ring there, its name in limestone: a destruction shows in the
+        // glass, not only an absence. an earlier glass, where it was not yet built, shows nothing
+        if (lens.year > this.year) {
+          const then = new Set(thenPlaces.map((p) => p.place.id));
+          for (const p of this.world.places(this.year)) {
+            const rank = p.place.rank ?? 3;
+            if (then.has(p.place.id) || rank > 2) continue;
+            said.push({ id: `lens:g:${p.place.id}`, at: p.place.at, text: p.name, kind: 'place', priority: 2260 - rank * 20, minZoom: rank === 1 ? 0 : 14, glyph: 'gone', variant: 'gl-lens gl-gone', lens: true });
+          }
+        }
+      }
+      // and a work, the same way (the Second Temple in 71 CE against 70)
+      if (lens.year > this.year && this.works.length) {
+        const then = sitesIn(this.works, lens.year);
+        const stood = new Set([...then.own, ...[...then.inPlace.values()].flat()].map((w) => w.id));
+        for (const w of [...this.sites.own, ...[...this.sites.inPlace.values()].flat()]) {
+          if (stood.has(w.id) || w.rank > 2) continue;
+          said.push({ id: `lens:g:${w.id}`, at: w.at, text: w.name.replace(/^The (.)/, (_, c: string) => c.toUpperCase()), kind: 'place', priority: 2270 - w.rank * 20, minZoom: w.rank === 1 ? 0 : 14, glyph: 'gone', variant: 'gl-lens gl-gone', lens: true });
         }
       }
       // a few, the largest lands first: where a whole country changed hands (Italy in 476 against
@@ -2320,14 +2352,15 @@ export class GlobeEngine {
 
   /**
    * the names whose point lies on Rome's gold or on bright sand (GOLD, SAND) carry gl-ground, which
-   * names.css sets in ivory on a deeper halo. Rome's own gold name and the sea's names are left as they are
+   * names.css sets in ivory on a deeper halo. Rome's own gold name and the sea's names are left as
+   * they are. a flag of its own (labels.ts toggles the class on the name it has), never the variant
    */
   private groundNames(specs: LabelSpec[]) {
     for (const s of specs) {
       if (!s.text || s.kind === 'arrow') continue;
       const v = s.variant ?? '';
       if (v.includes('gl-rome') || v.includes('gl-sea') || v.includes('gl-strait')) continue;
-      if (this.onGold(s.at) || onSand(s.at)) s.variant = v ? `${v} gl-ground` : 'gl-ground';
+      if (this.onGold(s.at) || onSand(s.at)) s.ground = true;
     }
   }
 
@@ -2416,6 +2449,8 @@ export class GlobeEngine {
         // the places the reading is about stand with Rome's own name, whatever their rank
         s.dim = undefined;
       }
+      // the land a link points at is named from far out however small, as the reading's own are
+      if (pt?.region && pointed(s)) s.keep = true;
       if (pt) s.dim = pointed(s) ? 1 : on ? 0.7 : POINT_DIM;
       else if (!on) s.dim = FOCUS_DIM;
     }
@@ -2764,8 +2799,8 @@ export class GlobeEngine {
     if (open) r.render(this.spaceScene, cam.cam);
     r.render(this.lampScene, cam.cam);
     if (open) r.render(this.skyScene, cam.cam);
-    r.render(this.lineScene, cam.cam);
-    if (this.storyLayer.active) r.render(this.storyLayer.screen, cam.cam);
+    // the names are placed before the lines are drawn: a road is cut under a region's name that
+    // could not step off it (labels.ts gaps), in this frame and not the one after
     if (this.labelsDirty) {
       // the names are made again at most every NAMES_MS: events passed through faster than that
       // (a drag along the timeline) each asked for all of them, and making and placing them was a
@@ -2780,6 +2815,9 @@ export class GlobeEngine {
       }
     }
     this.labels.update(cam);
+    if (this.labels.gapsMoved) this.writeGaps();
+    r.render(this.lineScene, cam.cam);
+    if (this.storyLayer.active) r.render(this.storyLayer.screen, cam.cam);
 
     if (!this.ready && this.tiles?.baseReady()) {
       this.ready = true;
@@ -2789,6 +2827,19 @@ export class GlobeEngine {
     } else if (!this.ready && !this.gaveUp && this.tiles?.baseFailed()) {
       this.gaveUp = true;
       this.cb.failed('imagery');
+    }
+  }
+
+  /** the label pass's gaps to the line shader: css px from the top left to buffer px from the bottom left */
+  private writeGaps() {
+    const dpr = this.dpr;
+    const H = this.shared.uViewport.value.y;
+    const out = this.shared.uGaps.value as Vector4[];
+    const gaps = this.labels.gaps;
+    for (let i = 0; i < out.length; i++) {
+      const g = gaps[i];
+      if (g) out[i].set(g[0] * dpr, H - g[3] * dpr, g[2] * dpr, H - g[1] * dpr);
+      else out[i].set(0, 0, 0, 0);
     }
   }
 
