@@ -188,8 +188,10 @@ export interface LensDiff {
   /**
    * the corpus regions in the circle whose status differs, the largest share of the circle first.
    * screenClient, lensClient: a client region on that side whose kingdom the other side draws as a
-   * power (the Ptolemaic Kingdom, Egypt as Rome's client), by the other side's name for it, so one
-   * state keeps one name across the rim
+   * power (the Ptolemaic Kingdom, Egypt as Rome's client), by the world's name for it in that
+   * side's own year, so the state is named as the power across the rim is, never as the region,
+   * and as it was then (Hasmonean Judaea in 63 to 41 BCE, under no king, against the Hasmonean
+   * kingdom before)
    */
   territory: { region: RegionId; screen: ControlStatus; lens: ControlStatus; share: number; screenRuler?: string; lensRuler?: string; screenClient?: string; lensClient?: string }[];
   /** world powers drawn in the circle on one side only, by the name the world gives them that year, the largest first */
@@ -206,9 +208,17 @@ export interface LensDiff {
   known: { screen: number; lens: number } | null;
   /** the layers that differ enough to see: territory (5% of the circle or a region named in it), places, works, the known share (10 points) */
   layers: LensLayer[];
+  /**
+   * the corpus regions the glass covers, changed or not: a share of it a line would name (COVERS), or
+   * the region's name inside. what a note on a region's drawing is kept for, never a rim's sliver
+   */
+  regionsIn?: RegionId[];
 }
 
 const SHOWN = (s: ControlStatus | undefined) => !!s && s !== 'unshown' && s !== 'lost';
+
+// a region with this share of the circle or more is one the glass covers, and a line may name
+const COVERS = 0.03;
 
 /**
  * what differs inside the circle between the map on the screen and the map in the lens, layer by
@@ -231,11 +241,12 @@ export function lensDiff(screen: number | LensState, lens: number | LensState, c
   for (let k = 0; k < c.samples.length; k++) if (hA.at[k] !== hB.at[k]) moved++;
 
   const territory: LensDiff['territory'] = [];
-  // a client kingdom drawn on the other side as a power in its own right is that power, by the
-  // other side's name: one state under one name (Hasmonean Judaea is the Hasmonean kingdom)
+  // a client kingdom drawn on the other side as a power in its own right is that power, named as
+  // the world names it in the client's own year: Pompey left Hyrcanus high priest without the
+  // crown, so the client of 63 to 41 BCE is Hasmonean Judaea, not the Hasmonean kingdom
   const clientAs = (mine: Holders, theirs: Holders, region: RegionId) => {
     const c = mine.clients.get(region);
-    return c && theirs.rulerIds.get(region) === c.id ? theirs.rulers.get(region) : undefined;
+    return c && theirs.rulerIds.get(region) === c.id ? c.name : undefined;
   };
   const differ = [...c.count].filter(([region]) => (sA[region] ?? 'unshown') !== (sB[region] ?? 'unshown'));
   // the same power drawn there on both sides is no change: left to the world on one side, a rival
@@ -316,7 +327,8 @@ export function lensDiff(screen: number | LensState, lens: number | LensState, c
   if (places.length) layers.push('places');
   if (works.length) layers.push('works');
   if (known && Math.abs(known.screen - known.lens) >= 0.1) layers.push('known');
-  return { screen: A, lens: B, center, radiusKm, recolored, territory, polities, places, works, known, layers };
+  const regionsIn = [...c.count].filter(([r, k]) => k / n >= COVERS || anchorIn(r, center, radiusKm)).map(([r]) => r);
+  return { screen: A, lens: B, center, radiusKm, recolored, territory, polities, places, works, known, layers, regionsIn };
 }
 
 function anchorIn(region: RegionId, center: LonLat, radiusKm: number): boolean {
@@ -784,6 +796,9 @@ function statusWords(status: ControlStatus, many: boolean, year: number): string
   }
 }
 
+/** an item that says how a land stood (statusWords): 'Numidia as Rome's client', 'Gaul contested' */
+const hasStatus = (item: string) => / (?:under|as) \S| (?:contested|held for a moment|in a breakaway state|lost to Rome)$/.test(item);
+
 // a name as said, to tell 'Armenia' the region from 'Armenia' the world's kingdom
 const sameName = (name: string) => name.replace(/^the /i, '').toLowerCase();
 
@@ -817,7 +832,7 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[]
   const rivalRuler = rivalRulerOf(side);
   const theirRivalRuler = rivalRulerOf(other);
   for (const t of d.territory) {
-    if (t.share < 0.03 && !anchorIn(t.region, d.center, d.radiusKm)) continue;
+    if (t.share < COVERS && !anchorIn(t.region, d.center, d.radiusKm)) continue;
     const s = t[side];
     const ruler = (side === 'screen' ? t.screenRuler : t.lensRuler) ?? rivalRuler.get(s);
     const theirs = (side === 'screen' ? t.lensRuler : t.screenRuler) ?? theirRivalRuler.get(t[other]);
@@ -850,30 +865,43 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[]
     const who = shown.length === names.length ? listed(shown) : `${shown.join(', ')} and ${count(names.length - shown.length)} more`;
     items.push({ words: `${who} ${words}`, score: 10 + g.share * 100 });
   }
-  for (const [ruler, share] of rulerShare) {
-    if (said.has(sameName(ruler))) continue;
-    said.add(sameName(ruler));
-    items.push({ words: ruler, score: 10 + share * 100 });
-  }
-  // the world's powers drawn on this side only, unless one is already said by that name
-  for (const p of d.polities) if (p.side === side && p.share >= 0.05 && !said.has(sameName(p.name))) items.push({ words: p.name, score: 5 + p.share * 100 });
-  // works, the best known first
-  for (const w of d.works) if (w.side === side && close(w.km)) items.push({ words: inSentence(w.name), score: 40 - w.rank * 10 - far(w.km) });
-  // places: a new name said once, on the later side, with the old one ('Uskudama, refounded as
+  // places before powers: a city and the power of its name are one name on a side, said once, as
+  // the place ('Carthage and Pietrabbondante', never '...; Carthage' for the Carthaginian state too).
+  // a new name said once, on the later side, with the old one ('Uskudama, refounded as
   // Hadrianopolis'), never as two places; then what stands only here, the best known by name
   const later = d.lens.year > d.screen.year ? 'lens' : 'screen';
   for (const p of d.places) {
     if (side !== later || !p[side] || !p[other] || !close(p.km)) continue;
     const how = p.how === 'refounded' ? 'refounded as' : p.how === 'renamed' ? 'renamed' : 'called';
     said.add(sameName(p[side]!));
+    said.add(sameName(p[other]!));
     items.push({ words: `${p[other]}, ${how} ${p[side]}`, score: 45 - p.rank * 10 - far(p.km) });
   }
-  const only = d.places.filter((p) => p[side] && !p[other] && close(p.km)).sort((a, b) => a.rank - b.rank || a.km - b.km);
+  const only = d.places.filter((p) => p[side] && !p[other] && close(p.km) && !said.has(sameName(p[side]!))).sort((a, b) => a.rank - b.rank || a.km - b.km);
   if (only.length) {
     // never a bare count: two by name, and how many more beside them
     const noun = only.every((p) => p.kind === 'city' || p.kind === 'port' || p.kind == null) ? 'towns' : 'places';
-    const words = only.length <= 3 ? listed(only.map((p) => p[side]!)) : listed([...only.slice(0, 2).map((p) => p[side]!), `${count(only.length - 2)} more ${noun}`]);
+    const named = only.length <= 3 ? only : only.slice(0, 2);
+    for (const p of named) said.add(sameName(p[side]!));
+    const words = only.length <= 3 ? listed(only.map((p) => p[side]!)) : listed([...named.map((p) => p[side]!), `${count(only.length - 2)} more ${noun}`]);
     items.push({ words, score: Math.max(...only.map((p) => 35 - p.rank * 10 - far(p.km))) + only.length });
+  }
+  for (const [ruler, share] of rulerShare) {
+    if (said.has(sameName(ruler))) continue;
+    said.add(sameName(ruler));
+    items.push({ words: ruler, score: 10 + share * 100 });
+  }
+  // the world's powers drawn on this side only, unless one is already said by that name
+  for (const p of d.polities) {
+    if (p.side !== side || p.share < 0.05 || said.has(sameName(p.name))) continue;
+    said.add(sameName(p.name));
+    items.push({ words: p.name, score: 5 + p.share * 100 });
+  }
+  // works, the best known first, each once (a road and a wall may share no name, but a site and a place can)
+  for (const w of d.works) {
+    if (w.side !== side || !close(w.km) || said.has(sameName(w.name))) continue;
+    said.add(sameName(w.name));
+    items.push({ words: inSentence(w.name), score: 40 - w.rank * 10 - far(w.km) });
   }
   // how much of the ground the Mediterranean world knew of, in words (the authored lines' 'less of
   // the land known'), and last: it says how much, not what, so it closes the list or is left out
@@ -924,8 +952,10 @@ export function lensLine(d: LensDiff): string {
     inside = sideWords(d, 'lens').slice(0, 3);
     outside = sideWords(d, 'screen').slice(0, 3);
   }
-  // items that hold their own 'and' or comma are set apart by semicolons
-  const list = (items: string[]) => (items.some((i) => / and |,/.test(i)) ? items.join('; ') : listed(items));
+  // items that hold their own 'and' or comma are set apart by semicolons, and so is a bare name
+  // beside a name with a status, so the status cannot read as both's: 'the Ptolemaic Kingdom;
+  // Numidia as Rome's client', never 'the Ptolemaic Kingdom and Numidia as Rome's client'
+  const list = (items: string[]) => (items.some((i) => / and |,/.test(i)) || (items.some(hasStatus) && !items.every(hasStatus)) ? items.join('; ') : listed(items));
   const lensEarlier = d.lens.index < d.screen.index || (d.lens.index === d.screen.index && d.lens.year < d.screen.year);
   if (!inside.length && !outside.length) {
     if (d.lens.year === d.screen.year) return `Nothing on the map differs here within ${screenYear}.`;
@@ -964,6 +994,9 @@ export function changedHere(id: string, center: LonLat, radiusKm: number, deps: 
 // an earliest source this far after its entry is worth a word (the reading gives every source's distance)
 const LATE_SOURCE = 150;
 
+// drawn as Rome's own: what a note on a region drawn too early is about (a client or a contest is not)
+const ROMAN = (s: ControlStatus | undefined) => s === 'core' || s === 'provincial';
+
 /**
  * the honesty notes for a lens, each a short plain sentence, derived from the difference and the
  * entries in between: the map colors whole provinces; held but not for long is hindsight; an entry
@@ -973,15 +1006,28 @@ const LATE_SOURCE = 150;
  */
 export function lensCaveats(d: LensDiff, between: readonly string[], sourcesOf?: (id: string) => readonly Source[] | null | undefined): string[] {
   const out: string[] = [];
+  const push = (note: string) => {
+    if (!out.includes(note)) out.push(note);
+  };
   // where the map's own choice for the entry overstates, its pair says so: first, while the entry
   // is on the screen and the pair's ground is under the glass, unless the pair's own line is
   // showing and says it already (Dacia's hedge is no note for a glass over the Levant)
   const pair = screenPair(d);
-  if (pair?.hedge && !pairShown(d) && km(pair.center, d.center) <= d.radiusKm) out.push(pair.hedge);
-  // and an entry with a note but no stop of its own: Achaea under a glass on Corinth in 146
+  if (pair?.hedge && !pairShown(d) && km(pair.center, d.center) <= d.radiusKm) push(pair.hedge);
+  // and a note that follows its overstatement: a region the glass shows, drawn as Rome's on either
+  // side in a year the map draws it too early (Achaea from 146 to 28 BCE, on Corinth or on Athens;
+  // Latium under the kings), whatever the entry; else an entry's own, on its ground
+  const T = timeline();
   for (const h of LENS_HEDGES) {
-    const at = byId.get(h.event);
-    if (at === d.screen.index && d.screen.year === EVENTS[at].year && km(h.center, d.center) <= d.radiusKm) out.push(h.hedge);
+    if (h.region) {
+      const region = h.region;
+      const shown = d.regionsIn ? d.regionsIn.includes(region) : anchorIn(region, d.center, d.radiusKm);
+      const early = (s: LensState) => s.year >= (h.from ?? -Infinity) && s.year <= (h.to ?? Infinity) && ROMAN(T.stateAt(s.index)[region]);
+      if (shown && (early(d.screen) || early(d.lens))) push(h.hedge);
+      continue;
+    }
+    const at = h.event == null ? undefined : byId.get(h.event);
+    if (at != null && h.center && at === d.screen.index && d.screen.year === EVENTS[at].year && km(h.center, d.center) <= d.radiusKm) push(h.hedge);
   }
   if (d.layers.includes('territory') && d.territory.length) out.push('The map colors whole provinces, not exact borders.');
   if (d.territory.some((t) => t.screen === 'transient' || t.lens === 'transient')) out.push('Held, but not for long is hindsight: no one at the time knew it would not last.');

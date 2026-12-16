@@ -2,7 +2,17 @@
 // on what changed there. the screen is always the map at the entry, as the reading shows it, so a
 // line says only what the map draws in the entry's own year and the lens's. every claim is checked
 // against lensDiff in lens.test.ts; where the map's own choice overstates (a province drawn before
-// it was organized), the line says what the map draws
+// it was organized), the line says what the map draws. a line is at most LINE_MAX characters, the
+// four lines a laptop's glass holds, with any doubt beside the claim it qualifies, so no cut can
+// leave the claim standing alone; what does not fit goes in the hedge or a note
+
+import type { RegionId } from '../types';
+
+/** the longest line the strip and the glass show whole on a 1280 by 800 laptop: about four lines */
+export const LINE_MAX = 160;
+
+// the founding's note, kept wherever the glass shows Latium drawn as Rome's under the kings
+const LATIUM = 'The map colors all of Latium for Rome from 753, a date worked out seven centuries later; the hill villages became one community slowly, and Rome’s hold on Latium came over generations.';
 
 export interface LensPair {
   /** the entry whose reading opens on this lens: the screen is the map at that entry */
@@ -30,8 +40,8 @@ export const LENS_PAIRS: LensPair[] = [
     event: 'rome-founding-753bce',
     lens: -770,
     center: [12.5, 41.9],
-    line: 'Inside, 770 BCE: the Italic peoples, among them the hill villages that became Rome. Outside, 753 BCE: all of Latium drawn as Rome’s from the legend’s date, when the villages were only slowly becoming one community.',
-    hedge: 'The map colors all of Latium for Rome from 753, a date worked out seven centuries later; Rome’s hold on Latium came slowly, over generations.',
+    line: 'Inside, 770 BCE: the Italic peoples, among them the hill villages that became Rome. Outside, 753 BCE: all of Latium drawn as Rome’s from the legend’s date.',
+    hedge: LATIUM,
   },
   {
     event: 'dacian-wars-101ce',
@@ -58,8 +68,8 @@ export const LENS_PAIRS: LensPair[] = [
     center: [35.23, 31.78],
     radiusKm: 400,
     // the sources disagree on what set the revolt off (the entry's own reading): the colony is said
-    // as Dio's cause, not as a dated fact
-    line: 'Inside, 60 CE: Jerusalem and its Temple, Masada, Qumran and the Nabataean kingdom. Outside, 132 CE: Jerusalem drawn as Aelia Capitolina, the colony Dio blames for the revolt, with the Temple gone, Judaea in revolt and Nabataea a Roman province.',
+    // as Dio's cause, not as a dated fact, and first, so the doubt comes with the name
+    line: 'Inside, 60 CE: Jerusalem, its Temple, Masada and Nabataea. Outside, 132 CE: Aelia Capitolina, the colony Dio blames for the revolt, with the Temple gone.',
     hedge: 'Our sources disagree about what set the revolt off: Dio blames the colony of Aelia Capitolina, the Historia Augusta a ban on circumcision.',
   },
   {
@@ -72,13 +82,13 @@ export const LENS_PAIRS: LensPair[] = [
     event: 'narbonensis-121bce',
     lens: -125,
     center: [5.37, 43.3],
-    line: 'Inside, 125 BCE: the Gauls, the Ligurians and Massalia, with less of the land known. Outside, 121 BCE: the province of Gallia Narbonensis and the new town of Aquae Sextiae.',
+    line: 'Inside, 125 BCE: the Gauls, the Ligurians and Massalia. Outside, 121 BCE: the province of Gallia Narbonensis and the new town of Aquae Sextiae.',
   },
   {
     event: 'alesia-52bce',
     lens: 'gallic-wars-58bce',
     center: [4.5, 47.0],
-    line: 'Inside, 58 BCE: Gaul contested in the first year of Caesar’s war. Outside, 52 BCE: after Alesia, the map draws the three Gauls as Roman provinces, though Augustus organized them only later.',
+    line: 'Inside, 58 BCE: Gaul contested as Caesar’s war began. Outside, 52 BCE: the three Gauls drawn as Roman provinces, though Augustus organized them only later.',
     hedge: 'The map draws the three Gauls as Roman provinces from 52 BCE, though the formal provinces had to wait for Augustus.',
   },
   {
@@ -114,7 +124,7 @@ export const LENS_PAIRS: LensPair[] = [
     lens: 223,
     center: [49.5, 31.5],
     radiusKm: 700,
-    line: 'Inside, 223 CE: Persis, the old Achaemenid heartland. Outside, 224 CE: the Sasanian Empire, after Ardashir, a king from Persis, defeated and killed the last Arsacid ruler of Parthia.',
+    line: 'Inside, 223 CE: Persis, the old Achaemenid heartland. Outside, 224 CE: the Sasanian Empire, after Ardashir defeated and killed the last Arsacid ruler.',
   },
   {
     event: 'constantinople-330ce',
@@ -143,23 +153,41 @@ export const LENS_PAIRS: LensPair[] = [
 ];
 
 /**
- * where the map's choice for an entry with no authored stop overstates: the note alone, with the
- * ground it is about. the lens keeps it while the entry is on the screen and that ground is under
- * the glass, as it keeps a pair's hedge
+ * where the map overstates, the note alone, with what it is about. the note follows the
+ * overstatement: with a region and a span, the lens keeps it on any glass over that region while
+ * either side draws it as Rome's in a year of the span, whatever the entry; with an entry and a
+ * place alone, while that entry is on the screen and the place is under the glass. the entry is
+ * also the reading's (hedgeOf)
  */
 export interface LensHedge {
-  event: string;
-  /** [lon, lat] of the ground the note is about */
-  center: [number, number];
+  /** the entry whose reading keeps the note */
+  event?: string;
+  /** [lon, lat] of the ground the note is about, for a note tied to its entry alone */
+  center?: [number, number];
+  /** the region the map draws as Rome's too early */
+  region?: RegionId;
+  /** the years, inclusive, in which that drawing overstates */
+  from?: number;
+  to?: number;
   hedge: string;
 }
 
 export const LENS_HEDGES: LensHedge[] = [
   {
-    // the destruction's lens is on Carthage; this note is for a glass over Corinth and Achaea
+    // a province on the map from 146; a province of its own only in 27 BCE (the historian's flag, on
+    // Corinth in 146 and Athens in 86 alike)
     event: 'carthage-corinth-146bce',
-    center: [22.88, 37.91],
+    region: 'achaea',
+    from: -146,
+    to: -28,
     hedge: 'The map draws Achaea as a Roman province from 146; Greece was put under the watch of Macedonia’s governor, and Achaea became a province of its own only in 27 BCE.',
+  },
+  {
+    // Latium is Rome's on the map from the legend's date, under every king (regal.ts runs to 509)
+    region: 'latium',
+    from: -753,
+    to: -509,
+    hedge: LATIUM,
   },
 ];
 

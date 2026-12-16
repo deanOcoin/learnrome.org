@@ -8,7 +8,7 @@ import raw from '../data/world/generated/world.gen.json';
 import { World, type CompiledWorld } from '../globe/world';
 import { WORKS } from '../data/works';
 import { EVENTS, eventIndexById } from '../data/events';
-import { hedgeOf, LENS_HEDGES, LENS_PAIRS } from '../data/lensPairs';
+import { hedgeOf, LENS_HEDGES, LENS_PAIRS, LINE_MAX } from '../data/lensPairs';
 import { regionName } from '../data/regionNames';
 import { importProse, PROSE_ERAS } from '../data/events/generated/prose-index.gen';
 import type { Source } from '../types';
@@ -262,11 +262,62 @@ describe('lensLine', () => {
     expect(paestum).toMatch(/Poseidonia, called Paestum/);
   });
 
-  it('keeps one name for one state on both sides of the rim', () => {
-    // the Julian Calendar's year over Egypt: the Ptolemies' kingdom, then the same kingdom as Rome's client
+  it('names a client kingdom as the power it was, as it was in its own year', () => {
+    // the Julian Calendar's year over Egypt: the Ptolemies' kingdom, then the same kingdom as Rome's
+    // client; and the Hasmoneans' state, a kingdom in 100 BCE and in 46 BCE Hasmonean Judaea, where
+    // Pompey had left Hyrcanus high priest without the crown (the world's phase for 63 to 41 BCE)
     const line = lensLine(lensDiff(at('calendar-46bce'), stateInYear(-100), [29.9, 31.2], 600, deps));
-    expect(line).toMatch(/^Inside, 100 BCE: the Ptolemaic Kingdom, the Hasmonean kingdom and the Libyans\. Outside, 46 BCE: the Ptolemaic Kingdom and the Hasmonean kingdom as Rome’s clients/);
-    expect(line).not.toMatch(/Egypt|Hasmonean Judaea|Judaea as/);
+    expect(line).toMatch(/^Inside, 100 BCE: the Ptolemaic Kingdom, the Hasmonean kingdom and the Libyans\. Outside, 46 BCE: the Ptolemaic Kingdom and Hasmonean Judaea as Rome’s clients/);
+    expect(line).not.toMatch(/Egypt|Hasmonean kingdom as/);
+    // never the region's own label for it, beside the power's name across the rim
+    expect(line.replace(/Hasmonean Judaea/g, '')).not.toMatch(/Judaea/);
+  });
+
+  it('sets a bare name apart from one with a status, so the status is not read as both’s', () => {
+    // Egypt still the Ptolemies' after Pharsalus, Numidia Rome's client; by 46 Egypt the client, Numidia a province
+    const line = lensLine(lensDiff(at('calendar-46bce'), lensState(at('pharsalus-48bce')), [20, 32], 1500, deps));
+    expect(line).toMatch(/^Inside, 48 BCE: the Ptolemaic Kingdom; Numidia as Rome’s client\. /);
+    expect(line).toMatch(/Outside, 46 BCE: the Ptolemaic Kingdom as Rome’s client and Numidia as a Roman province\.$/);
+    expect(line).not.toMatch(/the Ptolemaic Kingdom and Numidia as Rome’s client\b/);
+  });
+
+  it('says no name twice on one side: Carthage the city is Carthage the power', () => {
+    // the names a side gives, without the words on how each stood
+    const sidesOf = (line: string): string[] => {
+      const two = /^Inside, [^:]+: (.*?)\. Outside, [^:]+: (.*)\.$/.exec(line);
+      if (two) return [two[1], two[2]];
+      const one = /^(?:Inside|Outside), [^:]+: (.*); (?:inside|outside), [^;]*$/.exec(line);
+      return one ? [one[1]] : [];
+    };
+    const namesIn = (side: string) =>
+      side
+        .split(/; |, | and /)
+        .map((x) => x.replace(/^(?:refounded as|renamed|called) /, '').replace(/ (?:under|as) .*$| (?:contested|held for a moment|in a breakaway state|lost to Rome)$/, '').replace(/^the /i, '').trim().toLowerCase())
+        .filter((x) => x && !/^\w+ more\b/.test(x));
+    const once = (line: string, what: string) => {
+      for (const side of sidesOf(line)) {
+        const names = namesIn(side);
+        expect(names.length, `${what}: ${line}`).toBe(new Set(names).size);
+      }
+    };
+    // Archimedes' tomb, its glass turned back to 209 BCE, at the sizes a screen gives it: the city
+    // and the Carthaginians' state are one name, said once
+    const i = at('archimedes-tomb-75bce');
+    const c = lensDefault(i, deps)!;
+    for (const r of [600, 900, 1200]) {
+      const line = lensLine(lensDiff(i, c, c.center, r, deps));
+      expect(line.split('. Outside')[0].match(/\bCarthage\b/g)?.length, `${r} km: ${line}`).toBe(1);
+      once(line, `archimedes, ${r} km`);
+    }
+    const sw = at('social-war-91bce');
+    const s = lensDefault(sw, deps)!;
+    expect(lensLine(lensDiff(sw, s, s.center, 1200, deps)).split('. Outside')[0].match(/\bCarthage\b/g)?.length).toBe(1);
+    // and every entry's own glass, and the wide ones a screen fits to the lands that changed
+    for (let k = 0; k < EVENTS.length; k++) {
+      const d = lensDefault(k, deps);
+      if (!d) continue;
+      for (const r of [d.radiusKm, 900, 1200]) once(lensLine(lensDiff(k, d, d.center, r, deps)), `${EVENTS[k].id}, ${r} km`);
+    }
   });
 
   it('a destruction: what stood, and no longer', () => {
@@ -534,6 +585,21 @@ describe('the authored pairs', () => {
     }
   });
 
+  it('each fit the four lines a laptop’s glass shows, with any doubt beside its claim', () => {
+    // a 1280 by 800 laptop shows about 160 characters whole, in the strip or in the glass; a longer
+    // line is cut, and the cut fell on the doubt (Bar Kokhba's 'the colony Dio..')
+    expect(LINE_MAX).toBeLessThanOrEqual(160);
+    for (const p of LENS_PAIRS) expect(p.line.length, `${p.event}: ${p.line}`).toBeLessThanOrEqual(LINE_MAX);
+    const line = (id: string) => LENS_PAIRS.find((p) => p.event === id)!.line;
+    // the doubt comes with the claim, first in its half, so no cut can leave the claim alone
+    expect(line('bar-kokhba-132ce')).toMatch(/Outside, 132 CE: Aelia Capitolina, the colony Dio blames for the revolt\b/);
+    expect(line('rome-founding-753bce')).toMatch(/Outside, 753 BCE: all of Latium drawn as Rome’s from the legend’s date\./);
+    expect(line('alesia-52bce')).toMatch(/Outside, 52 BCE: the three Gauls drawn as Roman provinces, though Augustus organized them only later\./);
+    expect(line('dacian-wars-101ce')).toMatch(/Outside, 101 CE: Dacia drawn as a Roman province from the first of two wars/);
+    // what the founding's line leaves out is in its note, which a glass over Latium keeps
+    expect(hedgeOf('rome-founding-753bce')).toMatch(/one community slowly/);
+  });
+
   it('say only what the map shows between the two', () => {
     const diffOf = (id: string) => {
       const p = LENS_PAIRS.find((q) => q.event === id)!;
@@ -609,6 +675,48 @@ describe('where the map is more certain than the sources', () => {
     expect(lensCaveats(lensDiff(i, c, c.center, c.radiusKm, deps), [])).not.toContain(hedge);
     // and another entry on the screen has no use for it
     expect(lensCaveats(lensDiff(at('pydna-168bce'), stateInYear(-200), [22.88, 37.91], 400, deps), [])).not.toContain(hedge);
+  });
+
+  it('a note follows the overstatement: any glass over the region, drawn as Rome’s in the note’s years', () => {
+    const achaea = hedgeOf('carthage-corinth-146bce')!;
+    const latium = hedgeOf('rome-founding-753bce')!;
+    expect(LENS_HEDGES.find((h) => h.region === 'achaea')).toMatchObject({ from: -146, to: -28, hedge: achaea });
+    expect(LENS_HEDGES.find((h) => h.region === 'latium')).toMatchObject({ from: -753, to: -509, hedge: latium });
+    // Actium's screen, its glass turned to 147 BCE over Greece: Achaea a province on the map in 31 BCE
+    const actium = lensDiff(at('actium-31bce'), stateInYear(-147), [22.9, 38.5], 600, deps);
+    expect(lensLine(actium)).toMatch(/Achaea/);
+    expect(lensCaveats(actium, [])[0]).toBe(achaea);
+    // and Actium's own glass, and Athens in 86 BCE, the historian's flag
+    for (const id of ['actium-31bce', 'sulla-athens-86bce']) {
+      const k = at(id);
+      const c = lensDefault(k, deps)!;
+      expect(lensCaveats(lensDiff(k, c, c.center, c.radiusKm, deps), []), id).toContain(achaea);
+    }
+    // a province of its own from 27 BCE: no note once both sides are past it
+    expect(lensCaveats(lensDiff(at('first-settlement-27bce'), stateInYear(-20), [22.9, 38.5], 600, deps), [])).not.toContain(achaea);
+    // nor for a sliver of it at the rim (Archimedes' tomb, at Syracuse)
+    const ar = at('archimedes-tomb-75bce');
+    const arc = lensDefault(ar, deps)!;
+    expect(lensCaveats(lensDiff(ar, arc, arc.center, 600, deps), [])).not.toContain(achaea);
+    // Latium under the kings: every regal entry's own glass says 'Latium under Rome', and keeps the note
+    for (const id of ['syracuse-733bce', 'alphabet-700bce', 'tullus-alba-673bce', 'augury-priesthoods-650bce', 'ancus-ostia-642bce', 'tarquinius-priscus-616bce']) {
+      const k = at(id);
+      const c = lensDefault(k, deps)!;
+      const d = lensDiff(k, c, c.center, c.radiusKm, deps);
+      expect(lensLine(d), id).toMatch(/Latium under Rome/);
+      const notes = lensCaveats(d, lensBetween(k, c, c.center, c.radiusKm, deps));
+      // first, so the strip's two notes keep it
+      expect(notes[0], id).toBe(latium);
+      expect(notes.filter((n) => n === latium).length, id).toBe(1);
+    }
+    // the founding's own glass keeps it under the line it completes, once
+    const f = at('rome-founding-753bce');
+    const fc = lensDefault(f, deps)!;
+    const fd = lensDiff(f, fc, fc.center, fc.radiusKm, deps);
+    expect(lensLine(fd)).toBe(fc.line);
+    expect(lensCaveats(fd, []).filter((n) => n === latium)).toEqual([latium]);
+    // the Republic's Latium, both sides past the kings: no note
+    expect(lensCaveats(lensDiff(at('veii-396bce'), stateInYear(-450), [12.5, 41.9], 600, deps), [])).not.toContain(latium);
   });
 
   it('Bar Kokhba: Aelia Capitolina as Dio’s cause, not a dated fact', () => {
