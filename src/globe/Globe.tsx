@@ -281,13 +281,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const x = fw > 2 * r + 16 ? Math.min(free.r - r - 8, Math.max(free.l + r + 8, at.x)) : (free.l + free.r) / 2;
     let y = fh > 2 * r + 16 ? Math.min(free.b - r - 8, Math.max(free.t + r + 8, at.y)) : (free.t + free.b) / 2;
     // on a phone the strip can only go under the glass: where the map is tall enough, the glass sits
-    // up enough to leave it room
-    if (narrow && fh > 2 * r + 16 && free.b - (y + r) < LENS_STRIP_ROOM) y = Math.max(Math.min(y, free.b - r - LENS_STRIP_ROOM), free.t + r + 8);
-    // the glass stays on its subject: where the ground asked for is off the free area, or the glass
-    // had to stand off it to fit, the camera brings that ground under the glass first, and the glass
-    // opens once it has landed
-    const off = p ? Math.hypot(p.x - x, p.y - y) : Infinity;
-    if (!ask.placed && (!inFree(p) || off > r * 0.25)) {
+    // up enough to leave it room, as long as it still holds most of what it opened for
+    if (narrow && fh > 2 * r + 16 && free.b - (y + r) < LENS_STRIP_ROOM) y = Math.max(y - r * 0.5, Math.min(y, free.b - r - LENS_STRIP_ROOM), free.t + r + 8);
+    // a lens asked for at ground off the free area: the camera brings that ground under the glass
+    // first, and the glass opens once it has landed
+    if (!ask.placed && !inFree(p)) {
       const v = engine.view();
       const mid = engine.screenOf(v.lonlat);
       // the ground that will sit where the view's middle is once the place stands at (x, y)
