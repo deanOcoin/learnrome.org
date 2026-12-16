@@ -244,9 +244,11 @@ export function lensDiff(screen: number | LensState, lens: number | LensState, c
   // a client kingdom drawn on the other side as a power in its own right is that power, named as
   // the world names it in the client's own year: Pompey left Hyrcanus high priest without the
   // crown, so the client of 63 to 41 BCE is Hasmonean Judaea, not the Hasmonean kingdom
+  // (and one drawn as a power on its own side too: Zama's Numidia, the client region and the
+  // Kingdom of Numidia, is one state, said once)
   const clientAs = (mine: Holders, theirs: Holders, region: RegionId) => {
     const c = mine.clients.get(region);
-    return c && theirs.rulerIds.get(region) === c.id ? c.name : undefined;
+    return c && (theirs.rulerIds.get(region) === c.id || mine.polities.has(c.id)) ? c.name : undefined;
   };
   const differ = [...c.count].filter(([region]) => (sA[region] ?? 'unshown') !== (sB[region] ?? 'unshown'));
   // the same power drawn there on both sides is no change: left to the world on one side, a rival
@@ -1021,7 +1023,10 @@ export function lensCaveats(d: LensDiff, between: readonly string[], sourcesOf?:
   for (const h of LENS_HEDGES) {
     if (h.region) {
       const region = h.region;
-      const shown = d.regionsIn ? d.regionsIn.includes(region) : anchorIn(region, d.center, d.radiusKm);
+      // a region the line names counts wherever the glass shows it; one it does not name only where
+      // its label stands well inside the rim (Latium's, 560 km from Syracuse, is no note there)
+      const named = d.territory.some((t) => t.region === region);
+      const shown = (d.regionsIn ? d.regionsIn.includes(region) : anchorIn(region, d.center, d.radiusKm)) && (named || anchorIn(region, d.center, d.radiusKm * 0.8));
       const early = (s: LensState) => s.year >= (h.from ?? -Infinity) && s.year <= (h.to ?? Infinity) && ROMAN(T.stateAt(s.index)[region]);
       if (shown && (early(d.screen) || early(d.lens))) push(h.hedge);
       continue;
@@ -1029,7 +1034,9 @@ export function lensCaveats(d: LensDiff, between: readonly string[], sourcesOf?:
     const at = h.event == null ? undefined : byId.get(h.event);
     if (at != null && h.center && at === d.screen.index && d.screen.year === EVENTS[at].year && km(h.center, d.center) <= d.radiusKm) push(h.hedge);
   }
-  if (d.layers.includes('territory') && d.territory.length) out.push('The map colors whole provinces, not exact borders.');
+  // a hedge already says the map's color overstates: then the general note gives its place to the
+  // particular ones below (a line's own works dated roughly, a legend in between)
+  const hedged = out.length > 0;
   if (d.territory.some((t) => t.screen === 'transient' || t.lens === 'transient')) out.push('Held, but not for long is hindsight: no one at the time knew it would not last.');
   // two of each at most, legends before reconstructions, the latest sources first: a strip, not a list
   const entries = between.map((id) => EVENTS[byId.get(id) ?? -1]).filter((e): e is RomeEvent => !!e);
@@ -1046,6 +1053,8 @@ export function lensCaveats(d: LensDiff, between: readonly string[], sourcesOf?:
     const names = listed(rough.slice(0, 3));
     out.push(`${names.charAt(0).toUpperCase()}${names.slice(1)} ${rough.length === 1 ? 'is' : 'are'} dated only roughly.`);
   }
+  // the general note last: the strip keeps two, and the particular ones say more
+  if (!hedged && d.layers.includes('territory') && d.territory.length) out.push('The map colors whole provinces, not exact borders.');
   return out;
 }
 

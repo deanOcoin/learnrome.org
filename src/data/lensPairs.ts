@@ -124,7 +124,7 @@ export const LENS_PAIRS: LensPair[] = [
     lens: 223,
     center: [49.5, 31.5],
     radiusKm: 700,
-    line: 'Inside, 223 CE: Persis, the old Achaemenid heartland. Outside, 224 CE: the Sasanian Empire, after Ardashir defeated and killed the last Arsacid ruler.',
+    line: 'Inside, 223 CE: Persis, the old Achaemenid heartland. Outside, 224 CE: the Sasanian Empire, after Ardashir killed the last Arsacid ruler of Parthia.',
   },
   {
     event: 'constantinople-330ce',

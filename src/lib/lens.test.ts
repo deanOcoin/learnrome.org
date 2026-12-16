@@ -408,10 +408,16 @@ describe('lensCaveats', () => {
     const between = lensBetween(i, c, c.center, c.radiusKm, deps);
     expect(between).toContain('rome-founding-753bce');
     const notes = lensCaveats(d, between);
-    expect(notes).toContain('The map colors whole provinces, not exact borders.');
+    // Latium under the kings has its own note, which says the map's color runs ahead of the ground:
+    // the general one gives way to it, and to the legend
+    expect(notes[0]).toMatch(/Latium/);
+    expect(notes).not.toContain('The map colors whole provinces, not exact borders.');
     expect(notes.some((n) => /a legend, to be read as story, not record\.$/.test(n))).toBe(true);
     const t = lensDiff(at('trajan-parthia-114ce'), stateInYear(113), [44.58, 33.09], 600, deps);
     expect(lensCaveats(t, [])).toContain('Held, but not for long is hindsight: no one at the time knew it would not last.');
+    // and where no note of its own speaks for the ground, the general one stands, last
+    const tn = lensCaveats(t, []);
+    expect(tn[tn.length - 1]).toBe('The map colors whole provinces, not exact borders.');
   });
 
   it('a source written long after, in the reading’s own words', async () => {
@@ -469,6 +475,25 @@ describe('lensBetween', () => {
     expect(changedHere('dacian-wars-101ce', [23.31, 45.62], 600, deps)).toBe('Dacia as a Roman province');
     // there for a place alone: nothing to add
     expect(changedHere('vesuvius-79ce', [14.49, 40.75], 200, deps)).toBe(null);
+  });
+});
+
+describe('the historian’s second reading', () => {
+  it('limits a claim as the corpus does, says one state once, and keeps a region’s note off a sliver at the rim', () => {
+    // Arsacid kings ruled Armenia until 428: the one Ardashir killed was Parthia's
+    expect(LENS_PAIRS.find((x) => x.event === 'sassanids-224ce')?.line ?? '').toMatch(/last Arsacid ruler of Parthia/);
+    // Zama: the client region and the Kingdom of Numidia are one state, named once on its side
+    const z = at('zama-202bce');
+    const zc = lensDefault(z, deps)!;
+    const outside = lensLine(lensDiff(z, zc, zc.center, zc.radiusKm, deps)).split(/Inside,/)[0];
+    expect((outside.match(/Numidia/g) ?? []).length).toBeLessThanOrEqual(1);
+    // the Peloponnesian War's glass over Syracuse grazes Latium at its rim: no Latium note there
+    const p = at('peloponnesian-war-431bce');
+    const pc = lensDefault(p, deps);
+    if (pc) {
+      const pd = lensDiff(p, pc, pc.center, pc.radiusKm, deps);
+      expect(lensCaveats(pd, lensBetween(p, pc, pc.center, pc.radiusKm, deps)).some((n) => /Latium/.test(n))).toBe(false);
+    }
   });
 });
 
