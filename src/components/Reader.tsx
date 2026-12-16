@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useApp } from '../lib/useAppState';
 import { DUR, EASE_GLIDE, EASE_LEAVE, motionOK, play, useStepCadence } from '../lib/motion';
-import { formatYear, type RomeEvent } from '../types';
+import { formatEventRange, formatYear, type RomeEvent } from '../types';
 import { readingKey, usePauseOnRead, useNewReadingAtTop } from './BottomSheet';
 import { ArrowGlyph } from './ui';
 import WayBack from './WayBack';
@@ -330,7 +330,7 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
       </button>
     );
   }
-  const kicker = onPath ? (dir < 0 ? 'Stop before' : 'Next stop') : dir < 0 ? 'Before' : 'Next';
+  const kicker = onPath ? (dir < 0 ? 'Previous stop' : 'Next stop') : dir < 0 ? 'Previous' : 'Next';
   const label = event ? event.title : dir < 0 ? 'The beginning' : 'The end';
   return (
     <button
@@ -349,10 +349,11 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
       </span>
       <span className={`min-w-0 ${event ? '' : 'opacity-35'}`}>
         {/* the word gives way before the year does. plain words in the footer's own small type:
-            'Before · 217 BCE', the word a step stronger than its year */}
+            'Previous · 217 BCE', the word a step stronger than its year; an entry that runs over
+            years says its span, so Cannae's next reads 215–211 BCE and not 215 alone */}
         <span className={`tnum flex min-w-0 gap-1 text-[11.5px] leading-[1.35] text-ink-dim ${dir > 0 ? 'justify-end' : ''}`}>
           <span className="truncate font-medium text-ink/80">{kicker}</span>
-          {event && <span className="shrink-0">{`· ${formatYear(event.year)}`}</span>}
+          {event && <span className="shrink-0">{`· ${formatEventRange(event)}`}</span>}
         </span>
         {/* two lines, so the next title can be read whole before it's chosen, balanced so the
             second is never one word on its own */}
