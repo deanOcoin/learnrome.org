@@ -6,14 +6,23 @@
 /* a name whose point lies on Rome's gold or on bright sand (engine.ts groundNames). its ink at its
    usual step was no brighter than the ground under it and only the halo held it, which a grayscale
    shot lost: Samosata at 1.6:1 on Trajan's gold, Damascus and Memphis under 1.5:1 on the sand. here
-   it is ivory, never thinned, on a denser and wider dark halo */
+   it is ivory, never thinned, on a denser and wider dark halo: a crisp dark edge a pixel round
+   each letter (a blurred halo alone spread too thin over the palest sand), then a soft one */
 .gl-label.gl-ground {
+  --gl-edge: color-mix(in srgb, var(--color-space) 82%, transparent);
+  --gl-edge-2: color-mix(in srgb, var(--color-space) 64%, transparent);
   text-shadow:
-    0 0 1px var(--color-space),
-    0 0 2px color-mix(in srgb, var(--color-space) 92%, transparent),
+    1px 0 0 var(--gl-edge),
+    -1px 0 0 var(--gl-edge),
+    0 1px 0 var(--gl-edge),
+    0 -1px 0 var(--gl-edge),
+    1px 1px 0 var(--gl-edge-2),
+    -1px 1px 0 var(--gl-edge-2),
+    1px -1px 0 var(--gl-edge-2),
+    -1px -1px 0 var(--gl-edge-2),
     0 0 3px color-mix(in srgb, var(--color-space) 80%, transparent),
-    0 0 7px color-mix(in srgb, var(--color-space) 62%, transparent),
-    0 0 14px color-mix(in srgb, var(--color-space) 40%, transparent);
+    0 0 8px color-mix(in srgb, var(--color-space) 55%, transparent),
+    0 0 14px color-mix(in srgb, var(--color-space) 35%, transparent);
 }
 .gl-label.gl-ground.gl-place,
 .gl-label.gl-ground.gl-region,
