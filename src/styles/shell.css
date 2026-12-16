@@ -822,9 +822,3 @@
 .dock-frame[data-narrow] .tl-legend {
   display: none;
 }
-/* and the era's name the readout says after the year where the era's band is too narrow for it
-   (Whole story): beside the reading it ran under Whole story, and the year at the top left of the
-   globe says the era already */
-.dock-frame[data-narrow] text.tl-halo:not(.tnum) {
-  display: none;
-}

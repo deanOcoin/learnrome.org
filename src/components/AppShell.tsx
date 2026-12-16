@@ -457,7 +457,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // a path just left, offered back for a few seconds where its bar was (PathLeft): which path,
   // the stop it was left at, and the event the reader was on (it goes on any move)
   const [left, setLeft] = useState<{ id: string; at: number; from: string; focus: boolean } | null>(null);
-  const leftShown = !!left && !app.tour && left.from === app.event.id && !sheetTall && !storyOfferShown;
+  // (and not while the time lens has a phone's map: its words stand where the note would. the note
+  // comes back as the lens closes)
+  const leftShown = !!left && !app.tour && left.from === app.event.id && !sheetTall && !storyOfferShown && !(lensUp && !side);
   useEffect(() => {
     if (left && (left.from !== app.event.id || app.tour || app.playing || app.showLanding || app.rulers || app.story)) setLeft(null);
   }, [left, app.event.id, app.tour, app.playing, app.showLanding, app.rulers, app.story]);
@@ -1447,7 +1449,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             <PlayControls shown={growing} />
             <div className="min-w-0 flex-1" style={steppedBack}>
               <FilmFollows events={app.events}>
-                {(film) => <Timeline events={app.events} index={film ?? growing ?? app.index} onSelect={app.jumpFree} visible={app.visibleSet} compact={vp.h < 700} />}
+                {(film) => <Timeline events={app.events} index={film ?? growing ?? app.index} onSelect={app.jumpFree} visible={app.visibleSet} compact={vp.h < 700} noEra={runsDown} />}
               </FilmFollows>
             </div>
           </div>

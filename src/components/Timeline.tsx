@@ -159,6 +159,9 @@ interface Props {
   visible?: Set<number>;
   /** short screens: a lower strip */
   compact?: boolean;
+  /** never say the era's name after the year (beside the reading on a phone on its side, where the
+      year over the globe says it already): its room is not kept either */
+  noEra?: boolean;
 }
 
 // how the bar is laid out: the whole story is always on it, on one scale that is opened up where
@@ -204,7 +207,7 @@ interface Pointer {
   touch: boolean;
 }
 
-export default function Timeline({ events, index, onSelect, visible, compact = false }: Props) {
+export default function Timeline({ events, index, onSelect, visible, compact = false, noEra = false }: Props) {
   const { READ_Y, TICK_BASE, ERA_Y, ERA_H, H, LEGEND_Y, HILL, TICK_K } = dimsFor(compact);
   const shares = useExtentShares();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -630,7 +633,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
   const readTop = READ_Y - 11;
   const readRight = readTop < switchH + 2 ? w - SWITCH_W - 8 : w - PAD;
   // the era's name goes where the dock is too short for it beside the year: it would run under the switch
-  const eraName = band && !band.text ? band.era.name : null;
+  const eraName = band && !band.text && !noEra ? band.era.name : null;
   const eraFull = eraName ? Math.ceil(8 + textWidth(READOUT_ERA_FONT, eraName)) : 0;
   const readEra = eraName && readRight - PAD - 2 * yearHalf >= eraFull ? eraName : null;
   const eraW = readEra ? eraFull : 0;
