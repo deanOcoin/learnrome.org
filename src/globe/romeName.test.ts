@@ -9,7 +9,8 @@ import { REGION_META } from '../data/regionMeta';
 import regionsRaw from '../data/regions.json';
 import globeRaw from '../data/regions-globe.json';
 import { inPolygon, type LonLat } from './geo';
-import { romeLands, romeName } from './romeName';
+import { romeLands, romeName, storyLandAt } from './romeName';
+import { makePrelude, PRELUDE_S } from '../lib/preludeScript';
 import type { RegionId } from '../types';
 
 const features = (regionsRaw as unknown as { features: { id: string; geometry: { coordinates: number[][][][] } }[] }).features;
@@ -74,6 +75,34 @@ describe("Rome's name on the globe", () => {
       }
     });
     expect(seen).toBeGreaterThan(0);
+  });
+
+  it("is on Latium in every frame of the opening's film, the film's own name for Rome's land included", () => {
+    const view = { at: [12.5, 41.9] as LonLat, d: 3 };
+    const latium = polys.get('latium')!;
+    const off: string[] = [];
+    let seen = 0;
+    for (const compact of [false, true]) {
+      const film = makePrelude({ start: view, end: view, compact, events: EVENTS });
+      for (let t = 0; t <= PRELUDE_S; t += 0.1) {
+        const f = film.at(t).frame;
+        const i = f.roman ? EVENTS.findIndex((e) => e.id === f.roman) : -1;
+        if (i < 0) continue;
+        // the lands the engine is handed for this frame (Globe.tsx romanAfter), in the frame's year
+        const named = romeName(timeline.stateAt(i), f.year, lands, arcs);
+        for (const m of film.cast.marks) {
+          if (m.glyph !== 'land' || m.text !== 'Rome' || !((f.marks[m.id] ?? 0) > 0)) continue;
+          seen += 1;
+          const at = storyLandAt(m.text, [m.at[0], m.at[1]], named);
+          if (f.year > 476 || !latium.some((p) => inPolygon(at, p))) off.push(`${t.toFixed(1)} s, ${f.year}: "Rome" at ${at}`);
+        }
+      }
+    }
+    // the widest empire's beat, 114 CE, about 18 s in
+    expect(seen).toBeGreaterThan(0);
+    expect(off).toEqual([]);
+    // a land's name that is not Rome's keeps its own place
+    expect(storyLandAt('Parthia', [52.5, 31.5], at('trajan-parthia-114ce'))).toEqual([52.5, 31.5]);
   });
 
   it('says nothing where Rome holds nothing', () => {

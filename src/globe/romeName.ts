@@ -108,6 +108,16 @@ export function romeLands(regions: readonly { id: string; polys: LonLat[][][] }[
   return out;
 }
 
+/**
+ * where a story writes its own name for Rome's land (the film's "Rome" beside Parthia, the Kushans
+ * and Han China): where the globe writes it. a land's name that says what romeName says stands on
+ * romeName's region, so "Rome" is on Latium while the west holds it, never on Anatolia (a first
+ * visit read the empire's name over Galatia as Rome being in Turkey). any other name keeps its own place
+ */
+export function storyLandAt(text: string, at: LonLat, named: RomeName | null): LonLat {
+  return named && text === named.text ? named.at : at;
+}
+
 export function romeName(control: Record<string, ControlStatus>, year: number, lands: readonly RomeLand[], arcs: readonly { a: string; b: string }[]): RomeName | null {
   const held = lands.filter((l) => holds(control[l.id]));
   if (!held.length) return null;

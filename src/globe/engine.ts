@@ -57,7 +57,7 @@ import { LabelLayer, isGlyph, type LabelSpec } from './labels';
 import { loadStars, skyMatrix } from './stars';
 import { World, drawOrder, type ActivePhase } from './world';
 import { boxOf, capOf, densify, inBox, inPolygon, raySphere, toLonLat, toVec, type Box, type LonLat } from './geo';
-import { romeLands, romeName, type RomeLand } from './romeName';
+import { romeLands, romeName, storyLandAt, type RomeLand } from './romeName';
 import { WORK_LOOKS, besideOf, labelOf, nearestLine, partsOf, sitesIn, stands, type WorkPart } from './works';
 import type { ControlStatus, Marker, Movement, RegionId, RegionMeta, RivalId } from '../types';
 import type { SiteWork, Work } from '../data/works/types';
@@ -2220,7 +2220,14 @@ export class GlobeEngine {
       const pt = this.point;
       if (pt && !pt.region) specs.push({ id: 'point', at: pt.at, text: '', kind: 'marker', priority: 2600, pinned: true, over: true, glyph: 'ring', variant: 'gl-point' });
     }
-    if (this.storyLayer.active) specs.push(...this.storyLayer.labelSpecs());
+    if (this.storyLayer.active) {
+      for (const s of this.storyLayer.labelSpecs()) {
+        // a story's own name for Rome's land stands where the globe's would, on Latium to 476 (the
+        // film's frames hand the engine the app's own fold of the corpus, so named is the app's)
+        if (s.kind === 'polity') s.at = storyLandAt(s.text, s.at, named);
+        specs.push(s);
+      }
+    }
     // called from inside the frame, which places the new names straight away
     this.labels.set(specs);
   }
