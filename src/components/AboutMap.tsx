@@ -100,7 +100,7 @@ export default function AboutMap({ onClose }: Props) {
               href="/licenses/NOTICE.txt"
               target="_blank"
               rel="noopener"
-              className="text-ink underline decoration-line-bright underline-offset-2 transition-colors hover:text-accent hover:decoration-accent"
+              className="text-ink underline decoration-line-bright underline-offset-2 transition-colors hover:decoration-ink"
             >
               notices
             </a>

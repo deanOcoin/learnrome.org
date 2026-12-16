@@ -5,8 +5,8 @@
 
 @layer components {
   /* a place named in the reading. it stays the word it is, in the paragraph's own face and
-     colour, over a fine gold underline. pointed at, the underline firms up and a soft wash of
-     gold fades in behind the word */
+     colour, over a fine ivory underline. pointed at, the underline firms up and a soft wash of
+     ivory fades in behind the word */
   .place-link {
     position: relative;
     /* the wash sits behind the word but in front of whatever the paragraph sits on */
@@ -20,7 +20,7 @@
     text-decoration-line: underline;
     text-decoration-style: solid;
     text-decoration-thickness: 1px;
-    text-decoration-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+    text-decoration-color: color-mix(in srgb, var(--color-ink) 38%, transparent);
     text-underline-offset: 3px;
     text-decoration-skip-ink: auto;
     transition: text-decoration-color var(--dur-quick) ease;
@@ -33,24 +33,20 @@
     inset: 0 -4px;
     z-index: -1;
     border-radius: 6px;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--color-accent) 16%, transparent),
-      color-mix(in srgb, var(--color-accent) 6%, transparent)
-    );
+    background: color-mix(in srgb, var(--color-ink) 9%, transparent);
     opacity: 0;
     transition: opacity var(--dur-quick) ease;
   }
   .place-link:focus-visible,
   .place-link:active {
-    text-decoration-color: var(--color-accent);
+    text-decoration-color: var(--color-ink);
   }
   .place-link:active::after {
     opacity: 1;
   }
   @media (hover: hover) {
     .place-link:hover {
-      text-decoration-color: var(--color-accent);
+      text-decoration-color: var(--color-ink);
     }
     .place-link:hover::after {
       opacity: 1;
@@ -96,12 +92,7 @@
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--color-panel-3) 85%, transparent),
-      color-mix(in srgb, var(--color-panel-3) 30%, transparent) 70%,
-      transparent
-    );
+    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
     opacity: 0;
     transition: opacity var(--dur-quick) ease;
   }
@@ -113,14 +104,10 @@
       opacity: 1;
     }
   }
-  /* where the reader is: a warmth of gold that fades away from its number */
+  /* where the reader is: a flat ivory fill and an edge */
   .recap-stop[aria-current]::before {
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--color-accent) 14%, transparent),
-      color-mix(in srgb, var(--color-accent) 4%, transparent) 60%,
-      transparent
-    );
+    background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 22%, transparent);
     opacity: 1;
   }
   .recap-num {
@@ -128,37 +115,21 @@
     letter-spacing: 0.02em;
   }
   .recap-stop[aria-current] .recap-num {
-    text-shadow: 0 0 10px color-mix(in srgb, var(--color-accent) 55%, transparent);
+    color: var(--color-ink);
   }
 }
 
-/* the card the recap sits in: a quiet surface with the plate's lit corner, and a little gold light
-   pooled in that corner */
+/* the card the recap sits in: a quiet surface, flat */
 .recap-card {
   isolation: isolate;
-  box-shadow: 0 18px 40px -28px color-mix(in srgb, var(--color-space) 95%, transparent);
-}
-.recap-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(120% 45% at 0% 0%, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 70%);
-  pointer-events: none;
+  box-shadow: none;
 }
 
 /* a hairline that fades out to the right, in place of a hard top border: the border stays (it
    holds the box to the size it was) and the line is painted into it */
 .fade-rule {
   border-top: 1px solid transparent;
-  background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--color-line-bright) 85%, transparent),
-      color-mix(in srgb, var(--color-line) 50%, transparent) 55%,
-      transparent
-    )
-    top left / 100% 1px no-repeat border-box;
+  background: linear-gradient(90deg, var(--color-rule), transparent) top left / 100% 1px no-repeat border-box;
 }
 
 /* a row in a region's history: a surface (index.css) that, pointed at, takes a lit gold edge and a
@@ -183,12 +154,7 @@
 .history-row::before {
   inset: -1px;
   padding: 1px;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-accent) 70%, transparent),
-    color-mix(in srgb, var(--color-accent) 18%, transparent) 40%,
-    color-mix(in srgb, var(--color-accent) 6%, transparent)
-  );
+  background: color-mix(in srgb, var(--color-ink) 34%, transparent);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -200,7 +166,7 @@
 .history-row::after {
   inset: 0;
   z-index: -1;
-  background: radial-gradient(110% 130% at 0% 0%, color-mix(in srgb, var(--color-accent) 11%, transparent), transparent 65%);
+  background: color-mix(in srgb, var(--color-ink) 4%, transparent);
 }
 .history-row:focus-visible::before,
 .history-row:focus-visible::after {
@@ -213,7 +179,7 @@
   }
 }
 .history-row[aria-current] {
-  box-shadow: 0 10px 28px -16px color-mix(in srgb, var(--color-accent) 55%, transparent);
+  box-shadow: none;
 }
 .history-row[aria-current]::before {
   opacity: 0.6;
@@ -221,7 +187,7 @@
 
 /* a power's phase, the one in the year on screen: the patina surface and its own soft glow */
 .phase-now {
-  box-shadow: 0 10px 26px -16px color-mix(in srgb, var(--color-patina) 55%, transparent);
+  box-shadow: none;
 }
 
 /* 'Now' between what has happened and what hasn't: a gold hairline that fades as it goes */

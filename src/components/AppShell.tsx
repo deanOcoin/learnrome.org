@@ -4,7 +4,7 @@
 // runs along the bottom; on a narrow one the reader becomes a sheet and the timeline its footer.
 // same components, same state, same behaviour: only the docking changes
 
-import { forwardRef, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { forwardRef, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
 import type { PathLeftProps, PathStageProps } from './TourBar';
 import { lazyOr } from '../lib/lazyOr';
 import { AppProvider, useApp } from '../lib/useAppState';
@@ -44,6 +44,8 @@ import GlobePlaceholder, { globeSpot } from './GlobePlaceholder';
 import Opening from './Opening';
 import { DUR, motionOK, useMotionOK } from '../lib/motion';
 import { useFindTargetVersion } from '../lib/findTarget';
+// whether the time lens is open, without the globe (lensBridge.ts)
+import { lensOpen, subscribeLens } from '../lib/lensBridge';
 
 // the globe's turns from the keyboard, as screen directions (x to the right, y down)
 const TURN_KEYS: Record<string, [number, number]> = { j: [-1, 0], l: [1, 0], i: [0, -1], k: [0, 1] };
@@ -124,6 +126,12 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       ownSnap.current = false;
     }
   }, []);
+  // the time lens, open on the globe: on a phone the sheet drops to its peek, so the lens has the map
+  const lensUp = useSyncExternalStore(subscribeLens, lensOpen, () => false);
+  useEffect(() => {
+    if (lensUp && !side && snapNow.current !== 'peek') snapOwn('peek');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lensUp]);
   // the sheet is at a peek because a path's stop put it there, and the reader has not moved it since
   const autoPeek = useRef(false);
   // the reader has pulled the sheet up during this path: a short screen stops folding it at every stop
@@ -825,8 +833,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // year while Rome grows: there it waits until the opening is over
   const keyWaits = !side && app.opening && keyBottom - 40 < topH + 10 + 84;
   // the opening's title stands where the key would on a desktop, and just under it on a phone: it
-  // comes with the first choice
-  const keyShown = !sheetTall && keyFits && !keyWaits && !(app.opening && (openingHero || openingUp));
+  // comes with the first choice. on a phone the time lens needs the map: the key waits while it is open
+  const keyShown = !sheetTall && keyFits && !keyWaits && !(app.opening && (openingHero || openingUp)) && !(lensUp && !side);
   // the play speed, beside the key while history plays on a side dock
   const speedShown = side && app.playing && !sheetTall;
   const [keyBox, setKeyBox] = useState<{ left: number; right: number; h: number } | null>(null);

@@ -13,9 +13,9 @@ export default function NotLoaded({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[64px] z-[70] flex justify-center px-4" role="alert">
-      <div className="glass-strong pointer-events-auto flex items-center gap-3 rounded-2xl py-2.5 pl-4 pr-2 text-[13px] text-ink">
+      <div className="glass-strong pointer-events-auto flex items-center gap-3 rounded-[6px] py-2.5 pl-4 pr-2 text-[13px] text-ink">
         <span>This part didn't load. Reloading the page usually brings it back.</span>
-        <button onClick={() => window.location.reload()} className="shrink-0 rounded-full border border-accent/45 bg-accent/12 px-3 py-1 text-[12px] text-accent">
+        <button onClick={() => window.location.reload()} className="btn-primary shrink-0 rounded-full px-3 py-1 text-[12px] font-medium">
           Reload
         </button>
         <button type="button" onClick={onClose} className="tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-dim hover:text-ink" aria-label="Close">

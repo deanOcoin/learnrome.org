@@ -144,7 +144,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                         active ? 'text-ink-dim hover:text-ink' : 'cursor-default text-ink-dim opacity-35'
                       }`}
                     >
-                      <span className="tnum w-5 shrink-0 text-[11px] font-medium text-accent/80">{items.length}</span>
+                      <span className="tnum w-5 shrink-0 text-[11px] font-medium text-ink-dim">{items.length}</span>
                       <span className="min-w-0 flex-1 truncate">{era.name}</span>
                     </button>
                   </li>
@@ -161,7 +161,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
             {!prose && failed && (
               <div role="alert" className="surface prose-body rounded-[14px] px-4 py-3 text-[14px] text-ink-dim">
                 Some of the corrections didn't arrive. They will try again when the connection is back, or{' '}
-                <button type="button" onClick={() => setAttempt((a) => a + 1)} className="text-accent underline-offset-2 hover:underline">
+                <button type="button" onClick={() => setAttempt((a) => a + 1)} className="text-ink underline-offset-2 hover:underline">
                   try now
                 </button>
                 .
@@ -232,7 +232,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                               </p>
                             </div>
                           </div>
-                          <div className="tnum mt-2.5 flex items-center gap-2 text-[11px] text-ink-dim transition-colors group-hover:text-accent">
+                          <div className="tnum mt-2.5 flex items-center gap-2 text-[11px] text-ink-dim transition-colors group-hover:text-ink">
                             <span>{formatYear(e.year)}</span>
                             <span className="opacity-40">·</span>
                             <span className="truncate">{e.title}</span>

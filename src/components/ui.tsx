@@ -280,7 +280,7 @@ export function AuthorLink() {
       href="https://github.com/deanOcoin"
       target="_blank"
       rel="noopener noreferrer"
-      className="text-ink underline decoration-line-bright underline-offset-2 transition-colors hover:text-accent hover:decoration-accent"
+      className="text-ink underline decoration-line-bright underline-offset-2 transition-colors hover:decoration-ink"
     >
       Dean Mostafa
     </a>
@@ -351,7 +351,7 @@ export function onlyLabel(tag: Tag | 'all'): string {
 /** the theme filter that's on, said where the timeline is, with a way to turn it off there */
 export function FilterChip({ tag, onClear, className = '' }: { tag: Tag | 'all'; onClear: () => void; className?: string }) {
   return (
-    <span className={`glass dlg-chip flex items-center gap-1 whitespace-nowrap rounded-full py-0.5 pl-3 pr-0.5 text-[11px] text-accent ${className}`}>
+    <span className={`glass dlg-chip flex items-center gap-1 whitespace-nowrap rounded-full py-0.5 pl-3 pr-0.5 text-[11px] text-ink ${className}`}>
       {onlyLabel(tag)}
       <button
         type="button"

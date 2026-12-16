@@ -141,7 +141,7 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
 
         <div className="shrink-0 px-5 pb-5 sm:px-7 sm:pb-6">
           <div className="rule-ticks" />
-          {/* pills: the gold one lit (.btn-accent), the others quiet glass (.dlg-btn, dialogs.css),
+          {/* pills: the first an ivory ring (.btn-accent), the others quiet hairlines (.dlg-btn, dialogs.css),
               each with its own hover and press. on a phone the row wraps: 14px between
               the rows keeps each button's 44px reach (.tap, about 6px past its edges) clear of the
               other row's. at 8px a press just under one button landed on the one below it */}
@@ -151,7 +151,7 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
             <button
               type="button"
               onClick={app.opening ? () => leaveFor(onExplore) : exit.close}
-              className="btn-accent tap rounded-full border px-3.5 py-1.5 font-medium text-accent"
+              className="btn-accent tap rounded-full border px-3.5 py-1.5 font-medium"
             >
               Just let me explore
             </button>
@@ -206,7 +206,7 @@ function PathCard({ card, wide, onStart }: { card: Card; wide: boolean; onStart:
             <span className="sr-only">Path {card.n + 1}.</span>
           </span>
           {partWay ? (
-            <span className="tnum text-[10.5px] font-medium text-accent">
+            <span className="tnum text-[10.5px] font-medium text-ink-dim">
               Stopped at {at + 1} of {stops.length}
             </span>
           ) : (
@@ -223,7 +223,7 @@ function PathCard({ card, wide, onStart }: { card: Card; wide: boolean; onStart:
           )}
         </div>
         <div
-          className="mt-1.5 text-[15.5px] leading-snug text-ink transition-colors duration-200 group-hover:text-accent"
+          className="mt-1.5 text-[15.5px] leading-snug text-ink transition-colors duration-200 group-hover:text-ink"
           style={{ fontFamily: 'var(--font-display)', fontWeight: 620, letterSpacing: '-0.014em' }}
         >
           {title}

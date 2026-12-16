@@ -28,7 +28,8 @@ export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, o
   const wandered = useWandered();
   const app = useApp();
   const show = `Show ${app.event.title}`;
-  const hint = wandered ? (
+  // (not while the time lens is open: on a phone it lay across the lens)
+  const hint = wandered && !open ? (
     <span key={app.event.id} className="ctl-back-label" aria-hidden="true">
       {show}
     </span>

@@ -40,10 +40,10 @@
   display: block;
   box-sizing: border-box;
   padding: 0.7em 0.9em 0.75em;
-  border: 1px solid var(--color-line-bright);
-  border-radius: 10px;
-  background: var(--color-panel-3);
-  box-shadow: 0 14px 32px -12px var(--color-space), 0 2px 6px color-mix(in srgb, var(--color-space) 45%, transparent);
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  background: var(--color-panel-2);
+  box-shadow: 0 14px 32px -12px var(--color-space);
   color: var(--color-ink);
   font-family: var(--font-ui);
   font-size: 0.875em;
@@ -92,16 +92,16 @@
   cursor: pointer;
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--color-ink) 38%, transparent);
   text-underline-offset: 3px;
 }
 .term-note-link:active,
 .term-note-link:focus-visible {
-  text-decoration-color: var(--color-accent);
+  text-decoration-color: var(--color-ink);
 }
 @media (hover: hover) {
   .term-note-link:hover {
-    text-decoration-color: var(--color-accent);
+    text-decoration-color: var(--color-ink);
   }
 }
 

@@ -402,7 +402,7 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
           onBlur={(e) => {
             if (!inside(e.relatedTarget)) setChosen(null);
           }}
-          className={`tap inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-accent transition-opacity hover:opacity-75 ${chosen != null ? '' : 'invisible'}`}
+          className={`tap inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-ink transition-opacity hover:opacity-75 ${chosen != null ? '' : 'invisible'}`}
         >
           Go to this moment
           <ArrowGlyph dir="right" size={10} />
@@ -486,7 +486,7 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
               <button
                 type="button"
                 onClick={() => exit.leaveWith(() => onJumpToYear(m.year), () => app.setShowGlance(true))}
-                className="tap reach-down mb-2 mt-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-accent transition-opacity hover:opacity-75 md:mb-0"
+                className="tap reach-down mb-2 mt-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-ink transition-opacity hover:opacity-75 md:mb-0"
               >
                 Go to this moment
                 <ArrowGlyph dir="right" size={10} />
@@ -504,7 +504,7 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
             type="button"
             // the globe's notes open over this sheet as it leaves
             onClick={() => exit.leaveWith(() => app.setShowAbout(true))}
-            className="text-accent underline decoration-accent/40 underline-offset-2 transition-opacity hover:opacity-75"
+            className="text-ink underline decoration-ink/40 underline-offset-2 transition-opacity hover:opacity-75"
           >
             How to read the globe
           </button>
