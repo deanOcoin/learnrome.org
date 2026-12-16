@@ -310,6 +310,8 @@ export class GlobeEngine {
   private shared: Record<string, IUniform>;
   private world: World | null = null;
   private regions: { id: string; polys: LonLat[][][]; box: Box }[] = [];
+  /** the regions each named point lies in (regionsAt), by "lon,lat" */
+  private readonly pointRegions = new Map<string, readonly string[]>();
   /** the regions as land Rome's name can stand on */
   private romeLands: RomeLand[] = [];
   /** each region's area, steradians: how big its land is for its name, seen from far out */
@@ -710,6 +712,7 @@ export class GlobeEngine {
   // ------------------------------------------------------------ data in
 
   setRegions(geo: RegionGeo, globe: RegionGlobe, meta: Partial<Record<RegionId, RegionMeta>>) {
+    this.pointRegions.clear();
     this.regions = geo.features.map((f) => {
       const polys = f.geometry.coordinates.map((poly) => poly.map((ring) => ring.map((p) => [p[0], p[1]] as LonLat)));
       return { id: f.id, polys, box: boxOf(polys.map((p) => p[0])) };
@@ -2397,11 +2400,24 @@ export class GlobeEngine {
 
   /** inside a region the corpus shows in one of Rome's golds this year */
   private onGold(at: LonLat): boolean {
-    for (const r of this.regions) {
-      if (!GOLD.has(this.control[r.id as RegionId] ?? '') || !inBox(at, r.box)) continue;
-      if (r.polys.some((p) => inPolygon(at, p))) return true;
+    return this.regionsAt(at).some((id) => GOLD.has(this.control[id as RegionId] ?? ''));
+  }
+
+  /**
+   * the regions a point lies in. the shapes never change, only who holds them, so each point is
+   * tested once: testing every name against the gold each time the names were rebuilt was a
+   * sixth of a desktop scrub's script
+   */
+  private regionsAt(at: LonLat): readonly string[] {
+    const key = `${at[0]},${at[1]}`;
+    let ids = this.pointRegions.get(key);
+    if (!ids) {
+      ids = this.regions.filter((r) => inBox(at, r.box) && r.polys.some((p) => inPolygon(at, p))).map((r) => r.id);
+      // a story's marks move as it plays, each frame a new point: start over rather than keep them all
+      if (this.pointRegions.size > 8000) this.pointRegions.clear();
+      this.pointRegions.set(key, ids);
     }
-    return false;
+    return ids;
   }
 
   /** the single works with a mark of their own, the names of roads, routes and walls, the rivers, the seas and the ranges */

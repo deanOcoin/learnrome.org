@@ -987,15 +987,23 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // what the lens would open on for this entry, for the reading's row: the year lens.ts chooses,
   // where something inside its circle differs
   // the same choice the glass opens on (lensChoice), and only once the world and the works are in, so
-  // the year it names never changes after it shows (a city's fall needs the world, a road's the works)
+  // the year it names never changes after it shows (a city's fall needs the world, a road's the works).
+  // entries passed through (a scrub, a held key) wait for the one the reader rests on: weighing the
+  // lens for each in passing was a third of a desktop scrub's script, and the reading keeps the
+  // row's room meanwhile. on a task of its own: after a key the effects run in the step's own task,
+  // which this made long on a slow machine
   useEffect(() => {
-    const deps = lensDeps();
-    const P = propsRef.current;
-    const i = P.events.findIndex((e) => e.id === event.id);
-    const c = deps && i >= 0 && worldIn && lore.works.length ? lensChoice(i, i, deps) : null;
-    setLensOffer(c && deps && lensDiff(i, c.state, c.center, c.radiusKm, deps).layers.length ? { event: event.id, year: c.state.year } : null);
+    if (!rested) return;
+    const t = window.setTimeout(() => {
+      const deps = lensDeps();
+      const P = propsRef.current;
+      const i = P.events.findIndex((e) => e.id === event.id);
+      const c = deps && i >= 0 && worldIn && lore.works.length ? lensChoice(i, i, deps) : null;
+      setLensOffer(c && deps && lensDiff(i, c.state, c.center, c.radiusKm, deps).layers.length ? { event: event.id, year: c.state.year } : null);
+    });
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [event.id, dataReady, lore.works, worldIn]);
+  }, [event.id, dataReady, lore.works, worldIn, rested]);
   const lensIsOpen = !!lens;
   useEffect(() => {
     if (lensIsOpen) return;
