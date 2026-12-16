@@ -50,6 +50,26 @@ interface Fill {
   lensMix: number;
   /** on this side of the planet, as the last cull found it */
   facing: boolean;
+  /** its new colour waits until then (performance.now): a change spreads out from the entry's place */
+  startAt: number;
+}
+
+// seconds the lens's other year takes to dissolve in (its strength eases at a third of this)
+export const LENS_DISSOLVE_S = 0.4;
+
+// a change of the map spreads out from the entry's own place: the nearest land changing takes its
+// new colour at once, the farthest this many ms later (Caesar's Gaul fills outward from Alesia)
+export const RIPPLE_MS = 420;
+
+/**
+ * how long each changing land waits, by its angular distance from where the change began: the
+ * nearest none, the farthest RIPPLE_MS, the rest in proportion between
+ */
+export function rippleDelays(dist: readonly number[], spread = RIPPLE_MS): number[] {
+  if (!dist.length) return [];
+  const lo = Math.min(...dist);
+  const hi = Math.max(...dist);
+  return dist.map((d) => (hi - lo > 1e-6 ? ((d - lo) / (hi - lo)) * spread : 0));
 }
 
 const ROMAN_STYLE: Record<string, { colour: string; strength: number; pattern: number }> = {
@@ -177,16 +197,18 @@ export class OverlayLayer {
     const mat = this.material();
     const mesh = new Mesh(g, mat);
     mesh.renderOrder = order;
-    return { mesh, mat, strength: 0, target: 0, colour: [0, 0, 0], colourTo: [0, 0, 0], mixT: 1, pulse: 0, pulseAt: 0, lensStrength: 0, lensTarget: 0, lensFrom: [0, 0, 0], lensTo: [0, 0, 0], lensMix: 1, facing: false };
+    return { mesh, mat, strength: 0, target: 0, colour: [0, 0, 0], colourTo: [0, 0, 0], mixT: 1, pulse: 0, pulseAt: 0, lensStrength: 0, lensTarget: 0, lensFrom: [0, 0, 0], lensTo: [0, 0, 0], lensMix: 1, facing: false, startAt: 0 };
   }
 
   /**
    * the corpus's state at this event; changed regions get a flash of light that fades. the
    * colours change at once (so the two layers never disagree), but the flash, the "look here",
-   * waits for pulseAt, when the camera arrives: it used to have faded before the flight landed
+   * waits for pulseAt, when the camera arrives: it used to have faded before the flight landed.
+   * from: the entry's own place, where the change spreads out from (RIPPLE_MS), nearest land first
    */
-  setRoman(control: Record<RegionId, ControlStatus>, changed: Set<string>, instant: boolean, pulseAt = 0) {
+  setRoman(control: Record<RegionId, ControlStatus>, changed: Set<string>, instant: boolean, pulseAt = 0, from: Vector3 | null = null) {
     const now = performance.now();
+    const moving: [Fill, number][] = [];
     for (const [id, f] of this.roman) {
       const status = control[id as RegionId] ?? 'unshown';
       const style = ROMAN_STYLE[status];
@@ -199,7 +221,15 @@ export class OverlayLayer {
         f.colourTo = colour;
         f.mixT = instant ? 1 : 0;
         f.target = target;
+        f.startAt = 0;
         if (instant) f.strength = target;
+        else if (from) {
+          // how far its land lies from the entry's place: the middle of its bound, on the sphere
+          const b = f.mesh.geometry.boundingSphere ?? (f.mesh.geometry.computeBoundingSphere(), f.mesh.geometry.boundingSphere);
+          const c = b?.center;
+          const n = c ? c.length() : 0;
+          moving.push([f, n > 1e-6 ? Math.acos(Math.min(1, Math.max(-1, c!.dot(from) / n))) : 0]);
+        }
       }
       f.mat.uniforms.uPattern.value = pattern;
       if (changed.has(id) && !instant) {
@@ -213,6 +243,10 @@ export class OverlayLayer {
       // claim pixels only where the corpus actually says something
       f.mat.stencilWrite = target > 0;
     }
+    const waits = rippleDelays(moving.map(([, d]) => d));
+    moving.forEach(([f], i) => {
+      f.startAt = waits[i] > 0 ? now + waits[i] : 0;
+    });
   }
 
   /**
@@ -412,11 +446,16 @@ export class OverlayLayer {
     let active = this.pending.size > 0;
     const now = performance.now();
     const step = (f: Fill, rate: number) => {
-      if (f.mixT < 1) {
+      // its turn in the change spreading out has not come: the old colour holds, the flash goes on
+      const waiting = f.startAt > now;
+      if (waiting) active = true;
+      if (f.mixT < 1 && !waiting) {
         f.mixT = Math.min(1, f.mixT + dt / 0.7);
         active = true;
       }
-      if (Math.abs(f.strength - f.target) > 0.001) {
+      if (waiting) {
+        // held where it was
+      } else if (Math.abs(f.strength - f.target) > 0.001) {
         const k = 1 - Math.exp(-dt / rate);
         f.strength += (f.target - f.strength) * k;
         active = true;
@@ -431,10 +470,10 @@ export class OverlayLayer {
     };
     for (const f of this.roman.values()) {
       step(f, 0.22);
-      // the lens's year dissolves in more slowly than a step's change: it is the thing to watch
+      // the lens's other year dissolves in over about 400 ms, after the glass has grown
       if (f.lensMix < 1 || Math.abs(f.lensStrength - f.lensTarget) > 0.001) {
-        f.lensMix = Math.min(1, f.lensMix + dt / 0.9);
-        f.lensStrength += (f.lensTarget - f.lensStrength) * (1 - Math.exp(-dt / 0.3));
+        f.lensMix = Math.min(1, f.lensMix + dt / LENS_DISSOLVE_S);
+        f.lensStrength += (f.lensTarget - f.lensStrength) * (1 - Math.exp(-dt / (LENS_DISSOLVE_S / 3)));
         if (Math.abs(f.lensStrength - f.lensTarget) <= 0.001) f.lensStrength = f.lensTarget;
         f.mat.uniforms.uStrengthL.value = f.lensStrength;
         f.mat.uniforms.uColorL.value = f.lensMix === 1 ? f.lensTo : this.lensColour(f);

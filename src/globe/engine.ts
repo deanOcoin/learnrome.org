@@ -751,11 +751,12 @@ export class GlobeEngine {
     this.relabel();
   }
 
-  setRoman(control: Record<RegionId, ControlStatus>, changed: RegionId[], instant: boolean) {
+  /** from: the entry's own place, where its change of the map spreads out from (overlay.ts RIPPLE_MS) */
+  setRoman(control: Record<RegionId, ControlStatus>, changed: RegionId[], instant: boolean, from?: LonLat | null) {
     this.control = control;
     // the flash waits for the flight that is taking the camera there (Globe.tsx frames first)
     const lands = this.flight ? this.flight.start + this.flight.duration : 0;
-    this.overlay?.setRoman(control, new Set(changed), instant || this.reduceMotion, lands);
+    this.overlay?.setRoman(control, new Set(changed), instant || this.reduceMotion, lands, from && !this.storyOn ? toVec(from[0], from[1]) : null);
     this.rebuildRomanLines();
     // the year on screen changed under an open lens: what differs between the two is new
     if (this.lens) this.rebuildLensDiff();
