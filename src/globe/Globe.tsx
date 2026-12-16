@@ -1052,7 +1052,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     P.onOpenEvent(target.id);
   };
   /**
-   * the entry a swap opens: the latest whose place lies inside the glass, from the state the glass
+   * the entry a swap opens: the latest whose place lies under the glass's middle, from the state the glass
    * shows back to the last change to this ground before it. every one of them shows the ground
    * inside as the glass does; an entry about somewhere else (the last of the year, a far war that
    * also moved a border here) is never the one
@@ -1062,10 +1062,12 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const engine = engineRef.current;
     const ticks = ticksNow.current.filter((t) => t.index <= l.index);
     const from = ticks.length ? ticks[ticks.length - 1].index : 0;
+    // under the glass's middle, not anywhere in it: a phone's glass is wide enough to take in Greece
+    // from over Dacia, and a double-tap opened Plutarch's Parallel Lives at Chaeronea
     const inside = (e: RomeEvent) => {
       const at = eventPlace(e)?.at;
       const q = at && engine?.screenOf(at);
-      return !!q && Math.hypot(q.x - l.x, q.y - l.y) < l.r * 0.95;
+      return !!q && Math.hypot(q.x - l.x, q.y - l.y) < l.r / 3;
     };
     for (let k = l.index; k >= from; k--) if (P.events[k] && inside(P.events[k])) return P.events[k];
     // else the change to this ground in the lens's own year, wherever its entry is set
