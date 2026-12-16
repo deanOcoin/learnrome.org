@@ -790,8 +790,8 @@ export function lensLine(d: LensDiff): string {
 
 /**
  * what an entry in between did inside the circle, in a few words for its row under the lens:
- * 'Nabataea as a Roman province' for Trajan's Dacian wars under a lens on Jerusalem, whose title
- * says nothing of it. null where the entry is there for a place or a work alone
+ * 'Arabia Petraea as a Roman province' for Trajan's Dacian wars under a lens on Jerusalem, whose
+ * title says nothing of it. null where the entry is there for a place or a work alone
  */
 export function changedHere(id: string, center: LonLat, radiusKm: number, deps: LensDeps): string | null {
   const k = byId.get(id);
