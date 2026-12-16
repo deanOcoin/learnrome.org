@@ -92,12 +92,12 @@ void main() {
 
   vec2 cuv = uColorUV.xy + vUv * uColorUV.zw;
   vec3 albedo = texture2D(uColor, cuv).rgb;
-  // eight levels coarser, for the country round a pixel rather than the pixel (Rome's gold below): at
-  // four the gold went light and dark with every patch of sand, the land's own texture turned over,
-  // and at six it still lay in soft clouds over the Syrian desert
+  // six levels coarser, for the country round a pixel rather than the pixel (Rome's gold below): at
+  // four the gold went light and dark with every patch of sand, the land's own texture turned over;
+  // at eight each tile of imagery is a texel or two there, and the gold stepped at the tiles' edges
   // the slopes are taken here, where every pixel runs, so the read can sit behind a branch
-  vec2 cdx = dFdx(cuv) * 256.0;
-  vec2 cdy = dFdy(cuv) * 256.0;
+  vec2 cdx = dFdx(cuv) * 64.0;
+  vec2 cdy = dFdy(cuv) * 64.0;
 
   // terrain tile: east slope | north slope on top, water mask below
   vec2 tuv = clamp(uTerrainUV.xy + vUv * uTerrainUV.zw, 0.0, 1.0);
