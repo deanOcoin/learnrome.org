@@ -9,6 +9,7 @@ import { World, type CompiledWorld } from '../globe/world';
 import { WORKS } from '../data/works';
 import { EVENTS, eventIndexById } from '../data/events';
 import { LENS_PAIRS } from '../data/lensPairs';
+import { regionName } from '../data/regionNames';
 import { importProse, PROSE_ERAS } from '../data/events/generated/prose-index.gen';
 import type { Source } from '../types';
 import { eventPlace } from './eventPlace';
@@ -183,6 +184,10 @@ describe('lensLine', () => {
     const g = lensLine(lensDiff(at('gallic-wars-58bce'), stateInYear(-52), [4.5, 47.0], 600, deps));
     expect(g).toMatch(/Central Gaul/);
     expect(g).not.toMatch(/Lugdunensis|Belgica|Gallia Aquitania/);
+    // the glass's own label for the same ground, in Celtic hands or Rome's, before Augustus and after
+    expect(regionName('gallia-aquitania', 'rival-celtic', 'Gallia Aquitania', -59)).toBe('Aquitania');
+    expect(regionName('gallia-lugdunensis', 'provincial', 'Gallia Lugdunensis', -52)).toBe('Central Gaul');
+    expect(regionName('gallia-lugdunensis', 'provincial', 'Gallia Lugdunensis', 14)).toBe('Gallia Lugdunensis');
     // Egypt as Rome's client in 48 BCE, not the province of Aegyptus
     const e = lensLine(lensDiff(at('library-alexandria-285bce'), stateInYear(-48), [29.9, 31.2], 600, deps));
     expect(e).toMatch(/Egypt/);

@@ -61,10 +61,11 @@ const EARLY_NAME: Partial<Record<RegionId, string>> = {
 };
 
 export function regionName(id: RegionId, status: ControlStatus | 'unshown', name: string, year?: number): string {
-  // a client kingdom is no province yet: Egypt in 48 BCE, Nabataea before 106
-  if (status.startsWith('rival') || status === 'client') return LOCAL_NAME[id] ?? name;
+  // before Augustus's provinces, whoever holds the ground: the glass in 59 BCE and the line under it say the same
   const from = PROVINCE_FROM[id];
   if (year != null && from != null && year < from) return EARLY_NAME[id] ?? LOCAL_NAME[id] ?? name;
+  // a client kingdom is no province yet: Egypt in 48 BCE, Nabataea before 106
+  if (status.startsWith('rival') || status === 'client') return LOCAL_NAME[id] ?? name;
   let out = name;
   if (year != null) for (const [from, later] of LATER_NAME[id] ?? []) if (year >= from) out = later;
   return out;
