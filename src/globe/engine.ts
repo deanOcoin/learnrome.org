@@ -2077,10 +2077,15 @@ export class GlobeEngine {
         // glass where it holds the ground below the glass's middle
         const g = this.controls.hit(lens.x, lens.y + lens.r * 0.3);
         const mid = g ? toLonLat(g) : null;
-        const under = mid ? this.world.polityAt(mid, lens.year)?.polity.id : undefined;
+        const thenAt = mid ? this.world.polityAt(mid, lens.year) : null;
+        const nowAt = mid ? this.world.polityAt(mid, this.year) : null;
+        const nameOf = (a: { polity: { name: string }; phase: { name?: string } } | null) => (a ? a.phase.name ?? a.polity.name : '');
+        // the power that holds the glass's middle then is another than now's (Egypt Persian in 431
+        // BCE, Alexander's in 331, while Persia still stood elsewhere): it is named there
+        const under = thenAt && nameOf(thenAt) !== nameOf(nowAt) ? thenAt.polity.id : undefined;
         for (const a of this.world.active(lens.year)) {
           const name = a.phase.name ?? a.polity.name;
-          if (nowPowers.has(`${a.polity.id}#${name}`)) continue;
+          if (nowPowers.has(`${a.polity.id}#${name}`) && a.polity.id !== under) continue;
           const p0 = this.screenOf(a.phase.label);
           const near = !!p0 && (p0.x - lens.x) ** 2 + (p0.y - lens.y) ** 2 < lens.r * lens.r;
           const at = near || a.polity.id !== under || !mid ? a.phase.label : mid;
