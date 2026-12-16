@@ -15,7 +15,7 @@ import { regionName, RIVAL_FAMILY } from '../data/regionNames';
 import { writtenWhen } from '../data/writers';
 import { eventPlace, type EventPlace } from './eventPlace';
 import { km } from './placeCandidates';
-import { buildControlTimeline } from './resolveControl';
+import { buildControlTimeline, type ControlChange } from './resolveControl';
 import { yearsBetween } from './timeWords';
 import { formatYear, type ControlStatus, type RegionId, type RivalId, type RomeEvent, type Source } from '../types';
 
@@ -189,10 +189,10 @@ export interface LensDiff {
   territory: { region: RegionId; screen: ControlStatus; lens: ControlStatus; share: number; screenRuler?: string; lensRuler?: string }[];
   /** world powers drawn in the circle on one side only, by the name the world gives them that year, the largest first */
   polities: { id: string; name: string; kind: string; family: string; side: 'screen' | 'lens'; share: number }[];
-  /** world places in the circle that stand on one side only, or under another name: null where it does not stand */
-  places: { id: string; screen: string | null; lens: string | null; rank: 1 | 2 | 3; kind?: string }[];
-  /** roads, routes, walls and single works in the circle on one side only, the best known first. approx: its date there is approximate (say 'about') */
-  works: { id: string; name: string; kind: Work['kind']; side: 'screen' | 'lens'; rank: 1 | 2 | 3; approx: boolean; event?: string }[];
+  /** world places in the circle that stand on one side only, or under another name: null where it does not stand. km: from the center */
+  places: { id: string; screen: string | null; lens: string | null; rank: 1 | 2 | 3; kind?: string; km: number }[];
+  /** roads, routes, walls and single works in the circle on one side only, the best known first. approx: its date there is approximate (say 'about'). km: its nearest point to the center */
+  works: { id: string; name: string; kind: Work['kind']; side: 'screen' | 'lens'; rank: 1 | 2 | 3; approx: boolean; event?: string; km: number }[];
   /** the share of the circle the Mediterranean world knew of, 0 to 1; null without the world layer */
   known: { screen: number; lens: number } | null;
   /** the layers that differ enough to see: territory (5% of the circle or a region named in it), places, works, the known share (10 points) */
@@ -223,8 +223,13 @@ export function lensDiff(screen: number | LensState, lens: number | LensState, c
 
   const territory: LensDiff['territory'] = [];
   for (const [region, count] of c.count) {
-    if ((sA[region] ?? 'unshown') === (sB[region] ?? 'unshown')) continue;
-    territory.push({ region, screen: sA[region] ?? 'unshown', lens: sB[region] ?? 'unshown', share: count / n, screenRuler: hA.rulers.get(region), lensRuler: hB.rulers.get(region) });
+    const a = sA[region] ?? 'unshown';
+    const b = sB[region] ?? 'unshown';
+    if (a === b) continue;
+    // the same power drawn there on both sides is no change: left to the world on one side, a rival
+    // of the world's own kind on the other (Adiabene, Parthia's in 113 and in 117)
+    if (world && drawnAt(region, a, A.year, world) === drawnAt(region, b, B.year, world)) continue;
+    territory.push({ region, screen: a, lens: b, share: count / n, screenRuler: hA.rulers.get(region), lensRuler: hB.rulers.get(region) });
   }
   territory.sort((a, b) => b.share - a.share || a.region.localeCompare(b.region));
 
@@ -240,9 +245,9 @@ export function lensDiff(screen: number | LensState, lens: number | LensState, c
     const pB = placesIn(world, B.year, center, radiusKm);
     for (const [id, p] of pA) {
       const q = pB.get(id);
-      if (!q || q.name !== p.name) places.push({ id, screen: p.name, lens: q?.name ?? null, rank: p.rank, kind: p.kind });
+      if (!q || q.name !== p.name) places.push({ id, screen: p.name, lens: q?.name ?? null, rank: p.rank, kind: p.kind, km: p.km });
     }
-    for (const [id, q] of pB) if (!pA.has(id)) places.push({ id, screen: null, lens: q.name, rank: q.rank, kind: q.kind });
+    for (const [id, q] of pB) if (!pA.has(id)) places.push({ id, screen: null, lens: q.name, rank: q.rank, kind: q.kind, km: q.km });
     places.sort((a, b) => a.rank - b.rank || (a.screen ?? a.lens ?? '').localeCompare(b.screen ?? b.lens ?? ''));
   }
 
@@ -258,7 +263,7 @@ export function lensDiff(screen: number | LensState, lens: number | LensState, c
       // there on the earlier side only, so what is in question is the year it ended; else the year it began
       const ended = side === earlier;
       const approx = !!(w.approx || here.approx || (ended && w.toApprox));
-      works.push({ id: w.id, name: w.name, kind: w.kind, side, rank: w.rank, approx, event: w.event });
+      works.push({ id: w.id, name: w.name, kind: w.kind, side, rank: w.rank, approx, event: w.event, km: here.km });
     }
     works.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
   }
@@ -350,40 +355,78 @@ function holders(c: Circle, state: Record<RegionId, ControlStatus>, year: number
   return { at, polities, rulers };
 }
 
+/**
+ * who the globe draws over a region's label in a status and a year: Rome's standing in the
+ * corpus's color, a rival as its kind of power, and ground the corpus leaves to the world as the
+ * kind of power the world draws there. a rival of the kind the world already drew is the same
+ * people (Parthia over Adiabene, the Hellenistic kings over the Ptolemies' Egypt)
+ */
+function drawnAt(region: RegionId, s: ControlStatus, year: number, world: LensDeps['world']): string {
+  if (s.startsWith('rival-')) return `f:${RIVAL_FAMILY[s.slice(6) as RivalId]}`;
+  if (SHOWN(s)) return `r:${s}`;
+  const anchor = REGION_META[region]?.labelAnchor;
+  const a = anchor && world ? world.polityAt(anchor as [number, number], year) : null;
+  return a ? `f:${a.polity.family}` : '-';
+}
+
+/**
+ * the changes an entry made to the ground in the circle that the globe draws: a region handed from
+ * the world to a rival of the world's own kind (Egypt to the Hellenistic kings under Pyrrhus's entry,
+ * where the Ptolemies were already drawn) changes nothing a reader can see
+ */
+function changesHere(k: number, c: Circle, world: LensDeps['world']): ControlChange[] {
+  const year = EVENTS[k].year;
+  return timeline()
+    .diffAt(k)
+    .filter((d) => touched(c, d.region) && (!world || drawnAt(d.region, d.from, year, world) !== drawnAt(d.region, d.to, year, world)));
+}
+
 function placesIn(world: NonNullable<LensDeps['world']>, year: number, center: LonLat, radiusKm: number) {
-  const out = new Map<string, { name: string; rank: 1 | 2 | 3; kind?: string }>();
-  for (const p of world.places(year)) if (km(center, p.place.at) <= radiusKm) out.set(p.place.id, { name: p.name, rank: p.place.rank, kind: p.place.kind });
+  const out = new Map<string, { name: string; rank: 1 | 2 | 3; kind?: string; km: number }>();
+  for (const p of world.places(year)) {
+    const d = km(center, p.place.at);
+    if (d <= radiusKm) out.set(p.place.id, { name: p.name, rank: p.place.rank, kind: p.place.kind, km: d });
+  }
   return out;
 }
 
 const standsIn = (from: number, to: number | undefined, year: number) => from <= year && (to == null || year <= to);
 
-/** the work, or the stretch of it, that stands in the circle in a year; null where none does */
-function standsHere(w: Work, year: number, center: LonLat, radiusKm: number): { approx?: boolean } | null {
-  if (w.kind === 'site') return standsIn(w.from, w.to, year) && km(center, w.at) <= radiusKm ? w : null;
-  for (const s of w.stretches) if (standsIn(s.from, s.to, year) && lineNear(s.path, center, radiusKm)) return s;
-  return null;
+/** the work, or the stretch of it, that stands in the circle in a year, with its nearest point to the center; null where none does */
+function standsHere(w: Work, year: number, center: LonLat, radiusKm: number): { approx?: boolean; km: number } | null {
+  if (w.kind === 'site') {
+    const d = km(center, w.at);
+    return standsIn(w.from, w.to, year) && d <= radiusKm ? { approx: w.approx, km: d } : null;
+  }
+  let best: { approx?: boolean; km: number } | null = null;
+  for (const s of w.stretches) {
+    if (!standsIn(s.from, s.to, year)) continue;
+    const d = lineDistance(s.path, center);
+    if (d <= radiusKm && (!best || d < best.km)) best = { approx: s.approx, km: d };
+  }
+  return best;
 }
 
-// whether a course passes within the circle: its waypoints can be far apart (a sea crossing), so
-// each leg is measured, flat about the centre, which is near enough at a few hundred km
-function lineNear(path: readonly (readonly [number, number])[], center: LonLat, radiusKm: number): boolean {
+// how near a course passes the centre: its waypoints can be far apart (a sea crossing), so each
+// leg is measured, flat about the centre, which is near enough at a few hundred km
+function lineDistance(path: readonly (readonly [number, number])[], center: LonLat): number {
   const cos = Math.cos((center[1] * Math.PI) / 180);
   const xy = (p: readonly [number, number]): [number, number] => [wrapLon(p[0] - center[0]) * KM_PER_DEG * cos, (p[1] - center[1]) * KM_PER_DEG];
   let prev: [number, number] | null = null;
+  let best = Infinity;
   for (const p of path) {
     const q = xy(p);
-    if (Math.hypot(q[0], q[1]) <= radiusKm) return true;
+    best = Math.min(best, Math.hypot(q[0], q[1]));
     if (prev) {
       const dx = q[0] - prev[0];
       const dy = q[1] - prev[1];
       const len = dx * dx + dy * dy;
       const t = len ? Math.min(1, Math.max(0, -(prev[0] * dx + prev[1] * dy) / len)) : 0;
-      if (Math.hypot(prev[0] + t * dx, prev[1] + t * dy) <= radiusKm) return true;
+      best = Math.min(best, Math.hypot(prev[0] + t * dx, prev[1] + t * dy));
     }
     prev = q;
   }
-  return false;
+  return best;
 }
 
 // ------------------------------------------------------------------ which state to open on
@@ -422,13 +465,43 @@ export function lensDefault(i: number, deps: LensDeps, radiusKm: number = LENS_K
   // a city or a work drawn to its last year is still on the map in the year it fell (spans are inclusive): the lens shows the year after
   const fell = fellWith(e, place, deps);
   if (fell != null) return { ...stateInYear(fell), rule: 'destroyed', center, radiusKm };
-  const T = timeline();
   const c = circleOf(deps.regions, center, radiusKm);
-  const touches = (k: number) => T.diffAt(k).some((d) => touched(c, d.region));
-  if (i > 0 && touches(i)) return { ...lensState(i - 1), rule: 'own-change', center, radiusKm };
-  for (let k = i - 1; k > 0; k--) if (touches(k)) return { ...lensState(k - 1), rule: 'last-change-here', center, radiusKm };
+  // the map just before a change; where that is still the entry's own year, the map as the year
+  // before ended: two moments of 58 BCE under one label read as no comparison at all
+  const before = (k: number): LensState => {
+    const s = lensState(k - 1);
+    if (s.year !== e.year) return s;
+    const prev = stateInYear(prevYear(e.year));
+    return EVENTS[prev.index].year < e.year ? prev : s;
+  };
+  if (i > 0 && changesHere(i, c, deps.world).length) return { ...before(i), rule: 'own-change', center, radiusKm };
+  const last = lastChangeIn(i, c, deps.world);
+  if (last) return { ...before(last.index), rule: 'last-change-here', center, radiusKm };
   const back = centuryBefore(i);
   return back == null ? null : { ...lensState(back), rule: 'century', center, radiusKm };
+}
+
+function lastChangeIn(i: number, c: Circle, world: LensDeps['world']): { index: number; changes: ControlChange[] } | null {
+  for (let k = i - 1; k > 0; k--) {
+    const changes = changesHere(k, c, world);
+    if (changes.length) return { index: k, changes };
+  }
+  return null;
+}
+
+/**
+ * the last entry before the one at i whose change the globe draws in the circle around the
+ * entry's place (an authored pair's center for its entry), with those changes alone: the change
+ * the lens looks back past, and the one the reading names after an entry that changes nothing.
+ * null where nothing there changed before it
+ */
+export function lastChangeHere(i: number, deps: Pick<LensDeps, 'regions' | 'world'>, radiusKm: number = LENS_KM): { index: number; changes: ControlChange[] } | null {
+  const e = EVENTS[i];
+  if (!e) return null;
+  const pair = pairOf(e.id);
+  const center = pair?.center ?? eventPlace(e)?.at;
+  if (!center) return null;
+  return lastChangeIn(i, circleOf(deps.regions, center, pair?.radiusKm ?? radiusKm), deps.world);
 }
 
 /** the year after an entry ended a place or a work at its own mark, or tied to it by the work; null if it ended none */
@@ -457,6 +530,8 @@ function fellWith(e: RomeEvent, place: EventPlace, deps: LensDeps): number | nul
 }
 
 const nextYear = (y: number) => (y === -1 ? 1 : y + 1);
+// there is no year 0: the year before 1 CE is 1 BCE
+const prevYear = (y: number) => (y === 1 ? -1 : y - 1);
 
 /** the entry nearest a century before this one, at least fifty years before it */
 function centuryBefore(i: number): number | null {
@@ -497,10 +572,10 @@ export function lensBetween(screen: number | LensState, lens: number | LensState
   const A = asState(screen);
   const B = asState(lens);
   const [lo, hi] = A.index < B.index || (A.index === B.index && A.year <= B.year) ? [A, B] : [B, A];
-  const T = timeline();
   const c = circleOf(deps.regions, center, radiusKm);
   const out = new Set<number>();
-  for (let k = lo.index + 1; k <= hi.index; k++) if (T.diffAt(k).some((d) => touched(c, d.region))) out.add(k);
+  // a change the globe draws the same on both sides is no reason for what the glass shows
+  for (let k = lo.index + 1; k <= hi.index; k++) if (changesHere(k, c, deps.world).length) out.add(k);
   const inRange = (k: number | undefined): k is number => k != null && k >= lo.index && k <= hi.index;
   for (const w of deps.works ?? []) {
     if (!w.event) continue;
@@ -583,12 +658,20 @@ function statusWords(status: ControlStatus, many: boolean, year: number): string
   }
 }
 
-/** what one side has that the other has not, as phrases, the biggest difference first */
-function sideWords(d: LensDiff, side: 'screen' | 'lens'): string[] {
+// a name as said, to tell 'Armenia' the region from 'Armenia' the world's kingdom
+const sameName = (name: string) => name.replace(/^the /i, '').toLowerCase();
+
+/**
+ * what one side has that the other has not, as phrases, the biggest difference first. `near`: only
+ * the places and works close to the center, so a lens on Vesuvius does not set the Colosseum,
+ * 210 km off in Rome, against Pompeii
+ */
+function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[] {
   const year = d[side].year;
   const other = side === 'screen' ? 'lens' : 'screen';
   const items: { words: string; score: number }[] = [];
   const said = new Set<string>();
+  const close = (k: number) => !near || k <= Math.max(100, d.radiusKm / 4);
   // territory: who holds each region on this side. ground the corpus leaves to the world, and a
   // rival's ground where the world draws a power of the rival's kind, is named for that power (as
   // the globe names it); the same power on both sides is no change worth a word
@@ -621,21 +704,24 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens'): string[] {
     groups.set(s, g);
   }
   for (const [ruler, share] of rulerShare) {
-    said.add(ruler);
+    said.add(sameName(ruler));
     items.push({ words: ruler, score: 10 + share * 100 });
   }
   for (const [status, g] of groups) {
+    // named as the glass's own labels name them in that year (regionNames)
     const names = g.ids.map((id) => regionName(id, status, REGION_META[id]?.name ?? id, year));
     const words = statusWords(status, g.ids.length > 1, year);
-    if (words) items.push({ words: `${g.ids.length > 3 ? `${count(g.ids.length)} regions` : listed(names)} ${words}`, score: 10 + g.share * 100 });
+    if (!words) continue;
+    if (g.ids.length <= 3) for (const nm of names) said.add(sameName(nm));
+    items.push({ words: `${g.ids.length > 3 ? `${count(g.ids.length)} regions` : listed(names)} ${words}`, score: 10 + g.share * 100 });
   }
-  // the world's powers drawn on this side only
-  for (const p of d.polities) if (p.side === side && p.share >= 0.05 && !said.has(p.name)) items.push({ words: p.name, score: 5 + p.share * 100 });
+  // the world's powers drawn on this side only, unless one is already said by that name
+  for (const p of d.polities) if (p.side === side && p.share >= 0.05 && !said.has(sameName(p.name))) items.push({ words: p.name, score: 5 + p.share * 100 });
   // works, the best known first
-  for (const w of d.works) if (w.side === side) items.push({ words: inSentence(w.name), score: 40 - w.rank * 10 });
+  for (const w of d.works) if (w.side === side && close(w.km)) items.push({ words: inSentence(w.name), score: 40 - w.rank * 10 });
   // places: a new name by the name on this side, then what stands only here, named or counted
-  for (const p of d.places) if (p[side] && p[other]) items.push({ words: p[side]!, score: 45 - p.rank * 10 });
-  const only = d.places.filter((p) => p[side] && !p[other]);
+  for (const p of d.places) if (p[side] && p[other] && close(p.km)) items.push({ words: p[side]!, score: 45 - p.rank * 10 });
+  const only = d.places.filter((p) => p[side] && !p[other] && close(p.km));
   if (only.length) {
     const words = only.length <= 2 ? listed(only.map((p) => p[side]!)) : `${count(only.length)} ${only.every((p) => p.kind === 'city' || p.kind === 'port' || p.kind == null) ? 'towns' : 'places'}`;
     items.push({ words, score: Math.max(...only.map((p) => 35 - p.rank * 10)) + only.length });
@@ -651,20 +737,41 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens'): string[] {
  * Dacians. Outside, 101 CE: Dacia as a Roman province.' an authored pair's own line where the lens
  * is that pair's
  */
+/** the authored pair whose entry is on the screen, whatever the lens shows */
+function screenPair(d: LensDiff): LensPair | null {
+  return (
+    LENS_PAIRS.find((p) => {
+      const at = byId.get(p.event);
+      return at === d.screen.index && d.screen.year === EVENTS[at].year;
+    }) ?? null
+  );
+}
+
+// how far from the center a pair's own place may sit and its line still hold: anywhere well inside the glass
+const PAIR_REACH = 0.8;
+
+/** the authored pair the lens is showing: its entry on the screen, its state in the glass, its place inside it */
+function pairShown(d: LensDiff): LensPair | null {
+  const p = screenPair(d);
+  if (!p) return null;
+  const l = pairLens(p);
+  return l.index === d.lens.index && l.year === d.lens.year && km(p.center, d.center) <= d.radiusKm * PAIR_REACH ? p : null;
+}
+
 export function lensLine(d: LensDiff): string {
-  const pair = LENS_PAIRS.find((p) => {
-    const at = byId.get(p.event);
-    if (at !== d.screen.index || d.screen.year !== EVENTS[at].year) return false;
-    const l = pairLens(p);
-    return l.index === d.lens.index && l.year === d.lens.year && km(p.center, d.center) <= d.radiusKm / 4;
-  });
+  const pair = pairShown(d);
   if (pair) return pair.line;
   const lensYear = formatYear(d.lens.year);
   const screenYear = formatYear(d.screen.year);
   // two entries of one year: the lens is a step back or on in it
   const lensLabel = d.lens.year !== d.screen.year ? lensYear : d.lens.index < d.screen.index ? `earlier in ${lensYear}` : `later in ${lensYear}`;
-  const inside = sideWords(d, 'lens').slice(0, 3);
-  const outside = sideWords(d, 'screen').slice(0, 3);
+  // what stands near the center first; the whole circle only where nothing near differs
+  let inside = sideWords(d, 'lens', true).slice(0, 3);
+  let outside = sideWords(d, 'screen', true).slice(0, 3);
+  if (!inside.length && !outside.length) {
+    inside = sideWords(d, 'lens').slice(0, 3);
+    outside = sideWords(d, 'screen').slice(0, 3);
+  }
   // items that hold their own 'and' or comma are set apart by semicolons
   const list = (items: string[]) => (items.some((i) => / and |,/.test(i)) ? items.join('; ') : listed(items));
   const lensEarlier = d.lens.index < d.screen.index || (d.lens.index === d.screen.index && d.lens.year < d.screen.year);
@@ -692,6 +799,10 @@ const LATE_SOURCE = 150;
  */
 export function lensCaveats(d: LensDiff, between: readonly string[], sourcesOf?: (id: string) => readonly Source[] | null | undefined): string[] {
   const out: string[] = [];
+  // where the map's own choice for the entry overstates, its pair says so: first, while the entry
+  // is on the screen, unless the pair's own line is showing and says it already
+  const pair = screenPair(d);
+  if (pair?.hedge && !pairShown(d)) out.push(pair.hedge);
   if (d.layers.includes('territory') && d.territory.length) out.push('The map colors whole provinces, not exact borders.');
   if (d.territory.some((t) => t.screen === 'transient' || t.lens === 'transient')) out.push('Held, but not for long is hindsight: no one at the time knew it would not last.');
   // two of each at most, legends before reconstructions, the latest sources first: a strip, not a list

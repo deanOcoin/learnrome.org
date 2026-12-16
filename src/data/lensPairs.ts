@@ -15,6 +15,12 @@ export interface LensPair {
   radiusKm?: number;
   /** what changed, as the strip under the lens says it */
   line: string;
+  /**
+   * where the map's own choice for the entry overstates (a province drawn from the first year of a
+   * war), what the strip keeps as a note while the entry is on the screen and the line is not this
+   * pair's: whatever year the lens turns to, the map's color is still the entry's
+   */
+  hedge?: string;
 }
 
 export const LENS_PAIRS: LensPair[] = [
@@ -23,6 +29,7 @@ export const LENS_PAIRS: LensPair[] = [
     lens: 100,
     center: [23.31, 45.62],
     line: 'Inside, 100 CE: the Dacians. Outside, 101 CE: Dacia drawn as a Roman province from the first of two wars, which ended in 106.',
+    hedge: 'The map draws Dacia as a Roman province from 101, the first year of the wars; it became one in 106, after the second.',
   },
   {
     event: 'aurelian-270ce',
@@ -60,6 +67,22 @@ export const LENS_PAIRS: LensPair[] = [
     lens: 'gallic-wars-58bce',
     center: [4.5, 47.0],
     line: 'Inside, 58 BCE: Gaul contested in the first year of Caesar’s war. Outside, 52 BCE: after Alesia, the map draws the three Gauls as Roman provinces, though Augustus organized them only later.',
+    hedge: 'The map draws the three Gauls as Roman provinces from 52 BCE, though the formal provinces had to wait for Augustus.',
+  },
+  {
+    // the map still draws a town in the year it ended: the lens shows the year after
+    event: 'vesuvius-79ce',
+    lens: 80,
+    center: [14.49, 40.75],
+    radiusKm: 200,
+    line: 'Inside, 80 CE: Pompeii gone. Outside, 79 CE: Pompeii, in the year Vesuvius buried it and Herculaneum.',
+  },
+  {
+    event: 'jerusalem-70ce',
+    lens: 71,
+    center: [35.23, 31.78],
+    radiusKm: 400,
+    line: 'Inside, 71 CE: Jerusalem without its Temple. Outside, 70 CE: the Second Temple, in the year Titus took the city and the Temple burned.',
   },
   {
     event: 'trajan-parthia-114ce',

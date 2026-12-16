@@ -49,8 +49,22 @@ const LATER_NAME: Partial<Record<RegionId, [number, string][]>> = {
   cisalpina: [[-42, 'Northern Italy']],
 };
 
+// the three Gauls Caesar conquered were organized as provinces by Augustus from 27 BCE, and named
+// then: before it the map's Gallia Lugdunensis in 52 BCE is Caesar's Gaul, by its plain name
+const PROVINCE_FROM: Partial<Record<RegionId, number>> = {
+  'gallia-lugdunensis': -27,
+  'gallia-belgica': -27,
+  'gallia-aquitania': -27,
+};
+const EARLY_NAME: Partial<Record<RegionId, string>> = {
+  'gallia-aquitania': 'Aquitania',
+};
+
 export function regionName(id: RegionId, status: ControlStatus | 'unshown', name: string, year?: number): string {
-  if (status.startsWith('rival')) return LOCAL_NAME[id] ?? name;
+  // a client kingdom is no province yet: Egypt in 48 BCE, Nabataea before 106
+  if (status.startsWith('rival') || status === 'client') return LOCAL_NAME[id] ?? name;
+  const from = PROVINCE_FROM[id];
+  if (year != null && from != null && year < from) return EARLY_NAME[id] ?? LOCAL_NAME[id] ?? name;
   let out = name;
   if (year != null) for (const [from, later] of LATER_NAME[id] ?? []) if (year >= from) out = later;
   return out;

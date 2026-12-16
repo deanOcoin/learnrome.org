@@ -9,12 +9,13 @@ import type { Prose } from '../data/events/full';
 import { DUR, EASE_GLIDE, motionOK, play, useStepCadence } from '../lib/motion';
 import { reportNamed, reportPointed, reportThreadAt, reportThreadOpen, useLanding } from '../lib/landing';
 import { eventPlace, howFar, sameGround, threadEnds } from '../lib/eventPlace';
-import { lensOpen, requestLens, subscribeLens } from '../lib/lensBridge';
+import { lensOffer, lensOpen, requestLens, subscribeLens } from '../lib/lensBridge';
 import { writtenWhen } from '../data/writers';
 import { useReadLog } from '../lib/readLog';
 import { gapPhrase, lasted, yearsBetween } from '../lib/timeWords';
 import { useViewport } from '../lib/useViewport';
-import { JOURNEY_GROUPS, eraFacts, journeyBetween, journeyLine, lastChangeBefore, turningPointsAhead, type EraFacts } from '../lib/journey';
+import { JOURNEY_GROUPS, eraFacts, journeyBetween, journeyLine, turningPointsAhead, type EraFacts } from '../lib/journey';
+import type { RegionShapes } from '../lib/lens';
 import { globeAvailable, placesFor, placesInBody, useGlobeLost, type Place, type PlaceLinks } from '../lib/places';
 import { HORIZON_EVENTS } from '../data/world/generated/horizon-events.gen';
 import { HORIZON_HEARD, horizonNames } from '../lib/horizonSaid';
@@ -1091,7 +1092,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
             <LastChange timeline={app.timeline} events={events} index={index} onOpen={openRegion} onPick={follow} />
           </p>
         )}
-        <CompareRow event={event} events={events} index={index} changes={diff.length > 0} />
+        <CompareRow event={event} changes={diff.length > 0} />
         {app.jumpFrom != null && (
           <JourneyNote
             key={journeyKey}
@@ -1468,27 +1469,30 @@ function JourneyNote({
 /**
  * the way to see the entry's change against the map before it: 'Compare with 217 BCE' opens the
  * globe's time lens over the entry's place (src/lib/lensBridge.ts: the reading never imports the
- * globe, which would pull three.js into the first paint). shown only once the globe is up and
- * listening, and only for an entry with one place to open it over. pressed while the lens is open,
- * it puts it away
+ * globe, which would pull three.js into the first paint). the year is the globe's own choice
+ * (lensOffer), the one the lens opens on, so the row and the glass never disagree; no offer, no
+ * row. pressed while the lens is open, it puts it away
  */
-function CompareRow({ event, events, index, changes }: { event: RomeEvent; events: RomeEvent[]; index: number; changes: boolean }) {
-  // the world layer arrives with the globe chunk, as the lens's listener does. both asked every
+function CompareRow({ event, changes }: { event: RomeEvent; changes: boolean }) {
+  // the world layer arrives with the globe chunk, as the lens's listener does. all asked every
   // render: a hook behind && is a hook some renders skip
   const world = useWorld();
   const lost = useGlobeLost();
   const open = useSyncExternalStore(subscribeLens, lensOpen, () => false);
+  const offer = useSyncExternalStore(subscribeLens, lensOffer, () => null);
   // over the lands the entry changed (the globe centers it on them), or over its one place
   if (!globeAvailable() || lost || !(changes || eventPlace(event))) return null;
-  const year = events[lensIndex(events, index, changes)]?.year;
-  if (year == null || year === event.year) return null;
-  // its room is kept from the first paint, where a globe is coming: the row arriving with the
-  // globe pushed the text under the reader's eyes down a line
-  if (!world) return <div aria-hidden="true" className="mt-2 min-h-[44px]" />;
-  // how far back, as the lens's own readout says it: after a quiet entry the sentence above names
-  // the last change, and a year beside it with nothing to say how it was chosen read as a second,
-  // contradicting answer to the same question
-  const back = Math.abs(yearsBetween(event.year, year));
+  // its room is kept from the first paint, where a globe is coming, and while the globe weighs a
+  // new entry: the row arriving pushed the text under the reader's eyes down a line
+  if (!world || (offer && offer.event !== event.id)) return <div aria-hidden="true" className="mt-2 min-h-[44px]" />;
+  if (offer?.event !== event.id || offer.year === event.year) return null;
+  const year = offer.year;
+  // how far, as the lens's own readout says it, counted without a year 0: after a quiet entry the
+  // sentence above names the last change, and a year beside it with nothing to say how it was
+  // chosen read as a second, contradicting answer to the same question. the year after a city
+  // fell is later, not earlier
+  const apart = yearsBetween(event.year, year);
+  const far = Math.abs(apart);
   return (
     <button
       type="button"
@@ -1503,32 +1507,12 @@ function CompareRow({ event, events, index, changes }: { event: RomeEvent; event
         ) : (
           <>
             Compare with <span className="tnum whitespace-nowrap">{formatYear(year)}</span>
-            {!changes && <span className="tnum whitespace-nowrap font-normal text-ink-dim">{`, ${back === 1 ? 'a year' : `${back.toLocaleString('en-US')} years`} earlier`}</span>}
+            {!changes && <span className="tnum whitespace-nowrap font-normal text-ink-dim">{`, ${far === 1 ? 'a year' : `${far.toLocaleString('en-US')} years`} ${apart < 0 ? 'earlier' : 'later'}`}</span>}
           </>
         )}
       </span>
     </button>
   );
-}
-
-/**
- * the year the lens opens on, as the globe chooses it (Globe.tsx, lensFor): the map as it stood
- * in the last year before the entry's own change, else a century before an entry that changes
- * nothing. kept in step by hand, since the reading can't import the globe
- */
-export function lensIndex(events: readonly RomeEvent[], i: number, changes: boolean): number {
-  const at = (year: number) => {
-    let j = 0;
-    for (let k = 0; k < events.length; k++) if (events[k].year <= year) j = k;
-    return j;
-  };
-  const e = events[i];
-  if (!e) return 0;
-  if (i > 0 && changes) {
-    const before = at(e.year - 1);
-    return events[before].year < e.year ? before : i - 1;
-  }
-  return at(e.year - 100);
 }
 
 /**
@@ -1660,9 +1644,36 @@ function unchangedNote(e: RomeEvent, horizon = false): string {
   return horizon ? 'No frontier moves.' : 'No frontier moves. The globe shows the world as it stood that year.';
 }
 
-/** after a quiet event, the change that made the map the reader is looking at */
+// lens.ts and the region outlines come with the globe; the reading asks for the same chunks, once,
+// and never in the first paint
+type LensKit = { lens: typeof import('../lib/lens'); regions: RegionShapes };
+let lensKit: Promise<LensKit> | null = null;
+
+/**
+ * the last change to the ground around the entry's place, as the time lens finds it (lens.ts
+ * lastChangeHere): the change the lens looks back past, never the latest one anywhere on the map
+ * (Spain, for a proclamation at Isthmia). undefined until lens.ts has come
+ */
+function useLastChangeHere(index: number) {
+  const world = useWorld();
+  const [kit, setKit] = useState<LensKit | null>(null);
+  useEffect(() => {
+    let alive = true;
+    lensKit ??= Promise.all([import('../lib/lens'), import('../data/regions.json')]).then(([lens, r]) => ({ lens, regions: r.default as unknown as RegionShapes }));
+    lensKit.then(
+      (k) => alive && setKit(k),
+      () => (lensKit = null)
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return useMemo(() => (kit ? kit.lens.lastChangeHere(index, { regions: kit.regions, world }) : undefined), [kit, index, world]);
+}
+
+/** after a quiet event, the change that made the map around it, the one the time lens looks back past */
 function LastChange({ timeline, events, index, onOpen, onPick }: { timeline: ControlTimeline; events: RomeEvent[]; index: number; onOpen: (r: RegionId, el: HTMLElement) => void; onPick: (id: string, el: HTMLElement) => void }) {
-  const last = lastChangeBefore(timeline, events, index);
+  const last = useLastChangeHere(index);
   if (!last) return null;
   const at = events[last.index];
   const year = events[index].year;
@@ -1690,7 +1701,7 @@ function LastChange({ timeline, events, index, onOpen, onPick }: { timeline: Con
     <>
       {' '}
       {/* the year whole: '9' ended one line and 'CE,' began the next */}
-      The last change was in <span className="tnum whitespace-nowrap">{when}</span>, <TitleLink event={at} after="," onPick={onPick} /> when {clause(kinds[0], 3)}
+      The last change near here was in <span className="tnum whitespace-nowrap">{when}</span>, <TitleLink event={at} after="," onPick={onPick} /> when {clause(kinds[0], 3)}
       {kinds[1] && <>, and {clause(kinds[1], 2)}</>}
       {others > 0 && <>, with {others} more changing besides</>}.
     </>
