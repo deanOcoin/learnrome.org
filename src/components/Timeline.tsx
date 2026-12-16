@@ -975,9 +975,13 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
           {bands.map(({ era, i, x0, x1, text }, k) => {
             if (x1 - x0 <= 0) return null;
             // a band with no room for its name is no tile (an empty one read as an unfinished
-            // button): only a hairline where it meets a neighbour with none either
+            // button): a hairline at each edge it shares with a neighbour, so a lone one between two
+            // named eras (the Triumviral) reads as a stretch of its own, not a hole in the row. its
+            // right edge only where the next band is named: a nameless next band draws that one
             const prev = bands[k - 1];
-            const divider = !text && !!prev && !prev.text && prev.x1 - prev.x0 > 0 && x0 > PAD + 1;
+            const next = bands[k + 1];
+            const divider = !text && !!prev && prev.x1 - prev.x0 > 0 && x0 > PAD + 1;
+            const dividerEnd = !text && !!next && !!next.text && next.x1 - next.x0 > 0 && x1 < w - PAD - 1;
             const active = era.id === currentEra;
             const zoomedHere = opened.era === era.id;
             const toggle = () => {
@@ -1032,6 +1036,7 @@ export default function Timeline({ events, index, onSelect, visible, compact = f
                   fill={fade('ink', active ? 11 : zoomedHere ? 8 : !text ? 7 : i % 2 === 0 ? 5.5 : 3.5)}
                 />
                 {divider && <rect x={x0 - 0.5} y={ERA_Y + 3} width={1} height={ERA_H - 6} fill={fade('ink', 26)} pointerEvents="none" />}
+                {dividerEnd && <rect x={x1 - 0.5} y={ERA_Y + 3} width={1} height={ERA_H - 6} fill={fade('ink', 26)} pointerEvents="none" />}
                 {/* focus ring, drawn inside the band so the dock's edge can't clip it */}
                 <rect
                   x={x0 + 1.75}
