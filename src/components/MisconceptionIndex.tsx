@@ -7,6 +7,7 @@ import { loadAllProse } from '../lib/prose';
 import type { Prose } from '../data/events/full';
 import { ERAS, formatSpan, formatYear } from '../types';
 import { useApp } from '../lib/useAppState';
+import { motionOK } from '../lib/motion';
 import { useExit } from '../lib/useExit';
 import { Veil, SheetHeader, ArrowGlyph } from './ui';
 import Inline from './Inline';
@@ -91,7 +92,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
 
   function scrollToEra(eraId: string) {
     const el = bodyRef.current?.querySelector(`#errata-${eraId}`);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el?.scrollIntoView({ behavior: motionOK() ? 'smooth' : 'auto', block: 'start' });
   }
 
   return (

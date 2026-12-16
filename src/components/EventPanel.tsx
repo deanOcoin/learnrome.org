@@ -1930,20 +1930,28 @@ function Sources({ sources, entry, open, setOpen }: { sources: Prose['sources'];
   const said = `${rel.label}. ${who.join('; ')}${sources.some((s) => s.note) ? ', with notes' : ''}.`;
   return (
     <section className="rc-section mb-1 mt-8" aria-labelledby={`${id}h`} data-sources="">
-      {/* the heading holds the fold's button, as a heading can't sit inside one */}
+      {/* the heading holds the fold's button, as a heading can't sit inside one. its name is the
+          heading's words alone, the folded summary its description: moving by headings read out
+          the whole summary as the heading */}
       <h2>
         <button
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           aria-controls={id}
+          aria-labelledby={`${id}h`}
+          aria-describedby={open ? undefined : `${id}s`}
           className="rc-row group flex min-h-[44px] w-full items-center gap-3 py-1.5 text-left"
         >
           <span className="min-w-0 flex-1">
             <span id={`${id}h`} className="rc-label block">
               Where this comes from
             </span>
-            {!open && <span className="mt-1 line-clamp-2 block text-[13px] leading-snug text-ink-dim">{said}</span>}
+            {!open && (
+              <span id={`${id}s`} className="mt-1 line-clamp-2 block text-[13px] leading-snug text-ink-dim">
+                {said}
+              </span>
+            )}
           </span>
           <span className="rc-chevron shrink-0 text-ink-dim group-hover:text-ink">
             <ArrowGlyph dir="down" size={11} />
