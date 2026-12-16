@@ -1513,9 +1513,16 @@ export class GlobeEngine {
     if (key === this.lensKey) return;
     this.lensKey = key;
     const groups = lens ? this.romanGroups(lens.control) : null;
-    for (const k of LENS_LINES) this.lensLines.get(k)?.set(groups ? (k === 'frontierGlow' ? groups.frontier : groups[k]) : []);
-    // drawn whole at once: the glass shows a year, it does not animate into one
-    for (const l of this.lensLines.values()) l.hold(l.target);
+    // each year's borders come up from nothing as its fills dissolve in (animated with the rest)
+    for (const k of LENS_LINES) {
+      const l = this.lensLines.get(k);
+      if (!l) continue;
+      l.set(groups ? (k === 'frontierGlow' ? groups.frontier : groups[k]) : []);
+      l.hold(0);
+      if (l.mesh) l.mesh.visible = true;
+      l.target = groups ? l.style.opacity : 0;
+      if (this.reduceMotion) l.hold(l.target);
+    }
   }
 
   private romanGroups(control: Record<string, ControlStatus>): Record<string, LonLat[][]> {
@@ -1567,7 +1574,7 @@ export class GlobeEngine {
       this.labels.setLens([l.x, l.y, l.r]);
     }
     if (!was || !l || was.control !== l.control || was.year !== l.year) {
-      this.overlay?.setLensRoman(l ? l.control : null);
+      this.overlay?.setLensRoman(l ? l.control : null, !was ? (this.reduceMotion ? 'instant' : 'now') : this.reduceMotion ? 'instant' : 'lens');
       this.rebuildLensLines();
       this.relabel();
     }
@@ -2222,6 +2229,7 @@ export class GlobeEngine {
     if (!this.storyOn && this.controls.step(dt * 1000)) animating = true;
     if (this.overlay?.animate(dt)) animating = true;
     for (const l of this.romanLines.values()) if (l.animate(dt)) animating = true;
+    for (const l of this.lensLines.values()) if (l.animate(dt, 0.4)) animating = true;
     if (this.worldLines) {
       if (this.worldLines.firm.animate(dt)) animating = true;
       if (this.worldLines.soft.animate(dt)) animating = true;

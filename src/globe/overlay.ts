@@ -42,8 +42,12 @@ interface Fill {
   pulse: number;
   /** the flash holds until then (performance.now), so it is still bright when the camera lands */
   pulseAt: number;
-  /** the time lens's strength for this fill (Roman fills only); 0 while the lens is closed */
+  /** the time lens's strength for this fill (Roman fills only), easing to lensTarget; 0 while the lens is closed */
   lensStrength: number;
+  lensTarget: number;
+  lensFrom: [number, number, number];
+  lensTo: [number, number, number];
+  lensMix: number;
   /** on this side of the planet, as the last cull found it */
   facing: boolean;
 }
@@ -168,7 +172,7 @@ export class OverlayLayer {
     const mat = this.material();
     const mesh = new Mesh(g, mat);
     mesh.renderOrder = order;
-    return { mesh, mat, strength: 0, target: 0, colour: [0, 0, 0], colourTo: [0, 0, 0], mixT: 1, pulse: 0, pulseAt: 0, lensStrength: 0, facing: false };
+    return { mesh, mat, strength: 0, target: 0, colour: [0, 0, 0], colourTo: [0, 0, 0], mixT: 1, pulse: 0, pulseAt: 0, lensStrength: 0, lensTarget: 0, lensFrom: [0, 0, 0], lensTo: [0, 0, 0], lensMix: 1, facing: false };
   }
 
   /**
@@ -210,14 +214,31 @@ export class OverlayLayer {
    * the corpus as it stood in the lens's year: each Roman fill keeps a second colour and strength
    * for it, read only while drawLens runs. the same meshes, so the lens costs no geometry
    */
-  setLensRoman(control: Record<RegionId, ControlStatus> | null) {
+  setLensRoman(control: Record<RegionId, ControlStatus> | null, from: 'now' | 'lens' | 'instant' = 'lens') {
     for (const [id, f] of this.roman) {
       const style = control ? ROMAN_STYLE[control[id as RegionId] ?? 'unshown'] : undefined;
-      f.lensStrength = style ? style.strength : 0;
-      f.mat.uniforms.uStrengthL.value = f.lensStrength;
+      const colour = style ? cssLinear(style.colour) : f.lensTo;
+      if (from === 'now') {
+        // the glass opens on the year on screen, and its year comes up through it
+        f.lensFrom = f.colourTo;
+        f.lensStrength = f.target;
+      } else f.lensFrom = f.lensStrength > 0.001 ? this.lensColour(f) : colour;
+      f.lensTo = colour;
+      f.lensTarget = style ? style.strength : 0;
+      f.lensMix = 0;
+      if (from === 'instant' || !control) {
+        f.lensStrength = f.lensTarget;
+        f.lensMix = 1;
+      }
       f.mat.uniforms.uPatternL.value = style ? style.pattern : 0;
-      if (style) f.mat.uniforms.uColorL.value = cssLinear(style.colour);
+      f.mat.uniforms.uStrengthL.value = f.lensStrength;
+      f.mat.uniforms.uColorL.value = f.lensMix === 1 ? f.lensTo : this.lensColour(f);
     }
+  }
+
+  private lensColour(f: Fill): [number, number, number] {
+    const t = f.lensMix;
+    return [f.lensFrom[0] + (f.lensTo[0] - f.lensFrom[0]) * t, f.lensFrom[1] + (f.lensTo[1] - f.lensFrom[1]) * t, f.lensFrom[2] + (f.lensTo[2] - f.lensFrom[2]) * t];
   }
 
   /**
@@ -230,8 +251,8 @@ export class OverlayLayer {
     const was: [Fill, boolean, boolean][] = [];
     for (const f of this.roman.values()) {
       was.push([f, f.mesh.visible, f.mat.stencilWrite]);
-      f.mesh.visible = f.facing && f.lensStrength > 0.002;
-      f.mat.stencilWrite = f.lensStrength > 0;
+      f.mesh.visible = f.facing && (f.lensStrength > 0.002 || f.lensTarget > 0);
+      f.mat.stencilWrite = f.lensStrength > 0.002 || f.lensTarget > 0;
     }
     const sel = this.selection?.visible;
     if (this.selection) this.selection.visible = false;
@@ -403,7 +424,18 @@ export class OverlayLayer {
       f.mat.uniforms.uStrength.value = f.strength;
       f.mat.uniforms.uPulse.value = f.pulse * f.pulse;
     };
-    for (const f of this.roman.values()) step(f, 0.22);
+    for (const f of this.roman.values()) {
+      step(f, 0.22);
+      // the lens's year dissolves in more slowly than a step's change: it is the thing to watch
+      if (f.lensMix < 1 || Math.abs(f.lensStrength - f.lensTarget) > 0.001) {
+        f.lensMix = Math.min(1, f.lensMix + dt / 0.9);
+        f.lensStrength += (f.lensTarget - f.lensStrength) * (1 - Math.exp(-dt / 0.3));
+        if (Math.abs(f.lensStrength - f.lensTarget) <= 0.001) f.lensStrength = f.lensTarget;
+        f.mat.uniforms.uStrengthL.value = f.lensStrength;
+        f.mat.uniforms.uColorL.value = f.lensMix === 1 ? f.lensTo : this.lensColour(f);
+        active = true;
+      }
+    }
     for (const [k, f] of this.world) {
       step(f, 0.3);
       // drop world fills that have fully faded and aren't coming back soon
