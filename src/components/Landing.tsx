@@ -59,15 +59,18 @@ function cutRow(list: HTMLElement, card: HTMLElement): number | null {
     const r = li.getBoundingClientRect();
     return { top: (r.top - box.top) / scale + list.scrollTop, h: r.height / scale };
   });
-  // the first row the room doesn't hold whole, and how much of it shows
+  // the first row the room doesn't hold whole, and how much of it shows above the list's fade
+  // (.fade-b's band at its foot): what lies in the fade can hardly be read as a row
+  const FADE = 26;
   const k = rows.findIndex((r) => r.top + r.h > room);
   if (k < 0) return null;
-  const shown = (room - rows[k].top) / rows[k].h;
+  const shown = (room - FADE - rows[k].top) / rows[k].h;
   if (shown >= 0.3 && shown <= 0.7) return null;
-  // too little of it to see (or none): cut the row above instead. too much to look cut: less of it
+  // too little of it to see (or none): cut the row above instead. too much to look cut: less of it.
+  // cut so its title stands clear of the fade
   const at = shown < 0.3 ? k - 1 : k;
   if (at < 1) return null;
-  return Math.round(rows[at].top + rows[at].h * 0.55);
+  return Math.round(rows[at].top + Math.min(rows[at].h * 0.8, FADE + rows[at].h * 0.4));
 }
 
 export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance, onMisconceptions, onExplore, onClose }: Props) {
