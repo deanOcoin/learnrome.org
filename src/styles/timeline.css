@@ -144,8 +144,8 @@
 }
 
 /* the rail's era name: the way into the full list, a pill that answers a press. the only way
-   there, and 26px tall: a finger's reach goes on below it, to the foot of the sheet, and not
-   above, where the scrub band is */
+   there, and 26px tall: a finger's reach goes on below it, to the foot of the sheet, to the sides,
+   and up to where the scrub band ends. beside the filter's chip it stops short of the chip */
 .tl-era-btn {
   position: relative;
   transition:
@@ -155,7 +155,10 @@
 .tl-era-btn::after {
   content: '';
   position: absolute;
-  inset: 0 -8px -18px;
+  inset: -8px -16px -18px;
+}
+.tl-era-btn:not(:last-child)::after {
+  right: -3px;
 }
 .tl-era-btn:active {
   color: var(--color-ink);
@@ -234,17 +237,6 @@
   }
 }
 
-/* a line that arrives: the chip's era name */
-.tl-rise {
-  animation: tl-rise var(--dur-move) var(--ease-glide) both;
-}
-@keyframes tl-rise {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
 /* a path's progress along the baseline grows from its first stop */
 .tl-path-line {
   transform-box: fill-box;
@@ -252,18 +244,8 @@
 }
 
 /* ---------------------------------------------------------------------------
-   The event list (the phone's 'every event, in order')
+   The event list ('Every event, in order')
    --------------------------------------------------------------------------- */
-/* the night itself: a flat dark, no glow */
-.tl-list {
-  background: var(--color-space);
-}
-/* the head: a flat panel with one hairline under it, and a soft shadow the list scrolls under */
-.tl-list-head {
-  background: var(--color-panel);
-  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 13%, transparent);
-  box-shadow: 0 12px 26px -18px color-mix(in srgb, var(--color-space) 95%, transparent);
-}
 /* the date field and its Go: flat planes with a hairline; the note under them a panel */
 .tl-list-find input,
 .tl-list-find form > button {
@@ -293,28 +275,64 @@
   visibility: hidden;
 }
 
-/* an era's head in the list: a flat band with a hairline under it */
+/* in the sheet's head they are its small controls; under it, on a phone, the field takes the line.
+   the note hangs from the end it stands at, so it never leaves the card */
+.tl-list-find input {
+  flex: 1;
+  min-width: 0;
+}
+@media (min-width: 40rem) {
+  .tl-list-find input {
+    width: 200px;
+  }
+  .tl-list-find form ~ div {
+    left: auto;
+    right: 0;
+  }
+}
+@media (min-width: 40rem) and (pointer: fine) {
+  .tl-list-find input,
+  .tl-list-find form > button {
+    height: 32px;
+    padding-block: 0;
+    font-size: 13px;
+  }
+}
+
+/* an era's head in the list: its hairline a step firmer than the rows' */
 .tl-list-era {
-  background: var(--color-panel);
-  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent);
+  border-bottom: 1px solid var(--color-rule);
 }
 /* a row: its separator a faint hairline; a press lights it */
 .tl-row {
   position: relative;
+  isolation: isolate;
   border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 7%, transparent);
+}
+/* its wash reaches a little into the margin, so the words stay where they are */
+.tl-row::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -12px;
   transition: background-color var(--dur-quick) ease;
 }
-.tl-row:active {
-  background-color: color-mix(in srgb, var(--color-ink) 6%, transparent);
+@media (hover: hover) {
+  .tl-row:hover::after {
+    background-color: color-mix(in srgb, var(--color-ink) 4%, transparent);
+  }
+}
+.tl-row:active::after {
+  background-color: color-mix(in srgb, var(--color-ink) 7%, transparent);
 }
 /* the event being read: a faint ivory wash and a gold mark at its edge, the list's one gold (now) */
-.tl-row-on {
-  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+.tl-row-on::after {
+  background-color: color-mix(in srgb, var(--color-ink) 6%, transparent);
 }
 .tl-row-on::before {
   content: '';
   position: absolute;
-  left: 0;
+  left: -12px;
   top: 12px;
   bottom: 12px;
   width: 2px;

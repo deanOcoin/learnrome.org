@@ -1,12 +1,11 @@
 // the corpus as one windowed list of fixed 56px rows. era headers are folded into
 // the same flat row list rather than nested, so the window stays arithmetic. the phone's
-// timeline opens it, and so does the menu on any screen ('Every event, in order'), so on a wide
-// window its head and its rows keep to one readable column
+// timeline opens it, and so does the menu on any screen, as a sheet like the others
 
 import { useEffect, useMemo, useRef } from 'react';
-import { useModalFocus } from '../lib/useModalFocus';
 import { useExit } from '../lib/useExit';
 import { ERAS, formatEventNote, formatEventRange, type RomeEvent } from '../types';
+import { useViewport } from '../lib/useViewport';
 import { useVirtualRows } from '../lib/useVirtualRows';
 import { useReadLog } from '../lib/readLog';
 import { useApp } from '../lib/useAppState';
@@ -15,12 +14,9 @@ import { storyStands, storyWords } from '../lib/pathStories';
 import DateInput from './DateInput';
 import { StoryCoin } from './StoryCard';
 import { plain } from './Inline';
-import { CloseButton } from './ui';
+import { SheetHeader, Veil } from './ui';
 
 const ROW_H = 56;
-// one readable column on a wide window (the menu opens this on a desktop too); a phone is narrower
-// than it, so nothing changes there. the head's fill and the scrollbar stay the window's
-const COLUMN = 'mx-auto w-full max-w-[760px]';
 
 interface Props {
   events: RomeEvent[];
@@ -76,53 +72,38 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
   // the sheet on top (its open state lives in AppShell, out of the app's own Escape), and a choice,
   // which moves the reader while the list clears
   const exit = useExit(onClose);
-  useModalFocus(exit.ref);
   const choose = (i: number) => exit.leaveWith(() => onSelect(i));
   const slice = rows.slice(win.start, win.end);
 
-  return (
-    <div
-      ref={exit.ref}
-      tabIndex={-1}
-      className="tl-list veil-in fixed inset-0 z-50 flex flex-col"
-      onAnimationEnd={exit.onAnimationEnd}
-      data-leaving={exit.leaving ? '' : undefined}
-      inert={exit.leaving}
-      role="dialog"
-      // leaving, it is no longer modal: a key pressed as it fades goes on to the reader beneath
-      aria-modal={!exit.leaving}
-      aria-label="Every event, in order"
-    >
-      {/* above the list, so the list scrolls under its shadow */}
-      <div className="tl-list-head pad-top-safe pad-x-safe relative z-10 shrink-0 border-b">
-        <div className={COLUMN}>
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-            <div>
-              <div className="text-[13px] font-semibold leading-[1.35] text-ink">Every event, in order</div>
-              <div className="tnum text-[13px] font-medium tracking-[-0.01em] text-ink-dim">{events.length} of them, from the first huts to 1453</div>
-            </div>
-            <CloseButton onClose={exit.close} />
-          </div>
-          <div className="tl-list-find px-4 pb-2.5">
-            <DateInput events={events} onJump={choose} />
-          </div>
-        </div>
-      </div>
+  const { w } = useViewport();
+  const find = (
+    <div className="tl-list-find">
+      <DateInput events={events} onJump={choose} />
+    </div>
+  );
 
-      <div
-        ref={scrollRef}
-        className="scroll-slim pad-bottom-safe min-h-0 flex-1 overflow-y-auto overscroll-contain"
-        role="listbox"
-        aria-label="All events"
-      >
-        <div className={COLUMN} role="presentation">
+  return (
+    <Veil exit={exit} label="Every event, in order" initialFocus="heading">
+      <div className="dlg-sheet glass-strong plate-in max-w-3xl" onClick={(e) => e.stopPropagation()}>
+        <div className="dlg-head">
+          <SheetHeader
+            title="Every event, in order"
+            subtitle={`${events.length} of them, from the first huts to 1453.`}
+            subtitleClassName="short-480:hidden"
+            onClose={exit.close}
+            right={w >= 640 && find}
+          />
+          {w < 640 && <div className="mb-1 mt-3">{find}</div>}
+        </div>
+
+        <div ref={scrollRef} className="dlg-body scroll-slim overscroll-contain" role="listbox" aria-label="All events">
           <div style={{ height: win.padTop }} aria-hidden="true" />
           {slice.map((row) => {
             const story = row.kind === 'event' ? stands.get(row.index) : undefined;
             return row.kind === 'header' ? (
               <div
                 key={row.key}
-                className="tl-list-era flex items-center gap-2 border-b px-3"
+                className="tl-list-era flex items-end gap-2 border-b pb-2.5"
                 style={{ height: ROW_H }}
               >
                 <span className="text-[13px] font-semibold tracking-[-0.005em] text-ink">{row.era}</span>
@@ -145,20 +126,20 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
                 role="option"
                 aria-selected={row.index === index}
                 onClick={() => choose(row.index)}
-                className={`tl-row flex w-full items-center gap-3 border-b px-3 text-left ${row.index === index ? 'tl-row-on' : ''}`}
+                className={`tl-row flex w-full items-center gap-3 border-b text-left max-[359px]:gap-2 ${row.index === index ? 'tl-row-on' : ''}`}
                 style={{ height: ROW_H }}
               >
                 {/* the year or span, its qualifier ('August 2') quieter beneath; 'c.' stands in front of
                     the year it qualifies. narrower on a phone, where the titles need the room: a span
                     breaks after its dash, never inside a year ('1000–' over '800 BCE') */}
-                <span className="w-[64px] shrink-0 sm:w-[86px]">
-                  <span className={`tnum block text-[11px] font-medium leading-[14px] ${row.index === index ? 'text-accent' : 'text-ink-dim'}`}>
+                <span className="w-[68px] shrink-0 sm:w-[92px]">
+                  <span className={`tnum block text-[12px] font-medium leading-[14px] ${row.index === index ? 'text-accent' : 'text-ink-dim'}`}>
                     {rowDate(row.event)}
                   </span>
                   {row.index === place ? (
-                    <span className="mt-px block text-[10.5px] font-medium leading-[12px] text-ink">Your place</span>
+                    <span className="mt-px block text-[12px] font-medium leading-[14px] text-ink">Your place</span>
                   ) : (
-                    <span className="mt-px block min-h-3 text-[10.5px] leading-[12px] text-ink-dim">{row.event.dateNote === 'c.' ? '' : formatEventNote(row.event)}</span>
+                    <span className="mt-px block min-h-3.5 text-[12px] leading-[14px] text-ink-dim">{row.event.dateNote === 'c.' ? '' : formatEventNote(row.event)}</span>
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -173,7 +154,7 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
                     // a row a story stands on says so in place of the headline, which the reading has.
                     // one line: where it is too narrow for the length too (a long name, a small phone)
                     // the length wraps out of sight whole, rather than the line ending in half a word
-                    <span className="mt-0.5 flex h-[1.25em] flex-wrap overflow-hidden text-[11.5px] font-medium leading-tight text-ink-dim">
+                    <span className="mt-0.5 flex h-[1.25em] flex-wrap overflow-hidden text-[12px] font-medium leading-tight text-ink-dim">
                       <span className="max-w-full truncate">
                         <span className="sr-only">, with </span>
                         {storyWords(story)}
@@ -184,15 +165,14 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
                       <span className="sr-only">, {story.minutes === 1 ? 'a minute' : `${story.minutes} minutes`}</span>
                     </span>
                   ) : (
-                    <span className="mt-0.5 block truncate text-[11.5px] leading-tight text-ink-dim">{plain(row.event.headline)}</span>
+                    <span className="mt-0.5 block truncate text-[12px] leading-tight text-ink-dim">{plain(row.event.headline)}</span>
                   )}
                 </span>
-                {/* on the narrowest phones the words have the coin's room: at 320 px the three longest
-                    names ("Romulus Augustulus’s story") were cut short beside it */}
-                {story && <StoryCoin id={story.id} size={20} className="max-[359px]:hidden" />}
-                {/* a fixed gutter with a slot for each mark, so neither moves the titles or the other */}
-                <span className="flex w-[22px] shrink-0 items-center justify-between">
-                  <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${row.event.weight === 3 ? 'tl-dot' : ''}`} />
+                {/* a fixed gutter: read or not, then one mark at the right margin, the story's coin
+                    or else a turning point's dot, so neither moves the titles or the other. on the
+                    narrowest phones the words have the coin's room: at 320 px the three longest names
+                    ("Romulus Augustulus’s story") were cut short beside it */}
+                <span className="flex shrink-0 items-center gap-1">
                   <span className="flex w-2.5 justify-center">
                     {read.has(row.event.id) && (
                       <>
@@ -201,6 +181,10 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
                       </>
                     )}
                   </span>
+                  <span className="flex w-5 items-center justify-center max-[359px]:w-1.5">
+                    {story && <StoryCoin id={story.id} size={20} className="max-[359px]:hidden" />}
+                    {row.event.weight === 3 && <span aria-hidden="true" className={`tl-dot h-1.5 w-1.5 rounded-full ${story ? 'min-[360px]:hidden' : ''}`} />}
+                  </span>
                 </span>
               </button>
             );
@@ -208,7 +192,7 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
           <div style={{ height: win.padBottom }} aria-hidden="true" />
         </div>
       </div>
-    </div>
+    </Veil>
   );
 }
 
