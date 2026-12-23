@@ -20,7 +20,7 @@ His absence was where the trouble started. From Capri, Tiberius governed through
 
 Around these plots grew the maiestas trials. The old treason law was stretched to cover words, verses and mere disrespect, and the cases were brought by freelance informers, the delatores, who by law kept a quarter of the condemned man's estate. Treason became an industry whose staff worked on commission. As for the lurid Capri of the tradition, the debaucheries Suetonius catalogs come from senatorial writers two generations later. They had every reason to blacken the reclusive emperor who had let their class devour itself.`,
     whyItMatters: `It's easy to skip past the dull fact that the handover worked, but it's the important one. An office put together for one extraordinary man passed intact to a second, ordinary one, and that's the moment the principate stopped being an emergency and became a constitution. Tiberius's reign also built the standing equipment of the autocracy. The Praetorian camp put the only armed force in Italy inside Rome's walls, where it would murder one emperor, install another, and eventually auction the throne. Maiestas charges and paid informers gave every later emperor a ready-made instrument of terror that needed no inventing, only switching on. Augustus designed the engine. Under Tiberius you can watch it run without its designer, and see exactly which parts will kill people for the next four centuries.`,
-    control: { cappadocia: 'provincial' },
+    control: { cappadocia: 'provincial', commagene: 'provincial' },
     sources: [
       {
         author: 'Tacitus',
@@ -61,7 +61,8 @@ What happened in between is genuinely hard to recover, because every account we 
       correction:
         'It’s a wonderful story, but no source says he actually did it. Suetonius and Dio, hostile writers working decades and centuries later, report only that he was said to have planned it, and it reads best as his own taunt at the Senate: my horse could do your job. The consular lists contain no horse.',
     },
-    control: {},
+    // Antiochus IV has his father's kingdom back in 38
+    control: { commagene: 'client' },
     sources: [
       {
         author: 'Suetonius',
@@ -518,7 +519,7 @@ Vespasian spent his reign answering that discovery. A lex de imperio was passed 
 
 The city was leveled and its people killed or enslaved. Josephus's totals are impossible, but the destruction was total. The Tenth Legion camped permanently on the ruins. A new tax, the fiscus Judaicus, took the half-shekel that Jews everywhere had paid to the Temple and redirected it into Rome's treasury, specifically to rebuild the burned temple of Jupiter. In Rome, Vespasian and Titus celebrated a lavish joint triumph in 71, and the Arch of Titus still shows the menorah and the Temple vessels being carried through the streets. The plunder and the captives paid for the dynasty's signature project, the Flavian Amphitheater, which we call the Colosseum, built where Nero's private lake had been. An inscription recorded that it rose from the spoils of war, and the spoils were Jerusalem's.`,
     whyItMatters: `For the Flavians the destruction worked as a machine for producing legitimacy. A new dynasty with no ancestry turned a provincial revolt into a world-historical victory and advertised it with a triumph, an arch, and a colossal amphitheater built, very pointedly, for the public on ground Nero had taken for himself. It was the new regime's propaganda, written in travertine. For Judaism the catastrophe was transforming in a very different way. Sacrificial worship centered on one building came to an end, and out of the wreckage the rabbinic tradition of text, synagogue and law slowly took the Temple's place. Jewish history still turns on that change. The event also shaped Christianity, which was already separating from the synagogue and now more and more read the Temple's fall as a vindication, and that hardened the split. Few single acts of ancient warfare have consequences this alive twenty centuries later.`,
-    control: { judaea: 'provincial' },
+    control: { judaea: 'provincial', commagene: 'provincial' },
     markers: [{ type: 'siege', label: 'Jerusalem', at: [35.23, 31.78] }],
     sources: [
       {

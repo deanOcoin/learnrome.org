@@ -240,12 +240,14 @@ describe('lensLine', () => {
   });
 
   it('a count of places only beside their names, never “eight places and the Porta Nigra”', () => {
-    // the lens turned to 251 over Dacia on a phone, where the glass is wide
+    // the lens turned to 251 over Dacia, where the glass is wide on a phone, and Drusus's camps on the Rhine
     for (const r of [600, 900, 1200]) {
       const line = lensLine(lensDiff(at('dacian-wars-101ce'), stateInYear(251), [23.31, 45.62], r, deps));
       expect(line, `${r} km`).not.toMatch(/(?:^|[:;,] )\w+ (?:places|towns)\b/);
     }
-    expect(lensLine(lensDiff(at('dacian-wars-101ce'), stateInYear(251), [23.31, 45.62], 580, deps))).toMatch(/Ulpia Traiana Sarmizegetusa, Drobeta and four more places/);
+    const elbe = at('germania-campaigns-12bce');
+    const c = lensDefault(elbe, deps)!;
+    expect(lensLine(lensDiff(elbe, c, c.center, c.radiusKm, deps))).toMatch(/Mogontiacum, Vetera and two more places/);
   });
 
   it('says a renamed place once, on the later side, with what happened', () => {
@@ -312,7 +314,8 @@ describe('lensLine', () => {
     }
     const sw = at('social-war-91bce');
     const s = lensDefault(sw, deps)!;
-    expect(lensLine(lensDiff(sw, s, s.center, 1200, deps)).split('. Outside')[0].match(/\bCarthage\b/g)?.length).toBe(1);
+    // (its war harbor is another thing, under its own name)
+    expect(lensLine(lensDiff(sw, s, s.center, 1200, deps)).split('. Outside')[0].replace('the war harbor of Carthage', '').match(/\bCarthage\b/g)?.length).toBe(1);
     // and every entry's own glass, and the wide ones a screen fits to the lands that changed
     for (let k = 0; k < EVENTS.length; k++) {
       const d = lensDefault(k, deps);
@@ -699,7 +702,8 @@ describe('the authored pairs', () => {
     expect(nar.places.find((p) => p.screen === 'Aquae Sextiae')?.lens).toBeNull();
     expect(nar.known!.lens).toBeLessThan(nar.known!.screen);
     expect(nar.polities.filter((p) => p.side === 'lens').map((p) => p.name)).toEqual(expect.arrayContaining(['the Ligurians', 'Massalia']));
-    expect(diffOf('alesia-52bce').territory.map((t) => [t.screen, t.lens])).toEqual([['provincial', 'contested'], ['provincial', 'contested'], ['provincial', 'contested']]);
+    // Gaul to the Rhine: Caesar's three Gauls, fought over in 58, and the left bank of the Rhine
+    expect(diffOf('alesia-52bce').territory.map((t) => `${t.region} ${t.lens} ${t.screen}`).sort()).toEqual(['gallia-aquitania contested provincial', 'gallia-belgica contested provincial', 'gallia-lugdunensis contested provincial', 'germania-inferior unshown provincial', 'germania-superior unshown provincial']);
     expect(diffOf('trajan-parthia-114ce').territory.every((t) => t.screen === 'transient')).toBe(true);
     expect(terr('teutoburg-9ce', 'germania-magna')).toMatchObject({ screen: 'rival-germanic', lens: 'transient' });
     expect(diffOf('constantinople-330ce').places).toEqual([expect.objectContaining({ screen: 'Constantinople', lens: 'Byzantium' })]);

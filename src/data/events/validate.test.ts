@@ -277,6 +277,14 @@ describe('control checkpoints (drift detectors)', () => {
     expect(s.mesopotamia).toBe('rival-parthia');
   });
 
+  it('Gaul is Roman to the Rhine from Alesia on, and Commagene goes in, out and in again', () => {
+    for (const year of [-49, -44, -27]) for (const id of ['gallia-belgica', 'germania-inferior', 'germania-superior'] as const) expect(stateAtYear(year)[id], `${id} in ${year}`).toBe('provincial');
+    expect(stateAtYear(-63).commagene).toBe('client');
+    expect(stateAtYear(20).commagene).toBe('provincial');
+    expect(stateAtYear(43).commagene).toBe('client');
+    expect(stateAtYear(79).commagene).toBe('provincial');
+  });
+
   it('300 CE: the Peace of Nisibis, the Tigris lands Roman and Babylonia Persian', () => {
     const s = stateAtYear(300);
     expect(s['mesopotamia-north']).toBe('provincial');
@@ -284,6 +292,7 @@ describe('control checkpoints (drift detectors)', () => {
     expect(s.armenia).toBe('client');
     // the regions beyond the Tigris, Roman by the treaty of 299
     expect(s.corduene).toBe('client');
+    expect(s.commagene).toBe('provincial');
     expect(s.mesopotamia).toBe('rival-parthia');
     expect(s.assyria).toBe('rival-parthia');
   });

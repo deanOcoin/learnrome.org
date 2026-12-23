@@ -501,7 +501,7 @@ No rescue was attempted. Valerian's son and co-emperor Gallienus, holding a Rhin
     whyItMatters: `Rome had survived losing armies before, at Cannae, Carrhae and Teutoburg, because the state outlived the disaster. Losing the emperor's living body was a different kind of loss. The sacred center of the whole political order sat in an enemy king's train, and the empire's response was, precisely, nothing. The real lesson of 260 lies in what filled the gap, a Palmyrene dynast in the east and a breakaway emperor in Gaul, who both provided the protection the center couldn't. The year showed that the empire's unity was conditional, a service people kept only while it was delivered, and the secessions that follow are that logic put into practice.`,
     // Shapur took Nisibis and Carrhae, and Dura fell in 256 and was never lived in again. Edessa held
     // out (his inscription never claims it), so Osroene is fought over, not his
-    control: { 'mesopotamia-north': 'rival-parthia', osroene: 'contested', 'middle-euphrates': 'rival-parthia', syria: 'contested' },
+    control: { 'mesopotamia-north': 'rival-parthia', osroene: 'contested', 'middle-euphrates': 'rival-parthia', syria: 'contested', commagene: 'contested' },
     markers: [{ type: 'political', label: 'Edessa', at: [38.79, 37.16] }],
     sources: [
       {
@@ -583,6 +583,7 @@ The queen herself is half evidence and half literature. Her city spoke both Gree
     whyItMatters: `Palmyra shows how far the defense of the empire had been franchised out. Gallienus made Odaenathus's power legal because deputizing the east was the only way to hold it, and an empire held by deputies is an empire on loan. Zenobia's real leverage was grain. With Egypt in Palmyrene hands, Rome's bread sat in a vassal's fist, which is why Aurelian's war of reunification went east before Gaul, even though Gaul had seceded first. The ease of her conquests carries the same lesson as the Gallic secession, read from the other direction. The eastern cities accepted Palmyrene protection with barely a fight, because allegiance had come to follow protection, wherever it actually came from.`,
     control: {
       syria: 'breakaway',
+      commagene: 'breakaway',
       judaea: 'breakaway',
       'arabia-petraea': 'breakaway',
       aegyptus: 'breakaway',
@@ -712,6 +713,7 @@ In the east he took Tyana and won at Immae and Emesa. Palmyra surrendered and wa
       'germania-superior': 'provincial',
       'britannia-south': 'provincial',
       syria: 'provincial',
+      commagene: 'provincial',
       judaea: 'provincial',
       'arabia-petraea': 'provincial',
       aegyptus: 'provincial',

@@ -50,6 +50,35 @@ const ownerIn = (all: [string, Polys][], [x, y]: [number, number]) => all.find((
 // and no other check saw it
 const SPOTS: [string, [number, number], RegionId][] = [
   ['Dubris (Dover)', [1.29, 51.14], 'britannia-south'],
+  ['Ponteland, north of the wall in its middle', [-1.74, 55.05], 'britannia-north'],
+  ['Balmuildy, a fort on the Antonine Wall', [-4.219, 55.911], 'britannia-north'],
+  ['Cowal, across the Clyde', [-5.05, 56.05], 'caledonia'],
+  ['Weissenburg, inside the Raetian limes', [10.965, 49.03], 'agri-decumates'],
+  ['Augusta Treverorum', [6.64, 49.76], 'gallia-belgica'],
+  ['Divodurum (Metz)', [6.18, 49.12], 'gallia-belgica'],
+  ['Segodunum of the free Ruteni', [2.57, 44.35], 'gallia-aquitania'],
+  ['Iuvavum, east of the Inn', [13.05, 47.8], 'noricum'],
+  ['Octodurus in the Valais', [7.07, 46.1], 'raetia'],
+  ['Augusta Praetoria, south of the crest', [7.32, 45.74], 'cisalpina'],
+  ['Pola in Istria', [13.85, 44.87], 'venetia'],
+  ['Emona', [14.51, 46.05], 'venetia'],
+  ['Poetovio', [15.87, 46.42], 'pannonia'],
+  ['Neviodunum', [15.49, 45.92], 'pannonia'],
+  ['Ravenna, in Caesar’s province', [12.2, 44.42], 'cisalpina'],
+  ['Ariminum, over the Rubicon', [12.57, 44.06], 'umbria'],
+  ['the land behind Ancona', [13.47, 43.55], 'picenum'],
+  ['Paestum, past the Silarus', [15.0, 40.42], 'lucania-bruttium'],
+  ['the Altars of the Philaeni', [18.7, 30.33], 'africa-proconsularis'],
+  ['Apulum', [23.57, 46.07], 'dacia'],
+  ['Romula on the Olt', [24.4, 44.12], 'dacia'],
+  ['Oreus at the west end of Euboea', [23.12, 38.93], 'achaea'],
+  ['Demetrias', [22.93, 39.34], 'macedonia'],
+  ['the land behind Dyrrhachium', [19.6, 41.35], 'epirus'],
+  ['Lemnos', [25.25, 39.92], 'rhodes-aegean'],
+  ['Philomelium', [31.42, 38.35], 'asia'],
+  ['Antioch of Pisidia', [31.19, 38.31], 'galatia'],
+  ['Samosata', [38.5, 37.55], 'commagene'],
+  ['Rhinocolura on the road to Raphia', [33.8, 31.12], 'aegyptus'],
   ['Vindolanda, behind the wall', [-2.36, 54.99], 'britannia-south'],
   ['Inchtuthil, beyond the Forth', [-3.42, 56.54], 'caledonia'],
   ['Kintyre', [-5.6, 55.45], 'caledonia'],
@@ -113,5 +142,13 @@ describe('every spot is on the side it was drawn on', () => {
   it.each(SPOTS)('%s', (_, at, id) => {
     expect(ownerIn(tint, at), 'in the tint').toBe(id);
     expect(ownerIn(pressed, at), 'to a press').toBe(id);
+  });
+  // they had no color in any Roman year (they are under the size a press answers for)
+  it('colors the small islands south of Sicily', () => {
+    for (const at of [[14.4, 35.89], [14.25, 36.05], [11.99, 36.79]] as [number, number][]) expect(ownerIn(tint, at), `${at}`).toBe('sicilia');
+  });
+  // the free Dacians lived in Moldavia and the plain east of the Olt, outside the province
+  it('keeps Dacia to Transylvania, the Banat and Oltenia', () => {
+    for (const at of [[27.59, 47.16], [26.38, 46.93], [26.1, 44.43]] as [number, number][]) expect(ownerIn(tint, at), `${at}`).not.toBe('dacia');
   });
 });

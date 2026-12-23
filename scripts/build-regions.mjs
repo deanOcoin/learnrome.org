@@ -60,8 +60,9 @@ const PRIORITY = [
   'illyricum-north', 'epirus',
   // east, small before large. the three around Nisibis go before osroene and assyria, which are
   // drawn generously and carved round them: the middle Euphrates (Dura, Circesium), the land Jovian
-  // gave up in 363 (Nisibis, Singara) and Corduene beyond the Tigris
-  'judaea', 'middle-euphrates', 'mesopotamia-north', 'corduene', 'osroene', 'assyria', 'cilicia', 'lycia-pamphylia', 'asia',
+  // gave up in 363 (Nisibis, Singara) and Corduene beyond the Tigris. Commagene is carved out of
+  // Syria, which it joined for good only in 72
+  'judaea', 'commagene', 'middle-euphrates', 'mesopotamia-north', 'corduene', 'osroene', 'assyria', 'cilicia', 'lycia-pamphylia', 'asia',
   'bithynia-pontus', 'galatia', 'cappadocia', 'syria', 'armenia',
   'arabia-petraea', 'mesopotamia', 'caucasus', 'media', 'persis',
   // north-west
@@ -290,9 +291,8 @@ for (const id of PRIORITY) {
 // and Britain
 const GAP_OWNER = [
   { at: [4.95, 47.98], id: 'germania-superior' }, // the Lingones' land by Langres, Germania Superior's from Domitian
-  { at: [13.12, 42.68], id: 'samnium' }, // Sabine too, by Falacrinae north-west of Amiternum
+  { at: [13.29, 42.74], id: 'umbria' }, // the head of the Nar's valley, above Nursia
   { at: [14.88, 45.89], id: 'pannonia' }, // Lower Carniola, Neviodunum's country
-  { at: [15.51, 46.01], id: 'pannonia' }, // and the rest of it, up the Savus
 ];
 const GAP_NEAR = 0.35;
 // which named gaps closed, by their place in GAP_OWNER, on land and in the fills

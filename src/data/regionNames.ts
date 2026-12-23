@@ -50,11 +50,14 @@ const LATER_NAME: Partial<Record<RegionId, [number, string][]>> = {
 };
 
 // the three Gauls Caesar conquered were organized as provinces by Augustus from 27 BCE, and named
-// then: before it the map's Gallia Lugdunensis in 52 BCE is Caesar's Gaul, by its plain name
+// then: before it the map's Gallia Lugdunensis in 52 BCE is Caesar's Gaul, by its plain name. the
+// left bank of the Rhine was part of it, and has the Germanies' names from Drusus's campaigns on
 const PROVINCE_FROM: Partial<Record<RegionId, number>> = {
   'gallia-lugdunensis': -27,
   'gallia-belgica': -27,
   'gallia-aquitania': -27,
+  'germania-inferior': -12,
+  'germania-superior': -12,
 };
 const EARLY_NAME: Partial<Record<RegionId, string>> = {
   'gallia-aquitania': 'Aquitania',

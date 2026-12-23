@@ -632,7 +632,9 @@ const R_NAB_3 = ring(
   NAB_N.slice(0, 4),
   // down the Wadi Sirhan to Dumat al-Jandal, which a dedication of Malichus II's reign shows was Nabataean,
   // on the edge arabia-horn's tribes share
-  [[35.75, 31.15], [35.9, 31.45], [36.2, 31.8], [36.4, 32.3], [36.3, 32.7], [36.8, 33.0], [37.2, 32.6], [37.5, 31.5], [38.3, 31.0], [39.3, 30.5], [40.1, 30.0], [40.0, 29.4], [38.8, 28.0], [38.5, 27.0], [38.2, 26.4], [37.4, 26.0], [36.6, 26.0], [36.3, 25.9], [35.2, 27.4], [34.39, 27.98], [34.65, 28.6]],
+  // (its west edge runs under Judaea and the Decapolis, which the corpus draws over it: a strip of
+  // Moab lay between the two with no holder)
+  [[35.45, 31.2], [35.55, 31.5], [35.65, 31.85], [36.0, 31.75], [36.0, 32.3], [36.1, 32.8], [36.8, 33.0], [37.2, 32.6], [37.5, 31.5], [38.3, 31.0], [39.3, 30.5], [40.1, 30.0], [40.0, 29.4], [38.8, 28.0], [38.5, 27.0], [38.2, 26.4], [37.4, 26.0], [36.6, 26.0], [36.3, 25.9], [35.2, 27.4], [34.39, 27.98], [34.65, 28.6]],
 );
 // the Nabataeans before their kings: Petra, Edom, the Negev and the Hisma, between Coele-Syria and Thamud
 // (arabia-horn's line along 28.5°N)
@@ -705,9 +707,11 @@ const R_SEL_11 = ring([[35.6, 35.55], [35.8, 36.0], [35.9, 36.6], [35.9, 36.75],
 const R_PAR_3 = ring(PAR_N, PAR_E, PAR_S.slice(1, 3), rev(MEDIA_S).slice(1), rev(ZAG_1).slice(1, 4), IRAN_N.slice(1));
 const R_PAR_4 = ring(PAR_N, PAR_E, PAR_S.slice(1, 3), [[54.5, 32.5]], WRAP_SOUTH.slice(4), rev(EUPH_S2).slice(1, 5), rev(KHABUR), [[41.4, 37.75], [42.2, 37.33], [43.4, 37.35], [44.3, 37.1], [44.9, 36.75]], IRAN_N);
 const PAR_SOUTH: Pt[] = ring(PAR_N, PAR_FAR_E, SOUTH_COAST.slice(4, 7), WRAP_SOUTH);
-const R_PAR_5 = ring(PAR_SOUTH, rev(EUPH_S2).slice(1), [[38.6, 35.82]], OSROENE_E.slice(1), [[40.3, 37.9], [41.4, 37.75], [42.2, 37.33], [43.4, 37.35], [44.3, 37.1], [44.9, 36.75]], IRAN_N);
+// the left bank opposite Syria, up to Osroene: the river was the border
+const EUPH_LEFT: Pt[] = [[38.12, 36.05], [38.2, 36.45], [38.08, 36.65]];
+const R_PAR_5 = ring(PAR_SOUTH, rev(EUPH_S2).slice(1), [[38.6, 35.82]], EUPH_LEFT, OSROENE_E.slice(1), [[40.3, 37.9], [41.4, 37.75], [42.2, 37.33], [43.4, 37.35], [44.3, 37.1], [44.9, 36.75]], IRAN_N);
 const R_PAR_6 = ring(PAR_SOUTH, rev(EUPH_S2).slice(1), [[38.6, 35.82], [38.9, 36.55], [39.5, 36.6], [40.75, 36.5], [41.9, 36.15]], TIGRIS_N.slice(1), LOWER_ZAB.slice(1), IRAN_N);
-const R_PAR_7 = ring(PAR_SOUTH, rev(ARABA).slice(1), [[40.2, 35.22], [39.6, 35.68], [38.6, 35.82]], OSROENE_E.slice(1), [[40.3, 37.9], [41.4, 37.75], [42.2, 37.33]], TIGRIS_N.slice(1), LOWER_ZAB.slice(1), IRAN_N);
+const R_PAR_7 = ring(PAR_SOUTH, rev(ARABA).slice(1), [[40.2, 35.22], [39.6, 35.68], [38.6, 35.82]], EUPH_LEFT, OSROENE_E.slice(1), [[40.3, 37.9], [41.4, 37.75], [42.2, 37.33]], TIGRIS_N.slice(1), LOWER_ZAB.slice(1), IRAN_N);
 const R_PAR_8 = ring(PAR_SOUTH, rev(ARABA).slice(1), rev(KHABUR).slice(1), [[41.4, 37.75], [42.2, 37.33]], TIGRIS_N.slice(1), LOWER_ZAB.slice(1), IRAN_N);
 const R_PAR_9 = ring(PAR_SOUTH, rev(ARABA).slice(1, 5), [[42.7, 36.6]], TIGRIS_N.slice(1), LOWER_ZAB.slice(1), IRAN_N);
 const R_PAR_10 = ring(

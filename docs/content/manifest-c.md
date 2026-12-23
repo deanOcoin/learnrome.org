@@ -22,8 +22,8 @@ Misconception quota: ≥4.
 ## File: src/data/events/principate-b.ts — export PRINCIPATE_B_EVENTS (era: 'principate')
 Misconception quota: ≥5.
 
-- `tiberius-14ce` | 14..37 | w2 | Tiberius: Capri, Sejanus, the maiestas trials begin | cappadocia: provincial
-- `caligula-37ce` | 37..41 | w1 | Caligula: four years, then his own guards; the horse story is hostile gossip | —
+- `tiberius-14ce` | 14..37 | w2 | Tiberius: Capri, Sejanus, the maiestas trials begin | cappadocia: provincial, commagene: provincial
+- `caligula-37ce` | 37..41 | w1 | Caligula: four years, then his own guards; the horse story is hostile gossip | commagene: client
 - `claudius-41ce` | 41 | w2 | Claudius installed by the Praetorians — the first emperor openly made by the army | —
 - `annona-fleet-30ce` | c. 30 | w1 [T] | Feeding a million people: the annona, the grain fleets, Ostia | — (economic, infrastructure; spatialFocus aegyptus, africa-proconsularis, latium)
 - `britain-43ce` | 43 | w2 | Claudius buys a conquest; client kingdoms absorbed empire-wide | britannia-south: provincial, lycia-pamphylia: provincial, mauretania-caesariensis: provincial, mauretania-tingitana: provincial, thracia: provincial
@@ -34,7 +34,7 @@ Misconception quota: ≥5.
 - `jewish-revolt-66ce` | 66..70 | w2 | The First Jewish Revolt; Vespasian's command | judaea: contested
 - `nero-death-68ce` | 68 | w2 | Nero's suicide ends the Julio-Claudian line — and the aura | —
 - `four-emperors-69ce` | 69 | w3 | 69 CE: the secret of empire is out | —
-- `jerusalem-70ce` | 70 | w2 | Jerusalem and the Temple destroyed; the treasure builds the Colosseum | judaea: provincial (marker: siege Jerusalem [35.23, 31.78])
+- `jerusalem-70ce` | 70 | w2 | Jerusalem and the Temple destroyed; the treasure builds the Colosseum | judaea: provincial, commagene: provincial (marker: siege Jerusalem [35.23, 31.78])
 - `romanization-west-75ce` | c. 75 | w1 [T] | What Romanization did and didn't mean: baths, togas, and the Tacitus quote about servitude | — (culture, daily-life; spatialFocus gallia-lugdunensis, britannia-south, hispania-baetica)
 - `vesuvius-79ce` | 79 | w2 | Vesuvius: the catastrophe that preserved daily life | — (marker: disaster Pompeii [14.49, 40.75])
 - `baths-daily-life-80ce` | c. 80 | w1 [T] | The baths: hygiene, leisure, and the most democratic space in Rome | — (daily-life; spatialFocus latium, campania)

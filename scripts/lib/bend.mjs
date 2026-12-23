@@ -130,7 +130,7 @@ export function makeBend(lines, places, shores = []) {
     for (let i = 1; i < line.length; i++) {
       const [ax, ay] = line[i - 1];
       const [bx, by] = line[i];
-      const s = { ax, ay, bx, by, a: at[i - 1], b: at[i], whole };
+      const s = { ax, ay, bx, by, a: at[i - 1], b: at[i], whole, firm: line.firm };
       const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.4));
       const seen = new Set();
       for (let k = 0; k <= n; k++) {
@@ -181,7 +181,7 @@ export function makeBend(lines, places, shores = []) {
       qx = x;
       qy = y;
       const along = s.a + (s.b - s.a) * t;
-      pull = smooth(Math.min(along, s.whole - along) / ENDS);
+      pull = s.firm ? 1 : smooth(Math.min(along, s.whole - along) / ENDS);
     });
     const hold = best < snap ? pull * (1 - smooth((best / snap - LOCK) / (1 - LOCK))) : 0;
     const [we, wn] = wander(lon, lat).map((v) => v * reach);
@@ -332,6 +332,9 @@ async function namedPlaces() {
     .filter((f) => f.endsWith('.json'))
     .flatMap((f) => JSON.parse(readFileSync(join(root, 'scripts/seed', f), 'utf8')).regions);
   const names = regions.map((r) => r.labelAnchor);
+  // and cities the world layer does not name that a bend put in the next province: Poetovio, Celeia,
+  // Emona and Neviodunum, Antioch of Pisidia, Philomelium and Amorium
+  names.push([15.87, 46.42], [15.27, 46.23], [14.51, 46.05], [15.49, 45.92], [31.19, 38.31], [31.42, 38.35], [31.29, 39.02]);
   // a border is never carried over a point here, so points along an outline hold it where it is
   for (const r of regions) {
     if (!AS_DRAWN.has(r.id)) continue;
@@ -370,6 +373,8 @@ export async function theBend() {
   }
   for (const c of Object.values(crests)) lines.push(c);
   const { WALLS: works } = await bundled('src/data/works/walls.ts');
-  for (const id of WALLS) lines.push(works.find((w) => w.id === id).stretches.flatMap((s) => s.path));
+  // a wall was the border from one end to the other: its pull does not fade as a river's does towards
+  // its source (Hadrian's Wall is shorter than the fade, and the border wandered 15 km off it)
+  for (const id of WALLS) lines.push(Object.assign(works.find((w) => w.id === id).stretches.flatMap((s) => s.path), { firm: true }));
   return makeBend(lines, await namedPlaces(), shores());
 }

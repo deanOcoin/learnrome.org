@@ -20,7 +20,7 @@ const regions = (cs: { region: string }[]) => cs.map((c) => c.region);
 describe('diffBetween', () => {
   it('counts what came under Rome between Cannae and Teutoburg', () => {
     const d = diffBetween(timeline, at('cannae-216bce'), at('teutoburg-9ce'));
-    expect(d.cameUnder).toHaveLength(41);
+    expect(d.cameUnder).toHaveLength(42);
     expect(d.left).toHaveLength(0);
     // Germania was Rome's for a while in between, and is the Germans' again by 9 CE
     expect(regions(d.cameAndWent)).toEqual(['germania-magna']);
@@ -39,7 +39,7 @@ describe('diffBetween', () => {
   it('reads the same journey backwards with the sides swapped', () => {
     const d = diffBetween(timeline, at('teutoburg-9ce'), at('cannae-216bce'));
     expect(d.cameUnder).toHaveLength(0);
-    expect(d.left).toHaveLength(41);
+    expect(d.left).toHaveLength(42);
     expect(regions(d.cameAndWent)).toEqual(['germania-magna']);
     expect(d.elsewhere).toHaveLength(5);
     expect(d.within).toHaveLength(5);
@@ -72,7 +72,7 @@ describe('diffBetween', () => {
   it("doesn't let the two ends hide a round trip", () => {
     // from Cannae to Justinian's last years the ends alone would say nothing was lost
     const d = diffBetween(timeline, at('cannae-216bce'), at('why-west-fell-565ce'));
-    expect(d.cameUnder).toHaveLength(29);
+    expect(d.cameUnder).toHaveLength(30);
     expect(d.left).toHaveLength(0);
     expect(d.cameAndWent).toHaveLength(25);
     expect(regions(d.cameAndWent)).toContain('britannia-south');
@@ -107,29 +107,29 @@ describe('journeyLine', () => {
 
   it('says what a jump forward crossed', () => {
     expect(plain(line('cannae-216bce', 'teutoburg-9ce'))).toBe(
-      'Since 216 BCE, 41 regions came under Rome, 1 was won and lost again, and 10 others changed on the map.'
+      'Since 216 BCE, 42 regions came under Rome, 1 was won and lost again, and 10 others changed on the map.'
     );
     expect(plain(line('diocletian-284ce', 'odoacer-476ce'))).toBe('Since 284 CE, 33 regions were lost to Rome, and 1 was won and lost again.');
     expect(plain(line('gallic-empire-260ce', 'odoacer-476ce'))).toBe(
-      'Since 260 CE, 1 region came under Rome, 33 were lost, 2 were won and lost again, and 3 others changed on the map.'
+      'Since 260 CE, 1 region came under Rome, 33 were lost, 2 were won and lost again, and 4 others changed on the map.'
     );
   });
 
   it('tells a jump back as the same history, not as time running backwards', () => {
     // 'between now and then, 41 regions come under Rome, 1 comes and goes' was hard to follow
     expect(plain(line('teutoburg-9ce', 'cannae-216bce'))).toBe(
-      'From here to 9 CE, 41 regions came under Rome, 1 was won and lost again, and 10 others changed on the map.'
+      'From here to 9 CE, 42 regions came under Rome, 1 was won and lost again, and 10 others changed on the map.'
     );
     expect(plain(line('odoacer-476ce', 'diocletian-284ce'))).toBe('From here to 476 CE, 33 regions were lost to Rome, and 1 was won and lost again.');
     expect(plain(line('odoacer-476ce', 'gallic-empire-260ce'))).toBe(
-      'From here to 476 CE, 1 region came under Rome, 33 were lost, 2 were won and lost again, and 3 others changed on the map.'
+      'From here to 476 CE, 1 region came under Rome, 33 were lost, 2 were won and lost again, and 4 others changed on the map.'
     );
   });
 
   it('names Rome once, in the first thing it counts', () => {
     // from Cannae to Justinian's last years: everything but plain losses
     expect(plain(line('cannae-216bce', 'why-west-fell-565ce'))).toBe(
-      'Since 216 BCE, 29 regions came under Rome, 25 were won and lost again, 11 were lost and won back, and 2 others changed on the map.'
+      'Since 216 BCE, 30 regions came under Rome, 25 were won and lost again, 11 were lost and won back, and 2 others changed on the map.'
     );
     // the Punic wars won Rome thirteen regions and cost it none
     expect(plain(line('first-punic-264bce', 'carthage-corinth-146bce'))).toBe('Since 264 BCE, 13 regions came under Rome, none were lost, and 5 others changed on the map.');
@@ -215,10 +215,11 @@ describe('eraFacts', () => {
     // principate, all with the map as it was
     expect(counts('regal')).toEqual([15, 0, 1]);
     expect(counts('middle-republic')).toEqual([31, 9, 24]);
-    expect(counts('late-republic')).toEqual([48, 25, 42]);
-    expect(counts('principate')).toEqual([52, 42, 59]);
-    expect(counts('collapse')).toEqual([18, 57, 25]);
-    expect(counts('epilogue')).toEqual([4, 25, 40]);
+    // (with the left bank of the Rhine from Alesia on, and Commagene from Pompey's settlement)
+    expect(counts('late-republic')).toEqual([48, 25, 45]);
+    expect(counts('principate')).toEqual([52, 45, 60]);
+    expect(counts('collapse')).toEqual([18, 58, 26]);
+    expect(counts('epilogue')).toEqual([4, 26, 41]);
   });
 
   it("holds what a path's recap holds: not contested ground", () => {
@@ -244,7 +245,7 @@ describe('eraFacts', () => {
   });
 
   it('reads its counts off the timeline it is given', () => {
-    expect(eraFacts(timeline, EVENTS, 'principate')!.heldAtStart).toBe(42);
+    expect(eraFacts(timeline, EVENTS, 'principate')!.heldAtStart).toBe(45);
     // the same corpus told on a map where Rome holds nothing
     const bare: ControlTimeline = {
       stateAt: () => ({}) as Record<RegionId, ControlStatus>,

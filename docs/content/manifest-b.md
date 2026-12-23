@@ -27,7 +27,7 @@ Misconception quota: ≥3.
 - `games-politics-70bce` | c. -70 | w1 [T] | The games as political currency: aedileships, debt, and crowds | — (spectacle; spatialFocus latium)
 - `pompey-crassus-70bce` | -70 | w1 | Pompey and Crassus dismantle Sulla's constitution | lusitania: provincial, hispania-tarraconensis: provincial, hispania-interior: provincial
 - `lex-gabinia-67bce` | -67 | w1 | Piracy destroyed in months — proof of what concentrated command does | creta: provincial, cilicia: provincial
-- `pompey-east-66bce` | -66..-62 | w2 | Lex Manilia; Mithridates finished; the east redrawn | bithynia-pontus: provincial, syria: provincial, judaea: client, galatia: client, cappadocia: client, armenia: client, cyrenaica: provincial, cyprus: provincial, rhodes-aegean: provincial, parthia-core: rival-parthia, media: rival-parthia, mesopotamia: rival-parthia, middle-euphrates: rival-parthia
+- `pompey-east-66bce` | -66..-62 | w2 | Lex Manilia; Mithridates finished; the east redrawn | bithynia-pontus: provincial, syria: provincial, judaea: client, galatia: client, cappadocia: client, commagene: client, armenia: client, cyrenaica: provincial, cyprus: provincial, rhodes-aegean: provincial, parthia-core: rival-parthia, media: rival-parthia, mesopotamia: rival-parthia, middle-euphrates: rival-parthia
 - `catiline-63bce` | -63 | w2 | Cicero's consulship; Catiline; citizens executed under the SCU | —
 - `pompey-disbands-62bce` | -62 | w2 | Pompey disbands his army and is refused everything — the Senate's spite builds the triumvirate | — (marker: political Brundisium [17.94, 40.64])
 
@@ -43,7 +43,7 @@ Misconception quota: ≥4.
 - `julia-dies-54bce` | -54 | w1 | Julia dies; the Pompey–Caesar link dissolves | —
 - `carrhae-53bce` | -53 | w2 | Carrhae; Crassus destroyed; Parthia becomes the permanent eastern fact | — (marker: battle Carrhae [39.03, 36.87])
 - `clodius-52bce` | -52 | w1 | Clodius murdered; the Senate House burned as his pyre; Pompey sole consul | — (marker: political Bovillae [12.62, 41.76])
-- `alesia-52bce` | -52 | w3 | Alesia; the double ring | gallia-lugdunensis: provincial, gallia-belgica: provincial, gallia-aquitania: provincial (marker: siege Alesia [4.5, 47.54])
+- `alesia-52bce` | -52 | w3 | Alesia; the double ring | gallia-lugdunensis: provincial, gallia-belgica: provincial, gallia-aquitania: provincial, germania-inferior: provincial, germania-superior: provincial (marker: siege Alesia [4.5, 47.54])
 - `standoff-50bce` | -50..-49 | w1 | The standoff over immunity and prosecution — no legal exit | —
 - `rubicon-49bce` | -49 (dateNote 'January') | w3 | The Rubicon: this, not Gaul, is the illegal act | — (marker: political Rubicon [12.4, 44.09])
 - `ilerda-49bce` | -49 | w1 | Ilerda: Caesar beats Pompey's Spain without a pitched battle | — (marker: battle Ilerda [0.62, 41.62])

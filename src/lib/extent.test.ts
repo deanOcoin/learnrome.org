@@ -42,8 +42,8 @@ describe('extentSeries', () => {
   it('counts the regions the plates count', () => {
     expect(points[idx('first-punic-264bce')].regions).toBe(10);
     // Trajan's east: Armenia, Babylonia, Assyria, Osroene, northern Mesopotamia, Corduene and Dura's Euphrates
-    expect(points[idx('trajan-parthia-114ce')].regions).toBe(63);
-    expect(points[idx('stilicho-395ce')].regions).toBe(57);
+    expect(points[idx('trajan-parthia-114ce')].regions).toBe(64);
+    expect(points[idx('stilicho-395ce')].regions).toBe(58);
   });
 
   it('agrees with the resolved state at every checkpoint year', () => {

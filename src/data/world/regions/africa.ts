@@ -212,7 +212,7 @@ const SARDINIA: Pt[] = [[8.0, 40.5], [7.9, 39.8], [8.1, 38.8], [9.0, 38.7], [9.8
 const EBUSUS: Pt[] = [[1.05, 38.55], [1.75, 38.55], [1.75, 39.2], [1.05, 39.2]];
 const MALTA: Pt[] = [[14.05, 35.7], [14.7, 35.7], [14.7, 36.15], [14.05, 36.15]];
 // the epikrateia, west of the Halycus (Platani) and Thermae
-const WEST_SICILY: Pt[] = [[11.9, 37.8], [12.0, 38.3], [13.0, 38.35], [13.75, 38.2], [13.68, 37.95], [13.55, 37.7], [13.4, 37.5], [13.3, 37.38], [13.3, 37.15], [12.3, 37.4]];
+const WEST_SICILY: Pt[] = [[11.9, 37.8], [12.0, 38.3], [13.0, 38.35], [13.8, 38.2], [13.76, 37.95], [13.58, 37.7], [13.4, 37.5], [13.3, 37.38], [13.3, 37.15], [12.3, 37.4]];
 // before 409 only the Phoenician towns at the western tip, Motya, Panormus and Solus, with Elymian Segesta as an ally
 const WEST_SICILY_PHOENICIAN: Pt[] = [[11.9, 37.8], [12.0, 38.3], [13.0, 38.35], [13.6, 38.2], [13.55, 37.95], [12.95, 37.85], [12.75, 37.7], [12.4, 37.55]];
 // Barcid Spain, from the Guadiana to the Júcar (Sucro), with Saguntum left outside, and north no

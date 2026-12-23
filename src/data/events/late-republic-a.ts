@@ -675,6 +675,7 @@ Across the Euphrates now stood Parthia, the Iranian empire that had absorbed eve
       judaea: 'client',
       galatia: 'client',
       cappadocia: 'client',
+      commagene: 'client',
       armenia: 'client',
       cyrenaica: 'provincial',
       cyprus: 'provincial',

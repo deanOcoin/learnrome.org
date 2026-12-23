@@ -251,6 +251,10 @@ Vercingetorix was kept alive for six years to walk in the triumph of 46, and the
       'gallia-lugdunensis': 'provincial',
       'gallia-belgica': 'provincial',
       'gallia-aquitania': 'provincial',
+      // all of Gaul as far as the Rhine (Suetonius, Divus Julius 25): the land the two Germanies
+      // were later made of stood empty on the map until Drusus
+      'germania-inferior': 'provincial',
+      'germania-superior': 'provincial',
     },
     markers: [{ type: 'siege', label: 'Alesia', at: [4.5, 47.54] }],
     sources: [
