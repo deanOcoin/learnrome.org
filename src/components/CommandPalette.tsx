@@ -270,6 +270,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState(peekSearchSeed);
   const [cameFrom] = useState(() => (peekSearchSeed() && app.selectedPolity ? `polity:${app.selectedPolity}` : ''));
   const [cursor, setCursor] = useState(0);
+  // the list follows the highlight a key moves, never the one the pointer lights: a row near the foot
+  // slid out from under the mouse as it was lit, and a press opened the next
+  const follow = useRef(true);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -672,8 +675,12 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   // the words a row marks where it found them
   const words = useMemo(() => markWords(shownQ), [shownQ]);
 
-  useEffect(() => setCursor(0), [q]);
   useEffect(() => {
+    follow.current = true;
+    setCursor(0);
+  }, [q]);
+  useEffect(() => {
+    if (!follow.current) return;
     listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [cursor]);
 
@@ -895,9 +902,11 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
               e.stopPropagation();
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
+                follow.current = true;
                 setCursor((c) => Math.min(flat.length - 1, c + 1));
               } else if (e.key === 'ArrowUp') {
                 e.preventDefault();
+                follow.current = true;
                 setCursor((c) => Math.max(0, c - 1));
               } else if (e.key === 'Enter') {
                 e.preventDefault();
@@ -961,7 +970,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
                     data-kind={row.kind}
                     data-what={parts.what || undefined}
                     onMouseMove={(e) => {
-                      if (e.movementX || e.movementY) setCursor(i);
+                      if (!e.movementX && !e.movementY) return;
+                      follow.current = false;
+                      setCursor(i);
                     }}
                     onClick={() => activate(i)}
                     className="search-row"
