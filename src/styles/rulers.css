@@ -125,6 +125,29 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* each part that scrolls fades out at its foot as every other sheet does (dialogs.css .dlg-body),
+   never through a line of text, and what the keyboard lands on is brought clear of the fade */
+.rl-sheet[data-split] .rl-listscroll,
+.rl-pagepane {
+  scroll-padding-bottom: 32px;
+  mask-image: linear-gradient(to bottom, black calc(100% - 26px), transparent);
+}
+/* narrow or short, the sheet itself scrolls, and a mask would take its edge and its ground too: the
+   fade is laid over the rows instead, above the era headings */
+.rl-sheet:not([data-split]) {
+  scroll-padding-bottom: 32px;
+}
+.rl-sheet:not([data-split])::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  flex: none;
+  height: 26px;
+  margin-top: -26px;
+  background: linear-gradient(180deg, transparent, var(--color-panel));
+  pointer-events: none;
+}
 
 /* ---------------------------------------------------------------------------
    The sort and the filter, in plain words. The sorts are the reading's Short and Full (.dlg-words,

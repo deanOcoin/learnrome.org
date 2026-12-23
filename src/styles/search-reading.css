@@ -47,8 +47,12 @@
     }
   }
 
+  /* it fades out at its foot as the sheets do (dialogs.css .dlg-body), and the last row, and the one
+     the arrows are on, stand clear of the fade */
   .search-list {
-    padding: 4px 0 8px;
+    padding: 4px 0 28px;
+    scroll-padding-bottom: 32px;
+    mask-image: linear-gradient(to bottom, black calc(100% - 26px), transparent);
   }
   @media (min-width: 40rem) {
     .search-list {
@@ -64,7 +68,7 @@
     color: var(--color-ink-dim);
   }
   .search-empty {
-    padding: 28px 16px;
+    padding: 28px 16px 8px;
     text-align: center;
     font-size: 14px;
     color: var(--color-ink-dim);
