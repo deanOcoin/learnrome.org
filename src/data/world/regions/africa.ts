@@ -215,9 +215,11 @@ const MALTA: Pt[] = [[14.05, 35.7], [14.7, 35.7], [14.7, 36.15], [14.05, 36.15]]
 const WEST_SICILY: Pt[] = [[11.9, 37.8], [12.0, 38.3], [13.0, 38.35], [13.75, 38.2], [13.68, 37.95], [13.55, 37.7], [13.4, 37.5], [13.3, 37.38], [13.3, 37.15], [12.3, 37.4]];
 // before 409 only the Phoenician towns at the western tip, Motya, Panormus and Solus, with Elymian Segesta as an ally
 const WEST_SICILY_PHOENICIAN: Pt[] = [[11.9, 37.8], [12.0, 38.3], [13.0, 38.35], [13.6, 38.2], [13.55, 37.95], [12.95, 37.85], [12.75, 37.7], [12.4, 37.55]];
-// Barcid Spain, from the Guadiana to the Júcar (Sucro), with Saguntum left outside, and north to the
-// Baeturia and La Mancha. the land edge is the one europe-west's Cynetes, Celtiberians and Iberians share
-const BARCID_SPAIN: Pt[] = [[-7.6, 36.85], [-7.4, 36.95], [-7.4, 37.18], [-7.35, 37.6], [-7.0, 38.0], [-7.0, 38.72], [-6.0, 38.78], [-5.3, 38.75], [-5.3, 39.3], [-4.4, 39.35], [-3.4, 39.4], [-2.55, 39.15], [-2.05, 38.8], [-1.6, 39.3], [-0.9, 39.18], [-0.25, 39.17], [0.5, 38.7],[-0.2, 37.8], [-1.6, 36.7], [-3.0, 36.5], [-4.5, 36.4], [-5.15, 36.05], [-5.45, 36.0], [-5.75, 35.97], [-6.3, 36.15], [-6.7, 36.55]];
+// Barcid Spain, from the Guadiana to the Júcar (Sucro), with Saguntum left outside, and north no
+// further than the region of Baetica (scripts/seed/west.json): past it a strip of Carthage's color was
+// left with no name once the entry of 209 had colored the rest. the land edge is the one europe-west's
+// Cynetes, Celtiberians and Iberians share
+const BARCID_SPAIN: Pt[] = [[-7.6, 36.85], [-7.4, 36.95], [-7.4, 37.18], [-7.35, 37.6], [-7.0, 38.0], [-7.0, 38.72], [-6.0, 38.78], [-5.3, 38.75], [-5.3, 38.96], [-4.4, 39.02], [-3.4, 38.96], [-2.55, 38.82], [-2.05, 38.8], [-1.6, 39.3], [-0.9, 39.18], [-0.25, 39.17], [0.5, 38.7],[-0.2, 37.8], [-1.6, 36.7], [-3.0, 36.5], [-4.5, 36.4], [-5.15, 36.05], [-5.45, 36.0], [-5.75, 35.97], [-6.3, 36.15], [-6.7, 36.55]];
 // from 219 to about 212 the frontier runs past Saguntum to the Mijares, and the coast on to the
 // Ebro, the line agreed with Rome in 226, is Carthage's sphere, raided by both sides from 217
 const SAGUNTUM_EDGE: Pt[] = [[-1.15, 39.55], [-0.75, 39.85], [-0.3, 40.05], [0.2, 40.0], [0.6, 39.3]];
