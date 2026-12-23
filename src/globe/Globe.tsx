@@ -985,10 +985,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     pendingAsk.current = window.setTimeout(() => askLensRef.current(asked.current), LENS_REST_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout, lensInHand, lens, settled]);
-  // Escape closes the lens before anything else it would close
+  // Escape closes the lens before anything else it would close, but for a dialog open over it: that
+  // goes first, and the lens is still there under it
   useEffect(() => {
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || (!lensRef.current && !lensPending.current)) return;
+      if (e.key !== 'Escape' || (!lensRef.current && !lensPending.current) || document.querySelector('[aria-modal="true"]')) return;
       e.preventDefault();
       e.stopPropagation();
       closeLensRef.current();
