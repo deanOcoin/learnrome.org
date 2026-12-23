@@ -302,18 +302,16 @@ export function countWord(n: number, capital = false): string {
   return capital ? w.charAt(0).toUpperCase() + w.slice(1) : w;
 }
 
-/**
- * the backdrop every sheet opens on. its way out is the dialog's own (useExit): the backdrop,
- * Escape and the sheet's close button all play the exit before the dialog really closes. while
- * it leaves it is no longer modal, so the keys go on to the sheet or the page beneath
- */
-// a sheet's title and close button stand outside the part that scrolls, and focus opens on one of
-// them: the keys that scroll a page are handed on to it, or they would do nothing there
+// a sheet's title, its close button and its controls stand outside the part that scrolls, and focus
+// opens on one of them: the keys that scroll a page are handed on, or they would do nothing there
 function scrollBody(e: React.KeyboardEvent<HTMLElement>) {
   const at = e.target as HTMLElement;
-  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || at.matches('input, textarea, select') || !(at === e.currentTarget || at.closest('.dlg-head'))) return;
-  const body = e.currentTarget.querySelector('.dlg-body');
-  if (!body) return;
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || at.matches('input, textarea, select')) return;
+  // whichever part shows less than it holds: in Paths and in Rulers that goes by the window's size.
+  // pressed inside one, the browser scrolls it unasked
+  const parts = [...e.currentTarget.querySelectorAll('.scroll-slim')].filter((p) => p.scrollHeight > p.clientHeight + 1 && getComputedStyle(p).overflowY !== 'visible');
+  const body = parts[0];
+  if (!body || parts.some((p) => p.contains(at))) return;
   const page = body.clientHeight * 0.9;
   const top = { PageDown: body.scrollTop + page, PageUp: body.scrollTop - page, ArrowDown: body.scrollTop + 40, ArrowUp: body.scrollTop - 40, Home: 0, End: body.scrollHeight }[e.key];
   if (top === undefined) return;
@@ -321,6 +319,11 @@ function scrollBody(e: React.KeyboardEvent<HTMLElement>) {
   body.scrollTo({ top });
 }
 
+/**
+ * the backdrop every sheet opens on. its way out is the dialog's own (useExit): the backdrop,
+ * Escape and the sheet's close button all play the exit before the dialog really closes. while
+ * it leaves it is no longer modal, so the keys go on to the sheet or the page beneath
+ */
 export function Veil({
   exit,
   children,

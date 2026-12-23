@@ -727,9 +727,14 @@ export default function BottomSheet({
 
   const onPointerDown = (e: React.PointerEvent) => {
     const el = rootRef.current;
-    // one finger's: a second one down took the drag from the first, and its lift counted as a tap
-    if (!el || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (!el || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const d = drag.current;
+    // one finger's: a second takes nothing from the first, and two fingers' press is no tap. (not
+    // primary alone: a finger resting on the globe is the page's first, and the bar still moves)
+    if (d.active && !e.isPrimary) {
+      d.onBar = false;
+      return;
+    }
     d.active = true;
     d.axis = 'undecided';
     d.pointerId = e.pointerId;
