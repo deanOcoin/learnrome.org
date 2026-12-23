@@ -1,6 +1,19 @@
 The complete site as static files: HTML, JS, CSS, fonts, the event corpus, the globe's imagery tiles and a reading page for every event. Unzip it onto any static host (or run `npx serve .` inside the folder) and it works as-is. There is no server, no analytics and no network call at runtime.
 
-Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.2.0-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.3.0-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+
+New in 3.3:
+
+- The land is sharp. Relief over the Roman world comes from a survey four times finer than before (NOAA's ETOPO 2022, about 450 meters), with NASA's 500 meter imagery over all of it, so mountains, valleys and coasts hold up at every entry's own view. Most of the large modern reservoirs are gone from it, from the Tagus and the Dnieper to the Euphrates, the Nile and the Punjab.
+- The provinces are drawn where they were, checked against a thousand ancient towns. Syria reaches the Euphrates with Antioch and Damascus in it, Petra is in Arabia, Ephesus and Pergamon in Asia, Veii and Caere across the Tiber with the Etruscans, Trier in Belgica, Salzburg in Noricum and Pola in Italy. Gaul is Roman to the Rhine from Alesia on, Dacia is the province it was, with the free Dacians outside it, and Commagene has its own land and its own history.
+- Borders follow the land. A frontier runs along the river, the mountain crest or the wall it ran along, the Rhine, the Danube, the Alps, the limes, Hadrian's Wall and the Antonine Wall, where it was a straight line between a few corners; elsewhere it wanders a little, since nobody surveyed it. How to read the globe says how far to trust the turns.
+- Every power on the globe wears the color the Key gives it, over desert as over forest, and the Key names who wears it in the year on the globe. Rome's gold no longer changes shade along straight lines.
+- After the opening's film, Start at the beginning flies down to the crossing of the Tiber, where the globe had stayed far out, and on a phone the first path's lines stay on the screen at every stop.
+- It comes up sooner. On a slow phone the globe appears about a second earlier, a view's color arrives ahead of its relief, and the globe's tiles are kept for a year instead of being asked about on every visit. A window dragged to a sharper screen turns sharp at once.
+- Every sheet has one shape, with its title and close button in the same place, and scrolls from the keyboard as soon as it opens. Names on the globe stand clear of the dark behind the timeline and off each other.
+- The time lens keeps its ground and its year when a phone is turned or a window resized, brings the next entry's place under its glass on a phone, and has its sentence on small screens too. Escape closes what is open over it before it closes the lens.
+- In a ruler's story a tap that brings the controls back does nothing else, captions keep clear of the controls on a phone held sideways, and the end card has one clear way on.
+- An entry can be read with the page zoomed to 400%. Small labels are larger, with forced colors the timeline has a ground of its own, and a screen reader hears a land's name without the same words after each one.
 
 New in 3.2:
 
