@@ -23,6 +23,7 @@ import {
 } from 'three';
 import { GLOBE_FRAG, GLOBE_VERT } from './shaders';
 import type { GlobeCamera } from './camera';
+import { tileUrl } from '../lib/earlyEarth';
 import { Breaker, LoadError, TILE_MAX_BYTES, TILE_WAIT_MS, checkTile, fetchBytes, retryIn } from './fetching';
 
 export interface TileBox {
@@ -31,9 +32,13 @@ export interface TileBox {
   x1: number;
   y0: number;
   y1: number;
+  /** a terrain box's slopes are this many px a side, where they are finer than the manifest's own */
+  slope?: number;
 }
 
 export interface EarthManifest {
+  /** names this set of tiles (src/lib/earlyEarth.ts tileUrl) */
+  rev: string;
   tile: number;
   slopeK: number;
   color: { global: number; boxes: TileBox[] };
@@ -47,15 +52,17 @@ const GRID = 32;
 // writes 512 px tiles (TILE there), whole-planet levels to 4 and boxes to 6; the limits leave it
 // room to grow. geoOf() packs x into ten bits, so level 9 is the deepest it can tell apart
 const TILE_PX = 512;
+// a terrain tile's slopes: 256 px a side, beside each other over the water mask, or (in a box that
+// says so) 512, one above the other over it
+const SLOPE_PX = 256;
 const MAX_GLOBAL = 6;
 const MAX_BOX_LEVEL = 9;
 
 /**
- * a manifest the tile code can trust. one that parses but is malformed (a bad deploy, a
- * damaged cache) used to leave the globe behind its curtain for good; now it's refused, and the
- * page falls back to the flat map. so is one that asks for more than the engine can honour:
- * another tile size (every real tile would then be the wrong size), levels nobody built (each
- * a request that can only fail), a relief scale outside anything the shader was written for
+ * a manifest this engine can honour. it is built into the globe's code (earth.gen.json), so it is
+ * asked at test time: another tile size (every real tile would then be the wrong size), levels
+ * nobody built (each a request that can only fail), or a relief scale outside anything the shader
+ * was written for fails the build rather than the visit
  */
 export function validManifest(m: unknown): m is EarthManifest {
   const int = (n: unknown, lo: number, hi: number) => Number.isInteger(n) && (n as number) >= lo && (n as number) <= hi;
@@ -66,17 +73,21 @@ export function validManifest(m: unknown): m is EarthManifest {
       int(o.global, 0, MAX_GLOBAL) &&
       Array.isArray(o.boxes) &&
       o.boxes.length <= 64 &&
-      o.boxes.every((b) => !!b && int(b.level, 0, MAX_BOX_LEVEL) && int(b.x0, 0, 2 ** (b.level + 1) - 1) && int(b.x1, b.x0, 2 ** (b.level + 1) - 1) && int(b.y0, 0, 2 ** b.level - 1) && int(b.y1, b.y0, 2 ** b.level - 1))
+      o.boxes.every((b) => !!b && int(b.level, 0, MAX_BOX_LEVEL) && int(b.x0, 0, 2 ** (b.level + 1) - 1) && int(b.x1, b.x0, 2 ** (b.level + 1) - 1) && int(b.y0, 0, 2 ** b.level - 1) && int(b.y1, b.y0, 2 ** b.level - 1) && (b.slope === undefined || b.slope === SLOPE_PX || b.slope === TILE_PX))
     );
   };
   const o = m as EarthManifest | null;
-  return !!o && o.tile === TILE_PX && typeof o.slopeK === 'number' && o.slopeK >= 1 && o.slopeK <= 200 && spec(o.color) && spec(o.terrain);
+  return !!o && o.tile === TILE_PX && typeof o.rev === 'string' && /^[0-9a-f]{8}$/.test(o.rev) && typeof o.slopeK === 'number' && o.slopeK >= 1 && o.slopeK <= 200 && spec(o.color) && spec(o.terrain);
 }
 
 export function tileBounds(L: number, x: number, y: number) {
   const d = 180 / 2 ** L;
   return { lon0: -180 + x * d, lat0: 90 - y * d, deg: d };
 }
+
+// slopes' side, the north slope's corner (x, y), the tile's height
+const BESIDE = [SLOPE_PX, SLOPE_PX, 0, SLOPE_PX + TILE_PX];
+const STACKED = [TILE_PX, 0, TILE_PX, TILE_PX * 3];
 
 function key(L: number, x: number, y: number) {
   return `${L}/${x}/${y}`;
@@ -108,7 +119,8 @@ interface Entry {
   dead?: boolean;
 }
 
-const MAX_INFLIGHT = 6;
+// the server is an ocean away: six at a time spent most of a view's wait on the round trips
+const MAX_INFLIGHT = 10;
 // what is remembered about failed tiles after the cache has let them go. a few thousand keys at
 // most; past that it starts over, and the breaker still limits what a failing server is sent
 const MAX_REMEMBERED = 5000;
@@ -152,22 +164,28 @@ export class TileSource {
   private deepest: number;
 
   constructor(
-    private base: string,
     private spec: { global: number; boxes: TileBox[] },
     private kind: 'color' | 'terrain',
     private anisotropy: number,
     private budget: number,
     /** tiles kept beyond what's on screen, so stepping back to a nearby view needn't fetch again */
-    private history: number,
-    /** the size every image of this source must have: anything else is a damaged file */
-    private size: [number, number]
+    private history: number
   ) {
     this.deepest = spec.boxes.reduce((m, b) => Math.max(m, b.level), spec.global);
   }
 
+  private boxAt(L: number, x: number, y: number) {
+    return this.spec.boxes.find((b) => b.level === L && x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
+  }
+
   has(L: number, x: number, y: number) {
-    if (L <= this.spec.global) return true;
-    return this.spec.boxes.some((b) => b.level === L && x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
+    return L <= this.spec.global || !!this.boxAt(L, x, y);
+  }
+
+  /** the height a tile's image must have (all are TILE_PX wide): anything else is a damaged file */
+  private heightOf(L: number, x: number, y: number) {
+    if (this.kind === 'color') return TILE_PX;
+    return this.boxAt(L, x, y)?.slope === TILE_PX ? TILE_PX * 3 : SLOPE_PX + TILE_PX;
   }
 
   maxLevel() {
@@ -242,12 +260,16 @@ export class TileSource {
     const now = performance.now();
     const seen = Math.max(now, hold ?? 0);
     if (seen > now) this.holding = true;
-    // fetch the chain from the coarsest missing ancestor down, so something always lands first
-    for (let l = 0; l <= L; l++) {
+    // fetch the chain from the coarsest missing ancestor down, so something always lands first.
+    // close in, the level just above the one wanted is passed over: it would stand for a moment and
+    // cost a quarter as much again as the tiles it stands in for
+    let top = L;
+    while (!this.has(top, x >> (L - top), y >> (L - top))) top--;
+    for (let l = 0; l <= top; l++) {
+      if (l > 2 && l === top - 1) continue;
       const s = L - l;
       const tx = x >> s;
       const ty = y >> s;
-      if (!this.has(l, tx, ty)) break;
       const k = key(l, tx, ty);
       const p = pri + l * 1000;
       const e = this.cache.get(k);
@@ -320,9 +342,10 @@ export class TileSource {
     const entry = this.cache.get(k);
     if (!entry) return;
     try {
-      const bmp = await decode(`${this.base}/${L}/${x}/${y}.webp`, this.size);
+      const height = this.heightOf(L, x, y);
+      const bmp = await decode(tileUrl(this.kind === 'color' ? 'c' : 't', L, x, y), [TILE_PX, height]);
       // the header was checked before decoding; this is the decoder's own word on it
-      if (bmp.width !== this.size[0] || bmp.height !== this.size[1]) {
+      if (bmp.width !== TILE_PX || bmp.height !== height) {
         if ('close' in bmp) bmp.close();
         throw new LoadError('content', 0, `tile ${L}/${x}/${y} is ${bmp.width}x${bmp.height}`);
       }
@@ -340,6 +363,8 @@ export class TileSource {
         tex.format = RedFormat;
         tex.generateMipmaps = false;
         tex.minFilter = LinearFilter;
+        // where its planes are, for the shader (uTerrainAt): kept here, since the image itself is let go once uploaded
+        tex.userData.at = height === TILE_PX * 3 ? STACKED : BESIDE;
       }
       tex.magFilter = LinearFilter;
       tex.needsUpdate = true;
@@ -556,7 +581,6 @@ export class TileLayer {
   sharpness = 0.85;
 
   constructor(
-    base: string,
     readonly manifest: EarthManifest,
     private shared: Record<string, IUniform>,
     anisotropy: number,
@@ -568,10 +592,9 @@ export class TileLayer {
     // tiles (a texel may cover a whole css pixel rather than 0.85 of one), which cuts that by
     // about a quarter, and keeps less history
     if (small) this.sharpness = 1;
-    const t = manifest.tile;
-    this.color = new TileSource(`${base}/c`, manifest.color, 'color', anisotropy, small ? 48 : 120, small ? 32 : 64, [t, t]);
-    // three planes packed in one image: slopes in two half-width squares, then the water mask
-    this.terrain = new TileSource(`${base}/t`, manifest.terrain, 'terrain', 1, small ? 48 : 120, small ? 32 : 64, [t, t * 1.5]);
+    this.color = new TileSource(manifest.color, 'color', anisotropy, small ? 48 : 120, small ? 32 : 64);
+    // three planes packed in one image: the two slopes, then the water mask
+    this.terrain = new TileSource(manifest.terrain, 'terrain', 1, small ? 48 : 120, small ? 32 : 64);
     this.color.onLoad = onLoad;
     this.terrain.onLoad = onLoad;
   }
@@ -648,6 +671,7 @@ export class TileLayer {
         uColorUV: { value: [0, 0, 1, 1] },
         uTerrain: { value: null },
         uTerrainUV: { value: [0, 0, 1, 1] },
+        uTerrainAt: { value: BESIDE },
         uHasTerrain: { value: 0 },
       },
     });
@@ -714,10 +738,9 @@ export class TileLayer {
   private wantPatch(L: number, x: number, y: number, pri: number, drop = 0, hold?: number) {
     const cL = Math.max(0, L - drop);
     const cs = L - cL;
-    if (this.color.has(cL, x >> cs, y >> cs)) this.color.want(cL, x >> cs, y >> cs, pri, hold);
-    const tL = Math.min(cL, this.terrain.maxLevel());
-    const s = L - tL;
-    if (this.terrain.has(tL, x >> s, y >> s)) this.terrain.want(tL, x >> s, y >> s, pri, hold);
+    // want() stops at the finest level there is over this ground, which the two sources need not share
+    this.color.want(cL, x >> cs, y >> cs, pri, hold);
+    this.terrain.want(cL, x >> cs, y >> cs, pri, hold);
   }
 
   /**
@@ -791,6 +814,7 @@ export class TileLayer {
       u.uColorUV.value = col.uv;
       u.uTerrain.value = ter?.tex ?? col.tex;
       u.uTerrainUV.value = ter?.uv ?? [0, 0, 1, 1];
+      u.uTerrainAt.value = ter?.tex.userData.at ?? BESIDE;
       u.uHasTerrain.value = ter ? 1 : 0;
       this.meshes.push(mesh);
     });

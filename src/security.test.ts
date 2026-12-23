@@ -122,14 +122,14 @@ const sinks: Rule = (_f, code) => [
 // 2. requests. the site asks its own origin for a handful of things and nothing else; each
 // file that can make a request is named here with what it asks for
 const REQUESTERS: Record<string, string> = {
-  'src/globe/fetching.ts': 'fetchBytes and fetchJson: the one fetch the globe uses, with a time and size limit',
+  'src/globe/fetching.ts': 'fetchBytes: the one fetch the globe uses, with a time and size limit',
+  'src/lib/earlyEarth.ts': 'the two whole-planet tiles, asked for early and handed to fetchBytes',
   'src/lib/lazyOr.ts': "fetch('/'): has a new build gone live, before reloading for a missing chunk",
 };
 // and who may call the globe's fetch, for what
 const LOADERS: Record<string, string> = {
   'src/globe/tiles.ts': 'imagery tiles under /earth/',
   'src/globe/stars.ts': 'the star catalogue under /sky/',
-  'src/globe/engine.ts': '/earth/manifest.json',
 };
 // fetch named at all, not only called: const f = fetch would otherwise get past
 const REQUEST = /\bfetch\b|\bXMLHttpRequest\b|\bsendBeacon\b|\bWebSocket\b|\bEventSource\b|\bimportScripts\b|\bnew\s+(?:Shared)?Worker\s*\(/g;
@@ -142,7 +142,7 @@ const requests: Rule = (file, code) => {
     }
   }
   if (file !== 'src/globe/fetching.ts' && !(file in LOADERS)) {
-    out.push(...each(code, /\bfetch(?:Bytes|Json)\s*\(/g, (m) => `${m[0]} called outside the globe's loaders`));
+    out.push(...each(code, /\bfetchBytes\s*\(/g, (m) => `${m[0]} called outside the globe's loaders`));
   }
   return out;
 };
@@ -261,7 +261,7 @@ describe('the source', () => {
     for (const a of ADDRESSES) expect(found, a).toContain(a);
     const all = Object.values(CODE).join('\n');
     for (const k of KEYS) expect(all, k).toContain(`'${k}'`);
-    for (const f of Object.keys(LOADERS)) expect(CODE[f], f).toMatch(/\bfetch(?:Bytes|Json)\s*\(/);
+    for (const f of Object.keys(LOADERS)) expect(CODE[f], f).toMatch(/\bfetchBytes\s*\(/);
     for (const f of Object.keys(REQUESTERS)) expect(CODE[f], f).toMatch(/\bfetch\s*\(/);
   });
 });

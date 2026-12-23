@@ -1,14 +1,14 @@
 // what the globe's loaders check before they trust an answer, and how they decide whether to
 // ask again. no three.js and no WebGL in here, so every rule can be run by the unit tests
 
-/** the largest real tile is about 56 KB, the star catalogue 73 KB, the manifest 500 bytes */
+import { takeEarly } from '../lib/earlyEarth';
+
+/** the largest real tile is about 140 KB, the star catalogue 73 KB */
 export const TILE_MAX_BYTES = 1024 * 1024;
 export const STARS_MAX_BYTES = 2 * 1024 * 1024;
-export const MANIFEST_MAX_BYTES = 64 * 1024;
 
 /** how long an answer may stay silent before the request is given up as a failed try */
 export const TILE_WAIT_MS = 20_000;
-export const MANIFEST_WAIT_MS = 15_000;
 
 // a tile that fails (a dropped connection, a server hiccup) is tried again after 1.5, 3, 6 and
 // 12 seconds, then left to its parent's texture
@@ -173,7 +173,8 @@ export async function fetchBytes(url: string, waitMs: number, maxBytes: number):
   let quiet = setTimeout(stop, waitMs);
   const ceiling = setTimeout(stop, waitMs * 4);
   try {
-    const res = await fetch(url, { signal: ac.signal });
+    const sent = takeEarly(url);
+    const res = await (sent ? Promise.race([sent, new Promise<never>((_, no) => ac.signal.addEventListener('abort', no, { once: true }))]) : fetch(url, { signal: ac.signal }));
     if (!res.ok) throw new LoadError('status', res.status);
     return await readCapped(res, maxBytes, () => {
       clearTimeout(quiet);
@@ -188,28 +189,4 @@ export async function fetchBytes(url: string, waitMs: number, maxBytes: number):
     clearTimeout(quiet);
     clearTimeout(ceiling);
   }
-}
-
-/**
- * a small JSON file the page can't do without, checked by valid before it is believed. gaps are
- * the waits before each try: one bad answer used to settle the whole visit
- */
-export async function fetchJson<T>(
-  url: string,
-  valid: (v: unknown) => v is T,
-  opts: { waitMs: number; maxBytes: number; gaps: number[]; stopped?: () => boolean }
-): Promise<T> {
-  let last: unknown = new Error('stopped');
-  for (const gap of opts.gaps) {
-    if (gap) await new Promise((r) => setTimeout(r, gap));
-    if (opts.stopped?.()) break;
-    try {
-      const v: unknown = JSON.parse(new TextDecoder().decode(await fetchBytes(url, opts.waitMs, opts.maxBytes)));
-      if (!valid(v)) throw new LoadError('content', 0, 'malformed');
-      return v;
-    } catch (e) {
-      last = e;
-    }
-  }
-  throw last;
 }

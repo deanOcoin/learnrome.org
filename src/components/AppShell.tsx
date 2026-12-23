@@ -19,6 +19,7 @@ import { useElementSize } from '../lib/useElementSize';
 import { fixMobileView, useViewDisplaced } from '../lib/fixView';
 import { ERAS, formatYear, type RomeEvent } from '../types';
 import { webgl2Available } from '../globe/support';
+import { askEarly } from '../lib/earlyEarth';
 import { watchGlobe } from '../globe/watchdog';
 import type { GlobeHandle, GlobeProps } from '../globe/Globe';
 import type { World } from '../globe/world';
@@ -243,6 +244,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   useEffect(() => {
     const go = () => {
       setGlobeGo(true);
+      if (webgl) askEarly();
       // the path's bar too: by the time a path starts it is there
       void loadTourBar().catch(() => undefined);
     };
@@ -254,7 +256,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     }
     const t = setTimeout(go, 250);
     return () => clearTimeout(t);
-  }, []);
+  }, [webgl]);
   // a globe that starts and never arrives (a chunk or an image that stalls is neither a
   // success nor a failure) kept its curtain up for the whole visit: each globe mounted gets 45
   // seconds of the page being on screen to show its first frame, then the flat map takes over

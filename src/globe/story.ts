@@ -752,12 +752,6 @@ export class StoryLayer {
 function polityShape(a: ActivePhase): LitShape {
   return {
     geom: fillGeometry(a.rings.map((r) => [r])),
-    outline: a.phase.border.map((b) => densify(pairsOf(b), 0.5)),
+    outline: a.borders(),
   };
-}
-
-function pairsOf(flat: number[]): LonLat[] {
-  const out: LonLat[] = [];
-  for (let i = 0; i + 1 < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);
-  return out;
 }

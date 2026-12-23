@@ -1,5 +1,6 @@
-// clips each seed polygon (scripts/seed/*.json) to Natural Earth land, carves it around
-// regions already placed in PRIORITY order, and emits regions.json + regionMeta.ts.
+// bends each seed polygon (scripts/seed/*.json) to the rivers and crests (lib/bend.mjs), clips it to
+// Natural Earth land, carves it around regions already placed in PRIORITY order, and emits
+// regions.json + regionMeta.ts.
 //
 //   npm run build:regions                       write the three files
 //   node scripts/build-regions.mjs --check      write nothing, exit 1 if a file on disk differs
@@ -9,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import * as topojson from 'topojson-client';
 import pc from 'polygon-clipping';
+import { bendRing, makeEdges, theBend, trimSlivers } from './lib/bend.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -44,7 +46,7 @@ const BBOX = { lonMin: -12, latMin: 10, lonMax: 64, latMax: 62 };
 const SIMPLIFY_TOLERANCE = 0.03;
 // square degrees, anything smaller is a sliver
 const MIN_RING_AREA = 0.02;
-const ROUND = 100; // 2 decimal places ≈ 1 km
+const ROUND = 1000; // 3 decimal places ≈ 100 m: at 1 km a bent border went up in steps close in
 
 // fine to coarse: earlier regions keep their authored boundary, later ones are carved around them
 const PRIORITY = [
@@ -176,6 +178,7 @@ function cleanMultiPolygon(mp, keep = []) {
   return out;
 }
 
+const edge = makeEdges(await theBend(), ROUND);
 function seedToMultiPolygon(rings) {
   // every seed ring is its own outer ring, no holes, closed here if the author didn't
   return rings.map((r) => {
@@ -183,7 +186,7 @@ function seedToMultiPolygon(rings) {
     const [fx, fy] = ring[0];
     const [lx, ly] = ring[ring.length - 1];
     if (fx !== lx || fy !== ly) ring.push([fx, fy]);
-    return [ring];
+    return [bendRing(ring, edge)];
   });
 }
 
@@ -236,6 +239,8 @@ for (const id of PRIORITY) {
       if (k) fill = snap(fill, k);
       if (placed && fill.length) fill = pc.difference(fill, placed);
       if (k) fill = snap(fill, k);
+      // what a trim leaves over is free for the regions placed after, or closed as a crack at the end
+      fill = fill.map((poly) => [trimSlivers(poly[0]), ...poly.slice(1)]).filter((poly) => poly[0].length > 3);
       placedSeeds = placed ? pc.union(placed, fill) : fill;
       rawFills.set(id, fill);
       fills[id] = cleanMultiPolygon(fill);
@@ -246,8 +251,7 @@ for (const id of PRIORITY) {
   }
   let geom;
   try {
-    geom = pc.intersection(seedMP, land);
-    if (placedUnion && geom.length) geom = pc.difference(geom, placedUnion);
+    geom = pc.intersection(rawFills.get(id), land);
   } catch (err) {
     console.error(`FAILED clipping ${id}: ${err.message}`);
     continue;
@@ -286,11 +290,11 @@ for (const id of PRIORITY) {
 // and Africa or Ireland and Britain, and the wedge from Lake Geneva into the Valais, which lay in
 // two provinces (Genava in Narbonensis, the Vallis Poenina with Raetia) and wants its seeds redrawn
 const GAP_OWNER = [
-  { at: [3.5, 45.25], id: 'gallia-aquitania' }, // the Arverni's hills, Aquitania from Augustus
+  { at: [3.98, 45.23], id: 'gallia-aquitania' }, // the Arverni's hills, Aquitania from Augustus
   { at: [4.95, 47.98], id: 'germania-superior' }, // the Lingones' land by Langres, Germania Superior's from Domitian
-  { at: [12.97, 42.46], id: 'samnium' }, // the Sabine country by Reate, regio IV with Samnium
   { at: [13.12, 42.68], id: 'samnium' }, // Sabine too, by Falacrinae north-west of Amiternum
   { at: [14.88, 45.89], id: 'pannonia' }, // Lower Carniola, Neviodunum's country
+  { at: [15.51, 46.01], id: 'pannonia' }, // and the rest of it, up the Savus
   { at: [15.27, 41.0], id: 'samnium' }, // the Hirpini by Beneventum and Aeclanum, Samnites
 ];
 const GAP_NEAR = 0.35;
@@ -302,7 +306,7 @@ function closeGaps(parts, union, clip, what, within = null) {
     for (const hole of poly.slice(1)) {
       const cx = hole.reduce((t, p) => t + p[0], 0) / hole.length;
       const cy = hole.reduce((t, p) => t + p[1], 0) / hole.length;
-      // the nearest named point, not the first within reach: Reate's and Falacrinae's are 0.3 apart
+      // the nearest named point, not the first within reach: two can stand close together
       let named = null;
       for (const g of GAP_OWNER) {
         const d = Math.hypot(g.at[0] - cx, g.at[1] - cy);
@@ -335,11 +339,47 @@ for (const [id, gaps] of landGaps) {
   const f = features.find((x) => x.id === id);
   if (f) f.geometry.coordinates = cleanMultiPolygon(rawGeoms.get(id), gaps);
 }
+// a crack: a gap too small to be anyone's country (under some 700 km2), left where two bent borders
+// part and meet again. it goes to the region it lies longest beside, in the tint and on land alike
+const CRACK = 0.08;
+{
+  let all = null;
+  for (const id of PRIORITY) if (fills[id]?.length) all = all ? pc.union(all, fills[id]) : fills[id];
+  let closed = 0;
+  for (const poly of all) {
+    for (const hole of poly.slice(1)) {
+      if (Math.abs(ringArea(hole)) > CRACK) continue;
+      let owner = null;
+      let most = 0;
+      for (const [id, mp] of Object.entries(fills)) {
+        const mine = new Set(mp.flat().flatMap((r) => r.map((p) => `${p[0]},${p[1]}`)));
+        let beside = 0;
+        for (let i = 0; i < hole.length - 1; i++) {
+          if (mine.has(`${hole[i][0]},${hole[i][1]}`) && mine.has(`${hole[i + 1][0]},${hole[i + 1][1]}`)) beside += Math.hypot(hole[i + 1][0] - hole[i][0], hole[i + 1][1] - hole[i][1]);
+        }
+        if (beside > most) [owner, most] = [id, beside];
+      }
+      const f = features.find((x) => x.id === owner);
+      if (!f) continue;
+      const crack = [[hole]];
+      const onLand = pc.intersection(crack, land);
+      fills[owner] = cleanMultiPolygon(pc.union(fills[owner], crack));
+      if (onLand.length) f.geometry.coordinates = cleanMultiPolygon(pc.union(f.geometry.coordinates, onLand));
+      closed++;
+    }
+  }
+  console.log(`closed ${closed} cracks between bent borders`);
+}
+
 // the tint and a press must agree on every closed gap, both ways: what a press finds the region's
 // there is in its fill, and its fill there on land is what a press finds. a sliver narrower than
 // the rounding (about a kilometer) can go from one side and not the other, and does not count
 const mpArea = (mp) => mp.reduce((t, poly) => t + Math.abs(ringArea(poly[0])) - poly.slice(1).reduce((h, r) => h + Math.abs(ringArea(r)), 0), 0);
-const disagree = (gap, mine, other) => {
+// all three on the grid the files are written to: a raw gap's edge a hair off the rounded one it runs
+// along sent polygon-clipping round for ever
+const toGrid = (mp) => mp.map((poly) => poly.map((r) => r.map(([x, y]) => [Math.round(x * ROUND) / ROUND, Math.round(y * ROUND) / ROUND])));
+const disagree = (raw, mine, other) => {
+  const gap = toGrid(raw);
   const all = mpArea(gap);
   const off = mpArea(pc.difference(pc.intersection(mine, gap), other));
   return off > Math.max(all / 100, 0.001) ? `${off.toFixed(4)} of ${all.toFixed(4)} sq deg` : '';

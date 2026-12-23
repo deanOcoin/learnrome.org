@@ -9,6 +9,7 @@ import * as topojson from 'topojson-client';
 import type { Topology } from 'topojson-specification';
 import landTopo from 'world-atlas/land-50m.json';
 import raw from './generated/world.gen.json';
+import { World, type CompiledWorld } from '../../globe/world';
 
 type Pt = [number, number];
 interface Phase {
@@ -25,12 +26,6 @@ interface Polity {
 }
 
 const polities = (raw as unknown as { polities: Polity[] }).polities;
-
-const pairs = (flat: number[]): Pt[] => {
-  const out: Pt[] = [];
-  for (let i = 0; i + 1 < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);
-  return out;
-};
 
 function inRing(pt: Pt, ring: Pt[]): boolean {
   const [x, y] = pt;
@@ -56,7 +51,8 @@ function km(a: Pt, b: Pt): number {
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-const rings = (ph: Phase) => ph.fill.map(pairs);
+const world = new World(raw as unknown as CompiledWorld);
+const rings = (ph: Phase) => ph.fill.map((r) => world.ring(r) as Pt[]);
 const holds = (ph: Phase, pt: Pt) => rings(ph).some((r) => inRing(pt, r));
 
 /**

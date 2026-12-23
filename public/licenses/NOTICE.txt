@@ -3,6 +3,8 @@ LearnRome: notices for what the site distributes
 The Earth
 - NASA Blue Marble Next Generation, July 2004 (Reto Stöckli, NASA Earth Observatory). Public domain.
 - NOAA ETOPO1 Ice Surface, NOAA National Centers for Environmental Information. Public domain.
+- NOAA ETOPO 2022, 15 arc-second surface elevation, NOAA National Centers for Environmental
+  Information. Public domain.
 - Natural Earth (naturalearthdata.com): land through the world-atlas package (version 4.1.0), and
   lakes, reservoirs and rivers from version 5.1.2. Public domain.
 

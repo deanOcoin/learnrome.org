@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 import sums from '../../scripts/earth-tiles.sha256?raw';
+import built from '../lib/earth.gen.json?raw';
 
 // the app's tsconfig has no node types, so the two calls this needs are typed here
 type Entry = { name: string; parentPath: string; isDirectory(): boolean; isFile(): boolean };
@@ -41,20 +42,21 @@ async function sha256(bytes: Uint8Array): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-type Box = { level: number; x0: number; x1: number; y0: number; y1: number };
+type Box = { level: number; x0: number; x1: number; y0: number; y1: number; slope?: number };
 type Manifest = { tile: number; slope: number; color: { global: number; boxes: Box[] }; terrain: { global: number; boxes: Box[] } };
 
 function manifestSet(m: Manifest): string[] {
-  const out: string[] = ['manifest.json'];
+  // a box can stand at a level the whole planet has: its tiles take the place of those
+  const out = new Set<string>(['manifest.json']);
   for (const [dir, set] of [['c', m.color], ['t', m.terrain]] as const) {
     for (let L = 0; L <= set.global; L++) {
-      for (let x = 0; x < 2 ** (L + 1); x++) for (let y = 0; y < 2 ** L; y++) out.push(`${dir}/${L}/${x}/${y}.webp`);
+      for (let x = 0; x < 2 ** (L + 1); x++) for (let y = 0; y < 2 ** L; y++) out.add(`${dir}/${L}/${x}/${y}.webp`);
     }
     for (const b of set.boxes) {
-      for (let x = b.x0; x <= b.x1; x++) for (let y = b.y0; y <= b.y1; y++) out.push(`${dir}/${b.level}/${x}/${y}.webp`);
+      for (let x = b.x0; x <= b.x1; x++) for (let y = b.y0; y <= b.y1; y++) out.add(`${dir}/${b.level}/${x}/${y}.webp`);
     }
   }
-  return out.sort();
+  return [...out].sort();
 }
 
 // what is wrong with a tile as a file, or null. a tile is RIFF/WEBP holding one 'VP8 ' chunk
@@ -108,14 +110,22 @@ describe('public/earth is the tile set that was built', () => {
     expect({ added, missing, changed }, hint).toEqual({ added: [], missing: [], changed: [] });
   });
 
+  it('is the set the globe asks for: its own copy of the manifest is this one', () => {
+    expect(new TextDecoder().decode(fs.readFileSync(`${earth}/manifest.json`))).toBe(built);
+  });
+
   it('holds exactly the files the manifest describes, each a plain WebP of the right size', { timeout: UNHURRIED }, () => {
     const manifest = JSON.parse(new TextDecoder().decode(fs.readFileSync(`${earth}/manifest.json`))) as Manifest;
     expect(listed(), 'public/earth must hold the manifest and its tiles and nothing else').toEqual(manifestSet(manifest));
     const faults: string[] = [];
     for (const f of manifestSet(manifest)) {
       if (f === 'manifest.json') continue;
-      // colour is a square; terrain carries two slope squares above a water mask
-      const height = f.startsWith('c/') ? manifest.tile : manifest.tile + manifest.slope;
+      // colour is a square; terrain carries two slope squares above a water mask, side by side or,
+      // where a box says its slopes are as wide as the tile, one above the other
+      const [dir, L, x, y] = f.replace('.webp', '').split('/');
+      const [l, i, j] = [Number(L), Number(x), Number(y)];
+      const tall = manifest.terrain.boxes.some((b) => b.slope === manifest.tile && b.level === l && i >= b.x0 && i <= b.x1 && j >= b.y0 && j <= b.y1);
+      const height = dir === 'c' ? manifest.tile : tall ? manifest.tile * 3 : manifest.tile + manifest.slope;
       const fault = tileFault(fs.readFileSync(`${earth}/${f}`), manifest.tile, height);
       if (fault) faults.push(`${f}: ${fault}`);
     }

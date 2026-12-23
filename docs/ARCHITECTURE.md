@@ -522,6 +522,16 @@ checks every author's checkpoint assertions ("in 100 BCE, Han China held
 Panyu"). `world.test.ts` fails if the compiled file drifts from the source.
 `scripts/world-digest.mjs <year>` prints what the app shows in any year.
 
+Every authored border, Rome's and the world's, goes through one function that
+depends only on where a point is (`scripts/lib/bend.mjs`): to the river or crest
+within reach, or a small wander where there is none. That is why two powers that
+share an edge still share it, wherever their corners fall. In `world.gen.json`
+each edge is written once, as steps in hundredths of a degree with the stretches
+of it that cross land, and an outline is a list of edge numbers, negative where
+it runs one backwards; `World.ring()` puts them together. The Roman regions are
+bent as seeds, before they are carved and clipped, so the tint, the borders and
+what a press finds all come out alike.
+
 The compile writes two files. `world.gen.json` is what the globe draws: shapes,
 names, dates, about 150 KB compressed. `world-notes.gen.json` is the layer's
 words (each power's summary and sources, the notes on phases, places and

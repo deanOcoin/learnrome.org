@@ -2,7 +2,8 @@
 // again. real tiles are read from public/earth; everything hostile is made here
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { Breaker, LoadError, MAX_TRIES, checkTile, fetchBytes, fetchJson, readCapped, retryIn, webpSize } from './fetching';
+import { askEarly, tileUrl } from '../lib/earlyEarth';
+import { Breaker, LoadError, MAX_TRIES, checkTile, fetchBytes, readCapped, retryIn, webpSize } from './fetching';
 import { watchGlobe, globeIsUp } from './watchdog';
 
 // the app's types know nothing of node, so its modules are named in variables
@@ -33,7 +34,9 @@ describe('a tile is checked before it is decoded', () => {
     for (const p of ['earth/c/0/0/0.webp', 'earth/c/0/1/0.webp', 'earth/c/4/17/5.webp', 'earth/c/6/70/18.webp']) {
       expect(webpSize(read(p).subarray(0, 30)), p).toEqual([512, 512]);
     }
-    for (const p of ['earth/t/0/0/0.webp', 'earth/t/5/30/10.webp']) expect(webpSize(read(p)), p).toEqual([512, 768]);
+    for (const p of ['earth/t/0/0/0.webp', 'earth/t/4/1/1.webp']) expect(webpSize(read(p)), p).toEqual([512, 768]);
+    // the old world's relief, close in: its slopes one above the other
+    for (const p of ['earth/t/4/17/5.webp', 'earth/t/5/30/10.webp', 'earth/t/6/68/16.webp']) expect(webpSize(read(p)), p).toEqual([512, 1536]);
     expect(kindOf(() => checkTile(read('earth/c/0/0/0.webp'), 512, 512))).toBe('none');
     expect(kindOf(() => checkTile(read('earth/t/0/0/0.webp'), 512, 768))).toBe('none');
   });
@@ -235,60 +238,29 @@ describe('size and time limits on a fetch', () => {
     expect((settled as LoadError | null)?.kind).toBe('timeout');
   });
 
-  const isOk = (v: unknown): v is { ok: true } => !!v && (v as { ok?: unknown }).ok === true;
-  const opts = { waitMs: 15_000, maxBytes: 64 * 1024, gaps: [0, 1000, 3000] };
-
-  it('the manifest survives one bad answer: a 503, then the real thing', async () => {
-    vi.useFakeTimers();
-    let n = 0;
-    vi.stubGlobal('fetch', async () => (++n === 1 ? new Response('busy', { status: 503 }) : new Response('{"ok":true}')));
-    const got = fetchJson('/earth/manifest.json', isOk, opts);
-    await vi.advanceTimersByTimeAsync(1_100);
-    await expect(got).resolves.toEqual({ ok: true });
-    expect(n).toBe(2);
-  });
-
-  it('three tries a second and three seconds apart, then it fails', async () => {
-    vi.useFakeTimers();
-    const at: number[] = [];
-    vi.stubGlobal('fetch', async () => {
-      at.push(Date.now());
-      return new Response('<!doctype html>', { status: 200 });
+  it('a tile asked for early is taken from the request already out, once, and a retry asks again', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url);
+      return new Response(asked.length <= 2 ? 'early' : 'again');
     });
-    const t0 = Date.now();
-    const got = fetchJson('/earth/manifest.json', isOk, opts).catch((e: unknown) => e);
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(await got).toBeInstanceOf(Error);
-    expect(at.map((t) => t - t0)).toEqual([0, 1000, 4000]);
+    askEarly();
+    const url = tileUrl('c', 0, 1, 0);
+    expect(asked).toEqual([tileUrl('c', 0, 0, 0), url]);
+    expect(new TextDecoder().decode(await fetchBytes(url, 1000, 1000))).toBe('early');
+    expect(asked.length).toBe(2);
+    expect(new TextDecoder().decode(await fetchBytes(url, 1000, 1000))).toBe('again');
+    expect(asked.length).toBe(3);
   });
 
-  it('a manifest that never answers fails within the three time limits, and one that is too large is refused', async () => {
+  it('an early request that never answers is given up like any other', async () => {
     vi.useFakeTimers();
-    const calls = { n: 0 };
-    vi.stubGlobal('fetch', hanging(calls));
+    vi.stubGlobal('fetch', () => new Promise(() => undefined));
+    askEarly();
     let settled: unknown = null;
-    fetchJson('/earth/manifest.json', isOk, opts).catch((e: unknown) => (settled = e));
-    await vi.advanceTimersByTimeAsync(3 * 15_000 + 4_000 + 500);
-    expect(calls.n).toBe(3);
+    fetchBytes(tileUrl('c', 0, 0, 0), 20_000, 1000).catch((e: unknown) => (settled = e));
+    await vi.advanceTimersByTimeAsync(20_100);
     expect((settled as LoadError | null)?.kind).toBe('timeout');
-
-    vi.stubGlobal('fetch', async () => new Response(`{"ok":true,"pad":"${'x'.repeat(70_000)}"}`));
-    const big = fetchJson('/earth/manifest.json', isOk, { ...opts, gaps: [0] }).catch((e: unknown) => e);
-    await vi.advanceTimersByTimeAsync(100);
-    expect(((await big) as LoadError).kind).toBe('content');
-  });
-
-  it('stops trying once nobody is waiting', async () => {
-    let n = 0;
-    vi.stubGlobal('fetch', async () => {
-      n++;
-      return new Response('busy', { status: 503 });
-    });
-    let gone = false;
-    const got = fetchJson('/earth/manifest.json', isOk, { ...opts, gaps: [0, 5, 5], stopped: () => gone }).catch((e: unknown) => e);
-    gone = true;
-    await got;
-    expect(n).toBeLessThanOrEqual(1);
   });
 });
 

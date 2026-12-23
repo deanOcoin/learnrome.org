@@ -13,7 +13,7 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
 
 ## What's in it
 
-- **A real globe.** NASA's Blue Marble imagery with relief from NOAA's ETOPO1,
+- **A real globe.** NASA's Blue Marble imagery with relief from NOAA's ETOPO surveys,
   an atmosphere that glows at the limb, a terminator across the far side, a
   sun glint on open water and the real stars, turned back to where they stood
   in the year on screen. Spin it, fly anywhere, tilt down to the horizon.

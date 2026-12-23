@@ -199,7 +199,7 @@ describe('lensLine', () => {
     const i = at('cannae-216bce');
     const c = lensDefault(i, deps)!;
     expect(lensLine(lensDiff(i, c, c.center, c.radiusKm, deps))).toBe(
-      'Inside, 217 BCE: Lucania & Bruttium, Magna Graecia, Apulia and Campania under Rome. Outside, 216 BCE: Lucania & Bruttium, Magna Graecia, Apulia and Campania contested.'
+      'Inside, 217 BCE: Lucania & Bruttium, Apulia, Magna Graecia and Campania under Rome. Outside, 216 BCE: Lucania & Bruttium, Apulia, Magna Graecia and Campania contested.'
     );
   });
 
@@ -245,7 +245,7 @@ describe('lensLine', () => {
       const line = lensLine(lensDiff(at('dacian-wars-101ce'), stateInYear(251), [23.31, 45.62], r, deps));
       expect(line, `${r} km`).not.toMatch(/(?:^|[:;,] )\w+ (?:places|towns)\b/);
     }
-    expect(lensLine(lensDiff(at('dacian-wars-101ce'), stateInYear(251), [23.31, 45.62], 600, deps))).toMatch(/Ulpia Traiana Sarmizegetusa, Drobeta and four more places/);
+    expect(lensLine(lensDiff(at('dacian-wars-101ce'), stateInYear(251), [23.31, 45.62], 580, deps))).toMatch(/Ulpia Traiana Sarmizegetusa, Drobeta and four more places/);
   });
 
   it('says a renamed place once, on the later side, with what happened', () => {
@@ -267,7 +267,7 @@ describe('lensLine', () => {
     // the Julian Calendar's year over Egypt: the Ptolemies' kingdom, then the same kingdom as Rome's
     // client; and the Hasmoneans' state, a kingdom in 100 BCE and in 46 BCE Hasmonean Judaea, where
     // Pompey had left Hyrcanus high priest without the crown (the world's phase for 63 to 41 BCE)
-    const line = lensLine(lensDiff(at('calendar-46bce'), stateInYear(-100), [29.9, 31.2], 600, deps));
+    const line = lensLine(lensDiff(at('calendar-46bce'), stateInYear(-100), [30.2, 31.2], 600, deps));
     expect(line).toMatch(/^Inside, 100 BCE: the Ptolemaic Kingdom, the Hasmonean kingdom and the Libyans\. Outside, 46 BCE: the Ptolemaic Kingdom and Hasmonean Judaea as Rome’s clients/);
     expect(line).not.toMatch(/Egypt|Hasmonean kingdom as/);
     // never the region's own label for it, beside the power's name across the rim
@@ -491,7 +491,7 @@ describe('the historian’s second reading', () => {
     // Pydna's clients keep their own names: Genthius's Ardiaei were never Rome's client
     const pyd = at('pydna-168bce');
     const pc0 = lensDefault(pyd, deps);
-    if (pc0) expect(lensLine(lensDiff(pyd, pc0, pc0.center, pc0.radiusKm, deps))).not.toMatch(/Ardiaei/);
+    if (pc0) expect(lensLine(lensDiff(pyd, pc0, pc0.center, pc0.radiusKm, deps))).not.toMatch(/Ardiaei[^.]*as Rome’s client/);
     // a hedge about the sources, not the map's color, leaves the general note in place
     const bk = at('bar-kokhba-132ce');
     const bd = lensDiff(bk, stateInYear(100), [35.23, 31.78], 400, deps);

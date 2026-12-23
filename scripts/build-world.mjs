@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import pc from 'polygon-clipping';
 import * as topojson from 'topojson-client';
+import { bendRing, makeEdges, theBend } from './lib/bend.mjs';
 import { importBundle } from './lib/importBundle.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -30,7 +31,6 @@ const KINDS = new Set(['empire', 'kingdom', 'city-states', 'confederation', 'peo
 const PLACE_KINDS = new Set(['city', 'port', 'fort', 'sanctuary', 'site']);
 // the two Roman-world place modules own this box, split at 19.5°E
 const ROMAN_BOX = { lonMin: -12, lonMax: 45, latMin: 20, latMax: 62, split: 19.5 };
-const BORDER_STEP = 0.2; // degrees between samples when finding a seed edge's inland run
 
 const args = process.argv.slice(2);
 const onlyAt = args.indexOf('--only');
@@ -117,13 +117,25 @@ function inRing(pt, ring) {
   return inside;
 }
 
+/** how far a point is from an outline, degrees */
+function toRing([x, y], ring) {
+  let d = Infinity;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const [ax, ay] = ring[i];
+    const dx = ring[i + 1][0] - ax;
+    const dy = ring[i + 1][1] - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1e-12)));
+    d = Math.min(d, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+  }
+  return d;
+}
+
 function inPolygon(pt, poly) {
   if (!inRing(pt, poly[0])) return false;
   for (let h = 1; h < poly.length; h++) if (inRing(pt, poly[h])) return false;
   return true;
 }
 
-const inMulti = (pt, mp) => mp.some((p) => inPolygon(pt, p));
 // seed rings are each an outer ring with no holes
 const inSeeds = (pt, rings) => rings.some((r) => inRing(pt, r));
 
@@ -137,10 +149,38 @@ function isLand(pt) {
   return false;
 }
 
+// a ring cut to a box, a side at a time (sutherland-hodgman). it may run back along the box's edge
+// where the ring left it, which is why the box is always a little larger than what is asked about
+function cutToBox(ring, [x0, y0, x1, y1]) {
+  let pts = ring.slice(0, -1);
+  for (const [axis, at, keepLess] of [[0, x0, false], [0, x1, true], [1, y0, false], [1, y1, true]]) {
+    const inside = (p) => (keepLess ? p[axis] <= at : p[axis] >= at);
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[(i + pts.length - 1) % pts.length];
+      const b = pts[i];
+      if (inside(a) !== inside(b)) {
+        const t = (at - a[axis]) / (b[axis] - a[axis]);
+        out.push(axis ? [a[0] + (b[0] - a[0]) * t, at] : [at, a[1] + (b[1] - a[1]) * t]);
+      }
+      if (inside(b)) out.push(b);
+    }
+    pts = out;
+    if (!pts.length) return null;
+  }
+  return pts.length < 3 ? null : [...pts, pts[0]];
+}
+
 function clipToLand(rings) {
   const closed = rings.map(closeRing);
   const bb = bboxOfRings(closed);
-  const candidates = LAND.filter((l) => bboxHit(l.bbox, bb)).map((l) => l.poly);
+  // the shore near by, not the whole continent: a kingdom in Gaul was clipped against the coast of
+  // China, and the 1,395 phases took minutes
+  const box = [bb[0] - 1, bb[1] - 1, bb[2] + 1, bb[3] + 1];
+  const candidates = LAND.filter((l) => bboxHit(l.bbox, bb))
+    .map((l) => l.poly.map((r) => cutToBox(r, box)))
+    .filter((p) => p[0])
+    .map((p) => p.filter(Boolean));
   if (!candidates.length) return [];
   const seed = pc.union(...closed.map((r) => [r]));
   return pc.intersection(seed, candidates);
@@ -214,49 +254,67 @@ function labelPoint(mp) {
   return [round2(pt[0]), round2(pt[1])];
 }
 
-// runs of a seed edge that lie over land, i.e. the parts of the outline that are a frontier
-function inlandRuns(rings) {
-  const runs = [];
-  for (const r of rings.map(closeRing)) {
-    let run = [];
-    for (let i = 0; i < r.length - 1; i++) {
-      const [ax, ay] = r[i];
-      const [bx, by] = r[i + 1];
-      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / BORDER_STEP));
-      for (let k = 0; k < n; k++) {
-        const p = [ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n];
-        const q = [ax + ((bx - ax) * (k + 1)) / n, ay + ((by - ay) * (k + 1)) / n];
-        const mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-        if (isLand(mid)) {
-          if (!run.length) run.push(p);
-          run.push(q);
-        } else if (run.length) {
-          runs.push(run);
-          run = [];
-        }
-      }
-    }
-    if (run.length) runs.push(run);
+// every outline is made of edges between two authored corners, and most edges are in many: a
+// frontier has two sides, and a kingdom keeps most of its outline from one phase to the next. so
+// each edge is bent to the land (lib/bend.mjs) and written once, and an outline is a list of them:
+// edge n forwards is n, backwards -n, counted from 1. src/globe/world.ts puts them back together
+const edge = only ? null : makeEdges(await theBend(), 100);
+const edges = []; // the points of each, [lon, lat]
+const edgeNo = new Map();
+function edgeRef(a, b) {
+  const line = edge(a, b);
+  const [p, q] = [line[0], line[line.length - 1]];
+  const back = p[0] > q[0] || (p[0] === q[0] && p[1] > q[1]);
+  const fwd = back ? [...line].reverse() : line;
+  const key = fwd.flat().join();
+  let n = edgeNo.get(key);
+  if (!n) {
+    n = edges.push(fwd);
+    edgeNo.set(key, n);
   }
-  // a run that wraps past the ring's start is two runs that touch, join them
-  return runs.filter((r) => r.length >= 2).map(corners);
+  return back ? -n : n;
+}
+/** a ring's edges, or in a check of one module (nothing is written) none */
+const refs = (ring) => {
+  if (!edge) return [];
+  const r = closeRing(ring);
+  const out = [];
+  for (let i = 0; i < r.length - 1; i++) out.push(edgeRef(r[i], r[i + 1]));
+  return out;
+};
+
+// the parts of an edge that lie over land, the parts of an outline that are a frontier: all of it
+// (1), none (0), or the first and last point of each run. a run goes a point past the shore on
+// either side: the coast here is coarser than the imagery's, which is what cuts the line on screen
+function inland(line) {
+  const runs = [];
+  for (let i = 0; i < line.length - 1; i++) {
+    const n = Math.max(1, Math.ceil(Math.hypot(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]) / 0.1));
+    let any = false;
+    for (let k = 0; k < n && !any; k++) {
+      const t = (k + 0.5) / n;
+      any = isLand([line[i][0] + (line[i + 1][0] - line[i][0]) * t, line[i][1] + (line[i + 1][1] - line[i][1]) * t]);
+    }
+    if (!any) continue;
+    const last = runs[runs.length - 1];
+    const from = Math.max(0, i - 1);
+    const to = Math.min(line.length - 1, i + 2);
+    if (last && from <= last[1]) last[1] = to;
+    else runs.push([from, to]);
+  }
+  if (!runs.length) return 0;
+  if (runs.length === 1 && runs[0][0] === 0 && runs[0][1] === line.length - 1) return 1;
+  return runs.flat();
 }
 
-// the samples along one straight seed edge are collinear, and the globe densifies every line
-// itself (in lon/lat, as here), so a run only needs its ends and the seed corners it turns at
-function corners(run) {
-  if (run.length <= 2) return run;
-  const out = [run[0]];
-  for (let i = 1; i < run.length - 1; i++) {
-    const [ax, ay] = out[out.length - 1];
-    const [bx, by] = run[i];
-    const [cx, cy] = run[i + 1];
-    const cross = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-    const scale = Math.hypot(bx - ax, by - ay) * Math.hypot(cx - ax, cy - ay);
-    if (scale > 0 && Math.abs(cross) / scale > 1e-6) out.push(run[i]);
-  }
-  out.push(run[run.length - 1]);
-  return out;
+// where a power's name goes when nobody chose: the middle of its land. a strip of shore (the Greek
+// cities of Sicily) can bend out from under it, and then it is the middle of the bent land
+function ownSpot(ph, land) {
+  const spot = labelPoint(land);
+  if (!spot) return [round2(ph.rings[0][0][0]), round2(ph.rings[0][0][1])];
+  if (!edge) return spot;
+  const bent = ph.rings.map((r) => bendRing(closeRing(r), edge));
+  return bent.some((r) => inRing(spot, r)) ? spot : (labelPoint(clipToLand(bent)) ?? spot);
 }
 
 const round2 = (v) => Math.round(v * 100) / 100;
@@ -343,10 +401,9 @@ for (const [modName, mod] of Object.entries(modules)) {
       outPhases.push({
         from: ph.from,
         to: ph.to,
-        fill: ph.rings.map((r) => flat(closeRing(r))),
-        ...(ph.outer?.length ? { outer: ph.outer.map((r) => flat(closeRing(r))) } : {}),
-        border: inlandRuns(ph.rings).map(flat),
-        label: ph.label ? [round2(ph.label[0]), round2(ph.label[1])] : labelPoint(land) ?? [round2(ph.rings[0][0][0]), round2(ph.rings[0][0][1])],
+        fill: ph.rings.map(refs),
+        ...(ph.outer?.length ? { outer: ph.outer.map(refs) } : {}),
+        label: ph.label ? [round2(ph.label[0]), round2(ph.label[1])] : ownSpot(ph, land),
         areaKm2: area,
         ...(ph.note ? { note: ph.note } : {}),
         ...(ph.name ? { name: ph.name } : {}),
@@ -400,24 +457,46 @@ for (const [modName, mod] of Object.entries(modules)) {
   }
 }
 
-// polities active in the same year should not overlap beyond slivers. sampled, not exact
-function overlapKm2(a, b) {
-  const bb = [Math.max(a.bbox[0], b.bbox[0]), Math.max(a.bbox[1], b.bbox[1]), Math.min(a.bbox[2], b.bbox[2]), Math.min(a.bbox[3], b.bbox[3])];
-  if (bb[0] >= bb[2] || bb[1] >= bb[3]) return 0;
-  const step = 0.2;
-  let hits = 0;
-  let lat0 = 0;
-  for (let x = bb[0] + step / 2; x < bb[2]; x += step) {
-    for (let y = bb[1] + step / 2; y < bb[3]; y += step) {
-      const pt = [x, y];
-      if (inMulti(pt, a.land) && inMulti(pt, b.land)) {
-        hits++;
-        lat0 = y;
+// polities active in the same year should not overlap beyond slivers. sampled on a grid, not exact:
+// each phase's own squares are found once, as runs along each row, and a pair compares its runs.
+// asking of every square whether it lay in both shapes, pair by pair, took minutes
+const SQUARE = 0.2;
+function squaresOf(mp) {
+  const rows = new Map();
+  const [, y0, , y1] = bboxOfRings(mp.map((q) => q[0]));
+  for (let j = Math.ceil(y0 / SQUARE - 0.5); (j + 0.5) * SQUARE < y1; j++) {
+    const y = (j + 0.5) * SQUARE;
+    const xs = [];
+    for (const poly of mp) for (const ring of poly) {
+      for (let i = 0; i < ring.length - 1; i++) {
+        const [ax, ay] = ring[i];
+        const [bx, by] = ring[i + 1];
+        if (ay > y !== by > y) xs.push(ax + ((y - ay) / (by - ay)) * (bx - ax));
       }
     }
+    xs.sort((m, n) => m - n);
+    const runs = [];
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      const from = Math.ceil(xs[k] / SQUARE - 0.5);
+      const to = Math.floor(xs[k + 1] / SQUARE - 0.5);
+      if (to >= from) runs.push([from, to]);
+    }
+    if (runs.length) rows.set(j, runs);
   }
-  return Math.round(hits * step * step * 111.32 * 110.57 * Math.cos((lat0 * Math.PI) / 180));
+  return rows;
 }
+function overlapKm2(a, b) {
+  let km2 = 0;
+  for (const [j, mine] of a.squares) {
+    const theirs = b.squares.get(j);
+    if (!theirs) continue;
+    let hits = 0;
+    for (const [m0, m1] of mine) for (const [t0, t1] of theirs) hits += Math.max(0, Math.min(m1, t1) - Math.max(m0, t0) + 1);
+    km2 += hits * SQUARE * SQUARE * 111.32 * 110.57 * Math.cos(((j + 0.5) * SQUARE * Math.PI) / 180);
+  }
+  return Math.round(km2);
+}
+for (const g of phaseGeoms) g.squares = g.land.length ? squaresOf(g.land) : new Map();
 
 for (let i = 0; i < phaseGeoms.length; i++) {
   for (let j = i + 1; j < phaseGeoms.length; j++) {
@@ -473,6 +552,23 @@ if (zones.length) {
   if (missed) warn(`horizon: ${missed} of ${total} sample points sit in no zone, e.g. ${gaps.join(' ')}`);
 }
 
+// the bend never carries a border over a named place: every city is in the same outlines after it
+if (edge) {
+  const towns = Object.values(modules).flatMap((m) => m.places);
+  for (const g of phaseGeoms) {
+    for (const ring of g.seeds) {
+      const bent = bendRing(ring, edge);
+      const bb = bboxOf(ring);
+      for (const t of towns) {
+        if (t.at[0] < bb[0] - 1 || t.at[0] > bb[2] + 1 || t.at[1] < bb[1] - 1 || t.at[1] > bb[3] + 1) continue;
+        if (inRing(t.at, ring) === inRing(t.at, bent)) continue;
+        // a place on the very line (Puhar, on the shore where two kings met) is on neither side of it
+        if (toRing(t.at, ring) > 0.012) err(`${g.polity} phase ${g.phase}: the bent border passes over ${t.id}`);
+      }
+    }
+  }
+}
+
 console.timeEnd('world');
 
 // ---------------------------------------------------------------- report and write
@@ -498,8 +594,12 @@ if (!only) {
   // globe needs to draw. they go in a file of their own, fetched the first time one is wanted
   // (src/lib/worldNotes.ts), keyed by id, with a phase's note at the phase's own index
   const notes = { hash, polities: {}, places: {}, zones: {} };
+  const c100 = (v) => Math.round(v * 100);
   const out = {
     hash,
+    // each edge as its first point and the steps from it, in hundredths of a degree
+    edges: edges.map((line) => line.flatMap(([x, y], i) => (i ? [c100(x) - c100(line[i - 1][0]), c100(y) - c100(line[i - 1][1])] : [c100(x), c100(y)]))),
+    inland: edges.map(inland),
     polities: compiledPolities.map(({ summary, sources, phases, ...p }) => {
       const phaseNotes = phases.map((ph) => ph.note ?? '');
       notes.polities[p.id] = { summary, sources, ...(phaseNotes.some(Boolean) ? { phases: phaseNotes } : {}) };
@@ -519,6 +619,7 @@ if (!only) {
   writeFileSync(outFile, JSON.stringify(out));
   writeFileSync(notesFile, JSON.stringify(notes));
   const kb = (o) => (JSON.stringify(o).length / 1024).toFixed(0);
+  console.log(`${edges.length} edges, ${edges.reduce((n, l) => n + l.length, 0)} points`);
   console.log(`wrote ${outFile.replace(root + '/', '')} (${kb(out)} KB) and ${notesFile.replace(root + '/', '')} (${kb(notes)} KB)`);
 
   // which zones each event brings into view, by name, for the reader to say at first render.

@@ -44,8 +44,8 @@ import { GlobeCamera, MAX_DISTANCE, MIN_DISTANCE, planFlight, stepFlight, cloneV
 import { FrameState, StoryLayer, keepScale, safeYear, toView } from './story';
 import type { GlobeFrame, GlobeStoryPort, StoryLit, StoryMark, StoryRoute, StoryView } from './storyTypes';
 import { Controls } from './controls';
-import { TileLayer, validManifest } from './tiles';
-import { MANIFEST_MAX_BYTES, MANIFEST_WAIT_MS, fetchJson } from './fetching';
+import { TileLayer } from './tiles';
+import earth from '../lib/earth.gen.json';
 import { globeIsUp } from './watchdog';
 import { smallScreen } from './support';
 import { makeTransmittanceTexture } from './atmosphere';
@@ -230,8 +230,11 @@ const STYLES: Record<string, LineStyle> = {
   thread: { colour: '--color-ink', width: 2.6, opacity: 1, lit: false, dash: [2.6, 4.4] },
   threadUnder: { colour: '--color-space', width: 6, opacity: 0.5, lit: false },
   migration: { colour: '--color-ink', width: 2.4, opacity: 0.7, lit: false, dash: [7, 4] },
-  worldFirm: { colour: '--color-sea', width: 1.1, opacity: 0.6, lit: false },
-  worldSoft: { colour: '--color-sea', width: 1.0, opacity: 0.45, lit: false, dash: [2, 4] },
+  // these go into the territory, whose shader draws a lighter edge wherever two fills differ
+  // (GLOBE_FRAG cutAt). a firm border between two states of one color only has to differ enough to
+  // wake it, and then shows as a softer edge of the same kind. dark, it was a line between two bright ones
+  worldFirm: { colour: '--color-ink', width: 1.2, opacity: 0.026, lit: false },
+  worldSoft: { colour: '--color-ink', width: 1.0, opacity: 0.12, lit: false, dash: [2, 4] },
   // what was built. Rome's roads are warm and fine, anyone else's cool, as on the land itself; a
   // route is broken into short dashes, since nobody built it (dots are the thread's); a wall is
   // heavier, a row of stones. each has the dark edge a pale line needs over sand. the rivers are
@@ -656,19 +659,10 @@ export class GlobeEngine {
     this.ro.observe(host);
   }
 
-  async init(base = '') {
+  async init() {
     try {
-      // three tries, a second and three seconds apart: one bad answer here used to cost the
-      // whole visit its globe, where a tile gets five. each try has a time limit and a size limit
-      const manifest = await fetchJson(`${base}/earth/manifest.json`, validManifest, {
-        waitMs: MANIFEST_WAIT_MS,
-        maxBytes: MANIFEST_MAX_BYTES,
-        gaps: [0, 1000, 3000],
-        stopped: () => this.disposed,
-      });
-      if (this.disposed) return;
-      this.shared.uSlopeK.value = manifest.slopeK;
-      this.tiles = new TileLayer(`${base}/earth`, manifest, this.shared, Math.min(smallScreen() ? 4 : 8, this.renderer.capabilities.getMaxAnisotropy()), () => (this.dirty = true), smallScreen());
+      this.shared.uSlopeK.value = earth.slopeK;
+      this.tiles = new TileLayer(earth, this.shared, Math.min(smallScreen() ? 4 : 8, this.renderer.capabilities.getMaxAnisotropy()), () => (this.dirty = true), smallScreen());
       this.tiles.preload();
       // compile the heavy shaders in the background (KHR_parallel_shader_compile where the GPU
       // driver has it), so the first frame doesn't freeze the page while they build
@@ -684,13 +678,6 @@ export class GlobeEngine {
       ]).catch(() => undefined);
       // the warm-up material stays alive: disposing it would release the very program it built
       if (this.disposed) return;
-      loadStars(`${base}/sky/stars.bin`, this.shared)
-        .then((p) => {
-          if (!p || this.disposed) return;
-          this.spaceScene.add(p);
-          this.dirty = true;
-        })
-        .catch(() => undefined);
     } catch (e) {
       // an engine already thrown away (a remount, a dev reload) has nobody left to tell
       if (!this.disposed) this.cb.failed(String(e));
@@ -700,6 +687,17 @@ export class GlobeEngine {
     this.running = true;
     this.settledAt = performance.now() + 3000;
     this.loop();
+  }
+
+  /** the stars, once the planet is up: nobody waits for them, and the curtain waits for the planet */
+  private hangStars() {
+    loadStars('/sky/stars.bin', this.shared)
+      .then((p) => {
+        if (!p || this.disposed) return;
+        this.spaceScene.add(p);
+        this.dirty = true;
+      })
+      .catch(() => undefined);
   }
 
   /** a frame is wanted: schedule one unless one is coming (or the globe is gone or broken) */
@@ -1012,7 +1010,7 @@ export class GlobeEngine {
     } else if (this.world) {
       const a = this.world.active(this.year).find((p) => p.polity.id === sel.id);
       this.overlay?.select(a ? a.rings.map((r) => [r]) : null, '--color-ink');
-      outline(a ? a.phase.border.map((b) => densify(pairsOf(b), 0.5)) : []);
+      outline(a ? a.borders() : []);
     }
     this.dirty = true;
   }
@@ -1482,7 +1480,7 @@ export class GlobeEngine {
         if (a.outer.length) this.warmWork.push(() => o.warm(`${key}#outer`, () => a.outer.map((r) => [r])));
         const soft = a.polity.kind === 'peoples' || a.polity.kind === 'confederation';
         const lines = soft ? this.worldLines?.soft : this.worldLines?.firm;
-        if (lines) this.warmWork.push(() => lines.warm(key, () => a.phase.border.map(pairsOf)));
+        if (lines) this.warmWork.push(() => lines.warm(key, a.borders));
         this.warmWork.push(() => void this.storyLayer.warm(a));
       }
     }
@@ -1796,7 +1794,7 @@ export class GlobeEngine {
       // that order, and picking follows it
       wanted.set(`${a.polity.id}#${a.index}`, { build: () => a.rings.map((r) => [r]), colour, strength, order: drawOrder(a) });
       if (a.outer.length) wanted.set(`${a.polity.id}#${a.index}#outer`, { build: () => a.outer.map((r) => [r]), colour, strength: strength * 0.5, order: drawOrder(a, true) });
-      (soft_ ? soft : firm).push({ key: `${a.polity.id}#${a.index}`, lines: () => a.phase.border.map(pairsOf) });
+      (soft_ ? soft : firm).push({ key: `${a.polity.id}#${a.index}`, lines: a.borders });
     }
     this.overlay.setWorld(wanted, instant || this.reduceMotion);
     this.worldLines?.firm.setParts(firm);
@@ -2875,6 +2873,7 @@ export class GlobeEngine {
       this.cb.ready();
       // the shell's watchdog can stop waiting
       globeIsUp();
+      this.hangStars();
     } else if (!this.ready && !this.gaveUp && this.tiles?.baseFailed()) {
       this.gaveUp = true;
       this.cb.failed('imagery');

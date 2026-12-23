@@ -3,11 +3,15 @@
 import { BufferAttribute, BufferGeometry, ShapeUtils, Sphere, Vector2, Vector3 } from 'three';
 import { densify, toVec, type LonLat } from './geo';
 
-const MAX_EDGE = 1.2; // degrees; longer triangle edges are split so fills follow the curve
+// degrees. an outline's own edges are split finely, so a fill's rim follows the curve and its
+// neighbour's rim. inside it nothing shows where one triangle meets the next: those edges are split
+// only where the straight cut between two far points would sink under the planet
+const RIM_EDGE = 1.2;
+const MAX_EDGE = 5;
 
 /**
- * triangulates polygons given as [outer, ...holes] rings in lon/lat, then splits every edge
- * longer than MAX_EDGE. the split depends only on the edge, so neighbouring triangles always
+ * triangulates polygons given as [outer, ...holes] rings in lon/lat (their edges no longer than
+ * RIM_EDGE), then splits every edge longer than MAX_EDGE. the split depends only on the edge, so neighbouring triangles always
  * agree and no hairline cracks open between them
  */
 export function fillGeometry(polys: LonLat[][][]): BufferGeometry | null {
@@ -16,7 +20,7 @@ export function fillGeometry(polys: LonLat[][][]): BufferGeometry | null {
   for (const poly of polys) {
     if (!poly.length || poly[0].length < 3) continue;
     const rings = poly.map((r) => {
-      const d = densify(r, MAX_EDGE);
+      const d = densify(r, RIM_EDGE);
       const [fx, fy] = d[0];
       const [lx, ly] = d[d.length - 1];
       if (fx === lx && fy === ly) d.pop();

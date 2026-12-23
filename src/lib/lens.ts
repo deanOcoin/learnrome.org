@@ -244,9 +244,10 @@ export function lensDiff(screen: number | LensState, lens: number | LensState, c
   // a client kingdom drawn on the other side as a power in its own right is that power, named as
   // the world names it in the client's own year: Pompey left Hyrcanus high priest without the
   // crown, so the client of 63 to 41 BCE is Hasmonean Judaea, not the Hasmonean kingdom
+  // the Ardiaei are never named so: the client coast of 229 to 168 was the land Rome took from them
   const clientAs = (mine: Holders, theirs: Holders, region: RegionId) => {
     const c = mine.clients.get(region);
-    return c && theirs.rulerIds.get(region) === c.id ? c.name : undefined;
+    return c && c.id !== 'illyrian-kingdom' && theirs.rulerIds.get(region) === c.id ? c.name : undefined;
   };
   const differ = [...c.count].filter(([region]) => (sA[region] ?? 'unshown') !== (sB[region] ?? 'unshown'));
   // the same power drawn there on both sides is no change: left to the world on one side, a rival

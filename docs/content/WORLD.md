@@ -27,6 +27,11 @@ year 0 (1 BCE is -1, the next year is 1).
 
 ## Polities
 
+- **Straight lines are fine.** The build bends every border to the rivers the
+  globe draws and to the crests in `scripts/seed/lines/crests.json`, and lets it
+  wander elsewhere (`scripts/lib/bend.mjs`), so author corners, not wiggles, and
+  put a river frontier roughly on its river. The build fails if a bent border
+  would pass over a named place.
 - **Lighter detail.** A polity is a seed outline of roughly 8 to 40 vertices
   per ring, following the rivers, mountains and deserts that actually bounded
   it. Coastlines come free: draw generously out over open sea and the build

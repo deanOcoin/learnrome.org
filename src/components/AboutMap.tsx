@@ -38,7 +38,9 @@ export default function AboutMap({ onClose }: Props) {
           <p>
             <b>Ancient borders weren't lines.</b> A frontier was a zone: a river, a road, a string of forts, a
             fading gradient of tax collectors and garrisons that shaded off into peoples Rome influenced but never
-            governed. Every polygon you see here is a simplification drawn to teach, not a survey.
+            governed. Every border you see here is a simplification drawn to teach, not a survey. One that kept to a
+            river or a mountain crest is drawn along it; anywhere else its turns are only there so it doesn't look
+            measured.
           </p>
           <p>
             <b>The Roman world</b> is drawn as about seventy regions, roughly the size of provinces, and finer in Italy
@@ -82,7 +84,7 @@ export default function AboutMap({ onClose }: Props) {
           <div className="eyebrow leading-[15px]">The globe itself</div>
           <p>
             The surface is NASA's <span className="text-ink">Blue Marble Next Generation</span> imagery from July 2004,
-            with relief and sea floor from NOAA's <span className="text-ink">ETOPO1</span>. Both are in the public domain.
+            with relief and sea floor from NOAA's <span className="text-ink">ETOPO</span> surveys. Both are in the public domain.
             Reservoirs built behind modern dams have been painted out of the imagery, because the Romans never saw them:
             Lake Nasser, for one, would otherwise drown the old frontier at the First Cataract. Coastlines have moved too
             (Ephesus and Ostia were ports), and this globe doesn't try to show that.

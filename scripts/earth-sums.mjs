@@ -24,6 +24,16 @@ if (strays.length) {
 }
 
 const files = entries.map(name).sort();
-const lines = files.map((f) => `${createHash('sha256').update(readFileSync(join(earth, f))).digest('hex')}  ${f}`);
+const sum = (f) => createHash('sha256').update(readFileSync(join(earth, f))).digest('hex');
+// the set's own name, from its tiles: the globe asks for every tile under it (?v=), so a browser
+// that kept yesterday's tiles never lays one into today's set
+const manifestFile = join(earth, 'manifest.json');
+const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
+const rev = createHash('sha256').update(files.filter((f) => f !== 'manifest.json').map((f) => sum(f) + f).join('\n')).digest('hex').slice(0, 8);
+const text = JSON.stringify({ version: manifest.version, rev, ...manifest, rev }, null, 2) + '\n';
+writeFileSync(manifestFile, text);
+// and into the globe's own code, so it knows its tiles without asking the server first
+writeFileSync(join(here, '../src/lib/earth.gen.json'), text);
+const lines = files.map((f) => `${sum(f)}  ${f}`);
 writeFileSync(join(here, 'earth-tiles.sha256'), lines.join('\n') + '\n');
 console.log(`${files.length} files pinned in scripts/earth-tiles.sha256`);

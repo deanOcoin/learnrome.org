@@ -1,0 +1,28 @@
+// the two pictures of the whole planet that the globe's curtain waits for, asked for as its code is
+// rather than after it: on a slow phone they came in last, behind three.js and everything it then
+// asked for. in the first paint, so nothing of the globe's may be imported here but the tiles' names
+
+import earth from './earth.gen.json';
+
+/** a tile's address. it carries the set's own name (scripts/earth-sums.mjs), so a browser that kept
+ *  another release's tiles never lays one of them into this one's */
+export const tileUrl = (kind: 'c' | 't', L: number, x: number, y: number) => `/earth/${kind}/${L}/${x}/${y}.webp?v=${earth.rev}`;
+
+const early = new Map<string, Promise<Response>>();
+
+export function askEarly() {
+  for (const x of [0, 1]) {
+    const url = tileUrl('c', 0, x, 0);
+    const sent = fetch(url, { priority: 'high' });
+    // whoever takes it hears how it went; one nobody takes is nobody's error
+    sent.catch(() => undefined);
+    early.set(url, sent);
+  }
+}
+
+/** the request already out for this address, once: asked again (a retry), it goes to the server */
+export function takeEarly(url: string): Promise<Response> | undefined {
+  const sent = early.get(url);
+  early.delete(url);
+  return sent;
+}

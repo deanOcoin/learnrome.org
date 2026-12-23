@@ -26,9 +26,18 @@ the timeline and every control are where they were.
 ## The globe
 
 - **Surface.** NASA's Blue Marble from July 2004: the Mediterranean is dry and
-  gold, Europe green, the Sahel in its rains. Relief comes from ETOPO1 and is
+  gold, Europe green, the Sahel in its rains. Relief comes from NOAA's ETOPO
+  surveys, at 450 m over the Roman world and its neighbors, and is
   exaggerated more from orbit than up close, so mountains read at every scale
   without turning into cliffs. Shallow seas take their color from the depth.
+- **Borders.** The authored borders are straight lines between a few corners,
+  which is all that is known, and drawn that way over a real planet they read as
+  a survey's, and a wrong one. So the build bends them to the land: a border
+  near a river or a crest it was plainly meant for runs along it, and elsewhere
+  it wanders a little. Neighbors still share every edge, no border passes a
+  named place, and "How to read the globe" says what the turns are worth. Two
+  states of one color are parted by the same lighter edge that ends any fill,
+  only softer; never by a dark line.
 - **Light.** A studio light from the upper left, fixed to the camera rather
   than the calendar. Whatever you look at is lit, mountains are shaded the way
   cartographers have always shaded them, and the terminator falls across the

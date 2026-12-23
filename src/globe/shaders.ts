@@ -30,6 +30,8 @@ uniform vec4 uColorUV;
 uniform sampler2D uTerrain;
 uniform vec4 uTerrainUV;
 uniform float uHasTerrain;
+// how a terrain tile is laid out, px: its slopes' side, where the north slope starts (x, y), its height
+uniform vec4 uTerrainAt;
 uniform sampler2D uOverlay;
 uniform vec2 uViewport;
 uniform sampler2D uKnownA;
@@ -99,16 +101,17 @@ void main() {
   vec2 cdx = dFdx(cuv) * 64.0;
   vec2 cdy = dFdy(cuv) * 64.0;
 
-  // terrain tile: east slope | north slope on top, water mask below
+  // terrain tile: east slope and north slope first (side by side or one above the other), water mask last
   vec2 tuv = clamp(uTerrainUV.xy + vUv * uTerrainUV.zw, 0.0, 1.0);
   float water = 0.0;
   vec2 slope = vec2(0.0);
   if (uHasTerrain > 0.5) {
-    float sv = (0.5 + tuv.y * 255.0) / 768.0;
-    float sx = texture2D(uTerrain, vec2((0.5 + tuv.x * 255.0) / 512.0, sv)).r;
-    float sy = texture2D(uTerrain, vec2((256.5 + tuv.x * 255.0) / 512.0, sv)).r;
+    vec2 at = 0.5 + tuv * (uTerrainAt.x - 1.0);
+    vec2 inv = vec2(1.0 / 512.0, 1.0 / uTerrainAt.w);
+    float sx = texture2D(uTerrain, at * inv).r;
+    float sy = texture2D(uTerrain, (at + uTerrainAt.yz) * inv).r;
     slope = tan((vec2(sx, sy) - 0.5) * PI) / uSlopeK;
-    water = texture2D(uTerrain, vec2(tuv.x, (256.5 + tuv.y * 511.0) / 768.0)).r;
+    water = texture2D(uTerrain, vec2(tuv.x, (uTerrainAt.w - 511.5 + tuv.y * 511.0) * inv.y)).r;
     water = smoothstep(0.2, 0.8, water);
   }
   float land = 1.0 - water;
@@ -217,7 +220,11 @@ void main() {
   // relief: exaggerated for land, a whisper for the sea floor seen through the water
   // the terrain tiles store the sea floor at half strength
   float ex = mix(uExag * 0.5, uExag, land);
-  vec3 n = normalize(east * (-slope.x * ex) + north * (-slope.y * ex) + up);
+  // the steepest ground leans no further than a little past the light: at 450 m a gorge's far wall
+  // turned right away from it, and the Zagros and the Abruzzi were scratched with black
+  vec2 lean = slope * ex;
+  lean /= sqrt(1.0 + dot(lean, lean) * 0.7);
+  vec3 n = normalize(east * -lean.x + north * -lean.y + up);
 
   float mus = dot(up, uSun);
   // seen whole, the planet is lit as a film lights it: the sun wraps a little past the terminator

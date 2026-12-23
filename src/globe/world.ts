@@ -9,9 +9,10 @@ import type { PolityKind, WorldFamily, WorldPlace } from '../data/world/types';
 export interface CompiledPhase {
   from: number;
   to: number;
+  /** its outlines. in the compiled file each is a list of edges (CompiledWorld.edges); without a
+   *  table of edges (a test's own world) each is a flat run of lon, lat */
   fill: number[][];
   outer?: number[][];
-  border: number[][];
   label: [number, number];
   areaKm2: number;
   /** from the notes file */
@@ -57,6 +58,11 @@ export interface WorldNotes {
 
 export interface CompiledWorld {
   hash: string;
+  /** every stretch of border once: its first point and the steps from it, in hundredths of a degree.
+   *  an outline names them from 1, negative where it runs one backwards */
+  edges?: number[][];
+  /** which part of each edge is over land: all (1), none (0), or the first and last point of each run */
+  inland?: (number | number[])[];
   polities: CompiledPolity[];
   places: WorldPlace[];
   zones: CompiledZone[];
@@ -68,6 +74,8 @@ export interface ActivePhase {
   index: number;
   rings: LonLat[][];
   outer: LonLat[][];
+  /** the parts of its outlines that cross land: its frontiers */
+  borders: () => LonLat[][];
   box: Box;
   known: boolean;
 }
@@ -96,7 +104,8 @@ export function drawOrder(a: ActivePhase, outer = false): number {
 const notesIn = new WeakSet<CompiledWorld>();
 
 export class World {
-  private phaseCache = new Map<string, { rings: LonLat[][]; outer: LonLat[][]; box: Box }>();
+  private phaseCache = new Map<string, { rings: LonLat[][]; outer: LonLat[][]; borders: () => LonLat[][]; box: Box }>();
+  private lines: (LonLat[] | undefined)[] = [];
   private zones: { z: CompiledZone; rings: LonLat[][]; box: Box }[];
   // one year at a time: a step asks for the same year from the fills, the names, the selection
   // and every hover, and the answer never changes
@@ -143,6 +152,63 @@ export class World {
     notesIn.add(this.data);
   }
 
+  /** an edge's points, in the order the file has them */
+  private line(n: number): LonLat[] {
+    let l = this.lines[n];
+    if (!l) {
+      const e = this.data.edges![n - 1];
+      let x = 0;
+      let y = 0;
+      l = [];
+      for (let i = 0; i < e.length; i += 2) l.push([(x += e[i]) / 100, (y += e[i + 1]) / 100]);
+      this.lines[n] = l;
+    }
+    return l;
+  }
+
+  /** an outline of a phase as points, closed */
+  ring(outline: number[]): LonLat[] {
+    if (!this.data.edges) return pairs(outline);
+    const out: LonLat[] = [];
+    for (const ref of outline) {
+      const l = this.line(Math.abs(ref));
+      // each edge ends where the next begins
+      for (let i = 0; i < l.length - 1; i++) out.push(ref > 0 ? l[i] : l[l.length - 1 - i]);
+    }
+    if (out.length) out.push(out[0]);
+    return out;
+  }
+
+  private bordersOf(outlines: number[][]): LonLat[][] {
+    const { edges, inland } = this.data;
+    if (!edges || !inland) return [];
+    const out: LonLat[][] = [];
+    for (const outline of outlines) {
+      let run: LonLat[] | null = null;
+      for (const ref of outline) {
+        const n = Math.abs(ref);
+        const land = inland[n - 1];
+        const l = this.line(n);
+        const last = l.length - 1;
+        const spans = land === 0 ? [] : typeof land === 'number' ? [0, last] : land;
+        let open = false;
+        for (let k = 0; k < spans.length; k += 2) {
+          // the runs in the order this outline meets them
+          const at = ref > 0 ? k : spans.length - 2 - k;
+          const from = ref > 0 ? spans[at] : last - spans[at + 1];
+          const to = ref > 0 ? spans[at + 1] : last - spans[at];
+          const pt = (i: number) => (ref > 0 ? l[i] : l[last - i]);
+          // it carries straight on from the edge before
+          if (from !== 0 || !run) out.push((run = [pt(from)]));
+          for (let i = from + 1; i <= to; i++) run.push(pt(i));
+          open = to === last;
+        }
+        if (!open) run = null;
+      }
+    }
+    return out;
+  }
+
   active(year: number): ActivePhase[] {
     if (year === this.memoYear) return this.memoActive;
     const out: ActivePhase[] = [];
@@ -153,9 +219,10 @@ export class World {
       const k = `${p.id}#${index}`;
       let g = this.phaseCache.get(k);
       if (!g) {
-        const rings = phase.fill.map(pairs);
-        const outer = (phase.outer ?? []).map(pairs);
-        g = { rings, outer, box: boxOf([...rings, ...outer]) };
+        const rings = phase.fill.map((r) => this.ring(r));
+        const outer = (phase.outer ?? []).map((r) => this.ring(r));
+        let borders: LonLat[][] | undefined;
+        g = { rings, outer, borders: () => (borders ??= this.bordersOf(phase.fill)), box: boxOf([...rings, ...outer]) };
         this.phaseCache.set(k, g);
       }
       out.push({ polity: p, phase, index, ...g, known: p.knownFrom != null && p.knownFrom <= year });

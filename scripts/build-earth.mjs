@@ -1,11 +1,14 @@
 // builds the globe's imagery tiles in public/earth/ from public-domain sources:
 //   NASA Blue Marble Next Generation, July 2004 (surface colour, 2 km global, 500 m for the old world)
-//   NOAA ETOPO1 (elevation and bathymetry), Natural Earth 10m (coastlines, lakes, reservoirs, rivers)
+//   NOAA ETOPO1 (elevation and bathymetry), NOAA ETOPO 2022 (the same at 450 m, for the old world),
+//   Natural Earth 10m (coastlines, lakes, reservoirs, rivers)
 // bash scripts/fetch-earth-sources.sh first, then: npm run build:earth
 //
 // tiles are geographic (plate carrée): level L has 2^(L+1) x 2^L tiles of 512 px.
 //   c/L/x/y.webp  colour, RGB
-//   t/L/x/y.webp  terrain, grayscale 512x768: east slope 256² | north slope 256², water mask 512² below
+//   t/L/x/y.webp  terrain, grayscale 512x768: east slope 256² | north slope 256², water mask 512² below.
+//                 in a box marked slope 512 (the old world, close in) the slopes are 512² each and the
+//                 tile is 512x1536: east slope, north slope, water mask, one above the other
 //
 // modern reservoirs are painted out, since the app's world is two thousand years old:
 // Lake Nasser sits on the Roman frontier at the First Cataract, Lake Assad on the Euphrates.
@@ -30,18 +33,32 @@ mkdirSync(WORK, { recursive: true });
 const TILE = 512;
 const SLOPE = 256;
 const SLOPE_K = 20; // slope encoding: byte = 128 + 255/pi * atan(slope * K)
+const SLOPE_Q = 42; // webp quality of the 512² slopes: past it a tile grows and the relief looks the same
 const GLOBAL_MAX = 4;
-// the old world gets 500 m imagery. boxes are in degrees, snapped out to whole tiles
+// the old world gets 500 m imagery, and relief to match it: an entry's own view is about a
+// kilometre a css pixel, and slopes at 256 a tile stood six device pixels wide there on a phone.
+// boxes are in degrees, snapped out to whole tiles. a box at a level the whole planet has replaces
+// those tiles with its own
+const OLD_WORLD = { lonMin: -20, lonMax: 70, latMin: 5, latMax: 62 };
+const ROMAN_WORLD = { lonMin: -12, lonMax: 59, latMin: 20, latMax: 58 };
 const BOXES = {
   color: [
-    { level: 5, lonMin: -20, lonMax: 70, latMin: 5, latMax: 62 },
-    { level: 6, lonMin: -10, lonMax: 38, latMin: 28, latMax: 48 },
+    { level: 5, ...OLD_WORLD },
+    { level: 6, ...ROMAN_WORLD },
   ],
-  terrain: [{ level: 5, lonMin: -20, lonMax: 70, latMin: 5, latMax: 62 }],
+  terrain: [
+    { level: 4, slope: 512, ...OLD_WORLD },
+    { level: 5, slope: 512, ...OLD_WORLD },
+    { level: 6, slope: 512, ...ROMAN_WORLD },
+  ],
 };
+// the ETOPO 2022 files are 15 degrees square, named by their north-west corner
+const FINE = { lonMin: -15, lonMax: 60, latMin: 15, latMax: 60, ppd: 240 };
 
 const args = process.argv.slice(2);
 const onlyLevel = args.includes('--level') ? Number(args[args.indexOf('--level') + 1]) : null;
+const onlyKind = args.includes('--kind') ? args[args.indexOf('--kind') + 1] : null; // c or t
+const onlyBoxes = args.includes('--boxes');
 const skipExisting = args.includes('--resume');
 
 // natural lakes that Natural Earth files as reservoirs because a dam regulates them
@@ -111,6 +128,70 @@ async function etopoToRaw() {
   }
   const buf = readFileSync(raw);
   return { data: new Int16Array(buf.buffer, buf.byteOffset, W * H), W, H };
+}
+
+// the 15 files as one grid of whole metres. cell-registered: sample (i, j) sits at the middle of its cell
+async function etopo2022ToRaw() {
+  const raw = join(WORK, 'etopo2022.i16');
+  const W = (FINE.lonMax - FINE.lonMin) * FINE.ppd;
+  const H = (FINE.latMax - FINE.latMin) * FINE.ppd;
+  if (!existsSync(raw) || statSync(raw).size !== W * H * 2) {
+    console.log('decoding ETOPO 2022');
+    const { fromFile } = await import('geotiff');
+    const all = new Int16Array(W * H);
+    const N = 15 * FINE.ppd;
+    for (let lat = FINE.latMax; lat > FINE.latMin; lat -= 15) {
+      for (let lon = FINE.lonMin; lon < FINE.lonMax; lon += 15) {
+        const name = `N${lat}${lon < 0 ? 'W' : 'E'}${String(Math.abs(lon)).padStart(3, '0')}`;
+        const img = await (await fromFile(join(SRC, 'etopo2022', `ETOPO_2022_v1_15s_${name}_surface.tif`))).getImage();
+        if (img.getWidth() !== N || img.getHeight() !== N) throw new Error(`${name}: ${img.getWidth()}x${img.getHeight()}, expected ${N}`);
+        const [band] = await img.readRasters();
+        const x0 = (lon - FINE.lonMin) * FINE.ppd;
+        const y0 = (FINE.latMax - lat) * FINE.ppd;
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) all[(y0 + y) * W + x0 + x] = Math.round(band[y * N + x]);
+        }
+      }
+    }
+    writeFileSync(raw, Buffer.from(all.buffer));
+  }
+  const buf = readFileSync(raw);
+  return { data: new Int16Array(buf.buffer, buf.byteOffset, W * H), W, H };
+}
+
+// the fine grid and two halvings of it: past that ETOPO1's own pyramid is as good
+function finePyramid({ data, W, H }) {
+  const levels = [{ data, W, H, step: 1 / FINE.ppd }];
+  while (levels.length < 3) {
+    const p = levels[levels.length - 1];
+    const w = p.W >> 1;
+    const h = p.H >> 1;
+    const d = new Float32Array(w * h);
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        const a = 2 * j * p.W + 2 * i;
+        d[j * w + i] = (p.data[a] + p.data[a + 1] + p.data[a + p.W] + p.data[a + p.W + 1]) / 4;
+      }
+    }
+    levels.push({ data: d, W: w, H: h, step: p.step * 2 });
+  }
+  return levels;
+}
+
+/** elevation from the fine grid, or null where it has none */
+function sampleFine(levels, lon, lat, footprintDeg) {
+  let L = 0;
+  while (L < levels.length - 1 && levels[L + 1].step <= footprintDeg) L++;
+  const { data, W, H, step } = levels[L];
+  const fx = (lon - FINE.lonMin) / step - 0.5;
+  const fy = (FINE.latMax - lat) / step - 0.5;
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  if (x0 < 0 || y0 < 0 || x0 > W - 2 || y0 > H - 2) return null;
+  const tx = fx - x0;
+  const ty = fy - y0;
+  const o = y0 * W + x0;
+  return (data[o] * (1 - tx) + data[o + 1] * tx) * (1 - ty) + (data[o + W] * (1 - tx) + data[o + W + 1] * tx) * ty;
 }
 
 // ETOPO is grid-registered: sample (i, j) sits at lon -180 + i/60, lat 90 - j/60.
@@ -519,6 +600,16 @@ async function main() {
   const rawC1 = new Raw(c1.raw, c1.width, c1.height, 3);
 
   const etopo = etopoPyramid(await etopoToRaw());
+  const fine = finePyramid(await etopo2022ToRaw());
+  // the fine grid where it reaches and a tile is finer than ETOPO1's own samples. only the land: its
+  // sea floor carries the tracks of the ships that sounded it, and the smoother one compresses better
+  const elevAt = (lon, lat, px) => {
+    const f = px < 1 / 60 ? sampleFine(fine, lon, lat, px) : null;
+    if (f === null) return sampleElev(etopo, lon, lat, px);
+    if (f >= 0) return f;
+    const k = Math.min(1, -f / 40);
+    return f * (1 - k) + Math.min(0, sampleElev(etopo, lon, lat, 1 / 30)) * k;
+  };
 
   // colour source for a tile: the 500 m mosaic where it covers, else the global image
   async function colourFor(b) {
@@ -595,60 +686,73 @@ async function main() {
     await sharp(img, { raw: { width: TILE, height: TILE, channels: 3 } }).webp({ quality: 80, effort: 5, smartSubsample: true }).toFile(file);
   }
 
-  async function terrainTile(L, x, y) {
+  async function terrainTile(L, x, y, S = SLOPE) {
     const file = join(OUT, 't', String(L), String(x), `${y}.webp`);
     if (skipExisting && existsSync(file)) return;
     const b = tileBounds(L, x, y);
-    const out = Buffer.alloc(TILE * (TILE + SLOPE));
-    const px = b.deg / SLOPE;
-    // elevation on a (SLOPE+2)² grid of pixel centres, one ring outside the tile for the derivative
-    const N = SLOPE + 2;
+    // where the north slope starts, and the mask: beside and below at 256, one above the other at 512
+    const stacked = S === TILE;
+    const northAt = stacked ? S * TILE : S;
+    const maskAt = (stacked ? 2 * S : S) * TILE;
+    const out = Buffer.alloc(maskAt + TILE * TILE);
+    const px = b.deg / S;
+    // elevation on a (S+2)² grid of pixel centres, one ring outside the tile for the derivative
+    const N = S + 2;
     const z = new Float32Array(N * N);
     for (let j = 0; j < N; j++) {
       const lat = b.lat0 - (j - 0.5) * px;
       for (let i = 0; i < N; i++) {
         const lon = b.lon0 + (i - 0.5) * px;
-        z[j * N + i] = sampleElev(etopo, lon, Math.max(-89.99, Math.min(89.99, lat)), px);
+        z[j * N + i] = elevAt(lon, Math.max(-89.99, Math.min(89.99, lat)), px);
       }
     }
+    const quiet = (s) => (stacked ? Math.sign(s) * Math.max(0, Math.abs(s) - 0.0015) : s);
     const enc = (s) => Math.max(0, Math.min(255, Math.round(127.5 + (255 / Math.PI) * Math.atan(s * SLOPE_K))));
-    for (let j = 0; j < SLOPE; j++) {
+    for (let j = 0; j < S; j++) {
       const lat = b.lat0 - (j + 0.5) * px;
       const dx = px * 111320 * Math.max(0.01, Math.cos((lat * Math.PI) / 180));
       const dy = px * 110574;
-      for (let i = 0; i < SLOPE; i++) {
+      for (let i = 0; i < S; i++) {
         const c = (j + 1) * N + (i + 1);
         // the sea floor is drawn at a fraction of land relief, so halve it here: smoother
         // tiles that compress far better. the shader doubles it back
         const sea = z[c] < 0 ? 0.5 : 1;
-        const sx = ((z[c + 1] - z[c - 1]) / (2 * dx)) * sea;
-        const sy = ((z[c - N] - z[c + N]) / (2 * dy)) * sea;
+        // a slope under a third of a percent is the survey's noise on a plain, and costs as much as a hill
+        const sx = quiet(((z[c + 1] - z[c - 1]) / (2 * dx)) * sea);
+        const sy = quiet(((z[c - N] - z[c + N]) / (2 * dy)) * sea);
         out[j * TILE + i] = enc(sx);
-        out[j * TILE + SLOPE + i] = enc(sy);
+        out[northAt + j * TILE + i] = enc(sy);
       }
     }
     const { landCov, lakeCov } = masks(b, TILE);
     for (let k = 0; k < TILE * TILE; k++) {
       const water = 1 - Math.max(0, landCov[k] - lakeCov[k]);
-      out[SLOPE * TILE + k] = Math.round(water * 255);
+      out[maskAt + k] = Math.round(water * 255);
     }
     mkdirSync(dirname(file), { recursive: true });
-    await sharp(out, { raw: { width: TILE, height: TILE + SLOPE, channels: 1 } }).webp({ quality: 74, effort: 6 }).toFile(file);
+    await sharp(out, { raw: { width: TILE, height: out.length / TILE, channels: 1 } }).webp({ quality: stacked ? SLOPE_Q : 74, effort: 6 }).toFile(file);
   }
 
   const manifest = { version: 1, tile: TILE, slope: SLOPE, slopeK: SLOPE_K, color: { global: GLOBAL_MAX, boxes: [] }, terrain: { global: GLOBAL_MAX, boxes: [] } };
   const jobs = [];
-  for (let L = 0; L <= GLOBAL_MAX; L++) {
-    for (const [x, y] of tilesFor(L)) jobs.push(['c', L, x, y], ['t', L, x, y]);
-  }
+  const boxed = new Set();
   for (const kind of ['color', 'terrain']) {
     for (const box of BOXES[kind]) {
       const r = tilesFor(box.level, box);
-      manifest[kind].boxes.push({ level: box.level, x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 });
-      for (const [x, y] of r.tiles) jobs.push([kind === 'color' ? 'c' : 't', box.level, x, y]);
+      manifest[kind].boxes.push({ level: box.level, x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, ...(box.slope ? { slope: box.slope } : {}) });
+      const k = kind === 'color' ? 'c' : 't';
+      for (const [x, y] of r.tiles) {
+        jobs.push([k, box.level, x, y, box.slope]);
+        boxed.add(`${k}/${box.level}/${x}/${y}`);
+      }
     }
   }
-  const todo = onlyLevel == null ? jobs : jobs.filter((j) => j[1] === onlyLevel);
+  if (!onlyBoxes) {
+    for (let L = 0; L <= GLOBAL_MAX; L++) {
+      for (const [x, y] of tilesFor(L)) for (const k of ['c', 't']) if (!boxed.has(`${k}/${L}/${x}/${y}`)) jobs.push([k, L, x, y]);
+    }
+  }
+  const todo = jobs.filter((j) => (onlyLevel == null || j[1] === onlyLevel) && (!onlyKind || j[0] === onlyKind));
   console.log(`${todo.length} tiles to build`);
   let done = 0;
   const workers = 4;
@@ -656,9 +760,9 @@ async function main() {
   await Promise.all(
     Array.from({ length: workers }, async () => {
       while (cursor < todo.length) {
-        const [k, L, x, y] = todo[cursor++];
+        const [k, L, x, y, slope] = todo[cursor++];
         if (k === 'c') await colourTile(L, x, y);
-        else await terrainTile(L, x, y);
+        else await terrainTile(L, x, y, slope);
         if (++done % 100 === 0) console.log(`  ${done}/${todo.length}`);
       }
     })
