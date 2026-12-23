@@ -308,6 +308,7 @@ export default function BottomSheet({
   }, []);
   const grabRef = useRef<HTMLDivElement>(null);
   const footRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const [snap, setSnap] = useState<SnapId>(initial);
   const [dragging, setDragging] = useState(false);
   // the first height isn't a move: the sheet is drawn where it settles and glides only after that
@@ -329,6 +330,8 @@ export default function BottomSheet({
     // (a tap, the text's own scroll and the sheet's drag all start the same way) and the sheet
     // is not being dragged: `active` comes with the answer
     from: 'grip' as 'grip' | 'body',
+    // pressed on the bar itself, not on the header's own buttons
+    onBar: false,
     waiting: false,
     downX: 0,
     downY: 0,
@@ -567,7 +570,8 @@ export default function BottomSheet({
     }
     // a press that never became a drag (a tap on the header): the stop it was at, or on its way to
     if (d.axis === 'undecided') {
-      settle(snapRef.current);
+      // on the bar it does what the heading under it does
+      settle(d.onBar ? (snapRef.current === 'full' ? 'half' : 'full') : snapRef.current);
       return;
     }
 
@@ -677,6 +681,8 @@ export default function BottomSheet({
       stop();
       // a finger on the reading that never became the sheet's drag settles nothing
       drag.current.waiting = false;
+      // a press the browser took away is no tap
+      if (ev.type === 'pointercancel') drag.current.onBar = false;
       endDrag(ev.timeStamp);
     };
     const stop = () => {
@@ -734,6 +740,7 @@ export default function BottomSheet({
     d.velocity = 0;
     d.dx = 0;
     d.from = 'grip';
+    d.onBar = !!barRef.current?.contains(e.target as Node);
     d.waiting = false;
     d.handoff = false;
     d.byTouch = false;
@@ -770,7 +777,7 @@ export default function BottomSheet({
             className="sheet-grip touch-none shrink-0 cursor-grab active:cursor-grabbing"
             onPointerDown={onPointerDown}
           >
-            <div className="flex h-6 items-center justify-center" aria-hidden="true">
+            <div ref={barRef} className="flex h-6 items-center justify-center" aria-hidden="true">
               <span className="sheet-grab h-1 w-10 rounded-full" />
             </div>
             {header}

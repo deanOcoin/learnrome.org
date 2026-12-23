@@ -88,7 +88,7 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
           for a screen reader, which jumps by them, as the desktop's folded card keeps it. not while
           the opening has the globe on another entry, where the desktop's card is out of sight too */}
       {snap === 'peek' && !shown && <h1 className="sr-only">{onEvent ? event.title : heading.text || app.event.title}</h1>}
-      <div className="mx-auto flex w-full max-w-[36em] items-center gap-2">
+      <div className="mx-auto flex w-full max-w-[36rem] items-center gap-2">
         {/* the arrows step events. under a region's or a power's history they are left out: beside
             a heading that named the region they read as the region before and the one after, and
             they sat right over the way back, a second arrow pointing left that meant something else */}
@@ -167,10 +167,10 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
         {/* no way out of the path in this row: beside Next, in the thumb's own corner, a reach a
             little long for Next left the path. it is in the list of stops the count opens */}
       </div>
-      {hint && <p className="sheet-path-hint mx-auto w-full max-w-[36em] pb-1 pl-[52px] pr-3 text-[12.5px] leading-snug text-ink-dim">{hint}</p>}
+      {hint && <p className="sheet-path-hint mx-auto w-full max-w-[36rem] pb-1 pl-[52px] pr-3 text-[12.5px] leading-snug text-ink-dim">{hint}</p>}
       {/* under the arrows and part of the header, so it shows at a peek too: the way back to the
           reader's place while the sheet shows anything else */}
-      <WayBack barHidden={snap === 'full'} className="mx-auto w-full max-w-[36em] pl-3 pr-1" />
+      <WayBack barHidden={snap === 'full'} className="mx-auto w-full max-w-[36rem] pl-3 pr-1" />
       <span ref={barRef} className="sheet-progress" aria-hidden="true" />
     </div>
   );
