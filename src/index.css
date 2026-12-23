@@ -1002,8 +1002,10 @@ svg path[data-region]:focus-visible {
 /* night in the corner behind the year, so it reads on desert and sea alike without a box. it lies
    under the whole block, the era and who ruled as well as the year (the top fade ends above them),
    and grows out of the window's corner into that fade: centered on the block it was a bubble, with
-   an edge in the middle of Cappadocia. eased, so no edge of it shows on bright sand */
-.stage-caption::before {
+   an edge in the middle of Cappadocia. eased, so no edge of it shows on bright sand. an element of
+   its own: the block comes up over the top bar while the era's note is open, and the night in it
+   came up too and dimmed the site's name */
+.year-dusk::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -1024,13 +1026,13 @@ svg path[data-region]:focus-visible {
   pointer-events: none;
 }
 @media (max-height: 520px) {
-  .stage-caption::before {
+  .year-dusk::before {
     width: calc(480px + env(safe-area-inset-left, 0px));
     height: 300px;
   }
 }
 /* a phone's year is smaller and has no ruler's line under it (40px and the era, about 130 by 62) */
-.stage-caption.is-phone::before {
+.year-dusk.is-phone::before {
   left: calc(-85px + env(safe-area-inset-left, 0px));
   top: -64px;
   width: 300px;
