@@ -1652,15 +1652,15 @@ button.player-line:active {
   }
 }
 
-/* a short wide screen (a phone on its side): the captions stay where they are when the controls
-   come up, and the strip lies over them for its few seconds, rather than lift them across the
-   figures. last in the sheet, over the rules above that move them */
+/* a short wide screen (a phone on its side): the strip is one row, so the captions come up just
+   clear of its groove, less than two lines, and never stand under it struck through. last in the
+   sheet, over the rules above that move them */
 @media (max-height: 480px) {
   .player[data-chrome='on'] .player-caps {
-    bottom: max(calc(var(--pl-fb) + 3.4vh), calc(env(safe-area-inset-bottom, 0px) + 24px));
+    bottom: max(calc(var(--pl-fb) + 3.4vh), calc(env(safe-area-inset-bottom, 0px) + 62px));
   }
   .player[data-bar][data-chrome='on'] .player-caps {
-    bottom: var(--pl-fu);
-    min-height: calc(var(--pl-fb) - var(--pl-fu));
+    bottom: max(var(--pl-fu), calc(env(safe-area-inset-bottom, 0px) + 62px));
+    min-height: 0;
   }
 }
