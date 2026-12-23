@@ -105,7 +105,7 @@ export default function TourRecap() {
 
   return (
     <section data-tour-recap="" aria-labelledby={`${ids}-k ${ids}-h`} className="surface plate recap-card mt-6 scroll-mt-6 rounded-2xl border px-4 pb-4 pt-3.5">
-      <div id={`${ids}-k`} className="eyebrow text-gold">End of the path</div>
+      <div id={`${ids}-k`} className="eyebrow">End of the path</div>
       {/* a fact about the path, not the reader: a path picked up part way, or reached by a link,
           wasn't walked stop by stop, and nothing records which stops were */}
       <h2 id={`${ids}-h`} className="mt-1.5 text-[19px] leading-[1.25] text-ink text-balance" style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.02em' }}>
@@ -119,13 +119,13 @@ export default function TourRecap() {
           const id = `${ids}-${k}`;
           const body = (
             <>
-              <span className={`recap-num tnum pt-[2px] text-right text-[11px] ${k === last ? 'text-ink' : 'text-ink-dim'}`} aria-hidden="true">
+              <span className={`recap-num tnum pt-px text-right text-[12px] ${k === last ? 'text-ink' : 'text-ink-dim'}`} aria-hidden="true">
                 {k + 1}
               </span>
               <span className="min-w-0">
                 <span className="flex items-baseline justify-between gap-3">
                   <span id={`${id}-t`} className={`text-[13.5px] leading-snug ${k === last ? 'font-semibold text-ink' : 'font-medium text-ink'}`}>{e.title}</span>
-                  <span id={`${id}-y`} className="tnum shrink-0 text-[11px] text-ink-dim">{formatYear(e.year)}</span>
+                  <span id={`${id}-y`} className="tnum shrink-0 text-[12px] text-ink-dim">{formatYear(e.year)}</span>
                 </span>
                 <span id={`${id}-d`} className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-ink-dim">
                   <Inline text={e.headline} />
@@ -263,7 +263,7 @@ function NextPath({ tour, mark, onStart }: { tour: Tour; mark?: TourMark; onStar
       </div>
       <p className="prose-body mt-1 text-[13.5px] leading-[1.5] text-ink-dim">{tour.pitch}</p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <span className="tnum text-[11px] font-medium text-ink-dim">
+        <span className="tnum text-[12px] font-medium text-ink-dim">
           {at > 0 ? `Stopped at ${at + 1} of ${stops}` : `${stops} stops, about ${tour.minutes} minutes`}
         </span>
         <button

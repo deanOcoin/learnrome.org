@@ -132,64 +132,6 @@
   background: linear-gradient(90deg, var(--color-rule), transparent) top left / 100% 1px no-repeat border-box;
 }
 
-/* a row in a region's history: a surface (index.css) that, pointed at, takes a lit gold edge and a
-   warmth from its top corner, both faded in. the row the reader is on is gold and glows */
-.history-row {
-  position: relative;
-  isolation: isolate;
-  transition:
-    opacity var(--dur-quick) ease,
-    box-shadow var(--dur-turn) ease;
-}
-.history-row::before,
-.history-row::after {
-  content: '';
-  position: absolute;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--dur-turn) ease;
-}
-/* the lit edge: a 1px ring masked out of a gradient, brightest at the top-left */
-.history-row::before {
-  inset: -1px;
-  padding: 1px;
-  background: color-mix(in srgb, var(--color-ink) 34%, transparent);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-}
-.history-row::after {
-  inset: 0;
-  z-index: -1;
-  background: color-mix(in srgb, var(--color-ink) 4%, transparent);
-}
-.history-row:focus-visible::before,
-.history-row:focus-visible::after {
-  opacity: 1;
-}
-@media (hover: hover) {
-  .history-row:hover::before,
-  .history-row:hover::after {
-    opacity: 1;
-  }
-}
-.history-row[aria-current] {
-  box-shadow: none;
-}
-.history-row[aria-current]::before {
-  opacity: 0.6;
-}
-
-/* a power's phase, the one in the year on screen: the patina surface and its own soft glow */
-.phase-now {
-  box-shadow: none;
-}
-
 /* 'Now' between what has happened and what hasn't: a gold hairline that fades as it goes */
 .history-now-rule {
   height: 1px;
@@ -202,7 +144,7 @@
 }
 /* 'Later', on a row still to come: a small tag, not a heading */
 .history-later {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   /* a step up from the dim ink: the row it sits on is already set back */
   color: color-mix(in srgb, var(--color-ink) 45%, var(--color-ink-dim));
@@ -315,13 +257,9 @@
 /* forced colours drop the gradients (the surfaces' lit edges with them): the boxes keep a plain
    edge to be told apart, and the washes go */
 @media (forced-colors: active) {
-  .history-row,
-  .recap-card,
-  .phase-now {
+  .recap-card {
     border-color: CanvasText !important;
   }
-  .history-row::before,
-  .history-row::after,
   .recap-card::after,
   .recap-stop::before {
     display: none;

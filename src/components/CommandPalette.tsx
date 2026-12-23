@@ -245,12 +245,12 @@ function eventLine(hit: SearchHit, words: readonly string[], lead: boolean, titl
   return null;
 }
 
-// an entry's date as the date column sets it: the year, its qualifier beneath ('August 2'). an
-// essay has none: it is dated where the corpus files it, which is no event's date
 /** a year kept on one line with its BCE or CE, a span breaking only after its dash, and the dash
  *  spaced the same way in every row where the span has two eras ('27 BCE – 14 CE') */
 const unbroken = (s: string) => s.replace('BCE–', 'BCE – ').replace(/ (BCE|CE)\b/g, '\u00a0$1').replace(/ – /g, '\u00a0– ');
 
+// an entry's date as the date column sets it: the year, its qualifier beneath ('August 2'). an
+// essay has none: it is dated where the corpus files it, which is no event's date
 function EventWhen({ e }: { e: RomeEvent }) {
   if (isEssay(e.id)) return null;
   const note = formatEventNote(e);

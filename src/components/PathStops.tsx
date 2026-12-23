@@ -76,7 +76,7 @@ export default function PathStops({ tour, stops, at, asSheet, place, onGo, onClo
               </span>
               <span className="min-w-0">
                 <span className={`block text-pretty text-[13.5px] leading-snug ${on ? 'font-medium text-ink' : 'text-ink'}`}>{e.title}</span>
-                <span className="tnum mt-0.5 block text-[11.5px] leading-snug text-ink-dim">
+                <span className="tnum mt-0.5 block text-[12px] leading-snug text-ink-dim">
                   {formatEventRange(e)}
                   {story && (
                     <span className="text-ink/85">
@@ -97,7 +97,7 @@ export default function PathStops({ tour, stops, at, asSheet, place, onGo, onClo
   const head = (
     <h2 className="px-3 pb-1.5 pt-2 text-[13px] font-semibold leading-snug text-ink">
       {tour.title}
-      <span className="mt-0.5 block text-[11.5px] font-normal text-ink-dim">
+      <span className="mt-0.5 block text-[12px] font-normal text-ink-dim">
         {stops.length} stops{at >= 0 ? `, and you are at stop ${at + 1}` : ''}
       </span>
     </h2>
