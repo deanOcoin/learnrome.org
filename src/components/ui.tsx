@@ -209,7 +209,9 @@ export function SheetHeader({
             {title}
           </h1>
         </div>
-        <div className="flex items-center gap-2">
+        {/* the title's first line in height, whatever stands in it: a finger's taller field beside the
+            close button moved the button down */}
+        <div className="flex h-7 shrink-0 items-center gap-2">
           {right}
           <CloseButton onClose={onClose} />
         </div>
@@ -288,7 +290,7 @@ export function AuthorLink() {
   );
 }
 
-/** a number that labels a thing, from 0: '1', '2' (set in .numeral-label) */
+/** a number that labels a thing, from 0: '1', '2' */
 export function figure(n: number): string {
   return String(n + 1);
 }
@@ -352,7 +354,7 @@ export function onlyLabel(tag: Tag | 'all'): string {
 /** the theme filter that's on, said where the timeline is, with a way to turn it off there */
 export function FilterChip({ tag, onClear, className = '' }: { tag: Tag | 'all'; onClear: () => void; className?: string }) {
   return (
-    <span className={`glass dlg-chip flex items-center gap-1 whitespace-nowrap rounded-full py-0.5 pl-3 pr-0.5 text-[11px] text-ink ${className}`}>
+    <span className={`glass dlg-chip flex items-center gap-1 whitespace-nowrap rounded-full py-0.5 pl-3 pr-0.5 text-[12px] text-ink ${className}`}>
       {onlyLabel(tag)}
       <button
         type="button"

@@ -124,16 +124,59 @@
 }
 
 @layer components {
-  /* a number that labels a thing ('Path 1', the glance's '2'): plain words and figures in
-     limestone, the eyebrow's cut. a lone Roman 'I' read as a stray mark, and '01' as a template's */
-  .numeral-label {
-    font-family: var(--font-ui);
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-    font-feature-settings: 'tnum', 'ss01', 'cv05';
-    color: var(--color-ink-dim);
+  /* one card for every sheet, so the title and the close button stand in the same place whichever
+     opens. on a phone it is the screen; wider, its top is set by the window and not by its own
+     height: where a sheet as tall as the window allows (980px at most) has it. the head stays put
+     and the body scrolls under it */
+  .dlg-sheet {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+  }
+  /* over the body, which fades out as it goes under rather than meet an edge */
+  .dlg-head {
+    position: relative;
+    z-index: 10;
+    flex: none;
+    padding: 20px 20px 0;
+  }
+  .dlg-head::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 12px;
+    background: linear-gradient(180deg, var(--color-panel), transparent);
+    pointer-events: none;
+  }
+  /* it fades out at its foot, never through a line of text; the last of it scrolls clear of the
+     fade, and so does whatever the keyboard lands on */
+  .dlg-body {
+    /* what is hidden for a screen reader is placed against it, and scrolls with it */
+    position: relative;
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 20px 28px;
+    scroll-padding-bottom: 32px;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
+  }
+  @media (min-width: 40rem) {
+    .dlg-sheet {
+      --top: max(20px, 3dvh, (100dvh - 980px) / 2);
+      height: auto;
+      max-height: calc(100dvh - 2 * var(--top));
+      /* less the veil's own padding */
+      margin-block: calc(var(--top) - 20px) auto;
+    }
+    .dlg-head {
+      padding: 24px 28px 0;
+    }
+    .dlg-body {
+      padding-inline: 28px;
+    }
   }
 
   /* the welcome's groups ('Carry on', 'Other paths'): an .eyebrow on a line of its own height */
@@ -227,41 +270,6 @@
   }
 }
 
-/* a card to choose (a path, a correction): a breath of ivory inside a faint hairline, the hairline
-   brightening under a pointer or the keyboard */
-.dlg-card {
-  isolation: isolate;
-  border: 1px solid var(--color-rule-faint);
-  background: color-mix(in srgb, var(--color-ink) 3%, transparent);
-  box-shadow: none;
-  transition:
-    border-color var(--dur-quick) ease,
-    background-color var(--dur-quick) ease;
-}
-.dlg-card::after {
-  display: none;
-}
-.dlg-card:focus-visible {
-  border-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
-}
-/* the path left part way: it's what you most likely want, so its hairline is the brighter one */
-.dlg-card-accent {
-  border-color: color-mix(in srgb, var(--color-ink) 26%, transparent);
-  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
-  box-shadow: none;
-}
-@media (hover: hover) {
-  .dlg-card:hover {
-    border-color: color-mix(in srgb, var(--color-ink) 24%, transparent);
-    background-color: color-mix(in srgb, var(--color-ink) 5%, transparent);
-    box-shadow: none;
-  }
-  .dlg-card-patina:hover {
-    border-color: color-mix(in srgb, var(--color-patina) 45%, transparent);
-    box-shadow: none;
-  }
-}
-
 /* a row in a list (the menu, the era rail): its hover a flat wash */
 .dlg-row {
   transition: background-color var(--dur-quick) ease;
@@ -292,33 +300,7 @@
   box-shadow: none;
 }
 
-/* search's chosen row: a flat wash of ivory and a bar at its edge */
-.dlg-option {
-  position: relative;
-}
-.dlg-option[data-active='true'] {
-  background-image: none;
-  background-color: color-mix(in srgb, var(--color-ink) 7%, transparent);
-}
-.dlg-option[data-active='true']::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 9px;
-  bottom: 9px;
-  width: 2px;
-  border-radius: 0 2px 2px 0;
-  background: var(--color-ink);
-}
-
-/* the chosen row's words, and the field's glass once something is typed: ivory, not gold (the
-   search's own markup asks for gold; unlayered, this outranks it) */
-.dlg-option[data-active='true'] .text-accent,
-.dlg-hair-gold .text-accent {
-  color: var(--color-ink);
-}
-
-/* a field (a select, the corrections' filter, the depth switch): a darker well inside a hairline.
+/* a field (the corrections' filter, a select): a darker well inside a hairline.
    focused, its hairline turns ivory */
 .dlg-field {
   border: 1px solid var(--color-rule);
@@ -334,14 +316,6 @@
   outline: 1px solid color-mix(in srgb, var(--color-ink) 55%, transparent);
   outline-offset: -1px;
 }
-/* the depth switch's chosen half: ivory words, underlined in gold */
-.dlg-seg-on {
-  color: var(--color-ink);
-  background-image: none;
-  background-color: color-mix(in srgb, var(--color-ink) 6%, transparent);
-  box-shadow: inset 0 -2px 0 var(--color-accent);
-}
-
 /* a choice of a few: plain words, the chosen one in ivory with a gold line under it, as the
    reading's own Short and Full (reader-content.css .rc-depth). the menu's settings and the
    rulers' sorts. a mouse reaches 7px past each word; a finger 44px up and down */
@@ -493,9 +467,7 @@
 }
 
 /* hairlines, kept on the element's own 1px border so nothing moves */
-.dlg-hair-t,
-.dlg-hair-b,
-.dlg-hair-gold {
+.dlg-hair-t {
   border-image: none;
   border-color: var(--color-rule);
 }
@@ -559,17 +531,6 @@
 .dlg-prose b {
   font-weight: 620;
   color: var(--color-ink);
-}
-
-@media (forced-colors: active) {
-  .dlg-option[data-active='true'] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
-  .dlg-seg-on {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
 }
 
 /* a plate's frame (the glance's maps): one hairline */

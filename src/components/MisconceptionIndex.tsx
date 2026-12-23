@@ -56,16 +56,13 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
     return () => window.removeEventListener('online', again);
   }, [failed]);
 
-  // numbered from the unfiltered corpus so an entry keeps its number under any filter
   const all = useMemo(() => {
     if (!prose) return [];
-    let n = 0;
     return ERAS.map((era) => ({
       era,
       items: EVENTS.filter((e) => e.era === era.id && prose[e.id]?.misconception).map((e) => ({
         e,
         m: prose[e.id].misconception!,
-        n: ++n,
       })),
     })).filter((g) => g.items.length > 0);
   }, [prose]);
@@ -99,10 +96,10 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
     // 'Common mistakes' wherever it's offered; the sheet keeps its friendlier title
     <Veil exit={exit} label="Common mistakes" initialFocus="heading">
       <div
-        className="glass-strong plate-in my-0 flex h-full max-h-none w-full max-w-5xl flex-col rounded-none sm:my-auto sm:h-auto sm:max-h-[94dvh] sm:rounded-2xl"
+        className="dlg-sheet glass-strong plate-in max-w-5xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-6">
+        <div className="dlg-head">
           <SheetHeader
             title="Common mistakes"
             subtitle={
@@ -111,6 +108,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                 most of us were taught them.
               </>
             }
+            subtitleClassName="short-480:hidden"
             onClose={exit.close}
             right={
               // Escape in the field closes the sheet too: the sheet takes it before the field does (useExit)
@@ -120,18 +118,27 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Look for…"
                 aria-label="Filter corrections"
-                className="dlg-field h-8 w-28 rounded-lg px-2.5 text-[12px] text-ink placeholder:text-ink-dim/70 pointer-coarse:h-11 sm:w-40"
+                className="dlg-field hidden h-8 w-44 rounded-[6px] px-2.5 text-[13px] text-ink placeholder:text-ink-dim pointer-coarse:h-11 sm:block"
               />
             }
           />
+          {/* a phone's: a line of its own under the heading, wide enough for a phrase. beside the
+              title it broke the title in two. 16px: a phone zooms into a field set any smaller */}
+          <input
+            value={query}
+            maxLength={200}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Look for…"
+            aria-label="Filter corrections"
+            className="dlg-field mt-3 h-11 w-full rounded-[6px] px-3 text-[16px] text-ink placeholder:text-ink-dim sm:hidden"
+          />
         </div>
 
-        <div ref={bodyRef} className="scroll-slim flex min-h-0 flex-1 gap-6 overflow-y-auto px-5 pb-6 pt-4 sm:px-7">
-          {/* sticky era rail with count bars */}
-          <nav className="sticky top-0 hidden w-40 shrink-0 self-start lg:block" aria-label="Jump to era">
-            {/* held to the 15px line the 10px label had */}
-            <div className="eyebrow leading-[15px]">By era</div>
-            <ul className="mt-2.5 space-y-1">
+        <div ref={bodyRef} className="dlg-body scroll-slim flex gap-8 pt-3">
+          {/* the eras, each with how many it has */}
+          <nav className="sticky top-0 hidden w-44 shrink-0 self-start pt-2 lg:block" aria-label="Jump to era">
+            <div className="eyebrow leading-5">By era</div>
+            <ul className="-mx-1.5 mt-2 space-y-1">
               {all.map(({ era, items }) => {
                 const active = groups.some((g) => g.era.id === era.id);
                 return (
@@ -140,20 +147,20 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
                       type="button"
                       onClick={() => scrollToEra(era.id)}
                       disabled={!active}
-                      className={`dlg-row group flex w-full items-baseline gap-2 rounded-md px-1.5 py-1 text-left text-[12px] transition-colors ${
+                      className={`dlg-row group flex w-full items-baseline gap-2 rounded-md px-1.5 py-1 text-left text-[13px] transition-colors ${
                         // the one disabled look (.btn-*): the whole row at .35, its count included
                         active ? 'text-ink-dim hover:text-ink' : 'cursor-default text-ink-dim opacity-35'
                       }`}
                     >
-                      <span className="tnum w-5 shrink-0 text-[11px] font-medium text-ink-dim">{items.length}</span>
                       <span className="min-w-0 flex-1 truncate">{era.name}</span>
+                      <span className="tnum shrink-0 text-right">{items.length}</span>
                     </button>
                   </li>
                 );
               })}
             </ul>
             <div className="rule-ticks mt-3" />
-            <p className="tnum mt-2 px-1.5 text-[10.5px] text-ink-dim">
+            <p className="tnum mt-2 text-[12px] text-ink-dim">
               {!prose ? '' : query ? `${shown} of ${total} shown` : `${total} total`}
             </p>
           </nav>
@@ -171,7 +178,7 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
             {!prose && !failed && (
               <div role="status" aria-label="Loading the corrections" className="space-y-2 py-2">
                 {Array.from({ length: 6 }, (_, i) => (
-                  <div key={i} className="surface rounded-[6px] px-4 py-3.5">
+                  <div key={i} className="py-4">
                     <div className="dlg-skeleton-bar h-[0.8em] w-1/2 rounded-full" />
                     <div className="dlg-skeleton-bar mt-3 h-[0.8em] w-full rounded-full opacity-70" />
                     <div className="dlg-skeleton-bar mt-1.5 h-[0.8em] w-4/5 rounded-full opacity-70" />
@@ -186,66 +193,55 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
             )}
 
             {groups.map(({ era, items }) => (
-              <section key={era.id} id={`errata-${era.id}`} className="scroll-mt-2 pt-1 first:pt-0">
+              <section key={era.id} id={`errata-${era.id}`} className="pb-4">
                 {/* the list fades out under the heading rather than meeting an edge (.dlg-sticky) */}
-                <div className="dlg-sticky sticky top-0 z-10 -mx-1 flex items-baseline gap-3 px-1 py-2">
-                  {/* held to the 16.5px line the 11px heading had */}
-                  <h2 className="eyebrow text-gold leading-[16.5px]">{era.name}</h2>
-                  <span className="tnum text-[10.5px] text-ink-dim">
-                    {formatSpan(era.start, era.end)}
-                  </span>
-                  <span className="dlg-fade-line h-px flex-1" />
-                  <span className="tnum text-[10.5px] text-ink-dim">{items.length}</span>
+                <div className="dlg-sticky sticky top-0 z-10 -mx-3 flex items-baseline gap-2.5 px-3 py-2">
+                  <h2 className="text-[15px] font-semibold leading-5 text-ink">{era.name}</h2>
+                  <span className="tnum text-[12px] text-ink-dim">{formatSpan(era.start, era.end)}</span>
                 </div>
 
-                <div className="mb-5 mt-2 space-y-2">
-                  {items.map(({ e, m, n }) => (
-                    // going to the event closes the sheet at once; it stays up while it leaves, so the
-                    // camera is already on its way
-                    <button
-                      key={e.id}
-                      type="button"
-                      onClick={() => exit.leaveWith(() => onJump(e.id), () => app.setShowMisconceptions(true))}
-                      className="plate plate-hover plate-patina dlg-card dlg-card-patina group block w-full rounded-[6px] px-4 py-3.5 text-left"
-                    >
-                      <div className="flex gap-3.5">
-                        <span className="tnum shrink-0 pt-0.5 text-[11px] tabular-nums text-ink-dim">
-                          {n}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex gap-2.5">
-                            <span className="claim-rule mt-1 w-[3px] shrink-0 rounded-full" aria-hidden="true" />
-                            <div className="min-w-0">
-                              <div className="eyebrow leading-[14.25px] text-ink-dim!">Claimed</div>
-                              {/* upright: Inter has no italic, and the hatched rule and the dimmer ink set
-                                  the claim apart already */}
-                              <p className="prose-body mt-0.5 max-w-[68ch] text-[13.5px] text-ink-dim">
-                                <Inline text={m.claim} />
-                              </p>
-                            </div>
-                          </div>
-                          <div className="mt-2.5 flex gap-2.5">
-                            <span className="dlg-patina-bar mt-1 w-[3px] shrink-0 rounded-full" aria-hidden="true" />
-                            <div className="min-w-0">
-                              <div className="eyebrow leading-[14.25px] text-patina!">Actually</div>
-                              <p className="prose-body mt-0.5 max-w-[68ch] text-[13.5px] text-ink">
-                                <Inline text={m.correction} />
-                              </p>
-                            </div>
-                          </div>
-                          <div className="tnum mt-2.5 flex items-center gap-2 text-[11px] text-ink-dim transition-colors group-hover:text-ink">
-                            <span>{formatYear(e.year)}</span>
-                            <span className="opacity-40">·</span>
-                            <span className="truncate">{e.title}</span>
-                            <span className="flex opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                              <ArrowGlyph dir="right" size={10} />
+                {/* rows between hairlines, as the paths are: they were boxes, a third of each empty */}
+                <ul className="path-list">
+                  {items.map(({ e, m }) => (
+                    <li key={e.id}>
+                      {/* going to the event closes the sheet at once; it stays up while it leaves, so
+                          the camera is already on its way */}
+                      <button
+                        type="button"
+                        onClick={() => exit.leaveWith(() => onJump(e.id), () => app.setShowMisconceptions(true))}
+                        className="path-row group block w-full py-4 text-left"
+                      >
+                        <span className="flex gap-3">
+                          <span className="claim-rule mt-1 w-[3px] shrink-0 rounded-full" aria-hidden="true" />
+                          <span className="min-w-0">
+                            <span className="eyebrow block text-ink-dim!">Claimed</span>
+                            {/* upright: Inter has no italic, and the hatched rule and the dimmer ink set
+                                the claim apart already */}
+                            <span className="prose-body mt-0.5 block max-w-[68ch] text-[14px] text-ink-dim">
+                              <Inline text={m.claim} />
                             </span>
-                          </div>
-                        </div>
-                      </div>
-                    </button>
+                          </span>
+                        </span>
+                        <span className="mt-3 flex gap-3">
+                          <span className="dlg-patina-bar mt-1 w-[3px] shrink-0 rounded-full" aria-hidden="true" />
+                          <span className="min-w-0">
+                            <span className="eyebrow block text-patina!">Actually</span>
+                            <span className="prose-body mt-0.5 block max-w-[68ch] text-[14px] text-ink">
+                              <Inline text={m.correction} />
+                            </span>
+                          </span>
+                        </span>
+                        <span className="tnum mt-3 flex items-center gap-2 pl-[15px] text-[12px] text-ink-dim transition-colors group-hover:text-ink">
+                          <span className="shrink-0">{formatYear(e.year)}</span>
+                          <span className="truncate">{e.title}</span>
+                          <span className="flex opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                            <ArrowGlyph dir="right" size={10} />
+                          </span>
+                        </span>
+                      </button>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </section>
             ))}
           </div>

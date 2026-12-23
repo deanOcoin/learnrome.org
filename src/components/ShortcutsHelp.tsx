@@ -91,51 +91,55 @@ export default function ShortcutsHelp({ onClose }: Props) {
   return (
     <Veil exit={exit} label="Keyboard shortcuts">
       <div
-        className="glass-strong plate-in scroll-slim my-0 h-full w-full overflow-y-auto rounded-none p-5 sm:my-auto sm:h-auto sm:max-h-[88dvh] sm:max-w-2xl sm:rounded-2xl sm:p-6 lg:max-w-4xl"
+        className="dlg-sheet glass-strong plate-in sm:max-w-2xl lg:max-w-4xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <SheetHeader title="Keyboard shortcuts" subtitle="Everything you can do without the mouse." onClose={exit.close} />
+        <div className="dlg-head">
+          <SheetHeader title="Keyboard shortcuts" subtitle="Everything you can do without the mouse." subtitleClassName="short-480:hidden" onClose={exit.close} />
+        </div>
 
         {/* two columns where there is room: the story's keys and the reading's beside the globe's, the
             longest list. wider on a large screen, so most actions keep to one line and the whole
             list still fits a laptop's window */}
-        <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-          {GROUPS.map((g, k) => (
-            <section key={g.name} className={k === 2 ? 'sm:col-start-2 sm:row-span-2 sm:row-start-1' : 'sm:col-start-1'} aria-label={g.name}>
-              <h2 className="eyebrow">{g.name}</h2>
-              <dl className="mt-1.5">
-                {g.rows.filter((r) => !r.only || r.only()).map((r) => (
-                  <div key={r.keys.join('+')} className="flex min-h-[32px] items-center gap-3 py-0.5">
-                    <dt className={`flex ${k === 2 ? 'w-[66px]' : 'w-[84px]'} shrink-0 items-center gap-1`}>
-                      {r.say && <span className="sr-only">{r.say}</span>}
-                      {r.keys.map((c) => (
-                        // a cap as it is drawn everywhere else a key is named; not a button, and
-                        // unread where the words above say it better
-                        <kbd key={c} aria-hidden={r.say ? true : undefined} className="keycap dlg-key tnum pointer-events-none flex h-7 min-w-7 items-center justify-center px-1.5 text-[11.5px] font-medium text-ink">
-                          {ARROWS[c] ? (
-                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                              <path d={ARROWS[c]} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          ) : (
-                            c
-                          )}
-                        </kbd>
-                      ))}
-                    </dt>
-                    <dd className="text-[13px] leading-snug text-ink">{r.action}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
-        </div>
+        <div className="dlg-body scroll-slim pt-5">
+          <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            {GROUPS.map((g, k) => (
+              <section key={g.name} className={k === 2 ? 'sm:col-start-2 sm:row-span-2 sm:row-start-1' : 'sm:col-start-1'} aria-label={g.name}>
+                <h2 className="eyebrow">{g.name}</h2>
+                <dl className="mt-1.5">
+                  {g.rows.filter((r) => !r.only || r.only()).map((r) => (
+                    <div key={r.keys.join('+')} className="flex min-h-[32px] items-center gap-3 py-0.5">
+                      <dt className={`flex ${k === 2 ? 'w-[66px]' : 'w-[84px]'} shrink-0 items-center gap-1`}>
+                        {r.say && <span className="sr-only">{r.say}</span>}
+                        {r.keys.map((c) => (
+                          // a cap as it is drawn everywhere else a key is named; not a button, and
+                          // unread where the words above say it better
+                          <kbd key={c} aria-hidden={r.say ? true : undefined} className="keycap dlg-key tnum pointer-events-none flex h-7 min-w-7 items-center justify-center px-1.5 text-[12px] font-medium text-ink">
+                            {ARROWS[c] ? (
+                              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                                <path d={ARROWS[c]} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            ) : (
+                              c
+                            )}
+                          </kbd>
+                        ))}
+                      </dt>
+                      <dd className="text-[13px] leading-snug text-ink">{r.action}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+          </div>
 
-        <p className="mt-5 text-[12px] leading-relaxed text-ink-dim">
-          {/* true of the reading: with focus in it, these three scroll the entry (useAppState's readerKey) */}
-          While the keyboard is in the reading, Space, Home, End, Page Up and Page Down move through the entry itself, as
-          on any page. None of these are needed: everything has a button on screen too. With a mouse, drag the globe to
-          spin it, scroll to come closer, and right-drag to tilt toward the horizon.
-        </p>
+          <p className="mt-5 text-[12px] leading-relaxed text-ink-dim">
+            {/* true of the reading: with focus in it, these three scroll the entry (useAppState's readerKey) */}
+            While the keyboard is in the reading, Space, Home, End, Page Up and Page Down move through the entry itself, as
+            on any page. None of these are needed: everything has a button on screen too. With a mouse, drag the globe to
+            spin it, scroll to come closer, and right-drag to tilt toward the horizon.
+          </p>
+        </div>
       </div>
     </Veil>
   );
