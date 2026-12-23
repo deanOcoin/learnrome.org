@@ -349,7 +349,7 @@ export function EndPanel({
                     Stay here
                   </button>
                 )}
-                <button type="button" className="btn-accent player-end-next" onClick={() => onNext(next.id)}>
+                <button type="button" className="btn-primary player-end-next" onClick={() => onNext(next.id)}>
                   <span>Next: {next.name}</span>
                   <ArrowGlyph dir="right" size={11} />
                   {counting && (
@@ -454,7 +454,7 @@ export function TextTelling({
             {back === 'reading' ? 'Back to the reading' : 'Back to the rulers'}
           </button>
           {onward.next && (
-            <button type="button" className="btn-accent player-end-next" onClick={() => onNext(onward.next!.id)}>
+            <button type="button" className="btn-primary player-end-next" onClick={() => onNext(onward.next!.id)}>
               <span>Next: {onward.next.name}</span>
               <ArrowGlyph dir="right" size={11} />
             </button>
