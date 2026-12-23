@@ -115,10 +115,11 @@ function MiniMap({ control, id }: { control: Record<RegionId, ControlStatus>; id
       {paths.map(({ id: rid, d }) => {
         const s = control[rid] ?? 'unshown';
         if (s === 'unshown' || s === 'lost') return null;
-        let fill = statusFill(s);
+        // a rival at half its strength, as the globe lays it over the ground; Rome's golds as they are
+        let fill = s.startsWith('rival-') ? `color-mix(in srgb, var(--color-${s}) 50%, var(--color-land))` : statusFill(s);
         if (s === 'breakaway') fill = `url(#mini-breakaway-${id})`;
         if (s === 'transient') fill = `url(#mini-transient-${id})`;
-        return <path key={rid} d={d} fill={fill} stroke="var(--color-sea)" strokeWidth={0.35} />;
+        return <path key={rid} d={d} fill={fill} stroke="var(--color-space)" strokeOpacity={0.55} strokeWidth={0.4} />;
       })}
       <path d={sphere} fill="none" stroke="var(--color-line-bright)" strokeWidth={0.8} />
     </svg>
@@ -156,7 +157,7 @@ function CompositionBar({ counts, held }: { counts: Record<string, number>; held
           ) : null
         )}
       </div>
-      <div className="tnum mt-1.5 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[10.5px] text-ink-dim">
+      <div className="tnum mt-1.5 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[12px] text-ink-dim">
         {RAMP.filter((r) => counts[r.status]).map((r) => (
           <span key={r.status} className="whitespace-nowrap">
             <span className="text-ink">{counts[r.status]}</span> {r.label}
@@ -235,7 +236,7 @@ function useLayoutWidth(ref: RefObject<HTMLElement | null>): number {
 
 const KEY_STEP: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 };
 
-function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) => void }) {
+function ExtentCurve({ marks, onGo }: { marks: { year: number; caption: string }[]; onGo: (index: number) => void }) {
   const app = useApp();
   const { points, peak } = useExtent();
   const curveRef = useRef<HTMLDivElement>(null);
@@ -300,14 +301,19 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
   const line = chosen != null && w > 0 ? Math.min(w - 0.5, Math.round(xs[chosen]) + 0.5) : null;
 
   return (
-    // the whole block, not the curve alone, is what a mouse leaves: the readout's button sits
-    // under the labels, and a pointer on its way there must not take the choice with it
+    // the whole block, not the curve alone, is what a mouse leaves: the button sits under the
+    // labels, and a pointer on its way there must not take the choice with it
     <div
       className="mt-7"
       onPointerLeave={(e) => {
         if (e.pointerType === 'mouse' && !inside(document.activeElement)) setChosen(null);
       }}
     >
+      {/* what the chart is, said first; the chosen event in its place when there is one (extent.css
+          keeps the lines it needs) */}
+      <p data-extent-readout="" className="extent-readout mb-2 text-[13px] leading-snug text-ink">
+        {chosen != null ? readout(chosen, points, false) : CAPTION}
+      </p>
       <div
         ref={curveRef}
         role="slider"
@@ -360,7 +366,7 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
           )}
           {line != null && <line x1={line} x2={line} y1={0} y2={CURVE_H} stroke="var(--color-ink)" strokeWidth={1} />}
         </svg>
-        {marks.map((year) => (
+        {marks.map(({ year }) => (
           <span
             key={year}
             className="dlg-mark pointer-events-none absolute top-0 h-full w-[2px] rounded-full"
@@ -368,11 +374,17 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
           />
         ))}
       </div>
-      <div className="tnum mt-1 flex justify-between text-[10.5px] text-ink-dim">
+      <div className="tnum relative mt-1.5 flex justify-between text-[12px] leading-4 text-ink-dim">
         <span>{formatYear(FIRST)}</span>
+        {/* the three moments, under their lines. a phone hasn't the width: 400 would run into the end */}
+        {marks.map(({ year, caption }) => (
+          <span key={year} className="absolute -translate-x-1/2 text-ink max-md:hidden" style={{ left: `${yearToX(year, FIRST, LAST) * 100}%` }}>
+            {caption}
+          </span>
+        ))}
         <span>{formatYear(LAST)}</span>
       </div>
-      <div className="tnum mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-ink-dim">
+      <div className="tnum mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-dim">
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
           <span className="extent-swatch extent-swatch-firm" aria-hidden="true" />
           held outright
@@ -385,13 +397,7 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
           <span className="extent-swatch extent-swatch-apart" aria-hidden="true" />
           broken away
         </span>
-      </div>
-      {/* a caption at rest, the chosen event when there is one. two lines are kept for it at every
-          width and the button keeps its place unseen, so choosing never changes the sheet's height */}
-      <div className="mt-2.5 flex flex-col items-start gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-        <p data-extent-readout="" className="prose-body extent-readout m-0 text-[12.5px] leading-snug text-ink-dim sm:flex-1">
-          {chosen != null ? readout(chosen, points, false) : CAPTION}
-        </p>
+        {/* it keeps its place unseen, so choosing never changes the sheet's height */}
         <button
           ref={goRef}
           type="button"
@@ -402,7 +408,7 @@ function ExtentCurve({ marks, onGo }: { marks: number[]; onGo: (index: number) =
           onBlur={(e) => {
             if (!inside(e.relatedTarget)) setChosen(null);
           }}
-          className={`tap inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-ink transition-opacity hover:opacity-75 ${chosen != null ? '' : 'invisible'}`}
+          className={`tap ml-auto inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-ink transition-opacity hover:opacity-75 ${chosen != null ? '' : 'invisible'}`}
         >
           Go to this moment
           <ArrowGlyph dir="right" size={10} />
@@ -447,69 +453,74 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
   return (
     <Veil exit={exit} label="Rome at a glance" initialFocus="heading">
       <div
-        className="glass-strong plate-in scroll-slim my-0 h-full max-h-none w-full max-w-5xl overflow-y-auto rounded-none p-5 sm:my-auto sm:h-auto sm:max-h-[94dvh] sm:rounded-2xl sm:p-7"
+        className="dlg-sheet glass-strong plate-in max-w-5xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <SheetHeader
-          title="Rome at a glance"
-          subtitle="The same map at three moments, colored the same way: brighter gold means a firmer Roman hold. Six and a half centuries separate the first from the last."
-          onClose={exit.close}
-        />
-
-        <div className="mt-5 grid gap-5 md:grid-cols-3">
-          {states.map((m, i) => (
-            <figure key={m.year} className="m-0">
-              {/* the year, and how much of the map Rome holds in it. a lone '1', '2', '3' used to
-                  sit over each year and said nothing the order didn't */}
-              <div className="flex items-baseline justify-between gap-2">
-                <div
-                  className="tnum text-[21px] leading-none text-ink"
-                  style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.022em' }}
-                >
-                  {m.caption}
-                </div>
-                <span className="tnum text-[11px] text-ink-dim">
-                  {m.held} of {regions.features.length} regions
-                </span>
-              </div>
-              <div className="plate dlg-frame mt-2.5 overflow-hidden rounded-[6px] border">
-                <MiniMap control={m.control} id={String(i)} />
-              </div>
-              <div className="mt-2.5">
-                <CompositionBar counts={m.counts} held={m.held} />
-              </div>
-              <figcaption className="prose-body mt-2 text-[12.5px] leading-snug text-ink-dim">{m.note}</figcaption>
-              {/* the camera sets off as the sheet clears: going there closes the glance at once, so it
-                  is kept up for the length of its exit. its reach grows only downward (reach-down,
-                  dialogs.css): centred, it took the caption's last line, and a press there to select
-                  a word went to that year. in one column the margin keeps it off the next moment */}
-              <button
-                type="button"
-                onClick={() => exit.leaveWith(() => onJumpToYear(m.year), () => app.setShowGlance(true))}
-                className="tap reach-down mb-2 mt-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-ink transition-opacity hover:opacity-75 md:mb-0"
-              >
-                Go to this moment
-                <ArrowGlyph dir="right" size={10} />
-              </button>
-            </figure>
-          ))}
+        <div className="dlg-head">
+          <SheetHeader
+            title="Rome at a glance"
+            subtitle="The same map at three moments, colored the same way: brighter gold means a firmer Roman hold. Six and a half centuries separate the first from the last."
+            subtitleClassName="short-480:hidden"
+            onClose={exit.close}
+          />
         </div>
 
-        <ExtentCurve marks={states.map((m) => m.year)} onGo={(i) => exit.leaveWith(() => app.jumpFree(i))} />
+        <div className="dlg-body scroll-slim pt-5">
+          <div className="grid gap-5 md:grid-cols-3">
+            {states.map((m, i) => (
+              <figure key={m.year} className="m-0">
+                {/* the year, and how much of the map Rome holds in it. a lone '1', '2', '3' used to
+                    sit over each year and said nothing the order didn't */}
+                <div className="flex items-baseline justify-between gap-2">
+                  <div
+                    className="tnum text-[21px] leading-none text-ink"
+                    style={{ fontFamily: 'var(--font-display)', fontWeight: 650, letterSpacing: '-0.022em' }}
+                  >
+                    {m.caption}
+                  </div>
+                  <span className="tnum text-[12px] text-ink-dim">
+                    {m.held} of {regions.features.length} regions
+                  </span>
+                </div>
+                <div className="plate dlg-frame mt-2.5 overflow-hidden rounded-[6px] border">
+                  <MiniMap control={m.control} id={String(i)} />
+                </div>
+                <div className="mt-2.5">
+                  <CompositionBar counts={m.counts} held={m.held} />
+                </div>
+                <figcaption className="prose-body mt-2 text-[12.5px] leading-snug text-ink-dim">{m.note}</figcaption>
+                {/* the camera sets off as the sheet clears: going there closes the glance at once, so it
+                    is kept up for the length of its exit. its reach grows only downward (reach-down,
+                    dialogs.css): centred, it took the caption's last line, and a press there to select
+                    a word went to that year. in one column the margin keeps it off the next moment */}
+                <button
+                  type="button"
+                  onClick={() => exit.leaveWith(() => onJumpToYear(m.year), () => app.setShowGlance(true))}
+                  className="tap reach-down mb-2 mt-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-ink transition-opacity hover:opacity-75 md:mb-0"
+                >
+                  Go to this moment
+                  <ArrowGlyph dir="right" size={10} />
+                </button>
+              </figure>
+            ))}
+          </div>
 
-        <p className="dlg-hair-t prose-body mt-4 border-t pt-3 text-[11.5px] text-ink-dim">
-          Ancient borders weren’t lines. Frontiers were zones and control faded gradually, so any map of antiquity is a
-          simplification. There’s more on that in{' '}
-          <button
-            type="button"
-            // the globe's notes open over this sheet as it leaves
-            onClick={() => exit.leaveWith(() => app.setShowAbout(true))}
-            className="text-ink underline decoration-ink/40 underline-offset-2 transition-opacity hover:opacity-75"
-          >
-            How to read the globe
-          </button>
-          .
-        </p>
+          <ExtentCurve marks={states} onGo={(i) => exit.leaveWith(() => app.jumpFree(i))} />
+
+          <p className="dlg-hair-t prose-body mt-4 border-t pt-3 text-[12px] text-ink-dim">
+            Ancient borders weren’t lines. Frontiers were zones and control faded gradually, so any map of antiquity is a
+            simplification. There’s more on that in{' '}
+            <button
+              type="button"
+              // the globe's notes open over this sheet as it leaves
+              onClick={() => exit.leaveWith(() => app.setShowAbout(true))}
+              className="text-ink underline decoration-ink/40 underline-offset-2 transition-opacity hover:opacity-75"
+            >
+              How to read the globe
+            </button>
+            .
+          </p>
+        </div>
       </div>
     </Veil>
   );

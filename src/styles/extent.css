@@ -8,9 +8,15 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* two lines kept at every width, so the readout never changes the sheet's height */
+/* the lines the longest readout takes, kept at rest too, so choosing never changes the sheet's
+   height: two on a phone, one where there is room */
 .extent-readout {
   min-height: 2.75em;
+}
+@media (min-width: 48rem) {
+  .extent-readout {
+    min-height: 1.375em;
+  }
 }
 
 .extent-swatch {
