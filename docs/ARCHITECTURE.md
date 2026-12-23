@@ -644,8 +644,7 @@ plays (`extras`), and come back as it ends.
   whenever the connection comes back. The region shapes failing
   hands over to the flat map, since the globe has nothing to say without them.
 - **A frame that throws** stops the loop and hands over to the flat map, once.
-  An imagery manifest that doesn't validate, or a tile image of the wrong size,
-  is refused rather than drawn.
+  A tile image of the wrong size is refused rather than drawn.
 
 ## Loading
 
@@ -653,7 +652,7 @@ First paint is the shell, the light corpus and React: no three.js, no imagery.
 The opening event's prose chunk is asked for before React renders, since the
 first paragraph is what a phone measures as the page's largest paint. The globe
 chunk (engine and three.js) loads straight after, framing the opening event
-before anything has arrived; then the Roman regions (about 280 KB) draw as soon
+before anything has arrived; then the Roman regions (about 310 KB) draw as soon
 as they land, and the world layer (1 MB, mostly geometry) follows. The two
 whole-planet hemispheres of imagery and their children are asked for first,
 then whatever the view needs. Prose arrives per era, neighbors prefetched at

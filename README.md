@@ -34,9 +34,9 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   reader asks about what came next. Silent, captioned, and stills for anyone
   who asks for less motion; every ruler also has a plain page of their own.
   You meet the stories along the way, not only in the Rulers list: the first
-  path stops at them, the reading offers one wherever its ruler belongs, the
-  timeline marks them with coins, and Play through history offers each and goes
-  on. A story carries on where you left it and plays at three paces.
+  path stops at them, the reading offers one wherever its ruler belongs, and
+  Play through history offers each and goes on. A story carries on where you
+  left it and plays at three paces.
 - **A way in.** A first visit opens with twenty-five seconds played on the
   globe itself: the hills above the Tiber in 1000 BCE, the founding, the first
   great road drawing south to Capua, Hannibal coming over the Alps, Rome at its
@@ -71,11 +71,11 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
   Constantinople, Carthage goes dark in 146 BCE); and the edge of the known
   world, 95 zones dated by who first brought word home, from Scylax and
   Pytheas to the Periplus and Ptolemy.
-- **96 corrections** to things almost everyone gets wrong about Rome, gently
-  made, with an index of their own.
+- **96 corrections** to things almost everyone gets wrong, gently made, with
+  an index of their own.
 - **A timeline** that opens up the era you are reading and keeps the rest of
   the story folded either side of it. Scrub it, play it, or type a year in.
-  **Eight guided tours**, from fifteen minutes to an evening.
+  **Eight guided tours**, 12 to 20 minutes each.
 - **One place in the story.** Follow a link, press the timeline or open a
   region's history, and a single row at the top of the reading takes you back
   to where you were, the text and the globe both.
@@ -135,16 +135,16 @@ npm run build:sky
 
 ## Check a build against this code
 
-Each release on GitHub (from 2.0.2 on) carries `learnrome-<version>-files.sha256`,
+Each release on GitHub (from 2.1.0 on) carries `learnrome-<version>-files.sha256`,
 the SHA-256 of every file in the build the release workflow made from the
 tagged commit. To make the same list yourself, with Node 22 (`.nvmrc`):
 
 ```bash
 git clone https://github.com/deanOcoin/learnrome.org && cd learnrome.org
-git checkout v2.0.2                   # the release you are checking
+git checkout v3.3.0                   # the release you are checking
 npm ci && npm run build
 (cd dist && find . -type f | sed 's|^\./||' | LC_ALL=C sort | tr '\n' '\0' | xargs -0 shasum -a 256 --) > mine.sha256
-diff mine.sha256 learnrome-2.0.2-files.sha256   # from the release page; no output means the same
+diff mine.sha256 learnrome-3.3.0-files.sha256   # from the release page; no output means the same
 ```
 
 Two builds of one commit come out the same, on Linux and on a Mac. Since 2.1.0

@@ -162,8 +162,8 @@ Desktop Site" works. `?dock=side` or `?dock=bottom` pins it for testing.
 The phone and the desktop need not be served the same. Where something only
 half fits on a phone, the phone gets its own simpler form rather than one
 component bent to do both: the phone's timeline sheet says '12 stories' in an
-era's heading, the path's bar is two rows, and the line saying who ruled sits in
-the reading instead of under the year.
+era's heading, a path is a row of the sheet's own header, and the line saying who
+ruled sits in the reading instead of under the year.
 
 **The opening.** A first visit opens on the planet whole, from space, with the
 reading folded away (the side reader to its card, the sheet to a peek): the
@@ -204,16 +204,17 @@ and the folded reading, which names the reader's own entry, is out of sight unti
 a way in is chosen.
 
 **The paths.** The first path is the whole story in time order, thirty stops
-past the events that carry the best of the rulers' stories, and its first seven
+past the events that carry the best of the rulers' stories, and its first eight
 stops teach the app as they go: a path can give a stop one line (`notes` in
 `src/data/tours.ts`), shown in the bar under the path's name (the gold and the
 other colors, the stories, Short and Full, the timeline, the key, the dim lands,
 a power pressed). Each line says only what is on screen at that stop; a line
-that talks about something the reader cannot see teaches nothing. On a phone the
-bar is two rows: the path's name whole, then '3 of 30', the progress line,
-Previous, Next and Leave as 40 px targets, and the stop's line under them. The
-count opens a list of the path's stops (a list under the bar on a desktop, a
-sheet on a phone). At a stop whose event offers a story the bar offers it,
+that talks about something the reader cannot see teaches nothing. On a phone
+there is no bar: the sheet's header is the path's row, with the year, 'Stop 3 of
+30', the next stop's name between the two arrows, and the stop's line under
+them, so it still shows when the sheet folds to a peek for a line about the
+globe. The count opens a list of the path's stops (a list under the bar on a
+desktop, a sheet on a phone, where Leave is too). At a stop whose event offers a story the bar offers it,
 'Watch Romulus's story, 3.5 min'; the path waits while it plays, and closing it
 comes back to the same stop. The chooser shows each path's coins and how many
 stories it passes, and the recap names them and offers the ones not yet watched.
@@ -282,10 +283,10 @@ Most controls are a mark or a word with no box, and answer a pointer with a
 faint wash or a line under them (`.btn-ghost`). A button that moves you on (Play,
 'Carry on') is an ivory ring (`.btn-accent`), and a screen has at most one filled
 button, cream with dark words, on the likeliest next step ('Start at the
-beginning', 'Start'). None of them is gold. The top bar is no bar: the site's
-name at the left, then Search, Rulers and the menu's three lines at the right,
-standing on the dark at the globe's top edge. Paths, Common mistakes and Rome at
-a glance are rows in the menu.
+beginning', 'Start'). None of them is gold but Play, and only while it runs. The
+top bar is no bar: the site's name at the left, then Search, Rulers and the
+menu's three lines at the right, standing on the dark at the globe's top edge.
+Paths, Common mistakes and Rome at a glance are rows in the menu.
 
 Surfaces are flat. Whatever has to stand over the globe, or over another sheet,
 is a plane of near-black edged by one ivory hairline (`.glass`, and
@@ -471,8 +472,8 @@ Small things that orient a reader, all derived from data the app already has:
   lists the kinds standing in the year on screen, in the color they have then.
 - A Roman word the reading uses as if known ('consul', 'tribune') is marked the
   first time it appears in an entry, with a line of fine dots in the text's own
-  color: quieter than a place's solid gold line, and the word keeps its face
-  and color. A press opens a short note card under the line, with the entry
+  color: quieter than a place's solid line, and the word keeps its face and
+  color. A press opens a short note card under the line, with the entry
   where the story explains the word.
 - Under the year, the era's name is a button that says what the name means, and
   a quiet line names who ruled that year, each name opening that ruler.
