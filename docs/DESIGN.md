@@ -11,17 +11,20 @@ map is now the real Earth, seen from space, and the colors are laid *into* the
 land rather than painted over it, so a province takes the light of the terrain
 it covers and the Apennines still show through Roman gold.
 
-Everything else floats on glass over that planet. The globe always fills the
-window; the reading, the timeline and the handful of controls sit on panels you
-can see the Earth through, and the globe re-centers itself in whatever space
-they leave.
+Everything else stands in the dark around that planet. The globe always fills
+the window; the reading, the timeline and the handful of controls have no boxes
+of their own but stand where the globe is faded toward the black of space, and
+it re-centers itself in whatever room they leave.
 
 The chrome was once dressed as a surveyor's sheet too: serif type, corner
 ticks, flat tinted boxes. It read as formal, and in November 2026 it gave way
-to something quieter and more modern. One sans-serif family, glass that catches
-light along its edge, boxes whose fill fades rather than sits flat, gold that
-glows on the current thing. The layout didn't move: the planet, the reader,
-the timeline and every control are where they were.
+to one sans-serif family on panels of frosted glass, with gold buttons that
+glowed. That was still a layer to look through, and in 3.2 it went as well. What
+is left is flat: ivory words on near-black, one thin ivory hairline where an
+edge is needed, and gold kept for Rome, for the year on screen and for the line
+under a choice that is on. The planet, the reader, the timeline and the
+controls are where they were; the top bar came down to Search, Rulers and a
+menu.
 
 ## The globe
 
@@ -131,7 +134,7 @@ sentence case for seas, straits and ranges, as a chart sets them. No small
 caps, no italic labels, no Roman numerals as labels.
 
 Labels are plain words: sentence case, in the page's own type, a step quieter
-than what they head (`.eyebrow`). 'Before · 217 BCE', 'On the globe', 'Middle
+than what they head (`.eyebrow`). 'Previous · 217 BCE', 'On the globe', 'Middle
 Republic', 'Path 1'. Small tracked capitals, zero-padded numbers ('01') and
 typed arrows read as a template's furniture and are gone; an arrow is a drawn
 glyph. The only words in capitals are the globe's region names, where a map sets
@@ -147,8 +150,9 @@ One shell for every screen (`src/components/AppShell.tsx`). What changes with
 the viewport is where the reader docks:
 
 - **Side**, when there's width to spare (and on landscape phones): the reader
-  is a glass panel on the right that folds away to a small card, the timeline a
-  glass bar along the bottom, the year set large in the top left.
+  is a column on the right, on a dark that feathers into the globe at its left
+  edge, and folds away to a small card; the timeline runs along the bottom on a
+  fade of the same dark, and the year is set large in the top left.
 - **Bottom**, on narrower screens: the reader is a sheet with three heights,
   the timeline its footer, and the globe gets the space above.
 
@@ -158,24 +162,25 @@ Desktop Site" works. `?dock=side` or `?dock=bottom` pins it for testing.
 The phone and the desktop need not be served the same. Where something only
 half fits on a phone, the phone gets its own simpler form rather than one
 component bent to do both: the phone's timeline sheet says '12 stories' in an
-era's heading instead of a coin over every event, the path's bar is two rows,
-and the line saying who ruled sits in the reading instead of under the year.
+era's heading, the path's bar is two rows, and the line saying who ruled sits in
+the reading instead of under the year.
 
 **The opening.** A first visit opens on the planet whole, from space, with the
 reading folded away (the side reader to its card, the sheet to a peek): the
 globe is the thing to see first, and the paths used to cover it. Once it has had
-the window to itself for a moment, one card rises under it: 'The story of Rome,
-on a globe', a sentence on what the place is and that thirty-four rulers have an
-animated story on the way, and three ways in, 'Start at the beginning' lit gold
-(the first path from its first stop), 'Choose a path' and 'Explore on my own'.
-Under them, a quiet row offers the story behind what the globe shows: Trajan's
-over his empire after the film, and after a skip the first story from the reader's
-own entry on (Romulus's, on a first visit). The stories
-are the quickest way in, and a first visit used to meet them two menus deep.
-The top bar's Paths lights to match. On a phone held sideways the card takes the
-folded reader card's place at the top right while it is up, and the planet
-stands beside it. While the card waits, Rome grows behind it: the globe looks at
-the Mediterranean and the big year steps through eight moments from the first
+the window to itself for a moment, one card comes up, with no box round it (at
+the low left on a desktop, over the planet's foot on a phone): 'The story of
+Rome, on a globe', a sentence on what the place is and that thirty-four rulers
+have an animated story on the way, and three ways in, 'Start at the beginning' on
+the one cream button (the first path from its first stop), 'Choose a path' and
+'Explore on my own' in plain words. Under them, a quiet row offers the story
+behind what the globe shows: Trajan's over his empire after the film, and after a
+skip the first story from the reader's own entry on (Romulus's, on a first
+visit). The stories are the quickest way in, and a first visit used to meet them
+two menus deep. On a phone held sideways the card takes the folded reader card's
+place at the top right while it is up, and the planet stands beside it. While the
+card waits, Rome grows behind it: the globe looks at the Mediterranean and the big
+year steps through eight moments from the first
 consuls to 476, a few seconds each, three times round, then rests on Rome at its
 widest under Trajan until the reader chooses. Rome's own name stands on its
 land, as every other power's does. It is only a look. The address, the reading
@@ -224,7 +229,7 @@ header and the timeline, with no sliver of text.
 **The way back.** The reader has one place in the story, and whatever else it
 shows is a look from there: a region's or a power's history, or an event
 reached by a link in the reading, the timeline or search. While it shows a
-look, one gold row heads it (above the reading in the side reader, in the
+look, one row heads it (above the reading in the side reader, in the
 sheet's header on a phone): 'Back to Cannae · 216 BCE'. One press puts the text
 back where it was left and the globe back on the event, however many looks
 deep the reader had got and however far they read on from one: following a
@@ -238,10 +243,10 @@ a look, tried for a few hours, read as another feature. The row's arrow turns
 back on itself, so it is never taken for the plain arrow that means the event
 before. Around it, the timeline marks the place with a ring, the folded reader
 keeps the row under its card, and the globe's 'Center on this event' button
-lights gold and says what it will show ('Show Cannae') once the view has been
+takes a ring and says what it will show ('Show Cannae') once the view has been
 turned away: that one is about the view, not the place.
 
-While a region's or a power's history is open, Before and Next step aside (the
+While a region's or a power's history is open, Previous and Next step aside (the
 side reader's foot, the arrows in the phone's header): they stepped an event
 the panel wasn't showing, under a heading that named something else.
 
@@ -273,20 +278,23 @@ Anything that can be pressed shows a hand under the pointer, on the globe and
 off it (`index.css`, in the base layer, so a drag handle's grab or a disabled
 button's arrow still wins).
 
-Buttons come in three kinds with one behavior each (`index.css`): `.btn-ghost`
-for bare icons, `.btn-glass` for the pills over the globe, `.btn-accent` for the
-gold ones that move you on, lit with a gradient, a bright top edge and a soft
-glow. Gold on hover only for what is already gold. The top bar's three text
-buttons (Paths, Common mistakes, At a glance) share one sheet of glass, each a
-segment with a hairline between, rather than three outlined pills.
+Most controls are a mark or a word with no box, and answer a pointer with a
+faint wash or a line under them (`.btn-ghost`). A button that moves you on (Play,
+'Carry on') is an ivory ring (`.btn-accent`), and a screen has at most one filled
+button, cream with dark words, on the likeliest next step ('Start at the
+beginning', 'Start'). None of them is gold. The top bar is no bar: the site's
+name at the left, then Search, Rulers and the menu's three lines at the right,
+standing on the dark at the globe's top edge. Paths, Common mistakes and Rome at
+a glance are rows in the menu.
 
-Surfaces have depth rather than flat tints. Glass panels fade from a lighter top
-to a darker foot, with an edge lit from above; the boxes inside the reader and
-the sheets (`.surface`, `.surface-accent` for what matters, `.surface-patina`
-for a correction) do the same at a smaller scale; a card that can be chosen
-(`.plate`) has a lit edge, brightest at its top-left corner, that brightens on
-hover. Glows mark the current thing (the playhead, the active era, focus), one
-glow per thing. All of it is `color-mix()` on the palette's tokens.
+Surfaces are flat. Whatever has to stand over the globe, or over another sheet,
+is a plane of near-black edged by one ivory hairline (`.glass`, and
+`.glass-strong` opaque for a sheet: the names are older than the look, and
+nothing is blurred). A list is rows between hairlines rather than boxes in a
+box. The few boxes left inside the reader and the sheets (`.surface`) are a
+breath of ivory inside a fainter hairline, and a card that can be chosen
+(`.plate-hover`) draws its edge only under the pointer or the keyboard. All of it
+is `color-mix()` on the palette's tokens.
 
 ## Motion
 
@@ -348,8 +356,9 @@ or a scroll does not stop it: the first one brings up a small Skip button by
 the sentence (beside it, or above its end on a phone), where it stays. Only
 Skip or Escape leaves the film early, and until it is over the rest of the page
 is in sight and out of reach; the card with its three ways in follows either
-way. It never plays twice unless asked for in About, and never under
-`prefers-reduced-motion`, where the card comes as it always did.
+way. It never plays twice unless asked for, at the foot of 'How to read the
+globe', and never under `prefers-reduced-motion`, where the card comes as it
+always did.
 
 The rulers' stories are the one place where motion is the point rather than a
 signal: there the pictures move because they tell, and the rules above govern
@@ -369,24 +378,19 @@ modern view stands beside it. The coins are drawn by the same code as the
 stories, from each ruler's features.
 
 The stories are found where the reader already is, not only behind the Rulers
-button (beside Paths on a desktop, named in words on a phone). An event that
-carries a story has a card high in the reading, after the summary and before
-'On the globe': the ruler's coin, 'Watch Trajan's story', its length and how it
-is told ('carved in marble relief'). Its room is kept from the first paint, so
-nothing under it moves when it comes. It has three states: 'Watch Trajan's
-story'; 'Carry on Trajan's story', 'from 1:08' under it, once it has been left
-part way; and, once watched to its end, the quiet row 'Watch Trajan's story
-again'. The first event of an era lists the
-era's rulers' stories as coins with names (wrapped in the side reader, one row
-that scrolls sideways on a phone). On the timeline a small coin stands over the
-event that carries each story in an opened-up era or a path's stretch, named on
-hover or focus like an event, and none in the whole story, where they would sit
-a pixel apart. Play through history offers each ruler's story the first time it
-reaches it, in the path bar's place, 'Watch Julius Caesar's story, 6 min' lit
-gold beside 'Keep going', which fills as a short wait runs out; then it goes on
-by itself. The wait holds while a pointer rests on the offer or focus is in it.
-What has been watched stays in the browser with what has been
-read, and 'Forget what I've read' clears both.
+button. An event that carries a story has a row high in the reading, after the
+summary and before 'On the globe': a ring to press, 'Watch Trajan's story', its
+length and how it is told ('carved in marble relief'). Its room is kept from the
+first paint, so nothing under it moves when it comes. It has three states: 'Watch
+Trajan's story'; 'Carry on Trajan's story, from 1:08', once it has been left part
+way; and, once watched to its end, 'Watch Trajan's story again'. The first event
+of an era lists the era's rulers' stories as coins with names (wrapped in the side
+reader, one row that scrolls sideways on a phone). Play through history offers
+each ruler's story the first time it reaches it, in the path bar's place, 'Watch
+Julius Caesar's story, 6 min' in cream beside 'Keep going', which fills as a short
+wait runs out; then it goes on by itself. The wait holds while a pointer rests on
+the offer or focus is in it. What has been watched stays in the browser with what
+has been read, and 'Forget what I've read' clears both.
 
 Each story wears a look from its ruler's own world and uses it as a device, not
 a filter: Trajan's story climbs his column, Augustus speaks as his own account
@@ -447,7 +451,7 @@ Small things that orient a reader, all derived from data the app already has:
 - Read events are marked quietly on the timeline and in the lists; search
   remembers what you read lately; a path remembers where you stopped and ends
   with a recap. All of it stays in the browser's localStorage, and 'Forget what
-  I've read' in About clears it.
+  I've read', in the menu and in 'How to read the globe', clears it.
 - Places the text names turn the globe to them.
 - While the reader rests on an entry, the regions and cities its text names
   keep their full ink on the globe and every other name steps back, so two

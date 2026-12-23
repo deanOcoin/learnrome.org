@@ -31,7 +31,9 @@ year 0 (1 BCE is -1, the next year is 1).
   globe draws and to the crests in `scripts/seed/lines/crests.json`, and lets it
   wander elsewhere (`scripts/lib/bend.mjs`), so author corners, not wiggles, and
   put a river frontier roughly on its river. The build fails if a bent border
-  would pass over a named place.
+  would pass over a named place. After changing a border, a river, a crest or a
+  frontier wall, run `npm run build:regions`, `npm run build:world` and `npm run
+  build:lens`; `crests.json` itself comes from `node scripts/build-crests.mjs`.
 - **Lighter detail.** A polity is a seed outline of roughly 8 to 40 vertices
   per ring, following the rivers, mountains and deserts that actually bounded
   it. Coastlines come free: draw generously out over open sea and the build

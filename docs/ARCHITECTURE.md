@@ -420,10 +420,9 @@ Everything here is lazy: the sheet, the player, the stage and each story are
 their own chunks, and the stage reuses the `three` chunk the globe loaded. The
 app finds the stories through `offers.gen.ts` (a few kilobytes, loaded at idle,
 never the roster; `src/lib/rulers.ts` `useRulerIndex`): the reading's story card
-and the era's coins (`StoryCard.tsx`), the timeline's coins, the path bar's offer
-at a stop, the chooser's coins and the recap (`src/lib/pathStories.ts`), and
-Play through history (below). The
-reading knows at first paint which events offer a story from
+and the era's coins (`StoryCard.tsx`), the counts in a phone's timeline sheet,
+the path bar's offer at a stop, the chooser's coins and the recap
+(`src/lib/pathStories.ts`), and Play through history (below). The reading knows at first paint which events offer a story from
 `src/lib/storyEvents.gen.ts` (written by `npm run build:rulers` with the index),
 keeps the card's room from the start and asks for the index at once
 (`loadStoryIndex`). A story counts as watched once it is seen to its end
@@ -518,7 +517,7 @@ checkpoint years against the manifests in `docs/content/`.
 ## The world layer
 
 Authored by region in `src/data/world/regions/` (eleven modules: 412
-polities, 591 places, 325 checkpoint assertions), rules in
+polities, 602 places, 325 checkpoint assertions), rules in
 `docs/content/WORLD.md`. Each polity is a set of time phases with seed
 outlines; places carry name histories and the years they stood; the 95 zones
 in `horizon.ts` say when each part of the world became known. `npm run
@@ -540,9 +539,9 @@ bent as seeds, before they are carved and clipped, so the tint, the borders and
 what a press finds all come out alike.
 
 The compile writes two files. `world.gen.json` is what the globe draws: shapes,
-names, dates, about 150 KB compressed. `world-notes.gen.json` is the layer's
+names, dates, about 200 KB compressed. `world-notes.gen.json` is the layer's
 words (each power's summary and sources, the notes on phases, places and
-zones), about as much again, and nothing the globe needs: it is fetched the
+zones), about 160 KB more, and nothing the globe needs: it is fetched the
 first time a pointer or a finger comes to the globe or a power's panel opens
 (`src/lib/worldNotes.ts`), and written into the same data, so everything that
 reads a note finds it where it always was. Until then those fields are absent,
@@ -654,8 +653,8 @@ First paint is the shell, the light corpus and React: no three.js, no imagery.
 The opening event's prose chunk is asked for before React renders, since the
 first paragraph is what a phone measures as the page's largest paint. The globe
 chunk (engine and three.js) loads straight after, framing the opening event
-before anything has arrived; then the Roman regions (about 80 KB) draw as soon
-as they land, and the world layer (2.2 MB, mostly geometry) follows. The two
+before anything has arrived; then the Roman regions (about 280 KB) draw as soon
+as they land, and the world layer (1 MB, mostly geometry) follows. The two
 whole-planet hemispheres of imagery and their children are asked for first,
 then whatever the view needs. Prose arrives per era, neighbors prefetched at
 idle. The rulers, their stories and the stage stay out of first paint: the
@@ -667,7 +666,7 @@ and a phone's browser counts that repaint as the page's largest paint. Search's
 chunk is warmed a few seconds after load, so the first Cmd-K finds its field
 ready.
 The roads and works (about 85 KB) and the rivers with the land's names
-(about 200 KB, mostly courses) are two chunks the globe asks for once it has
+(about 105 KB, mostly courses) are two chunks the globe asks for once it has
 drawn; until they land the globe is as it was without them. The film's code
 comes the same way, only on a first visit. `check-dist` refuses any of the
 three in the first paint.

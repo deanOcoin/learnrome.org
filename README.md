@@ -147,11 +147,12 @@ npm ci && npm run build
 diff mine.sha256 learnrome-2.0.2-files.sha256   # from the release page; no output means the same
 ```
 
-Two builds of one commit on the same machine come out the same. Whether a
-build on another system matches the release's, which is made on Linux, has not
-been checked yet, and nor has the live site: learnrome.org is deployed from a
-separate build of the same commit, not from the release's files. So a
-difference is a question worth asking, not proof that anything was changed.
+Two builds of one commit come out the same, on Linux and on a Mac. Since 2.1.0
+that is checked for every release: the build that goes on the site is made apart
+from the release's, from the same commit, and is made public only if every file
+matches the release's list. Then the page and all it loads from `/assets/` are
+downloaded from learnrome.org and checked against that build. From 3.3 the globe's
+tiles, some 2,500 of those files, are checked by sample.
 
 ## How it works
 
