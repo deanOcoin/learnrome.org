@@ -271,7 +271,8 @@ export const GAPS = LINE_GAPS;
 
 interface Live {
   spec: LabelSpec;
-  el: HTMLDivElement;
+  /** made only once it is first in view (build): most of the world's names never are on a visit */
+  el?: HTMLDivElement;
   pos: Vector3;
   w: number;
   h: number;
@@ -284,8 +285,6 @@ interface Live {
   /** the name's own span, and how far it is moved up or down off its point's line */
   t?: HTMLSpanElement;
   dy: number;
-  /** in the page's layout: a name enters it only once it is first in view (see update) */
-  laid: boolean;
   /** its place in the list it was given in: between two of one priority, the earlier has the room */
   order: number;
   /** the last pass that looked at it */
@@ -374,7 +373,7 @@ export class LabelLayer {
   }
 
   private remeasure = () => {
-    for (const l of this.live.values()) if (l.laid && !this.measure.includes(l)) this.measure.push(l);
+    for (const l of this.live.values()) if (l.el && !this.measure.includes(l)) this.measure.push(l);
     this.stale = true;
     this.onChange?.();
   };
@@ -388,28 +387,28 @@ export class LabelLayer {
     for (const [id, l] of this.live) {
       // keep the map's own names through their fade while only the story's marks are being set
       if (!keep.has(id) && !(this.only && !l.spec.instant)) {
-        l.el.remove();
+        l.el?.remove();
         this.live.delete(id);
       }
     }
     for (const s of specs) {
       const cur = this.live.get(s.id);
       if (cur && cur.spec.text === s.text && cur.spec.variant === s.variant && cur.spec.muted === s.muted && !cur.spec.glyph === !s.glyph && cur.spec.instant === s.instant && cur.spec.ink === s.ink) {
-        if (s.glyph && cur.spec.glyph !== s.glyph) {
+        if (cur.el && s.glyph && cur.spec.glyph !== s.glyph) {
           // a city's dot becomes the works' arch, and back, on the name it already has: remade, the
           // name blinked for every such city as a story began and ended
           cur.el.replaceChild(glyphElement(s.glyph), cur.el.firstElementChild!);
-          if (cur.laid && !this.measure.includes(cur)) this.measure.push(cur);
+          if (!this.measure.includes(cur)) this.measure.push(cur);
         }
-        if (!cur.spec.strong !== !s.strong) {
+        if (cur.el && !cur.spec.strong !== !s.strong) {
           cur.el.classList.toggle('gl-named', !!s.strong);
           // a heavier face is a wider name
-          if (cur.laid && !this.measure.includes(cur)) this.measure.push(cur);
+          if (!this.measure.includes(cur)) this.measure.push(cur);
         }
         // the same width either way: only its ink and halo change. like the dimming below, only on
         // a name that shows: toggled on every name whose ground flipped at each step of a scrub, the
         // class restyled hundreds of hidden names and their text (a hidden name takes it as it shows)
-        if (cur.shown && cur.ground !== !!s.ground) {
+        if (cur.el && cur.shown && cur.ground !== !!s.ground) {
           cur.el.classList.toggle('gl-ground', !!s.ground);
           cur.ground = !!s.ground;
         }
@@ -417,7 +416,7 @@ export class LabelLayer {
         // reading's places change with the entry) it restyled hundreds of hidden names, their text
         // and their marks, through an inherited property, and the next pass's measure paid for all
         // of it: a desktop scrub's style work went up by half. a hidden name takes it as it shows
-        if (cur.shown && cur.dim !== s.dim) {
+        if (cur.el && cur.shown && cur.dim !== s.dim) {
           setDim(cur.el, s.dim);
           cur.dim = s.dim;
         }
@@ -425,26 +424,8 @@ export class LabelLayer {
         toVec(s.at[0], s.at[1], cur.pos);
         continue;
       }
-      cur?.el.remove();
-      const el = document.createElement('div');
-      el.className = `gl-label gl-${s.kind}${s.variant ? ` ${s.variant}` : ''}${s.muted ? ' gl-muted' : ''}${s.strong ? ' gl-named' : ''}${s.ground ? ' gl-ground' : ''}`;
-      el.setAttribute('aria-hidden', 'true');
-      if (s.glyph) el.appendChild(glyphElement(s.glyph));
-      let t: HTMLSpanElement | undefined;
-      if (s.text) {
-        t = document.createElement('span');
-        t.className = 'gl-t';
-        t.textContent = s.text;
-        el.appendChild(t);
-      }
-      el.style.opacity = '0';
-      el.style.visibility = 'hidden';
-      el.style.display = 'none';
-      if (s.instant) el.style.transition = 'none';
-      if (s.ink) el.style.setProperty('--color-ink', `var(${s.ink})`);
-      setDim(el, s.dim);
-      this.root.appendChild(el);
-      const l: Live = { spec: s, el, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false, op: '0', tf: '', flip: false, t, dy: 0, laid: false, order: 0, pass: 0, dim: s.dim, ground: !!s.ground };
+      cur?.el?.remove();
+      const l: Live = { spec: s, pos: toVec(s.at[0], s.at[1]), w: 0, h: 0, shown: false, op: '0', tf: '', flip: false, dy: 0, order: 0, pass: 0, dim: s.dim, ground: !!s.ground };
       this.live.set(s.id, l);
     }
     this.cells.clear();
@@ -456,6 +437,35 @@ export class LabelLayer {
       if (list) list.push(l);
       else this.cells.set(cell, [l]);
     });
+  }
+
+  /**
+   * a name's element, as its spec stands now, hidden and in the page's layout. made as the name
+   * first comes into view: made for every name on Earth as the world arrived, four in five were
+   * never seen
+   */
+  private build(l: Live) {
+    const s = l.spec;
+    const el = document.createElement('div');
+    el.className = `gl-label gl-${s.kind}${s.variant ? ` ${s.variant}` : ''}${s.muted ? ' gl-muted' : ''}${s.strong ? ' gl-named' : ''}${s.ground ? ' gl-ground' : ''}`;
+    el.setAttribute('aria-hidden', 'true');
+    if (s.glyph) el.appendChild(glyphElement(s.glyph));
+    if (s.text) {
+      const t = document.createElement('span');
+      t.className = 'gl-t';
+      t.textContent = s.text;
+      el.appendChild(t);
+      l.t = t;
+    }
+    el.style.opacity = '0';
+    el.style.visibility = 'hidden';
+    if (s.instant) el.style.transition = 'none';
+    if (s.ink) el.style.setProperty('--color-ink', `var(${s.ink})`);
+    setDim(el, s.dim);
+    l.dim = s.dim;
+    l.ground = !!s.ground;
+    this.root.appendChild(el);
+    l.el = el;
   }
 
   update(cam: GlobeCamera) {
@@ -472,7 +482,7 @@ export class LabelLayer {
     for (let i = 0; same && i < 16; i++) same = seen[i] === pm[i] && seen[16 + i] === vm[i];
     if (same) return;
     // names grow with a wide window (index.css, --gl-u), and the film's four lands change size when a phone turns
-    if (resized) this.measure = [...this.live.values()].filter((l) => l.laid);
+    if (resized) this.measure = [...this.live.values()].filter((l) => l.el);
     // a new layout: the key may stand somewhere else
     if (resized || this.avoid !== this.seenAvoid) this.keyStale = true;
     seen.set(pm);
@@ -535,21 +545,20 @@ export class LabelLayer {
     // a name left showing in a cell the camera has since turned from was not looked at: it goes
     for (const l of this.showing) if (l.pass !== pass) this.hide(l);
     this.showing = [];
-    // a name enters the page's layout the first time it is in view. one on the far side or under
+    // a name enters the page the first time it is in view. one on the far side or under
     // the veil was laid out all the same, and its letters fetched the web font's other subsets: a
     // name in Japan pulled 133 KB of extended Latin into a first visit that never showed it, and the
     // font's arrival counted the opening card as painted again (12-07)
-    for (const c of cands) {
-      if (c.l.laid) continue;
-      c.l.laid = true;
-      c.l.el.style.display = '';
-      this.measure.push(c.l);
+    // in the order they were given: where two marks meet, the later lies over the earlier
+    for (const { l } of cands.filter((c) => !c.l.el).sort((a, b) => a.l.order - b.l.order)) {
+      this.build(l);
+      this.measure.push(l);
     }
     // one layout read for everything new
     if (this.measure.length) {
       for (const l of this.measure) {
-        l.w = l.el.offsetWidth;
-        l.h = l.el.offsetHeight;
+        l.w = l.el!.offsetWidth;
+        l.h = l.el!.offsetHeight;
       }
       this.measure = [];
     }
@@ -771,6 +780,7 @@ export class LabelLayer {
       }
       if (gap && gaps.length < GAPS) gaps.push([rect[0] - 2, rect[1] - 1, rect[2] + 2, rect[3] + 1]);
       if (s.group) (groups ??= new Set()).add(s.group);
+      const el = l.el!;
       let tf: string;
       if (s.kind === 'arrow' && s.angleFrom) {
         const from = cam.project(toVec(s.angleFrom[0], s.angleFrom[1], this.tmp), { x: 0, y: 0, front: false, facing: 0 });
@@ -779,7 +789,7 @@ export class LabelLayer {
       } else if (s.kind === 'place' || s.kind === 'marker') {
         tf = `translate3d(${(flip ? x + 4 - l.w : x - 4).toFixed(1)}px, ${(y - l.h / 2).toFixed(1)}px, 0)`;
         if (flip !== l.flip) {
-          l.el.classList.toggle('gl-flip', flip);
+          el.classList.toggle('gl-flip', flip);
           l.flip = flip;
         }
         if (dy !== l.dy && l.t) {
@@ -792,23 +802,23 @@ export class LabelLayer {
         tf = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       }
       if (tf !== l.tf) {
-        l.el.style.transform = tf;
+        el.style.transform = tf;
         l.tf = tf;
       }
       const op = c.fade.toFixed(2);
       if (op !== l.op) {
         if (l.op === '0') {
           if (l.dim !== s.dim) {
-            setDim(l.el, s.dim);
+            setDim(el, s.dim);
             l.dim = s.dim;
           }
           if (l.ground !== !!s.ground) {
-            l.el.classList.toggle('gl-ground', !!s.ground);
+            el.classList.toggle('gl-ground', !!s.ground);
             l.ground = !!s.ground;
           }
-          l.el.style.visibility = '';
+          el.style.visibility = '';
         }
-        l.el.style.opacity = op;
+        el.style.opacity = op;
         l.op = op;
       }
       l.shown = true;
@@ -890,7 +900,7 @@ export class LabelLayer {
   // faded, index.css): a name that had ever been placed kept its compositor layer for the rest of
   // the visit, 250 of them after thirty events to show fifty names
   private hide(l: Live) {
-    if (l.op !== '0') {
+    if (l.el && l.op !== '0') {
       l.el.style.opacity = '0';
       l.el.style.visibility = 'hidden';
       l.op = '0';
@@ -901,7 +911,7 @@ export class LabelLayer {
   dispose() {
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
     fonts?.removeEventListener?.('loadingdone', this.remeasure);
-    for (const l of this.live.values()) l.el.remove();
+    for (const l of this.live.values()) l.el?.remove();
     this.live.clear();
   }
 }

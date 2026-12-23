@@ -128,9 +128,16 @@ describe('a name stepped back for the reading', () => {
       const layer = new LabelLayer(new FakeEl() as unknown as HTMLElement);
       const spec = (id: string, dim?: number) => ({ id, kind: 'place' as const, text: id, at: [12.5, 41.9] as [number, number], priority: 1, dim });
       layer.set([spec('Roma'), spec('Ostia')]);
-      const live = (layer as unknown as { live: Map<string, { el: FakeEl; shown: boolean }> }).live;
-      const roma = live.get('Roma')!;
-      const ostia = live.get('Ostia')!;
+      const inside = layer as unknown as { live: Map<string, { el: FakeEl; shown: boolean }>; build: (l: unknown) => void };
+      const roma = inside.live.get('Roma')!;
+      const ostia = inside.live.get('Ostia')!;
+      // neither has been in view yet, so neither is in the page; both come into it as they stand now
+      expect(roma.el ?? ostia.el).toBeUndefined();
+      layer.set([spec('Roma'), spec('Ostia', 0.5)]);
+      inside.build(roma);
+      inside.build(ostia);
+      expect(roma.el.dims).toEqual([null]);
+      expect(ostia.el.dims).toEqual(['0.775']);
       roma.shown = true;
       const before = [roma.el.dims.length, ostia.el.dims.length];
       layer.set([spec('Roma', 0.3), spec('Ostia', 0.3)]);
