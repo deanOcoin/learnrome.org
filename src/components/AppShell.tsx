@@ -898,7 +898,14 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const ctlTop = vp.h - controlsBottom - ctlColH;
   // beside the year where there's room; on a narrower side dock under it, from the left edge
   const tourLow = side && vp.w - tourRight - captionW < 440;
-  const tourTop = !side ? rowTopOverSheet : tourLow ? topH + 104 : topH + 4;
+  // the year's block, measured (below, with the key): the line of who ruled takes one row or two.
+  // one is counted from the start, so nothing moves as the line comes in
+  const [yearBox, setYearBox] = useState<{ bottom: number; right: number } | null>(null);
+  const yearFoot = Math.max(topH + 111, yearBox?.bottom ?? 0);
+  // (on the shortest phones on their side the two do not both fit over the timeline: there it stays
+  // where one line of the block's foot goes under it, rather than lie on the timeline's words)
+  const underYear = Math.max(topH + 104, Math.min(yearFoot + GAP / 2, vp.h - timelineH - GAP - tourH));
+  const tourTop = !side ? rowTopOverSheet : tourLow ? underYear : topH + 4;
   const tourLeft = side && !tourLow ? captionW : 0;
   // it only has to stop short where the column actually reaches it
   const rowRight = ctlTop < tourTop + tourH + 4 ? Math.max(tourRight, controlsRight + 48 + GAP) : tourRight;
@@ -914,7 +921,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // folded
   const tourOverKey = rowShown && (!side || tourLow);
   const keyBottom = vp.h - controlsBottom;
-  const keyCeil = Math.max(side ? topH + 84 : topH, tourOverKey ? tourTop + tourH : 0);
+  // (open, it stands two gaps under this line, so one gap under the year's block)
+  const keyCeil = Math.max(side ? yearFoot - GAP : topH, tourOverKey ? tourTop + tourH : 0);
   // (a phone's key opens as a panel over the foot of the screen when it has too little room, so
   // there only the folded pill, 40px, has to clear the row)
   // and on a short screen on its side (a phone's browser bars take its height) the folded key must
@@ -923,7 +931,6 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // beside it, to its right, and only where there is no room there either does it wait
   // the folded pill: a finger's 44 px, a pointer's 40
   const pillH = coarse ? 44 : 40;
-  const [yearBox, setYearBox] = useState<{ bottom: number; right: number } | null>(null);
   useLayoutEffect(() => {
     if (!side) return setYearBox(null);
     const el = document.querySelector<HTMLElement>('.stage-caption');
