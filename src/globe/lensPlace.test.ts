@@ -1,7 +1,7 @@
 // where the time lens's glass goes and what the camera takes in: the free area's middle as insets
 // move, the land a lens centers on, the circle a glass of some size shows, and a broad frame's reach
 import { describe, expect, it } from 'vitest';
-import { NOTHING_EARLIER, NO_EARLIER_CHANGE, entryShift, fallbackState, lensWords, mapFollows, settleShift, shiftedInsets, yearBlock } from './lensPlace';
+import { NOTHING_EARLIER, NO_EARLIER_CHANGE, besideCard, entryShift, fallbackState, lensWords, mapFollows, settleShift, shiftedInsets, yearBlock } from './lensPlace';
 import { changedFit, fitsChanged } from '../lib/lens';
 import { EVENTS } from '../data/events';
 import { GlobeCamera, reachBeyond, regionReach } from './camera';
@@ -37,6 +37,20 @@ describe('the lens on a phone', () => {
     expect(to.left + (392 - to.left - to.right) / 2).toBeCloseTo(glass.x, 0);
     expect(to.top + (852 - to.top - to.bottom) / 2).toBeCloseTo(glass.y, 0);
     expect(entryShift(glass, { top: 60, right: 480, bottom: 150, left: 0 }, 1440, 900, false)).toBeUndefined();
+  });
+  it('stands clear of the folded reading’s card with its close button, on a phone on its side', () => {
+    // 740 by 360: Cannae's narrow card, then the long title of the entry after it
+    const cannae = { l: 499, t: 52, r: 676, b: 142 };
+    const capua = { l: 342, t: 52, r: 676, b: 142 };
+    const glass = { x: 388, y: 157, r: 63 };
+    expect(besideCard(glass, cannae, 179)).toEqual({ x: 388, r: 63 });
+    const g = besideCard(glass, capua, 179);
+    expect(g.x + g.r).toBeLessThanOrEqual(capua.l);
+    // the close button's middle and its reach
+    expect(g.x + (g.r + 38) * 0.7071 + 8).toBeLessThanOrEqual(capua.l);
+    expect(g.x - g.r).toBeGreaterThanOrEqual(179);
+    // and where the year leaves no room for both it is the smallest glass, not none
+    expect(besideCard(glass, { ...capua, l: 250 }, 179).r).toBe(32);
   });
   it('centers on the land that changed, never the sea between the coasts', () => {
     // the regions round the eastern Mediterranean, seen from Alexandria: their names' middle is at sea

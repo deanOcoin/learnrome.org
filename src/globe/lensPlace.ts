@@ -146,6 +146,20 @@ export function yearBlock(cap: { left: number; top: number; right: number; botto
   return { l: cap.left - host.left - 8, t: cap.top - host.top - 8, r: cap.right - host.left + 8, b: cap.bottom - host.top + 8 };
 }
 
+/**
+ * a glass moved left of the folded reading's card, with the close button that stands up on the right
+ * of its rim (TimeLens), and made smaller where `from`, the year's block at the other end, leaves
+ * the two no more room; as it is where they do not meet. the card is as wide as its title, so an
+ * entry stepped to can bring it over a glass that was clear of the last one's
+ */
+export function besideCard(g: { x: number; y: number; r: number }, card: ScreenBox, from: number): { x: number; r: number } {
+  const near = (cx: number, cy: number) => Math.hypot(Math.min(card.r, Math.max(card.l, cx)) - cx, Math.min(card.b, Math.max(card.t, cy)) - cy);
+  const up = (g.r + 38) * 0.7071;
+  if (near(g.x, g.y) >= g.r + 4 && near(g.x + up, g.y - up) >= 8) return { x: g.x, r: g.r };
+  const r = Math.min(g.r, Math.max(LENS_MIN_R, Math.floor((card.l - from - 35) / 1.7071)));
+  return { x: Math.round(Math.max(from + r, Math.min(g.x, card.l - Math.max(r, r * 0.7071 + 35)))), r };
+}
+
 /** the middle of the free area insets leave on a w by h screen, as the camera keeps it (camera.ts free) */
 function freeMiddle(i: Insets, w: number, h: number) {
   return { x: i.left + Math.max(80, w - i.left - i.right) / 2, y: i.top + Math.max(80, h - i.top - i.bottom) / 2 };

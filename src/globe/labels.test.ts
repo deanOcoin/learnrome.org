@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { GlobeCamera } from './camera';
+import { toVec } from './geo';
 import { besideLine, crosses, landHolds, landRoom, nearStretches, onSand } from './labels';
 
 describe('the ground under a name', () => {
@@ -105,6 +107,8 @@ describe('a journey’s name beside its line', () => {
 class FakeEl {
   className = '';
   textContent = '';
+  offsetWidth = 110;
+  offsetHeight = 12;
   children: FakeEl[] = [];
   dims: (string | null)[] = [];
   style = {
@@ -118,6 +122,7 @@ class FakeEl {
     return c;
   }
   remove() {}
+  ownerDocument = { querySelector: () => null };
 }
 
 describe('a name stepped back for the reading', () => {
@@ -145,6 +150,44 @@ describe('a name stepped back for the reading', () => {
       // its text and its mark, and a scrub wrote hundreds of them a step)
       expect(roma.el.dims.length).toBe(before[0] + 1);
       expect(ostia.el.dims.length).toBe(before[1]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('two events marked in one place', () => {
+  it('keep their names off each other with the interface all round them, and step back only under it', async () => {
+    vi.stubGlobal('document', { createElement: () => new FakeEl() });
+    try {
+      const { LabelLayer } = await import('./labels');
+      const layer = new LabelLayer(new FakeEl() as unknown as HTMLElement);
+      const cam = new GlobeCamera();
+      cam.setSize(874, 292);
+      cam.view = { ...cam.view, target: toVec(12.5, 41.9), distance: 0.3 };
+      cam.update();
+      const mark = (id: string, at: [number, number], priority: number) => ({ id, kind: 'marker' as const, text: id, at, priority, pinned: true });
+      layer.set([mark('Battle of the Allia', [12.49, 41.98], 2), mark('Sack of Rome', [12.48, 41.89], 1)]);
+      const inside = layer as unknown as { live: Map<string, { el: FakeEl; op: string }>; drawn: { id: string; rect: number[] }[] };
+      const lie = () => {
+        const [a, b] = inside.drawn.map((d) => d.rect);
+        return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+      };
+      layer.avoid = [];
+      layer.update(cam);
+      expect(inside.drawn.map((d) => d.id).sort()).toEqual(['Battle of the Allia', 'Sack of Rome']);
+      expect(lie()).toBe(false);
+      expect([...inside.live.values()].map((l) => l.op)).toEqual(['1.00', '1.00']);
+      // brushing the air round the buttons is not lying under them
+      const right = Math.max(...inside.drawn.map((d) => d.rect[2]));
+      layer.avoid = [[right - 3, 0, 874, 292]];
+      layer.update(cam);
+      expect([...inside.live.values()].map((l) => l.op)).toEqual(['1.00', '1.00']);
+      // a phone on its side: the year, the buttons and the timeline leave them nowhere clear
+      layer.avoid = [[0, 0, 874, 292]];
+      layer.update(cam);
+      expect(lie()).toBe(false);
+      expect([...inside.live.values()].map((l) => l.op)).toEqual(['0.30', '0.30']);
     } finally {
       vi.unstubAllGlobals();
     }

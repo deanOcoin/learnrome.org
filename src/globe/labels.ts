@@ -60,8 +60,10 @@ const CELL_REACH = (15 * Math.PI) / 180;
 // a name stepped back for the reading keeps its halo and at least this much of its ink: dimmed as a
 // whole, its halo went with it, and a river or a province on sand could not be read across a room
 const DIM_FLOOR = 0.55;
-// an entry's own name where the interface stands: there, and out of its words' way
+// an entry's own name where the interface stands: there, and out of its words' way. the areas kept
+// clear have some air round what stands in them, and a name that reaches into the air alone is not under it
 const UNDER_DIM = 0.3;
+const UNDER_BY = 8;
 const setDim = (el: HTMLElement, dim: number | undefined) =>
   dim == null ? el.style.removeProperty('--gl-dim') : el.style.setProperty('--gl-dim', (DIM_FLOOR + (1 - DIM_FLOOR) * dim).toFixed(3));
 
@@ -642,12 +644,12 @@ export class LabelLayer {
       const wide = s.kind === 'polity' || s.kind === 'region' || s.kind === 'feature';
       // the reading covers the window past the free area. a point well under it is left there
       const whole = s.whole && x > lo - 60 && x < hi + 60;
-      // names: true counts only what has a name (a point under a name still reads; a name over a
-      // name does not)
-      const hits = (q: [number, number, number, number], names = false) =>
+      // names: 1 counts only what has a name (a point under a name still reads; a name over a
+      // name does not), 2 not the interface either
+      const hits = (q: [number, number, number, number], names = 0) =>
         (whole && (q[0] < lo || q[2] > hi)) ||
         placed.some(({ r, k, id }) => {
-          if (id === s.id || (names && k === 'point')) return false;
+          if (id === s.id || (names && k === 'point') || (names > 1 && k === 'avoid')) return false;
           // a mark of the year on screen held under the glass is not drawn there: the glass's own
           // names may stand on its spot (Pompeii's ring in 80 CE, where the entry marks Pompeii in 79)
           if (s.lens && lensAt && (k === 'point' || k === 'claim') && rectHitsCircle(r, lensAt, 4)) return false;
@@ -664,8 +666,9 @@ export class LabelLayer {
         if ((s.pinned || s.nudge) && !s.over && hits(rect)) {
           const line = l.h + 1;
           const ways: [boolean, number][] = [[false, 0], [true, 0], [false, -line], [false, line], [true, -line], [true, line]];
-          // first a place that covers nothing, then one that covers no other name
-          search: for (const names of [false, true]) {
+          // first a place that covers nothing, then one that covers no other name, and with the
+          // interface all round it (a phone on its side) at least not on the first one's name
+          search: for (const names of [0, 1, 2]) {
             for (const [f, d] of ways) {
               const q: [number, number, number, number] = f ? [x - l.w, y - l.h / 2 + d, x + 5, y + l.h / 2 + d] : [x - 5, y - l.h / 2 + d, x + l.w, y + l.h / 2 + d];
               if (!hits(q, names)) {
@@ -808,7 +811,7 @@ export class LabelLayer {
         l.tf = tf;
       }
       // an entry's own name is never hidden: with nowhere to go but the year or a button, it steps back
-      const under = !!s.pinned && !s.lens && this.avoid.some((r) => rect[0] < r[2] && rect[2] > r[0] && rect[1] < r[3] && rect[3] > r[1]);
+      const under = !!s.pinned && !s.lens && this.avoid.some((r) => rect[0] + UNDER_BY < r[2] && rect[2] - UNDER_BY > r[0] && rect[1] < r[3] && rect[3] > r[1]);
       const op = (under ? c.fade * UNDER_DIM : c.fade).toFixed(2);
       if (op !== l.op) {
         if (l.op === '0') {

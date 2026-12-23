@@ -50,18 +50,18 @@ const RAMP: { label: string; fill: string }[] = [
 ];
 
 // one entry per colour: a corpus rival and the world family it belongs to share a hue
-// since: who wears the color from that year on, once the peoples it is named for are gone from the map
-const POWERS: { key: string; rival?: string; families: string[]; label: string; since?: [number, string]; fill: string }[] = [
-  { key: 'carthage', rival: 'rival-carthage', families: ['carthage'], label: 'Carthage and Phoenicia', since: [-145, 'Leptis Magna'], fill: 'var(--color-rival-carthage)' },
+// since: who wears the color from each year on, once the peoples it is named for are gone from the map
+const POWERS: { key: string; rival?: string; families: string[]; label: string; since?: [number, string][]; fill: string }[] = [
+  { key: 'carthage', rival: 'rival-carthage', families: ['carthage'], label: 'Carthage and Phoenicia', since: [[-145, 'Leptis Magna']], fill: 'var(--color-rival-carthage)' },
   { key: 'hellenistic', rival: 'rival-hellenistic', families: ['hellenistic'], label: 'Greek and Hellenistic', fill: 'var(--color-rival-hellenistic)' },
   { key: 'iranian', rival: 'rival-parthia', families: ['iranian'], label: 'Persia: Achaemenid, Parthian, Sasanian', fill: 'var(--color-rival-parthia)' },
   { key: 'celtic', rival: 'rival-celtic', families: ['celtic'], label: 'Celtic peoples', fill: 'var(--color-rival-celtic)' },
-  { key: 'iberian', families: ['iberian'], label: 'Iberians, Tartessos, Basques', fill: 'var(--color-world-iberian)' },
+  { key: 'iberian', families: ['iberian'], label: 'Iberians, Tartessos, Basques', since: [[409, 'Basques and Aquitani']], fill: 'var(--color-world-iberian)' },
   { key: 'germanic', rival: 'rival-germanic', families: ['germanic'], label: 'Germanic peoples', fill: 'var(--color-rival-germanic)' },
   { key: 'steppe', rival: 'rival-steppe', families: ['steppe'], label: 'Peoples of the steppe', fill: 'var(--color-rival-steppe)' },
-  { key: 'italic', families: ['italic'], label: 'Etruscans and Italic peoples', since: [457, 'Soissons, the last of Roman Gaul'], fill: 'var(--color-world-italic)' },
-  { key: 'balkan', families: ['balkan'], label: 'Thracians, Dacians, Illyrians', since: [470, 'Slavs'], fill: 'var(--color-world-balkan)' },
-  { key: 'near-eastern', families: ['near-eastern'], label: 'Assyria, Babylon, the old Near East', since: [-539, 'Peoples of the Caucasus'], fill: 'var(--color-world-near-eastern)' },
+  { key: 'italic', families: ['italic'], label: 'Etruscans and Italic peoples', since: [[-263, 'Ligurians, Veneti, Raeti, Sardinians'], [457, 'Soissons, the last of Roman Gaul']], fill: 'var(--color-world-italic)' },
+  { key: 'balkan', families: ['balkan'], label: 'Thracians, Dacians, Illyrians', since: [[470, 'Slavs']], fill: 'var(--color-world-balkan)' },
+  { key: 'near-eastern', families: ['near-eastern'], label: 'Assyria, Babylon, the old Near East', since: [[-539, 'Peoples of the Caucasus']], fill: 'var(--color-world-near-eastern)' },
   { key: 'nile', families: ['nile'], label: 'Egypt, Kush and Aksum', fill: 'var(--color-world-nile)' },
   { key: 'african', families: ['african'], label: 'Africa', fill: 'var(--color-world-african)' },
   { key: 'arabian', families: ['arabian'], label: 'Arabia', fill: 'var(--color-world-arabian)' },
@@ -304,7 +304,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
                 {powers.map((p) => (
                   <div key={p.key} className="flex items-center gap-1.5 text-ink">
                     <Swatch fill={p.fill} />
-                    {p.since && year >= p.since[0] ? p.since[1] : p.label}
+                    {p.since?.filter(([from]) => year >= from).pop()?.[1] ?? p.label}
                   </div>
                 ))}
               </div>

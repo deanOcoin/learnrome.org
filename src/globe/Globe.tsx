@@ -4,7 +4,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GlobeEngine, type LensAsk, type Pick, type RegionGeo, type RegionGlobe } from './engine';
 import { LensStrip } from './LensStrip';
-import { type LensAt, type LensInfo, type LensKeep, LENS_GROW_MS, LENS_MIN_R, LENS_REST_MS, LENS_SETTLE_MS, LENS_STRIP_ROOM, LENS_YEAR_MS, LENS_SPAN, NOTHING_EARLIER, entryShift, fallbackState, coarse, lensMore, mapFollows, lensWords, shortMap, type ScreenBox, wordsBox, yearBlock, settleShift, shiftedInsets } from './lensPlace';
+import { type LensAt, type LensInfo, type LensKeep, LENS_GROW_MS, LENS_MIN_R, LENS_REST_MS, LENS_SETTLE_MS, LENS_STRIP_ROOM, LENS_YEAR_MS, LENS_SPAN, NOTHING_EARLIER, besideCard, entryShift, fallbackState, coarse, lensMore, mapFollows, lensWords, shortMap, type ScreenBox, wordsBox, yearBlock, settleShift, shiftedInsets } from './lensPlace';
 import { TimeLens, noChange, relationOf, type LensTick } from './TimeLens';
 import { onLensRequest, setLensOpen, setLensReady } from '../lib/lensBridge';
 import { LENS_KM, changedHere, lensBetween, lensCaveats, lensChoiceOf, lensDefault, lensDiff, lensLine, lensState, stateInYear, type LensDeps, type LensState, type RegionShapes } from '../lib/lens';
@@ -231,6 +231,24 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       .filter((k): k is number => k != null)
       .map((k) => ({ index: k, year: P.events[k].year }));
   };
+  /**
+   * what hangs over the map of a phone on its side, in the host's frame with the strip's 8 px of air
+   * (read from the page, so the globe never imports the shell): the year's whole block over its top
+   * (the year's own line alone left the era and the ruler under it beneath the glass at 667x375), and
+   * the folded reading's card over its other end (at 740x360 it lay on the glass's year)
+   */
+  const sideChrome = (host: HTMLElement, free: ScreenBox): { block: ScreenBox | null; card: ScreenBox | null } => {
+    if (!shortMap(host.clientWidth, host.clientHeight)) return { block: null, card: null };
+    const o = host.getBoundingClientRect();
+    const cap = document.querySelector('.stage-caption');
+    const cs = cap && getComputedStyle(cap);
+    const seen = !!cs && cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
+    const c = document.querySelector('.reader-card-btn')?.getBoundingClientRect();
+    return {
+      block: yearBlock(seen ? wordsBox(cap!) : null, o, free),
+      card: c?.width ? { l: c.left - o.left - 8, t: c.top - o.top - 8, r: c.right - o.left + 8, b: c.bottom - o.top + 8 } : null,
+    };
+  };
   const lensFor = (ask: (LensAsk & { keep?: LensKeep }) | null): LensAt | null => {
     const host = hostRef.current;
     const engine = engineRef.current;
@@ -241,23 +259,9 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const h = host.clientHeight;
     const ins = P.insets;
     const free = { l: ins.left, r: w - ins.right, t: ins.top, b: h - ins.bottom };
-    // a phone on its side: the screen's year block stands over the top of the map, and the glass
-    // keeps clear of it (read from the page, so the globe never imports the shell). the whole block
-    // with the strip's air, as the strip measures it: the year's own line alone left the era and the
-    // ruler under it beneath the glass at 667x375
-    let block: ScreenBox | null = null;
-    // and the folded reading's card hangs over the other end: at 740x360 it lay on the glass's year
-    let card: ScreenBox | null = null;
+    // a phone on its side: the glass keeps clear of what hangs over the map
     const short = shortMap(w, h);
-    if (short) {
-      const cap = document.querySelector('.stage-caption');
-      const cs = cap && getComputedStyle(cap);
-      const seen = !!cs && cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
-      block = yearBlock(seen ? wordsBox(cap!) : null, host.getBoundingClientRect(), free);
-      const c = document.querySelector('.reader-card-btn')?.getBoundingClientRect();
-      const o = host.getBoundingClientRect();
-      if (c?.width) card = { l: c.left - o.left - 8, t: c.top - o.top - 8, r: c.right - o.left + 8, b: c.bottom - o.top + 8 };
-    }
+    const { block, card } = sideChrome(host, free);
     const fw = Math.max(1, free.r - free.l);
     const narrow = fw < 600;
     // a path's bar over the top of the map: the glass and its readout keep below it (at 1280x800
@@ -363,14 +367,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         }
       }
     }
-    // left of the folded card with its close button, which stands up on the right of its rim
-    // (TimeLens), and smaller where the year leaves the two no more room
-    const up = (r + 38) * 0.7071;
-    if (card && (near(card, x, y) < r + 4 || near(card, x + up, y - up) < 8)) {
-      const from = Math.max(free.l + 8, block ? block.r : 0);
-      r = Math.min(r, Math.max(LENS_MIN_R, Math.floor((card.l - from - 35) / 1.7071)));
-      x = Math.round(Math.max(from + r, Math.min(x, card.l - Math.max(r, r * 0.7071 + 35))));
-    }
+    if (card) ({ x, r } = besideCard({ x, y, r }, card, Math.max(free.l + 8, block?.r ?? 0)));
     // a window with no room for a glass (a page zoomed in to four times its size) has none
     if (r < LENS_MIN_R) {
       P.onSay?.('No room for the time lens in this window.');
@@ -1240,8 +1237,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         const l = lensRef.current;
         const host = hostRef.current;
         if (l && host) {
-          const shift = entryShift(l, propsRef.current.insets, host.clientWidth, host.clientHeight, sheetDock.current);
-          if (shift?.x !== l.shift?.x || shift?.y !== l.shift?.y) setLens({ ...l, shift });
+          const ins = propsRef.current.insets;
+          const { block, card } = sideChrome(host, { l: ins.left, t: ins.top, r: host.clientWidth - ins.right, b: host.clientHeight - ins.bottom });
+          const g = { ...l, ...(card && besideCard(l, card, Math.max(ins.left + 8, block?.r ?? 0))) };
+          const shift = entryShift(g, ins, host.clientWidth, host.clientHeight, sheetDock.current);
+          if (g.x !== l.x || g.r !== l.r || shift?.x !== l.shift?.x || shift?.y !== l.shift?.y) setLens({ ...g, shift });
         }
         propsRef.current.onLanding?.(Math.max(0, engine.landsAt() - performance.now()));
         return true;

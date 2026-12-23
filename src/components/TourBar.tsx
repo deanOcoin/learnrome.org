@@ -60,7 +60,7 @@ export function OfferWords({ offer }: { offer: StoryOffer }) {
     return (
       <>
         Carry on {storyWords(offer)}
-        <span className="tnum font-normal text-ink-dim" aria-hidden="true">
+        <span className="tnum font-normal opacity-75" aria-hidden="true">
           , from {placeShown(place)}
         </span>
         <span className="sr-only">, from {placeSaid(place)}</span>
@@ -71,7 +71,7 @@ export function OfferWords({ offer }: { offer: StoryOffer }) {
   return (
     <>
       {watchWords(offer)}
-      <span className="tnum font-normal text-ink-dim" aria-hidden="true">
+      <span className="tnum font-normal opacity-75" aria-hidden="true">
         , {storyMinutes(offer.minutes)}
       </span>
       <span className="sr-only">, {offer.minutes} minutes</span>

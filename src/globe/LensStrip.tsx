@@ -114,7 +114,10 @@ export function insideLine(view: LensView, foot: number): { left: number; top: n
 // what floats over the globe that the strip must never cover, measured where it stands: the top bar,
 // the year's block, the path's bar and what takes its row (the offer, the way back, the stops), the
 // folded reading, the opening's card, the globe's buttons and the key
-const CHROME = '.topbar, .stage-caption, .path-bar, .reader-plane, .opening, .ctl-col, .ctl-back-label, [data-key-folded]';
+const CHROME = '.topbar, .stage-caption, .path-bar, .reader-plane, .opening';
+// on a wide map. a narrow one is the lens's: these step aside for it (lens.css, data-lens-open), but
+// a moment after the strip first asks what stands in its way, and it gave its words up for them
+const ASIDE = '.ctl-col, .ctl-back-label, [data-key-folded]';
 
 /** under the lens: what differs, in a sentence; the entries in between, each opening its reading; and what the map cannot say */
 export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen }: StripProps) {
@@ -198,7 +201,7 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
       return { left: b.left - o.left - air, top: b.top - o.top - air, w: b.width + 2 * air, h: b.height + 2 * air };
     };
     const blocks: Box[] = [];
-    for (const n of document.querySelectorAll(CHROME)) {
+    for (const n of document.querySelectorAll(bounds.w - room.left - room.right < 600 ? CHROME : `${CHROME}, ${ASIDE}`)) {
       const b = boxOf(n, 8);
       if (b) blocks.push(b);
     }
@@ -219,7 +222,8 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
     // (a phone on its side with its reading folded is as wide as a desktop's map, and the whole box
     // lay over the glass)
     const wide = R - L >= 600 && !shortMap(bounds.w, bounds.h);
-    const upright = !wide && bounds.h >= bounds.w;
+    // (and a map left narrow beside an open reading, as at 1024x768, is as tall as an upright phone's)
+    const upright = !wide && !shortMap(bounds.w, bounds.h);
     const Wd = Math.max(0, Math.min(340, R - L));
     const clear = (s: Box) => s.top >= T - 0.5 && s.top + s.h <= B + 0.5 && s.left >= L - 0.5 && s.left + s.w <= R + 0.5 && !blocks.some((b) => boxesMeet(s, b));
     /** where a box w wide and h tall stands at this top, clear of the chrome and (unless told not to) the glass, as near as it can to `near` (its left) */
@@ -319,7 +323,8 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
           if (bare && !said) break;
           const h = tall(w, 'line', undefined, bare);
           if (h <= room0) return at('line', h, undefined, bare);
-          for (let n = 4; n >= (bare ? 1 : 2); n--) {
+          // (down to one line, once nothing else is left to drop)
+          for (let n = 4; n >= (bare || !said ? 1 : 2); n--) {
             const hc = tall(w, 'line', n, bare);
             if (hc <= room0) return at('line', hc, n, bare);
           }

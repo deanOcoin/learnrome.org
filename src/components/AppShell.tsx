@@ -924,16 +924,13 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const barW = Math.min(672, rowW);
   const barX = tourLeft + 12 + (rowW - barW) / 2;
   // the key grows up from above the dock or the sheet, and stops short of the year (side), the top
-  // bar, and the path row wherever it runs above the key from the left edge. open, the key is never
-  // shorter than 72px (Legend), so where the row leaves it less room than that it waits for the
-  // path (or the offer) to end or the sheet to go down: under the row it could be neither read nor
-  // folded
+  // bar, and the path row wherever it runs above the key from the left edge
   const tourOverKey = rowShown && (!side || tourLow);
   const keyBottom = vp.h - controlsBottom;
   // (open, it stands two gaps under this line, so one gap under the year's block)
   const keyCeil = Math.max(side ? yearFoot - GAP : topH, tourOverKey ? tourTop + tourH : 0);
-  // (a phone's key opens as a panel over the foot of the screen when it has too little room, so
-  // there only the folded pill, 40px, has to clear the row)
+  // (with too little room it opens as a panel over the foot of the window, so only the folded pill
+  // has to clear the row)
   // and on a short screen on its side (a phone's browser bars take its height) the folded key must
   // also clear the year block above it, measured, since the ruler's line can take two lines: it
   // stood on Principate and Trajan's name in Safari. where it can't stand under the block it stands
@@ -962,7 +959,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const keyUnderYear = !side || !yearBox || keyBottom - pillH >= yearBox.bottom + GAP / 2;
   // beside the block: from its right edge to the globe's buttons, room for the pill (about 90 px)
   const keyBesideYear = !keyUnderYear && !!yearBox && vp.w - Math.max(ctlRight, controlsRight + 48 + GAP) - (yearBox.right + GAP) >= 90;
-  const keyFits = (!tourOverKey || keyBottom - (side ? 72 : 40) >= tourTop + tourH + GAP / 2) && (keyUnderYear || keyBesideYear);
+  const keyFits = (!tourOverKey || keyBottom - (side ? pillH : 40) >= tourTop + tourH + GAP / 2) && (keyUnderYear || keyBesideYear);
   const keyLeft = keyBesideYear && yearBox ? Math.round(yearBox.right + GAP) : GAP;
 
   // the folded key (and the filter chip beside it), measured: a card raised low on the globe lay

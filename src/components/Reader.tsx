@@ -367,8 +367,9 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
           )}
         </span>
         {/* two lines, so the next title can be read whole before it's chosen, balanced so the
-            second is never one word on its own */}
-        <span className="mt-0.5 line-clamp-2 text-balance text-[12.5px] font-medium leading-[1.3] text-ink">{label}</span>
+            second is never one word on its own; a third for the few that need one (cut at two, a
+            title set to the right lost its end with no ellipsis to say so) */}
+        <span className="mt-0.5 line-clamp-3 text-balance text-[12.5px] font-medium leading-[1.3] text-ink">{label}</span>
       </span>
     </button>
   );
