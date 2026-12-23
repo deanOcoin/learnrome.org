@@ -758,6 +758,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   }, [brief, allParagraphs, minutes]);
 
   const tags = event.tags;
+  // a path's line for this stop, which its bar has no room for on a phone on its side
+  const pathNote = !sheet && app.tour && app.tourPos >= 0 ? app.activeTour?.notes?.[event.id] : undefined;
   // on a phone nothing else says who ruled: the caption over the globe is a desktop's
   const who = whoRuledIn(sheet, event.year, rulerIndex);
   // a theme turned on from this line says so right under it, with the way to turn it off: the
@@ -858,6 +860,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   return (
     <article ref={articleRef} className={bare ? '' : 'scroll-slim h-full overflow-y-auto px-6 py-6'} aria-label="Event details">
       <LightDots card={cardRef} arrival={app.arrival} cadence={cadence} count={diff.length} />
+      {pathNote && <p className="hidden pr-9 pt-3 text-pretty text-[12.5px] leading-snug text-ink-dim short:block">{pathNote}</p>}
       {/* the title first, as a page's headline is. in the side reader its first line keeps clear of
           the fold button; a landscape phone has about 170px for the whole reader, and a smaller
           title leaves room to read */}

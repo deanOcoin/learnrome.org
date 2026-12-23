@@ -907,9 +907,11 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // one is counted from the start, so nothing moves as the line comes in
   const [yearBox, setYearBox] = useState<{ bottom: number; right: number } | null>(null);
   const yearFoot = Math.max(topH + 111, yearBox?.bottom ?? 0);
-  // (on the shortest phones on their side the two do not both fit over the timeline: there it stays
-  // where one line of the block's foot goes under it, rather than lie on the timeline's words)
-  const underYear = Math.max(topH + 104, Math.min(yearFoot + GAP / 2, vp.h - timelineH - GAP - tourH));
+  // (a phone on its side under its browser's bars is too short for the two over the timeline: the
+  // row lay on it, on the stop that says to drag it. there the era and who ruled give it their place)
+  const overTimeline = vp.h - timelineH - GAP - tourH;
+  const yearBare = rowShown && tourLow && overTimeline < topH + 104;
+  const underYear = yearBare ? Math.max(topH + 72, overTimeline) : Math.min(yearFoot + GAP / 2, overTimeline);
   const tourTop = !side ? rowTopOverSheet : tourLow ? underYear : topH + 4;
   const tourLeft = side && !tourLow ? captionW : 0;
   // it only has to stop short where the column actually reaches it
@@ -1280,7 +1282,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           only then: its sheet and timeline stay with the reading at 1000 BCE, and a globe of 14 CE
           under them with no year of its own said the wrong one */}
       <AppProvider value={yearApp}>
-        {side && <YearCaption top={topH + 10} left={16} receded={openingUp && openingShown && !filming} />}
+        {side && <YearCaption top={topH + 10} left={16} receded={openingUp && openingShown && !filming} bare={yearBare} />}
         {!side && (yearUp || yearFading) && (
           <div className={yearUp ? 'year-in' : 'year-out'}>
             <YearCaption top={topH + 10} left={16} receded={openingUp && openingShown && !filming} />

@@ -11,6 +11,7 @@ import { formatYear, type RomeEvent } from '../types';
 import { useApp } from '../lib/useAppState';
 import { motionOK, useStepCadence } from '../lib/motion';
 import { timePassed } from '../lib/timeWords';
+import { lensOpen, subscribeLens } from '../lib/lensBridge';
 import { useHeadingPlace, useNeighbours, useReadingProgress } from './Reader';
 import { useSheetScroller, type SnapId } from './BottomSheet';
 import { usePageTurn } from './PanelContent';
@@ -74,8 +75,10 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
   const stopCount = app.tourSteps.length;
   // the path's line for its stop, where it has one (the first path's first eight, on how the app
   // works). here and not in the reading: most are about the globe, and the sheet folds to a peek for
-  // them (Tour.globe), which took the line away with the reading it stood in
-  const hint = path ? path.notes?.[app.event.id] : undefined;
+  // them (Tour.globe), which took the line away with the reading it stood in. not while the time
+  // lens has the map: its own words stand over the sheet, and need the room
+  const lensUp = useSyncExternalStore(subscribeLens, lensOpen, () => false);
+  const hint = path && !lensUp ? path.notes?.[app.event.id] : undefined;
 
   const prevLabel = nb.prev && !nb.onPath ? formatYear(nb.prev.year) : '';
   const nextLabel = nb.next && !nb.onPath ? formatYear(nb.next.year) : '';

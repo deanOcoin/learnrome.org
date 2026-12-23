@@ -245,8 +245,9 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
     </button>
   );
   const line = (note || offer) && (
-    // under the name: what to notice at this stop, then its story
-    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 pb-0.5 pr-2 ${phone ? 'pt-0.5' : 'pt-1'}`}>
+    // under the name: what to notice at this stop, then its story. not on a phone on its side, where
+    // the three rows covered the timeline: there the reading says the line (EventPanel)
+    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 pb-0.5 pr-2 ${phone ? 'pt-0.5' : 'pt-1 short:hidden'}`}>
       {note && <p className="min-w-0 flex-[1_1_16rem] text-pretty text-[12.5px] leading-snug text-ink">{note}</p>}
       {offer && (
         <button

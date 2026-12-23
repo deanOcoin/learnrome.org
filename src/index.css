@@ -997,6 +997,10 @@ svg path[data-region]:focus-visible {
 .stage-caption.is-receded .era-line {
   opacity: 0.6;
 }
+/* its room is kept: what stands clear of the block is not moved by it */
+.stage-caption.is-bare > :not(:first-child) {
+  visibility: hidden;
+}
 .year-face {
   transition: color 400ms ease;
 }
