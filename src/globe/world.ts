@@ -103,15 +103,17 @@ export function drawOrder(a: ActivePhase, outer = false): number {
 // (after a lost context) wraps the same parsed file in a new World
 const notesIn = new WeakSet<CompiledWorld>();
 
+// the year on screen, the lens's, and two a hand may be going back and forth between
+const KEEP_YEARS = 4;
+
 export class World {
   private phaseCache = new Map<string, { rings: LonLat[][]; outer: LonLat[][]; borders: () => LonLat[][]; box: Box }>();
   private lines: (LonLat[] | undefined)[] = [];
   private zones: { z: CompiledZone; rings: LonLat[][]; box: Box }[];
-  // one year at a time: a step asks for the same year from the fills, the names, the selection
-  // and every hover, and the answer never changes
-  private memoYear = NaN;
-  private memoActive: ActivePhase[] = [];
-  private memoPicking: ActivePhase[] = [];
+  // the last few years asked for: a step asks for the same year from the fills, the names, the
+  // selection and every hover, the time lens asks for its own year between them, and the answer
+  // never changes. picking (drawOrder's) is made only for a year a point is asked about
+  private memo = new Map<number, { active: ActivePhase[]; picking?: ActivePhase[] }>();
   // the first year each point was known; a point's arrays come from the compiled file and keep
   // their identity, so they can key the memo directly
   private knownSince = new WeakMap<LonLat, number | null>();
@@ -210,7 +212,8 @@ export class World {
   }
 
   active(year: number): ActivePhase[] {
-    if (year === this.memoYear) return this.memoActive;
+    const known = this.memo.get(year);
+    if (known) return known.active;
     const out: ActivePhase[] = [];
     for (const p of this.data.polities) {
       const index = p.phases.findIndex((ph) => year >= ph.from && year <= ph.to);
@@ -230,11 +233,10 @@ export class World {
     // great powers first, then by size: the order names and fills are handed out in (the stencil
     // order itself is drawOrder's)
     out.sort((a, b) => a.polity.rank - b.polity.rank || b.phase.areaKm2 - a.phase.areaKm2);
-    this.memoYear = year;
-    // shared by every caller until the year changes: read it, never sort or splice it
-    this.memoActive = out;
-    this.memoPicking = [...out].sort((a, b) => drawOrder(a) - drawOrder(b));
-    return this.memoActive;
+    // shared by every caller while it is kept: read it, never sort or splice it
+    this.memo.set(year, { active: out });
+    if (this.memo.size > KEEP_YEARS) this.memo.delete(this.memo.keys().next().value!);
+    return out;
   }
 
   /** zones the Mediterranean world knew of by this year */
@@ -368,8 +370,9 @@ export class World {
 
   /** the polity drawn at a point: held land in draw order first, then outer reach, as the fills stack */
   polityAt(pt: LonLat, year: number): ActivePhase | null {
-    this.active(year);
-    const order = this.memoPicking;
+    const active = this.active(year);
+    const m = this.memo.get(year)!;
+    const order = (m.picking ??= active.map((a) => [drawOrder(a), a] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]));
     for (const a of order) if (inBox(pt, a.box) && a.rings.some((r) => inRing(pt, r))) return a;
     for (const a of order) if (inBox(pt, a.box) && a.outer.some((r) => inRing(pt, r))) return a;
     return null;
