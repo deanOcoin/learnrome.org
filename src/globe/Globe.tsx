@@ -4,7 +4,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GlobeEngine, type LensAsk, type Pick, type RegionGeo, type RegionGlobe } from './engine';
 import { LensStrip } from './LensStrip';
-import { type LensAt, type LensInfo, type LensKeep, LENS_GROW_MS, LENS_STRIP_ROOM, LENS_YEAR_MS, LENS_SPAN, NOTHING_EARLIER, fallbackState, coarse, lensMore, mapFollows, lensWords, type ScreenBox, wordsBox, yearBlock, settleShift, shiftedInsets } from './lensPlace';
+import { type LensAt, type LensInfo, type LensKeep, LENS_GROW_MS, LENS_MIN_R, LENS_REST_MS, LENS_SETTLE_MS, LENS_STRIP_ROOM, LENS_YEAR_MS, LENS_SPAN, NOTHING_EARLIER, fallbackState, coarse, lensMore, mapFollows, lensWords, type ScreenBox, wordsBox, yearBlock, settleShift, shiftedInsets } from './lensPlace';
 import { TimeLens, noChange, relationOf, type LensTick } from './TimeLens';
 import { onLensRequest, setLensOpen, setLensReady } from '../lib/lensBridge';
 import { LENS_KM, changedHere, lensBetween, lensCaveats, lensChoiceOf, lensDefault, lensDiff, lensLine, lensState, stateInYear, type LensDeps, type LensState, type RegionShapes } from '../lib/lens';
@@ -179,8 +179,9 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // the reading is a sheet under the map (a phone, a tablet upright, a short window): it drops to its
   // peek as the lens opens, so the glass waits for that and the map follows the glass, at any width.
   // the shell's own rule (useViewport), never the user agent
+  const vp = useViewport();
   const sheetDock = useRef(false);
-  sheetDock.current = useViewport().dock === 'bottom';
+  sheetDock.current = vp.dock === 'bottom';
   // the world layer has come: the lens can compare powers, places and how much was known
   const [worldIn, setWorldIn] = useState(false);
   const lensDeps = (): LensDeps | null => (regionsRef.current ? { regions: regionsRef.current, world: worldRef.current, works: loreNow.current.works } : null);
@@ -289,8 +290,12 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       // its own change moved), not whatever is mid-screen (the Twelve Tables opened over Athens)
       else if (!ask.keep) center = eventPlace(P.events[k0])?.at ?? ownChangeAt(k0);
     }
-    // the second look, once the camera has brought the ground under where the glass goes
-    if (ask.keep) ({ state, radiusKm, pair } = ask.keep);
+    // the second look, once the camera has brought the ground under where the glass goes; or a lens
+    // that was open as the window changed, on the ground it was over
+    if (ask.keep) {
+      ({ state, radiusKm, pair } = ask.keep);
+      center = ask.keep.center ?? center;
+    }
     if (ask.at) center = ask.at;
     else if (ask.x != null && ask.y != null) center = engine.groundAt(ask.x - sh.x, ask.y - sh.y);
     if (!center) center = engine.groundAt((free.l + free.r) / 2 - sh.x, (free.t + free.b) / 2 - sh.y);
@@ -351,6 +356,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         }
       }
     }
+    // a window with no room for a glass (a page zoomed in to four times its size) closes an open one
+    if (ask.keep?.center && r < LENS_MIN_R) {
+      P.onSay?.('No room for the time lens in this window.');
+      return null;
+    }
     // on a phone the strip can only go under the glass: where the map is tall enough, the glass sits
     // up enough to leave it room, but never back over the year block it stepped below (at 667x375 it
     // went up over the era and the ruler). a tablet's map is wide: its strip goes under, over or beside
@@ -360,12 +370,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     }
     // and the map moves with it: the camera brings the place under the glass, so the ground compared
     // is the ground the entry is about (a phone's width, or a sheet under the map at any width; beside
-    // the reading the glass is on its place already, or held off the reading's edge)
-    const shift = mapFollows(sheetDock.current, fw) && p && inFree(p) ? { x: Math.round(x - p.x), y: Math.round(y - p.y) } : { x: 0, y: 0 };
+    // the reading the glass is on its place already, or held off the reading's edge). and at any width
+    // for one placed again: the ground it was over comes with it
+    const shift = (ask.keep?.center || mapFollows(sheetDock.current, fw)) && p && inFree(p) ? { x: Math.round(x - p.x), y: Math.round(y - p.y) } : { x: 0, y: 0 };
     const ground = (gx: number, gy: number) => engine.groundAt(gx - shift.x - sh.x, gy - shift.y - sh.y);
     // it never opens on nothing: what the glass will show once the camera has settled
     const geo = lensGeo({ x, y, r }, ground);
-    const shows = !!geo && lensDiff(i, state, geo.center, geo.radiusKm, deps).layers.length > 0;
+    const shows = !!ask.keep?.empty || (!!geo && lensDiff(i, state, geo.center, geo.radiusKm, deps).layers.length > 0);
     // the ground asked for is off the free area, or the entry's own circle is not what the glass would
     // show (it covers less ground at this zoom): the camera brings the circle under the glass first,
     // and the glass opens once it has landed. for the entry's own lens the circle fills the glass,
@@ -394,7 +405,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         // the reader has moved on during the flight: the lens was for the entry they left
         if (propsRef.current.event.id !== askedOn) return closeLensRef.current();
         lensPending.current = false;
-        finishLensRef.current(lensForRef.current({ ...ask, at: c, placed: true, r: own ? r : ask.r, keep: { state: s, radiusKm, pair } }));
+        finishLensRef.current(lensForRef.current({ ...ask, at: c, placed: true, r: own ? r : ask.r, keep: { ...ask.keep, state: s, radiusKm, pair } }));
       }, wait + 40);
       return null;
     }
@@ -411,8 +422,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   lensForRef.current = lensFor;
   // what had the keyboard when the lens was asked for: it has it back when the lens closes
   const lensOpener = useRef<HTMLElement | null>(null);
+  // whether the glass takes the keyboard as it opens: always, but for one placed again in a window
+  // that changed while the keyboard was somewhere else (in the search, say)
+  const lensKeys = useRef(true);
   /** open a lens, growing out of the entry's place (at once under reduced motion) */
+  const opened = useRef<{ lens: LensAt | null; at: number }>({ lens: null, at: 0 });
   const openLens = (l: LensAt | null) => {
+    opened.current = { lens: l, at: performance.now() };
     setLens(l);
     setGrow(l && motionOK() ? 0 : 1);
   };
@@ -422,12 +438,12 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // bring its ground under the glass
   const lensPending = useRef(false);
   const pendingAsk = useRef(0);
-  /** the lens asked for is placed (or not): open it with the keyboard in it, or say it stays shut */
+  const asked = useRef<LensAsk & { keep?: LensKeep }>({});
+  /** the lens asked for is placed (or not): open it, or say it stays shut */
   const finishLens = (l: LensAt | null) => {
     if (lensPending.current) return;
     openLensRef.current(l);
-    if (l) requestAnimationFrame(() => document.querySelector<HTMLElement>('.time-lens')?.focus({ preventScroll: true }));
-    else if (!lensRef.current) setLensOpen(false);
+    if (!l && !lensRef.current) setLensOpen(false);
   };
   const finishLensRef = useRef(finishLens);
   finishLensRef.current = finishLens;
@@ -440,9 +456,11 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const askLens = (ask: LensAsk & { keep?: LensKeep }) => {
     window.clearTimeout(pendingAsk.current);
     lensPending.current = false;
+    asked.current = ask;
+    if (!ask.keep) lensKeys.current = true;
     const engine = engineRef.current;
     const host = hostRef.current;
-    if (!engine || !host) return;
+    if (!engine || !host || engine.storyActive) return;
     if (!lensRef.current) lensOpener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     const P = propsRef.current;
     if (lensRef.current || !mapFollows(sheetDock.current, host.clientWidth - P.insets.left - P.insets.right)) return finishLens(lensForRef.current(ask));
@@ -941,6 +959,32 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     ro.observe(host);
     return () => ro.disconnect();
   }, []);
+  // the window resized, the phone turned, or the reading folded or opened under an open lens (or one
+  // still on its way): its size and its place are the old map's, and it lay over the year, who ruled and
+  // the timeline, or behind the reading. it goes, and once the new size has held still it is asked for
+  // again on its own ground and year, so it opens as a fresh one does, the sheet dropping to its peek
+  // for it. a hand on it keeps it there till it lets go
+  const [lensInHand, setLensInHand] = useState(false);
+  const layout = `${vp.w},${vp.h},${vp.dock},${insets.right}`;
+  const laidFor = useRef(layout);
+  useEffect(() => {
+    if (laidFor.current === layout || lensInHand || lens !== settled) return;
+    laidFor.current = layout;
+    if (lens) {
+      // one that has only just opened, untouched, in a window still being pulled about: what it was
+      // asked for is asked for again (measured each time, the ground crept off under a slow pull)
+      if (lens !== opened.current.lens || performance.now() - opened.current.at > LENS_SETTLE_MS) {
+        // off the planet: no ground to keep
+        if (!lensGeoNow) return closeLens();
+        asked.current = { keep: { ...lensGeoNow, state: { index: lens.index, year: lens.year }, pair: lens.pair, empty: !!lensInfo?.empty } };
+      }
+      lensKeys.current = !!document.activeElement?.closest('[class^="time-lens"]');
+    } else if (!lensPending.current) return;
+    closeLens();
+    lensPending.current = true;
+    pendingAsk.current = window.setTimeout(() => askLensRef.current(asked.current), LENS_REST_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout, lensInHand, lens, settled]);
   // Escape closes the lens before anything else it would close
   useEffect(() => {
     const onEsc = (e: KeyboardEvent) => {
@@ -989,8 +1033,12 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   useEffect(() => () => setLensReady(false), []);
   const lensIsOpen = !!lens;
   useEffect(() => {
-    if (lensIsOpen) return;
+    if (lensIsOpen) {
+      if (lensKeys.current) document.querySelector<HTMLElement>('.time-lens')?.focus({ preventScroll: true });
+      return;
+    }
     lensHeld.current = false;
+    setLensInHand(false);
     const back = lensOpener.current;
     lensOpener.current = null;
     // only if the keyboard was in the lens as it closed: a press elsewhere has put it where it wants
@@ -1450,6 +1498,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
           lensHeld.current = held;
           if (held) setTip((t) => (t?.held ? t : null));
         }}
+        onHand={setLensInHand}
       />
     )}
     {lens && !growing && dataReady && lensInfo && !lensInfo.empty && lensInfo.line && (

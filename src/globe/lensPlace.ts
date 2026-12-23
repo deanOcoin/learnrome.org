@@ -28,17 +28,28 @@ export interface LensInfo {
   notes: string[];
 }
 
-/** what a lens asked for keeps while the camera brings its ground under the glass */
+/** what a lens asked for keeps while the camera brings its ground under the glass, or the window it was open in changes */
 export interface LensKeep {
   state: LensState;
   radiusKm: number;
   pair: LensAt['pair'];
+  /** a lens that was open as the window changed: the middle of its ground, and whether nothing differed there, as nothing may still */
+  center?: LonLat;
+  empty?: boolean;
 }
 
 // how long the lens takes to grow out of the entry's place
 export const LENS_GROW_MS = 240;
 // the room under the glass a phone's strip needs: its line, an entry or two and a note
 export const LENS_STRIP_ROOM = 170;
+// the smallest glass (its radius) an open lens is placed again as, just wide enough for its year: a
+// window with room for less closes it
+export const LENS_MIN_R = 36;
+// how long a window's new size holds still before the lens that was open in it is placed again
+export const LENS_REST_MS = 250;
+// how long after the glass opens the ground under it is not yet read right: the map glides under it,
+// and is looked at twice a second
+export const LENS_SETTLE_MS = 1200;
 // the quickest the glass takes one year after another while its rim turns
 export const LENS_YEAR_MS = 70;
 // the years the rim runs through, the corpus's own: the epilogue's few entries after 476 are

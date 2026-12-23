@@ -59,6 +59,8 @@ interface Props {
   onClose: () => void;
   /** a hand or the keyboard has it: the globe's cards stay down */
   onHeld: (held: boolean) => void;
+  /** a finger or the mouse is down on it: it is not placed again under a hand */
+  onHand: (down: boolean) => void;
 }
 
 // the rim leaves a gap this wide (degrees) either side of its foot, where time begins and ends:
@@ -348,6 +350,7 @@ export function TimeLens(props: Props) {
           const cy = rect.top + view.r;
           pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
           props.onHeld(true);
+          props.onHand(true);
           // a second finger: the two turn the rim between them
           if (pointers.current.size === 2) {
             const [p, q] = [...pointers.current.values()];
@@ -411,6 +414,7 @@ export function TimeLens(props: Props) {
         onPointerUp={(e) => {
           const h = hand.current;
           pointers.current.delete(e.pointerId);
+          if (!pointers.current.size) props.onHand(false);
           const el = e.currentTarget;
           el.classList.remove('time-lens-held', 'time-lens-turning');
           if (h?.mode === 'twist') {
@@ -439,6 +443,7 @@ export function TimeLens(props: Props) {
         }}
         onPointerCancel={(e) => {
           pointers.current.delete(e.pointerId);
+          if (!pointers.current.size) props.onHand(false);
           hand.current = null;
           setLeaving(false);
           e.currentTarget.classList.remove('time-lens-held', 'time-lens-turning');
