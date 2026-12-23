@@ -439,14 +439,13 @@
 }
 
 /* the play speed beside the key (AppShell, PlaySpeed): the one in use underlined in gold, as every
-   chosen state is */
+   chosen state is (its own classes draw the line) */
 .play-speed {
   transition: color var(--dur-quick) ease, background-color var(--dur-quick) ease;
 }
 .play-speed[aria-pressed='true'] {
   color: var(--color-ink);
   background: none;
-  box-shadow: inset 0 -1px 0 var(--color-accent);
 }
 @media (hover: hover) {
   .play-speed:hover {

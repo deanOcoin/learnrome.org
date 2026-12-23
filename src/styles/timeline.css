@@ -351,6 +351,19 @@
   }
 }
 
+/* forced colors take the scrim away (scrim.css) and leave what is drawn in svg as it is, gray and
+   gold on the bare map: the dock gets a ground, and the strip, which paints from these tokens, the
+   reader's own colors (a light theme's too) */
+@media (forced-colors: active) {
+  .glass.dock-frame {
+    --color-ink: CanvasText;
+    --color-ink-dim: CanvasText;
+    --color-panel: Canvas;
+    --color-accent: Highlight;
+    background: Canvas;
+  }
+}
+
 /* the bar's switch ('One era', 'Whole story') under a finger: each half reaches past the switch's
    own edge, down into the row of names, where nothing is set under it (the dock clips what
    reaches up past its rim, so the room is found below) */
