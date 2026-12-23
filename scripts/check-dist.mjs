@@ -57,7 +57,10 @@ const files = walk(dist);
 const has = new Set(files);
 const text = (p) => readFileSync(join(dist, p), 'utf8');
 const html = files.filter((f) => f.endsWith('.html'));
-const assets = files.filter((f) => f.startsWith('assets/'));
+// the globe's tiles, in a folder named for their set (vite.config.ts); section 4 holds them to public/earth
+const TILE = /^assets\/earth-[0-9a-f]{8}\//;
+const tiles = files.filter((f) => TILE.test(f));
+const assets = files.filter((f) => f.startsWith('assets/') && !TILE.test(f));
 const scripts = assets.filter((f) => f.endsWith('.js'));
 const sheets = assets.filter((f) => f.endsWith('.css'));
 
@@ -208,10 +211,18 @@ const fromPublic = otherCommit
     ? walk(publicDir)
     : [];
 if (!otherCommit) {
+  const { rev } = JSON.parse(readFileSync(join(root, 'src/lib/earth.gen.json'), 'utf8'));
+  // where a file of public/ is in the build: the same place, but for the tiles
+  const placeOf = (f) => (f.startsWith('earth/') ? f.replace(/^earth/, `assets/earth-${rev}`) : f);
+  const wanted = new Set();
   for (const f of fromPublic) {
-    if (!has.has(f)) bad(`${f}: in public/ but not in the build`);
-    else if (!readFileSync(join(publicDir, f)).equals(readFileSync(join(dist, f)))) bad(`${f}: differs from public/${f}`);
+    if (f === 'earth/manifest.json') continue;
+    const p = placeOf(f);
+    wanted.add(p);
+    if (!has.has(p)) bad(`${p}: in public/ but not in the build`);
+    else if (!readFileSync(join(publicDir, f)).equals(readFileSync(join(dist, p)))) bad(`${p}: differs from public/${f}`);
   }
+  for (const f of tiles) if (!wanted.has(f)) bad(`${f}: a tile that is not in public/earth`);
 }
 const referenced = new Set();
 for (const f of [...html, ...scripts, ...sheets]) {
@@ -264,7 +275,7 @@ for (const f of [...rulerPages, 'rulers/index.html'].filter((p) => has.has(p))) 
 }
 if (rulersHere && listedRulers.size < 90) bad(`only ${listedRulers.size} rulers' pages`);
 if (!rulersHere) console.log("no rulers' pages: a build from before them");
-const own = new Set([...fromPublic, ...assets, ...pages, ...rulerPages, ...rulerCoins, 'index.html', '404.html', 'events/index.html', 'rulers/index.html', 'sitemap.xml']);
+const own = new Set([...fromPublic, ...tiles, ...assets, ...pages, ...rulerPages, ...rulerCoins, 'index.html', '404.html', 'events/index.html', 'rulers/index.html', 'sitemap.xml']);
 for (const f of files) {
   if (own.has(f)) continue;
   if (ADDED_BY_DEPLOY.has(f)) console.log(`${f}: added by the deploy, not the build`);
@@ -273,7 +284,7 @@ for (const f of files) {
 for (const f of ['404.html', 'events/index.html', ...(rulersHere ? ['rulers/index.html'] : [])]) if (!has.has(f)) bad(`${f}: missing`);
 
 console.log(
-  `${files.length} files: ${fromPublic.length} from public/, ${assets.length} under assets/, ${pages.length} reading pages (${listed.size} entries, ${moved} moved), ${rulerPages.length} rulers' pages and ${rulerCoins.length} coins, ${html.length} html in all`
+  `${files.length} files: ${tiles.length} tiles, ${fromPublic.filter((f) => !f.startsWith('earth/') || otherCommit).length} others from public/, ${assets.length} built under assets/, ${pages.length} reading pages (${listed.size} entries, ${moved} moved), ${rulerPages.length} rulers' pages and ${rulerCoins.length} coins, ${html.length} html in all`
 );
 if (problems.length) {
   console.error(problems.slice(0, 40).join('\n'));

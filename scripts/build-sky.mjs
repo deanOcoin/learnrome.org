@@ -1,4 +1,4 @@
-// packs the Yale Bright Star Catalogue (5th ed., public domain) into public/sky/stars.bin:
+// packs the Yale Bright Star Catalogue (5th ed., public domain) into src/globe/stars.bin:
 // every star to about magnitude 6.5, J2000 positions, the globe precesses them to the year shown.
 // per star, four little-endian uint16: right ascension, declination, magnitude, B-V colour
 
@@ -32,7 +32,7 @@ stars.forEach(([ra, dec, mag, bv], i) => {
   buf.writeUInt16LE(q((mag + 2) * 1000), i * 8 + 4);
   buf.writeUInt16LE(q((bv + 0.5) * 10000), i * 8 + 6);
 });
-const out = join(root, 'public/sky/stars.bin');
+const out = join(root, 'src/globe/stars.bin');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, buf);
 console.log(`${stars.length} stars, brightest ${stars[0][2]}, faintest ${stars[stars.length - 1][2]}, ${buf.length} bytes`);

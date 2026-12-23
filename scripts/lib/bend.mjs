@@ -322,9 +322,12 @@ export async function theBend() {
   const rivers = JSON.parse(readFileSync(join(root, 'src/data/terrain/generated/rivers.gen.json'), 'utf8')).rivers;
   const crests = JSON.parse(readFileSync(join(root, 'scripts/seed/lines/crests.json'), 'utf8')).crests;
   const lines = [];
-  for (const parts of Object.values(rivers)) for (const flat of parts) {
+  for (const parts of Object.values(rivers)) for (const steps of parts) {
+    // a first point and the steps from it, in thousandths of a degree (build-rivers.mjs)
     const line = [];
-    for (let i = 0; i < flat.length; i += 2) line.push([flat[i], flat[i + 1]]);
+    let x = 0;
+    let y = 0;
+    for (let i = 0; i < steps.length; i += 2) line.push([(x += steps[i]) / 1000, (y += steps[i + 1]) / 1000]);
     lines.push(line);
   }
   for (const c of Object.values(crests)) lines.push(c);

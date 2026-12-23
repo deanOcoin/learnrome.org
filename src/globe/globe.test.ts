@@ -3,7 +3,7 @@
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Vector3 } from 'three';
-import { angleBetween, capOf, densify, inPolygon, toLonLat, toVec } from './geo';
+import { angleBetween, capOf, densify, inPolygon, toLonLat, toVec, boxOf, inBox } from './geo';
 import { GlobeCamera, planFlight, stepFlight, viewAt, MIN_DISTANCE, MAX_DISTANCE } from './camera';
 import { Controls } from './controls';
 import { skyMatrix } from './stars';
@@ -415,11 +415,13 @@ describe('picking follows the draw order', () => {
           { a, order: drawOrder(a), rings: a.rings },
           { a, order: drawOrder(a, true), rings: a.outer },
         ])
+        // a box round each ring, asked first: a bent border has hundreds of points
+        .map((l) => ({ ...l, rings: l.rings.map((r) => ({ r, box: boxOf([r]) })) }))
         .sort((x, y) => x.order - y.order);
       for (let lon = -20; lon <= 140; lon += 2.5) {
         for (let lat = -10; lat <= 60; lat += 2.5) {
           const pt: [number, number] = [lon, lat];
-          const top = layers.find((l) => l.rings.some((r) => inPolygon(pt, [r])))?.a ?? null;
+          const top = layers.find((l) => l.rings.some(({ r, box }) => inBox(pt, box) && inPolygon(pt, [r])))?.a ?? null;
           expect(w.polityAt(pt, year)?.polity.id ?? null, `${year} at ${lon},${lat}`).toBe(top?.polity.id ?? null);
         }
       }
@@ -520,7 +522,7 @@ describe('a tile source when tiles fail', () => {
     vi.restoreAllMocks();
   });
 
-  const levelOf = (url: string) => Number(url.split('/')[3]);
+  const levelOf = (url: string) => Number(url.split('/')[4]);
   // node's own, left running while the page's clock and timers are faked
   const tick = () => new Promise<void>((r) => (globalThis as unknown as { setImmediate: (fn: () => void) => void }).setImmediate(r));
 
@@ -554,7 +556,7 @@ describe('a tile source when tiles fail', () => {
   const most = (pick: (url: string) => boolean) => Math.max(0, ...[...asked].filter(([u]) => pick(u)).map(([, n]) => n));
   const ok = () => new Response(real as Uint8Array<ArrayBuffer>);
   // every other tile of the deepest level, so failures never come twenty in a row
-  const odd = (url: string) => levelOf(url) === 5 && Number(url.split('/')[4]) % 2 === 1;
+  const odd = (url: string) => levelOf(url) === 5 && Number(url.split('/')[5]) % 2 === 1;
 
   it('a healthy source asks for each tile once', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

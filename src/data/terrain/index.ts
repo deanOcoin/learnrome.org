@@ -9,5 +9,14 @@ export type { At, Feature, River } from './types';
 
 export { FEATURES, RIVERS };
 
-/** each river's lines by its id, every line a flat run of lon, lat (scripts/build-rivers.mjs) */
-export const COURSES = (courses as unknown as { rivers: Record<string, number[][]> }).rivers;
+/** each river's lines by its id, every line a flat run of lon, lat. the file has them as a first
+ *  point and the steps from it, in thousandths of a degree (scripts/build-rivers.mjs) */
+export const COURSES: Record<string, number[][]> = Object.fromEntries(
+  Object.entries((courses as unknown as { rivers: Record<string, number[][]> }).rivers).map(([id, lines]) => [
+    id,
+    lines.map((steps) => {
+      const sum = [0, 0];
+      return steps.map((d, i) => (sum[i % 2] += d) / 1000);
+    }),
+  ])
+);

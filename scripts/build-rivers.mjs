@@ -176,8 +176,12 @@ for (const r of RIVERS) {
   console.log(`  ${r.id.padEnd(16)} ${String(lines.length).padStart(2)} ${lines.length === 1 ? 'line ' : 'lines'} ${String(points).padStart(5)} points`);
 }
 
+// each line as its first point and the steps from it, in whole thousandths of a degree: the same
+// courses in half the bytes. src/data/terrain/index.ts puts them back
+const steps = (line) => line.map((v, i) => Math.round(v * 1000) - (i > 1 ? Math.round(line[i - 2] * 1000) : 0));
+
 // a river to a row, in the authored order, so a change to one is a change to one line of the file
-const rows = Object.entries(rivers).map(([id, lines]) => `${JSON.stringify(id)}:${JSON.stringify(lines)}`);
+const rows = Object.entries(rivers).map(([id, lines]) => `${JSON.stringify(id)}:${JSON.stringify(lines.map(steps))}`);
 const text = `{"source":${JSON.stringify(SOURCE)},"rivers":{\n${rows.join(',\n')}\n}}\n`;
 const bytes = Buffer.byteLength(text);
 const size = `${rows.length} rivers, ${total} points, ${bytes} bytes (${(bytes / 1024).toFixed(0)} KB)`;

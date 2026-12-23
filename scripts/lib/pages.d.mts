@@ -58,6 +58,7 @@ export function renderSite(input: {
   formatYear: (year: number) => string;
   site: string;
   sheet: string;
+  font: string;
   policy: string;
   rulers: PageRulers;
 }): Map<string, string>;

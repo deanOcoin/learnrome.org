@@ -62,9 +62,11 @@ describe('public/_headers', () => {
     expect(value('x-permitted-cross-domain-policies')).toBe('none');
     // every shipped feature the app does not use, which is all of them. experimental names are
     // left out: one a browser later drops turns into a console line on every page load
-    // but writing the clipboard, for this site alone: Share copies the address where there is no
-    // share sheet (most desktops), as it does on the live host, which never denied it
-    expect(value('permissions-policy')).toBe(DENIED.map((f) => (f === 'clipboard-write' ? `${f}=(self)` : `${f}=()`)).join(', '));
+    // but two, for this site alone, as on the live host: writing the clipboard (Share copies the
+    // address where there is no share sheet, which is most desktops) and the whole screen (P, for a
+    // projector)
+    const OURS = new Set(['clipboard-write', 'fullscreen']);
+    expect(value('permissions-policy')).toBe(DENIED.map((f) => (OURS.has(f) ? `${f}=(self)` : `${f}=()`)).join(', '));
     // the device's own share sheet is what Share uses (src/lib/share.ts), so it is never named here
     expect(value('permissions-policy')).not.toMatch(/web-share/);
     expect(value('strict-transport-security')).toMatch(/^max-age=\d{8,}/);
@@ -94,14 +96,6 @@ describe('public/_headers', () => {
     expect(all?.lines.filter((l) => /^cache-control:/i.test(l))).toEqual([]);
     const cache = (path: string) => rules.find((r) => r.path === path)?.lines.filter((l) => /^cache-control:/i.test(l));
     expect(cache('/assets/*')).toEqual(['Cache-Control: public, max-age=31536000, immutable']);
-    expect(cache('/earth/*')?.[0]).toMatch(/max-age=2592000\b/);
-    expect(cache('/sky/*')?.[0]).toMatch(/max-age=2592000\b/);
-    // the tile manifest first drops what /earth/* gave it, then asks to be checked each time.
-    // the drop only reaches a block above it: below, the manifest is sent both values
-    expect(rules.find((r) => r.path === '/earth/manifest.json')?.lines).toEqual(['! Cache-Control', 'Cache-Control: no-cache']);
-    const at = (path: string) => rules.findIndex((r) => r.path === path);
-    expect(at('/earth/*')).toBeGreaterThanOrEqual(0);
-    expect(at('/earth/manifest.json'), 'keep /earth/manifest.json below /earth/* in public/_headers').toBeGreaterThan(at('/earth/*'));
   });
 
   it('stays inside the limits of the hosts that read it', () => {

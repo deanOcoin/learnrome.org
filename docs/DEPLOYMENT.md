@@ -67,8 +67,9 @@ host, send the same values. It holds:
   tag: the text files, the icon opened on its own, an error page.
 - the three above, and `Referrer-Policy: no-referrer` to match the tag.
 - `Permissions-Policy` turning off every feature browsers ship that the app does
-  not use (36 of them: camera, reading the clipboard, fullscreen, geolocation and the
-  rest; writing the clipboard is allowed for the site itself, for Share).
+  not use (35 of them: camera, reading the clipboard, geolocation and the rest;
+  writing the clipboard and going full screen are allowed for the site itself,
+  for Share and for P, the projector's key).
   Experimental names are left out, since one a browser later drops becomes a
   console warning on every page.
 - `Cross-Origin-Opener-Policy: same-origin`, so a page that opened the site
@@ -93,13 +94,11 @@ Asset filenames are content-hashed, so:
   `Cache-Control: public, max-age=31536000, immutable`
 - `/index.html`: must revalidate, or readers stay on an old build.
   `Cache-Control: no-cache`
-- `/earth/*` and `/sky/*`: not hashed, but they only change when the imagery
-  is rebuilt, which is rare. Cache them for a month and let the edge serve them:
-  `Cache-Control: public, max-age=2592000, stale-while-revalidate=86400`.
-  If you ever rebuild the tiles, rename the folder (and the path in
-  `src/globe/engine.ts`) so nobody keeps an old mosaic.
+- The globe's tiles are in that folder too, under `/assets/earth-<set>/`: the
+  build moves `public/earth` there and names it for its contents, so a rebuilt
+  set is a new address and nobody keeps an old mosaic. Nothing to configure.
 
-The CSP needs nothing new for the globe: tiles, the manifest and the star file
+The CSP needs nothing new for the globe: tiles and the star file
 are fetched from `'self'`, and decoded with `createImageBitmap`, no workers.
 
 ## 4. Routing

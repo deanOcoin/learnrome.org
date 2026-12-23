@@ -68,6 +68,10 @@ const { FULL_EVENTS, MOVED, ERAS, formatEventDate, formatEventRange, formatYear,
 const index = readFileSync(join(out, 'index.html'), 'utf8');
 const sheet = /<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"/.exec(index)?.[1];
 if (!sheet) throw new Error('no stylesheet in the built index.html: run vite build first');
+// the face the words are set in, asked for with the page as the app's own does (vite.config.ts), or
+// every paragraph is painted twice
+const font = /<link rel="preload"[^>]*href="(\/assets\/[^"]+\.woff2)"/.exec(index)?.[1];
+if (!font) throw new Error('no preloaded font in the built index.html: run vite build first');
 // the same policy as the app's own page, read from it so the two cannot drift
 const policy = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/.exec(index)?.[1];
 if (!policy) throw new Error('no Content-Security-Policy in the built index.html');
@@ -76,7 +80,7 @@ if (!policy) throw new Error('no Content-Security-Policy in the built index.html
 const coin = (r, px) => coinSvg(drawCoinPortrait, r.coin, px, r.tier === 'grey');
 const rulers = { roster: ROSTER, stories: STORIES, eras: ERA_TITLES, endings: ENDINGS, words: RULER_WORDS, coin };
 // every page is made before the first is written: a bad id or address stops the run here
-const files = renderSite({ events: FULL_EVENTS, moved: MOVED, eras: ERAS, formatEventDate, formatEventRange, formatYear, site, sheet, policy, rulers });
+const files = renderSite({ events: FULL_EVENTS, moved: MOVED, eras: ERAS, formatEventDate, formatEventRange, formatYear, site, sheet, font, policy, rulers });
 
 rmSync(join(out, 'events'), { recursive: true, force: true });
 rmSync(join(out, 'rulers'), { recursive: true, force: true });

@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { defineConfig, normalizePath, type Plugin } from 'vite';
+import { earthUnderAssets } from './scripts/lib/earth-under-assets.mjs';
 
 // the font is found only when the CSS is parsed; preloading it from the document starts it
 // sooner, so the first paragraph is painted once, in its own face. without the preload the text
@@ -62,7 +63,7 @@ declare global {
 const here = `${normalizePath(import.meta.dirname).replace(/[\\*?[\]{}()!+@]/g, '\\$&')}/`;
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), preloadFonts(), devStyles()],
+  plugins: [react(), tailwindcss(), preloadFonts(), earthUnderAssets(), devStyles()],
   // one cache per dev server, so builders working side by side don't rewrite each other's
   // pre-bundled modules under a running page
   cacheDir: (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.VITE_CACHE_DIR || 'node_modules/.vite',

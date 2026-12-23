@@ -4,9 +4,9 @@
 
 import earth from './earth.gen.json';
 
-/** a tile's address. it carries the set's own name (scripts/earth-sums.mjs), so a browser that kept
- *  another release's tiles never lays one of them into this one's */
-export const tileUrl = (kind: 'c' | 't', L: number, x: number, y: number) => `/earth/${kind}/${L}/${x}/${y}.webp?v=${earth.rev}`;
+/** a tile's address. its folder is named for the set (vite.config.ts puts it there), so a browser that
+ *  kept another release's tiles never lays one of them into this one's */
+export const tileUrl = (kind: 'c' | 't', L: number, x: number, y: number) => `/assets/earth-${earth.rev}/${kind}/${L}/${x}/${y}.webp`;
 
 const early = new Map<string, Promise<Response>>();
 

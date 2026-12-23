@@ -3,14 +3,15 @@
 // Cannae is not quite ours: Polaris was nowhere near the pole
 
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix3, Points, ShaderMaterial, Sphere, Vector3, type IUniform } from 'three';
+import catalogue from './stars.bin?url';
 import { STAR_FRAG, STAR_VERT } from './shaders';
 import { STARS_MAX_BYTES, TILE_WAIT_MS, fetchBytes } from './fetching';
 
-export async function loadStars(url: string, shared: Record<string, IUniform>): Promise<Points | null> {
+export async function loadStars(shared: Record<string, IUniform>): Promise<Points | null> {
   let buf: Uint8Array;
   try {
     // the catalogue is 73 KB: a file many times that isn't it, and isn't read to the end
-    buf = await fetchBytes(url, TILE_WAIT_MS, STARS_MAX_BYTES);
+    buf = await fetchBytes(catalogue, TILE_WAIT_MS, STARS_MAX_BYTES);
   } catch {
     return null;
   }

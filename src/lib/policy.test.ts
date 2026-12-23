@@ -131,6 +131,7 @@ describe('the reading pages and the rulers’ pages', () => {
     formatYear,
     site: 'https://learnrome.org',
     sheet: '/assets/index-abc123.css',
+    font: '/assets/inter-abc123.woff2',
     // what build-pages.mjs reads from the built index.html
     policy: policies(page)[0]!,
     rulers: {

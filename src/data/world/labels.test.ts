@@ -10,6 +10,7 @@ import type { Topology } from 'topojson-specification';
 import landTopo from 'world-atlas/land-50m.json';
 import raw from './generated/world.gen.json';
 import { World, type CompiledWorld } from '../../globe/world';
+import { boxOf, inBox } from '../../globe/geo';
 
 type Pt = [number, number];
 interface Phase {
@@ -52,8 +53,18 @@ function km(a: Pt, b: Pt): number {
 }
 
 const world = new World(raw as unknown as CompiledWorld);
-const rings = (ph: Phase) => ph.fill.map((r) => world.ring(r) as Pt[]);
-const holds = (ph: Phase, pt: Pt) => rings(ph).some((r) => inRing(pt, r));
+// each phase's outlines, put together once, with a box round them asked first
+const made = new Map<Phase, { rings: Pt[][]; box: ReturnType<typeof boxOf> }>();
+const shape = (ph: Phase) => {
+  let s = made.get(ph);
+  if (!s) {
+    const all = ph.fill.map((r) => world.ring(r) as Pt[]);
+    made.set(ph, (s = { rings: all, box: boxOf(all) }));
+  }
+  return s;
+};
+const rings = (ph: Phase) => shape(ph).rings;
+const holds = (ph: Phase, pt: Pt) => inBox(pt, shape(ph).box) && rings(ph).some((r) => inRing(pt, r));
 
 /**
  * a name this far from every part of the power's first outline has left home. a phase that goes

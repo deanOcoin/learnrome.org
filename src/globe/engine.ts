@@ -691,7 +691,7 @@ export class GlobeEngine {
 
   /** the stars, once the planet is up: nobody waits for them, and the curtain waits for the planet */
   private hangStars() {
-    loadStars('/sky/stars.bin', this.shared)
+    loadStars(this.shared)
       .then((p) => {
         if (!p || this.disposed) return;
         this.spaceScene.add(p);

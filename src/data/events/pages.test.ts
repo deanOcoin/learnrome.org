@@ -30,8 +30,9 @@ import { MOVED } from './moved';
 
 const SITE = 'https://learnrome.org';
 const SHEET = '/assets/index-abc123.css';
+const FONT = '/assets/inter-latin-opsz-normal-abc123.woff2';
 const POLICY = "default-src 'self'; script-src 'self'";
-const real = { eras: ERAS, formatEventDate, formatEventRange, formatYear, site: SITE, sheet: SHEET, policy: POLICY };
+const real = { eras: ERAS, formatEventDate, formatEventRange, formatYear, site: SITE, sheet: SHEET, font: FONT, policy: POLICY };
 
 // every story written so far, found the way the app finds them (src/rulers/stories/index.ts)
 const STORIES: Record<string, RulerStory> = Object.fromEntries(
@@ -76,6 +77,7 @@ const TEMPLATE_TAGS = [
   new RegExp(`<meta http-equiv="Content-Security-Policy" content="${VALUE}">`, 'g'),
   /<meta http-equiv="refresh" content="0; url=\/events\/[a-z0-9-]+\/">/g,
   new RegExp(`<link rel="(?:canonical|stylesheet)" href="${VALUE}">`, 'g'),
+  new RegExp(`<link rel="preload" href="${VALUE}" as="font" type="font/woff2" crossorigin>`, 'g'),
   /<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml">/g,
   // the home-screen icon and the manifest that names the site (public/)
   /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png">/g,
@@ -325,7 +327,7 @@ describe('reading pages from hostile data', () => {
 
   it('links nowhere but its own pages', () => {
     const ok =
-      /^(?:\/|\/events\/|\/events\/[a-z0-9-]+\/|\/\?e=[a-z0-9-]+|\/rulers\/|\/rulers\/[a-z0-9-]+\/|\/\?r=(?:[a-z0-9-]+(?:&amp;play)?)?|\/favicon\.svg|\/apple-touch-icon\.png|\/manifest\.webmanifest|\/assets\/index-abc123\.css|https:\/\/learnrome\.org\/(?:events|rulers)\/(?:[a-z0-9-]+\/)?|#[a-z0-9-]+)$/;
+      /^(?:\/|\/events\/|\/events\/[a-z0-9-]+\/|\/\?e=[a-z0-9-]+|\/rulers\/|\/rulers\/[a-z0-9-]+\/|\/\?r=(?:[a-z0-9-]+(?:&amp;play)?)?|\/favicon\.svg|\/apple-touch-icon\.png|\/manifest\.webmanifest|\/assets\/index-abc123\.css|\/assets\/inter-latin-opsz-normal-abc123\.woff2|https:\/\/learnrome\.org\/(?:events|rulers)\/(?:[a-z0-9-]+\/)?|#[a-z0-9-]+)$/;
     for (const [path, text] of files) {
       for (const href of hrefs(text).filter((h) => !path.endsWith('.svg') || !/^#p\d+$/.test(h))) expect(href, path).toMatch(ok);
       // and shows nothing but a coin the build writes beside it
@@ -424,6 +426,7 @@ describe('what the generator refuses', () => {
   it('a stylesheet or policy that did not come from a built index', () => {
     expect(render({ sheet: '/assets/x.css"><script src="/x.js"></script>' })).toThrow(/stylesheet/);
     expect(render({ sheet: 'https://evil.example/x.css' })).toThrow(/stylesheet/);
+    expect(render({ font: 'https://evil.example/x.woff2' })).toThrow(/font/);
     expect(render({ policy: 'default-src *"><script>' })).toThrow(/policy/);
     expect(render({ policy: '' })).toThrow(/policy/);
   });
@@ -565,7 +568,7 @@ describe('reading pages from the corpus', () => {
         else if (ruler) expect(rulerIds.has(ruler[1]), `${path}: ${href}`).toBe(true);
         else if (story) expect(Object.hasOwn(STORIES, story[1]), `${path}: ${href}`).toBe(true);
         else if (href.startsWith(SITE)) expect(files.has(`${href.slice(SITE.length + 1)}index.html`), `${path}: ${href}`).toBe(true);
-        else expect(['/', '/events/', '/rulers/', '/?r=', '/favicon.svg', '/apple-touch-icon.png', '/manifest.webmanifest', SHEET], `${path}: ${href}`).toContain(href);
+        else expect(['/', '/events/', '/rulers/', '/?r=', '/favicon.svg', '/apple-touch-icon.png', '/manifest.webmanifest', SHEET, FONT], `${path}: ${href}`).toContain(href);
       }
     }
   });
@@ -622,6 +625,9 @@ describe('reading pages from the corpus', () => {
     expect(page).toContain('<h1>Nothing at this address</h1>');
     expect(page).toContain(`<meta http-equiv="Content-Security-Policy" content="${POLICY}">`);
     expect(page).toContain(`<link rel="stylesheet" href="${SHEET}">`);
+    // asked for before the sheet that names it
+    expect(page.indexOf(`<link rel="preload" href="${FONT}" as="font" type="font/woff2" crossorigin>`)).toBeGreaterThan(0);
+    expect(page.indexOf(FONT)).toBeLessThan(page.indexOf(SHEET));
     // it is served from any path, so nothing in it may be relative to where it is
     for (const href of hrefs(page)) expect(href).toMatch(/^\//);
     expect(hrefs(page)).toEqual(expect.arrayContaining(['/', '/events/', '/rulers/']));

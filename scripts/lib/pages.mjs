@@ -153,16 +153,18 @@ function sceneText(s) {
 // every file the build adds, as a map from its path inside the build folder to its text.
 // events: the corpus in order. moved: old id -> the entry that tells it now. eras, formatEventDate,
 // formatEventRange and formatYear are the app's own (src/types.ts). site: an origin from siteOrigin.
-// sheet and policy: the stylesheet's address and the policy, both read from the built index.html.
+// sheet, font and policy: the stylesheet's and the font's addresses and the policy, all read from the
+// built index.html.
 // rulers: the roster in time order (src/rulers/roster.ts), the stories written so far by id
 // (src/rulers/stories/<id>/), the eras' titles and the endings' labels (order.ts) and the sheet's
 // own way of saying a reign and its figures (src/rulers/view/model.ts), so the two say it alike,
 // and coin(ruler, px), which gives the ruler's coin as an svg file (scripts/lib/coin-svg.mjs)
-export function renderSite({ events, moved, eras, formatEventDate, formatEventRange, formatYear, site, sheet, policy, rulers }) {
+export function renderSite({ events, moved, eras, formatEventDate, formatEventRange, formatYear, site, sheet, font, policy, rulers }) {
   if (typeof formatYear !== 'function') throw new Error('build-pages: no formatYear to write a year the way the app does');
   checkIds(events, moved);
   if (site !== siteOrigin(site)) throw new Error(`build-pages: ${JSON.stringify(site)} is not an origin`);
   if (!/^\/assets\/[\w.-]+\.css$/.test(sheet)) throw new Error(`build-pages: ${JSON.stringify(sheet)} is not the built stylesheet`);
+  if (!/^\/assets\/[\w.-]+\.woff2$/.test(font)) throw new Error(`build-pages: ${JSON.stringify(font)} is not the built font`);
   if (!policy || /[<>"]/.test(policy)) throw new Error('build-pages: the policy cannot be written into a page');
 
   const eraNames = new Map(eras.map((e) => [e.id, e.name]));
@@ -207,6 +209,7 @@ export function renderSite({ events, moved, eras, formatEventDate, formatEventRa
 ${canonical ? `<link rel="canonical" href="${esc(canonical)}">\n` : ''}${extra}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${sheet}">
 </head>`;
   }

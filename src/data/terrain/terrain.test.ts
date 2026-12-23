@@ -7,8 +7,10 @@ import { km } from '../../lib/placeCandidates';
 import { FEATURES } from './features';
 import { RIVERS } from './rivers';
 import raw from './generated/rivers.gen.json';
+import { COURSES } from '.';
 
-const generated = raw as unknown as { source: string; rivers: Record<string, number[][]> };
+// the courses as the app reads them, out of the file's steps
+const generated = { source: (raw as unknown as { source: string }).source, rivers: COURSES };
 
 // the app's tsconfig has no node types, so the calls this needs are typed here
 type Run = { status: number | null; stdout: string; stderr: string; error?: Error };
