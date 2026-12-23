@@ -14,7 +14,9 @@ import earth from '../lib/earth.gen.json';
 import { tileUrl } from '../lib/earlyEarth';
 import { OverlayLayer } from './overlay';
 import { isGlyph } from './labels';
+import { KEEP_PARTS } from './lines';
 import raw from '../data/world/generated/world.gen.json';
+import regionsGlobe from '../data/regions-globe.json';
 
 const close = (a: number, b: number, eps = 1e-6) => Math.abs(a - b) < eps;
 
@@ -368,6 +370,20 @@ describe('world by year', () => {
     expect(w.polityAt([115, 35], -150)).toBeNull();
   });
 
+  it('keeps a few years at once, each with its own answer', () => {
+    const now = w.active(50);
+    const then = w.active(-150);
+    // the time lens asks for the two in turn: neither puts the other away
+    expect(w.active(50)).toBe(now);
+    expect(w.active(-150)).toBe(then);
+    expect(w.polityAt([105, 35], -150)).toBe(then[0]);
+    expect(w.polityAt([105, 35], 50)).toBe(now[0]);
+    // a year put away since is worked out again, the same
+    for (const y of [1, 2, 3, 4, 5]) w.active(y);
+    expect(w.active(50)).not.toBe(now);
+    expect(w.polityAt([115, 35], 50)?.index).toBe(1);
+  });
+
   it('names a place for its year, and drops it while it lies in ruins', () => {
     const at = (y: number) => Object.fromEntries(w.places(y).map((p) => [p.place.id, p.name]));
     expect(at(300).b).toBe('Byzantium');
@@ -400,6 +416,12 @@ describe('world borders built from cached parts', () => {
       expect(Array.from(joined.geom.getAttribute(name).array as Float32Array)).toEqual(Array.from(whole.geom.getAttribute(name).array as Float32Array));
     }
     expect(Array.from(joined.geom.getIndex()!.array)).toEqual(Array.from(whole.geom.getIndex()!.array));
+  });
+});
+
+describe('the parts a line set keeps', () => {
+  it('has room for every arc of Rome’s borders and every lost land, so none is built twice', () => {
+    expect(regionsGlobe.arcs.length + 80).toBeLessThan(KEEP_PARTS);
   });
 });
 

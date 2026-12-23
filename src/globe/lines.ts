@@ -16,6 +16,15 @@ export interface LineStyle {
   rim?: number; // css px of dark edge either side, for a pale line over pale land
 }
 
+/** a stretch of a set that never changes: built the first time its key is asked for, then joined in as it is */
+export interface LinePart {
+  key: string;
+  lines: () => LonLat[][];
+}
+
+// the parts a set keeps built. every arc of Rome's borders must fit, or a scrub builds them over and over
+export const KEEP_PARTS = 500;
+
 export class LineSet {
   mesh: Mesh | null = null;
   readonly mat: ShaderMaterial;
@@ -75,12 +84,12 @@ export class LineSet {
     this.replace(lineGeometry(lines), opacity);
   }
 
-  // a set drawn from many stable parts (the world's borders, one part per polity phase) keeps
+  // a set drawn from many stable parts (the world's borders, one part per polity phase; Rome's, one per arc) keeps
   // each part's buffers, so a change of year joins what it has instead of densifying every
-  // border on Earth again. a phase's borders never change, so a part can't go stale
+  // border on Earth again. a phase's borders and an arc never change, so a part can't go stale
   private parts = new Map<string, LineBuffers | null>();
 
-  setParts(parts: { key: string; lines: () => LonLat[][] }[], opacity = this.style.opacity) {
+  setParts(parts: LinePart[], opacity = this.style.opacity) {
     const bufs: LineBuffers[] = [];
     for (const p of parts) {
       let b = this.parts.get(p.key);
@@ -89,7 +98,7 @@ export class LineSet {
       this.parts.set(p.key, b);
       if (b) bufs.push(b);
     }
-    while (this.parts.size > 500) this.parts.delete(this.parts.keys().next().value as string);
+    while (this.parts.size > KEEP_PARTS) this.parts.delete(this.parts.keys().next().value as string);
     this.replace(joinLines(bufs), opacity);
   }
 
@@ -97,7 +106,7 @@ export class LineSet {
   warm(key: string, lines: () => LonLat[][]) {
     if (this.parts.has(key)) return;
     this.parts.set(key, lineBuffers(lines()));
-    while (this.parts.size > 500) this.parts.delete(this.parts.keys().next().value as string);
+    while (this.parts.size > KEEP_PARTS) this.parts.delete(this.parts.keys().next().value as string);
   }
 
   /** opacity and how much of the line is drawn, at once and with no fade: a story sets them every frame */

@@ -52,11 +52,11 @@ import { makeTransmittanceTexture } from './atmosphere';
 import { FULLSCREEN_VERT, LAMP_FRAG, LAMP_VERT, LINE_GAPS, MILKY_BAKE_FRAG, MILKY_FRAG, SKY_FRAG } from './shaders';
 import { KEEP_GEOMETRY, OverlayLayer, familyColourVar, statusColourVar } from './overlay';
 import { cssLinear } from './palette';
-import { LineSet, type LineStyle } from './lines';
+import { LineSet, type LinePart, type LineStyle } from './lines';
 import { LabelLayer, isGlyph, onSand, type LabelSpec } from './labels';
 import { loadStars, skyMatrix } from './stars';
 import { World, drawOrder, type ActivePhase } from './world';
-import { boxOf, capOf, densify, inBox, inPolygon, raySphere, toLonLat, toVec, type Box, type LonLat } from './geo';
+import { boxOf, capOf, densify, inBox, inPolygon, pairs, raySphere, toLonLat, toVec, type Box, type LonLat } from './geo';
 import { romeLands, romeName, storyLandAt, type RomeLand, type RomeName } from './romeName';
 import { WORK_LOOKS, besideOf, labelOf, nearestLine, partsOf, sitesIn, stands, type WorkPart } from './works';
 import { km as kmBetween } from '../lib/placeCandidates';
@@ -902,7 +902,7 @@ export class GlobeEngine {
     this.features = features;
     this.rivers = rivers.flatMap((river) =>
       (courses[river.id] ?? []).map((flat) => {
-        const line = pairsOf(flat);
+        const line = pairs(flat);
         return { river, great: river.rank === 1, line, box: boxOf([line]) };
       })
     );
@@ -1560,13 +1560,14 @@ export class GlobeEngine {
 
   private rebuildRomanLines() {
     // most steps leave every region where it was: the borders already built are right, and
-    // building them again (every arc densified, five buffers sent to the GPU) was a scrub's cost
+    // building them again (five buffers sent to the GPU) was a scrub's cost. a step that moves some
+    // joins the arcs each set already built (setParts), as the world's borders are
     const key = this.regions.map((r) => this.control[r.id as RegionId] ?? '').join(',');
     if (key === this.romanKey) return;
     this.romanKey = key;
     const groups = this.romanGroups(this.control);
-    for (const [k, lines] of Object.entries(groups)) this.romanLines.get(k)?.set(lines);
-    this.romanLines.get('frontierGlow')?.set(groups.frontier);
+    for (const [k, parts] of Object.entries(groups)) this.romanLines.get(k)?.setParts(parts);
+    this.romanLines.get('frontierGlow')?.setParts(groups.frontier);
   }
 
   /** the lens's year's borders, built only when its statuses change */
@@ -1580,8 +1581,8 @@ export class GlobeEngine {
     // they come (animated with the rest). a kind whose borders are the same in both years stays as
     // it is, so the frontier the two years share never blinks
     for (const k of LENS_LINES) {
-      const lines = groups ? (k === 'frontierGlow' ? groups.frontier : groups[k]) : [];
-      const lk = lines.map((ln) => `${ln.length}:${ln[0]?.[0]?.toFixed(3)},${ln[0]?.[1]?.toFixed(3)}`).join(';');
+      const parts = groups ? (k === 'frontierGlow' ? groups.frontier : groups[k]) : [];
+      const lk = parts.map((p) => p.key).join(',');
       const was = this.lensLines.get(k);
       const spare = this.lensLinesOut.get(k);
       if (!was || !spare) continue;
@@ -1591,10 +1592,10 @@ export class GlobeEngine {
       was.target = 0;
       this.lensLinesOut.set(k, was);
       this.lensLines.set(k, spare);
-      spare.set(lines);
+      spare.setParts(parts);
       spare.hold(0);
       if (spare.mesh) spare.mesh.visible = true;
-      spare.target = lines.length ? spare.style.opacity : 0;
+      spare.target = parts.length ? spare.style.opacity : 0;
       if (this.reduceMotion || !groups) {
         spare.hold(spare.target);
         was.hold(0);
@@ -1685,14 +1686,15 @@ export class GlobeEngine {
     this.dirty = true;
   }
 
-  private romanGroups(control: Record<string, ControlStatus>): Record<string, LonLat[][]> {
-    const groups: Record<string, LonLat[][]> = { province: [], frontier: [], contested: [], rival: [], lost: [] };
-    for (const arc of this.arcs) {
+  /** the borders by kind, as parts (lines.ts setParts): an arc's and a region's shape never change, only which kind they are */
+  private romanGroups(control: Record<string, ControlStatus>): Record<string, LinePart[]> {
+    const groups: Record<string, LinePart[]> = { province: [], frontier: [], contested: [], rival: [], lost: [] };
+    this.arcs.forEach((arc, i) => {
       const sa = control[arc.a] ?? 'unshown';
       const sb = control[arc.b] ?? 'unshown';
       const ra = ROMAN.has(sa);
       const rb = ROMAN.has(sb);
-      const line = pairsOf(arc.line);
+      const line: LinePart = { key: `a${i}`, lines: () => [pairs(arc.line)] };
       if (ra && rb) {
         if (sa === 'contested' || sb === 'contested') groups.contested.push(line);
         else groups.province.push(line);
@@ -1703,8 +1705,8 @@ export class GlobeEngine {
       } else if (sa.startsWith('rival') || sb.startsWith('rival')) {
         if (sa !== sb) groups.rival.push(line);
       }
-    }
-    for (const r of this.regions) if (control[r.id] === 'lost') groups.lost.push(...this.outlineOf(r.id as RegionId));
+    });
+    for (const r of this.regions) if (control[r.id] === 'lost') groups.lost.push({ key: `r${r.id}`, lines: () => this.outlineOf(r.id as RegionId) });
     return groups;
   }
 
@@ -2095,16 +2097,16 @@ export class GlobeEngine {
     const polityLabels: LabelSpec[] = [];
     if (this.world) {
       for (const a of this.world.active(this.year)) {
-        const host = this.regions.find((r) => shown(this.control[r.id] ?? 'unshown') && inBox(a.phase.label, r.box) && r.polys.some((p) => inPolygon(a.phase.label, p)));
+        const host = this.regionsAt(a.phase.label).find((id) => shown(this.control[id] ?? 'unshown'));
         if (host) {
           // the corpus has the say over its regions. a polity only names one when it is the
           // kind of power the corpus says held it (a Hellenistic kingdom where the corpus has a
           // Hellenistic rival); under Rome, or under a different rival, it defers
-          const s = this.control[host.id] ?? 'unshown';
+          const s = this.control[host] ?? 'unshown';
           const rival = s.startsWith('rival-') ? (s.slice(6) as RivalId) : null;
           if (!rival || RIVAL_FAMILY[rival] !== a.polity.family) continue;
-          takenOver.add(host.id);
-          standsFor.set(`p:${a.polity.id}`, host.id);
+          takenOver.add(host);
+          standsFor.set(`p:${a.polity.id}`, host);
         }
         // the world isn't labelled from the start: a people the Mediterranean hadn't heard of
         // keeps its name until you come close enough to go looking for it. that goes by the
@@ -2191,7 +2193,7 @@ export class GlobeEngine {
           const p0 = this.screenOf(a.phase.label);
           const near = !!p0 && (p0.x - lens.x) ** 2 + (p0.y - lens.y) ** 2 < lens.r * lens.r;
           const at = near || a.polity.id !== under || !mid ? a.phase.label : mid;
-          if (this.regions.some((r) => shown(lens.control[r.id as RegionId] ?? 'unshown') && inBox(at, r.box) && r.polys.some((p) => inPolygon(at, p)))) continue;
+          if (this.regionsAt(at).some((id) => shown(lens.control[id as RegionId] ?? 'unshown'))) continue;
           said.push({
             id: `lens:p:${a.polity.id}`,
             at,
@@ -2823,8 +2825,13 @@ export class GlobeEngine {
 
     // true while a texture waits for its upload, or before the tiles exist at all
     const loading = this.tiles ? this.tiles.update(cam, !!this.flight) : true;
-    this.globeScene.clear();
-    if (this.tiles) for (const m of this.tiles.meshes) this.globeScene.add(m);
+    // most frames draw the patches the last one did: the scene is filled again only when they change
+    const patches = this.tiles?.meshes ?? [];
+    const drawn = this.globeScene.children;
+    if (patches.length !== drawn.length || patches.some((m, i) => m !== drawn[i])) {
+      this.globeScene.clear();
+      for (const m of patches) this.globeScene.add(m);
+    }
     if (loading) this.dirty = true;
 
     const r = this.renderer;
@@ -3030,10 +3037,3 @@ export class GlobeEngine {
 function lumOf(c: readonly [number, number, number]): number {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
-
-function pairsOf(flat: number[]): LonLat[] {
-  const out: LonLat[] = [];
-  for (let i = 0; i + 1 < flat.length; i += 2) out.push([flat[i], flat[i + 1]]);
-  return out;
-}
-
