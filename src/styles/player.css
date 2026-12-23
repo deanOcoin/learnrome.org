@@ -1298,6 +1298,8 @@ button.player-line:active {
   animation: veil-in 260ms ease-out both;
 }
 .player-end-card {
+  /* one edge down the card: its heading, the questions, the line under them and the buttons */
+  --pl-end-side: 22px;
   width: min(660px, 100%);
   max-height: 100%;
   display: flex;
@@ -1313,7 +1315,7 @@ button.player-line:active {
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  padding: 24px 26px 10px;
+  padding: 24px var(--pl-end-side) 10px;
 }
 .player-end-title {
   margin: 0 0 12px;
@@ -1340,7 +1342,7 @@ button.player-line:active {
   justify-content: space-between;
   gap: 14px;
   width: 100%;
-  padding: 13px 2px;
+  padding: 13px 0;
   text-align: left;
   font: 560 15.5px / 1.4 var(--font-ui);
   color: var(--color-ink);
@@ -1359,7 +1361,7 @@ button.player-line:active {
   }
 }
 .player-qa-a {
-  padding: 0 2px 16px;
+  padding: 0 0 16px;
   animation: player-rise var(--dur-move) var(--ease-glide) both;
 }
 .player-qa-a .prose-body {
@@ -1406,7 +1408,7 @@ button.player-line:active {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 14px 22px 18px;
+  padding: 14px var(--pl-end-side) 18px;
   border-top: 1px solid color-mix(in srgb, var(--color-line) 80%, transparent);
 }
 /* on a wide, tall screen the foot is one row: its two halves are only a grouping for a small one */
@@ -1515,7 +1517,7 @@ button.player-line:active {
   }
   .player-end-rest {
     display: block;
-    padding: 0 20px 16px;
+    padding: 0 var(--pl-end-side) 16px;
   }
   .player-end-note {
     margin: 0 0 12px;
@@ -1531,7 +1533,7 @@ button.player-line:active {
     /* the way on above the way between, when the two don't fit one row */
     flex-wrap: wrap-reverse;
     margin: 0;
-    padding: 10px 16px 12px;
+    padding: 10px var(--pl-end-side) 12px;
     border-top: 1px solid color-mix(in srgb, var(--color-line) 80%, transparent);
     /* the card's own ground, solid: what scrolls beneath must not read through the buttons */
     background: var(--color-panel);
@@ -1550,6 +1552,8 @@ button.player-line:active {
   .player-end-pin .player-end-btn,
   .player-end-pin .player-end-next {
     height: 44px;
+    /* they fill the row whatever this is: the least it can be keeps the longer names on one */
+    padding-inline: 14px;
   }
 }
 @media (max-height: 600px) and (min-width: 641px) {
@@ -1564,11 +1568,12 @@ button.player-line:active {
     padding: calc(env(safe-area-inset-top, 0px) + 62px) 0 0;
   }
   .player-end-card {
+    --pl-end-side: 20px;
     width: 100%;
     border-radius: 6px 6px 0 0;
   }
   .player-end-scroll {
-    padding: 20px 20px 16px;
+    padding-block: 20px 16px;
   }
   .player-end-pin {
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);

@@ -23,23 +23,4 @@
     position: absolute;
     inset: -7px -3px 1px;
   }
-
-  /* Short and Full beside the reading (a phone on its side), 25px tall: each half reaches up and
-     down. the track lets them out; its halves are round already, so nothing it clipped shows */
-  .rc-seg:not(.rc-seg-thumb):not(.rl-seg) {
-    overflow: visible;
-  }
-  .rc-seg:not(.rc-seg-thumb):not(.rl-seg) > button {
-    position: relative;
-  }
-  .rc-seg:not(.rc-seg-thumb):not(.rl-seg) > button::after {
-    content: '';
-    position: absolute;
-    inset: -10px 0;
-  }
-  /* Full is the narrower word: it reaches a little to its right too, short of the fold's reach */
-  .rc-seg:not(.rc-seg-thumb):not(.rl-seg) > button:last-child::after {
-    right: -6px;
-  }
-
 }
