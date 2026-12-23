@@ -195,13 +195,13 @@ function ForgetRow() {
           ref={rowRef}
           icon={<EraseGlyph />}
           label={step === 'done' ? 'Done' : 'Forget what I’ve read'}
-          hint={step === 'done' ? 'All of it is cleared' : 'Read marks, recent events and path progress'}
+          hint={step === 'done' ? 'All of it is cleared' : 'Read marks, recent events, paths and stories'}
           onClick={() => step === 'offer' && to('ask')}
           done={step === 'done'}
         />
       )}
       <span role="status" className="sr-only">
-        {step === 'done' ? 'Done. The read marks, the recent events and how far you got on each path are cleared.' : ''}
+        {step === 'done' ? 'Done. The read marks, the recent events and how far you got on each path and in each story are cleared.' : ''}
       </span>
     </>
   );
@@ -219,13 +219,14 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
   const depthLabel = useId();
   const depthHint = useId();
   const paceLabel = useId();
+  const minutes = TOURS.map((t) => t.minutes);
 
   // the spacing is set so the card holds everything in a 720px window (a 1280x720 laptop) without
   // scrolling. on a shorter screen it scrolls, as it always has
   const body = (
     <>
-      {/* one line in the card's width: 'Seven of them, from…' wrapped by a word */}
-      <Row icon={<RouteGlyph />} label="Paths" hint={`${countWord(TOURS.length, true)}, from fifteen minutes to an evening`} onClick={go(() => app.setShowLanding(true))} />
+      {/* one line in the card's width */}
+      <Row icon={<RouteGlyph />} label="Paths" hint={`${countWord(TOURS.length, true)} of them, ${Math.min(...minutes)} to ${Math.max(...minutes)} minutes each`} onClick={go(() => app.setShowLanding(true))} />
       <Row icon={<ErrataGlyph />} label="Common mistakes" hint="What almost everyone gets wrong" onClick={go(() => app.setShowMisconceptions(true))} />
       <Row icon={<PlatesGlyph />} label="Rome at a glance" hint="264 BCE, 117 CE and 400 CE side by side" onClick={go(() => app.setShowGlance(true))} />
       <Row icon={<RulersGlyph />} label="Rulers" hint="Every ruler of Rome, with their stories" onClick={go(() => app.openRulers(null))} onIntent={preloadRulers} />

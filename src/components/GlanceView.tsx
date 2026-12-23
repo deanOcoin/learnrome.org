@@ -54,7 +54,7 @@ const MOMENTS: { anchor: string; caption: string; note: string }[] = [
   {
     anchor: 'trajan-parthia-114ce',
     caption: '117 CE',
-    note: 'The empire at its largest, under Trajan. Mesopotamia and Armenia are drawn dotted, because Hadrian hands them back within a year of this moment.',
+    note: 'The empire at its largest, under Trajan. The dotted land at the eastern edge, with Armenia and Mesopotamia beyond it, off the map, is what Hadrian hands back within a year of this moment.',
   },
   {
     anchor: 'stilicho-395ce',

@@ -8,6 +8,7 @@ import { dropLegacyKeys } from '../lib/legacyKeys';
 import { replayOpening } from '../lib/useAppState';
 import { globeAvailable } from '../lib/places';
 import { motionOK } from '../lib/motion';
+import { ALL_REGION_IDS } from '../types';
 import { Veil, SheetHeader } from './ui';
 
 interface Props {
@@ -47,15 +48,15 @@ export default function AboutMap({ onClose }: Props) {
               measured.
             </p>
             <p>
-              <b>The Roman world</b> is drawn as about seventy regions, roughly the size of provinces, and finer in Italy
-              where the early Republic needs the detail. Each one gets a single status at every event, which is a
-              judgment squeezed out of messy reality. "Client state" in particular covers everything from near-annexation
+              <b>The Roman world</b> is drawn as {ALL_REGION_IDS.length} regions, roughly the size of provinces, and finer in
+              Italy where the early Republic needs the detail. Each one gets a single status at every event, which is a
+              judgment squeezed out of messy reality. “Client state” in particular covers everything from near-annexation
               to a king who took Roman money and did as he pleased.
             </p>
             <p>
-              <b>Color means one thing.</b> Warm bronze is Rome, brighter where its hold was firmer. Cool colors are
-              everyone else. Hatching marks Roman territory that had stopped obeying Rome, and dots mark conquests that
-              historians know were about to be given back.
+              <b>Color means one thing.</b> Gold is Rome, brighter where its hold was firmer. Every other color is someone
+              else. Hatching marks Roman territory that had stopped obeying Rome, and dots mark conquests that historians
+              know were about to be given back.
             </p>
             <p>
               <b>The rest of the world</b> is drawn more lightly: who held what, in broad strokes, from Han China to the
@@ -64,17 +65,16 @@ export default function AboutMap({ onClose }: Props) {
             </p>
             <p>
               <b>The veil.</b> Parts of the globe are dimmed. That’s how much of the world the Mediterranean hadn’t heard of
-              yet, and it lifts as merchants, soldiers and travelers bring word home: India after Alexander, the silk
-              people in the first century BCE, the coast of East Africa with the monsoon trade. You can switch it off in the
-              menu.
+              yet, and it lifts as merchants, soldiers and travelers bring word home: India after Alexander, the coast of
+              East Africa with the monsoon trade, the land of silk around 100 CE. You can switch it off in the menu.
             </p>
             <p>
               <b>Roads, walls and routes.</b> A road appears in the year it was laid, where anyone recorded one. Its line
               joins the towns it passed through, so it shows the course and may sit a little off the paving itself. A
               frontier wall is drawn as a row of stones. A trade route was never a single track, so its line is broken,
               the corridor that caravans and ships kept to. Rivers, seas and mountains carry the names the Romans knew
-              them by. Press any of them to see what it was. A city that wears a small arch lists what stood in it, and
-              a press on it again goes through them.
+              them by, where they knew them at all. Press any of them to see what it was. A city that wears a small arch
+              lists what stood in it, and a press on it again goes through them.
             </p>
             <p className="text-ink-dim">
               Dates follow the usual chronology. Where tradition and evidence part company, the event text says so, and
@@ -87,8 +87,8 @@ export default function AboutMap({ onClose }: Props) {
             {/* held to the 15px line the 10px label had */}
             <div className="eyebrow leading-[15px]">The globe itself</div>
             <p>
-              The surface is NASA's <span className="text-ink">Blue Marble Next Generation</span> imagery from July 2004,
-              with relief and sea floor from NOAA's <span className="text-ink">ETOPO</span> surveys. Both are in the public domain.
+              The surface is NASA’s <span className="text-ink">Blue Marble Next Generation</span> imagery from July 2004,
+              with relief and sea floor from NOAA’s <span className="text-ink">ETOPO</span> surveys. Both are in the public domain.
               Reservoirs built behind modern dams have been painted out of the imagery, because the Romans never saw them:
               Lake Nasser, for one, would otherwise drown the old frontier at the First Cataract. Coastlines have moved too
               (Ephesus and Ostia were ports), and this globe doesn’t try to show that.
@@ -100,8 +100,9 @@ export default function AboutMap({ onClose }: Props) {
             </p>
             <p>
               Coastlines, lakes and rivers come from <span className="text-ink">Natural Earth</span>, also public domain.
-              The territorial readings are the app's own. The type is <span className="text-ink">Inter</span>, under the
-              SIL Open Font License. Every credit and license the site owes is in its{' '}
+              The territorial readings are the app’s own. The type is <span className="text-ink">Inter</span>, with{' '}
+              <span className="text-ink">Fraunces</span> and <span className="text-ink">Literata</span> in the rulers’
+              stories, all under the SIL Open Font License. Every credit and license the site owes is in its{' '}
               <a
                 href="/licenses/NOTICE.txt"
                 target="_blank"
@@ -118,8 +119,8 @@ export default function AboutMap({ onClose }: Props) {
           <div className="mt-3 text-[12px] leading-relaxed text-ink-dim">
             <div className="eyebrow leading-[15px]">What this browser remembers</div>
             <p className="mt-2">
-              The events you’ve read, the ones you opened lately and how far you got on each path are kept here, in this
-              browser, and nowhere else. Nothing is sent anywhere.
+              The events you’ve read, the ones you opened lately and how far you got on each path and in each ruler’s story
+              are kept here, in this browser, and nowhere else. Nothing is sent anywhere.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
               {/* not disabled once done: a disabled button drops focus to the page, out of the sheet.
@@ -135,10 +136,10 @@ export default function AboutMap({ onClose }: Props) {
                 <span className={`col-start-1 row-start-1 ${forgotten ? 'invisible' : ''}`}>Forget what I’ve read</span>
                 <span className={`col-start-1 row-start-1 ${forgotten ? '' : 'invisible'}`}>Done</span>
               </button>
-              <span className="text-[12px] text-ink-dim">Clears the read marks, recent events and path progress</span>
+              <span className="text-[12px] text-ink-dim">Clears the read marks, recent events, paths and stories</span>
             </div>
             <span role="status" className="sr-only">
-              {forgotten ? 'Done. The read marks, the recent events and how far you got on each path are cleared.' : ''}
+              {forgotten ? 'Done. The read marks, the recent events and how far you got on each path and in each story are cleared.' : ''}
             </span>
             {/* only where it would play: it needs the globe, and motion that is welcome */}
             {globeAvailable() && motionOK() && (

@@ -4,7 +4,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TOURS } from '../data/tours';
 import { EVENTS, eventIndexById } from '../data/events';
-import { formatYear, type Tour } from '../types';
+import { formatSpan, type Tour } from '../types';
 import { useApp } from '../lib/useAppState';
 import { useExit, useHeld } from '../lib/useExit';
 import { useTourMemory } from '../lib/tourMemory';
@@ -87,9 +87,11 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
     () =>
       TOURS.map((t, n) => {
         const stops = t.eventIds.map(eventIndexById).filter((i) => i >= 0);
-        const years = stops.map((i) => EVENTS[i]).flatMap((e) => [e.year, e.yearEnd ?? e.year]);
-        const stories = storiesOn(ix, stops.map((i) => EVENTS[i]));
-        return { ...t, n, stops, from: Math.min(...years), to: Math.max(...years), stories };
+        const events = stops.map((i) => EVENTS[i]);
+        // it ends where its last stop does: a stop on the way can run far past it (the empire that did
+        // not fall, to 1453, on the path to 565)
+        const last = events[events.length - 1];
+        return { ...t, n, stops, from: events[0].year, to: last.yearEnd ?? last.year, stories: storiesOn(ix, events) };
       }),
     [ix]
   );
@@ -283,7 +285,7 @@ function PathRow({ card, primary, onStart }: { card: Card; primary: boolean; onS
             <SpanBar from={from} to={to} upTo={partWay ? EVENTS[stops[at]].year : undefined} />
             {/* said as a span: set at the bar's two ends, the years read as the ends of its scale */}
             <span className="tnum mt-1.5 block text-[12px] leading-snug text-ink-dim">
-              {formatYear(from)} to {formatYear(to)}
+              {formatSpan(from, to)}
             </span>
           </span>
         </span>

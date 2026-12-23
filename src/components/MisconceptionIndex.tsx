@@ -104,8 +104,8 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
             title="Common mistakes"
             subtitle={
               <>
-                {prose ? `${total} things` : 'Things'} almost everyone gets wrong about Rome, from every era of the story. None of them are silly:
-                most of us were taught them.
+                {prose ? `${total} things` : 'Things'} almost everyone gets wrong, from every era of the story. None of them are silly: most of
+                us were taught them.
               </>
             }
             subtitleClassName="short-480:hidden"

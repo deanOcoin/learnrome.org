@@ -136,8 +136,8 @@ export default function ShortcutsHelp({ onClose }: Props) {
           <p className="mt-5 text-[12px] leading-relaxed text-ink-dim">
             {/* true of the reading: with focus in it, these three scroll the entry (useAppState's readerKey) */}
             While the keyboard is in the reading, Space, Home, End, Page Up and Page Down move through the entry itself, as
-            on any page. None of these are needed: everything has a button on screen too. With a mouse, drag the globe to
-            spin it, scroll to come closer, and right-drag to tilt toward the horizon.
+            on any page. None of these are needed: almost everything has a button on screen too. With a mouse, drag the
+            globe to spin it, scroll to come closer, and right-drag to tilt toward the horizon.
           </p>
         </div>
       </div>
