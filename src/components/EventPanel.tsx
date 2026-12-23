@@ -859,7 +859,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       {/* the title first, as a page's headline is. in the side reader its first line keeps clear of
           the fold button; a landscape phone has about 170px for the whole reader, and a smaller
           title leaves room to read */}
-      <h1 ref={titleRef} data-reader-title="" className={`rc-title text-balance text-ink ${sheet ? 'mt-1' : 'mt-5 pr-9 short:mt-4'}`}>
+      <h1 ref={titleRef} data-reader-title="" className={`rc-title text-balance text-ink ${sheet ? 'mt-1' : 'mt-5 pr-3 short:mt-4'}`}>
         {event.title}
       </h1>
 
