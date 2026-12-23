@@ -121,8 +121,9 @@ interface Entry {
 
 // the server is an ocean away: six at a time spent most of a view's wait on the round trips
 const MAX_INFLIGHT = 10;
-// while the camera flies, most of what it passes over is gone before it would be drawn
-const MAX_INFLIGHT_FLYING = 4;
+// while the camera flies, most of what it passes over is gone before it would be drawn. the tiles held
+// for where it lands are not: they go out as ever
+const MAX_INFLIGHT_PASSING = 4;
 // what is remembered about failed tiles after the cache has let them go. a few thousand keys at
 // most; past that it starts over, and the breaker still limits what a failing server is sent
 const MAX_REMEMBERED = 5000;
@@ -132,7 +133,7 @@ const MAX_REMEMBERED = 5000;
 const STALE_MS = 350;
 // a texture's first use uploads it, and a burst of arrivals in one frame shows as a hitch; past
 // this many a frame, the parent's texture stands in for a frame longer. one of relief: over the old
-// world it is a megapixel and a half of a single channel, which the browser has to pick out by hand
+// world it is three times a color tile, in a single channel the browser has to pick out by hand
 const MAX_FRESH = { color: 2, terrain: 1 };
 
 export class TileSource {
@@ -148,7 +149,7 @@ export class TileSource {
   private queue: { L: number; x: number; y: number; k: string; e: Entry }[] = [];
   private inflight = 0;
   private fresh = 0;
-  /** the camera is on its way somewhere: fewer requests at once */
+  /** the camera is on its way somewhere: fewer requests at once for what it passes over */
   private flying = false;
   /** distinct tiles the view used this frame */
   private wantedNow = 0;
@@ -187,10 +188,15 @@ export class TileSource {
     return L <= this.spec.global || !!this.boxAt(L, x, y);
   }
 
+  /** relief as fine as the color over it (elsewhere its slopes are half that) */
+  fine(L: number, x: number, y: number) {
+    return this.boxAt(L, x, y)?.slope === TILE_PX;
+  }
+
   /** the height a tile's image must have (all are TILE_PX wide): anything else is a damaged file */
   private heightOf(L: number, x: number, y: number) {
     if (this.kind === 'color') return TILE_PX;
-    return this.boxAt(L, x, y)?.slope === TILE_PX ? TILE_PX * 3 : SLOPE_PX + TILE_PX;
+    return this.fine(L, x, y) ? TILE_PX * 3 : SLOPE_PX + TILE_PX;
   }
 
   maxLevel() {
@@ -314,8 +320,7 @@ export class TileSource {
   }
 
   pump() {
-    const most = this.flying ? MAX_INFLIGHT_FLYING : MAX_INFLIGHT;
-    if (this.inflight >= most || !this.queue.length) return;
+    if (this.inflight >= MAX_INFLIGHT || !this.queue.length) return;
     const cutoff = this.viewAt - STALE_MS;
     this.queue = this.queue.filter((j) => {
       if (this.cache.get(j.k) !== j.e || j.e.state !== 'loading') return false;
@@ -331,10 +336,12 @@ export class TileSource {
     // a source that keeps failing is left alone for a while, then asked for one tile at a time
     // until one lands. the whole-planet tiles go regardless: they are few, their tries are
     // counted, and they decide whether there is a globe at all
-    const room = this.breaker.allow(performance.now(), most);
-    for (let i = 0; i < this.queue.length && this.inflight < most; ) {
+    const now = performance.now();
+    const room = this.breaker.allow(now, MAX_INFLIGHT);
+    const passing = this.flying ? Math.min(room, MAX_INFLIGHT_PASSING) : room;
+    for (let i = 0; i < this.queue.length && this.inflight < MAX_INFLIGHT; ) {
       const job = this.queue[i];
-      if (this.inflight >= room && !job.e.keep) {
+      if (this.inflight >= (job.e.seen > now ? room : passing) && !job.e.keep) {
         i++;
         continue;
       }
@@ -589,6 +596,10 @@ export class TileLayer {
   frame = 0;
   /** css px per texel above which a tile splits; lower is sharper and hungrier */
   sharpness = 0.85;
+  /** the same for relief over the old world, which is as fine as the color there and three times the
+   *  file: it stays a level behind until its grain would show. asked for along with the color it
+   *  held the color back, and a step took 1.7 seconds to come sharp where it now takes one */
+  grain = 1.25;
 
   constructor(
     readonly manifest: EarthManifest,
@@ -687,15 +698,16 @@ export class TileLayer {
     });
   }
 
-  /** the patches a camera needs: fine where it's close, coarse at the limb */
-  private select(cam: GlobeCamera): [number, number, number][] {
+  /** the patches a camera needs: fine where it's close, coarse at the limb. the last number is the
+   *  level of relief that will do there */
+  private select(cam: GlobeCamera): [number, number, number, number][] {
     this.frustum.setFromProjectionMatrix(this.viewProj.multiplyMatrices(cam.cam.projectionMatrix, cam.cam.matrixWorldInverse));
     const camPos = cam.position;
     const camLen = camPos.length();
     const camDir = this.camDir.copy(camPos).normalize();
     const horizonAngle = Math.acos(Math.min(1, 1 / camLen));
     const focal = cam.focalPx();
-    const patches: [number, number, number][] = [];
+    const patches: [number, number, number, number][] = [];
     const maxL = this.color.maxLevel();
     const corner = this.tmp;
     // the point under the camera, for the tile it's over
@@ -727,7 +739,7 @@ export class TileLayer {
           return;
         }
       }
-      patches.push([L, x, y]);
+      patches.push([L, x, y, texel * 2 <= this.grain && this.terrain.fine(L - 1, x >> 1, y >> 1) ? L - 1 : L]);
     };
     visit(0, 0, 0);
     visit(0, 1, 0);
@@ -744,13 +756,13 @@ export class TileLayer {
     return Math.acos(Math.min(1, this.tmp.dot(centre))) * 100;
   }
 
-  /** ask for a tile and the terrain under it; drop is how many levels coarser to settle for */
-  private wantPatch(L: number, x: number, y: number, pri: number, drop = 0, hold?: number) {
-    const cL = Math.max(0, L - drop);
-    const cs = L - cL;
+  /** ask for a tile and the terrain under it, at the level tL; drop is how many levels coarser to settle for */
+  private wantPatch(L: number, x: number, y: number, tL: number, pri: number, drop = 0, hold?: number) {
     // want() stops at the finest level there is over this ground, which the two sources need not share
-    this.color.want(cL, x >> cs, y >> cs, pri, hold);
-    this.terrain.want(cL, x >> cs, y >> cs, pri, hold);
+    const cs = Math.min(L, drop);
+    this.color.want(L - cs, x >> cs, y >> cs, pri, hold);
+    const ts = Math.max(cs, L - tL);
+    this.terrain.want(L - ts, x >> ts, y >> ts, pri, hold);
   }
 
   /**
@@ -759,7 +771,7 @@ export class TileLayer {
    * early if the flight is cut short)
    */
   prefetch(cam: GlobeCamera, until: number) {
-    for (const [L, x, y] of this.select(cam)) this.wantPatch(L, x, y, this.priority(L, x, y, cam.view.target) - 1e6, 0, until);
+    for (const [L, x, y, tL] of this.select(cam)) this.wantPatch(L, x, y, tL, this.priority(L, x, y, cam.view.target) - 1e6, 0, until);
     this.color.pump();
     this.terrain.pump();
   }
@@ -806,9 +818,9 @@ export class TileLayer {
     // dress the meshes
     this.meshes.length = 0;
     const screenCenter = cam.view.target;
-    patches.forEach(([L, x, y], i) => {
+    patches.forEach(([L, x, y, tL], i) => {
       const b = tileBounds(L, x, y);
-      this.wantPatch(L, x, y, this.priority(L, x, y, screenCenter), flying && L > 2 ? 1 : 0);
+      this.wantPatch(L, x, y, tL, this.priority(L, x, y, screenCenter), flying && L > 2 ? 1 : 0);
       const col = this.color.best(L, x, y);
       if (!col) return;
       const ter = this.terrain.best(L, x, y);
