@@ -1,7 +1,7 @@
 // where the time lens's glass goes and what the camera takes in: the free area's middle as insets
 // move, the land a lens centers on, the circle a glass of some size shows, and a broad frame's reach
 import { describe, expect, it } from 'vitest';
-import { NOTHING_EARLIER, NO_EARLIER_CHANGE, fallbackState, lensWords, mapFollows, settleShift, shiftedInsets, yearBlock } from './Globe';
+import { NOTHING_EARLIER, NO_EARLIER_CHANGE, fallbackState, lensWords, mapFollows, settleShift, shiftedInsets, yearBlock } from './lensPlace';
 import { changedFit, fitsChanged } from '../lib/lens';
 import { EVENTS } from '../data/events';
 import { GlobeCamera, reachBeyond, regionReach } from './camera';

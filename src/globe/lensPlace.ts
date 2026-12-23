@@ -1,0 +1,150 @@
+// where the time lens stands on screen and how the map makes room for it, and the few words said
+// about it that need nothing from the globe itself
+
+import { lensState, stateInYear, type LensState } from '../lib/lens';
+import { formatYear } from '../types';
+import type { Insets } from './camera';
+import type { LonLat } from './geo';
+
+/** the time lens on screen, css px, the state of the map it shows, and where it grew from */
+export interface LensAt extends LensState {
+  x: number;
+  y: number;
+  r: number;
+  fx: number;
+  fy: number;
+  /** the historian's pair it opened on: its line holds while the glass shows that pair's two states over its place */
+  pair?: { event: string; index: number; year: number; at: LonLat; line: string };
+  /** on a phone, how far the map moves (px) while the lens is open, so the entry's place stays under a glass lifted over its strip */
+  shift?: { x: number; y: number };
+}
+
+/** what the strip and the readout say about the glass */
+export interface LensInfo {
+  line: string;
+  empty: string | null;
+  rows: { id: string; year: string; title: string; here?: string }[];
+  more: number;
+  notes: string[];
+}
+
+/** what a lens asked for keeps while the camera brings its ground under the glass */
+export interface LensKeep {
+  state: LensState;
+  radiusKm: number;
+  pair: LensAt['pair'];
+}
+
+// how long the lens takes to grow out of the entry's place
+export const LENS_GROW_MS = 240;
+// the room under the glass a phone's strip needs: its line, an entry or two and a note
+export const LENS_STRIP_ROOM = 170;
+// the quickest the glass takes one year after another while its rim turns
+export const LENS_YEAR_MS = 70;
+// the years the rim runs through, the corpus's own: the epilogue's few entries after 476 are
+// reached by a step past its end, and would have taken two fifths of the rim
+export const LENS_SPAN: [number, number] = [-1000, 476];
+// what the lens says where it has nothing to hold up: the map's first state, or an entry with no
+// place of its own where nothing in the circle changed before it
+export const NOTHING_EARLIER = 'Nothing earlier on this map';
+export const NO_EARLIER_CHANGE = 'No earlier change here on this map';
+
+/**
+ * the state a lens opens on where nothing chose one, for the entry at i in `year`: the state before
+ * the last change inside the circle up to the entry (`before`, the rim's ticks), else about a
+ * century back (there is no year 0: a century before 50 CE is 51 BCE) but never before the map's
+ * first year; an entry with no place of its own only on a real change. what to say where there is
+ * nothing earlier to hold up
+ */
+export function fallbackState(i: number, year: number, before: readonly { index: number }[], placeless: boolean): LensState | string {
+  if (before.length) return lensState(before[before.length - 1].index - 1);
+  const s = placeless ? null : stateInYear(Math.max(LENS_SPAN[0], year > 0 && year - 100 <= 0 ? year - 101 : year - 100));
+  if (s && s.index < i) return s;
+  return s || i === 0 ? NOTHING_EARLIER : NO_EARLIER_CHANGE;
+}
+
+export const coarse = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+
+/**
+ * what TimeLens is told beyond its view: the state the glass shows (so a hand turned back to where it
+ * began restores that state), a short note in the readout ('No entry here in 100 CE' after a swap
+ * with nothing to open) and the title Return would open
+ */
+export function lensMore(index: number, note: string | null, swapTitle: string | null): { index: number; note: string | null; swapTitle: string | null } {
+  return { index, note, swapTitle };
+}
+
+/**
+ * where the glass waits for the chrome to settle before it is placed, and the map moves to keep the
+ * entry's place under a glass held off it: a sheet under the map at any width (a phone, a tablet
+ * upright, a short window: the sheet drops to its peek as the lens opens), or a map narrower than
+ * 600 px beside the reading. a wide map beside the reading has its glass placed at once, on its place
+ */
+export function mapFollows(sheet: boolean, freeW: number): boolean {
+  return sheet || freeW < 600;
+}
+
+/** what a screen reader hears as the glass settles: its line, which names both years (the slider says the lens's); the year only where nothing differs */
+export function lensWords(year: number, info: { line: string; empty: string | null }): string {
+  return info.empty ? `${formatYear(year)}. ${info.empty}.` : info.line;
+}
+
+export type ScreenBox = { l: number; t: number; r: number; b: number };
+
+/**
+ * the extent of an element's words, not its box: the year's caption keeps a fixed width once its
+ * ruler line wraps, and a glass that kept clear of the empty part shrank to its floor beside it
+ */
+export function wordsBox(el: Element): { left: number; top: number; right: number; bottom: number; width: number; height: number } {
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  let l = Infinity;
+  let t = Infinity;
+  let r = -Infinity;
+  let b = -Infinity;
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.textContent?.trim()) continue;
+    range.selectNodeContents(n);
+    for (const q of range.getClientRects()) {
+      // a visually hidden line (the screen reader's 'who ruled') is a pixel: no words to keep clear of
+      if (q.width <= 1 || q.height <= 1) continue;
+      l = Math.min(l, q.left);
+      t = Math.min(t, q.top);
+      r = Math.max(r, q.right);
+      b = Math.max(b, q.bottom);
+    }
+  }
+  return l < r ? { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t } : el.getBoundingClientRect();
+}
+
+/**
+ * the year's block over the top of a phone's map on its side, in the host's frame with the strip's
+ * 8 px of air, where it hangs from the upper half of the free area and reaches into it; else null.
+ * at 667x375 the whole block (the year, its era, its ruler) reaches past the free area's middle
+ */
+export function yearBlock(cap: { left: number; top: number; right: number; bottom: number; width: number; height: number } | null, host: { left: number; top: number }, free: ScreenBox): ScreenBox | null {
+  if (!cap || cap.width <= 0 || cap.height <= 0) return null;
+  if (cap.top - host.top >= (free.t + free.b) / 2 || cap.left - host.left >= free.r) return null;
+  return { l: cap.left - host.left - 8, t: cap.top - host.top - 8, r: cap.right - host.left + 8, b: cap.bottom - host.top + 8 };
+}
+
+/** the middle of the free area insets leave on a w by h screen, as the camera keeps it (camera.ts free) */
+function freeMiddle(i: Insets, w: number, h: number) {
+  return { x: i.left + Math.max(80, w - i.left - i.right) / 2, y: i.top + Math.max(80, h - i.top - i.bottom) / 2 };
+}
+
+/**
+ * how far the ground will still move on screen while the camera glides from the insets it has to
+ * the ones it was given: the free area's middle is where the camera looks, so a change of insets
+ * moves everything on screen by the same amount
+ */
+export function settleShift(now: Insets, to: Insets, w: number, h: number): { x: number; y: number } {
+  const a = freeMiddle(now, w, h);
+  const b = freeMiddle(to, w, h);
+  return { x: b.x - a.x, y: b.y - a.y };
+}
+
+/** insets that move the ground on screen by (x, y) px and leave the free area as large: the camera looks at a point that far off the middle */
+export function shiftedInsets(i: Insets, s: { x: number; y: number } | undefined): Insets {
+  return s ? { top: i.top + s.y, right: i.right - s.x, bottom: i.bottom - s.y, left: i.left + s.x } : i;
+}
