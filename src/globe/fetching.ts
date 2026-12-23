@@ -164,7 +164,10 @@ export async function readCapped(res: Response, max: number, onChunk?: () => voi
  * is the most any one answer gets. every failure is a LoadError that says what kind it was
  */
 export async function fetchBytes(url: string, waitMs: number, maxBytes: number): Promise<Uint8Array> {
-  const ac = new AbortController();
+  // one already out (the first two pictures) comes with its own controller, so a body that stalls
+  // half way is given up like any other
+  const sent = takeEarly(url);
+  const ac = sent?.ac ?? new AbortController();
   let late = false;
   const stop = () => {
     late = true;
@@ -173,8 +176,7 @@ export async function fetchBytes(url: string, waitMs: number, maxBytes: number):
   let quiet = setTimeout(stop, waitMs);
   const ceiling = setTimeout(stop, waitMs * 4);
   try {
-    const sent = takeEarly(url);
-    const res = await (sent ? Promise.race([sent, new Promise<never>((_, no) => ac.signal.addEventListener('abort', no, { once: true }))]) : fetch(url, { signal: ac.signal }));
+    const res = await (sent?.res ?? fetch(url, { signal: ac.signal }));
     if (!res.ok) throw new LoadError('status', res.status);
     return await readCapped(res, maxBytes, () => {
       clearTimeout(quiet);

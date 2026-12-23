@@ -62,7 +62,7 @@ const MAX_BOX_LEVEL = 9;
  * a manifest this engine can honour. it is built into the globe's code (earth.gen.json), so it is
  * asked at test time: another tile size (every real tile would then be the wrong size), levels
  * nobody built (each a request that can only fail), or a relief scale outside anything the shader
- * was written for fails the build rather than the visit
+ * was written for fails the tests rather than the visit
  */
 export function validManifest(m: unknown): m is EarthManifest {
   const int = (n: unknown, lo: number, hi: number) => Number.isInteger(n) && (n as number) >= lo && (n as number) <= hi;
@@ -262,11 +262,14 @@ export class TileSource {
     if (seen > now) this.holding = true;
     // fetch the chain from the coarsest missing ancestor down, so something always lands first.
     // close in, the level just above the one wanted is passed over: it would stand for a moment and
-    // cost a quarter as much again as the tiles it stands in for
+    // cost a quarter as much again as the tiles it stands in for. not once the wanted one has failed:
+    // then it is what stands there
     let top = L;
     while (!this.has(top, x >> (L - top), y >> (L - top))) top--;
+    const last = key(top, x >> (L - top), y >> (L - top));
+    const failed = this.cache.get(last)?.state === 'failed' || this.dead.has(last) || this.tried.has(last);
     for (let l = 0; l <= top; l++) {
-      if (l > 2 && l === top - 1) continue;
+      if (l > 2 && l === top - 1 && !failed) continue;
       const s = L - l;
       const tx = x >> s;
       const ty = y >> s;
@@ -587,14 +590,14 @@ export class TileLayer {
     onLoad: () => void,
     small: boolean
   ) {
-    // a colour tile with its mipmaps is about 1.4 MB of GPU memory, a terrain tile 0.4 MB. a
-    // phone's view used about 100 of each (some 180 MB), so a phone asks for slightly coarser
+    // a colour tile with its mipmaps is about 1.4 MB of GPU memory, a terrain tile 0.4 MB, or 0.8
+    // over the old world, so fewer of those are kept. a phone's view used about 100 of each (some 180 MB), so a phone asks for slightly coarser
     // tiles (a texel may cover a whole css pixel rather than 0.85 of one), which cuts that by
     // about a quarter, and keeps less history
     if (small) this.sharpness = 1;
     this.color = new TileSource(manifest.color, 'color', anisotropy, small ? 48 : 120, small ? 32 : 64);
     // three planes packed in one image: the two slopes, then the water mask
-    this.terrain = new TileSource(manifest.terrain, 'terrain', 1, small ? 48 : 120, small ? 32 : 64);
+    this.terrain = new TileSource(manifest.terrain, 'terrain', 1, small ? 32 : 96, small ? 16 : 48);
     this.color.onLoad = onLoad;
     this.terrain.onLoad = onLoad;
   }

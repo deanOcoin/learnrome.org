@@ -25,8 +25,8 @@ if (strays.length) {
 
 const files = entries.map(name).sort();
 const sum = (f) => createHash('sha256').update(readFileSync(join(earth, f))).digest('hex');
-// the set's own name, from its tiles: the globe asks for every tile under it (?v=), so a browser
-// that kept yesterday's tiles never lays one into today's set
+// the set's own name, from its tiles: the folder they go out in (lib/earth-under-assets.mjs), so a
+// browser that kept yesterday's tiles never lays one into today's set
 const manifestFile = join(earth, 'manifest.json');
 const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
 const rev = createHash('sha256').update(files.filter((f) => f !== 'manifest.json').map((f) => sum(f) + f).join('\n')).digest('hex').slice(0, 8);

@@ -76,17 +76,6 @@
   isolation: isolate;
   color: color-mix(in srgb, var(--color-ink) 92%, transparent);
 }
-/* a pool of night under it that fades out on every side, no edge to it: the halo alone left the
-   word at about 2.5:1 over Egypt's desert; with the pool it measured 5 to 6:1 there */
-.key-fold::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -6px -12px;
-  border-radius: 999px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-space) 56%, transparent), color-mix(in srgb, var(--color-space) 34%, transparent) 64%, transparent);
-  pointer-events: none;
-}
 .key-fold > svg {
   filter: drop-shadow(0 0 3px var(--color-halo)) drop-shadow(0 1px 1px var(--color-halo));
 }

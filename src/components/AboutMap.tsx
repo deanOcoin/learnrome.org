@@ -40,10 +40,10 @@ export default function AboutMap({ onClose }: Props) {
         <div className="dlg-body scroll-slim pt-5">
           <div className="dlg-prose prose-body space-y-3.5 text-[15px] leading-[1.6] text-ink">
             <p>
-              <b>Ancient borders weren't lines.</b> A frontier was a zone: a river, a road, a string of forts, a
+              <b>Ancient borders weren’t lines.</b> A frontier was a zone: a river, a road, a string of forts, a
               fading gradient of tax collectors and garrisons that shaded off into peoples Rome influenced but never
               governed. Every border you see here is a simplification drawn to teach, not a survey. One that kept to a
-              river or a mountain crest is drawn along it; anywhere else its turns are only there so it doesn't look
+              river or a mountain crest is drawn along it; anywhere else its turns are only there so it doesn’t look
               measured.
             </p>
             <p>
@@ -63,7 +63,7 @@ export default function AboutMap({ onClose }: Props) {
               a hard line would claim more than anyone knows.
             </p>
             <p>
-              <b>The veil.</b> Parts of the globe are dimmed. That's how much of the world the Mediterranean hadn't heard of
+              <b>The veil.</b> Parts of the globe are dimmed. That’s how much of the world the Mediterranean hadn’t heard of
               yet, and it lifts as merchants, soldiers and travelers bring word home: India after Alexander, the silk
               people in the first century BCE, the coast of East Africa with the monsoon trade. You can switch it off in the
               menu.
@@ -91,12 +91,12 @@ export default function AboutMap({ onClose }: Props) {
               with relief and sea floor from NOAA's <span className="text-ink">ETOPO</span> surveys. Both are in the public domain.
               Reservoirs built behind modern dams have been painted out of the imagery, because the Romans never saw them:
               Lake Nasser, for one, would otherwise drown the old frontier at the First Cataract. Coastlines have moved too
-              (Ephesus and Ostia were ports), and this globe doesn't try to show that.
+              (Ephesus and Ostia were ports), and this globe doesn’t try to show that.
             </p>
             <p>
               The stars are real ones, from the <span className="text-ink">Yale Bright Star Catalogue</span>, turned by the
-              slow wobble of the Earth's axis to where they stood in the year on screen. In Caesar's day the pole star
-              wasn't Polaris.
+              slow wobble of the Earth’s axis to where they stood in the year on screen. In Caesar’s day the pole star
+              wasn’t Polaris.
             </p>
             <p>
               Coastlines, lakes and rivers come from <span className="text-ink">Natural Earth</span>, also public domain.
@@ -118,7 +118,7 @@ export default function AboutMap({ onClose }: Props) {
           <div className="mt-3 text-[12px] leading-relaxed text-ink-dim">
             <div className="eyebrow leading-[15px]">What this browser remembers</div>
             <p className="mt-2">
-              The events you've read, the ones you opened lately and how far you got on each path are kept here, in this
+              The events you’ve read, the ones you opened lately and how far you got on each path are kept here, in this
               browser, and nowhere else. Nothing is sent anywhere.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">

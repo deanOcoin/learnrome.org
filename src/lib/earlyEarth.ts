@@ -8,20 +8,21 @@ import earth from './earth.gen.json';
  *  kept another release's tiles never lays one of them into this one's */
 export const tileUrl = (kind: 'c' | 't', L: number, x: number, y: number) => `/assets/earth-${earth.rev}/${kind}/${L}/${x}/${y}.webp`;
 
-const early = new Map<string, Promise<Response>>();
+const early = new Map<string, { res: Promise<Response>; ac: AbortController }>();
 
 export function askEarly() {
   for (const x of [0, 1]) {
     const url = tileUrl('c', 0, x, 0);
-    const sent = fetch(url, { priority: 'high' });
+    const ac = new AbortController();
+    const res = fetch(url, { priority: 'high', signal: ac.signal });
     // whoever takes it hears how it went; one nobody takes is nobody's error
-    sent.catch(() => undefined);
-    early.set(url, sent);
+    res.catch(() => undefined);
+    early.set(url, { res, ac });
   }
 }
 
-/** the request already out for this address, once: asked again (a retry), it goes to the server */
-export function takeEarly(url: string): Promise<Response> | undefined {
+/** the request already out for this address and what stops it, once: asked again (a retry), it goes to the server */
+export function takeEarly(url: string) {
   const sent = early.get(url);
   early.delete(url);
   return sent;

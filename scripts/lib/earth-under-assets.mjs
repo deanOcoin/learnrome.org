@@ -12,10 +12,12 @@ export function earthUnderAssets() {
   const { rev } = JSON.parse(readFileSync(join(root, 'src/lib/earth.gen.json'), 'utf8'));
   const home = `assets/earth-${rev}`;
   let out = '';
+  let building = false;
   return {
     name: 'earth-under-assets',
     configResolved(c) {
       out = resolve(c.root, c.build.outDir);
+      building = c.command === 'build';
     },
     configureServer(server) {
       server.middlewares.use((req, _res, next) => {
@@ -24,7 +26,8 @@ export function earthUnderAssets() {
       });
     },
     closeBundle() {
-      if (!existsSync(join(out, 'earth'))) return;
+      // a dev server closing calls this too, with an older build perhaps still in the folder
+      if (!building || !existsSync(join(out, 'earth'))) return;
       rmSync(join(out, home), { recursive: true, force: true });
       renameSync(join(out, 'earth'), join(out, home));
       // the globe has its own copy of it, and nobody else asks

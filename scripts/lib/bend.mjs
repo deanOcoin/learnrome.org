@@ -6,7 +6,8 @@
 // nobody surveyed did.
 //
 // a point's place depends on the point alone, never on whose border it is on. two powers that shared
-// an edge still share it, wherever their corners fall, and no gap opens between them. and a border is
+// an edge still share it to within the thinning, wherever their corners fall (the very same points
+// where they share the corners too), and no gap opens that the eye can find. and a border is
 // never moved as far as the nearest named place, so every city stays on the side it was drawn on
 
 import { readFileSync, readdirSync } from 'node:fs';

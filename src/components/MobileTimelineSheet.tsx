@@ -96,7 +96,7 @@ export default function MobileTimelineSheet({ events, index, visible, onSelect, 
           {w < 640 && <div className="mb-1 mt-3">{find}</div>}
         </div>
 
-        <div ref={scrollRef} className="dlg-body scroll-slim overscroll-contain" role="listbox" aria-label="All events">
+        <div ref={scrollRef} className="dlg-body scroll-slim overscroll-contain [overflow-anchor:none]" role="listbox" aria-label="All events">
           <div style={{ height: win.padTop }} aria-hidden="true" />
           {slice.map((row) => {
             const story = row.kind === 'event' ? stands.get(row.index) : undefined;

@@ -21,22 +21,16 @@
   scrollbar-width: thin;
   scrollbar-color: var(--color-line) transparent;
 }
+/* its title and close button at the height every other sheet has them (dialogs.css .dlg-sheet) */
 @media (min-width: 40rem) {
   .rl-sheet {
+    --top: max(20px, 3dvh, (100dvh - 980px) / 2);
     height: auto;
-    max-height: 94dvh;
+    max-height: calc(100dvh - 2 * var(--top));
+    margin-block: calc(var(--top) - 20px) auto;
   }
   .rl-sheet[data-split] {
-    height: min(94dvh, 980px);
-  }
-}
-/* where there is the height, clear of the top bar, so its edge never cuts the wordmark */
-@media (min-width: 40rem) and (min-height: 700px) {
-  .rl-sheet {
-    max-height: calc(100dvh - 136px);
-  }
-  .rl-sheet[data-split] {
-    height: min(calc(100dvh - 136px), 980px);
+    height: calc(100dvh - 2 * var(--top));
   }
 }
 .rl-body {

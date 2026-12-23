@@ -727,7 +727,8 @@ export default function BottomSheet({
 
   const onPointerDown = (e: React.PointerEvent) => {
     const el = rootRef.current;
-    if (!el || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    // one finger's: a second one down took the drag from the first, and its lift counted as a tap
+    if (!el || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const d = drag.current;
     d.active = true;
     d.axis = 'undecided';

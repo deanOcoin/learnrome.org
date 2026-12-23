@@ -253,14 +253,30 @@ describe('size and time limits on a fetch', () => {
     expect(asked.length).toBe(3);
   });
 
-  it('an early request that never answers is given up like any other', async () => {
+  it('an early request that never answers, or stops half way, is given up like any other', async () => {
     vi.useFakeTimers();
-    vi.stubGlobal('fetch', () => new Promise(() => undefined));
-    askEarly();
-    let settled: unknown = null;
-    fetchBytes(tileUrl('c', 0, 0, 0), 20_000, 1000).catch((e: unknown) => (settled = e));
-    await vi.advanceTimersByTimeAsync(20_100);
-    expect((settled as LoadError | null)?.kind).toBe('timeout');
+    // as a browser does: nothing until it is aborted, and then the error
+    const until = (signal: AbortSignal | null | undefined, no: (e: unknown) => void) => signal?.addEventListener('abort', () => no(new DOMException('aborted', 'AbortError')));
+    const answers: ((init?: RequestInit) => Promise<Response>)[] = [
+      (init) => new Promise((_, no) => until(init?.signal, no)),
+      async (init) =>
+        new Response(
+          new ReadableStream({
+            start(c) {
+              c.enqueue(new Uint8Array(10));
+              until(init?.signal, (e) => c.error(e));
+            },
+          })
+        ),
+    ];
+    for (const answer of answers) {
+      vi.stubGlobal('fetch', (_: string, init?: RequestInit) => answer(init));
+      askEarly();
+      let settled: unknown = null;
+      fetchBytes(tileUrl('c', 0, 0, 0), 20_000, 1000).catch((e: unknown) => (settled = e));
+      await vi.advanceTimersByTimeAsync(20_100);
+      expect((settled as LoadError | null)?.kind).toBe('timeout');
+    }
   });
 });
 

@@ -85,9 +85,10 @@ beforeAll(async () => {
   n = await node();
   root = n.fs.mkdtempSync(`${n.tmp}/check-dist-`);
 });
+// some four thousand small files to clear away: past the usual ten seconds on a busy disk
 afterAll(() => {
   if (root) n.fs.rmSync(root, { recursive: true, force: true });
-});
+}, 60_000);
 
 describe('check-dist', () => {
   it('passes the smallest build it should', () => {

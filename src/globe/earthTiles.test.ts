@@ -1,4 +1,4 @@
-// public/earth is 29 MB of images nobody can read in a diff, and it is most of what a visitor
+// public/earth is some 50 MB of images nobody can read in a diff, and it is most of what a visitor
 // downloads. this holds every file to the sha-256 it had when the tiles were last built
 // (scripts/earth-tiles.sha256), so a tile that is added, dropped or repainted fails here and
 // shows up as a changed line in a text file. npm run build:earth rewrites the list; after
@@ -77,7 +77,7 @@ function tileFault(b: Uint8Array, width: number, height: number): string | null 
   return null;
 }
 
-// 1,935 files off a busy disk can take far longer than vitest's five seconds (55 s was seen on a
+// 2,500 files off a busy disk can take far longer than vitest's five seconds (55 s was seen on a
 // loaded machine), and a guard that times out teaches people to ignore it
 const UNHURRIED = 300_000;
 

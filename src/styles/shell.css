@@ -137,9 +137,6 @@
 .key-fold.btn-ghost {
   color: var(--color-ink);
 }
-.key-fold.btn-ghost::before {
-  content: none;
-}
 .key-fold.btn-ghost > span {
   text-shadow:
     1px 0 1px var(--color-halo),

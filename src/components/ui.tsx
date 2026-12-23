@@ -307,6 +307,20 @@ export function countWord(n: number, capital = false): string {
  * Escape and the sheet's close button all play the exit before the dialog really closes. while
  * it leaves it is no longer modal, so the keys go on to the sheet or the page beneath
  */
+// a sheet's title and close button stand outside the part that scrolls, and focus opens on one of
+// them: the keys that scroll a page are handed on to it, or they would do nothing there
+function scrollBody(e: React.KeyboardEvent<HTMLElement>) {
+  const at = e.target as HTMLElement;
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || at.matches('input, textarea, select') || !(at === e.currentTarget || at.closest('.dlg-head'))) return;
+  const body = e.currentTarget.querySelector('.dlg-body');
+  if (!body) return;
+  const page = body.clientHeight * 0.9;
+  const top = { PageDown: body.scrollTop + page, PageUp: body.scrollTop - page, ArrowDown: body.scrollTop + 40, ArrowUp: body.scrollTop - 40, Home: 0, End: body.scrollHeight }[e.key];
+  if (top === undefined) return;
+  e.preventDefault();
+  body.scrollTo({ top });
+}
+
 export function Veil({
   exit,
   children,
@@ -326,6 +340,7 @@ export function Veil({
     <div
       ref={exit.ref}
       tabIndex={-1}
+      onKeyDown={scrollBody}
       // on a phone the overlay is the screen, full bleed. the card treatment returns at sm
       className={`veil-in dlg dlg-veil fixed inset-0 z-50 flex justify-center overflow-y-auto pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] sm:p-5 ${
         align === 'center' ? 'items-stretch sm:items-center' : 'items-stretch sm:items-start'

@@ -495,7 +495,7 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
     <Veil exit={exit} label="Rulers" initialFocus="heading">
       <div
         ref={sheetRef}
-        className="rl-sheet glass-strong plate-in my-0 flex w-full max-w-6xl flex-col rounded-none sm:my-auto sm:rounded-2xl"
+        className="rl-sheet glass-strong plate-in flex w-full max-w-6xl flex-col rounded-none sm:rounded-2xl"
         data-split={split ? '' : undefined}
         data-page={page ? '' : undefined}
         data-chain-long={chainSays.includes(',') ? '' : undefined}

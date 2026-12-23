@@ -1263,10 +1263,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           only then: its sheet and timeline stay with the reading at 1000 BCE, and a globe of 14 CE
           under them with no year of its own said the wrong one */}
       <AppProvider value={yearApp}>
-        {side && <YearCaption top={topH + 10} left={20} receded={openingUp && openingShown && !filming} />}
+        {side && <YearCaption top={topH + 10} left={16} receded={openingUp && openingShown && !filming} />}
         {!side && (yearUp || yearFading) && (
           <div className={yearUp ? 'year-in' : 'year-out'}>
-            <YearCaption top={topH + 10} left={20} receded={openingUp && openingShown && !filming} />
+            <YearCaption top={topH + 10} left={16} receded={openingUp && openingShown && !filming} />
           </div>
         )}
       </AppProvider>
