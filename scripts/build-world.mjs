@@ -650,10 +650,10 @@ function sourceHash(mods, zs) {
   return fnv1a(JSON.stringify([ordered, zs]) + bentBy());
 }
 
-// what its borders are bent to and by, whole: a river or a crest moved has to move them too
+// what its borders are bent to and by, whole: a river, a crest or a wall moved has to move them too
 function bentBy() {
   const seeds = readdirSync(join(root, 'scripts/seed')).filter((f) => f.endsWith('.json')).sort();
-  return ['scripts/lib/bend.mjs', 'src/data/terrain/generated/rivers.gen.json', 'scripts/seed/lines/crests.json', ...seeds.map((f) => `scripts/seed/${f}`)]
+  return ['scripts/lib/bend.mjs', 'src/data/terrain/generated/rivers.gen.json', 'scripts/seed/lines/crests.json', 'src/data/works/walls.ts', ...seeds.map((f) => `scripts/seed/${f}`)]
     .map((f) => readFileSync(join(root, f), 'utf8'))
     .join('');
 }

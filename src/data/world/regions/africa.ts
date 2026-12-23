@@ -206,8 +206,9 @@ const UTICA_ALLY: Pt[] = [[9.95, 37.3], [10.2, 37.3], [10.12, 37.0], [9.95, 37.0
 // the Sahel coast, Hadrumetum and Leptis Minor, old Phoenician towns in Carthage's orbit after 540
 const SAHEL_INLAND: Pt[] = [[10.42, 35.95], [10.48, 35.65], [10.8, 35.42], [11.15, 35.3]];
 const CAPE_BON: Pt[] = [[10.2, 37.3], [10.12, 37.0], [10.0, 36.65], [10.2, 36.4], [10.5, 36.25], [10.75, 36.1], [11.4, 36.6], [11.3, 37.3]];
-// the coasts and plains; the inland edge is the one europe-west gives the Nuragic interior
-const SARDINIA: Pt[] = [[8.0, 40.5], [7.9, 39.8], [8.1, 38.8], [9.0, 38.7], [9.8, 39.0], [9.9, 39.75], [9.55, 39.62], [9.25, 39.62], [8.95, 39.8], [8.72, 40.1], [8.78, 40.45], [8.55, 40.55]];
+// the coasts and plains, in to the line of Punic hill forts by Macomer and Bonorva; the inland edge is
+// the one europe-west gives the Nuragic interior
+const SARDINIA: Pt[] = [[8.0, 40.5], [7.9, 39.8], [8.1, 38.8], [9.0, 38.7], [9.8, 39.0], [9.9, 39.75], [9.55, 39.72], [9.28, 39.74], [9.02, 39.9], [8.82, 40.15], [8.88, 40.47], [8.6, 40.6]];
 const EBUSUS: Pt[] = [[1.05, 38.55], [1.75, 38.55], [1.75, 39.2], [1.05, 39.2]];
 const MALTA: Pt[] = [[14.05, 35.7], [14.7, 35.7], [14.7, 36.15], [14.05, 36.15]];
 // the epikrateia, west of the Halycus (Platani) and Thermae

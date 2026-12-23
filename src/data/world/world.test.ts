@@ -12,6 +12,7 @@ import { FULL_EVENTS } from '../events/full';
 import bend from '../../../scripts/lib/bend.mjs?raw';
 import rivers from '../terrain/generated/rivers.gen.json?raw';
 import crests from '../../../scripts/seed/lines/crests.json?raw';
+import walls from '../works/walls.ts?raw';
 
 const seeds = import.meta.glob<string>('../../../scripts/seed/*.json', { query: '?raw', import: 'default', eager: true });
 
@@ -27,7 +28,7 @@ function sourceHash(): string {
   const ordered = Object.keys(WORLD_MODULES)
     .sort()
     .map((k) => [k, WORLD_MODULES[k].polities, WORLD_MODULES[k].places, WORLD_MODULES[k].checks]);
-  return fnv1a(JSON.stringify([ordered, zones]) + [bend, rivers, crests, ...Object.keys(seeds).sort().map((k) => seeds[k])].join(''));
+  return fnv1a(JSON.stringify([ordered, zones]) + [bend, rivers, crests, walls, ...Object.keys(seeds).sort().map((k) => seeds[k])].join(''));
 }
 
 function fnv1a(s: string): string {

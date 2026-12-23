@@ -2,18 +2,21 @@
 // straight lines between a few corners, which is what is known: roughly where one power's land gave
 // way to another's. drawn as they stand over a real planet they read as a survey's, and wrong beside
 // it: the Danube frontier ran thirty kilometres from the Danube. so each border is moved to the
-// nearest river or crest it was plainly meant for, and wanders a little everywhere else, as a border
-// nobody surveyed did.
+// nearest river, crest or frontier wall it was plainly meant for, and wanders a little everywhere
+// else, as a border nobody surveyed did.
 //
 // a point's place depends on the point alone, never on whose border it is on. two powers that shared
 // an edge still share it to within the thinning, wherever their corners fall (the very same points
 // where they share the corners too), and no gap opens that the eye can find. and a border is
-// never moved as far as the nearest named place, so every city stays on the side it was drawn on
+// never moved as far as the nearest named place, so every city stays on the side it was drawn on, nor
+// as far as the nearest shore: a line drawn just off a coast says whose coast it is, and carried
+// ashore it gave Dover to Gaul and took the color off half of Euboea
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import * as topojson from 'topojson-client';
 import { importBundle } from './importBundle.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -24,7 +27,7 @@ const D2R = Math.PI / 180;
 const SNAP = 0.62; // a border further than this from a river or a crest is left alone by it
 const LOCK = 0.5; // the share of that within which it lies right on it
 const ENDS = 1.1; // a river draws borders to it less and less over its last stretch, never to its tip
-const CLEAR = 0.8; // the share of the way to the nearest named place a border may move
+const CLEAR = 0.8; // the share of the way to the nearest named place, or to the shore, a border may move
 const MARGIN = 0.035; // and short of that by this much, more than thinning and rounding can add
 const STEP = 0.03; // how finely an edge is followed
 const KEEP = 0.006; // how far (about 650 m) thinning may take a point off the line again
@@ -115,9 +118,9 @@ const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 /**
  * lines: polylines [[lon, lat], ...] a border is drawn to (rivers, crests). places: [lon, lat] of
- * every named place. returns the bend: [lon, lat] -> [lon, lat]
+ * every named place. shores: the coasts, as closed rings. returns the bend: [lon, lat] -> [lon, lat]
  */
-export function makeBend(lines, places) {
+export function makeBend(lines, places, shores = []) {
   const segs = grid(0.5);
   for (const line of lines) {
     // how far along the line each corner is, for the weakening towards its ends
@@ -141,6 +144,18 @@ export function makeBend(lines, places) {
   }
   const towns = grid(1);
   for (const p of places) towns.add(p[0], p[1], p);
+  const coast = grid(1);
+  for (const ring of shores) {
+    for (let i = 1; i < ring.length; i++) {
+      const [ax, ay] = ring[i - 1];
+      const [bx, by] = ring[i];
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay)));
+      for (let k = 0; k < n; k++) {
+        const s = [ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n, ax + ((bx - ax) * (k + 1)) / n, ay + ((by - ay) * (k + 1)) / n];
+        coast.add((s[0] + s[2]) / 2, (s[1] + s[3]) / 2, s);
+      }
+    }
+  }
 
   return function bend([lon, lat]) {
     const cos = Math.max(0.2, Math.cos(lat * D2R));
@@ -172,10 +187,18 @@ export function makeBend(lines, places) {
     const [we, wn] = wander(lon, lat).map((v) => v * reach);
     let e = qx * hold + we * (1 - hold);
     let n = qy * hold + wn * (1 - hold);
-    // never as far as a named place
+    // never as far as a named place, or a shore
     let room = Infinity;
     towns.near(lon, lat, 1, (p) => {
       room = Math.min(room, Math.hypot((p[0] - lon) * cos, p[1] - lat));
+    });
+    coast.near(lon, lat, 1.5, (s) => {
+      const ax = (s[0] - lon) * cos;
+      const ay = s[1] - lat;
+      const dx = (s[2] - s[0]) * cos;
+      const dy = s[3] - s[1];
+      const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1e-12)));
+      room = Math.min(room, Math.hypot(ax + t * dx, ay + t * dy));
     });
     const len = Math.hypot(e, n);
     const most = Math.max(0, room * CLEAR - MARGIN);
@@ -290,14 +313,21 @@ export function bendRing(ring, edge) {
   return out;
 }
 
+// the walls that were a frontier: the map draws them, and Rome's land ends where they stand
+const WALLS = ['hadrians-wall', 'antonine-wall', 'upper-german-raetian-limes'];
+
+async function bundled(entry) {
+  const out = await build({ entryPoints: [join(root, entry)], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent' });
+  return importBundle(out.outputFiles[0].text);
+}
+
 // regions drawn as they are: a strip up both banks of a river, whose two long sides would both be
 // drawn to the river between them
 const AS_DRAWN = new Set(['middle-euphrates']);
 
 /** every named place of the world layer, and where each power's and each region's own name is written */
 async function namedPlaces() {
-  const out = await build({ entryPoints: [join(root, 'src/data/world/regions/index.ts')], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent' });
-  const { WORLD_MODULES } = await importBundle(out.outputFiles[0].text);
+  const { WORLD_MODULES } = await bundled('src/data/world/regions/index.ts');
   const regions = readdirSync(join(root, 'scripts/seed'))
     .filter((f) => f.endsWith('.json'))
     .flatMap((f) => JSON.parse(readFileSync(join(root, 'scripts/seed', f), 'utf8')).regions);
@@ -318,7 +348,14 @@ async function namedPlaces() {
   return names;
 }
 
-/** the bend every map file is built with: the rivers the globe draws, the crests, and the named places */
+/** the coasts the regions are clipped to (Natural Earth 1:50m) */
+function shores() {
+  const topo = JSON.parse(readFileSync(join(root, 'node_modules/world-atlas/land-50m.json'), 'utf8'));
+  const f = topojson.feature(topo, topo.objects.land);
+  return (f.type === 'FeatureCollection' ? f.features : [f]).flatMap((x) => (x.geometry.type === 'Polygon' ? [x.geometry.coordinates] : x.geometry.coordinates)).flat();
+}
+
+/** the bend every map file is built with: the rivers the globe draws, the crests, the walls, the named places and the coasts */
 export async function theBend() {
   const rivers = JSON.parse(readFileSync(join(root, 'src/data/terrain/generated/rivers.gen.json'), 'utf8')).rivers;
   const crests = JSON.parse(readFileSync(join(root, 'scripts/seed/lines/crests.json'), 'utf8')).crests;
@@ -332,5 +369,7 @@ export async function theBend() {
     lines.push(line);
   }
   for (const c of Object.values(crests)) lines.push(c);
-  return makeBend(lines, await namedPlaces());
+  const { WALLS: works } = await bundled('src/data/works/walls.ts');
+  for (const id of WALLS) lines.push(works.find((w) => w.id === id).stretches.flatMap((s) => s.path));
+  return makeBend(lines, await namedPlaces(), shores());
 }

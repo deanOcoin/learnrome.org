@@ -284,18 +284,15 @@ for (const id of PRIORITY) {
 
 // the seeds are drawn by hand and do not always meet. where they leave a gap wholly inside the
 // regions (a hole in their union), the globe showed bare land in the middle of a province: on the
-// Apennines in the Sabine country, by Beneventum, in Carniola. a gap is closed only where it is
-// named here, with the region history gives it, and the same in the tint and in the regions a
-// press finds, so no border runs through gold. any other gap stays open: the sea between Spain
-// and Africa or Ireland and Britain, and the wedge from Lake Geneva into the Valais, which lay in
-// two provinces (Genava in Narbonensis, the Vallis Poenina with Raetia) and wants its seeds redrawn
+// Apennines in the Sabine country, in Carniola. a gap is closed only where it is named here, with
+// the region history gives it, and the same in the tint and in the regions a press finds, so no
+// border runs through gold. any other gap stays open: the sea between Spain and Africa or Ireland
+// and Britain
 const GAP_OWNER = [
-  { at: [3.98, 45.23], id: 'gallia-aquitania' }, // the Arverni's hills, Aquitania from Augustus
   { at: [4.95, 47.98], id: 'germania-superior' }, // the Lingones' land by Langres, Germania Superior's from Domitian
   { at: [13.12, 42.68], id: 'samnium' }, // Sabine too, by Falacrinae north-west of Amiternum
   { at: [14.88, 45.89], id: 'pannonia' }, // Lower Carniola, Neviodunum's country
   { at: [15.51, 46.01], id: 'pannonia' }, // and the rest of it, up the Savus
-  { at: [15.27, 41.0], id: 'samnium' }, // the Hirpini by Beneventum and Aeclanum, Samnites
 ];
 const GAP_NEAR = 0.35;
 // which named gaps closed, by their place in GAP_OWNER, on land and in the fills
@@ -339,12 +336,15 @@ for (const [id, gaps] of landGaps) {
   const f = features.find((x) => x.id === id);
   if (f) f.geometry.coordinates = cleanMultiPolygon(rawGeoms.get(id), gaps);
 }
+// what is clipped together goes on the grid the files are written to: an edge a hair off the rounded one
+// it runs along sent polygon-clipping round for ever, or lost it its place
+const toGrid = (mp) => mp.map((poly) => poly.map((r) => r.map(([x, y]) => [Math.round(x * ROUND) / ROUND, Math.round(y * ROUND) / ROUND])));
 // a crack: a gap too small to be anyone's country (under some 700 km2), left where two bent borders
 // part and meet again. it goes to the region it lies longest beside, in the tint and on land alike
 const CRACK = 0.08;
 {
   let all = null;
-  for (const id of PRIORITY) if (fills[id]?.length) all = all ? pc.union(all, fills[id]) : fills[id];
+  for (const id of PRIORITY) if (fills[id]?.length) all = all ? toGrid(pc.union(all, fills[id])) : fills[id];
   let closed = 0;
   for (const poly of all) {
     for (const hole of poly.slice(1)) {
@@ -375,9 +375,6 @@ const CRACK = 0.08;
 // there is in its fill, and its fill there on land is what a press finds. a sliver narrower than
 // the rounding (about a kilometer) can go from one side and not the other, and does not count
 const mpArea = (mp) => mp.reduce((t, poly) => t + Math.abs(ringArea(poly[0])) - poly.slice(1).reduce((h, r) => h + Math.abs(ringArea(r)), 0), 0);
-// all three on the grid the files are written to: a raw gap's edge a hair off the rounded one it runs
-// along sent polygon-clipping round for ever
-const toGrid = (mp) => mp.map((poly) => poly.map((r) => r.map(([x, y]) => [Math.round(x * ROUND) / ROUND, Math.round(y * ROUND) / ROUND])));
 const disagree = (raw, mine, other) => {
   const gap = toGrid(raw);
   const all = mpArea(gap);
