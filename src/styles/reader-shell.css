@@ -663,8 +663,8 @@
    A tiny window: what a browser zoomed to 300 or 400% leaves of one (427 by 267, 320 by 200). the
    sheet's header, the reading and the timeline don't fit in it together, and the reading had no
    height at all. so while the sheet is up the reading has the timeline's room (BottomSheet's TINY
-   and stopHeight: half comes up to the top bar, full takes the window). a peek is as it ever was,
-   and no phone is this short
+   and stopHeight: half comes up to the top bar, full takes the window). a peek is as it ever was.
+   a phone's window can be this short too, on its side under its browser's bars
    --------------------------------------------------------------------------- */
 @media (max-height: 319px) {
   /* the timeline waits behind the reading, still as tall as it is (a peek is measured with it), and

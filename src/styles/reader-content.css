@@ -466,11 +466,6 @@
 .era-start {
   border-top: 1px solid var(--color-rule-faint, color-mix(in srgb, var(--color-ink) 7%, transparent));
 }
-/* a path's line for its stop, in a phone's reading: set in from a faint rule, as an aside is */
-.rc-path-note {
-  border-left: 1px solid var(--color-rule, color-mix(in srgb, var(--color-ink) 13%, transparent));
-  padding-left: 12px;
-}
 
 /* the paragraph a search result opened on: tinted for two seconds, the tint reaching 6px past the
    text as a shadow, so nothing moves. it comes at once and fades as it goes; it takes the keyboard

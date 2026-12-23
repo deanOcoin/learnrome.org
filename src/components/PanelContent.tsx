@@ -72,6 +72,17 @@ function useWarmHistories() {
 }
 
 /**
+ * which copy of the app the reading draws from while it is behind the hand: the one it last drew,
+ * until the pass brings a newer. the pass's own can be older than that (an entry drawn at once, as
+ * the drag began or as the hand let go), and a press soon after put the old entry back under the
+ * pointer: the page changed twice in the press, and the click fell on nothing
+ */
+export function readingCopy<T>(app: T, late: T, behind: boolean, drawn: { app: T; late: T }): T {
+  if (!behind) return app;
+  return late === drawn.late ? drawn.app : late;
+}
+
+/**
  * the side reader, following a drag along the timeline: the year, the timeline and the globe move
  * first, and the reading comes after in a pass the next entry can interrupt. the whole reader goes
  * together (its scroll place, its strip, its foot), so the old text never stands at the new one's
@@ -98,7 +109,13 @@ export function FollowsDrag({ children }: { children: ReactNode }) {
       window.removeEventListener('pointercancel', up, true);
     };
   }, []);
-  return <AppProvider value={held && app.arrival.by === 'scrub' && late.event.id !== app.event.id ? late : app}>{children}</AppProvider>;
+  const behind = held && app.arrival.by === 'scrub' && late.event.id !== app.event.id;
+  const drawn = useRef({ app, late });
+  const shown = readingCopy(app, late, behind, drawn.current);
+  useLayoutEffect(() => {
+    drawn.current = { app: shown, late };
+  });
+  return <AppProvider value={shown}>{children}</AppProvider>;
 }
 
 // a memo: the shell draws itself for its own reasons (the sheet's height, a hint, the key's room),

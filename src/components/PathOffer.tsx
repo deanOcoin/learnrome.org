@@ -7,6 +7,7 @@ import { useApp } from '../lib/useAppState';
 import { restStepFrom } from '../lib/useRomeGrows';
 import { useFilmIndex } from '../lib/prelude';
 import { useTourMemory, type TourMark } from '../lib/tourMemory';
+import { keepFocus } from '../lib/keepFocus';
 import { TOURS } from '../data/tours';
 import { eventIndexById } from '../data/events';
 import type { RomeEvent } from '../types';
@@ -16,16 +17,8 @@ import { useNeighbours } from './Reader';
 import { PlayGlyph } from './MobileTimelineRail';
 import { ArrowGlyph, CloseGlyph, RouteGlyph } from './ui';
 
-// the bar goes with the path, and focus would fall to the page. it waits on play (the side dock),
-// else on the reading (the sheet at half or full), else on the sheet's own toggle (at a peek the
-// reading is inert and won't take it), else on the menu. each is tried until one holds it
-export function keepFocus() {
-  for (const sel of ['[data-play]', '[data-reader-scroll]', '[data-sheet-toggle]', '[data-menu]']) {
-    const el = document.querySelector<HTMLElement>(sel);
-    el?.focus({ preventScroll: true });
-    if (el && document.activeElement === el) return;
-  }
-}
+// the bar goes with the path: the focus waits on play (the side dock), else in the reading
+export const keepOnPlay = () => keepFocus({ first: '[data-play]' });
 
 // when Carry on was pressed from the keyboard: the bar that takes the offer's place gives its Next
 // the focus, the way on, rather than leaving it on play at the far end of the page. a few
@@ -67,7 +60,7 @@ function PathOffer({ title, at, of, arrive, onCarryOn, onClose }: PathOfferProps
   useLayoutEffect(() => {
     const el = ref.current;
     return () => {
-      if (el?.contains(document.activeElement)) keepFocus();
+      if (el?.contains(document.activeElement)) keepOnPlay();
     };
   }, []);
   // in the welcome's words for the same thing, so a path left part way reads alike in both

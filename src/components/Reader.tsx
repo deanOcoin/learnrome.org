@@ -340,7 +340,7 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
       // keyboard puts the focus (TourBar)
       data-path-next={onPath && dir > 0 ? '' : undefined}
       title={`${dir < 0 ? (onPath ? 'Previous stop' : 'Previous event') : onPath ? 'Next stop' : 'Next event'} (${dir < 0 ? '←' : '→'})`}
-      // no min-w-0: half the foot each, but never narrower than its own words and dates
+      // no min-w-0: half the foot each, but never narrower than its own dates
       className={`reader-step ${dir < 0 ? 'reader-step-prev' : 'reader-step-next'} group flex min-h-[64px] flex-1 items-start gap-1.5 px-3 py-[11px] @min-[360px]:gap-2 @min-[360px]:px-4 ${dir > 0 ? 'flex-row-reverse text-right' : 'text-left'}`}
     >
       {/* a cell with nowhere to go dims what it says, not itself: a focus ring on it stays strong */}
@@ -348,16 +348,23 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
         <ArrowGlyph dir={dir < 0 ? 'left' : 'right'} />
       </span>
       <span className={`min-w-0 ${event ? '' : 'opacity-35'}`}>
-        {/* whole, whatever the width: cut, the word read 'Previ...'. plain words in the footer's own
-            small type: 'Previous · 217 BCE', the word a step stronger than its year; an entry that
-            runs over years says its span, so Cannae's next reads 215–211 BCE and not 215 alone. on a
-            path 'Previous stop' where there is room for two of those and their spans (408px) */}
+        {/* the word whole or not at all: cut, it read 'Previ...', and in a reading under 340px (a
+            window zoomed to 200%) two of them ran past its edge, so there the arrow says it. plain
+            words in the footer's own small type: 'Previous · 217 BCE', the word a step stronger than
+            its year; an entry that runs over years says its span, so Cannae's next reads 215–211 BCE
+            and not 215 alone. on a path 'Previous stop' where there is room for two of those and
+            their spans (408px) */}
         <span className={`tnum flex gap-1 whitespace-nowrap text-[11.5px] leading-[1.35] text-ink-dim ${dir > 0 ? 'justify-end' : ''}`}>
-          <span className="font-medium text-ink/80">
+          <span className={`font-medium text-ink/80 ${event ? '@max-[340px]:sr-only' : ''}`}>
             {dir < 0 ? 'Previous' : 'Next'}
             {onPath && <span className="hidden @min-[408px]:inline"> stop</span>}
           </span>
-          {event && <span>{`· ${formatEventRange(event)}`}</span>}
+          {event && (
+            <span>
+              <span className="@max-[340px]:hidden">· </span>
+              {formatEventRange(event)}
+            </span>
+          )}
         </span>
         {/* two lines, so the next title can be read whole before it's chosen, balanced so the
             second is never one word on its own */}

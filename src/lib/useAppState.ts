@@ -14,6 +14,7 @@ import { pushRecent } from './recent';
 import { noteTourStop, restartTour, tourFurthest } from './tourMemory';
 import { landingTime, reportNextStep } from './landing';
 import { readingTop } from './readingPlace';
+import { keepFocus } from './keepFocus';
 import {
   NO_LAYERS,
   PAGE,
@@ -1101,13 +1102,21 @@ export function useAppState() {
   // ran (it is attached again after every move, so it comes after the globe's) the card was gone:
   // one press closed the card and took the reader back as well
   const escSaw = useRef(false);
+  // and whether what came before it was a key or a press (the browser counts Escape itself as a key)
+  const byKeys = useRef(false);
   useEffect(() => {
     const see = (e: KeyboardEvent) => {
       // a summary opened in the reading (.rc-peek) counts: Escape closes it, and no more
       if (e.key === 'Escape') escSaw.current = !!document.querySelector('[aria-modal="true"], [role="dialog"]:not(.reader-sheet), .globe-tip, .rc-peek');
+      else byKeys.current = true;
     };
+    const press = () => (byKeys.current = false);
     window.addEventListener('keydown', see, true);
-    return () => window.removeEventListener('keydown', see, true);
+    window.addEventListener('pointerdown', press, true);
+    return () => {
+      window.removeEventListener('keydown', see, true);
+      window.removeEventListener('pointerdown', press, true);
+    };
   }, []);
 
   // keyboard, declared after the tour callbacks it dispatches to
@@ -1129,12 +1138,8 @@ export function useAppState() {
         if (lookupRef.current) {
           requestGlobe({ event: true });
           // the history goes, and the keyboard's place in it, or on the row over it, fell to the
-          // page: the reading keeps it, or a phone's sheet at a peek, as for that row's Back (WayBack)
-          if (document.activeElement?.closest('[data-reader-scroll], .way-back')) {
-            const reading = document.querySelector<HTMLElement>('[data-reader-scroll]');
-            reading?.focus({ preventScroll: true });
-            if (document.activeElement !== reading) document.querySelector<HTMLElement>('[data-sheet-toggle]')?.focus({ preventScroll: true });
-          }
+          // page: it is kept as that row's own Back keeps it (WayBack)
+          if (document.activeElement?.closest('[data-reader-scroll], .way-back')) keepFocus(byKeys.current ? {} : { ring: false });
         }
         closeAllOverlays();
         if (!busy && awayRef.current && awayRef.current.id !== EVENTS[indexRef.current].id) wayBack();

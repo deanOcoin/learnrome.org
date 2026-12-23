@@ -12,7 +12,7 @@ import { preloadStory, storyMinutes, useRulerIndex } from '../lib/rulers';
 import type { StoryOffer } from '../lib/rulerIndex';
 import { coinSrc, storyAt, storyWords, watchWords } from '../lib/pathStories';
 import { useStoryPlaces, useWatchLog } from '../lib/watchLog';
-import { barTakesFocus, handOnToBar, keepFocus } from './PathOffer';
+import { barTakesFocus, handOnToBar, keepOnPlay } from './PathOffer';
 import { ArrowGlyph, CloseGlyph } from './ui';
 import { setPathWays } from './SheetHead';
 
@@ -210,7 +210,7 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
         if (!atEnd) return onStep(1);
         // the welcome gives focus back, when it closes, to where it found it: somewhere that
         // outlasts the bar
-        keepFocus();
+        keepOnPlay();
         app.setTour(null);
         app.setShowLanding(true);
       }}
@@ -234,7 +234,7 @@ export default function TourBar({ tour, step, stepCount, onStep, onRejoin, onExi
       type="button"
       onClick={(e) => {
         const byKey = e.currentTarget.matches(':focus-visible');
-        keepFocus();
+        keepOnPlay();
         onExit(byKey);
       }}
       className={`btn-ghost flex shrink-0 items-center justify-center rounded-full ${phone ? 'h-10 w-10' : 'tap h-8 w-8'}`}
@@ -343,7 +343,7 @@ export function PathLeft({ focus, onCarryOn, onGone }: PathLeftProps) {
     if (focus) btn.current?.focus({ preventScroll: true });
     const el = ref.current;
     return () => {
-      if (el?.contains(document.activeElement)) keepFocus();
+      if (el?.contains(document.activeElement)) keepOnPlay();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

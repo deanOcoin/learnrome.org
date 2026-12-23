@@ -5,18 +5,9 @@
 // wander is the path's bar, and this row stays away
 
 import { useApp } from '../lib/useAppState';
+import { keepFocus } from '../lib/keepFocus';
 import { formatYear } from '../types';
 import { ReturnGlyph } from './ui';
-
-// the row goes with the press, and focus would fall to the page (where Space plays the story). it
-// goes to the reading, or at a phone's peek, where the reading is inert, to the sheet's own toggle
-function keepFocus() {
-  for (const sel of ['[data-reader-scroll]', '[data-sheet-toggle]', '[data-play]', '[data-menu]']) {
-    const el = document.querySelector<HTMLElement>(sel);
-    el?.focus({ preventScroll: true });
-    if (el && document.activeElement === el) return;
-  }
-}
 
 export default function WayBack({ className = '', compact = false, barHidden = false }: { className?: string; /** the folded reader's card: no room for the year */ compact?: boolean; /** the path's bar is off screen (a phone's sheet at full height) */ barHidden?: boolean }) {
   const app = useApp();

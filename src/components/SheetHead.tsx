@@ -72,9 +72,10 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
   const path = onEvent && nb.onPath && !shown ? app.activeTour : null;
   const ways = usePathWays();
   const stopCount = app.tourSteps.length;
-  // the path's first line, how a path works, is said once: at its first stop. the later stops'
-  // lines are in the reading itself (EventPanel), so the header stays one row
-  const hint = path && app.tourPos === 0 ? path.notes?.[app.event.id] : undefined;
+  // the path's line for its stop, where it has one (the first path's first eight, on how the app
+  // works). here and not in the reading: most are about the globe, and the sheet folds to a peek for
+  // them (Tour.globe), which took the line away with the reading it stood in
+  const hint = path ? path.notes?.[app.event.id] : undefined;
 
   const prevLabel = nb.prev && !nb.onPath ? formatYear(nb.prev.year) : '';
   const nextLabel = nb.next && !nb.onPath ? formatYear(nb.next.year) : '';
@@ -210,7 +211,8 @@ function PathMiddle({ event, snap, onToggleSize, titleRef, chip, next, pos, coun
     if (chip && line && box && box.right > line.right + 0.5) setCramped(chip);
   }, [chip]);
   return (
-    <div className="relative flex min-h-[54px] min-w-0 flex-1 flex-col justify-center">
+    // as tall as the line and a title of two rows (55px), so the peek holds still from stop to stop
+    <div className="relative flex min-h-[56px] min-w-0 flex-1 flex-col justify-center">
       {/* data-sheet-toggle: at a peek the reading is inert and this is what brings it up */}
       <button
         type="button"

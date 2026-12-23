@@ -758,8 +758,6 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   }, [brief, allParagraphs, minutes]);
 
   const tags = event.tags;
-  // a path's line about this stop, which a phone's sheet shows in the reading (SheetHead says the first)
-  const pathNote = sheet && app.tour && app.tourPos > 0 ? app.activeTour?.notes?.[event.id] : undefined;
   // on a phone nothing else says who ruled: the caption over the globe is a desktop's
   const who = whoRuledIn(sheet, event.year, rulerIndex);
   // a theme turned on from this line says so right under it, with the way to turn it off: the
@@ -903,10 +901,6 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
       </div>
 
       {meta}
-
-      {/* on a phone the path's line for its stop is here, past its first stop (whose line, how a
-          path works, the sheet's header says): the header stays one row over the reading */}
-      {pathNote && <p className="rc-path-note mt-3 text-pretty text-[13.5px] leading-snug text-ink-dim">{pathNote}</p>}
 
       {/* the era an entry opens, folded into one closed line: the year block over the globe already
           names the era and who ruled, and the whole band ahead of the title pushed it a third of

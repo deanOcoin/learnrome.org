@@ -92,6 +92,12 @@ describe('a sheet let go of', () => {
     expect(land('half', 640, 0.1)).toBe('full');
     expect(land('full', 280, 0.3)).toBe('peek');
   });
+
+  it('comes to rest at half, not at a peek with no reading, where the two stand as high', () => {
+    // 320 by 200, a window of 1280 by 800 at 400%
+    const small = { peek: 144, half: 144, full: 200 };
+    expect(landing({ heights: small, from: 'full', height: 160, velocity: 0, restedMs: 200 })).toBe('half');
+  });
 });
 
 describe('how tall the sheet stands', () => {

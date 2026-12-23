@@ -22,8 +22,9 @@ const TOP_BAR = 56; // px
 
 // what a browser zoomed to 300 or 400% leaves of a window (427 by 267, 320 by 200): the header, the
 // reading and the timeline don't fit in it together, and the reading had no height at all. there
-// the timeline steps aside while the sheet is up (reader-shell.css asks the same of the window). no
-// phone is this short, upright or on its side
+// the timeline steps aside while the sheet is up (reader-shell.css and AppShell ask the same of the
+// window). a small phone on its side with its browser's bars showing is this short too, or one that
+// shares its screen with another app
 const TINY = '(max-height: 319px)';
 
 /**
@@ -79,12 +80,13 @@ const REST = 150; // ms
  * where a sheet let go of comes to rest. a flick goes to the next stop that way from where the
  * sheet IS, never more than one stop from the one the drag began at: pushed from half nearly to
  * full and flicked back, it returns to half, not to a peek. a slow release, or a finger that
- * rested before lifting (its last speed is old news), goes to the nearest stop
+ * rested before lifting (its last speed is old news), goes to the nearest stop, and of two as near
+ * the taller: in the smallest windows a peek and half stand as high, and a peek has no reading
  */
 export function landing(at: { heights: Record<SnapId, number>; from: SnapId; height: number; velocity: number; restedMs: number }): SnapId {
   const { heights, height } = at;
   if (Math.abs(at.velocity) <= FLICK_VELOCITY || at.restedMs > REST) {
-    return ORDER.reduce((best, id) => (Math.abs(heights[id] - height) < Math.abs(heights[best] - height) ? id : best));
+    return ORDER.reduce((best, id) => (Math.abs(heights[id] - height) <= Math.abs(heights[best] - height) ? id : best));
   }
   // dragging up grows the sheet
   const to = at.velocity < 0 ? (ORDER.find((id) => heights[id] > height + 1) ?? 'full') : ([...ORDER].reverse().find((id) => heights[id] < height - 1) ?? 'peek');
