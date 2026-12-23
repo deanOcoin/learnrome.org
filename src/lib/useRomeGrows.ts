@@ -134,5 +134,7 @@ export function useRomeGrows(ready: boolean, atRest = false): number | null {
       setAt(null);
     };
   }, [ready]);
-  return at;
+  // put away in the same render as the card: a render later, the globe asked to go to the reader's
+  // entry was still showing Trajan's, framed that war from the Tiber to the Gulf, and stayed there
+  return ready ? at : null;
 }
