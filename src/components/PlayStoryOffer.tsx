@@ -85,25 +85,27 @@ export default function PlayStoryOffer({ offer, wait, running, onWatch, onKeepGo
         within.current = false;
         tell();
       }}
-      className="glass path-bar tour-arrive z-20 flex w-full max-w-2xl flex-wrap items-center short:@sm:flex-nowrap justify-end gap-x-2 gap-y-0.5 rounded-[22px] py-1.5 pl-2 pr-2 text-ink-dim @md:gap-x-3"
+      className="glass path-bar tour-arrive z-20 flex w-full max-w-2xl flex-wrap items-center short:@sm:flex-nowrap short-340:flex-nowrap justify-end gap-x-2 gap-y-0.5 rounded-[22px] py-1.5 pl-2 pr-2 text-ink-dim @max-[230px]:gap-x-1 @md:gap-x-3"
     >
       {/* in a narrow bar (a phone) the story has the first row to itself, so its name is whole; on a
-          phone on its side, where two rows lay on the timeline, one row wherever it is wide enough */}
+          phone on its side, where two rows lay on the timeline, one row wherever it is wide enough,
+          and at any width under its browser's bars. in the narrowest the words take two lines of their
+          own, and the coin its leave */}
       <button
         type="button"
         onClick={onWatch}
         onPointerEnter={() => preloadStory(offer.id)}
         onPointerDown={() => preloadStory(offer.id)}
         onFocus={() => preloadStory(offer.id)}
-        className="rc-primary tap flex min-w-0 shrink basis-full items-center gap-2 rounded-full py-1 pl-1 pr-3 text-left text-[12.5px] font-semibold short:@sm:basis-auto @md:basis-auto"
+        className="rc-primary tap flex min-w-0 shrink basis-full items-center gap-2 rounded-full py-1 pl-1 pr-3 text-left text-[12.5px] font-semibold short:@sm:basis-auto short-340:basis-auto @max-[230px]:pl-3 @md:basis-auto"
       >
-        <img src={coinSrc(offer.id)} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full" />
-        <span className="min-w-0 truncate">
+        <img src={coinSrc(offer.id)} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full @max-[230px]:hidden" />
+        <span className="min-w-0 truncate @max-[230px]:line-clamp-2 @max-[230px]:whitespace-normal @max-[230px]:leading-tight">
           <OfferWords offer={offer} />
         </span>
       </button>
       <span className="hidden flex-1 @md:block" aria-hidden="true" />
-      <button type="button" onClick={onKeepGoing} className="dlg-btn tap relative isolate flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[12.5px]">
+      <button type="button" onClick={onKeepGoing} title="Keep going" className="dlg-btn tap relative isolate flex min-h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[12.5px] @max-[230px]:px-2">
         {/* the wait, filling: clipped to the pill by a box of its own, so the finger's reach
             (.tap) is not clipped with it */}
         {wait && (
@@ -111,7 +113,7 @@ export default function PlayStoryOffer({ offer, wait, running, onWatch, onKeepGo
             <WaitFill key={offer.id} wait={wait} running={running} />
           </span>
         )}
-        <span className="short:@sm:@max-md:sr-only">Keep going</span>
+        <span className="short:@sm:@max-md:sr-only short-340:@max-md:sr-only">Keep going</span>
         <ArrowGlyph dir="right" size={10} />
       </button>
       <button type="button" onClick={onClose} className="btn-ghost tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full" aria-label="Stop here" title="Stop here">

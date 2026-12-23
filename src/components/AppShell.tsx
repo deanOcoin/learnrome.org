@@ -516,12 +516,13 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     }
     // on a phone the globe's window between the top bar and the sheet is a few hundred px, and the
     // row sat in it over the names: the camera frames below it while it shows. not where that
-    // leaves less than the 80px the camera frames into at the least (camera.ts): on a small phone
-    // held sideways the row fills the window, and framing under it put the place behind the sheet
+    // leaves much less than the 80px the camera frames into at the least (camera.ts): on a small
+    // phone held sideways the row fills the window, and framing under it put the place behind the sheet
     const bottom = Math.min(sheetH, vp.h * 0.62) + openingRoomH;
-    const underRow = rowShown && vp.h - bottom - (rowTopOverSheet + tourH) >= 80;
+    // (a place framed into 60 stands 20 clear of the sheet, and the bar is over the rest)
+    const underRow = rowShown && vp.h - bottom - (rowTopOverSheet + tourH) >= 60;
     return { top: underRow ? rowTopOverSheet + tourH : topH, right: 0, bottom, left: 0 };
-  }, [side, readerOpen, panelW, timelineH, sheetH, vp.w, vp.h, rowShown, rowTopOverSheet, openingRoomH, openingRoomW, openingRoomL, app.opening, safe.r, sideShort, besideW]);
+  }, [side, readerOpen, panelW, timelineH, sheetH, vp.w, vp.h, rowShown, rowTopOverSheet, tourH, openingRoomH, openingRoomW, openingRoomL, app.opening, safe.r, sideShort, besideW]);
 
   // somewhere else in the app asked the globe to look at a place. the dock is read through a
   // ref so that turning the phone doesn't replay the last request
@@ -914,6 +915,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // row lay on it, on the stop that says to drag it. there the era and who ruled give it their place)
   const overTimeline = vp.h - timelineH - GAP - tourH;
   const yearBare = rowShown && tourLow && overTimeline < topH + 104;
+  // (or only the rulers', where two of them take a second line and it is that one the row would cut)
+  const rulerCut = rowShown && tourLow && !yearBare && !!yearBox && yearBox.bottom > overTimeline;
   const underYear = yearBare ? Math.max(topH + 72, overTimeline) : Math.min(yearFoot + GAP / 2, overTimeline);
   const tourTop = !side ? rowTopOverSheet : tourLow ? underYear : topH + 4;
   const tourLeft = side && !tourLow ? captionW : 0;
@@ -976,9 +979,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // the opening's title stands where the key would on a desktop, and just under it on a phone: it
   // comes with the first choice. on a phone the time lens needs the map: the key waits while it is open
   const keyShown = !sheetTall && keyFits && !keyWaits && !(app.opening && (openingHero || openingUp)) && !(lensUp && !side);
-  // the play speed, beside the key while history plays on a side dock (not behind a story's offer,
-  // which on a phone on its side stands where it does, and which playback is waiting on)
-  const speedShown = side && app.playing && !sheetTall && !(storyOfferShown && tourLow);
+  // the play speed, beside the key while history plays on a side dock. not behind a story's offer,
+  // which on a phone on its side stands where it does, and which playback is waiting on
+  const speedShown = side && app.playing && !sheetTall && !(storyOfferShown && tourLow && keyBottom - 32 < tourTop + tourH + GAP / 2);
   const [keyBox, setKeyBox] = useState<{ left: number; right: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = keyRef.current;
@@ -1284,7 +1287,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           only then: its sheet and timeline stay with the reading at 1000 BCE, and a globe of 14 CE
           under them with no year of its own said the wrong one */}
       <AppProvider value={yearApp}>
-        {side && <YearCaption top={topH + 10} left={16} receded={openingUp && openingShown && !filming} bare={yearBare} />}
+        {side && <YearCaption top={topH + 10} left={16} receded={openingUp && openingShown && !filming} bare={yearBare ? 'all' : rulerCut ? 'ruler' : undefined} />}
         {!side && (yearUp || yearFading) && (
           <div className={yearUp ? 'year-in' : 'year-out'}>
             <YearCaption top={topH + 10} left={16} receded={openingUp && openingShown && !filming} />

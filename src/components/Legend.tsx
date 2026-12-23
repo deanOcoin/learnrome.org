@@ -51,16 +51,16 @@ const RAMP: { label: string; fill: string }[] = [
 
 // one entry per colour: a corpus rival and the world family it belongs to share a hue
 // since: who wears the color from each year on, once the peoples it is named for are gone from the map
-const POWERS: { key: string; rival?: string; families: string[]; label: string; since?: [number, string][]; fill: string }[] = [
+export const POWERS: { key: string; rival?: string; families: string[]; label: string; since?: [number, string][]; fill: string }[] = [
   { key: 'carthage', rival: 'rival-carthage', families: ['carthage'], label: 'Carthage and Phoenicia', since: [[-145, 'Leptis Magna']], fill: 'var(--color-rival-carthage)' },
   { key: 'hellenistic', rival: 'rival-hellenistic', families: ['hellenistic'], label: 'Greek and Hellenistic', fill: 'var(--color-rival-hellenistic)' },
   { key: 'iranian', rival: 'rival-parthia', families: ['iranian'], label: 'Persia: Achaemenid, Parthian, Sasanian', fill: 'var(--color-rival-parthia)' },
   { key: 'celtic', rival: 'rival-celtic', families: ['celtic'], label: 'Celtic peoples', fill: 'var(--color-rival-celtic)' },
-  { key: 'iberian', families: ['iberian'], label: 'Iberians, Tartessos, Basques', since: [[-200, 'Basques, Aquitani, Cynetes'], [-153, 'Basques and Aquitani']], fill: 'var(--color-world-iberian)' },
+  { key: 'iberian', families: ['iberian'], label: 'Iberians, Tartessos, Basques', since: [[-500, 'Iberians, Basques, Cynetes'], [-205, 'Basques, Cynetes, Balearic islanders'], [-153, 'Basques and Balearic islanders'], [-122, 'Basques and Aquitani']], fill: 'var(--color-world-iberian)' },
   { key: 'germanic', rival: 'rival-germanic', families: ['germanic'], label: 'Germanic peoples', fill: 'var(--color-rival-germanic)' },
   { key: 'steppe', rival: 'rival-steppe', families: ['steppe'], label: 'Peoples of the steppe', fill: 'var(--color-rival-steppe)' },
-  { key: 'italic', families: ['italic'], label: 'Etruscans and Italic peoples', since: [[-263, 'Ligurians, Veneti, Raeti, Sardinians'], [-237, 'Ligurians, Veneti, Raeti'], [-181, 'Ligurians and Raeti'], [457, 'Soissons, the last of Roman Gaul']], fill: 'var(--color-world-italic)' },
-  { key: 'balkan', families: ['balkan'], label: 'Thracians, Dacians, Illyrians', since: [[470, 'Slavs']], fill: 'var(--color-world-balkan)' },
+  { key: 'italic', families: ['italic'], label: 'Etruscans and Italic peoples', since: [[-263, 'Ligurians, Veneti, Raeti, Sardinians'], [-237, 'Ligurians, Veneti, Raeti'], [-181, 'Ligurians and Raeti'], [-14, 'Ligurians'], [457, 'Soissons, the last of Roman Gaul']], fill: 'var(--color-world-italic)' },
+  { key: 'balkan', families: ['balkan'], label: 'Thracians, Dacians, Illyrians', since: [[-8, 'Thracians and Dacians'], [47, 'Dacians'], [107, 'Free Dacians'], [470, 'Slavs']], fill: 'var(--color-world-balkan)' },
   { key: 'near-eastern', families: ['near-eastern'], label: 'Assyria, Babylon, the old Near East', since: [[-539, 'Peoples of the Caucasus']], fill: 'var(--color-world-near-eastern)' },
   { key: 'nile', families: ['nile'], label: 'Egypt, Kush and Aksum', fill: 'var(--color-world-nile)' },
   { key: 'african', families: ['african'], label: 'Africa', fill: 'var(--color-world-african)' },

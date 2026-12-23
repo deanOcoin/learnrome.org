@@ -194,6 +194,8 @@ const STORY_KEEP = 640;
 const PREFETCH_HOLD_MS = 15000;
 // years a story steps through faster than this (ms apart) land whole, with no fade
 const FAST_STEP_MS = 450;
+// how long after a flight leaves the room it flies into may still change under it and be flown to
+const AIM_AGAIN_MS = 400;
 // a slice of warming ahead, when the page has no idle time to offer
 const WARM_SLICE_MS = 4;
 
@@ -374,6 +376,8 @@ export class GlobeEngine {
   private storyWorks = false;
   private lamps: Points | null = null;
   private flight: Flight | null = null;
+  /** how the flight under way was aimed and when, where it was aimed by the room there was (frame) */
+  private aim: { view: () => ViewState; at: number } | null = null;
   // the loop draws only when something changed, and parks (no requestAnimationFrame at all)
   // when nothing did; setting dirty wakes it. it used to wake sixty times a second to find
   // nothing to draw
@@ -866,9 +870,7 @@ export class GlobeEngine {
   private inView(at: LonLat): boolean {
     let c = this.cam;
     if (this.flight) {
-      c = this.destCam;
-      c.setSize(this.cam.width, this.cam.height);
-      c.insets = { ...this.insetTarget };
+      c = this.roomCam();
       c.view = cloneView(this.flight.to);
       c.update();
     }
@@ -1045,7 +1047,22 @@ export class GlobeEngine {
     if (instant || this.reduceMotion || !this.ready) this.cam.insets = { ...i };
     // the ties show by the width of the free area: the reader folded or opened changes it by a third
     if (this.ties.length && this.tieZoom() !== zoom) this.relabel();
+    // the room changed as a flight left for it (a path's stop brings a phone's sheet back up,
+    // playback offers a story, a bar is measured once it is drawn): it is aimed again, into the room
+    // there is now. only a flight just begun, or a sheet under a finger would hold it at its start
+    if (this.flight && this.aim && performance.now() - this.aim.at < AIM_AGAIN_MS) {
+      const to = this.aim.view();
+      if (Math.abs(to.distance - this.flight.to.distance) > 1e-6) this.fly(to);
+    }
     this.dirty = true;
+  }
+
+  /** a camera in the room the view will have once its insets settle */
+  private roomCam(): GlobeCamera {
+    const c = this.destCam;
+    c.setSize(this.cam.width, this.cam.height);
+    c.insets = { ...this.insetTarget };
+    return c;
   }
 
   /** how close the view has to be for the tied events' marks: by the room the globe will have once its insets settle */
@@ -1068,25 +1085,25 @@ export class GlobeEngine {
 
   // ------------------------------------------------------------ the camera
 
-  /** fly to show every point, centred in the free area */
-  frame(points: LonLat[], opts: { instant?: boolean; min?: number; max?: number } = {}) {
+  /** fly to show every point, centred in the free area; `whole` stands back far enough for the whole planet */
+  frame(points: LonLat[], opts: { instant?: boolean; min?: number; max?: number; whole?: boolean } = {}) {
     const cap = capOf(points);
     if (!cap) return;
     const r = Math.max(cap.radius, 0.012);
-    // into the room the view will have: a row that comes or goes with the entry may still be gliding
-    const c = this.destCam;
-    c.setSize(this.cam.width, this.cam.height);
-    c.insets = { ...this.insetTarget };
-    let d = c.distanceToFit(r);
-    if (opts.min != null) d = Math.max(d, opts.min);
-    if (opts.max != null) d = Math.min(d, opts.max);
-    const to: ViewState = { target: cap.center.clone(), distance: d, heading: 0, tilt: 0 };
+    const aim = (): ViewState => {
+      // into the room it will have: a row that comes or goes with the entry may still be gliding
+      const c = this.roomCam();
+      let d = opts.whole ? c.globeDistance() : c.distanceToFit(r);
+      if (opts.min != null) d = Math.max(d, opts.min);
+      if (opts.max != null) d = Math.min(d, opts.max);
+      return { target: cap.center.clone(), distance: d, heading: 0, tilt: 0 };
+    };
     if (opts.instant) {
-      this.cam.view = to;
+      this.cam.view = aim();
       this.flight = null;
       this.tiles?.release();
       this.dirty = true;
-    } else this.flyTo(to);
+    } else this.flyTo(aim(), aim);
   }
 
   // fit the rectangle the card leaves, as the empire is much wider than it is tall
@@ -1160,7 +1177,8 @@ export class GlobeEngine {
     return this.flight ? this.flight.start + this.flight.duration : performance.now();
   }
 
-  flyTo(to: ViewState) {
+  /** `aim` works out where to again, if the room changes as the flight leaves (setInsets) */
+  flyTo(to: ViewState, aim?: () => ViewState) {
     this.controls.stopSpin();
     // a card stays by the place it describes: once the camera moves off, it would point at
     // nothing. always, since a card a tap opened leaves no hover key behind
@@ -1169,15 +1187,18 @@ export class GlobeEngine {
     // the same for a card waiting to land or up: one that should come with this flight is asked
     // for after it (raiseOnArrival)
     this.cancelCard();
+    this.fly(to);
+    this.aim = aim ? { view: aim, at: performance.now() } : null;
+  }
+
+  private fly(to: ViewState) {
     // a flight replacing another: the first one's destination is no longer where we're going
     this.tiles?.release();
     const now = performance.now();
     this.flight = planFlight(this.cam.view, to, now, this.reduceMotion);
     // the tiles of where it's going, asked for before those of everywhere it passes
     if (this.tiles) {
-      const c = this.destCam;
-      c.setSize(this.cam.width, this.cam.height);
-      c.insets = { ...this.insetTarget };
+      const c = this.roomCam();
       c.view = cloneView(to);
       c.update();
       this.tiles.prefetch(c, now + this.flight.duration + 1500);
@@ -1253,13 +1274,7 @@ export class GlobeEngine {
 
   /** the whole planet, the Mediterranean in front */
   home(instant = false) {
-    const to = viewAt(22, 30, this.cam.globeDistance());
-    if (instant) {
-      this.cam.view = to;
-      this.flight = null;
-      this.tiles?.release();
-      this.dirty = true;
-    } else this.flyTo(to);
+    this.frame([[22, 30]], { whole: true, instant });
   }
 
   zoom(factor: number) {

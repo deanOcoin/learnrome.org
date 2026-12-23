@@ -29,6 +29,8 @@
    short-480 and low-700 are the opening's and the welcome's own, kept until someone looks at
    441 to 480 and 701 to 720 and folds them into the other two */
 @custom-variant short (@media (max-height: 440px));
+/* a phone on its side under its browser's bars: no height for two rows between the year and the timeline */
+@custom-variant short-340 (@media (max-height: 340px));
 @custom-variant short-480 (@media (max-height: 480px));
 @custom-variant low-700 (@media (max-height: 700px));
 @custom-variant low (@media (max-height: 720px));
@@ -998,7 +1000,8 @@ svg path[data-region]:focus-visible {
   opacity: 0.6;
 }
 /* its room is kept: what stands clear of the block is not moved by it */
-.stage-caption.is-bare > :not(:first-child) {
+.stage-caption.is-bare > :not(:first-child),
+.stage-caption.no-ruler .who-ruled {
   visibility: hidden;
 }
 .year-face {

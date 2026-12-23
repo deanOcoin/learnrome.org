@@ -64,7 +64,7 @@ const QUICK_MS = 350;
 
 const RULE_MS = 1300;
 
-export default function YearCaption({ top, left, receded = false, bare = false }: { top: number; left: number; /** the opening's card is up: the year steps back */ receded?: boolean; /** the year alone: a path's row has the era's place in a very short window */ bare?: boolean }) {
+export default function YearCaption({ top, left, receded = false, bare }: { top: number; left: number; /** the opening's card is up: the year steps back */ receded?: boolean; /** a row over the map has the place of what stands under the year: all of it in a very short window, or only the rulers' line */ bare?: 'all' | 'ruler' }) {
   const app = useApp();
   const { year, era: eraId } = app.event;
   const era = ERAS.find((e) => e.id === eraId);
@@ -307,7 +307,7 @@ export default function YearCaption({ top, left, receded = false, bare = false }
       {/* on the land, under its names (index.css, .gl-labels) */}
       <div aria-hidden="true" className={`year-dusk pointer-events-none absolute z-0 ${side ? '' : 'is-phone'}`} style={{ top, left }} />
       {/* over the path's bar while the note is open, so the note is never under it */}
-      <div className={`stage-caption pad-x-safe pointer-events-none absolute z-10 select-none ${receded ? 'is-receded' : ''} ${bare ? 'is-bare' : ''} ${side ? '' : 'is-phone'}`} style={{ top, left, zIndex: noted && noteOpen ? 35 : undefined }} aria-hidden={noted ? undefined : true}>
+      <div className={`stage-caption pad-x-safe pointer-events-none absolute z-10 select-none ${receded ? 'is-receded' : ''} ${bare === 'all' ? 'is-bare' : bare === 'ruler' ? 'no-ruler' : ''} ${side ? '' : 'is-phone'}`} style={{ top, left, zIndex: noted && noteOpen ? 35 : undefined }} aria-hidden={noted ? undefined : true}>
         <div className="relative w-fit" aria-hidden="true">
           <div className="tnum whitespace-nowrap leading-none text-ink" style={face}>
             {/* year-face: the digits lit from above, fading down (shell.css) */}

@@ -1386,8 +1386,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         // the whole planet, turned toward the entry's place where that lies far from the
         // Mediterranean: seen from over Greece, the Hydaspes sat on the dark limb
         const at = eventPlace(propsRef.current.event)?.at;
-        const d = engine.cam.globeDistance();
-        if (at && angleBetween(toVec(...at), toVec(...HOME)) > FAR_FROM_HOME) engine.frame([HOME, at], { min: d, max: d });
+        if (at && angleBetween(toVec(...at), toVec(...HOME)) > FAR_FROM_HOME) engine.frame([HOME, at], { whole: true });
         else engine.home();
       },
       frameEmpire: () => free()?.frameEmpire(),
