@@ -124,6 +124,9 @@ const MAX_INFLIGHT = 10;
 // while the camera flies, most of what it passes over is gone before it would be drawn. the tiles held
 // for where it lands are not: they go out as ever
 const MAX_INFLIGHT_PASSING = 4;
+// and while the color of a view is still coming, its relief takes only this many: asked for side by
+// side, the bigger files held the color back and a step came sharp half as late again
+const MAX_INFLIGHT_YIELDING = 3;
 // what is remembered about failed tiles after the cache has let them go. a few thousand keys at
 // most; past that it starts over, and the breaker still limits what a failing server is sent
 const MAX_REMEMBERED = 5000;
@@ -151,6 +154,12 @@ export class TileSource {
   private fresh = 0;
   /** the camera is on its way somewhere: fewer requests at once for what it passes over */
   private flying = false;
+  /** another source's tiles go first */
+  yielding = false;
+  /** tiles asked for and not here yet */
+  get waiting() {
+    return this.inflight + this.queue.length;
+  }
   /** distinct tiles the view used this frame */
   private wantedNow = 0;
   /** when the view last asked for tiles: staleness is measured from here, not the clock, so a
@@ -337,7 +346,7 @@ export class TileSource {
     // until one lands. the whole-planet tiles go regardless: they are few, their tries are
     // counted, and they decide whether there is a globe at all
     const now = performance.now();
-    const room = this.breaker.allow(now, MAX_INFLIGHT);
+    const room = this.breaker.allow(now, this.yielding ? MAX_INFLIGHT_YIELDING : MAX_INFLIGHT);
     const passing = this.flying ? Math.min(room, MAX_INFLIGHT_PASSING) : room;
     for (let i = 0; i < this.queue.length && this.inflight < MAX_INFLIGHT; ) {
       const job = this.queue[i];
@@ -597,9 +606,8 @@ export class TileLayer {
   /** css px per texel above which a tile splits; lower is sharper and hungrier */
   sharpness = 0.85;
   /** the same for relief over the old world, which is as fine as the color there and three times the
-   *  file: it stays a level behind until its grain would show. asked for along with the color it
-   *  held the color back, and a step took 1.7 seconds to come sharp where it now takes one */
-  grain = 1.25;
+   *  file: it stays a level behind until its grain would show, on a dense screen a little sooner */
+  grain = typeof devicePixelRatio === 'number' && devicePixelRatio < 1.5 ? 1.25 : 1;
 
   constructor(
     readonly manifest: EarthManifest,
@@ -634,7 +642,13 @@ export class TileLayer {
         this.terrain.want(1, x, y, 1, undefined, true);
       }
     }
+    this.pump();
+  }
+
+  /** sends what's queued, the color ahead of the relief */
+  private pump() {
     this.color.pump();
+    this.terrain.yielding = this.color.waiting > 0;
     this.terrain.pump();
   }
 
@@ -772,8 +786,7 @@ export class TileLayer {
    */
   prefetch(cam: GlobeCamera, until: number) {
     for (const [L, x, y, tL] of this.select(cam)) this.wantPatch(L, x, y, tL, this.priority(L, x, y, cam.view.target) - 1e6, 0, until);
-    this.color.pump();
-    this.terrain.pump();
+    this.pump();
   }
 
   /** a flight was cut short: what was held for its destination goes back in line */
@@ -840,8 +853,7 @@ export class TileLayer {
       u.uHasTerrain.value = ter ? 1 : 0;
       this.meshes.push(mesh);
     });
-    this.color.pump();
-    this.terrain.pump();
+    this.pump();
     this.color.trim();
     this.terrain.trim();
     // a tile in flight doesn't need frames: its landing (or its retry timer) asks for one. what
