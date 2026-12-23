@@ -1,7 +1,7 @@
 # Deployment
 
 The build output in `dist/` is entirely static: HTML, JS, CSS, fonts, the
-globe's imagery tiles (about 1,900 small WebP files, around 30 MB, of which a
+globe's imagery tiles (about 2,500 small WebP files, around 50 MB, of which a
 visitor downloads only what their view needs) and a star catalogue. There is no
 server, no database, no API, no analytics and no network call to anywhere but
 the site itself. Any static host will serve it.

@@ -98,7 +98,9 @@ reads from orbit; a province's border is the quiet hairline inside it.
 **Everyone else** is a cool or neutral hue by family. The six rival hues of the
 corpus (Carthage, Hellenistic, Parthian and Persian, Celtic, Germanic, steppe)
 double as the families they name, so Ptolemaic Egypt in the corpus and the
-Ptolemies in the world layer are the same color. The other thirteen families
+Ptolemies in the world layer are the same color. Over sand, whose yellow would
+turn a cool color to gray, the ground under a state gives up most of its own
+color first, so Parthia is the indigo the Key shows and Egypt its teal. The other thirteen families
 (`--color-world-*`) cover the rest of the planet; the Iberians and their
 neighbors have one of their own, so they don't read as Celts. Peoples rather
 than states get a dotted, softer edge.

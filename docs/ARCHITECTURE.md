@@ -29,7 +29,8 @@ src/
     overlay.ts            territory fills into the offscreen target
     lines.ts, mesh.ts     screen-width lines and sphere-hugging fills
     labels.ts             DOM labels, culled and packed each frame (laid out once first in view)
-    stars.ts              the catalogue, precessed to the year
+    stars.ts              the catalogue, precessed to the year (stars.bin, made by
+                          npm run build:sky)
     world.ts              the world layer, asked questions by year
     works.ts              roads, routes, walls and works by year; which line a point is on
     card.ts               the words of the card a press on the globe raises
@@ -71,8 +72,8 @@ src/
     regions-globe.json    the same partition carved from unclipped seeds, plus
                           the inland borders between regions
 public/
-  earth/                  imagery tiles (npm run build:earth)
-  sky/stars.bin           the star catalogue (npm run build:sky)
+  earth/                  imagery tiles (npm run build:earth); a build puts them
+                          under /assets/earth-<set>/, named for their contents
 ```
 
 ## One state, one shell
@@ -232,7 +233,13 @@ imported by `index.css`; the tokens and anything shared stay in `index.css`.
    phone, which saves about a quarter of the GPU memory), and tiles past the
    horizon or outside the frustum are skipped. Every patch draws with the
    deepest texture already loaded, scaled to a quarter or a sixteenth as
-   needed, so the globe never shows a hole while tiles stream in. The fragment
+   needed, so the globe never shows a hole while tiles stream in. Color and
+   relief come as separate images. Over the old world the relief is NOAA's 450 m
+   grid, its slopes 512 to a tile (256 elsewhere), because an entry's own view is
+   about a kilometer a css pixel. The code knows its tiles without asking
+   (`src/lib/earth.gen.json`, written with them), and the two pictures of the
+   whole planet are asked for as the globe's code is (`earlyEarth.ts`), since the
+   curtain waits for them. The fragment
    shader reads the territory target at its own pixel and lays the color into
    the land (masked by the water channel of the terrain tile), applies the
    knowledge veil, lights the result with exaggerated relief, adds the sun's

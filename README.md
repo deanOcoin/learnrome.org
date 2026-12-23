@@ -128,7 +128,7 @@ The imagery tiles are committed, so none of the data steps are needed to run
 the app. To rebuild them from the public-domain sources:
 
 ```bash
-bash scripts/fetch-earth-sources.sh   # about 470 MB into .cache/
+bash scripts/fetch-earth-sources.sh   # about 930 MB into .cache/
 npm run build:earth                   # about three minutes
 npm run build:sky
 ```

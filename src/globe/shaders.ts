@@ -163,13 +163,22 @@ void main() {
     float warm = smoothstep(0.35, 0.6, (tint.r - tint.b) / max(tint.r, 1e-3)) * (1.0 - smoothstep(0.82, 0.9, rg));
     float strong = smoothstep(0.3, 0.55, ov.a) * warm;
     float kRome = 1.08 * clamp(pow(l / 0.16, 0.22), 0.82, 1.18);
-    float k = mix(clamp(pow(l / 0.16, 0.55), 0.42, 1.45), kRome, strong);
+    // on ground brighter than forest a color holds nearly still: it had brightened with the sand until
+    // Parthia, indigo in the key, was a pale mauve over Mesopotamia
+    float kLand = l > 0.16 ? min(pow(l / 0.16, 0.16), 1.14) : max(pow(l / 0.16, 0.55), 0.42);
+    float k = mix(kLand, kRome, strong);
     vec3 tinted = tint * k;
     // and a strong fill is laid on more fully from a distance, so little of the land's own colour
     // shows through it: forest and sand under the same gold give the same gold. coming in over a
     // province the land's own texture is what there is to see, and it shows again
     float a = clamp(ov.a, 0.0, 1.0);
     a = 1.0 - pow(1.0 - a, 1.0 + 0.3 * strong * clamp((uTintFade - 0.7) / 0.3, 0.0, 1.0));
+    // everyone else's are cool, and over sand its yellow turned them to other colors: the Ptolemies'
+    // teal to gray, Parthia's indigo to mauve. so the ground under a state's color first gives up most
+    // of its own, keeping its light and dark, and the color is laid on a little more fully there
+    float cool = smoothstep(0.3, 0.5, ov.a) * (1.0 - warm) * smoothstep(0.1, 0.34, l);
+    a = 1.0 - pow(1.0 - a, 1.0 + 0.55 * cool);
+    albedo = mix(albedo, vec3(l) * 0.92, 0.85 * cool * land);
     if (strong > 0.01) {
       // Rome's gold clears the ground it lies on by more than ten steps of lightness, so Roman Syria
       // reads as Roman over the steppe and the empire survives a grey copy. over bright dry country
