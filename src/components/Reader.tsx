@@ -194,7 +194,7 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
         ref={foldRef}
         type="button"
         onClick={onToggle}
-        className="reader-fold btn-ghost hit absolute right-3 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full text-ink-dim short:top-1"
+        className="reader-fold btn-ghost hit absolute right-1 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full text-ink-dim short:top-1"
         aria-label="Fold the reading panel away"
         title="Fold away, keep the globe (H)"
       >
@@ -341,10 +341,10 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
       // keyboard puts the focus (TourBar)
       data-path-next={onPath && dir > 0 ? '' : undefined}
       title={`${dir < 0 ? (onPath ? 'Previous stop' : 'Previous event') : onPath ? 'Next stop' : 'Next event'} (${dir < 0 ? '←' : '→'})`}
-      className={`reader-step ${dir < 0 ? 'reader-step-prev' : 'reader-step-next'} group flex min-h-[64px] min-w-0 flex-1 items-center gap-2 px-4 ${dir > 0 ? 'flex-row-reverse text-right' : 'text-left'}`}
+      className={`reader-step ${dir < 0 ? 'reader-step-prev' : 'reader-step-next'} group flex min-h-[64px] min-w-0 flex-1 items-start gap-2 px-4 py-[11px] ${dir > 0 ? 'flex-row-reverse text-right' : 'text-left'}`}
     >
       {/* a cell with nowhere to go dims what it says, not itself: a focus ring on it stays strong */}
-      <span className={`reader-step-arrow shrink-0 ${event ? '' : 'opacity-35'}`}>
+      <span className={`reader-step-arrow shrink-0 self-center ${event ? '' : 'opacity-35'}`}>
         <ArrowGlyph dir={dir < 0 ? 'left' : 'right'} />
       </span>
       <span className={`min-w-0 ${event ? '' : 'opacity-35'}`}>
@@ -445,10 +445,14 @@ export function useHeadingPlace(scroller: HTMLElement | null, strip?: RefObject<
   return { place: state.place, text: state.text, instant: state.fresh || fast };
 }
 
+// the air over a heading: a few px of scroll (a sheet pulled to full leaves some over) only take
+// that up, and a fade then dimmed a title nothing had covered
+const HEAD_AIR = 12;
+
 /**
  * how far through the reading the reader is, drawn as a hairline's scaleX. written straight to
  * the element from a scroll listener, one frame at a time, never through React state. `flag`
- * gets data-scrolled while anything is scrolled under the top
+ * gets data-scrolled once the text itself has reached the top
  */
 export function useReadingProgress(scroller: HTMLElement | null, bar: RefObject<HTMLElement | null>, flag?: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -459,7 +463,7 @@ export function useReadingProgress(scroller: HTMLElement | null, bar: RefObject<
       const range = scroller.scrollHeight - scroller.clientHeight;
       const p = range > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / range)) : 0;
       if (bar.current) bar.current.style.transform = `scaleX(${p})`;
-      flag?.current?.toggleAttribute('data-scrolled', scroller.scrollTop > 0);
+      flag?.current?.toggleAttribute('data-scrolled', scroller.scrollTop > HEAD_AIR);
     };
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(draw);

@@ -196,14 +196,16 @@
   overflow-anchor: none;
 }
 
-/* the fold button: an ivory mark on a disc of the scrim's own dark, so it shows as no disc at all
-   and the rows above the heading still pass under it, never through it. its hover stays opaque
-   for the same reason (a ghost button's own hover is see-through) */
+/* the fold button: an ivory mark straight on the scrim. once lines pass under it, a disc of the
+   scrim's dark with a soft rim, so they never show through it and it never shows as a disc. its
+   hover stays opaque for the same reason (a ghost button's own hover is see-through) */
 .reader-fold {
   border: 0;
-  /* solid, as the strip is: a line passing under it showed through a see-through disc */
-  background: var(--color-space);
+  background: none;
   color: color-mix(in srgb, var(--color-ink) 72%, transparent);
+}
+.reader-aside:has(.reader-strip[data-scrolled]) .reader-fold {
+  background: radial-gradient(closest-side, var(--color-space) 70%, transparent);
 }
 @media (hover: hover) {
   .reader-fold.btn-ghost:hover:not(:disabled):not([aria-disabled='true']),
@@ -234,6 +236,10 @@
      solid: at 96% the ivory prose under it came through as 4% of itself, and on this dark that
      is a line you can read behind the title */
   background: var(--color-space);
+  /* its sides fade as its foot does: on the scrim beside it, square ends showed as a black bar.
+     the text under it starts 24px in, clear of the fade */
+  -webkit-mask-image: linear-gradient(to right, transparent, black 22px, black calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to right, transparent, black 22px, black calc(100% - 22px), transparent);
   transition: opacity var(--dur-quick) ease;
 }
 /* a soft edge, so the text doesn't stop at a line */
@@ -265,6 +271,10 @@
     inset 0 2px 0 var(--color-ink),
     inset 2px 0 0 var(--color-ink),
     inset -2px 0 0 var(--color-ink);
+}
+.reader-scroll:focus-visible .reader-strip-back {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 .reader-scroll:focus-visible .reader-strip-back::after {
   inset-inline: 2px;
