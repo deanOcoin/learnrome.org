@@ -175,6 +175,8 @@ export class TileSource {
   }
   frame = 0;
   onLoad: () => void = () => {};
+  /** one of the two whole-planet pictures has landed, its pixels still at hand */
+  onBase: (x: number, image: ImageBitmap | HTMLImageElement) => void = () => {};
 
   private deepest: number;
 
@@ -404,6 +406,7 @@ export class TileSource {
       }
       entry.tex = tex;
       entry.state = 'ready';
+      if (L === 0) this.onBase(x, bmp);
       this.breaker.ok();
       this.warned = false;
       this.onLoad();

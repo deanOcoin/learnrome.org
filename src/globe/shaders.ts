@@ -27,6 +27,7 @@ export const GLOBE_FRAG = /* glsl */ `
 ${ATMOSPHERE_GLSL}
 uniform sampler2D uColor;
 uniform vec4 uColorUV;
+uniform sampler2D uPlanet; // the whole planet's color in one coarse picture, longitude by latitude
 uniform sampler2D uTerrain;
 uniform vec4 uTerrainUV;
 uniform float uHasTerrain;
@@ -92,14 +93,14 @@ void main() {
   vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), up) + vec3(1e-6, 0.0, 0.0));
   vec3 north = cross(up, east);
 
-  vec2 cuv = uColorUV.xy + vUv * uColorUV.zw;
-  vec3 albedo = texture2D(uColor, cuv).rgb;
-  // six levels coarser, for the country round a pixel rather than the pixel (Rome's gold below): at
-  // four the gold went light and dark with every patch of sand, the land's own texture turned over;
-  // at eight each tile of imagery is a texel or two there, and the gold stepped at the tiles' edges
+  vec3 albedo = texture2D(uColor, uColorUV.xy + vUv * uColorUV.zw).rgb;
+  // longitude and latitude, 0 to 1 from the date line and from the north pole
+  vec2 eq = vec2(atan(up.x, up.z) / (2.0 * PI) + 0.5, 0.5 - asin(clamp(up.y, -1.0, 1.0)) / PI);
+  // sixty-four px of them, for the country round a pixel rather than the pixel (Rome's gold below): at
+  // sixteen the gold went light and dark with every patch of sand, the land's own texture turned over
   // the slopes are taken here, where every pixel runs, so the read can sit behind a branch
-  vec2 cdx = dFdx(cuv) * 64.0;
-  vec2 cdy = dFdy(cuv) * 64.0;
+  vec2 edx = dFdx(eq) * 64.0;
+  vec2 edy = dFdy(eq) * 64.0;
 
   // terrain tile: east slope and north slope first (side by side or one above the other), water mask last
   vec2 tuv = clamp(uTerrainUV.xy + vUv * uTerrainUV.zw, 0.0, 1.0);
@@ -186,8 +187,10 @@ void main() {
       // of Rome's golds go darker and deeper together, so a province still stands lighter than a
       // client; elsewhere they keep their own lightness. judged by the country round about, never
       // the single pixel, so the gold changes with the region and the ridges under it keep their
-      // texture. the province's gold (uRomeY) is the one set against the ground
-      vec3 reg = textureGrad(uColor, cuv, cdx, cdy).rgb;
+      // texture. and read from the planet's one picture, not this patch's own: that ended at the
+      // tile's edge, and the gold changed shade there along a straight line. the province's gold
+      // (uRomeY) is the one set against the ground
+      vec3 reg = textureGrad(uPlanet, eq, edx, edy).rgb;
       reg = mix(vec3(lum(reg)), reg, mix(1.0, 0.9, land)) * mix(vec3(1.0), vec3(1.06, 1.0, 0.9), land);
       float lr = lum(reg);
       float lg = lstar(lr);
@@ -220,7 +223,6 @@ void main() {
   }
 
   // what the Mediterranean world couldn't yet see recedes behind a veil
-  vec2 eq = vec2(atan(up.x, up.z) / (2.0 * PI) + 0.5, 0.5 - asin(clamp(up.y, -1.0, 1.0)) / PI);
   float known = mix(texture2D(uKnownA, eq).r, texture2D(uKnownB, eq).r, uKnownMix);
   float veil = (1.0 - known) * uVeil;
   vec3 veiled = mix(vec3(lum(albedo)), albedo, 0.3) * 0.62 + vec3(0.002, 0.003, 0.006);

@@ -27,7 +27,9 @@ import {
   RepeatWrapping,
   Scene,
   ShaderMaterial,
+  SRGBColorSpace,
   SrcAlphaFactor,
+  Texture,
   Vector2,
   Vector3,
   Vector4,
@@ -410,6 +412,8 @@ export class GlobeEngine {
   private knownCanvas = [document.createElement('canvas'), document.createElement('canvas')];
   private atmosphere = makeTransmittanceTexture();
   private knownTex: CanvasTexture[];
+  /** the planet's color in one coarse picture, its halves drawn in as the first two tiles land (init) */
+  private planetTex: Texture;
   private knownFront = 0;
   private knownKey = '';
   private dpr = 1;
@@ -500,6 +504,14 @@ export class GlobeEngine {
       return t;
     });
 
+    const planet = document.createElement('canvas');
+    planet.width = 1024;
+    planet.height = 512;
+    this.planetTex = new Texture(planet);
+    this.planetTex.flipY = false;
+    this.planetTex.wrapS = RepeatWrapping;
+    this.planetTex.colorSpace = SRGBColorSpace;
+
     // only the colour is ever read: the depth and stencil were resolved and stored every frame for nothing
     this.overlayRT = new WebGLRenderTarget(1, 1, { samples: 4, stencilBuffer: true, depthBuffer: true, resolveDepthBuffer: false, resolveStencilBuffer: false, storeMultisampledDepthBuffer: false });
     this.shared = {
@@ -524,6 +536,7 @@ export class GlobeEngine {
       uFar: { value: 0 },
       // the luminance of a province's gold, the one Rome's golds are set against bright ground by (GLOBE_FRAG)
       uRomeY: { value: lumOf(cssLinear('--color-status-provincial')) },
+      uPlanet: { value: this.planetTex },
       uKnownA: { value: this.knownTex[0] },
       uKnownB: { value: this.knownTex[1] },
       uKnownMix: { value: 1 },
@@ -662,8 +675,15 @@ export class GlobeEngine {
   async init() {
     try {
       this.shared.uSlopeK.value = earth.slopeK;
-      this.tiles = new TileLayer(earth, this.shared, Math.min(smallScreen() ? 4 : 8, this.renderer.capabilities.getMaxAnisotropy()), () => (this.dirty = true), smallScreen());
-      this.tiles.preload();
+      const anisotropy = Math.min(smallScreen() ? 4 : 8, this.renderer.capabilities.getMaxAnisotropy());
+      const tiles = (this.tiles = new TileLayer(earth, this.shared, anisotropy, () => (this.dirty = true), smallScreen()));
+      this.planetTex.anisotropy = anisotropy;
+      tiles.color.onBase = (x, image) => {
+        (this.planetTex.image as HTMLCanvasElement).getContext('2d')!.drawImage(image, x * 512, 0);
+        // sent up once, whole: until then the shader reads black, and Rome's gold is as it is over forest
+        if (tiles.baseReady()) this.planetTex.needsUpdate = true;
+      };
+      tiles.preload();
       // compile the heavy shaders in the background (KHR_parallel_shader_compile where the GPU
       // driver has it), so the first frame doesn't freeze the page while they build
       const warm = new Scene();
@@ -3028,6 +3048,7 @@ export class GlobeEngine {
     for (const l of this.lensDiff) l.dispose();
     this.milkyRT?.dispose();
     for (const t of this.knownTex) t.dispose();
+    this.planetTex.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
