@@ -303,6 +303,10 @@
   border-radius: 999px;
   filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--color-space) 75%, transparent));
 }
+/* waiting to be struck (Coin.tsx): a quiet disc where the coin will be, never a hole */
+.rl-coin:not([data-struck]) {
+  background: color-mix(in srgb, var(--color-ink) 10%, transparent);
+}
 .rl-name {
   font-size: 15px;
   font-weight: 620;

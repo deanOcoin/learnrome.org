@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { drawCoinPortrait } from '../../stage/kit/figures/coin';
+import { DUR, play } from '../../lib/motion';
 import type { Coin as CoinFeatures } from '../types';
 
 /**
@@ -70,7 +71,11 @@ function strike(key: string, coin: CoinFeatures, px: number, density: number, gr
 /* ------------------------------------------------------------------ near the view, a few a frame */
 
 const waiting = new Map<Element, () => void>();
+/** the coins on screen or close to it, and the ones struck ahead of a scroll: those only ever go
+ *  once the first are done. in one queue a sheet opened on empty places while the whole roster,
+ *  put in line first, was struck ahead of the coins the reader was looking at */
 const due: (() => void)[] = [];
+const ahead: (() => void)[] = [];
 let frame = 0;
 let seen: IntersectionObserver | null = null;
 
@@ -78,8 +83,8 @@ function pump() {
   frame = 0;
   const t0 = performance.now();
   // about half a frame's budget, so a fast scroll stays smooth while the coins catch up
-  while (due.length && performance.now() - t0 < 7) due.shift()!();
-  if (due.length) frame = requestAnimationFrame(pump);
+  while ((due.length || ahead.length) && performance.now() - t0 < 7) (due.shift() ?? ahead.shift())!();
+  if (due.length || ahead.length) frame = requestAnimationFrame(pump);
 }
 
 function whenNear(el: Element, draw: () => void): () => void {
@@ -99,7 +104,9 @@ function whenNear(el: Element, draw: () => void): () => void {
       }
       if (due.length && !frame) frame = requestAnimationFrame(pump);
     },
-    { rootMargin: '320px 0px' },
+    // rootMargin reaches past the window only; the list scrolls in a box of its own, whose reach is
+    // scrollMargin (a browser without it ignores it)
+    { rootMargin: '320px 0px', scrollMargin: '320px 0px' } as IntersectionObserverInit,
   );
   waiting.set(el, draw);
   seen.observe(el);
@@ -125,13 +132,19 @@ export default function Coin({ coin, px, grey = false, className = '' }: { coin:
       if (!ctx) return;
       ctx.clearRect(0, 0, el.width, el.height);
       ctx.drawImage(strike(key, coin, px, density, grey), 0, 0);
+      el.dataset.struck = '';
     };
     // already struck: copied before the frame is drawn, so a re-sorted row never shows a blank
     if (struck.has(key)) {
       copy();
       return;
     }
-    return whenNear(el, copy);
+    // until then a quiet disc in its place (.rl-coin), and the face comes up out of it
+    delete el.dataset.struck;
+    return whenNear(el, () => {
+      copy();
+      play(el, [{ opacity: 0.12, offset: 0 }], DUR.move);
+    });
     // the key holds the coin's features
   }, [key]);
   return <canvas ref={ref} width={n} height={n} className={`rl-coin ${className}`} style={{ width: px, height: px }} aria-hidden="true" />;
@@ -142,7 +155,7 @@ export function strikeAhead(list: readonly { coin: CoinFeatures; grey: boolean; 
   const d = dpr;
   for (const { coin, grey, px } of list) {
     const key = `${JSON.stringify(coin)}|${px}|${d}|${grey ? 'g' : 'c'}`;
-    if (!struck.has(key)) due.push(() => void strike(key, coin, px, d, grey));
+    if (!struck.has(key)) ahead.push(() => void strike(key, coin, px, d, grey));
   }
-  if (due.length && !frame && typeof requestAnimationFrame !== 'undefined') frame = requestAnimationFrame(pump);
+  if (ahead.length && !frame && typeof requestAnimationFrame !== 'undefined') frame = requestAnimationFrame(pump);
 }
