@@ -121,6 +121,8 @@ interface Entry {
 
 // the server is an ocean away: six at a time spent most of a view's wait on the round trips
 const MAX_INFLIGHT = 10;
+// while the camera flies, most of what it passes over is gone before it would be drawn
+const MAX_INFLIGHT_FLYING = 4;
 // what is remembered about failed tiles after the cache has let them go. a few thousand keys at
 // most; past that it starts over, and the breaker still limits what a failing server is sent
 const MAX_REMEMBERED = 5000;
@@ -129,8 +131,9 @@ const MAX_REMEMBERED = 5000;
 // steps used to upload 847 tiles, most of them for views already gone)
 const STALE_MS = 350;
 // a texture's first use uploads it, and a burst of arrivals in one frame shows as a hitch; past
-// this many a frame, the parent's texture stands in for a frame longer
-const MAX_FRESH = 3;
+// this many a frame, the parent's texture stands in for a frame longer. one of relief: over the old
+// world it is a megapixel and a half of a single channel, which the browser has to pick out by hand
+const MAX_FRESH = { color: 2, terrain: 1 };
 
 export class TileSource {
   private cache = new Map<string, Entry>();
@@ -145,6 +148,8 @@ export class TileSource {
   private queue: { L: number; x: number; y: number; k: string; e: Entry }[] = [];
   private inflight = 0;
   private fresh = 0;
+  /** the camera is on its way somewhere: fewer requests at once */
+  private flying = false;
   /** distinct tiles the view used this frame */
   private wantedNow = 0;
   /** when the view last asked for tiles: staleness is measured from here, not the clock, so a
@@ -210,8 +215,9 @@ export class TileSource {
   }
 
   /** a new frame: the upload allowance starts again */
-  begin(frame: number) {
+  begin(frame: number, flying = false) {
     this.frame = frame;
+    this.flying = flying;
     this.wantedNow = 0;
     this.viewAt = performance.now();
     this.fresh = 0;
@@ -231,7 +237,7 @@ export class TileSource {
       if (e?.state === 'ready' && e.tex) {
         if (!e.shown) {
           // the two coarsest levels always go straight up, so the planet is never left bare
-          if (this.fresh >= MAX_FRESH && l > 1) {
+          if (this.fresh >= MAX_FRESH[this.kind] && l > 1) {
             this.deferred = true;
             continue;
           }
@@ -308,7 +314,8 @@ export class TileSource {
   }
 
   pump() {
-    if (this.inflight >= MAX_INFLIGHT || !this.queue.length) return;
+    const most = this.flying ? MAX_INFLIGHT_FLYING : MAX_INFLIGHT;
+    if (this.inflight >= most || !this.queue.length) return;
     const cutoff = this.viewAt - STALE_MS;
     this.queue = this.queue.filter((j) => {
       if (this.cache.get(j.k) !== j.e || j.e.state !== 'loading') return false;
@@ -324,8 +331,8 @@ export class TileSource {
     // a source that keeps failing is left alone for a while, then asked for one tile at a time
     // until one lands. the whole-planet tiles go regardless: they are few, their tries are
     // counted, and they decide whether there is a globe at all
-    const room = this.breaker.allow(performance.now(), MAX_INFLIGHT);
-    for (let i = 0; i < this.queue.length && this.inflight < MAX_INFLIGHT; ) {
+    const room = this.breaker.allow(performance.now(), most);
+    for (let i = 0; i < this.queue.length && this.inflight < most; ) {
       const job = this.queue[i];
       if (this.inflight >= room && !job.e.keep) {
         i++;
@@ -771,8 +778,8 @@ export class TileLayer {
    */
   update(cam: GlobeCamera, flying = false): boolean {
     this.frame++;
-    this.color.begin(this.frame);
-    this.terrain.begin(this.frame);
+    this.color.begin(this.frame, flying);
+    this.terrain.begin(this.frame, flying);
     // the two whole-planet tiles are wanted every frame until they land, whatever the view, so a
     // failed one keeps being retried (and is given up on in the end) even when it's out of sight
     if (!this.baseReady()) {
