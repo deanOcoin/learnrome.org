@@ -641,13 +641,11 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // the caption over the globe is aria-hidden, so a screen reader hears the event here. it waits
   // for a scrub to settle, says nothing while playing, and catches up when play stops. a new era
   // is said once, before the event, the first time the reader is heard to arrive in it
-  const [spoken, setSpoken] = useState('');
   const spokenId = useRef(app.event.id);
   const spokenEra = useRef(app.event.era);
   const { id: eventId, year: eventYear, title: eventTitle, era: eventEra } = app.event;
-  // words from elsewhere for the live region. the same words said twice are heard twice: the
-  // second time they carry a no-break space, so the region's text still changes
-  const say = useCallback((text: string) => setSpoken((s) => (s === text ? `${text}\u00a0` : text)), []);
+  const speak = useRef<(text: string) => void>(() => undefined);
+  const say = useCallback((text: string) => speak.current(text), []);
   // a look is said once as it begins, with where the way back is: the row that offers it is
   // only seen, and a listener who followed a link would not know it had appeared
   const awayId = app.away?.id ?? null;
@@ -662,10 +660,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       spokenEra.current = eventEra;
       const look = awayId && saidAway.current !== awayId ? `. You have stepped away from ${placeTitle}: the first button in the reading goes back to it` : '';
       saidAway.current = awayId;
-      setSpoken(`${fresh}${formatYear(eventYear)}: ${eventTitle}${look}`);
+      say(`${fresh}${formatYear(eventYear)}: ${eventTitle}${look}`);
     }, 400);
     return () => clearTimeout(t);
-  }, [eventId, eventYear, eventTitle, eventEra, app.playing, awayId, placeTitle]);
+  }, [eventId, eventYear, eventTitle, eventEra, app.playing, awayId, placeTitle, say]);
   // playback's offer of a story (PlayStoryOffer) is only seen, near the top: it is said once as
   // it comes, with what happens if nothing is done. nothing is said when it goes
   const offeredId = app.playOffer?.id ?? null;
@@ -1238,7 +1236,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       <TopBar compact={vp.compact || !side} wide={side && vp.w >= 1180} onMenu={() => setMenu(true)} />
       {/* the offer to carry on a path sits where the path bar would, and comes straight after the
           top bar in the page, so the keyboard and a screen reader meet it near the top too */}
-      <OfferSlot place={tourPlace} hidden={sheetTall || tourShown || storyOfferShown} onShown={setOfferShown} onSay={setSpoken} />
+      <OfferSlot place={tourPlace} hidden={sheetTall || tourShown || storyOfferShown} onShown={setOfferShown} onSay={say} />
       {storyOfferShown && app.playOffer && (
         <div className="pointer-events-none absolute z-30 flex justify-center pl-[max(12px,env(safe-area-inset-left,0px))] pr-3" style={tourPlace}>
           <div className="@container pointer-events-auto flex w-full max-w-2xl justify-center">
@@ -1559,9 +1557,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       )}
       </div>
 
-      <div className="sr-only" aria-live="polite" aria-atomic="true">
-        {spoken}
-      </div>
+      <Spoken speak={speak} />
 
       {/* a boundary each: the list's chunk still loading hid the menu as it left for it */}
       <Suspense fallback={null}>
@@ -1596,6 +1592,23 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       <Suspense fallback={null}>
         {list && <MobileTimelineSheet events={app.events} index={app.index} visible={app.visibleSet} onSelect={app.jumpFree} onClose={() => setList(false)} />}
       </Suspense>
+    </div>
+  );
+}
+
+// what a screen reader is told. it keeps its own words, so a sentence said while the camera is still
+// flying draws this line and not the page. there from the first paint: a region that arrives with
+// its words in it is not read out
+function Spoken({ speak }: { speak: React.RefObject<(text: string) => void> }) {
+  const [spoken, setSpoken] = useState('');
+  useLayoutEffect(() => {
+    // the same words said twice are heard twice: the second time they carry a no-break space, so
+    // the region's text still changes
+    speak.current = (text) => setSpoken((s) => (s === text ? `${text}\u00a0` : text));
+  }, [speak]);
+  return (
+    <div className="sr-only" aria-live="polite" aria-atomic="true">
+      {spoken}
     </div>
   );
 }
