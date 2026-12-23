@@ -1126,7 +1126,16 @@ export function useAppState() {
       // key to the globe is not something Escape closes, so it doesn't hold the way back up
       if (e.key === 'Escape') {
         const busy = lookupRef.current || playingRef.current || coveredRef.current || escSaw.current;
-        if (lookupRef.current) requestGlobe({ event: true });
+        if (lookupRef.current) {
+          requestGlobe({ event: true });
+          // the history goes, and the keyboard's place in it, or on the row over it, fell to the
+          // page: the reading keeps it, or a phone's sheet at a peek, as for that row's Back (WayBack)
+          if (document.activeElement?.closest('[data-reader-scroll], .way-back')) {
+            const reading = document.querySelector<HTMLElement>('[data-reader-scroll]');
+            reading?.focus({ preventScroll: true });
+            if (document.activeElement !== reading) document.querySelector<HTMLElement>('[data-sheet-toggle]')?.focus({ preventScroll: true });
+          }
+        }
         closeAllOverlays();
         if (!busy && awayRef.current && awayRef.current.id !== EVENTS[indexRef.current].id) wayBack();
         return;

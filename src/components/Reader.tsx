@@ -248,7 +248,7 @@ export default function SideReader({ open, onToggle, children, style }: Props) {
           not under a region's or a power's history: Before and Next there stepped an event the
           panel wasn't showing, under a heading that named something else */}
       {onEvent && (
-        <nav className="reader-foot flex shrink-0 items-stretch border-t text-[12px] short:hidden" aria-label={onPath ? 'Neighboring stops' : 'Neighboring events'}>
+        <nav className="reader-foot @container flex shrink-0 items-stretch border-t text-[12px] short:hidden" aria-label={onPath ? 'Neighboring stops' : 'Neighboring events'}>
           <StepButton dir={-1} onPath={onPath} event={prev} onClick={() => go(-1)} />
           <span className="reader-foot-div w-px" aria-hidden="true" />
           {/* the recap lives under the last stop's reading, in Full */}
@@ -330,7 +330,6 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
       </button>
     );
   }
-  const kicker = onPath ? (dir < 0 ? 'Previous stop' : 'Next stop') : dir < 0 ? 'Previous' : 'Next';
   const label = event ? event.title : dir < 0 ? 'The beginning' : 'The end';
   return (
     <button
@@ -341,19 +340,24 @@ function StepButton({ dir, onPath, event, onClick, onEnd }: { dir: 1 | -1; onPat
       // keyboard puts the focus (TourBar)
       data-path-next={onPath && dir > 0 ? '' : undefined}
       title={`${dir < 0 ? (onPath ? 'Previous stop' : 'Previous event') : onPath ? 'Next stop' : 'Next event'} (${dir < 0 ? '←' : '→'})`}
-      className={`reader-step ${dir < 0 ? 'reader-step-prev' : 'reader-step-next'} group flex min-h-[64px] min-w-0 flex-1 items-start gap-2 px-4 py-[11px] ${dir > 0 ? 'flex-row-reverse text-right' : 'text-left'}`}
+      // no min-w-0: half the foot each, but never narrower than its own words and dates
+      className={`reader-step ${dir < 0 ? 'reader-step-prev' : 'reader-step-next'} group flex min-h-[64px] flex-1 items-start gap-1.5 px-3 py-[11px] @min-[360px]:gap-2 @min-[360px]:px-4 ${dir > 0 ? 'flex-row-reverse text-right' : 'text-left'}`}
     >
       {/* a cell with nowhere to go dims what it says, not itself: a focus ring on it stays strong */}
       <span className={`reader-step-arrow shrink-0 self-center ${event ? '' : 'opacity-35'}`}>
         <ArrowGlyph dir={dir < 0 ? 'left' : 'right'} />
       </span>
       <span className={`min-w-0 ${event ? '' : 'opacity-35'}`}>
-        {/* the word gives way before the year does. plain words in the footer's own small type:
-            'Previous · 217 BCE', the word a step stronger than its year; an entry that runs over
-            years says its span, so Cannae's next reads 215–211 BCE and not 215 alone */}
-        <span className={`tnum flex min-w-0 gap-1 text-[11.5px] leading-[1.35] text-ink-dim ${dir > 0 ? 'justify-end' : ''}`}>
-          <span className="truncate font-medium text-ink/80">{kicker}</span>
-          {event && <span className="shrink-0">{`· ${formatEventRange(event)}`}</span>}
+        {/* whole, whatever the width: cut, the word read 'Previ...'. plain words in the footer's own
+            small type: 'Previous · 217 BCE', the word a step stronger than its year; an entry that
+            runs over years says its span, so Cannae's next reads 215–211 BCE and not 215 alone. on a
+            path 'Previous stop' where there is room for two of those and their spans (408px) */}
+        <span className={`tnum flex gap-1 whitespace-nowrap text-[11.5px] leading-[1.35] text-ink-dim ${dir > 0 ? 'justify-end' : ''}`}>
+          <span className="font-medium text-ink/80">
+            {dir < 0 ? 'Previous' : 'Next'}
+            {onPath && <span className="hidden @min-[408px]:inline"> stop</span>}
+          </span>
+          {event && <span>{`· ${formatEventRange(event)}`}</span>}
         </span>
         {/* two lines, so the next title can be read whole before it's chosen, balanced so the
             second is never one word on its own */}

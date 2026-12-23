@@ -120,7 +120,7 @@ export default function RegionHistoryPanel({
                   >
                     <div className="flex items-baseline justify-between gap-3">
                       {/* on the gold of the row on screen, ink: gold on gold was hard to read */}
-                      <span className={`tnum text-[11px] font-medium tracking-[0.02em] ${isNow ? 'text-accent' : 'text-ink-dim'}`}>{formatYear(e.year)}</span>
+                      <span className={`tnum text-[12px] font-medium tracking-[0.02em] ${isNow ? 'text-accent' : 'text-ink-dim'}`}>{formatYear(e.year)}</span>
                       {isLater && <span className="history-later">Later</span>}
                     </div>
                     <div className="text-[13.5px] font-semibold tracking-[-0.005em] text-ink">{e.title}</div>
@@ -284,7 +284,7 @@ function RegionArc({ history, events, year, status, fast }: { history: Change[];
           <span />
         </span>
       </div>
-      <div className="tnum mt-1.5 flex justify-between text-[10px] font-medium text-ink-dim">
+      <div className="tnum mt-1.5 flex justify-between text-[12px] font-medium text-ink-dim">
         <span>{formatYear(lo)}</span>
         <span>{formatYear(hi)}</span>
       </div>

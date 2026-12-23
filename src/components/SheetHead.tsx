@@ -132,7 +132,7 @@ export default function SheetHead({ snap, onToggleSize, shown }: { snap: SnapId;
           <span className="sheet-compact min-w-0">
             <span ref={titleRef} className="block min-w-0">
               <span className="flex items-baseline gap-2">
-                <span className="tnum text-[11px] font-semibold leading-tight text-accent">{onEvent ? formatYear(event.year) : app.selectedRegion ? 'A region’s story' : 'Beyond Rome'}</span>
+                <span className="tnum text-[12px] font-semibold leading-tight text-accent">{onEvent ? formatYear(event.year) : app.selectedRegion ? 'A region’s story' : 'Beyond Rome'}</span>
                 {chip && (
                   <span key={chip.key} className="sheet-chip tnum text-[10.5px] font-semibold leading-tight" aria-hidden="true">
                     {chip.text}
@@ -219,7 +219,7 @@ function PathMiddle({ event, snap, onToggleSize, titleRef, chip, next, pos, coun
         aria-label={`${year}, ${event.title}${ways?.onStops ? '' : `, stop ${pos + 1} of ${count}`}${snap === 'full' ? ', collapse the reading' : ', expand the reading'}`}
         className="absolute inset-0 rounded-lg"
       />
-      <span ref={lineRef} className="pointer-events-none relative flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[11px] leading-[1.3]">
+      <span ref={lineRef} className="pointer-events-none relative flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] leading-[1.3]">
         <span className="tnum font-semibold text-accent" aria-hidden="true">
           {year}
         </span>

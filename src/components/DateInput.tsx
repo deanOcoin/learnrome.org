@@ -88,7 +88,8 @@ export default function DateInput({ events, onJump, inputRef }: Props) {
             }
             e.stopPropagation();
           }}
-          placeholder="216 BCE, 476 or Rubicon"
+          // short enough for the box beside the sheet's title, at a finger's 16px
+          placeholder="216 BCE or Rubicon"
           aria-label="Jump to a date or event"
           className="tnum w-64 rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[16px] text-ink placeholder:text-ink-dim focus:border-ink/40 pointer-coarse:min-h-11"
         />

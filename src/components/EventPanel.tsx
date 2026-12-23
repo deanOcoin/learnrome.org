@@ -374,11 +374,13 @@ function RegionName({ region, status, year, onOpen }: { region: RegionId; status
     <button
       type="button"
       onClick={(e) => onOpen(region, e.currentTarget)}
+      // beside the name, not in it: the globe is described by the whole sentence (Globe.tsx), and
+      // said it after every land
+      aria-description="Open its history"
       // held with its comma, it would inherit the nowrap; a name that has to wrap reads left to right
       className="inline-hit whitespace-normal rounded-sm text-left font-medium text-ink underline decoration-ink/35 decoration-dotted underline-offset-[3px] transition-colors hover:decoration-ink hover:decoration-solid"
     >
       {name}
-      <span className="sr-only">, open its history</span>
     </button>
   );
 }
@@ -1402,14 +1404,15 @@ function Elsewhere({ year }: { year: number }) {
   const name = (a: (typeof states)[number]) => (after: string) => (
     <button
       type="button"
-      onClick={() => {
+      onClick={(e) => {
+        keepFocus(e.currentTarget);
         app.setSelectedPolity(a.polity.id);
         app.requestGlobe({ at: [a.phase.label[0], a.phase.label[1]], distance: 1.2 });
       }}
+      aria-description="Open its history"
       className="inline-hit whitespace-normal rounded-sm text-left font-medium text-ink underline decoration-ink/35 decoration-dotted underline-offset-[3px] transition-colors hover:decoration-ink hover:decoration-solid"
     >
       {a.phase.name ?? a.polity.name}
-      <span className="sr-only">, open its history</span>
       {after && <span aria-hidden="true">{after}</span>}
     </button>
   );
@@ -1459,10 +1462,10 @@ function HorizonSaid({ names, onZone }: { names: readonly string[]; onZone: (nam
         <button
           type="button"
           onClick={(e) => onZone(n, e.currentTarget)}
+          aria-description="Show it on the globe"
           className="inline-hit whitespace-normal rounded-sm text-left underline decoration-ink/35 decoration-dotted underline-offset-[3px] transition-colors hover:decoration-ink hover:decoration-solid"
         >
           {n}
-          <span className="sr-only">, show it on the globe</span>
         </button>
       ) : (
         n

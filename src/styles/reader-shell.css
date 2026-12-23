@@ -598,7 +598,7 @@
   display: flex;
   align-items: center;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--color-ink-dim);
   transition: opacity var(--dur-quick) ease;
