@@ -72,21 +72,30 @@ const NATURAL = new Set([
   'Lake Péribonca', 'Paduskoye More',
 ]);
 
-// and a lake it calls natural that is not two thousand years old: the floods of the Euphrates have been
-// let into the Razazah hollow since 1969
-const MODERN = new Set(['Lake Razazah']);
+// and lakes it calls natural that are not two thousand years old. the floods of the Euphrates have been
+// let into the Razazah hollow since 1969, and those of the Jaxartes spilled out into Aydar the same
+// year; Buendia it ranks too small to go
+const MODERN = new Set(['Lake Razazah', 'Aydar Ko\u2018l', 'Embalse de Buend\u00eda']);
+// four more it has no name for, each by a spot in it: Mangla (beside the battle on the Hydaspes) and
+// Pong in the Punjab, Kaniv on the Dnieper, Valdecanas on the Tagus
+const NAMELESS = [[73.7, 33.2], [76.05, 32], [31.5, 49.9], [-5.5, 39.85]];
 
 // the dammed water of the dry countries, [lon, lat, how far round it lies] in degrees. the polygons are
 // smaller than the water in the picture, and some lakes have none: a dark rim was left, and smeared
-// over the whole hollow as squares. here nothing on dry land is as dark or as blue-green as water, so
-// every such spot inside goes
+// over the whole hollow as squares. on open ground nothing dry is as dark or as blue-green as water, so
+// every such spot inside goes. woods are as dark, and so are old lakes: a circle keeps off both (a wide
+// one over Keban took the woods under the Munzur range, and Lake Hazar at the head of the Tigris)
 const DAMMED = [
-  [42.35, 34.3, 0.45], [43.3, 33.95, 0.65], [43.65, 32.75, 0.45], [45, 34.15, 0.25], [44.53, 34.62, 0.18],
+  [42.35, 34.3, 0.45], [43.3, 34.1, 0.52], [43.65, 32.75, 0.45], [45, 34.15, 0.25], [44.53, 34.62, 0.18],
   [42.75, 36.75, 0.35], [44.95, 36.1, 0.22], [45.72, 35.1, 0.15],
-  [38.2, 36.1, 0.55], [38.2, 36.5, 0.25], [38.6, 37.6, 0.65], [37.9, 37.2, 0.22], [38.6, 38.4, 0.5], [39, 38.8, 0.65],
+  [38.2, 36.1, 0.55], [38.13, 36.62, 0.33], [38.6, 37.6, 0.65], [37.9, 37.2, 0.22], [38.6, 38.4, 0.5],
+  [38.85, 38.87, 0.27], [39.35, 38.83, 0.24], [39.66, 38.76, 0.215],
+  [40.79, 36.3, 0.16], [40.62, 36.59, 0.07], [48.12, 32.5, 0.2], [48.47, 32.66, 0.15],
+  [33.62, 39.16, 0.17], [33.87, 39, 0.13],
   [46.75, 40.92, 0.35], [32.3, 22.6, 1.3], [30.9, 21.3, 0.65], [30.9, 23.2, 0.75],
+  [66.35, 40.95, 0.45], [67.2, 40.8, 0.5], [68, 40.95, 0.3],
 ];
-const isWater = (r, g, b) => (r < 55 && r + g + b < 225) || (g > r + 22 && b > r);
+const isWater = (r, g, b) => (r < 55 && r + g + b < 225) || (g > r + 22 && b > r - 24);
 
 // ---------------------------------------------------------------- raw sources
 
@@ -295,8 +304,11 @@ function loadLakes() {
   for (const f of fc.features) {
     const p = f.properties;
     const isRes = /reservoir/i.test(p.featurecla ?? '');
-    const target = MODERN.has(p.name) || (isRes && !NATURAL.has(p.name) && (p.scalerank ?? 9) <= 7) ? removed : keep;
-    target.push(...toPolys(f.geometry).map((q) => ({ ...q, name: p.name })));
+    const gone = isRes && !NATURAL.has(p.name) && (p.scalerank ?? 9) <= 7;
+    for (const q of toPolys(f.geometry)) {
+      const modern = p.name ? MODERN.has(p.name) : NAMELESS.some(([x, y]) => boxHit(q.box, x, y, x, y));
+      (modern || gone ? removed : keep).push({ ...q, name: p.name, modern });
+    }
   }
   // ahead of the polygons, so that they are filled from banks already dry
   const wet = DAMMED.map(([lon, lat, r]) => {
@@ -304,7 +316,7 @@ function loadLakes() {
     return { ...withBox([ring]), name: 'dammed', wet: true };
   });
   // and a polygon that lies in one is filled as smoothly, or it paints its squares back over the ground
-  for (const p of removed) p.smooth = DAMMED.some(([lon, lat, r]) => boxHit(p.box, lon - r, lat - r, lon + r, lat + r));
+  for (const p of removed) p.smooth = p.modern || DAMMED.some(([lon, lat, r]) => boxHit(p.box, lon - r, lat - r, lon + r, lat + r));
   return { keep, removed: [...wet, ...removed] };
 }
 
@@ -643,10 +655,10 @@ async function main() {
     }
   }
   // a lake taken off the map changes the relief too, where it was water
-  const spots = removed.filter((r) => r.wet || MODERN.has(r.name));
+  const spots = removed.filter((r) => r.wet || r.modern);
   const touches = ([k, L, x, y]) => {
     const b = tileBounds(L, x, y);
-    return spots.some((r) => (k === 'c' || MODERN.has(r.name)) && boxHit(r.box, b.lon0, b.lat1, b.lon1, b.lat0));
+    return spots.some((r) => (k === 'c' || r.modern) && boxHit(r.box, b.lon0, b.lat1, b.lon1, b.lat0));
   };
   const todo = jobs.filter((j) => (onlyLevel == null || j[1] === onlyLevel) && (!onlyKind || j[0] === onlyKind) && (!onlyDammed || touches(j)));
   const glob = await jpegToRaw('world.200407.3x21600x10800.jpg');

@@ -54,9 +54,9 @@ menu.
 - **Space.** The Yale catalogue's nine thousand stars, precessed to the year on
   screen, and a faint Milky Way.
 - **Water.** A soft GGX glint, broad from orbit and rippled up close.
-- **The past, not the present.** Reservoirs behind modern dams are painted out
-  of the imagery. Coastlines that have moved since antiquity are not; that is
-  noted in "How to read the globe".
+- **The past, not the present.** Most large reservoirs behind modern dams are
+  painted out of the imagery. Coastlines that have moved since antiquity are not
+  put back; that is noted in "How to read the globe".
 - **What was built.** Roads, frontier walls and trade routes lie on the land in
   the year they stood, as lines finer than any border: a road is a thin solid
   line with a dark edge so it holds on pale ground, a wall a heavier line cut

@@ -4,8 +4,8 @@
 
 - **NASA Blue Marble Next Generation**, July 2004, by Reto Stöckli, NASA Earth
   Observatory, from MODIS data. The 2 km global mosaic and the 500 m tiles B1
-  and C1. Public domain. Reservoirs behind modern dams were painted out for
-  this project, and shallow seas recoloured from depth.
+  and C1. Public domain. Most large reservoirs behind modern dams were painted
+  out for this project, and shallow seas recolored from depth.
 - **NOAA ETOPO1** (Ice Surface, grid registered), NOAA National Centers for
   Environmental Information. Elevation and bathymetry for relief and sea
   color. Public domain.
@@ -27,7 +27,7 @@ a pinned SHA-256, and `scripts/build-earth.mjs` rebuilds the tiles.
 
 ## History on the map
 
-- The 75 Roman regions are original approximations authored for this app at
+- The 76 Roman regions are original approximations authored for this app at
   teaching-map fidelity, clipped to Natural Earth coastlines. Consulted for
   reference only (no data copied): the Digital Atlas of the Roman Empire and
   the Pleiades gazetteer.
