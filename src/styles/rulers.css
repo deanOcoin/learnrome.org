@@ -30,6 +30,15 @@
     height: min(94dvh, 980px);
   }
 }
+/* where there is the height, clear of the top bar, so its edge never cuts the wordmark */
+@media (min-width: 40rem) and (min-height: 700px) {
+  .rl-sheet {
+    max-height: calc(100dvh - 136px);
+  }
+  .rl-sheet[data-split] {
+    height: min(calc(100dvh - 136px), 980px);
+  }
+}
 .rl-body {
   position: relative;
 }
@@ -58,6 +67,13 @@
 @media (min-width: 40rem) {
   .rl-controls {
     padding-inline: 28px 22px;
+  }
+}
+/* a finger's rows are 44px tall and bring their own air: no more is put between them */
+@media (pointer: coarse) {
+  .rl-controls {
+    gap: 2px;
+    padding-block: 4px 0;
   }
 }
 /* narrow or short: the controls ride at the top of the one scroll, the list fading in under them.
@@ -203,7 +219,7 @@
   }
 }
 .rl-chip-n {
-  font-size: 11px;
+  font-size: 12px;
   color: color-mix(in srgb, var(--color-ink-dim) 75%, transparent);
 }
 .rl-note {
@@ -213,6 +229,25 @@
   line-height: 1.5;
   color: var(--color-ink-dim);
   text-wrap: pretty;
+}
+@media (pointer: coarse) {
+  .rl-note {
+    margin-top: 10px;
+  }
+}
+/* a phone on its side: the sort and the filter share a row, and the note gives its lines to the list */
+@media (max-height: 480px) {
+  .rl-controls {
+    flex-flow: row wrap;
+    column-gap: 28px;
+  }
+  .rl-filters {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+  .rl-note {
+    display: none;
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -319,7 +354,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 560;
   color: var(--color-ink-dim);
   white-space: nowrap;
@@ -359,8 +394,9 @@
   padding: 8px 4px 8px 8px;
   text-align: left;
 }
+/* the small coin stands in the middle of a big one's column, so the names keep one left edge */
 .rl-grey .rl-coin {
-  margin-top: 1px;
+  margin: 1px 10px 0 9px;
   filter: none;
   opacity: 0.9;
 }
@@ -371,7 +407,7 @@
   color: color-mix(in srgb, var(--color-ink) 62%, var(--color-ink-dim));
 }
 .rl-grey-years {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.35;
   color: var(--color-ink-dim);
 }
@@ -430,9 +466,9 @@
 .rl-rank-n {
   flex: 0 0 22px;
   text-align: right;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
-  color: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink-dim));
+  color: var(--color-ink-dim);
 }
 .rl-grey .rl-rank-n {
   margin-top: 9px;
@@ -456,7 +492,7 @@
   color: color-mix(in srgb, var(--color-ink) 62%, var(--color-ink-dim));
 }
 .rl-by {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--color-ink-dim);
   white-space: nowrap;
 }
@@ -490,7 +526,10 @@
   box-shadow: none;
 }
 .rl-grey-ranked {
-  align-items: flex-start;
+  padding-left: 2px;
+}
+.rl-grey-ranked .rl-coin {
+  margin-inline: 4px;
 }
 
 /* the row the keyboard is on: the row's soft fill comes up, ringed in ivory, inside its own rounded
@@ -544,7 +583,7 @@
 .rl-go-what,
 .rl-go-year {
   font-weight: 450;
-  color: color-mix(in srgb, var(--color-accent) 70%, var(--color-ink-dim));
+  color: var(--color-ink-dim);
 }
 
 /* ---------------------------------------------------------------------------
@@ -562,7 +601,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 18px 8px 20px;
+  /* the close ring where the list's own is, so it stands still from one to the other */
+  padding: 16px 19px 8px 20px;
   background: var(--color-panel);
 }
 /* the name, once the page's own has gone up under the bar */
@@ -607,7 +647,7 @@
     padding: 20px 30px 40px;
   }
   .rl-page-back {
-    padding-inline: 30px;
+    padding: 10px 30px 8px;
   }
 }
 .rl-sheet[data-split] .rl-page-body {
@@ -720,7 +760,7 @@
   display: flex;
   justify-content: space-between;
   margin-top: 4px;
-  font-size: 10px;
+  font-size: 12px;
   color: color-mix(in srgb, var(--color-ink-dim) 80%, transparent);
 }
 .rl-page-line {
@@ -801,6 +841,13 @@
     text-align: left;
   }
 }
+/* on its side a phone shows no lead for it to go under, and has the width: beside the title again */
+@media (max-height: 480px) {
+  .rl-chain-top,
+  .rl-sheet[data-chain-long] .rl-chain-top {
+    display: inline-flex;
+  }
+}
 .rl-chain[aria-disabled='true'] {
   opacity: 0.4;
   cursor: default;
@@ -832,16 +879,13 @@
   height: 20px;
   padding: 0 8px;
   border-radius: 999px;
-  border: 1px solid transparent;
-  font-size: 11.5px;
+  border: 1px solid var(--color-rule);
+  font-size: 12px;
   font-weight: 540;
   color: color-mix(in srgb, var(--color-ink) 60%, var(--color-ink-dim));
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 9%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent)) padding-box,
-    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 22%, transparent), color-mix(in srgb, var(--color-ink) 6%, transparent)) border-box;
 }
 .rl-estimate {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--color-ink-dim);
 }
 .rl-measures {
@@ -866,7 +910,7 @@
   gap: 12px;
 }
 .rl-when {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--color-ink-dim);
   text-align: right;
 }
@@ -917,14 +961,14 @@
   border-radius: 999px;
 }
 .rl-mini {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .rl-claim .rl-measure-text {
   margin-top: 2px;
 }
 .rl-cite {
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--color-ink-dim);
 }
@@ -1017,19 +1061,9 @@
   border-radius: 999px;
   transition: transform var(--dur-move) var(--ease-glide);
 }
-.rl-tray-face::before {
-  content: '';
-  position: absolute;
-  inset: -14px;
-  z-index: -1;
-  border-radius: 999px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent);
-  opacity: 0;
-  transition: opacity var(--dur-turn) ease;
-}
 .rl-tray-name {
   max-width: 100%;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 540;
   line-height: 1.25;
   text-align: center;
@@ -1039,18 +1073,12 @@
 .rl-tray-coin:active {
   transform: scale(0.97);
 }
-.rl-tray-coin:focus-visible .rl-tray-face::before {
-  opacity: 1;
-}
 @media (hover: hover) {
   .rl-tray-coin:hover {
     background-color: color-mix(in srgb, var(--color-ink) 4%, transparent);
   }
   .rl-tray-coin:hover .rl-tray-face {
     transform: translateY(-2px) rotate(-5deg);
-  }
-  .rl-tray-coin:hover .rl-tray-face::before {
-    opacity: 1;
   }
   .rl-tray-coin:hover .rl-tray-name {
     color: var(--color-ink);

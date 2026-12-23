@@ -141,7 +141,7 @@ export function EraStories({ offers, watched, onPlay, top }: { offers: readonly 
     <div className={`era-stories mt-2 flex items-center gap-x-1.5 ${top ? 'flex-wrap' : 'era-stories-row'}`}>
       <span className="mr-0.5 shrink-0">{offers.length === 1 ? 'A ruler’s story' : 'Rulers’ stories'}</span>
       {offers.map((o) => (
-        <button key={o.id} type="button" onClick={() => onPlay(o.id)} {...warm(o.id, true)} className="chip-hit era-story inline-flex shrink-0 items-center gap-1.5 rounded-full py-px pl-px pr-2 text-[11.5px] font-medium">
+        <button key={o.id} type="button" onClick={() => onPlay(o.id)} {...warm(o.id, true)} className="chip-hit era-story inline-flex shrink-0 items-center gap-1.5 rounded-full py-px pl-px pr-2 text-[12px] font-medium">
           <StoryCoin id={o.id} size={18} />
           <span className="whitespace-nowrap">{o.name}</span>
           <span className="sr-only">

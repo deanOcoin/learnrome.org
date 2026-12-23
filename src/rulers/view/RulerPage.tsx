@@ -142,7 +142,7 @@ export default function RulerPage({ r, single, headingRef, onBack, onClose, onRu
             <p className="rl-page-span tnum">
               {datesLine(r)}
               {r.legend && (
-                <span className="rc-evidence ml-2 rounded-full px-1.5 align-[1px] text-[11px]" data-evidence="soft">
+                <span className="rc-evidence ml-2 rounded-full px-1.5 align-[1px] text-[12px]" data-evidence="soft">
                   Legend
                 </span>
               )}
@@ -413,7 +413,7 @@ function Near({ r, dir, onRuler }: { r: Ruler; dir: 'prev' | 'next'; onRuler: (i
       <span className="min-w-0 flex-1">
         <span className="eyebrow block">{dir === 'prev' ? 'Before' : 'After'}</span>
         <span className="block truncate text-[13.5px] font-semibold text-ink">{r.name}</span>
-        <span className="tnum block text-[11px] text-ink-dim">{reignRange(r)}</span>
+        <span className="tnum block text-[12px] text-ink-dim">{reignRange(r)}</span>
       </span>
       {dir === 'next' && (
         <span className="rc-lean-right text-ink-dim">

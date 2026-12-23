@@ -96,9 +96,9 @@ export default function RulerList(p: ListProps) {
               <h3 id={`rl-era-${g.era}`} className="text-[13px] font-semibold leading-[16.5px] text-ink">
                 {g.title}
               </h3>
-              <span className="tnum text-[10.5px] text-ink-dim">{reignRange({ from: g.first, to: g.last })}</span>
+              <span className="tnum text-[12px] text-ink-dim">{reignRange({ from: g.first, to: g.last })}</span>
               <span className="dlg-fade-line h-px flex-1" />
-              <span className="tnum text-[10.5px] text-ink-dim">{g.rulers.length}</span>
+              <span className="tnum text-[12px] text-ink-dim">{g.rulers.length}</span>
             </div>
             <ul className="rl-rows">{g.rulers.map((r) => row(r))}</ul>
           </section>
@@ -158,9 +158,9 @@ function Fold({ which, title, note, rulers, p, row }: { which: string; title: st
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2.5">
             <span className="text-[13px] font-semibold text-ink/85">{title}</span>
-            <span className="tnum text-[11.5px] text-ink-dim">{rulers.length}</span>
+            <span className="tnum text-[12px] text-ink-dim">{rulers.length}</span>
           </span>
-          {note && <span className="mt-0.5 block text-[11.5px] leading-snug text-ink-dim">{note}</span>}
+          {note && <span className="mt-0.5 block text-[12px] leading-snug text-ink-dim">{note}</span>}
         </span>
         <span className="rc-chevron shrink-0 text-ink-dim group-hover:text-ink">
           <ArrowGlyph dir="down" size={11} />

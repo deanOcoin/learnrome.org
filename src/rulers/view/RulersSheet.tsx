@@ -484,7 +484,7 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
       onClick={() => start && onPlay(start, true)}
       aria-disabled={!start}
       title={start ? undefined : 'No story is ready yet'}
-      className="btn-accent rl-chain inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[12.5px] font-semibold pointer-coarse:h-11"
+      className="btn-accent tap rl-chain inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[12.5px] font-semibold"
     >
       <ChainGlyph size={13} />
       {chainSays}
@@ -503,9 +503,10 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
       >
         {/* on a phone a page stands in place of everything, the header too: its own bar has the
             way back and the close */}
-        {(split || !page) && <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-6">
+        {(split || !page) && <div className="shrink-0 pl-5 pr-[19px] pt-[18px] sm:px-7 sm:pt-6">
           <SheetHeader
             title="Rulers"
+            subtitleClassName="[@media(max-height:480px)]:hidden"
             subtitle={
               <>
                 {leadLine(ROSTER)}
