@@ -573,6 +573,16 @@ export function boxOverGlass(b: Box, c: { x: number; y: number; r: number }, air
   return Math.hypot(nx - c.x, ny - c.y) < c.r + air;
 }
 
+/**
+ * the strip under a glass that moved: its first place, centered under the glass (`gap` px below),
+ * where that is whole inside the map's edges and clear of what floats over it. null: anything
+ * else, which is placed the long way
+ */
+export function underGlass(view: LensView, gap: number, w: number, h: number, edge: { l: number; r: number; b: number }, blocks: readonly Box[]): { left: number; top: number } | null {
+  const s = { left: view.x - w / 2, top: view.y + view.r + gap, w, h };
+  return s.left >= edge.l && s.left + w <= edge.r && s.top + h <= edge.b && !blocks.some((b) => boxesMeet(s, b)) ? { left: s.left, top: s.top } : null;
+}
+
 const boxesMeet = (a: Box, b: Box) => a.left < b.left + b.w && b.left < a.left + a.w && a.top < b.top + b.h && b.top < a.top + a.h;
 
 /** the stretches of [lo, hi] that none of the cuts covers, in order */
@@ -648,6 +658,9 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
     obs.observe(ro);
     return () => obs.disconnect();
   }, []);
+  // the place under the glass it was last given, with what it was found clear of: while only the
+  // glass moves, the strip moves with it on these and the page is not measured again
+  const free = useRef<{ key: string; w: number; h: number; edge: { l: number; r: number; b: number }; blocks: Box[] } | null>(null);
   const rowsKey = rows.map((r) => `${r.id}:${r.here ?? ''}`).join('|');
   const hintKey = said ? `${said.turn}|${said.press}|${said.to}` : '';
   // clear of everything over the globe, measured where it stands (the top bar, the year, the path's
@@ -663,6 +676,16 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const viewKey = `${view.x},${view.y},${view.r},${bounds.w},${bounds.h},${room.top},${room.right},${room.bottom},${room.left}`;
+    const wordsKey = [bounds.w, bounds.h, room.top, room.right, room.bottom, room.left, W, line, rowsKey, notes.join('|'), readoutH, hintKey].join('~');
+    const f = free.current;
+    const at = f?.key === wordsKey && kept.current?.key !== viewKey ? underGlass(view, GAP_PX, f.w, f.h, f.edge, f.blocks) : null;
+    if (f && at) {
+      const p: StripAt = { ...at, w: f.w, form: 'full', anchor: 'top' };
+      kept.current = { key: viewKey, at: p, h: f.h };
+      return setPos(p);
+    }
+    free.current = null;
     const o = (el.offsetParent as HTMLElement | null)?.getBoundingClientRect() ?? { left: 0, top: 0 };
     const lineEl = el.querySelector<HTMLElement>('.time-lens-line');
     const was = { cls: el.className, w: el.style.width, lineCls: lineEl?.className ?? '', clamp: lineEl?.style.webkitLineClamp ?? '' };
@@ -694,6 +717,7 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
     }
     const keyOpen = boxOf(document.querySelector('[aria-label="Hide the key"]')?.closest('.plate-in'), 8);
     if (keyOpen) blocks.push(keyOpen);
+    const still = [...blocks];
     // the close button's mark and the dark round under it; the rest of its reach is air, and it stands over the strip
     const xb = el.parentElement?.querySelector('.time-lens-close')?.getBoundingClientRect();
     if (xb && xb.width > 0) blocks.push({ left: xb.left - o.left + xb.width / 2 - 16, top: xb.top - o.top + xb.height / 2 - 16, w: 32, h: 32 });
@@ -737,9 +761,8 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
 
     const place = (): StripAt => {
       // the place it had for this glass, while its words still fit there
-      const key = `${view.x},${view.y},${view.r},${bounds.w},${bounds.h},${room.top},${room.right},${room.bottom},${room.left}`;
       const k = kept.current;
-      if (k && k.key === key && !k.at.lines && !upright && k.at.form !== 'inside' && k.at.form !== 'unseen') {
+      if (k && k.key === viewKey && !k.at.lines && !upright && k.at.form !== 'inside' && k.at.form !== 'unseen') {
         const h = tall(k.at.w, k.at.form, undefined, k.at.bare);
         const top = k.at.anchor === 'foot' ? k.at.top + k.h - h : k.at.top;
         const s = { left: k.at.left, top, w: k.at.w, h };
@@ -889,7 +912,8 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
     };
     const p = place();
     const h = p.form === 'unseen' ? 0 : tall(p.w, p.form, p.lines, p.bare);
-    kept.current = { key: `${view.x},${view.y},${view.r},${bounds.w},${bounds.h},${room.top},${room.right},${room.bottom},${room.left}`, at: p, h };
+    kept.current = { key: viewKey, at: p, h };
+    if (wide && p.form === 'full' && p.w === Wd && p.top === view.y + view.r + GAP_PX) free.current = { key: wordsKey, w: Wd, h, edge: { l: L, r: R, b: B }, blocks: still };
     el.className = was.cls;
     el.style.width = was.w;
     if (lineEl) {

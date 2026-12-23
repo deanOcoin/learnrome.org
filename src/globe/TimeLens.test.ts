@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asLine, boxOverGlass, freeRuns, hintWords, insideLine, nearestIn, noChange, phoneOnSide, relationOf, rimAngle, rimFraction, rimStops, stopFrom, stopRange } from './TimeLens';
+import { asLine, boxOverGlass, freeRuns, hintWords, insideLine, nearestIn, noChange, phoneOnSide, relationOf, rimAngle, rimFraction, rimStops, stopFrom, stopRange, underGlass } from './TimeLens';
 
 describe('the rim spaced by the changes inside the circle', () => {
   const span: [number, number] = [-1000, 476];
@@ -176,5 +176,21 @@ describe('the time lens rim and its words', () => {
     expect(noChange(-52, -60)).toBe('No change here between 60 and 52 BCE');
     expect(noChange(14, -27)).toBe('No change here between 27 BCE and 14 CE');
     expect(noChange(117, 117)).toBe('No change here within 117 CE');
+  });
+});
+
+describe('the strip under a glass that moves', () => {
+  const edge = { l: 8, r: 900, b: 700 };
+  const key = { left: 20, top: 560, w: 120, h: 40 };
+  it('goes with the glass, centered under it, while that is clear', () => {
+    expect(underGlass({ x: 500, y: 300, r: 120 }, 14, 340, 100, edge, [key])).toEqual({ left: 330, top: 434 });
+  });
+  it('is placed the long way at the map’s edges and over what floats on it', () => {
+    // past the left, the right and the timeline
+    expect(underGlass({ x: 170, y: 200, r: 120 }, 14, 340, 100, edge, [])).toBeNull();
+    expect(underGlass({ x: 740, y: 200, r: 120 }, 14, 340, 100, edge, [])).toBeNull();
+    expect(underGlass({ x: 500, y: 470, r: 120 }, 14, 340, 100, edge, [])).toBeNull();
+    // over the folded key
+    expect(underGlass({ x: 200, y: 400, r: 120 }, 14, 340, 100, edge, [key])).toBeNull();
   });
 });

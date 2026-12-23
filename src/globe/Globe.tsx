@@ -1327,8 +1327,15 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // a card over a power or a place says a line about it, from the notes file: a card already
   // up when the notes arrive gains its line
   const notes = useWorldNotesState();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const tipBody = useMemo(() => (tip ? describe(tip.pick, props, worldRef.current, lore, tip.fit, tip.sub) : null), [tip, props, notes, lore]);
+  // made for what it is about, not for each move of the pointer over it: the same words are the same
+  // body, and the card is measured once for them (below)
+  const { pick: tipPick } = tip ?? {};
+  const tipOf = tip && tipPick ? [tipPick.kind, 'id' in tipPick ? tipPick.id : '', 'phase' in tipPick ? tipPick.phase : '', tip.fit, tip.sub ?? 0].join(':') : '';
+  const tipBody = useMemo(
+    () => (tip ? describe(tip.pick, props, worldRef.current, lore, tip.fit, tip.sub) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tipOf, props.event, props.events, props.control, props.lastChanged, worldIn, notes, lore]
+  );
 
   // a card that came on arrival is said once, when its words are in (or could not come)
   const { onSay } = props;
@@ -1351,19 +1358,26 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // a card taller than its room says less, a step at a time
   const room = props.cardRoom ?? insets;
   const keyBox = props.cardKey;
+  const tipSize = useRef<{ body: unknown; max: number; w: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = tipRef.current;
     const host = hostRef.current;
     if (!el || !host || !tip) return;
     const s = el.style;
-    s.visibility = 'hidden';
-    s.left = '0px';
-    s.top = '0px';
     // never wider than its room: on a small phone the room left of the globe's buttons is
     // narrower than a card's usual measure, and a clamped card ran under them
-    s.maxWidth = `min(16rem, ${Math.max(0, host.clientWidth - room.left - room.right - 16)}px)`;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
+    const max = Math.max(0, host.clientWidth - room.left - room.right - 16);
+    // the same words in the same room are the same size: a pointer moving over one thing, or a card
+    // following the camera, only moves the card
+    let size = tipSize.current;
+    if (!size || size.body !== tipBody || size.max !== max) {
+      s.visibility = 'hidden';
+      s.left = '0px';
+      s.top = '0px';
+      s.maxWidth = `min(16rem, ${max}px)`;
+      size = tipSize.current = { body: tipBody, max, w: el.offsetWidth, h: el.offsetHeight };
+    }
+    const { w, h } = size;
     let pos = cardPosition(tip, w, h, host.clientWidth, host.clientHeight, room);
     // a card that would lie over the folded key goes above it (12px clear), saying less first if it
     // must there too. where even the barest has no room above the key, the card is placed again as
