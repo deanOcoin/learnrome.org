@@ -180,10 +180,13 @@ export function hintWords(touch: boolean, swap: string | null | undefined): { tu
 /** a phone held on its side: its map is a few hundred px tall, with no room for the hint */
 export const phoneOnSide = (touch: boolean, b: { w: number; h: number }) => touch && b.w > b.h && b.h < 500;
 
-/** nothing differs inside the lens, the earlier year first: 'No change here between 60 and 52 BCE' */
+/**
+ * nothing differs inside the lens, the earlier year first: 'No change here between 60 and 52 BCE'. on
+ * the globe's own year it never says nothing changed: the rim stops there because something here did
+ */
 export function noChange(a: number, b: number): string {
   const [lo, hi] = a <= b ? [a, b] : [b, a];
-  if (lo === hi) return `No change here within ${formatYear(lo)}`;
+  if (lo === hi) return 'The same map inside and outside';
   return `No change here between ${(lo < 0) === (hi < 0) ? Math.abs(lo) : formatYear(lo)} and ${formatYear(hi)}`;
 }
 

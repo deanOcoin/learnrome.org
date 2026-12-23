@@ -176,7 +176,8 @@ describe('the time lens rim and its words', () => {
   it('says plainly when nothing differs, the earlier year first', () => {
     expect(noChange(-52, -60)).toBe('No change here between 60 and 52 BCE');
     expect(noChange(14, -27)).toBe('No change here between 27 BCE and 14 CE');
-    expect(noChange(117, 117)).toBe('No change here within 117 CE');
+    // the globe's own year: a change here is why the rim stops on it, so it never says there was none
+    expect(noChange(117, 117)).toBe('The same map inside and outside');
   });
 });
 
