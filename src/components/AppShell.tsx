@@ -453,9 +453,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // so it holds still as the sheet moves between them. a stop with a note or a story adds a line
   // to the bar, and the row is as tall as the bar measures
   const [barH, setBarH] = useState(0);
-  const tourH = Math.max(46, barH);
   // playback holding at a story takes the row while it waits (the path bar steps aside for it)
   const storyOfferShown = !!app.playOffer && !sheetTall;
+  // (the offer has two rows on a phone: counted before it is drawn, or the globe flew into one)
+  const tourH = Math.max(storyOfferShown && vp.w < 472 ? 80 : 46, barH);
   const tourShown = !!(app.activeTour && app.tour) && !sheetTall && !storyOfferShown;
   const [offerShown, setOfferShown] = useState(false);
   // a path just left, offered back for a few seconds where its bar was (PathLeft): which path,
@@ -916,7 +917,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const overTimeline = vp.h - timelineH - GAP - tourH;
   const yearBare = rowShown && tourLow && overTimeline < topH + 104;
   // (or only the rulers', where two of them take a second line and it is that one the row would cut)
-  const rulerCut = rowShown && tourLow && !yearBare && !!yearBox && yearBox.bottom > overTimeline;
+  const rulerCut = rowShown && tourLow && !yearBare && !!yearBox && yearBox.bottom - 1 > overTimeline;
   const underYear = yearBare ? Math.max(topH + 72, overTimeline) : Math.min(yearFoot + GAP / 2, overTimeline);
   const tourTop = !side ? rowTopOverSheet : tourLow ? underYear : topH + 4;
   const tourLeft = side && !tourLow ? captionW : 0;

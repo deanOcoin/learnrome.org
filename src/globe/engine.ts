@@ -42,7 +42,7 @@ import {
   UnsignedByteType,
   OrthographicCamera,
 } from 'three';
-import { GlobeCamera, MAX_DISTANCE, MIN_DISTANCE, planFlight, stepFlight, cloneView, viewAt, type Flight, type Insets, type ViewState } from './camera';
+import { GlobeCamera, MAX_DISTANCE, MIN_DISTANCE, bringTo, planFlight, stepFlight, cloneView, viewAt, type Flight, type Insets, type ViewState } from './camera';
 import { FrameState, StoryLayer, keepScale, safeYear, toView } from './story';
 import type { GlobeFrame, GlobeStoryPort, StoryLit, StoryMark, StoryRoute, StoryView } from './storyTypes';
 import { Controls } from './controls';
@@ -194,8 +194,9 @@ const STORY_KEEP = 640;
 const PREFETCH_HOLD_MS = 15000;
 // years a story steps through faster than this (ms apart) land whole, with no fade
 const FAST_STEP_MS = 450;
-// how long after a flight leaves the room it flies into may still change under it and be flown to
-const AIM_AGAIN_MS = 400;
+// how long the globe's room must hold still before a flight under way is aimed into it: a turned
+// phone's size and the insets that go with it come a moment apart, and a window's edge is dragged
+const ROOM_STILL_MS = 50;
 // a slice of warming ahead, when the page has no idle time to offer
 const WARM_SLICE_MS = 4;
 
@@ -376,8 +377,10 @@ export class GlobeEngine {
   private storyWorks = false;
   private lamps: Points | null = null;
   private flight: Flight | null = null;
-  /** how the flight under way was aimed and when, where it was aimed by the room there was (frame) */
-  private aim: { view: () => ViewState; at: number } | null = null;
+  /** where the flight under way should land, worked out again: for one aimed by the room there was (frame) */
+  private aim: (() => ViewState) | null = null;
+  /** when the room last changed during that flight, until it is aimed again (aimAgain) */
+  private roomAt = 0;
   // the loop draws only when something changed, and parks (no requestAnimationFrame at all)
   // when nothing did; setting dirty wakes it. it used to wake sixty times a second to find
   // nothing to draw
@@ -1047,14 +1050,26 @@ export class GlobeEngine {
     if (instant || this.reduceMotion || !this.ready) this.cam.insets = { ...i };
     // the ties show by the width of the free area: the reader folded or opened changes it by a third
     if (this.ties.length && this.tieZoom() !== zoom) this.relabel();
-    // the room changed as a flight left for it (a path's stop brings a phone's sheet back up,
-    // playback offers a story, a bar is measured once it is drawn): it is aimed again, into the room
-    // there is now. only a flight just begun, or a sheet under a finger would hold it at its start
-    if (this.flight && this.aim && performance.now() - this.aim.at < AIM_AGAIN_MS) {
-      const to = this.aim.view();
-      if (Math.abs(to.distance - this.flight.to.distance) > 1e-6) this.fly(to);
-    }
+    if (this.flight) this.roomAt = performance.now();
     this.dirty = true;
+  }
+
+  /**
+   * the room a flight was aimed into has changed on its way (a path's stop brings a phone's sheet
+   * back up, playback offers a story, the phone is turned). once it holds still the flight is aimed
+   * into it: planned anew while it is hardly off the ground, eased over while there is way left to
+   * do that in, and otherwise it lands first and the rest is a flight of its own
+   */
+  private aimAgain(f: Flight, now: number) {
+    // (with reduced motion a flight has no length: it lands on its first frame)
+    const t = f.duration > 0 ? (now - f.start) / f.duration : 1;
+    if (t < 1 && (t > 0.7 || now - this.roomAt < ROOM_STILL_MS)) return;
+    this.roomAt = 0;
+    const to = this.aim?.();
+    if (!to || Math.abs(to.distance - f.to.distance) < 1e-6) return;
+    if (t < 0.1 || t >= 1) return this.fly(to);
+    bringTo(f, to.distance, now);
+    this.sendAhead(to);
   }
 
   /** a camera in the room the view will have once its insets settle */
@@ -1177,8 +1192,8 @@ export class GlobeEngine {
     return this.flight ? this.flight.start + this.flight.duration : performance.now();
   }
 
-  /** `aim` works out where to again, if the room changes as the flight leaves (setInsets) */
-  flyTo(to: ViewState, aim?: () => ViewState) {
+  /** `aim` works out where to again, if the room changes on the way (aimAgain) */
+  flyTo(to: ViewState, aim: (() => ViewState) | null = null) {
     this.controls.stopSpin();
     // a card stays by the place it describes: once the camera moves off, it would point at
     // nothing. always, since a card a tap opened leaves no hover key behind
@@ -1188,22 +1203,25 @@ export class GlobeEngine {
     // for after it (raiseOnArrival)
     this.cancelCard();
     this.fly(to);
-    this.aim = aim ? { view: aim, at: performance.now() } : null;
+    this.aim = aim;
+    this.roomAt = 0;
   }
 
   private fly(to: ViewState) {
-    // a flight replacing another: the first one's destination is no longer where we're going
-    this.tiles?.release();
-    const now = performance.now();
-    this.flight = planFlight(this.cam.view, to, now, this.reduceMotion);
-    // the tiles of where it's going, asked for before those of everywhere it passes
-    if (this.tiles) {
-      const c = this.roomCam();
-      c.view = cloneView(to);
-      c.update();
-      this.tiles.prefetch(c, now + this.flight.duration + 1500);
-    }
+    this.flight = planFlight(this.cam.view, to, performance.now(), this.reduceMotion);
+    this.sendAhead(to);
     this.dirty = true;
+  }
+
+  /** the tiles of where the flight is going, asked for before those of everywhere it passes */
+  private sendAhead(to: ViewState) {
+    if (!this.tiles) return;
+    // one flight replacing another: the first one's destination is no longer where we're going
+    this.tiles.release();
+    const c = this.roomCam();
+    c.view = cloneView(to);
+    c.update();
+    this.tiles.prefetch(c, this.landsAt() + 1500);
   }
 
   /** show the card for a place, a zone, a work or a river at `pick.at` once the camera has landed (on the next frame if nothing is flying) */
@@ -2617,6 +2635,7 @@ export class GlobeEngine {
     this.renderer.domElement.style.width = `${w}px`;
     this.renderer.domElement.style.height = `${h}px`;
     this.cam.setSize(w, h);
+    if (this.flight) this.roomAt = performance.now();
     if (this.ties.length) this.relabel();
     const bw = Math.round(w * this.dpr);
     const bh = Math.round(h * this.dpr);
@@ -2660,6 +2679,7 @@ export class GlobeEngine {
     // nothing of the app's moves the camera under a story
     if (this.storyOn) this.flight = null;
     if (this.flight) {
+      if (this.roomAt) this.aimAgain(this.flight, now);
       const done = stepFlight(this.flight, now, this.cam.view);
       if (done) this.flight = null;
       animating = true;

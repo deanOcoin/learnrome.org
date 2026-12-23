@@ -97,7 +97,7 @@ export default function PlayStoryOffer({ offer, wait, running, onWatch, onKeepGo
         onPointerEnter={() => preloadStory(offer.id)}
         onPointerDown={() => preloadStory(offer.id)}
         onFocus={() => preloadStory(offer.id)}
-        className="rc-primary tap flex min-w-0 shrink basis-full items-center gap-2 rounded-full py-1 pl-1 pr-3 text-left text-[12.5px] font-semibold short:@sm:basis-auto short-340:basis-auto @max-[230px]:pl-3 @md:basis-auto"
+        className="rc-primary tap flex min-w-0 shrink basis-full items-center gap-2 rounded-full py-1 pl-1 pr-3 text-left text-[12.5px] font-semibold short:@sm:grow short:@sm:basis-auto short-340:grow short-340:basis-auto @max-[230px]:pl-3 @md:grow-0 @md:basis-auto"
       >
         <img src={coinSrc(offer.id)} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full @max-[230px]:hidden" />
         <span className="min-w-0 truncate @max-[230px]:line-clamp-2 @max-[230px]:whitespace-normal @max-[230px]:leading-tight">

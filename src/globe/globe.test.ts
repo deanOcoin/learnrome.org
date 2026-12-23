@@ -4,7 +4,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Vector3 } from 'three';
 import { angleBetween, capOf, densify, inPolygon, toLonLat, toVec, boxOf, inBox } from './geo';
-import { GlobeCamera, planFlight, stepFlight, viewAt, MIN_DISTANCE, MAX_DISTANCE } from './camera';
+import { GlobeCamera, bringTo, planFlight, stepFlight, viewAt, MIN_DISTANCE, MAX_DISTANCE } from './camera';
 import { Controls } from './controls';
 import { skyMatrix } from './stars';
 import { fillGeometry, joinLines, lineBuffers, lineGeometry } from './mesh';
@@ -139,6 +139,33 @@ describe('camera', () => {
     expect(angleBetween(v.target, to.target)).toBeLessThan(1e-9);
     expect(close(v.distance, 0.3)).toBe(true);
     expect(peak).toBeGreaterThan(0.6);
+  });
+
+  it('a flight whose room changes on the way lands at the new distance, with no jump and no stop', () => {
+    const to = viewAt(31, 30, 0.4);
+    const plain = planFlight(viewAt(12, 42, 0.3), to, 0, false);
+    const f = planFlight(viewAt(12, 42, 0.3), to, 0, false);
+    const v = viewAt(0, 0, 1);
+    const w = viewAt(0, 0, 1);
+    const step = f.duration / 400;
+    let last = 0;
+    let biggest = 0;
+    for (let i = 0; i < 400; i++) {
+      // as it leaves, and again halfway: a phone turned, then its bar measured
+      if (i === 4) bringTo(f, 0.9, i * step);
+      if (i === 200) bringTo(f, 0.65, i * step);
+      stepFlight(f, i * step, v);
+      stepFlight(plain, i * step, w);
+      // over the ground it keeps to the path it was on
+      expect(angleBetween(v.target, w.target)).toBeLessThan(1e-9);
+      if (i) biggest = Math.max(biggest, Math.abs(Math.log(v.distance / last)));
+      last = v.distance;
+    }
+    expect(biggest).toBeLessThan(0.02);
+    expect(stepFlight(f, f.duration, v)).toBe(true);
+    expect(v.distance).toBe(0.65);
+    expect(Math.abs(Math.log(v.distance / last))).toBeLessThan(0.02);
+    expect(angleBetween(v.target, to.target)).toBeLessThan(1e-9);
   });
 
   it('reduced motion means no flight at all', () => {

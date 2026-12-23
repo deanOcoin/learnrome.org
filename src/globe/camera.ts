@@ -265,6 +265,8 @@ export interface Flight {
   u1: number;
   w0: number;
   w1: number;
+  /** what the path's own distance is multiplied by from t of the way on, and at its end (bringTo) */
+  trim?: { t: number; from: number; to: number };
 }
 
 const RHO = 1.35;
@@ -288,11 +290,30 @@ export function planFlight(from: ViewState, to: ViewState, now: number, reduceMo
   return { from: cloneView(from), to: cloneView(to), start: now, duration, rho: RHO, S, u1, w0, w1 };
 }
 
+const flown = (f: Flight, now: number) => (f.duration <= 0 ? 1 : Math.min(1, Math.max(0, (now - f.start) / f.duration)));
+
 export function stepFlight(f: Flight, now: number, out: ViewState): boolean {
-  const t = f.duration <= 0 ? 1 : Math.min(1, (now - f.start) / f.duration);
+  const t = flown(f, now);
   const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   pathAt(f, e, t >= 1, out);
+  if (t < 1) out.distance = Math.min(MAX_DISTANCE, out.distance * trimAt(f, t));
   return t >= 1;
+}
+
+function trimAt({ trim }: Flight, t: number): number {
+  if (!trim) return 1;
+  const s = (t - trim.t) / (1 - trim.t);
+  return trim.from * (trim.to / trim.from) ** (s * s * (3 - 2 * s));
+}
+
+/**
+ * the same flight, landing at another distance: the room it was aimed into changed on its way. it
+ * is eased there over what is left of the flight, so its pace never breaks
+ */
+export function bringTo(f: Flight, distance: number, now: number) {
+  const t = flown(f, now);
+  f.trim = { t, from: trimAt(f, t), to: (distance * VIEW_WIDTH) / f.w1 };
+  f.to.distance = distance;
 }
 
 /**

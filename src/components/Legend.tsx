@@ -50,19 +50,22 @@ const RAMP: { label: string; fill: string }[] = [
 ];
 
 // one entry per colour: a corpus rival and the world family it belongs to share a hue
-// since: who wears the color from each year on, once the peoples it is named for are gone from the map
-export const POWERS: { key: string; rival?: string; families: string[]; label: string; since?: [number, string][]; fill: string }[] = [
-  { key: 'carthage', rival: 'rival-carthage', families: ['carthage'], label: 'Carthage and Phoenicia', since: [[-145, 'Leptis Magna']], fill: 'var(--color-rival-carthage)' },
+// since: who wears the color from each year on, as the peoples it is named for leave the map or come
+// under Rome's own colors or a rival's; null while those cover everyone who would wear it
+type Power = { key: string; rival?: string; families: string[]; label: string; since?: [number, string | null][]; fill: string };
+export const wearers = (p: Power, year: number) => (p.since?.filter(([from]) => year >= from).pop() ?? [0, p.label])[1];
+export const POWERS: Power[] = [
+  { key: 'carthage', rival: 'rival-carthage', families: ['carthage'], label: 'Phoenicia', since: [[-814, 'Carthage and Phoenicia'], [-332, 'Carthage'], [-149, null]], fill: 'var(--color-rival-carthage)' },
   { key: 'hellenistic', rival: 'rival-hellenistic', families: ['hellenistic'], label: 'Greek and Hellenistic', fill: 'var(--color-rival-hellenistic)' },
   { key: 'iranian', rival: 'rival-parthia', families: ['iranian'], label: 'Persia: Achaemenid, Parthian, Sasanian', fill: 'var(--color-rival-parthia)' },
   { key: 'celtic', rival: 'rival-celtic', families: ['celtic'], label: 'Celtic peoples', fill: 'var(--color-rival-celtic)' },
-  { key: 'iberian', families: ['iberian'], label: 'Iberians, Tartessos, Basques', since: [[-500, 'Iberians, Basques, Cynetes'], [-205, 'Basques, Cynetes, Balearic islanders'], [-153, 'Basques and Balearic islanders'], [-122, 'Basques and Aquitani']], fill: 'var(--color-world-iberian)' },
+  { key: 'iberian', families: ['iberian'], label: 'Balearic islanders', since: [[-800, 'Iberians, Tartessos, Basques'], [-500, 'Iberians, Basques, Cynetes'], [-237, 'Basques, Cynetes, Balearic islanders'], [-153, 'Basques and Balearic islanders'], [-122, null]], fill: 'var(--color-world-iberian)' },
   { key: 'germanic', rival: 'rival-germanic', families: ['germanic'], label: 'Germanic peoples', fill: 'var(--color-rival-germanic)' },
   { key: 'steppe', rival: 'rival-steppe', families: ['steppe'], label: 'Peoples of the steppe', fill: 'var(--color-rival-steppe)' },
-  { key: 'italic', families: ['italic'], label: 'Etruscans and Italic peoples', since: [[-263, 'Ligurians, Veneti, Raeti, Sardinians'], [-237, 'Ligurians, Veneti, Raeti'], [-181, 'Ligurians and Raeti'], [-14, 'Ligurians'], [457, 'Soissons, the last of Roman Gaul']], fill: 'var(--color-world-italic)' },
-  { key: 'balkan', families: ['balkan'], label: 'Thracians, Dacians, Illyrians', since: [[-8, 'Thracians and Dacians'], [47, 'Dacians'], [107, 'Free Dacians'], [470, 'Slavs']], fill: 'var(--color-world-balkan)' },
-  { key: 'near-eastern', families: ['near-eastern'], label: 'Assyria, Babylon, the old Near East', since: [[-539, 'Peoples of the Caucasus']], fill: 'var(--color-world-near-eastern)' },
-  { key: 'nile', families: ['nile'], label: 'Egypt, Kush and Aksum', fill: 'var(--color-world-nile)' },
+  { key: 'italic', families: ['italic'], label: 'Etruscans and Italic peoples', since: [[-396, 'Italic peoples, Ligurians, Veneti'], [-272, 'Ligurians, Veneti, Raeti, Sardinians'], [-238, 'Ligurians, Veneti, Raeti'], [-181, 'Ligurians and Raeti'], [-121, 'Raeti'], [-16, null]], fill: 'var(--color-world-italic)' },
+  { key: 'balkan', families: ['balkan'], label: 'Thracians and Illyrians', since: [[-150, 'Thracians, Dacians, Illyrians'], [-26, 'Dacians and Illyrians'], [-16, 'Dacians'], [107, 'Free Dacians'], [470, 'Slavs']], fill: 'var(--color-world-balkan)' },
+  { key: 'near-eastern', families: ['near-eastern'], label: 'Assyria and the old Near East', since: [[-609, 'Babylon and the old Near East'], [-539, 'Peoples of the Caucasus']], fill: 'var(--color-world-near-eastern)' },
+  { key: 'nile', families: ['nile'], label: 'Egypt', since: [[-850, 'Egypt and Kush'], [-712, 'Kush'], [-664, 'Egypt and Kush'], [-525, 'Kush'], [-404, 'Egypt and Kush'], [-343, 'Kush'], [50, 'Kush and Aksum'], [351, 'Aksum and Nubia']], fill: 'var(--color-world-nile)' },
   { key: 'african', families: ['african'], label: 'Africa', fill: 'var(--color-world-african)' },
   { key: 'arabian', families: ['arabian'], label: 'Arabia', fill: 'var(--color-world-arabian)' },
   { key: 'indian', families: ['indian'], label: 'India', fill: 'var(--color-world-indian)' },
@@ -229,7 +232,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
   if (bodyMore && !whole) setWhole(true);
   const oneScroll = over || whole;
   const present = useMemo(() => new Set(Object.values(control)), [control]);
-  const powers = POWERS.filter((p) => (p.rival && present.has(p.rival as ControlStatus)) || p.families.some((f) => families.has(f)));
+  const powers = POWERS.filter((p) => ((p.rival && present.has(p.rival as ControlStatus)) || p.families.some((f) => families.has(f))) && wearers(p, year));
   const roman = RAMP.filter((_, i) => present.has((['core', 'provincial', 'client', 'contested'] as ControlStatus[])[i]));
 
   return (
@@ -304,7 +307,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
                 {powers.map((p) => (
                   <div key={p.key} className="flex items-center gap-1.5 text-ink">
                     <Swatch fill={p.fill} />
-                    {p.since?.filter(([from]) => year >= from).pop()?.[1] ?? p.label}
+                    {wearers(p, year)}
                   </div>
                 ))}
               </div>
