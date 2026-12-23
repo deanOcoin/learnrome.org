@@ -922,23 +922,28 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // also clear the year block above it, measured, since the ruler's line can take two lines: it
   // stood on Principate and Trajan's name in Safari. where it can't stand under the block it stands
   // beside it, to its right, and only where there is no room there either does it wait
+  // the folded pill: a finger's 44 px, a pointer's 40
+  const pillH = coarse ? 44 : 40;
   const [yearBox, setYearBox] = useState<{ bottom: number; right: number } | null>(null);
   useLayoutEffect(() => {
     if (!side) return setYearBox(null);
     const el = document.querySelector<HTMLElement>('.stage-caption');
     if (!el) return setYearBox(null);
-    // watched, not read once: the line of who ruled arrives after the year and can take two lines
+    // watched, not read once: the line of who ruled arrives after the year and can take two lines.
+    // in whole pixels, and its right edge only where the key can't stand under it: the count
+    // changes the block's width by a sliver at every step, and each one drew the whole shell again
     const measure = () => {
       const b = el.getBoundingClientRect();
-      setYearBox((was) => (was && was.bottom === b.bottom && was.right === b.right ? was : { bottom: b.bottom, right: b.right }));
+      const bottom = Math.ceil(b.bottom);
+      const right = Math.ceil(b.right);
+      const under = keyBottom - pillH >= bottom + GAP / 2;
+      setYearBox((was) => (was && was.bottom === bottom && (under || was.right === right) ? was : { bottom, right }));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [side, vp.w, vp.h]);
-  // the folded pill: a finger's 44 px, a pointer's 40
-  const pillH = coarse ? 44 : 40;
+  }, [side, vp.w, vp.h, keyBottom, pillH]);
   const keyUnderYear = !side || !yearBox || keyBottom - pillH >= yearBox.bottom + GAP / 2;
   // beside the block: from its right edge to the globe's buttons, room for the pill (about 90 px)
   const keyBesideYear = !keyUnderYear && !!yearBox && vp.w - Math.max(ctlRight, controlsRight + 48 + GAP) - (yearBox.right + GAP) >= 90;
