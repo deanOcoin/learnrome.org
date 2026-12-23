@@ -633,6 +633,35 @@ function ChangeLines({
   );
 }
 
+/** lights the dots in 'On the globe' as the camera lands. it draws nothing: a flight being planned
+ * starts its timer here, and used to draw the whole reading a second time to do it. mounted with the
+ * reading and never keyed by the entry, or the dots would light on the first paint */
+function LightDots({ card, arrival, cadence, count }: { card: RefObject<HTMLElement | null>; arrival: Arrival; cadence: ReturnType<typeof useStepCadence>; count: number }) {
+  const landing = useLanding();
+  // a reading that has only just mounted didn't see its arrival happen
+  const fresh = useRef(true);
+  useEffect(() => {
+    if (!seenAt.has(arrival)) seenAt.set(arrival, fresh.current ? -Infinity : performance.now());
+    fresh.current = false;
+    // the event the page opened on stays still: nothing animates on the first paint
+    if (arrival.from < 0 || litFor.has(arrival) || cadence === 'fast' || !motionOK() || count === 0) return;
+    const now = performance.now();
+    const wait = landing - now;
+    // landed already, or nothing flies (the flat map, a globe still loading): light up now if the
+    // event has only just opened. the short grace lets the globe report a flight that's coming
+    if (wait <= 0 && now - (seenAt.get(arrival) ?? -Infinity) > 700) return;
+    const t = window.setTimeout(
+      () => {
+        litFor.add(arrival);
+        card.current?.querySelectorAll('[data-pulse]').forEach((el, k) => play(el, PULSE, 600, EASE_GLIDE, k * 70));
+      },
+      wait > 0 ? Math.min(wait, 6000) : 80
+    );
+    return () => window.clearTimeout(t);
+  }, [card, arrival, landing, cadence, count]);
+  return null;
+}
+
 export default function EventPanel({ event, diff, events, onJumpToEvent, depth, onDepthChange, chosenDepth = depth, sheet = false, bare = false }: Props) {
   const app = useApp();
   // each section is named by its own heading: said once, and listed with the headings
@@ -851,31 +880,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   const [journeyOpenFor, setJourneyOpenFor] = useState<string | null>(null);
   const journeyOpen = app.jumpFrom != null && journeyOpenFor === journeyKey;
 
-  // the dots in 'On the globe' light up as the camera lands on what they name
+  // the dots in 'On the globe' light up as the camera lands on what they name (LightDots)
   const cardRef = useRef<HTMLElement>(null);
-  const landing = useLanding();
-  const { arrival } = app;
-  // a reading that has only just mounted didn't see its arrival happen
-  const fresh = useRef(true);
-  useEffect(() => {
-    if (!seenAt.has(arrival)) seenAt.set(arrival, fresh.current ? -Infinity : performance.now());
-    fresh.current = false;
-    // the event the page opened on stays still: nothing animates on the first paint
-    if (arrival.from < 0 || litFor.has(arrival) || cadence === 'fast' || !motionOK() || diff.length === 0) return;
-    const now = performance.now();
-    const wait = landing - now;
-    // landed already, or nothing flies (the flat map, a globe still loading): light up now if the
-    // event has only just opened. the short grace lets the globe report a flight that's coming
-    if (wait <= 0 && now - (seenAt.get(arrival) ?? -Infinity) > 700) return;
-    const t = window.setTimeout(
-      () => {
-        litFor.add(arrival);
-        cardRef.current?.querySelectorAll('[data-pulse]').forEach((el, k) => play(el, PULSE, 600, EASE_GLIDE, k * 70));
-      },
-      wait > 0 ? Math.min(wait, 6000) : 80
-    );
-    return () => window.clearTimeout(t);
-  }, [arrival, landing, cadence, diff.length]);
   const relight = (li: HTMLElement) => {
     if (cadence !== 'fast') play(li.querySelector('[data-pulse]'), PULSE, 600);
   };
@@ -1013,6 +1019,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
 
   return (
     <article ref={articleRef} className={bare ? '' : 'scroll-slim h-full overflow-y-auto px-6 py-6'} aria-label="Event details">
+      <LightDots card={cardRef} arrival={app.arrival} cadence={cadence} count={diff.length} />
       {/* the title first, as a page's headline is. in the side reader its first line keeps clear of
           the fold button; a landscape phone has about 170px for the whole reader, and a smaller
           title leaves room to read */}
