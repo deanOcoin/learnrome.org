@@ -676,6 +676,9 @@ export default function StoryPlayer(props: StoryPlayerProps) {
   /* ------------------------------------------------------------ hands on the picture */
 
   const press = useRef<{ id: number; x: number; y: number; t: number; type: string } | null>(null);
+  // a tap on the picture has just brought the controls back, and its click is still to come. a phone
+  // sends that click to whatever is under the finger by then: Pause, a chapter's button, Close
+  const woke = useRef(false);
   const onSurfaceDown = (e: ReactPointerEvent) => {
     press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, type: e.pointerType };
   };
@@ -694,6 +697,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       return;
     }
     if (Math.hypot(dx, dy) > 12) return;
+    woke.current = rootRef.current?.dataset.chrome === 'off';
     if (p.type === 'mouse') {
       // a click on the picture plays or pauses, as players do on a desktop
       core.toggle();
@@ -835,7 +839,19 @@ export default function StoryPlayer(props: StoryPlayerProps) {
       onAnimationStart={exit.onAnimationStart}
       onAnimationEnd={exit.onAnimationEnd}
       onPointerMove={(e) => e.pointerType === 'mouse' && showChrome()}
-      onPointerDownCapture={() => (lastInput.current = 'pointer')}
+      onPointerDownCapture={(e) => {
+        lastInput.current = 'pointer';
+        woke.current = false;
+        // a press on a strip holds it: if it went between a finger's press and its lift, the click
+        // fell to the picture behind and was lost
+        if ((e.target as Element).closest('.player-bar')) showChrome();
+      }}
+      // that click, and only that one, does nothing. a key's or a screen reader's has no press behind
+      // it (detail 0) and always counts
+      onClickCapture={(e) => {
+        if (woke.current && e.detail > 0) e.stopPropagation();
+        woke.current = false;
+      }}
       onFocus={(e) => {
         focusBy.current = lastInput.current;
         if ((e.target as HTMLElement).closest('.player-bar')) showChrome();
