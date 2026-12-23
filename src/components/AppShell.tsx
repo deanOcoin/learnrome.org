@@ -1233,7 +1233,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             }}
           />
       )}
-      <TopBar compact={vp.compact || !side} wide={side && vp.w >= 1180} onMenu={() => setMenu(true)} />
+      <TopBar compact={vp.compact || !side} onMenu={() => setMenu(true)} />
       {/* the offer to carry on a path sits where the path bar would, and comes straight after the
           top bar in the page, so the keyboard and a screen reader meet it near the top too */}
       <OfferSlot place={tourPlace} hidden={sheetTall || tourShown || storyOfferShown} onShown={setOfferShown} onSay={say} />

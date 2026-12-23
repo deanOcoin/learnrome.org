@@ -676,8 +676,7 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   // index at once rather than leaving the room empty until idle
   const rulerIndex = useRulerIndex();
   const watch = rulerIndex?.forEvent(event.id, event.year) ?? null;
-  const storyIds = STORY_EVENTS.get(event.id);
-  const offersStory = !!storyIds;
+  const offersStory = STORY_EVENTS.has(event.id);
   const watchedLog = useWatchLog();
   const allParagraphs = useMemo(() => (prose?.body ?? '').split(/\n\s*\n/).filter(Boolean), [prose]);
   const brief = depth === 'brief';
@@ -906,8 +905,8 @@ export default function EventPanel({ event, diff, events, onJumpToEvent, depth, 
   const story = watch ? (
     <StoryCard key={watch.id} offer={watch} watched={watchedLog.has(watch.id)} onPlay={() => app.playStory(watch.id)} className="mt-5" />
   ) : offersStory && !rulerIndex ? (
-    // the row's room where every story the entry could offer has been watched
-    <StoryCardRoom watched={!!storyIds?.every((id) => watchedLog.has(id))} className="mt-5" />
+    // the card's room until the rulers' index is in
+    <StoryCardRoom className="mt-5" />
   ) : null;
 
   const keepReading = useMemo(() => {
