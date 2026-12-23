@@ -3,6 +3,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { glassShowsAt, hintNow, hintWords, onHint, type LensView } from './TimeLens';
+import { shortMap } from './lensPlace';
 
 export interface LensRow {
   id: string;
@@ -215,7 +216,9 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
     const T = room.top + 8;
     const dock = boxOf(document.querySelector('.dock-frame'), 0);
     const B = Math.min(bounds.h - room.bottom - 8, dock ? dock.top - 8 : Infinity);
-    const wide = R - L >= 600;
+    // (a phone on its side with its reading folded is as wide as a desktop's map, and the whole box
+    // lay over the glass)
+    const wide = R - L >= 600 && !shortMap(bounds.w, bounds.h);
     const upright = !wide && bounds.h >= bounds.w;
     const Wd = Math.max(0, Math.min(340, R - L));
     const clear = (s: Box) => s.top >= T - 0.5 && s.top + s.h <= B + 0.5 && s.left >= L - 0.5 && s.left + s.w <= R + 0.5 && !blocks.some((b) => boxesMeet(s, b));
@@ -341,13 +344,14 @@ export function LensStrip({ view, bounds, room, line, rows, more, notes, onOpen 
       })();
       for (const [min, form] of [[MIN_W, 'full'], [LINE_W, 'line']] as const) {
         for (const [side, space] of sides) {
-          if (space < min) continue;
-          const w = Math.min(W, space);
-          const f = w < MIN_W && form === 'full' ? 'narrow' : form;
-          const hh = tall(w, f, undefined, true);
-          const left = side === 'right' ? view.x + view.r + GAP_PX : view.x - view.r - GAP_PX - w;
-          const top = fitY(left, w, hh, view.y - hh / 2);
-          if (top != null) return { left, top, w, form: f, bare: true, anchor: 'top' };
+          // as wide as it goes, then narrower: with the reading folded, the year stands at one end of
+          // the room beside the glass and the globe's buttons at the other
+          for (let w = Math.min(W, space); w >= min; w -= 40) {
+            const hh = tall(w, form, undefined, true);
+            const left = side === 'right' ? view.x + view.r + GAP_PX : view.x - view.r - GAP_PX - w;
+            const top = fitY(left, w, hh, view.y - hh / 2);
+            if (top != null) return { left, top, w, form, bare: true, anchor: 'top' };
+          }
         }
       }
       // inside the glass, under the readout, only where the whole line fits (never cut inside the

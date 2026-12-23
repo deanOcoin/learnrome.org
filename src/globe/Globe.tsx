@@ -4,7 +4,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GlobeEngine, type LensAsk, type Pick, type RegionGeo, type RegionGlobe } from './engine';
 import { LensStrip } from './LensStrip';
-import { type LensAt, type LensInfo, type LensKeep, LENS_GROW_MS, LENS_MIN_R, LENS_REST_MS, LENS_SETTLE_MS, LENS_STRIP_ROOM, LENS_YEAR_MS, LENS_SPAN, NOTHING_EARLIER, fallbackState, coarse, lensMore, mapFollows, lensWords, type ScreenBox, wordsBox, yearBlock, settleShift, shiftedInsets } from './lensPlace';
+import { type LensAt, type LensInfo, type LensKeep, LENS_GROW_MS, LENS_MIN_R, LENS_REST_MS, LENS_SETTLE_MS, LENS_STRIP_ROOM, LENS_YEAR_MS, LENS_SPAN, NOTHING_EARLIER, entryShift, fallbackState, coarse, lensMore, mapFollows, lensWords, shortMap, type ScreenBox, wordsBox, yearBlock, settleShift, shiftedInsets } from './lensPlace';
 import { TimeLens, noChange, relationOf, type LensTick } from './TimeLens';
 import { onLensRequest, setLensOpen, setLensReady } from '../lib/lensBridge';
 import { LENS_KM, changedHere, lensBetween, lensCaveats, lensChoiceOf, lensDefault, lensDiff, lensLine, lensState, stateInYear, type LensDeps, type LensState, type RegionShapes } from '../lib/lens';
@@ -246,11 +246,17 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     // with the strip's air, as the strip measures it: the year's own line alone left the era and the
     // ruler under it beneath the glass at 667x375
     let block: ScreenBox | null = null;
-    if (h < 500 && w > h) {
+    // and the folded reading's card hangs over the other end: at 740x360 it lay on the glass's year
+    let card: ScreenBox | null = null;
+    const short = shortMap(w, h);
+    if (short) {
       const cap = document.querySelector('.stage-caption');
       const cs = cap && getComputedStyle(cap);
       const seen = !!cs && cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
       block = yearBlock(seen ? wordsBox(cap!) : null, host.getBoundingClientRect(), free);
+      const c = document.querySelector('.reader-card-btn')?.getBoundingClientRect();
+      const o = host.getBoundingClientRect();
+      if (c?.width) card = { l: c.left - o.left - 8, t: c.top - o.top - 8, r: c.right - o.left + 8, b: c.bottom - o.top + 8 };
     }
     const fw = Math.max(1, free.r - free.l);
     const narrow = fw < 600;
@@ -339,25 +345,34 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     // the year block over a phone's map on its side is in the way only where the glass meets it: the
     // glass steps right of it, else below it, and is made smaller only where neither fits (it covers
     // a corner, and keeping the whole map's top clear of it halved the glass)
-    if (block && Math.hypot(Math.min(block.r, Math.max(block.l, x)) - x, Math.min(block.b, Math.max(block.t, y)) - y) < r + 4) {
+    const near = (b: ScreenBox, cx: number, cy: number) => Math.hypot(Math.min(b.r, Math.max(b.l, cx)) - cx, Math.min(b.b, Math.max(b.t, cy)) - cy);
+    if (block && near(block, x, y) < r + 4) {
       if (block.r + r + 8 <= free.r - r - 8) x = Math.round(block.r + r + 8);
       else if (block.b + 4 + r <= free.b - r - 8) y = Math.round(block.b + 4 + r);
       else {
         // smaller, beside the words or below them, whichever leaves the larger glass
         const beside = Math.floor((free.r - block.r - 16) / 2);
         const below = Math.round((free.b - 8 - (block.b + 4)) / 2);
-        if (beside >= below && beside >= 40) {
+        if (beside >= below && beside >= LENS_MIN_R) {
           r = beside;
           x = Math.round(block.r + r + 8);
           y = Math.min(free.b - r - 8, Math.max(free.t + r + 8, y));
         } else {
-          r = Math.max(40, below);
+          r = Math.max(LENS_MIN_R, below);
           y = Math.round(block.b + 4 + r);
         }
       }
     }
-    // a window with no room for a glass (a page zoomed in to four times its size) closes an open one
-    if (ask.keep?.center && r < LENS_MIN_R) {
+    // left of the folded card with its close button, which stands up on the right of its rim
+    // (TimeLens), and smaller where the year leaves the two no more room
+    const up = (r + 38) * 0.7071;
+    if (card && (near(card, x, y) < r + 4 || near(card, x + up, y - up) < 8)) {
+      const from = Math.max(free.l + 8, block ? block.r : 0);
+      r = Math.min(r, Math.max(LENS_MIN_R, Math.floor((card.l - from - 35) / 1.7071)));
+      x = Math.round(Math.max(from + r, Math.min(x, card.l - Math.max(r, r * 0.7071 + 35))));
+    }
+    // a window with no room for a glass (a page zoomed in to four times its size) has none
+    if (r < LENS_MIN_R) {
       P.onSay?.('No room for the time lens in this window.');
       return null;
     }
@@ -366,13 +381,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     // went up over the era and the ruler). a tablet's map is wide: its strip goes under, over or beside
     if (narrow && fh > 2 * r + 16 && free.b - (y + r) < LENS_STRIP_ROOM) {
       const up = Math.max(y - r * 0.5, Math.min(y, free.b - r - LENS_STRIP_ROOM), free.t + r + 8);
-      if (!block || Math.hypot(Math.min(block.r, Math.max(block.l, x)) - x, Math.min(block.b, Math.max(block.t, up)) - up) >= r + 4) y = up;
+      if (!block || near(block, x, up) >= r + 4) y = up;
     }
     // and the map moves with it: the camera brings the place under the glass, so the ground compared
-    // is the ground the entry is about (a phone's width, or a sheet under the map at any width; beside
-    // the reading the glass is on its place already, or held off the reading's edge). and at any width
-    // for one placed again: the ground it was over comes with it
-    const shift = (ask.keep?.center || mapFollows(sheetDock.current, fw)) && p && inFree(p) ? { x: Math.round(x - p.x), y: Math.round(y - p.y) } : { x: 0, y: 0 };
+    // is the ground the entry is about (a phone, upright or on its side, or a sheet under the map at any
+    // width; beside the reading the glass is on its place already, or held off the reading's edge). and
+    // at any width for one placed again: the ground it was over comes with it
+    const shift = (ask.keep?.center || short || mapFollows(sheetDock.current, fw)) && p && inFree(p) ? { x: Math.round(x - p.x), y: Math.round(y - p.y) } : { x: 0, y: 0 };
     const ground = (gx: number, gy: number) => engine.groundAt(gx - shift.x - sh.x, gy - shift.y - sh.y);
     // it never opens on nothing: what the glass will show once the camera has settled
     const geo = lensGeo({ x, y, r }, ground);
@@ -425,8 +440,9 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   // whether the glass takes the keyboard as it opens: always, but for one placed again in a window
   // that changed while the keyboard was somewhere else (in the search, say)
   const lensKeys = useRef(true);
-  /** open a lens, growing out of the entry's place (at once under reduced motion) */
+  // the lens as it last opened, and when
   const opened = useRef<{ lens: LensAt | null; at: number }>({ lens: null, at: 0 });
+  /** open a lens, growing out of the entry's place (at once under reduced motion) */
   const openLens = (l: LensAt | null) => {
     opened.current = { lens: l, at: performance.now() };
     setLens(l);
@@ -968,7 +984,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const layout = `${vp.w},${vp.h},${vp.dock},${insets.right}`;
   const laidFor = useRef(layout);
   useEffect(() => {
-    if (laidFor.current === layout || lensInHand || lens !== settled) return;
+    // (a ruler's story has the whole window, no insets at all: the lens waits under it as it was)
+    if (laidFor.current === layout || lensInHand || lens !== settled || !insets.top) return;
     laidFor.current = layout;
     if (lens) {
       // one that has only just opened, untouched, in a window still being pulled about: what it was
@@ -984,7 +1001,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     lensPending.current = true;
     pendingAsk.current = window.setTimeout(() => askLensRef.current(asked.current), LENS_REST_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout, lensInHand, lens, settled]);
+  }, [layout, lensInHand, lens, settled, !insets.top]);
   // Escape closes the lens before anything else it would close, but for a dialog open over it: that
   // goes first, and the lens is still there under it
   useEffect(() => {
@@ -1164,7 +1181,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
 
   // each of these waits while a story has the globe: the story's end applies the props as they
   // are by then, all at once (storyEnded, above)
-  // (and while a phone's lens is open, the map moves to keep the entry's place under the glass)
+  // (and while a lens is open the map may stand off its middle, to keep the ground under the glass)
   const lensShift = lens?.shift;
   useEffect(() => {
     const engine = engineRef.current;
@@ -1219,6 +1236,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         // an event with nothing to point at goes back to the whole Mediterranean, rather than
         // leaving the last event's place on screen under this one's title
         lookAt(engine, event, changed);
+        // an open lens stays where it is, and the new entry's place comes to it
+        const l = lensRef.current;
+        const host = hostRef.current;
+        if (l && host) {
+          const shift = entryShift(l, propsRef.current.insets, host.clientWidth, host.clientHeight, sheetDock.current);
+          if (shift?.x !== l.shift?.x || shift?.y !== l.shift?.y) setLens({ ...l, shift });
+        }
         propsRef.current.onLanding?.(Math.max(0, engine.landsAt() - performance.now()));
         return true;
       };

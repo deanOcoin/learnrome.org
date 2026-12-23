@@ -15,7 +15,7 @@ export interface LensAt extends LensState {
   fy: number;
   /** the historian's pair it opened on: its line holds while the glass shows that pair's two states over its place */
   pair?: { event: string; index: number; year: number; at: LonLat; line: string };
-  /** on a phone, how far the map moves (px) while the lens is open, so the entry's place stays under a glass lifted over its strip */
+  /** how far the map moves (px) while the lens is open, so the ground stays under a glass lifted over a phone's strip, or placed again in a window that changed */
   shift?: { x: number; y: number };
 }
 
@@ -42,9 +42,9 @@ export interface LensKeep {
 export const LENS_GROW_MS = 240;
 // the room under the glass a phone's strip needs: its line, an entry or two and a note
 export const LENS_STRIP_ROOM = 170;
-// the smallest glass (its radius) an open lens is placed again as, just wide enough for its year: a
-// window with room for less closes it
-export const LENS_MIN_R = 36;
+// the smallest glass (its radius), just wide enough for its year and its close button: a window with
+// room for less has none, and closes an open one
+export const LENS_MIN_R = 32;
 // how long a window's new size holds still before the lens that was open in it is placed again
 export const LENS_REST_MS = 250;
 // how long after the glass opens the ground under it is not yet read right: the map glides under it,
@@ -95,6 +95,13 @@ export function mapFollows(sheet: boolean, freeW: number): boolean {
   return sheet || freeW < 600;
 }
 
+/**
+ * a phone on its side, or a window as short: no height to stand a glass clear of what hangs over the
+ * map (the year, the folded reading's card) or its whole strip clear of the glass, however wide it
+ * is. the glass steps aside there and the map comes with it, and the strip is its line alone
+ */
+export const shortMap = (w: number, h: number): boolean => h < 500 && w > h;
+
 /** what a screen reader hears as the glass settles: its line, which names both years (the slider says the lens's); the year only where nothing differs */
 export function lensWords(year: number, info: { line: string; empty: string | null }): string {
   return info.empty ? `${formatYear(year)}. ${info.empty}.` : info.line;
@@ -114,11 +121,11 @@ export function wordsBox(el: Element): { left: number; top: number; right: numbe
   let r = -Infinity;
   let b = -Infinity;
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    if (!n.textContent?.trim()) continue;
+    // the screen reader's 'who ruled the Romans in this year' is clipped to a pixel, but its words
+    // measure as long as they are: counted, they halved the glass on a small phone held sideways
+    if (!n.textContent?.trim() || n.parentElement?.closest('.sr-only')) continue;
     range.selectNodeContents(n);
     for (const q of range.getClientRects()) {
-      // a visually hidden line (the screen reader's 'who ruled') is a pixel: no words to keep clear of
-      if (q.width <= 1 || q.height <= 1) continue;
       l = Math.min(l, q.left);
       t = Math.min(t, q.top);
       r = Math.max(r, q.right);
@@ -153,6 +160,17 @@ export function settleShift(now: Insets, to: Insets, w: number, h: number): { x:
   const a = freeMiddle(now, w, h);
   const b = freeMiddle(to, w, h);
   return { x: b.x - a.x, y: b.y - a.y };
+}
+
+/**
+ * the shift for an entry stepped to under an open lens: its place comes to the free area's middle,
+ * which goes under the glass where the map is the lens's, and stays put on a map with room for both.
+ * the shift the lens opened with held every later entry off by as much, at the edge of a phone's screen
+ */
+export function entryShift(glass: { x: number; y: number }, i: Insets, w: number, h: number, sheet: boolean): LensAt['shift'] {
+  if (!shortMap(w, h) && !mapFollows(sheet, w - i.left - i.right)) return undefined;
+  const m = freeMiddle(i, w, h);
+  return { x: Math.round(glass.x - m.x), y: Math.round(glass.y - m.y) };
 }
 
 /** insets that move the ground on screen by (x, y) px and leave the free area as large: the camera looks at a point that far off the middle */

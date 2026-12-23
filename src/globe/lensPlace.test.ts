@@ -1,7 +1,7 @@
 // where the time lens's glass goes and what the camera takes in: the free area's middle as insets
 // move, the land a lens centers on, the circle a glass of some size shows, and a broad frame's reach
 import { describe, expect, it } from 'vitest';
-import { NOTHING_EARLIER, NO_EARLIER_CHANGE, fallbackState, lensWords, mapFollows, settleShift, shiftedInsets, yearBlock } from './lensPlace';
+import { NOTHING_EARLIER, NO_EARLIER_CHANGE, entryShift, fallbackState, lensWords, mapFollows, settleShift, shiftedInsets, yearBlock } from './lensPlace';
 import { changedFit, fitsChanged } from '../lib/lens';
 import { EVENTS } from '../data/events';
 import { GlobeCamera, reachBeyond, regionReach } from './camera';
@@ -27,6 +27,16 @@ describe('the lens on a phone', () => {
     expect(settleShift(i, s, 393, 852)).toEqual({ x: 10, y: -40 });
     expect(852 - s.top - s.bottom).toBe(852 - i.top - i.bottom);
     expect(shiftedInsets(i, undefined)).toBe(i);
+  });
+  it('brings the place of an entry stepped to under the glass on a phone, and leaves a wide map alone', () => {
+    const i = { top: 60, right: 0, bottom: 150, left: 0 };
+    const glass = { x: 200, y: 260 };
+    const s = entryShift(glass, i, 392, 852, true)!;
+    // the camera looks at the middle of the free area the shifted insets leave: the glass's own middle
+    const to = shiftedInsets(i, s);
+    expect(to.left + (392 - to.left - to.right) / 2).toBeCloseTo(glass.x, 0);
+    expect(to.top + (852 - to.top - to.bottom) / 2).toBeCloseTo(glass.y, 0);
+    expect(entryShift(glass, { top: 60, right: 480, bottom: 150, left: 0 }, 1440, 900, false)).toBeUndefined();
   });
   it('centers on the land that changed, never the sea between the coasts', () => {
     // the regions round the eastern Mediterranean, seen from Alexandria: their names' middle is at sea

@@ -47,7 +47,7 @@ import Opening from './Opening';
 import { DUR, motionOK } from '../lib/motion';
 import { useFindTargetVersion } from '../lib/findTarget';
 // whether the time lens is open, without the globe (lensBridge.ts)
-import { lensOpen, subscribeLens } from '../lib/lensBridge';
+import { lensOpen, requestLens, subscribeLens } from '../lib/lensBridge';
 
 // the globe's turns from the keyboard, as screen directions (x to the right, y down)
 const TURN_KEYS: Record<string, [number, number]> = { j: [-1, 0], l: [1, 0], i: [0, -1], k: [0, 1] };
@@ -443,7 +443,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const runsDown = besideW != null && readerOpen;
   // the bar's height is known before it's measured (Timeline.tsx dimsFor, plus its border)
   const timelineH = dock.h || (vp.h < 700 ? 95 : 115);
-  const sheetTall = !side && snap === 'full';
+  // (in a tiny window, BottomSheet's TINY, half covers the map as full does)
+  const sheetTall = !side && (snap === 'full' || (snap === 'half' && vp.h < 320));
 
   // the path row: the path bar while a path runs, or the offer to carry one on. it is about 46px
   // tall. over a sheet it sits a row down, clear of the drift pill. on a short screen (a small phone
@@ -562,8 +563,12 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // a path opens with the globe flying to its first stop and the bar that walks it, and a sheet
   // at full height hid both (the bar only shows below full): it comes down to half. starting a
   // path makes a new tour object; Back and Forward along it keep the one that's running
+  // (an open lens was for what the reader is leaving, and the bar came down over its year and its
+  // way out: it closes)
   useEffect(() => {
-    if (app.tour && !sideRef.current && snapRef.current === 'full') snapOwn('half');
+    if (!app.tour) return;
+    if (lensOpen()) requestLens({ toggle: true });
+    if (!sideRef.current && snapRef.current === 'full') snapOwn('half');
   }, [app.tour]);
 
   // a path's stop on a phone. where the stop's line is about the globe (Tour.globe) the reading
