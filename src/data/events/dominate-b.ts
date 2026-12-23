@@ -277,6 +277,7 @@ What came next was crime, committed by the very officials in charge. The Roman c
         "The Goths of 376 didn't smash anything. They were let in by imperial decision, under an established practice for refugees, and they became enemies only after Roman officials starved them, sold them dog meat at the price of their children and tried to assassinate their leaders at a dinner. The century of disasters that followed began with a bungled admission.",
     },
     control: {},
+    spatialFocus: ['moesia', 'thracia'],
     sources: [
       {
         author: 'Ammianus Marcellinus',

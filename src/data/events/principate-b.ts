@@ -61,8 +61,9 @@ What happened in between is genuinely hard to recover, because every account we 
       correction:
         'It’s a wonderful story, but no source says he actually did it. Suetonius and Dio, hostile writers working decades and centuries later, report only that he was said to have planned it, and it reads best as his own taunt at the Senate: my horse could do your job. The consular lists contain no horse.',
     },
-    // Antiochus IV has his father's kingdom back in 38
+    // Antiochus IV has his father's kingdom back in 38. the entry is about Rome, so it looks there too
     control: { commagene: 'client' },
+    spatialFocus: ['latium'],
     sources: [
       {
         author: 'Suetonius',

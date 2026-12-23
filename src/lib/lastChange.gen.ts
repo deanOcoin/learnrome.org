@@ -37,6 +37,7 @@ export const LAST_CHANGE_HERE: Record<string, readonly [string, readonly (readon
   'mutina-43bce': ['alesia-52bce', [['germania-superior', 'provincial']]],
   'philippi-42bce': ['sulla-returns-83bce', [['asia', 'provincial']]],
   'virgil-program-38bce': ['sextus-pompey-39bce', [['sardinia-corsica', 'breakaway']]],
+  'antony-parthia-36bce': ['pompey-east-66bce', [['bithynia-pontus', 'provincial'], ['armenia', 'client']]],
   'deaths-30bce': ['donations-34bce', [['aegyptus', 'rival-hellenistic']]],
   'first-settlement-27bce': ['naulochus-36bce', [['sardinia-corsica', 'provincial']]],
   'concrete-engineering-20bce': ['naulochus-36bce', [['sardinia-corsica', 'provincial']]],

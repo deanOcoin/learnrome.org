@@ -275,6 +275,7 @@ Lepidus, meanwhile, had landed in Sicily with fourteen legions for the campaign.
 Antony's dispatches announced a success. Rome heard otherwise, and couldn't help noticing that in the same season Octavian and Agrippa had destroyed Sextus Pompey and disarmed Lepidus.`,
     whyItMatters: `Besides killing a great many men, the failure turned the two partners' fortunes around in a single year. Antony's primacy had always rested on his being the proven commander. After 36 that credit was spent, while Octavian had Naulochus to show. Worse, rebuilding a shattered army without begging his rival for Italian recruits left Antony dependent on the one treasury open to him, which was Cleopatra's. Everything that follows comes through the door this dependence opened: the Donations, the marriage politics, and the ease with which the alliance could be painted as un-Roman. As at Carrhae, Parthia was where Roman ambition broke.`,
     control: {},
+    spatialFocus: ['armenia', 'media'],
     sources: [
       {
         author: 'Plutarch',

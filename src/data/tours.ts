@@ -28,7 +28,7 @@ export const TOURS: Tour[] = [
       'rome-founding-753bce': 'The gold on the globe is Rome. Every other color is someone else.',
       'expulsion-509bce': 'Thirty-four rulers have an animated story. Watch one and the path waits for you here.',
       'gallic-sack-390bce': 'Drag the timeline to go anywhere in time. This bar brings you back.',
-      'alexander-336bce': 'Short or Full sets how much you read, and the line under the date says how sure we are of it.',
+      'alexander-336bce': 'In the reading, Short or Full sets how much you read, and the line under its date says how sure we are of it.',
       'hydaspes-326bce': 'The dim lands, like the far north of Europe, are the ones the Mediterranean world hadn’t heard of yet.',
       'pyrrhus-280bce': 'Press any power on the globe to read its history. Roads, rivers and cities answer a press too.',
       'cannae-216bce': 'The key says what each color and line on the globe means.',
