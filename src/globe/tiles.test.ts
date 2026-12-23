@@ -224,19 +224,27 @@ describe('relief', () => {
     await g.run(4000);
     const at = new Map<string, number>();
     const softer = new Set<string>();
-    let most = 0;
     await g.run(16 * 520, (f) => {
       g.cam.view = viewAt(16, 41, 0.2 * (1 + 0.25 * Math.sin(f / 40)));
       for (const [place, level] of drawn(g.layer)) {
         if (level < (at.get(place) ?? 0)) softer.add(place);
         at.set(place, level);
       }
-      most = Math.max(most, g.layer.terrain['cache'].size);
     });
     expect([...softer]).toEqual([]);
     expect(new Set(g.server.asked.map((a) => a.kind + a.tile)).size).toBe(g.server.asked.length);
-    // and what is kept stays inside the budget: the view's own and 48 beside them
-    expect(most).toBeLessThanOrEqual(g.wants().filter((t) => t.kind === 't').length + 60);
+  });
+
+  it('and color are let go of once the views they were for are well behind', async () => {
+    const g = globe(16, 41, 0.15, { dpr: 1 });
+    for (const [lon, lat] of [[-3, 40], [35, 33], [31, 30], [10, 50], [22, 38], [2, 47], [36, 36], [12, 42]]) {
+      g.cam.view = viewAt(lon, lat, 0.15);
+      g.wake();
+      await g.run(2000);
+    }
+    // the view's own, and 48 and 64 beside them
+    expect(g.layer.terrain['cache'].size).toBeLessThan(160);
+    expect(g.layer.color['cache'].size).toBeLessThan(180);
   });
 
   it('comes finer when the window is dragged to a denser screen', async () => {
