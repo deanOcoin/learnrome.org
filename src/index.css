@@ -415,15 +415,6 @@ svg path[data-region]:focus-visible {
 .plate-hover:focus-visible::before {
   opacity: 1;
 }
-.plate-patina::before {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-patina) 70%, transparent),
-    color-mix(in srgb, var(--color-patina) 12%, transparent) 30%,
-    transparent 60%,
-    color-mix(in srgb, var(--color-patina) 18%, transparent)
-  );
-}
 
 /* ---------------------------------------------------------------------------
    Buttons. Three kinds, one behaviour each, so every control answers the same way:
@@ -698,7 +689,7 @@ svg path[data-region]:focus-visible {
   --gl-u: clamp(1px, 0.0625vw, 1.4px);
 }
 /* the globe's curtain is under them, so they come in with the land as it goes (Globe.tsx) */
-.gl-labels:not(:has(+ .opacity-0)) {
+.gl-labels:has(+ .globe-curtain.opacity-100) {
   opacity: 0;
 }
 .gl-label {

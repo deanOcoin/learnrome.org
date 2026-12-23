@@ -276,15 +276,6 @@
     animation: rc-breathe 1.4s ease-in-out infinite alternate;
   }
 
-  /* hairlines that fade, where a hard rule stood: over the sources, under a journey's summary.
-     each element gives the 1px the rule took back as padding, so its text sits where it did */
-  .rc-fade-t {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--color-line-bright) 95%, transparent), color-mix(in srgb, var(--color-line-bright) 35%, transparent) 55%, transparent) top left / 100% 1px no-repeat;
-  }
-  .rc-fade-b {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--color-line-bright) 85%, transparent), color-mix(in srgb, var(--color-line-bright) 30%, transparent) 55%, transparent) bottom left / 100% 1px no-repeat;
-  }
-
   /* the correction's rule, patina fading down its length */
   .rc-correction {
     border-image: linear-gradient(180deg, var(--color-patina), color-mix(in srgb, var(--color-patina) 15%, transparent)) 1;
@@ -301,25 +292,6 @@
   }
   .rc-chip:active {
     transform: scale(0.97);
-  }
-
-  /* a switch elsewhere (the timeline's, the rulers' sort): a track with a fill that fades, the
-     chosen half a lit gold thumb */
-  .rc-seg {
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 65%, transparent), color-mix(in srgb, var(--color-panel-2) 30%, transparent)) padding-box,
-      linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 17%, transparent), color-mix(in srgb, var(--color-ink) 5%, transparent)) border-box;
-    border: 1px solid transparent;
-  }
-  .rc-seg > button {
-    transition:
-      color var(--dur-quick) ease,
-      box-shadow var(--dur-quick) ease;
-  }
-  .rc-seg > button[aria-pressed='true'] {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 26%, transparent), color-mix(in srgb, var(--color-accent) 9%, transparent));
-    /* chosen is a fill; a ring is keyboard focus's alone */
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-ink) 13%, transparent);
   }
 
   /* the reading's Short or Full: two plain words, the chosen one in ivory with a gold line under

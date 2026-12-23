@@ -277,6 +277,8 @@ const DRAW_IN = 1.6;
 const FOCUS_DIM = 0.42;
 const POINT_DIM = 0.3;
 
+/** a power's name as a label starts it: 'the kingdom of Odoacer' is 'Kingdom of Odoacer' beside 'Gepids' */
+const onMap = (name: string) => name.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase());
 
 export class GlobeEngine {
   private renderer: WebGLRenderer;
@@ -2139,7 +2141,7 @@ export class GlobeEngine {
         polityLabels.push({
           id: `p:${a.polity.id}`,
           at: a.phase.label,
-          text: (a.phase.name ?? a.polity.name).replace(/^the /, ''),
+          text: onMap(a.phase.name ?? a.polity.name),
           kind: 'polity',
           priority: 300 + (3 - a.polity.rank) * 60 + Math.min(40, Math.log10(1 + a.phase.areaKm2) * 4) - (veiled ? 120 : 0) + (host ? 150 : 0),
           minZoom: (a.polity.rank === 1 ? 0 : a.polity.rank === 2 ? 11 : 22) + (veiled ? 26 : 0),
@@ -2218,7 +2220,7 @@ export class GlobeEngine {
           said.push({
             id: `lens:p:${a.polity.id}`,
             at,
-            text: name.replace(/^the /, ''),
+            text: onMap(name),
             kind: 'polity',
             priority: 2300 + (3 - a.polity.rank) * 40,
             minZoom: a.polity.rank === 1 ? 0 : a.polity.rank === 2 ? 11 : 22,

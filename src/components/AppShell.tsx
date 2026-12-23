@@ -910,6 +910,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // it only has to stop short where the column actually reaches it
   const rowRight = ctlTop < tourTop + tourH + 4 ? Math.max(tourRight, controlsRight + 48 + GAP) : tourRight;
   const tourPlace: React.CSSProperties = { top: tourTop, left: tourLeft, right: `calc(${rowRight}px + env(safe-area-inset-right, 0px))` };
+  // the list of a path's stops hangs from its card, over the card itself where the window is too short
+  const stopsTop = Math.min(tourTop + tourH + 6, vp.h - 160 - GAP);
   // the bar or the offer fills the row, less 12px a side, up to 672px (max-w-2xl), centred
   const rowW = Math.max(0, vp.w - tourLeft - rowRight - 24);
   const barW = Math.min(672, rowW);
@@ -1596,7 +1598,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             stops={app.tourSteps.map((i) => app.events[i])}
             at={app.tourPos}
             asSheet={!side}
-            place={{ top: tourTop + tourH + 6, left: barX, width: Math.min(barW, 400), maxHeight: Math.max(160, vp.h - (tourTop + tourH + 6) - timelineH - GAP * 3) }}
+            place={{ top: stopsTop, left: barX, width: Math.min(barW, 400), maxHeight: Math.max(160, vp.h - stopsTop - timelineH - GAP * 3) }}
             onGo={(k) => app.setIndex(app.tourSteps[k], true)}
             onClose={() => setStopsOpen(false)}
           />

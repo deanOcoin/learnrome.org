@@ -192,12 +192,14 @@ const keepFocus = (from: HTMLElement) => (from.closest('[data-reader-scroll]') a
 // own name for the brightest gold, and the honest one: before the Social War most of it was allies'
 // land, not Rome's ('Rome's own land' said otherwise of Cannae's Campania). Parthia's hands are
 // Persian ones once the Sasanians take over in 224
-function said(s: ControlStatus, year: number): string {
+function said(s: ControlStatus, year: number, many = false): string {
   switch (s) {
     case 'core':
       return 'the Roman core';
+    case 'provincial':
+      return many ? 'Roman provinces' : STATUS_PHRASE[s];
     case 'client':
-      return 'a client state under Rome';
+      return many ? 'client states under Rome' : 'a client state under Rome';
     case 'transient':
       return 'a brief Roman hold';
     case 'lost':
@@ -225,10 +227,10 @@ function changeTail(from: ControlStatus, to: ControlStatus, many: boolean, year:
   // a land the map hadn't drawn before simply comes onto it; one it stops drawing leaves it
   if (to === 'unshown') return many ? 'drop off the map' : 'drops off the map';
   if (from === 'unshown') {
-    const how = to === 'rival-steppe' ? 'held by the peoples of the steppe' : to.startsWith('rival-') ? `in ${said(to, year)}` : `as ${said(to, year)}`;
+    const how = to === 'rival-steppe' ? 'held by the peoples of the steppe' : to.startsWith('rival-') ? `in ${said(to, year)}` : `as ${said(to, year, many)}`;
     return `${many ? 'come' : 'comes'} onto the map ${how}`;
   }
-  return `${many ? 'go' : 'goes'} from ${said(from, year)} to ${said(to, year)}`;
+  return `${many ? 'go' : 'goes'} from ${said(from, year, many)} to ${said(to, year, many)}`;
 }
 
 const ROMAN_HOLD = new Set<ControlStatus>(['core', 'provincial', 'client']);
@@ -240,7 +242,7 @@ const ROMAN_HOLD = new Set<ControlStatus>(['core', 'provincial', 'client']);
  */
 function wentFrom(to: ControlStatus, from: ControlStatus | undefined, wasRoman: boolean, many: boolean, year: number): string {
   if (from === 'unshown' && to !== 'unshown' && to !== 'lost') {
-    const how = to === 'rival-steppe' ? 'held by the peoples of the steppe' : to.startsWith('rival-') ? `in ${said(to, year)}` : `as ${said(to, year)}`;
+    const how = to === 'rival-steppe' ? 'held by the peoples of the steppe' : to.startsWith('rival-') ? `in ${said(to, year)}` : `as ${said(to, year, many)}`;
     return `came onto the map ${how}`;
   }
   if (wasRoman && from && !ROMAN_HOLD.has(from) && ROMAN_HOLD.has(to)) {

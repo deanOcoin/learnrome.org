@@ -8,7 +8,7 @@ import { seedSearch } from '../lib/searchSeed';
 import { seedFor } from '../lib/storyName';
 import { READING_NAMES } from '../data/readingNames';
 import { useWorldNotes } from '../lib/worldNotes';
-import { formatYear } from '../types';
+import { formatSpan, formatYear } from '../types';
 import { SpanBar } from './ui';
 import { useRulerIndex } from '../lib/rulers';
 import { WatchStory } from './EventPanel';
@@ -126,10 +126,10 @@ export default function PolityPanel({ id, year }: Props) {
             {p.phases.map((ph, i) => (
               <li key={i} data-now={now === ph || undefined} className="rc-hrow rounded-[6px] px-3 py-2">
                 <div className={`tnum text-[12px] font-medium ${now === ph ? 'text-patina' : 'text-ink-dim'}`}>
-                  {formatYear(ph.from)} to {formatYear(ph.to)}
+                  {ph.from === ph.to ? formatYear(ph.from) : formatSpan(ph.from, ph.to)}
                   {ph.name && ph.name !== p.name ? `, as ${ph.name}` : ''}
                 </div>
-                {ph.note && <div className="text-[13px] text-ink">{ph.note}</div>}
+                {ph.note && <div className="text-[13px] text-ink">{ph.note.charAt(0).toUpperCase() + ph.note.slice(1)}</div>}
               </li>
             ))}
           </ol>

@@ -60,6 +60,8 @@ const CELL_REACH = (15 * Math.PI) / 180;
 // a name stepped back for the reading keeps its halo and at least this much of its ink: dimmed as a
 // whole, its halo went with it, and a river or a province on sand could not be read across a room
 const DIM_FLOOR = 0.55;
+// an entry's own name where the interface stands: there, and out of its words' way
+const UNDER_DIM = 0.3;
 const setDim = (el: HTMLElement, dim: number | undefined) =>
   dim == null ? el.style.removeProperty('--gl-dim') : el.style.setProperty('--gl-dim', (DIM_FLOOR + (1 - DIM_FLOOR) * dim).toFixed(3));
 
@@ -805,7 +807,9 @@ export class LabelLayer {
         el.style.transform = tf;
         l.tf = tf;
       }
-      const op = c.fade.toFixed(2);
+      // an entry's own name is never hidden: with nowhere to go but the year or a button, it steps back
+      const under = !!s.pinned && !s.lens && this.avoid.some((r) => rect[0] < r[2] && rect[2] > r[0] && rect[1] < r[3] && rect[3] > r[1]);
+      const op = (under ? c.fade * UNDER_DIM : c.fade).toFixed(2);
       if (op !== l.op) {
         if (l.op === '0') {
           if (l.dim !== s.dim) {

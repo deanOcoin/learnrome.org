@@ -195,7 +195,8 @@ export default function RulersSheet({ ruler, onRuler, onPlay, onOpenEvent, onClo
       if (list && row) {
         const a = row.getBoundingClientRect();
         const b = list.getBoundingClientRect();
-        if (a.top < b.top + 40 || a.bottom > b.bottom) row.scrollIntoView({ block: 'center' });
+        // its foot clear of the list's fade (rulers.css)
+        if (a.top < b.top + 40 || a.bottom > b.bottom - 26) row.scrollIntoView({ block: 'center' });
       }
     }
     if (!f) return;
