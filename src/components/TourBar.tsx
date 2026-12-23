@@ -12,7 +12,7 @@ import { preloadStory, storyMinutes, useRulerIndex } from '../lib/rulers';
 import type { StoryOffer } from '../lib/rulerIndex';
 import { coinSrc, storyAt, storyWords, watchWords } from '../lib/pathStories';
 import { useStoryPlaces, useWatchLog } from '../lib/watchLog';
-import { barTakesFocus, handOnToBar, keepFocus } from './AppShell';
+import { barTakesFocus, handOnToBar, keepFocus } from './PathOffer';
 import { ArrowGlyph, CloseGlyph } from './ui';
 import { setPathWays } from './SheetHead';
 
