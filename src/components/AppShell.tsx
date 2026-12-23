@@ -483,9 +483,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       window.removeEventListener('keydown', off, true);
     };
   }, [hint]);
-  // (a phone's path is a row of the sheet's header: nothing of it is over the globe, and its bar has
-  // no height, until the reader leaves the path's stops)
-  const rowShown = (tourShown && (side || barH > 0)) || offerShown || storyOfferShown;
+  // (a phone's path is a row of the sheet's header, and nothing of it is over the globe, until the
+  // reader leaves the path's stops. asked of the path, not of the bar's height: that comes a moment
+  // after the entry has changed, and the flight was aimed at the room as it had been)
+  const rowShown = (tourShown && (side || app.tourPos < 0)) || offerShown || storyOfferShown;
   // a finger has no arrow keys to be told about
   const coarse = useMemo(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, []);
   const halfH = Math.max(sheetH, Math.round(vp.h * SNAP_FRACTION.half));
@@ -975,8 +976,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // the opening's title stands where the key would on a desktop, and just under it on a phone: it
   // comes with the first choice. on a phone the time lens needs the map: the key waits while it is open
   const keyShown = !sheetTall && keyFits && !keyWaits && !(app.opening && (openingHero || openingUp)) && !(lensUp && !side);
-  // the play speed, beside the key while history plays on a side dock
-  const speedShown = side && app.playing && !sheetTall;
+  // the play speed, beside the key while history plays on a side dock (not behind a story's offer,
+  // which on a phone on its side stands where it does, and which playback is waiting on)
+  const speedShown = side && app.playing && !sheetTall && !(storyOfferShown && tourLow);
   const [keyBox, setKeyBox] = useState<{ left: number; right: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = keyRef.current;
@@ -1068,7 +1070,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     // (not up while the film plays: its room is the film's own then)
     if (openingUp) r.push({ ...(openingAside ? { x: vp.w - GAP - openingW, y: openingTop, w: openingW, h: openingH } : { x: openingLeft, y: vp.h - openingFoot - openingH, w: openingW, h: openingH }), film: true });
     return r;
-  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingFoot, openingH, foldedAway, app.opening, phonePlay, ctlColH, safe.r, safe.l]);
+  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, tourH, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingFoot, openingH, foldedAway, app.opening, phonePlay, ctlColH, safe.r, safe.l]);
 
   // where the globe will sit, for the planet drawn while it loads (here, and on the globe's own
   // curtain until its first frame)

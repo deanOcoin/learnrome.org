@@ -1073,7 +1073,11 @@ export class GlobeEngine {
     const cap = capOf(points);
     if (!cap) return;
     const r = Math.max(cap.radius, 0.012);
-    let d = this.cam.distanceToFit(r);
+    // into the room the view will have: a row that comes or goes with the entry may still be gliding
+    const c = this.destCam;
+    c.setSize(this.cam.width, this.cam.height);
+    c.insets = { ...this.insetTarget };
+    let d = c.distanceToFit(r);
     if (opts.min != null) d = Math.max(d, opts.min);
     if (opts.max != null) d = Math.min(d, opts.max);
     const to: ViewState = { target: cap.center.clone(), distance: d, heading: 0, tilt: 0 };
