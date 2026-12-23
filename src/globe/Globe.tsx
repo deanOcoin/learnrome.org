@@ -3,7 +3,8 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GlobeEngine, type LensAsk, type Pick, type RegionGeo, type RegionGlobe } from './engine';
-import { LensStrip, TimeLens, noChange, relationOf, type LensTick } from './TimeLens';
+import { LensStrip } from './LensStrip';
+import { TimeLens, noChange, relationOf, type LensTick } from './TimeLens';
 import { onLensRequest, setLensOpen, setLensReady } from '../lib/lensBridge';
 import { LENS_KM, changedHere, lensBetween, lensCaveats, lensChoiceOf, lensDefault, lensDiff, lensLine, lensState, stateInYear, type LensDeps, type LensState, type RegionShapes } from '../lib/lens';
 import { km } from '../lib/placeCandidates';

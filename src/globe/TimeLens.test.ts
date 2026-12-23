@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { asLine, boxOverGlass, freeRuns, hintWords, insideLine, nearestIn, noChange, phoneOnSide, relationOf, rimAngle, rimFraction, rimStops, stopFrom, stopRange, underGlass } from './TimeLens';
+import { asLine, boxOverGlass, freeRuns, insideLine, nearestIn, underGlass } from './LensStrip';
+import { hintWords, noChange, phoneOnSide, relationOf, rimAngle, rimFraction, rimStops, stopFrom, stopRange } from './TimeLens';
 
 describe('the rim spaced by the changes inside the circle', () => {
   const span: [number, number] = [-1000, 476];
