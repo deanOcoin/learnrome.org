@@ -609,8 +609,11 @@ export class TileLayer {
   /** css px per texel above which a tile splits; lower is sharper and hungrier */
   sharpness = 0.85;
   /** the same for relief over the old world, which is as fine as the color there and three times the
-   *  file: it stays a level behind until its grain would show, on a dense screen a little sooner */
-  grain = typeof devicePixelRatio === 'number' && devicePixelRatio < 1.5 ? 1.25 : 1;
+   *  file: it stays a level behind until its grain would show, on a dense screen a little sooner. asked
+   *  of the screen each time, since a window can be dragged to another */
+  private get grain() {
+    return typeof devicePixelRatio === 'number' && devicePixelRatio < 1.5 ? 1.25 : 1;
+  }
 
   constructor(
     readonly manifest: EarthManifest,
@@ -726,6 +729,7 @@ export class TileLayer {
     const focal = cam.focalPx();
     const patches: [number, number, number, number][] = [];
     const maxL = this.color.maxLevel();
+    const grain = this.grain;
     const corner = this.tmp;
     // the point under the camera, for the tile it's over
     const lonC = Math.atan2(camDir.x, camDir.z) / D2R;
@@ -756,7 +760,10 @@ export class TileLayer {
           return;
         }
       }
-      patches.push([L, x, y, texel * 2 <= this.grain && this.terrain.fine(L - 1, x >> 1, y >> 1) ? L - 1 : L]);
+      // finer relief already here is what is drawn, so it is kept: asked for a level coarser as the view
+      // drew back, its tiles were let go, and a slow zoom in and out softened and sharpened them each time
+      const behind = texel * 2 <= grain && this.terrain.fine(L - 1, x >> 1, y >> 1) && !this.terrain.ready(L, x, y);
+      patches.push([L, x, y, behind ? L - 1 : L]);
     };
     visit(0, 0, 0);
     visit(0, 1, 0);

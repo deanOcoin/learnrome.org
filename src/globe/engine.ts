@@ -409,6 +409,7 @@ export class GlobeEngine {
   private broken = false;
   private contextLost = false;
   private ro: ResizeObserver;
+  private density: MediaQueryList | null = null;
   private knownCanvas = [document.createElement('canvas'), document.createElement('canvas')];
   private atmosphere = makeTransmittanceTexture();
   private knownTex: CanvasTexture[];
@@ -667,7 +668,7 @@ export class GlobeEngine {
     });
     this.controls.glide = !this.reduceMotion;
     this.setCursor();
-    this.resize();
+    this.watchDensity();
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(host);
   }
@@ -2575,6 +2576,15 @@ export class GlobeEngine {
 
   // ------------------------------------------------------------ the frame
 
+  /** a window dragged to a screen of another density keeps its size, so the observer never hears of it and
+   *  the globe stayed soft. the query names one density, so it is asked afresh after each change */
+  private watchDensity = () => {
+    this.density?.removeEventListener('change', this.watchDensity);
+    this.density = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    this.density.addEventListener('change', this.watchDensity);
+    this.resize();
+  };
+
   private resize = () => {
     const w = this.host.clientWidth;
     const h = this.host.clientHeight;
@@ -3019,6 +3029,7 @@ export class GlobeEngine {
     this.driver = null;
     this.frameCbs.clear();
     this.ro.disconnect();
+    this.density?.removeEventListener('change', this.watchDensity);
     this.controls.dispose();
     // after a lost context the GPU objects died with it, and deleting them now would only
     // trouble the context that replaced it
