@@ -386,7 +386,7 @@ function Answer({ qa, onEvent }: { qa: QA; onEvent: (id: string) => void }) {
           </li>
           {events.map((e) => (
             <li key={e.id}>
-              <button type="button" onClick={() => onEvent(e.id)} className="rl-go inline-flex min-h-[40px] items-center gap-1.5 text-left text-[13px] font-medium text-accent underline-offset-[3px] hover:underline">
+              <button type="button" onClick={() => onEvent(e.id)} className="rl-go inline-flex min-h-[40px] items-center gap-1.5 text-left text-[13px] font-medium text-ink underline-offset-[3px] hover:underline">
                 <PinGlyph size={13} />
                 <span>
                   {e.title}

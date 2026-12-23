@@ -232,7 +232,7 @@ function FeatureRow({ r, p, rank, compact }: { r: Ruler; p: ListProps; rank?: Ra
 
   return (
     <li>
-      <button type="button" {...common} className="rl-feature plate plate-hover group" data-side={side(r)}>
+      <button type="button" {...common} className="rl-feature group" data-side={side(r)}>
         <span className="rl-feature-coin">
           <Coin coin={r.coin} px={56} />
         </span>

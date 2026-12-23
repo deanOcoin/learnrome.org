@@ -117,15 +117,19 @@
 }
 
 /* ---------------------------------------------------------------------------
-   The sort and the filter. The sort is the reader's depth switch at a larger size; the filter is
-   a line of words, and the endings open under it (.rl-filters).
+   The sort and the filter, in plain words. The sorts are the reading's Short and Full (.dlg-words,
+   dialogs.css): the chosen one ivory with a gold line under it. The filter is a word that turns on
+   and off and a line that opens the endings with their counts. Every word a finger's 44px tall
    --------------------------------------------------------------------------- */
+/* the row scrolls sideways where it has no room, so each word's reach (7px past it) is kept inside
+   the row's padding: past its edge it counted as more to scroll to, and the last word faded */
 .rl-seg {
   display: flex;
   align-self: flex-start;
-  max-width: 100%;
-  border-radius: 999px;
-  padding: 2px;
+  gap: 18px;
+  max-width: calc(100% + 16px);
+  margin-inline: -8px;
+  padding: 0 8px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -134,32 +138,21 @@
 }
 .rl-seg-btn {
   flex: 0 0 auto;
-  height: 30px;
-  padding: 0 13px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 560;
-  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
 }
-@media (pointer: coarse) {
-  .rl-seg-btn {
-    height: 36px;
-  }
-}
-/* on the narrowest phones the four share the row's width, so none is cut */
 @media (max-width: 400px) {
   .rl-seg {
-    align-self: stretch;
+    gap: 14px;
   }
   .rl-seg-btn {
-    flex: 1 1 auto;
-    padding: 0 6px;
-    font-size: 12px;
+    font-size: 12.5px;
   }
 }
-@media (max-width: 340px) {
-  .rl-seg-btn {
-    padding: 0 3px;
+/* the four sorts on one line at 320 px, with no word under the edge's fade */
+@media (max-width: 359px) {
+  .rl-seg {
+    gap: 9px;
   }
 }
 /* a row cut by its edge fades there, on the side that has more (data-more, set as it scrolls) */
@@ -171,6 +164,43 @@
 }
 .rl-seg[data-more='left right'] {
   mask-image: linear-gradient(90deg, transparent, black 30px, black calc(100% - 30px), transparent);
+}
+.rl-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rl-filter-line,
+.rl-endings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 20px;
+  row-gap: 2px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.rl-endings {
+  column-gap: 16px;
+  padding: 0 0 4px;
+}
+.rl-filter-line > button,
+.rl-endings > button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+@media (pointer: coarse) {
+  .rl-seg-btn,
+  .rl-filter-line > button,
+  .rl-endings > button {
+    min-height: 44px;
+    align-items: center;
+  }
+  .rl-filter-line,
+  .rl-endings {
+    row-gap: 0;
+  }
 }
 .rl-chip-n {
   font-size: 11px;
@@ -186,8 +216,8 @@
 }
 
 /* ---------------------------------------------------------------------------
-   The list in time order: eras under sticky headings, the rulers with a story on cards that
-   ask to be pressed, the rest quiet rows between them.
+   The list in time order: eras under sticky headings. A ruler with a story is a row like the
+   others, its coin larger and its story marked by a small ivory ring.
    --------------------------------------------------------------------------- */
 .rl-era {
   scroll-margin-top: var(--rl-controls-h);
@@ -227,38 +257,21 @@
   list-style: none;
 }
 
-/* a ruler with a story: a card lit from its top-left corner, the coin standing on it */
+/* a ruler with a story */
 .rl-feature {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
   width: 100%;
-  margin: 4px 0;
-  padding: 12px 14px 12px 12px;
-  border-radius: 16px;
+  margin: 2px 0;
+  padding: 10px 12px 10px 8px;
+  border-radius: 8px;
   border: 1px solid transparent;
   text-align: left;
   isolation: isolate;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 62%, transparent), color-mix(in srgb, var(--color-panel-2) 30%, transparent)) padding-box,
-    linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 13%, transparent), color-mix(in srgb, var(--color-ink) 3%, transparent)) border-box;
-  box-shadow: 0 14px 30px -22px color-mix(in srgb, var(--color-space) 95%, transparent);
-  transition:
-    box-shadow var(--dur-turn) ease,
-    transform var(--dur-tap) var(--ease-glide);
+  transition: transform var(--dur-tap) var(--ease-glide);
 }
-.rl-feature::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(90% 140% at 0% 50%, color-mix(in srgb, var(--rl-side) 14%, transparent), transparent 60%);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--dur-turn) ease;
-}
-.rl-feature[data-side='greek'],
 .rl-rank[data-side='greek'],
 .rl-page[data-side='greek'] {
   --rl-side: var(--color-rival-hellenistic);
@@ -266,26 +279,14 @@
 .rl-feature:active {
   transform: scale(0.99);
 }
-.rl-feature:focus-visible::after,
-.rl-feature[aria-current='true']::after {
-  opacity: 1;
-}
-/* the page that's open, beside the list: gold, the current thing */
+/* the page that's open, beside the list. it keeps its fill under the pointer: a lighter wash would
+   read as less chosen */
 .rl-feature[aria-current='true'] {
-  background:
-    linear-gradient(110deg, color-mix(in srgb, var(--color-accent) 11%, var(--color-panel-2)), color-mix(in srgb, var(--color-accent) 3%, var(--color-panel-2)) 60%, color-mix(in srgb, var(--color-panel-2) 70%, transparent)) padding-box,
-    linear-gradient(110deg, color-mix(in srgb, var(--color-accent) 62%, transparent), color-mix(in srgb, var(--color-accent) 14%, transparent) 50%, color-mix(in srgb, var(--color-ink) 4%, transparent)) border-box;
-  box-shadow: 0 16px 36px -22px color-mix(in srgb, var(--color-accent) 50%, transparent);
-}
-.rl-feature[aria-current='true']::after {
-  background: radial-gradient(90% 140% at 0% 50%, color-mix(in srgb, var(--color-accent) 12%, transparent), transparent 60%);
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
 @media (hover: hover) {
-  .rl-feature:hover::after {
-    opacity: 1;
-  }
-  .rl-feature:hover {
-    box-shadow: 0 18px 38px -22px color-mix(in srgb, var(--rl-side) 45%, transparent);
+  .rl-feature:not([aria-current='true']):hover {
+    background: color-mix(in srgb, var(--color-ink) 5%, transparent);
   }
   .rl-feature:hover .rl-feature-coin {
     transform: translateY(-1px) rotate(-4deg);
@@ -317,11 +318,22 @@
 .rl-story {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-size: 11.5px;
   font-weight: 560;
-  color: color-mix(in srgb, var(--color-accent) 88%, var(--color-ink));
+  color: var(--color-ink-dim);
   white-space: nowrap;
+}
+.rl-story-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding-left: 1px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 55%, transparent);
+  color: var(--color-ink);
 }
 .rl-meta {
   margin-top: 1px;
@@ -399,17 +411,16 @@
   position: absolute;
   z-index: -1;
   inset: 0 -8px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 75%, transparent), color-mix(in srgb, var(--color-panel-2) 30%, transparent));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-ink) 8%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
   opacity: 0;
   transition: opacity var(--dur-quick) ease;
   pointer-events: none;
 }
 .rl-rank[aria-current='true']::before {
   opacity: 1;
-  background: linear-gradient(110deg, color-mix(in srgb, var(--color-accent) 15%, transparent), color-mix(in srgb, var(--color-accent) 3%, transparent) 60%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 34%, transparent);
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 30%, transparent);
 }
 @media (hover: hover) {
   .rl-rank:hover::before {
@@ -432,7 +443,7 @@
   display: inline-flex;
   margin-left: 7px;
   vertical-align: 1px;
-  color: color-mix(in srgb, var(--color-accent) 80%, transparent);
+  color: var(--color-ink-dim);
 }
 .rl-fig {
   font-size: 13.5px;
@@ -482,7 +493,7 @@
   align-items: flex-start;
 }
 
-/* the row the keyboard is on: the row's soft fill comes up, ringed in gold, inside its own rounded
+/* the row the keyboard is on: the row's soft fill comes up, ringed in ivory, inside its own rounded
    reach. the page's square outline round a row that has no corners of its own read as a box */
 .rl-sheet .rc-row:focus-visible,
 .rl-sheet .rl-rank:focus-visible {
@@ -492,9 +503,7 @@
 .rl-sheet .rc-row:focus-visible::before,
 .rl-sheet .rl-rank:focus-visible::before {
   opacity: 1;
-  box-shadow:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--color-accent) 85%, transparent),
-    0 0 22px -6px color-mix(in srgb, var(--color-accent) 50%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-ink) 80%, transparent);
 }
 
 /* the groups under a ranked list: a divider that opens */
@@ -529,9 +538,8 @@
   height: 30px;
   flex: 0 0 auto;
   border-radius: 999px;
-  color: var(--color-accent);
-  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--color-accent) 18%, transparent), color-mix(in srgb, var(--color-accent) 5%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent);
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 34%, transparent);
 }
 .rl-go-what,
 .rl-go-year {
@@ -730,18 +738,23 @@
   gap: 10px;
   margin-top: 16px;
 }
-.rl-play {
+.rl-play,
+.rl-plain {
   height: 40px;
 }
+@media (pointer: coarse) {
+  .rl-play,
+  .rl-plain {
+    height: 44px;
+  }
+}
+/* the page's one cream button: its length in the button's own dark ink */
 .rl-play-len {
   margin-left: 2px;
   padding-left: 9px;
-  border-left: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--color-space) 28%, transparent);
   font-weight: 500;
-  color: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
-}
-.rl-actions .dlg-btn {
-  height: 40px;
+  color: color-mix(in srgb, var(--color-space) 72%, var(--color-ink));
 }
 .rl-look {
   margin-top: 9px;
@@ -836,17 +849,15 @@
   gap: 10px;
 }
 .rl-measure {
-  border-radius: 14px;
+  border-radius: 6px;
   padding: 13px 15px 14px;
 }
 .rl-measures[data-first='land'] > [data-key='land'],
 .rl-measures[data-first='deaths'] > [data-key='deaths'],
 .rl-measures[data-first='years'] > [data-key='years'] {
   order: -1;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-panel-3) 62%, transparent), color-mix(in srgb, var(--color-panel-2) 30%, transparent)) padding-box,
-    linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 58%, transparent), color-mix(in srgb, var(--color-accent) 10%, transparent) 40%, color-mix(in srgb, var(--color-ink) 5%, transparent)) border-box;
-  box-shadow: 0 14px 30px -24px color-mix(in srgb, var(--color-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 26%, transparent);
 }
 .rl-measure-head {
   display: flex;
@@ -1068,208 +1079,5 @@
   .rl-bar > span {
     forced-color-adjust: none;
     background: CanvasText;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   The planes (3.2): the sheet's cards, rows and measures flat, each inside one hairline,
-   with no glow. a chosen sort is an ivory fill, the open ruler's card and row an ivory edge; the
-   keyboard's ring is ivory. gold stays on the rulers' own coins and on Rome's dates
-   --------------------------------------------------------------------------- */
-.rl-feature {
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--color-ink) 3%, transparent);
-  border-color: var(--color-rule-faint);
-  box-shadow: none;
-}
-.rl-feature::after {
-  display: none;
-}
-.rl-feature[aria-current='true'] {
-  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
-  border-color: color-mix(in srgb, var(--color-ink) 34%, transparent);
-  box-shadow: none;
-}
-@media (hover: hover) {
-  .rl-feature:hover {
-    border-color: color-mix(in srgb, var(--color-ink) 22%, transparent);
-    box-shadow: none;
-  }
-}
-.rl-rank::before {
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
-  box-shadow: none;
-}
-.rl-rank[aria-current='true']::before {
-  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 30%, transparent);
-}
-.rl-sheet .rc-row:focus-visible::before,
-.rl-sheet .rl-rank:focus-visible::before {
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-ink) 80%, transparent);
-}
-.rl-measures[data-first='land'] > [data-key='land'],
-.rl-measures[data-first='deaths'] > [data-key='deaths'],
-.rl-measures[data-first='years'] > [data-key='years'] {
-  background: color-mix(in srgb, var(--color-ink) 4%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-ink) 26%, transparent);
-  box-shadow: none;
-}
-.rl-measure {
-  border-radius: 6px;
-}
-/* the sort's chosen order: an ivory fill (two classes and the state, so it holds over the reader's
-   own switch it borrows) */
-.rl-seg > .rl-seg-btn[aria-pressed='true'] {
-  color: var(--color-ink);
-  background: color-mix(in srgb, var(--color-ink) 10%, transparent);
-  box-shadow: none;
-}
-/* the sheet's own gold words (a group's name, a story's mark, a ruler's way in) are ivory: gold is
-   the coins' and Rome's dates' */
-.rl-sheet .text-accent {
-  color: var(--color-ink);
-}
-.rl-has-story {
-  color: var(--color-ink-dim);
-}
-.rl-go-pin {
-  color: var(--color-ink);
-  background: none;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 34%, transparent);
-}
-
-/* ---------------------------------------------------------------------------
-   The controls in plain words, the rulers with a story as rows (3.2). The sorts are the reading's
-   Short and Full (.dlg-words, dialogs.css): the chosen one ivory with a gold line under it. The
-   filter is a word that turns on and off and a line that opens the endings with their counts. A
-   ruler with a story is a row like the others, its coin larger and its story marked by a small
-   ivory ring; the page open beside the list is an ivory fill. Every word a finger's 44px tall
-   --------------------------------------------------------------------------- */
-/* the row scrolls sideways where it has no room, so each word's reach (7px past it) is kept inside
-   the row's padding: past its edge it counted as more to scroll to, and the last word faded */
-.rl-seg {
-  gap: 18px;
-  margin-inline: -8px;
-  padding: 0 8px;
-  max-width: calc(100% + 16px);
-  border-radius: 0;
-  background: none;
-}
-.rl-seg > .rl-seg-btn,
-.rl-seg > .rl-seg-btn[aria-pressed='true'] {
-  flex: 0 0 auto;
-  height: auto;
-  padding: 4px 1px;
-  border-radius: 2px;
-  background: none;
-  font-size: 13px;
-  font-weight: 500;
-}
-@media (max-width: 400px) {
-  .rl-seg {
-    align-self: flex-start;
-    gap: 14px;
-  }
-  .rl-seg > .rl-seg-btn {
-    font-size: 12.5px;
-  }
-}
-/* the four sorts on one line at 320 px, with no word under the edge's fade */
-@media (max-width: 359px) {
-  .rl-seg {
-    gap: 9px;
-  }
-}
-.rl-filters {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.rl-filter-line,
-.rl-endings {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 20px;
-  row-gap: 2px;
-  font-size: 13px;
-  font-weight: 500;
-}
-.rl-endings {
-  column-gap: 16px;
-  padding: 0 0 4px;
-}
-.rl-filter-line > button,
-.rl-endings > button {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.rl-endings-btn {
-  gap: 5px;
-}
-@media (pointer: coarse) {
-  .rl-seg > .rl-seg-btn,
-  .rl-filter-line > button,
-  .rl-endings > button {
-    min-height: 44px;
-    align-items: center;
-  }
-  .rl-filter-line,
-  .rl-endings {
-    row-gap: 0;
-  }
-}
-.rl-feature,
-.rl-feature[aria-current='true'] {
-  margin: 2px 0;
-  padding: 10px 12px 10px 8px;
-  border-color: transparent;
-  border-radius: 8px;
-  background: none;
-  box-shadow: none;
-}
-.rl-feature[aria-current='true'] {
-  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
-}
-@media (hover: hover) {
-  /* the open ruler keeps its fill under the pointer: a lighter wash would read as less chosen */
-  .rl-feature:not([aria-current='true']):hover {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--color-ink) 5%, transparent);
-  }
-}
-.rl-feature.plate::before {
-  display: none;
-}
-.rl-story {
-  gap: 6px;
-  color: var(--color-ink-dim);
-}
-.rl-story-ring {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  padding-left: 1px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--color-ink) 55%, transparent);
-  color: var(--color-ink);
-}
-/* the page's one cream button: its length in the button's own dark ink */
-.btn-primary .rl-play-len {
-  border-left-color: color-mix(in srgb, var(--color-space) 28%, transparent);
-  color: color-mix(in srgb, var(--color-space) 72%, var(--color-ink));
-}
-.rl-actions .rl-plain {
-  height: 40px;
-}
-@media (pointer: coarse) {
-  .rl-play,
-  .rl-actions .rl-plain {
-    height: 44px;
   }
 }
