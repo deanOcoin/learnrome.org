@@ -1,6 +1,6 @@
 // shared by both shells: region history when a region is selected, otherwise the event
 
-import { createElement, memo, Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode, type RefObject } from 'react';
+import { createElement, memo, Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { AppProvider, useApp } from '../lib/useAppState';
 import { lazyOr } from '../lib/lazyOr';
 import { DUR, EASE_GLIDE, play, useStepCadence } from '../lib/motion';
@@ -77,12 +77,28 @@ function useWarmHistories() {
  * together (its scroll place, its strip, its foot), so the old text never stands at the new one's
  * top. only while a drag's entry has not reached it yet: a step, a link, playback and every press
  * are drawn at once. not for the phone's sheet, whose scrub along the rail must show each entry
- * it passes
+ * it passes.
+ * and only under the hand: let go, the entry it rested on is drawn at once. the pass gives way to
+ * whatever else the page has to do, starts over each time and runs in slices with a wait between
+ * them, and on a busy machine it was not through 5 s after the hand had gone
  */
 export function FollowsDrag({ children }: { children: ReactNode }) {
   const app = useApp();
   const late = useDeferredValue(app);
-  return <AppProvider value={app.arrival.by === 'scrub' && late.event.id !== app.event.id ? late : app}>{children}</AppProvider>;
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    const down = () => setHeld(true);
+    const up = () => setHeld(false);
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointerup', up, true);
+    window.addEventListener('pointercancel', up, true);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', up, true);
+    };
+  }, []);
+  return <AppProvider value={held && app.arrival.by === 'scrub' && late.event.id !== app.event.id ? late : app}>{children}</AppProvider>;
 }
 
 // a memo: the shell draws itself for its own reasons (the sheet's height, a hint, the key's room),
