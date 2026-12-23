@@ -143,11 +143,11 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
           paths have the screen; the wrapper's foot fades where it meets the buttons */}
       <div
         ref={cardRef}
-        className="glass-strong plate-in my-0 flex h-full max-h-none w-full max-w-3xl flex-col rounded-none sm:my-auto sm:h-auto sm:max-h-[min(94dvh,calc(100dvh-40px))] sm:rounded-2xl"
+        className="dlg-sheet glass-strong plate-in max-w-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="welcome-scroll scroll-slim flex min-h-0 flex-1 flex-col low:overflow-y-auto max-sm:overflow-y-auto max-sm:[mask-image:linear-gradient(to_bottom,black_calc(100%-26px),transparent)]">
-        <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-6">
+        <div className="dlg-head">
           <SheetHeader
             title={HEADING}
             subtitle={
@@ -200,18 +200,18 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
         </div>
         </div>
 
-        <div className="shrink-0 px-5 pb-5 sm:px-7 sm:pb-6">
+        <div className="shrink-0 px-5 pb-3 sm:px-7 sm:pb-6">
           <div className="rule-ticks" />
           {/* the other ways on, in plain words: the cream button above is the one to press. on a
-              phone the row wraps, 14px between the rows keeping each word's 44px reach (.tap) clear
-              of the other row's */}
-          <div className="-ml-2 mt-2.5 flex flex-wrap items-center gap-x-1 gap-y-3.5 text-[13px]">
+              phone only the first and the last, on one line: the two sheets between them are in the
+              menu, and a second row took the paths' room */}
+          <div className="-ml-2 mt-2.5 flex items-center gap-x-1 text-[13px]">
             {/* from the opening it ends it, and the reading comes back. closing the paths any other
                 way (the cross, Escape) goes back to the opening's offer */}
             <button type="button" onClick={app.opening ? () => leaveFor(onExplore) : exit.close} className="btn-ghost tap rounded-[6px] px-2 py-1.5 font-medium text-ink">
               Just let me explore
             </button>
-            <button type="button" onClick={() => leaveFor(onGlance)} className="btn-ghost tap rounded-[6px] px-2 py-1.5 text-ink-dim">
+            <button type="button" onClick={() => leaveFor(onGlance)} className="btn-ghost tap hidden rounded-[6px] px-2 py-1.5 text-ink-dim sm:block">
               Rome at a glance
             </button>
             <button type="button" onClick={() => leaveFor(onMisconceptions)} className="btn-ghost tap hidden rounded-[6px] px-2 py-1.5 text-ink-dim sm:block">
@@ -224,7 +224,7 @@ export default function Landing({ firstVisit, onStartTour, onSurprise, onGlance,
           </div>
 
           {/* the menu's footnote, in the same words and at the same scale */}
-          <p className="mt-3.5 text-[11px] leading-relaxed text-ink-dim">
+          <p className="mt-2 text-[12px] leading-relaxed text-ink-dim sm:mt-3.5">
             Maintained by <AuthorLink />
           </p>
         </div>
@@ -281,9 +281,9 @@ function PathRow({ card, primary, onStart }: { card: Card; primary: boolean; onS
             {/* on the timeline's own scale, so the slice is visible before choosing; filled as far
                 as the stop it was left at */}
             <SpanBar from={from} to={to} upTo={partWay ? EVENTS[stops[at]].year : undefined} />
-            <span className="tnum mt-1 flex justify-between text-[10.5px] text-ink-dim">
-              <span>{formatYear(from)}</span>
-              <span>{formatYear(to)}</span>
+            {/* said as a span: set at the bar's two ends, the years read as the ends of its scale */}
+            <span className="tnum mt-1.5 block text-[12px] leading-snug text-ink-dim">
+              {formatYear(from)} to {formatYear(to)}
             </span>
           </span>
         </span>
