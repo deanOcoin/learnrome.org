@@ -483,7 +483,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       window.removeEventListener('keydown', off, true);
     };
   }, [hint]);
-  const rowShown = tourShown || offerShown || storyOfferShown;
+  // (a phone's path is a row of the sheet's header: nothing of it is over the globe, and its bar has
+  // no height, until the reader leaves the path's stops)
+  const rowShown = (tourShown && (side || barH > 0)) || offerShown || storyOfferShown;
   // a finger has no arrow keys to be told about
   const coarse = useMemo(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, []);
   const halfH = Math.max(sheetH, Math.round(vp.h * SNAP_FRACTION.half));
@@ -1042,11 +1044,12 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const avoid = useMemo(() => {
     // the top bar: its wordmark, search and buttons sit on the globe without a backing
     // (`film`: something the opening's film hides, so its names need not keep clear of it)
-    const r: { x: number; y: number; w: number; h: number; film?: true }[] = [{ x: 0, y: 0, w: vp.w, h: topH }];
+    // (`year`: room for the widest year; what is really over the globe there is read from the page, labels.ts)
+    const r: { x: number; y: number; w: number; h: number; film?: true; year?: true }[] = [{ x: 0, y: 0, w: vp.w, h: topH }];
     // the year: always there on a side dock, and on a phone while the opening counts Rome's years.
     // on a side dock it has who ruled under it, two lines of them in a year of four emperors
     // (the year is 56px light on a side dock, 40 on a phone; it stands clear of a notch at the left)
-    if (side || app.opening || phonePlay) r.push({ x: 0, y: topH, w: (side ? 240 : 180) + safe.l, h: side ? (app.opening ? 96 : 140) : 84 });
+    if (side || app.opening || phonePlay) r.push({ x: 0, y: topH, w: (side ? 240 : 180) + safe.l, h: side ? (app.opening ? 96 : 140) : 84, year: true });
     const ctlH = ctlColH;
     // (the buttons and the key stand clear of a notch, as their own offsets do)
     r.push({ x: vp.w - controlsRight - 48 - safe.r, y: vp.h - controlsBottom - ctlH, w: 48, h: ctlH, film: true });

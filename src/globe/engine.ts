@@ -1054,8 +1054,9 @@ export class GlobeEngine {
   }
 
   /** chrome over the globe that names should keep clear of, css px */
-  setAvoid(rects: { x: number; y: number; w: number; h: number }[]) {
+  setAvoid(rects: { x: number; y: number; w: number; h: number; year?: true }[]) {
     this.labels.avoid = rects.map((r) => [r.x, r.y, r.x + r.w, r.y + r.h]);
+    this.labels.yearAt = rects.findIndex((r) => r.year);
     this.dirty = true;
   }
 

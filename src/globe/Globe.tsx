@@ -67,7 +67,7 @@ export interface GlobeProps {
   /** dim what the Mediterranean world hadn't heard of yet */
   veil?: boolean;
   /** chrome floating over the globe that names should keep clear of */
-  avoid?: { x: number; y: number; w: number; h: number }[];
+  avoid?: { x: number; y: number; w: number; h: number; year?: true }[];
   onSelectRegion: (id: RegionId | null) => void;
   onSelectPolity: (id: string | null) => void;
   /** an event tied to the open one was pressed at its place on the globe */

@@ -85,16 +85,17 @@ export default function PlayStoryOffer({ offer, wait, running, onWatch, onKeepGo
         within.current = false;
         tell();
       }}
-      className="glass path-bar tour-arrive z-20 flex w-full max-w-2xl flex-wrap items-center justify-end gap-x-2 gap-y-0.5 rounded-[22px] py-1.5 pl-2 pr-2 text-ink-dim @md:gap-x-3"
+      className="glass path-bar tour-arrive z-20 flex w-full max-w-2xl flex-wrap short:flex-nowrap items-center justify-end gap-x-2 gap-y-0.5 rounded-[22px] py-1.5 pl-2 pr-2 text-ink-dim @md:gap-x-3"
     >
-      {/* in a narrow bar (a phone) the story has the first row to itself, so its name is whole */}
+      {/* in a narrow bar (a phone) the story has the first row to itself, so its name is whole; on a
+          phone on its side there is no height for two rows over the timeline */}
       <button
         type="button"
         onClick={onWatch}
         onPointerEnter={() => preloadStory(offer.id)}
         onPointerDown={() => preloadStory(offer.id)}
         onFocus={() => preloadStory(offer.id)}
-        className="rc-primary tap flex min-w-0 shrink basis-full items-center gap-2 rounded-full py-1 pl-1 pr-3 text-left text-[12.5px] font-semibold @md:basis-auto"
+        className="rc-primary tap flex min-w-0 shrink basis-full items-center gap-2 rounded-full py-1 pl-1 pr-3 text-left text-[12.5px] font-semibold short:basis-auto @md:basis-auto"
       >
         <img src={coinSrc(offer.id)} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full" />
         <span className="min-w-0 truncate">

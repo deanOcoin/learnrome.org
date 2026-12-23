@@ -322,9 +322,10 @@ export function TimeLens(props: Props) {
   const [nx1, ny1] = polar(nowAt, view.r - 9);
   const big = view.r >= 150;
   // the close button stands up on the right, clear of the rim's own reach (a hand on the hairline
-  // turns time); down on the right where a glass moved up would have it under the top bar, whose
-  // buttons took the press
+  // turns time); on the other side where a glass moved up or to the right would have it under the
+  // top bar, whose buttons took the press, under the reading or off the screen
   const off = (view.r + (touch ? 38 : 26)) * 0.7071;
+  const closeX = view.x + off > props.bounds.w - props.room.right - 8 ? view.x - off : view.x + off;
   const closeY = view.y - off < props.room.top ? view.y + off : view.y - off;
 
   return (
@@ -518,7 +519,7 @@ export function TimeLens(props: Props) {
           type="button"
           className="time-lens-close"
           aria-label="Close the time lens"
-          style={{ left: view.x + off, top: closeY }}
+          style={{ left: closeX, top: closeY }}
           onClick={onClose}
         >
           <svg viewBox="0 0 12 12" aria-hidden="true">

@@ -123,6 +123,7 @@ class FakeEl {
   }
   remove() {}
   ownerDocument = { querySelector: () => null };
+  getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 });
 }
 
 describe('a name stepped back for the reading', () => {
@@ -183,11 +184,22 @@ describe('two events marked in one place', () => {
       layer.avoid = [[right - 3, 0, 874, 292]];
       layer.update(cam);
       expect([...inside.live.values()].map((l) => l.op)).toEqual(['1.00', '1.00']);
+      // two marks a pixel or two apart: one line up or down still touches the other's name
+      layer.avoid = [];
+      layer.set([mark('Battle of the Allia', [12.49, 41.9], 2), mark('Sack of Rome', [12.48, 41.88], 1)]);
+      layer.update(cam);
+      expect(lie()).toBe(false);
       // a phone on its side: the year, the buttons and the timeline leave them nowhere clear
       layer.avoid = [[0, 0, 874, 292]];
       layer.update(cam);
       expect(lie()).toBe(false);
       expect([...inside.live.values()].map((l) => l.op)).toEqual(['0.30', '0.30']);
+      // but the year's room is as wide as any year needs: a name in the empty part of it has
+      // nothing over it (Cannae was the faintest name on the map, right of 216 BCE)
+      layer.yearAt = 0;
+      layer.avoid = [[0, 0, 874, 292]];
+      layer.update(cam);
+      expect([...inside.live.values()].map((l) => l.op)).toEqual(['1.00', '1.00']);
     } finally {
       vi.unstubAllGlobals();
     }

@@ -6,6 +6,7 @@ import { Vector3 } from 'three';
 import { toVec, type LonLat } from './geo';
 import type { GlobeCamera } from './camera';
 import { LINE_GAPS } from './shaders';
+import { wordRects } from './lensPlace';
 
 // a feature is a name set on the thing itself with no point of its own: a sea, a range, a river, a road
 export type LabelKind = 'region' | 'polity' | 'place' | 'marker' | 'movement' | 'arrow' | 'feature';
@@ -309,6 +310,10 @@ export class LabelLayer {
   private drawn: { id: string; press: boolean; rect: [number, number, number, number] }[] = [];
   /** screen rectangles the chrome sits in (the year, the key, the buttons): names keep clear */
   avoid: [number, number, number, number][] = [];
+  /** which of them is the big year's: as wide as any year needs, and mostly air beside a short one */
+  yearAt = -1;
+  private yearLines: Rect[] = [];
+  private yearReadAt = -Infinity;
   /** the time lens, css px: x, y, radius. only its own names stand inside it */
   private lensCircle: [number, number, number] | null = null;
 
@@ -645,11 +650,11 @@ export class LabelLayer {
       // the reading covers the window past the free area. a point well under it is left there
       const whole = s.whole && x > lo - 60 && x < hi + 60;
       // names: 1 counts only what has a name (a point under a name still reads; a name over a
-      // name does not), 2 not the interface either
+      // name does not), 2 not the interface either, nor the spot a later mark's name would like
       const hits = (q: [number, number, number, number], names = 0) =>
         (whole && (q[0] < lo || q[2] > hi)) ||
         placed.some(({ r, k, id }) => {
-          if (id === s.id || (names && k === 'point') || (names > 1 && k === 'avoid')) return false;
+          if (id === s.id || (names && k === 'point') || (names > 1 && (k === 'avoid' || k === 'claim'))) return false;
           // a mark of the year on screen held under the glass is not drawn there: the glass's own
           // names may stand on its spot (Pompeii's ring in 80 CE, where the entry marks Pompeii in 79)
           if (s.lens && lensAt && (k === 'point' || k === 'claim') && rectHitsCircle(r, lensAt, 4)) return false;
@@ -665,7 +670,10 @@ export class LabelLayer {
         // line above or below, while its mark stays on the place
         if ((s.pinned || s.nudge) && !s.over && hits(rect)) {
           const line = l.h + 1;
-          const ways: [boolean, number][] = [[false, 0], [true, 0], [false, -line], [false, line], [true, -line], [true, line]];
+          // (and a longer step, for a mark a pixel or two from the other's: from as far out as the
+          // whole planet the Hyphasis stood on the Hydaspes, and a line either way still touched it)
+          const far = l.h + 6;
+          const ways: [boolean, number][] = [[false, 0], [true, 0], [false, -line], [false, line], [true, -line], [true, line], [false, -far], [false, far], [true, -far], [true, far]];
           // first a place that covers nothing, then one that covers no other name, and with the
           // interface all round it (a phone on its side) at least not on the first one's name
           search: for (const names of [0, 1, 2]) {
@@ -811,7 +819,8 @@ export class LabelLayer {
         l.tf = tf;
       }
       // an entry's own name is never hidden: with nowhere to go but the year or a button, it steps back
-      const under = !!s.pinned && !s.lens && this.avoid.some((r) => rect[0] + UNDER_BY < r[2] && rect[2] - UNDER_BY > r[0] && rect[1] < r[3] && rect[3] > r[1]);
+      const meets = (q: Rect, air = 0) => rect[0] + air < q[2] && rect[2] - air > q[0] && rect[1] < q[3] && rect[3] > q[1];
+      const under = !!s.pinned && !s.lens && this.avoid.some((r, i) => meets(r, UNDER_BY) && (i !== this.yearAt || this.yearWords().some((q) => meets(q))));
       const op = (under ? c.fade * UNDER_DIM : c.fade).toFixed(2);
       if (op !== l.op) {
         if (l.op === '0') {
@@ -834,6 +843,16 @@ export class LabelLayer {
     const was = this.gaps;
     this.gapsMoved = gaps.length !== was.length || gaps.some((g, i) => g[0] !== was[i][0] || g[1] !== was[i][1] || g[2] !== was[i][2] || g[3] !== was[i][3]);
     this.gaps = gaps;
+  }
+
+  /** the big year and the lines under it as the page draws them, a box a line: read at most four times a second (the year counts as the camera flies), and only while a name of the entry's stands in their room */
+  private yearWords(): Rect[] {
+    const now = performance.now();
+    if (now - this.yearReadAt < 250) return this.yearLines;
+    this.yearReadAt = now;
+    const el = this.root.ownerDocument.querySelector('.stage-caption');
+    const o = this.root.getBoundingClientRect();
+    return (this.yearLines = el ? wordRects(el).map((b): Rect => [b.left - o.left, b.top - o.top, b.right - o.left, b.bottom - o.top]) : []);
   }
 
   /**

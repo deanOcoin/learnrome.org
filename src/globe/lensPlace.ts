@@ -109,30 +109,37 @@ export function lensWords(year: number, info: { line: string; empty: string | nu
 
 export type ScreenBox = { l: number; t: number; r: number; b: number };
 
+/** where an element's words are, a box a line: only those that show, and stay */
+export function wordRects(el: Element): DOMRect[] {
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  const out: DOMRect[] = [];
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const p = n.parentElement;
+    // the screen reader's 'who ruled the Romans in this year' is clipped to a pixel, but its words
+    // measure as long as they are: counted, they halved the glass on a small phone held sideways.
+    // and the chip that says how long a step was is gone in a moment
+    if (!n.textContent?.trim() || !p || p.closest('.sr-only, .year-passed-at')) continue;
+    // nor a line that has given its place to a path's card (YearCaption, bare)
+    if (getComputedStyle(p).visibility === 'hidden') continue;
+    range.selectNodeContents(n);
+    out.push(...range.getClientRects());
+  }
+  return out;
+}
+
 /**
  * the extent of an element's words, not its box: the year's caption keeps a fixed width once its
  * ruler line wraps, and a glass that kept clear of the empty part shrank to its floor beside it
  */
 export function wordsBox(el: Element): { left: number; top: number; right: number; bottom: number; width: number; height: number } {
-  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  const range = document.createRange();
-  let l = Infinity;
-  let t = Infinity;
-  let r = -Infinity;
-  let b = -Infinity;
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    // the screen reader's 'who ruled the Romans in this year' is clipped to a pixel, but its words
-    // measure as long as they are: counted, they halved the glass on a small phone held sideways
-    if (!n.textContent?.trim() || n.parentElement?.closest('.sr-only')) continue;
-    range.selectNodeContents(n);
-    for (const q of range.getClientRects()) {
-      l = Math.min(l, q.left);
-      t = Math.min(t, q.top);
-      r = Math.max(r, q.right);
-      b = Math.max(b, q.bottom);
-    }
-  }
-  return l < r ? { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t } : el.getBoundingClientRect();
+  const q = wordRects(el);
+  if (!q.length) return el.getBoundingClientRect();
+  const left = Math.min(...q.map((r) => r.left));
+  const top = Math.min(...q.map((r) => r.top));
+  const right = Math.max(...q.map((r) => r.right));
+  const bottom = Math.max(...q.map((r) => r.bottom));
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
 }
 
 /**
