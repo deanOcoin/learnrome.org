@@ -247,13 +247,17 @@ function eventLine(hit: SearchHit, words: readonly string[], lead: boolean, titl
 
 // an entry's date as the date column sets it: the year, its qualifier beneath ('August 2'). an
 // essay has none: it is dated where the corpus files it, which is no event's date
+/** a year kept on one line with its BCE or CE, a span breaking only after its dash, and the dash
+ *  spaced the same way in every row where the span has two eras ('27 BCE – 14 CE') */
+const unbroken = (s: string) => s.replace('BCE–', 'BCE – ').replace(/ (BCE|CE)\b/g, '\u00a0$1').replace(/ – /g, '\u00a0– ');
+
 function EventWhen({ e }: { e: RomeEvent }) {
   if (isEssay(e.id)) return null;
   const note = formatEventNote(e);
   return (
     <>
       {/* 'c.' is part of the date and stays on its line */}
-      <span className="search-when-year">{note === 'c.' ? `c. ${formatEventRange(e)}` : formatEventRange(e)}</span>
+      <span className="search-when-year">{unbroken(note === 'c.' ? `c.\u00a0${formatEventRange(e)}` : formatEventRange(e))}</span>
       {note && note !== 'c.' && <span className="search-when-note">{note}</span>}
     </>
   );
@@ -792,7 +796,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
       }
       case 'year':
         return {
-          when: <span className="search-when-year">{formatYear(row.year)}</span>,
+          when: <span className="search-when-year">{unbroken(formatYear(row.year))}</span>,
           title: `Go to ${formatYear(row.year)}`,
           line: [{ text: row.hint, hit: false }],
           what: KIND_WORD.year,
@@ -803,7 +807,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         const title = marked(p.name, words);
         const line = marked(p.hint, words);
         return {
-          when: p.when ? <span className="search-when-year">{p.when}</span> : null,
+          when: p.when ? <span className="search-when-year">{unbroken(p.when)}</span> : null,
           title: <Marked pieces={title} />,
           line,
           what: p.what,
@@ -820,7 +824,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
           ? [{ text: 'Also called ', hit: false }, ...marked(other, words)]
           : [{ text: r.story ? `${role}. Story, ${r.story}` : role, hit: false }];
         return {
-          when: <span className="search-when-year">{r.when}</span>,
+          when: <span className="search-when-year">{unbroken(r.when)}</span>,
           title: <Marked pieces={title} />,
           line,
           what: KIND_WORD.ruler,
@@ -843,7 +847,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         const from = readingLine(row.hit, e).replace(`, ${formatEventRange(e)}`, '');
         // a phone has no room for the date column beside a sentence: there the date follows where it is from
         // its era kept on the line with its number: '410 CE' broke after 410
-        const lineDate = isEssay(e.id) ? undefined : formatEventRange(e).replace(/ (BCE|CE)\b/g, '\u00a0$1');
+        const lineDate = isEssay(e.id) ? undefined : unbroken(formatEventRange(e));
         return { when: <EventWhen e={e} />, title: null, line: [{ text: from, hit: false }], what: '', label: readingLabel(row.hit, e), lineDate };
       }
     }
