@@ -2,13 +2,13 @@
    control. a fade from the top for the bar, a fade from the foot for the timeline, and on a
    desktop with the reading open a plane under the reading column only, feathering into the map
    over 96px at its left edge. the camera frames the event's place left of that feather
-   (AppShell's insets), so the scrim never lies over what the entry is about */
+   (AppShell's insets), so the scrim never lies over what the entry is about. the two fades reach
+   far over the map, so they lie on the land and under its names (index.css, .gl-labels) */
 .scrim {
   --scrim-top: 144px;
   --scrim-past: 108px;
   position: absolute;
   inset: 0;
-  z-index: 0;
   pointer-events: none;
   background:
     linear-gradient(
@@ -44,10 +44,12 @@
     --scrim-past: 44px;
   }
 }
+/* the reading's plane lies over the names too: one that slides under the column goes out with the land */
 .scrim::before {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 1;
   background: linear-gradient(
     to left,
     color-mix(in srgb, var(--color-space) 95%, transparent),

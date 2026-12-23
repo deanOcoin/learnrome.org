@@ -687,9 +687,19 @@ svg path[data-region]:focus-visible {
 }
 .gl-labels {
   contain: strict;
+  /* over the dark the interface stands in (scrim.css) and the year's, which reach far over the map:
+     under them Thebes, above the timeline, went from 14:1 to 4:1. and cut off at the top bar and at
+     the timeline (AppShell), which an entry's own names pass when the globe is turned by hand */
+  z-index: 1;
+  clip: rect(var(--names-top, auto), auto, var(--names-foot, auto), auto);
+  transition: opacity 700ms cubic-bezier(0.4, 0, 0.2, 1);
   /* a px of name: a laptop's size up to 1600px wide, then growing with the window to 1.4 times that
      at 2240, so a wall screen's names read from the back of the room */
   --gl-u: clamp(1px, 0.0625vw, 1.4px);
+}
+/* the globe's curtain is under them, so they come in with the land as it goes (Globe.tsx) */
+.gl-labels:not(:has(+ .opacity-0)) {
+  opacity: 0;
 }
 .gl-label {
   position: absolute;

@@ -1081,6 +1081,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     if (filming) fitPrelude();
   }, [filming, insets, avoid, filmBottom, vp.compact, openingBottom, band]);
   const spot = useMemo(() => globeSpot(globeInsets, vp.w, vp.h), [globeInsets, vp.w, vp.h]);
+  // the names stand over the scrim (index.css, .gl-labels), so they are cut off a gap inside the top
+  // bar and at the timeline's edge (a phone's sheet covers them). a story has the whole window
+  const namesEnd = storyMode ? null : { '--names-top': `${topH - GAP}px`, '--names-foot': side ? `${vp.h - timelineH - GAP}px` : undefined };
   const stage = webgl && !glFailed ? (
     !globeGo ? (
       <GlobePlaceholder />
@@ -1171,7 +1174,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
 
   return (
     <div className="relative h-full overflow-hidden bg-space">
-      <div className="absolute inset-0" style={spot}>
+      <div className="absolute inset-0" style={{ ...spot, ...namesEnd } as React.CSSProperties}>
         {stage}
       </div>
 
