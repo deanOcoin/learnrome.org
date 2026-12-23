@@ -312,10 +312,9 @@ describe('lensLine', () => {
       expect(line.split('. Outside')[0].match(/\bCarthage\b/g)?.length, `${r} km: ${line}`).toBe(1);
       once(line, `archimedes, ${r} km`);
     }
+    // and over Italy at the Social War, turned back to the same year
     const sw = at('social-war-91bce');
-    const s = lensDefault(sw, deps)!;
-    // (its war harbor is another thing, under its own name)
-    expect(lensLine(lensDiff(sw, s, s.center, 1200, deps)).split('. Outside')[0].replace('the war harbor of Carthage', '').match(/\bCarthage\b/g)?.length).toBe(1);
+    expect(lensLine(lensDiff(sw, stateInYear(-209), [14.4, 41.6], 1200, deps)).split('. Outside')[0].match(/\bCarthage\b/g)?.length).toBe(1);
     // and every entry's own glass, and the wide ones a screen fits to the lands that changed
     for (let k = 0; k < EVENTS.length; k++) {
       const d = lensDefault(k, deps);
@@ -670,7 +669,7 @@ describe('the authored pairs', () => {
     // the doubt comes with the claim, first in its half, so no cut can leave the claim alone
     expect(line('bar-kokhba-132ce')).toMatch(/Outside, 132 CE: Aelia Capitolina, the colony Dio blames for the revolt\b/);
     expect(line('rome-founding-753bce')).toMatch(/Outside, 753 BCE: all of Latium drawn as Rome’s from the legend’s date\./);
-    expect(line('alesia-52bce')).toMatch(/Outside, 52 BCE: the three Gauls drawn as Roman provinces, though Augustus organized them only later\./);
+    expect(line('alesia-52bce')).toMatch(/Outside, 52 BCE: Gaul drawn as Roman to the Rhine, though Augustus organized its provinces only later\./);
     expect(line('dacian-wars-101ce')).toMatch(/Outside, 101 CE: Dacia drawn as a Roman province from the first of two wars/);
     // what the founding's line leaves out is in its note, which a glass over Latium keeps
     expect(hedgeOf('rome-founding-753bce')).toMatch(/one community slowly/);
@@ -703,7 +702,10 @@ describe('the authored pairs', () => {
     expect(nar.known!.lens).toBeLessThan(nar.known!.screen);
     expect(nar.polities.filter((p) => p.side === 'lens').map((p) => p.name)).toEqual(expect.arrayContaining(['the Ligurians', 'Massalia']));
     // Gaul to the Rhine: Caesar's three Gauls, fought over in 58, and the left bank of the Rhine
-    expect(diffOf('alesia-52bce').territory.map((t) => `${t.region} ${t.lens} ${t.screen}`).sort()).toEqual(['gallia-aquitania contested provincial', 'gallia-belgica contested provincial', 'gallia-lugdunensis contested provincial', 'germania-inferior unshown provincial', 'germania-superior unshown provincial']);
+    expect(diffOf('alesia-52bce').territory.map((t) => `${t.region} ${t.lens} ${t.screen}`).sort()).toEqual(['gallia-aquitania contested provincial', 'gallia-belgica contested provincial', 'gallia-lugdunensis contested provincial', 'germania-inferior contested provincial', 'germania-superior contested provincial']);
+    expect(terr('social-war-91bce', 'campania')).toMatchObject({ screen: 'core', lens: 'contested' });
+    expect(diffOf('social-war-91bce').territory.filter((t) => ['apulia', 'lucania-bruttium', 'magna-graecia'].includes(t.region)).map((t) => `${t.lens} ${t.screen}`)).toEqual(['contested core', 'contested core', 'contested core']);
+    expect(terr('mutina-43bce', 'cisalpina')).toMatchObject({ screen: 'core', lensRuler: 'the Cisalpine Gauls' });
     expect(diffOf('trajan-parthia-114ce').territory.every((t) => t.screen === 'transient')).toBe(true);
     expect(terr('teutoburg-9ce', 'germania-magna')).toMatchObject({ screen: 'rival-germanic', lens: 'transient' });
     expect(diffOf('constantinople-330ce').places).toEqual([expect.objectContaining({ screen: 'Constantinople', lens: 'Byzantium' })]);

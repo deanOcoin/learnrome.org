@@ -88,8 +88,24 @@ export const LENS_PAIRS: LensPair[] = [
     event: 'alesia-52bce',
     lens: 'gallic-wars-58bce',
     center: [4.5, 47.0],
-    line: 'Inside, 58 BCE: Gaul contested as Caesar’s war began. Outside, 52 BCE: the three Gauls drawn as Roman provinces, though Augustus organized them only later.',
-    hedge: 'The map draws the three Gauls as Roman provinces from 52 BCE, though the formal provinces had to wait for Augustus.',
+    line: 'Inside, 58 BCE: Gaul contested as Caesar’s war began. Outside, 52 BCE: Gaul drawn as Roman to the Rhine, though Augustus organized its provinces only later.',
+    hedge: 'The map draws Gaul as Roman to the Rhine from 52 BCE, though the formal provinces had to wait for Augustus.',
+  },
+  {
+    // the last land to change near here is Cisalpine Gaul's, which the map gives to Rome only in 146:
+    // the glass said the north was Celtic in 147, and nothing of the war
+    event: 'social-war-91bce',
+    lens: 'cannae-216bce',
+    center: [14.4, 41.6],
+    line: 'Inside, 216 BCE: the south of Italy contested after Cannae. Outside, 91 BCE: all Italy drawn as Rome’s, though its allies were about to fight for citizenship.',
+  },
+  {
+    // nor the Upper Rhine, Roman since Alesia, here: the war was over Cisalpine Gaul
+    event: 'mutina-43bce',
+    lens: -218,
+    center: [10.93, 44.65],
+    radiusKm: 300,
+    line: 'Inside, 218 BCE: the Cisalpine Gauls, the Veneti and the Ligurians. Outside, 43 BCE: Gallia Cisalpina, which Antony besieged Decimus Brutus to take.',
   },
   {
     // the map still draws a town in the year it ended: the lens shows the year after

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../../data/events';
 import { MOVED } from '../../data/events/moved';
+import { snapToEvent } from '../../lib/dateParser';
+import { ROMAN_STATUSES } from '../../lib/journey';
+import { buildControlTimeline } from '../../lib/resolveControl';
+import dioceses from '../../stage/kit/extra/diocletian.ts?raw';
 import { FX_KINDS } from '../../stage/fx/kinds';
 import { artFiles, artsFor, artsIn, filesFor, LENT, SHARED, storyOfFile } from '../../stage/kit';
 import type { KitArt } from '../../stage/kit/types';
@@ -163,4 +167,47 @@ describe('the rulers’ stories', () => {
       });
     });
   }
+});
+
+// a story that lights the empire, a half of it or its dioceses names the provinces by hand. a region
+// added to the map later was missing from every such list: Commagene stood gold in Palmyra's lands
+describe('the lands a story lights by name', () => {
+  // (a client kingdom, Armenia or Corduene, was no province)
+  const held = (year: number) => {
+    const state = buildControlTimeline(EVENTS).stateAt(snapToEvent(EVENTS, year).index);
+    return Object.entries(state).filter(([, s]) => ROMAN_STATUSES.has(s) && s !== 'client').map(([id]) => id);
+  };
+  const lit = (story: string, scene: string) => {
+    const s = MODULES[`./${story}/index.ts`].default.story.scenes.find((x) => x.id === scene) as unknown as { globe?: { lit?: LitLand[] }; lit?: LitLand[] };
+    return new Set((s.lit ?? s.globe?.lit ?? []).map((l) => l.target.region));
+  };
+  type LitLand = { target: { region?: string } };
+
+  it('leaves out no province of the edict of 212', () => {
+    const all = lit('caracalla', 'citizens');
+    expect(held(212).filter((id) => !all.has(id))).toEqual([]);
+  });
+
+  it('shares out every land Rome held in 395 between the two sons', () => {
+    const all = lit('theodosius-i', 'sons');
+    expect(held(395).filter((id) => !all.has(id))).toEqual([]);
+  });
+
+  it('puts every land of 300 in a diocese', () => {
+    const named = new Set([...dioceses.slice(dioceses.indexOf('const DIOCESE'), dioceses.indexOf('const HATCH')).matchAll(/^ {2}'?([a-z-]+)'?: '/gm)].map((m) => m[1]));
+    expect(held(300).filter((id) => !named.has(id))).toEqual([]);
+  });
+
+  it('lights Commagene wherever it lights the land round it', () => {
+    let seen = 0;
+    for (const [path, m] of Object.entries(MODULES)) {
+      for (const s of m.default.story.scenes as unknown as { id: string; globe?: { lit?: LitLand[] }; lit?: LitLand[] }[]) {
+        const all = new Set((s.lit ?? s.globe?.lit ?? []).map((l) => l.target.region));
+        if (!all.has('syria') || !all.has('osroene') || !all.has('cilicia')) continue;
+        seen++;
+        expect(all.has('commagene'), `${path} ${s.id}`).toBe(true);
+      }
+    }
+    expect(seen).toBeGreaterThanOrEqual(4);
+  });
 });

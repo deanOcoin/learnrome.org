@@ -107,6 +107,9 @@ The scale is the thing to hold onto. Plutarch gives a million killed and a milli
       'gallia-lugdunensis': 'contested',
       'gallia-belgica': 'contested',
       'gallia-aquitania': 'contested',
+      // the Helvetii and Ariovistus first, in what is Upper Rhine here, and the Eburones on the lower
+      'germania-superior': 'contested',
+      'germania-inferior': 'contested',
       'britannia-south': 'rival-celtic',
     },
     sources: [

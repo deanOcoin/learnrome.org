@@ -155,6 +155,7 @@ const DIOCESE: Readonly<Record<string, string>> = {
   cappadocia: 'pontica',
   cilicia: 'oriens',
   syria: 'oriens',
+  commagene: 'oriens',
   judaea: 'oriens',
   'arabia-petraea': 'oriens',
   osroene: 'oriens',

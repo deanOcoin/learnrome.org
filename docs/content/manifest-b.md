@@ -37,7 +37,7 @@ Misconception quota: ≥4.
 - `triumvirate-60bce` | -60 | w2 | The First Triumvirate: a private deal, not an office | —
 - `caesar-consul-59bce` | -59 | w1 | Caesar's consulship; Bibulus watches the sky; Lex Vatinia grants Gaul | —
 - `grain-dole-58bce` | -58 | w1 [T] | Clodius makes the grain dole free: the annona as politics | — (economic, social; spatialFocus latium, sicilia, aegyptus)
-- `gallic-wars-58bce` | -58..-53 | w2 | Helvetii, Ariovistus, the Belgae, Britain twice, the Rhine bridged | gallia-lugdunensis: contested, gallia-belgica: contested, gallia-aquitania: contested, britannia-south: rival-celtic
+- `gallic-wars-58bce` | -58..-53 | w2 | Helvetii, Ariovistus, the Belgae, Britain twice, the Rhine bridged | gallia-lugdunensis: contested, gallia-belgica: contested, gallia-aquitania: contested, germania-superior: contested, germania-inferior: contested, britannia-south: rival-celtic
 - `commentarii-56bce` | -58..-50 | w1 | The Commentarii as serialized self-promotion aimed at Rome | —
 - `cicero-thought-55bce` | c. -55 | w1 [T] | Cicero: Greek philosophy naturalized into Latin; the orator as brand | — (culture; spatialFocus latium)
 - `julia-dies-54bce` | -54 | w1 | Julia dies; the Pompey–Caesar link dissolves | —

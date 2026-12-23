@@ -56,7 +56,7 @@ export const ITALY_AFRICA = [
   'numidia',
 ] as const;
 // what Licinius lost in 316
-export const BALKANS = ['pannonia', 'dalmatia', 'moesia', 'macedonia', 'achaea', 'illyricum-north'] as const;
+export const BALKANS = ['pannonia', 'dalmatia', 'moesia', 'macedonia', 'epirus', 'achaea', 'illyricum-north'] as const;
 // and what he kept until 324
 export const EAST = [
   'thracia',
@@ -67,6 +67,7 @@ export const EAST = [
   'lycia-pamphylia',
   'cilicia',
   'syria',
+  'commagene',
   'judaea',
   'arabia-petraea',
   'osroene',

@@ -34,7 +34,6 @@ export const LAST_CHANGE_HERE: Record<string, readonly [string, readonly (readon
   'pharsalus-48bce': ['carthage-corinth-146bce', [['macedonia', 'provincial'], ['achaea', 'provincial'], ['epirus', 'provincial']]],
   'zela-47bce': ['pompey-east-66bce', [['bithynia-pontus', 'provincial'], ['galatia', 'client'], ['cappadocia', 'client'], ['commagene', 'client'], ['armenia', 'client']]],
   'munda-45bce': ['pompey-crassus-70bce', [['lusitania', 'provincial'], ['hispania-tarraconensis', 'provincial'], ['hispania-interior', 'provincial']]],
-  'mutina-43bce': ['alesia-52bce', [['germania-superior', 'provincial']]],
   'philippi-42bce': ['sulla-returns-83bce', [['asia', 'provincial']]],
   'virgil-program-38bce': ['sextus-pompey-39bce', [['sardinia-corsica', 'breakaway']]],
   'antony-parthia-36bce': ['pompey-east-66bce', [['bithynia-pontus', 'provincial'], ['armenia', 'client']]],

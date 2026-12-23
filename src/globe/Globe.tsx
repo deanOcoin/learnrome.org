@@ -1560,8 +1560,13 @@ const FIRST_STOP_DISTANCE = 0.075;
 const HOME: LonLat = [22, 30];
 const FAR_FROM_HOME = 0.6;
 
+// a change in an entry's years that is not its story, drawn and listed but never framed: Commagene
+// given back under Caligula, and taken for good two years after Jerusalem fell
+const ASIDE: Partial<Record<string, RegionId>> = { 'caligula-37ce': 'commagene', 'jerusalem-70ce': 'commagene' };
+
 /** what the camera should look at for an event: its markers, journeys and the road or wall it is about, else the places its own words name; and the regions it touched */
-function focusPoints(e: RomeEvent, changed: RegionId[], works: readonly Work[], world: World | null, shapes: RegionShapes | null = null): LonLat[] {
+function focusPoints(e: RomeEvent, all: RegionId[], works: readonly Work[], world: World | null, shapes: RegionShapes | null = null): LonLat[] {
+  const changed = all.filter((id) => id !== ASIDE[e.id]);
   const pts: LonLat[] = [];
   for (const m of e.markers ?? []) pts.push(m.at);
   for (const mv of e.movements ?? []) pts.push(...mv.path);
