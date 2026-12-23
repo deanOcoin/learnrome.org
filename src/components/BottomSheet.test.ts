@@ -3,7 +3,7 @@
 // answer has to be the one a map app's sheet has taught every thumb
 
 import { describe, expect, it } from 'vitest';
-import { landing, readingDrag } from './BottomSheet';
+import { landing, readingDrag, stopHeight } from './BottomSheet';
 
 const at = (snap: 'peek' | 'half' | 'full', top: number, dx: number, dy: number, heldMs = 60) => readingDrag({ snap, top, dx, dy, heldMs });
 
@@ -91,5 +91,34 @@ describe('a sheet let go of', () => {
     expect(land('half', 600, -0.2)).toBe('half');
     expect(land('half', 640, 0.1)).toBe('full');
     expect(land('full', 280, 0.3)).toBe('peek');
+  });
+});
+
+describe('how tall the sheet stands', () => {
+  const HEADER = 76 + 1; // the header and the border
+  const TIMELINE = 79;
+  const chrome = HEADER + TIMELINE;
+  const all = (H: number, tiny: boolean) => (['peek', 'half', 'full'] as const).map((id) => stopHeight(id, H, chrome, tiny));
+
+  it('is what it was on every phone, upright and on its side', () => {
+    // 393 by 852, 320 by 568, 852 by 393 (were it a sheet there), 568 by 320
+    expect(all(852, false)).toEqual([156, 469, 784]);
+    expect(all(568, false)).toEqual([156, 312, 523]);
+    expect(all(393, false)).toEqual([156, 216, 362]);
+    expect(all(320, false)).toEqual([156, 176, 294]);
+  });
+
+  it('leaves an entry room to be read in a window zoomed to 300 or 400%', () => {
+    // 1280 by 800 at 400 and 300%, 1280 by 1024 at 400%: the reading had 0px at half in all three
+    for (const H of [200, 256, 267]) {
+      const [peek, half, full] = all(H, true);
+      // half ends at the top bar and full at the window's own top, with no timeline in either
+      expect(half - HEADER, `${H} at half`).toBe(H - 56 - HEADER);
+      expect(full - HEADER, `${H} at full`).toBe(H - HEADER);
+      expect(half - HEADER).toBeGreaterThan(60);
+      // still three stops, one above the other
+      expect(peek).toBeLessThanOrEqual(half);
+      expect(half).toBeLessThan(full);
+    }
   });
 });

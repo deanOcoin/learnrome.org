@@ -658,3 +658,29 @@
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   A tiny window: what a browser zoomed to 300 or 400% leaves of one (427 by 267, 320 by 200). the
+   sheet's header, the reading and the timeline don't fit in it together, and the reading had no
+   height at all. so while the sheet is up the reading has the timeline's room (BottomSheet's TINY
+   and stopHeight: half comes up to the top bar, full takes the window). a peek is as it ever was,
+   and no phone is this short
+   --------------------------------------------------------------------------- */
+@media (max-height: 319px) {
+  /* the timeline waits behind the reading, still as tall as it is (a peek is measured with it), and
+     comes up over the reading's foot while the keyboard is in it */
+  .reader-sheet:not([data-snap='peek']) > .sheet-foot {
+    position: absolute;
+    inset: auto 0 0 0;
+  }
+  .reader-sheet:not([data-snap='peek']) > .sheet-foot:not(:has(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* what floats over the map (the key, the globe's buttons, a path's row) is under the sheet then, and
+     at full so is the top bar: out of sight, so out of the keyboard's way too */
+  :has(> .reader-sheet:not([data-snap='peek'])) > :not(.reader-sheet, .topbar, .scrim, .drift-pill),
+  :has(> .reader-sheet[data-snap='full']) > .topbar {
+    visibility: hidden;
+  }
+}

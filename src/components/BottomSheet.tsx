@@ -17,6 +17,28 @@ const SNAP_FRACTION: Record<SnapId, number> = {
 
 const ORDER: SnapId[] = ['peek', 'half', 'full'];
 
+// the site's bar across the top of the page
+const TOP_BAR = 56; // px
+
+// what a browser zoomed to 300 or 400% leaves of a window (427 by 267, 320 by 200): the header, the
+// reading and the timeline don't fit in it together, and the reading had no height at all. there
+// the timeline steps aside while the sheet is up (reader-shell.css asks the same of the window). no
+// phone is this short, upright or on its side
+const TINY = '(max-height: 319px)';
+
+/**
+ * how tall the sheet stands at a stop, in a window `H` tall. a peek is exactly the header and the
+ * timeline under it (`chrome`), whatever the screen: any more showed a sliver of half-cut text, and
+ * the room is the globe's. neither peek nor half may climb over the top bar. in a tiny window half
+ * comes up to that bar and full takes the window
+ */
+export function stopHeight(id: SnapId, H: number, chrome: number, tiny: boolean): number {
+  if (id === 'peek') return Math.min(H - TOP_BAR, chrome);
+  if (tiny) return id === 'full' ? H : H - TOP_BAR;
+  const h = Math.round(H * SNAP_FRACTION[id]);
+  return id === 'full' ? h : Math.min(H - TOP_BAR, Math.max(h, chrome));
+}
+
 // past this the flick direction wins over proximity
 const FLICK_VELOCITY = 0.45; // px per ms
 const RUBBER = 0.35; // resistance past the top stop
@@ -348,19 +370,11 @@ export default function BottomSheet({
   // true while a finger that started on the reading is lowering the sheet (usePauseOnRead)
   const puttingAway = useRef(false);
 
-  const availH = () => window.innerHeight;
-  // a peek is exactly the header and the timeline under it, whatever the screen: any more showed
-  // a sliver of half-cut text, and the room is the globe's. neither peek nor half may climb over
-  // the top bar
   const heightFor = useCallback((id: SnapId) => {
-    const H = availH();
-    const h = Math.round(H * SNAP_FRACTION[id]);
     const root = rootRef.current;
     const border = root ? root.offsetHeight - root.clientHeight : 0;
     const chrome = (grabRef.current?.offsetHeight ?? 0) + (footRef.current?.offsetHeight ?? 0) + border;
-    if (id === 'full') return h;
-    if (id === 'peek') return Math.min(H - 56, chrome);
-    return Math.min(H - 56, Math.max(h, chrome));
+    return stopHeight(id, window.innerHeight, chrome, window.matchMedia(TINY).matches);
   }, []);
 
   const applyHeight = useCallback(
