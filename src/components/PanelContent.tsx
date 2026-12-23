@@ -1,7 +1,7 @@
 // shared by both shells: region history when a region is selected, otherwise the event
 
-import { createElement, Suspense, useEffect, useLayoutEffect, useRef, type ComponentType, type RefObject } from 'react';
-import { useApp } from '../lib/useAppState';
+import { createElement, memo, Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode, type RefObject } from 'react';
+import { AppProvider, useApp } from '../lib/useAppState';
 import { lazyOr } from '../lib/lazyOr';
 import { DUR, EASE_GLIDE, play, useStepCadence } from '../lib/motion';
 import { readingKey } from './BottomSheet';
@@ -71,7 +71,23 @@ function useWarmHistories() {
   }, []);
 }
 
-export default function PanelContent({
+/**
+ * the side reader, following a drag along the timeline: the year, the timeline and the globe move
+ * first, and the reading comes after in a pass the next entry can interrupt. the whole reader goes
+ * together (its scroll place, its strip, its foot), so the old text never stands at the new one's
+ * top. only while a drag's entry has not reached it yet: a step, a link, playback and every press
+ * are drawn at once. not for the phone's sheet, whose scrub along the rail must show each entry
+ * it passes
+ */
+export function FollowsDrag({ children }: { children: ReactNode }) {
+  const app = useApp();
+  const late = useDeferredValue(app);
+  return <AppProvider value={app.arrival.by === 'scrub' && late.event.id !== app.event.id ? late : app}>{children}</AppProvider>;
+}
+
+// a memo: the shell draws itself for its own reasons (the sheet's height, a hint, the key's room),
+// and the reading has nothing to do with them. it hears of the app through its context
+export default memo(function PanelContent({
   hideDepthToggle: sheet = false,
   bare = false,
 }: {
@@ -132,7 +148,7 @@ export default function PanelContent({
       <Suspense fallback={<div className="min-h-48" />}>{panel}</Suspense>
     </div>
   );
-}
+});
 
 /**
  * a new reading turns in the direction of time: later comes in from the right, earlier from the

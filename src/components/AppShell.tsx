@@ -31,7 +31,7 @@ import SideReader, { FOLDED_W, useNeighbours } from './Reader';
 import SheetHead from './SheetHead';
 import { reportLanding, reportWandered, useNextStep } from '../lib/landing';
 import { setFlatMap } from '../lib/places';
-import PanelContent from './PanelContent';
+import PanelContent, { FollowsDrag } from './PanelContent';
 import Timeline from './Timeline';
 import MobileTimelineRail, { PlayGlyph } from './MobileTimelineRail';
 import BottomSheet, { SNAP_FRACTION, type BottomSheetHandle, type SnapId } from './BottomSheet';
@@ -1443,6 +1443,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         <>
           {/* the folded card makes way for the opening's offer on a phone held sideways */}
           <div hidden={foldedAway} style={openingLook ? OUT_OF_SIGHT : steppedBack}>
+          <FollowsDrag>
           <SideReader
             open={readerOpen}
             onToggle={() => {
@@ -1463,6 +1464,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           >
             <PanelContent bare />
           </SideReader>
+          </FollowsDrag>
           </div>
           {/* clear of the notch at either side (a phone on its side reports about 59px), and on a
               phone on its side, under the globe only while the reading is open beside it */}
