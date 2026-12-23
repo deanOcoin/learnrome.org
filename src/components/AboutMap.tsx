@@ -89,7 +89,7 @@ export default function AboutMap({ onClose }: Props) {
             <p>
               The surface is NASA’s <span className="text-ink">Blue Marble Next Generation</span> imagery from July 2004,
               with relief and sea floor from NOAA’s <span className="text-ink">ETOPO</span> surveys. Both are in the public domain.
-              Reservoirs built behind modern dams have been painted out of the imagery, because the Romans never saw them:
+              The large reservoirs behind modern dams have been painted out of the imagery, because the Romans never saw them:
               Lake Nasser, for one, would otherwise drown the old frontier at the First Cataract. Coastlines have moved too
               (Ephesus and Ostia were ports), and this globe doesn’t try to show that.
             </p>

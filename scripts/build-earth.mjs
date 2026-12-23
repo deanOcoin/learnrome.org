@@ -60,6 +60,7 @@ const onlyLevel = args.includes('--level') ? Number(args[args.indexOf('--level')
 const onlyKind = args.includes('--kind') ? args[args.indexOf('--kind') + 1] : null; // c or t
 const onlyBoxes = args.includes('--boxes');
 const skipExisting = args.includes('--resume');
+const onlyDammed = args.includes('--dammed'); // the tiles the lakes of DAMMED touch, and no picture unpacked that they don't need
 
 // natural lakes that Natural Earth files as reservoirs because a dam regulates them
 const NATURAL = new Set([
@@ -70,6 +71,22 @@ const NATURAL = new Set([
   'Lake Coleridge', 'Lake Waikaremoana', 'Lake Monowai', 'Lake Habbaniyah', 'Umfreville Lake', 'Sipiwesk Lac',
   'Lake Péribonca', 'Paduskoye More',
 ]);
+
+// and a lake it calls natural that is not two thousand years old: the floods of the Euphrates have been
+// let into the Razazah hollow since 1969
+const MODERN = new Set(['Lake Razazah']);
+
+// the dammed water of the dry countries, [lon, lat, how far round it lies] in degrees. the polygons are
+// smaller than the water in the picture, and some lakes have none: a dark rim was left, and smeared
+// over the whole hollow as squares. here nothing on dry land is as dark or as blue-green as water, so
+// every such spot inside goes
+const DAMMED = [
+  [42.35, 34.3, 0.45], [43.3, 33.95, 0.65], [43.65, 32.75, 0.45], [45, 34.15, 0.25], [44.53, 34.62, 0.18],
+  [42.75, 36.75, 0.35], [44.95, 36.1, 0.22], [45.72, 35.1, 0.15],
+  [38.2, 36.1, 0.55], [38.2, 36.5, 0.25], [38.6, 37.6, 0.65], [37.9, 37.2, 0.22], [38.6, 38.4, 0.5], [39, 38.8, 0.65],
+  [46.75, 40.92, 0.35], [32.3, 22.6, 1.3], [30.9, 21.3, 0.65], [30.9, 23.2, 0.75],
+];
+const isWater = (r, g, b) => (r < 55 && r + g + b < 225) || (g > r + 22 && b > r);
 
 // ---------------------------------------------------------------- raw sources
 
@@ -278,10 +295,17 @@ function loadLakes() {
   for (const f of fc.features) {
     const p = f.properties;
     const isRes = /reservoir/i.test(p.featurecla ?? '');
-    const target = isRes && !NATURAL.has(p.name) && (p.scalerank ?? 9) <= 7 ? removed : keep;
+    const target = MODERN.has(p.name) || (isRes && !NATURAL.has(p.name) && (p.scalerank ?? 9) <= 7) ? removed : keep;
     target.push(...toPolys(f.geometry).map((q) => ({ ...q, name: p.name })));
   }
-  return { keep, removed };
+  // ahead of the polygons, so that they are filled from banks already dry
+  const wet = DAMMED.map(([lon, lat, r]) => {
+    const ring = Array.from({ length: 49 }, (_, i) => [lon + (r * Math.cos((i * Math.PI) / 24)) / Math.cos((lat * Math.PI) / 180), lat + r * Math.sin((i * Math.PI) / 24)]);
+    return { ...withBox([ring]), name: 'dammed', wet: true };
+  });
+  // and a polygon that lies in one is filled as smoothly, or it paints its squares back over the ground
+  for (const p of removed) p.smooth = DAMMED.some(([lon, lat, r]) => boxHit(p.box, lon - r, lat - r, lon + r, lat + r));
+  return { keep, removed: [...wet, ...removed] };
 }
 
 function loadRivers() {
@@ -417,7 +441,7 @@ function seaColour(depth) {
 
 // push-pull: fill the holes from the banks, coarse to fine, so a drowned valley gets back
 // the colour of the land around it
-function pushPull(img, mask, w, h) {
+function pushPull(img, mask, w, h, smooth) {
   const levels = [{ c: new Float32Array(w * h * 3), wt: new Float32Array(w * h), w, h }];
   for (let i = 0; i < w * h; i++) {
     const k = mask[i] ? 0 : 1;
@@ -447,10 +471,19 @@ function pushPull(img, mask, w, h) {
       for (let x = 0; x < p.w; x++) {
         const s = y * p.w + x;
         if (p.wt[s] >= 1) continue;
-        const d = (y >> 1) * q.w + (x >> 1);
-        const qw = q.wt[d] || 1e-6;
+        // smooth: between the four coarser ones around it. from the one it lies in alone, a lake as big as
+        // Tharthar filled with squares
+        const u = smooth ? Math.max(0, Math.min(q.w - 1, (x - 0.5) / 2)) : x >> 1;
+        const v = smooth ? Math.max(0, Math.min(q.h - 1, (y - 0.5) / 2)) : y >> 1;
+        const x0 = Math.floor(u);
+        const y0 = Math.floor(v);
         const missing = 1 - p.wt[s];
-        for (let k = 0; k < 3; k++) p.c[s * 3 + k] += (q.c[d * 3 + k] / qw) * missing;
+        for (const [i, j, share] of [[x0, y0, (1 - u + x0) * (1 - v + y0)], [x0 + 1, y0, (u - x0) * (1 - v + y0)], [x0, y0 + 1, (1 - u + x0) * (v - y0)], [x0 + 1, y0 + 1, (u - x0) * (v - y0)]]) {
+          if (share <= 0) continue;
+          const d = j * q.w + i;
+          const qw = q.wt[d] || 1e-6;
+          for (let k = 0; k < 3; k++) p.c[s * 3 + k] += (q.c[d * 3 + k] / qw) * missing * share;
+        }
         p.wt[s] = 1;
       }
     }
@@ -503,12 +536,16 @@ function cleanReservoirs(src, srcLon0, srcLat0, ppd, removed, rivers, tag) {
     if (w < 2 || h < 2) continue;
     const project = ([lon, lat]) => [(lon - srcLon0) * ppd - x0, (srcLat0 - lat) * ppd - y0];
     const cov = rasterize([r], w, h, project, 2);
+    const row = src.width * 3;
+    const img = Buffer.alloc(w * h * 3);
+    for (let y = 0; y < h; y++) readSync(fd, img, y * w * 3, w * 3, (y0 + y) * row + x0 * 3);
     // two pixels of shore go too, the dark rim of the old waterline would otherwise remain
     const mask = new Uint8Array(w * h);
     const grow = Math.max(2, Math.round(ppd / 120));
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        if (cov[y * w + x] <= 0.05) continue;
+        const o = y * w + x;
+        if (cov[o] <= 0.05 || (r.wet && !isWater(img[o * 3], img[o * 3 + 1], img[o * 3 + 2]))) continue;
         for (let dy = -grow; dy <= grow; dy++) {
           for (let dx = -grow; dx <= grow; dx++) {
             const yy = y + dy;
@@ -518,10 +555,7 @@ function cleanReservoirs(src, srcLon0, srcLat0, ppd, removed, rivers, tag) {
         }
       }
     }
-    const row = src.width * 3;
-    const img = Buffer.alloc(w * h * 3);
-    for (let y = 0; y < h; y++) readSync(fd, img, y * w * 3, w * 3, (y0 + y) * row + x0 * 3);
-    pushPull(img, mask, w, h);
+    pushPull(img, mask, w, h, r.wet || r.smooth);
     // the river that was drowned comes back as a thin strip of riverside green
     const strip = hex('#4d5a35');
     for (const line of rivers) {
@@ -589,14 +623,42 @@ async function main() {
   const rivers = loadRivers();
   console.log(`land polygons ${land.length}, lakes ${lakes.length}, reservoirs painted out ${removed.length}`);
 
+  const manifest = { version: 1, tile: TILE, slope: SLOPE, slopeK: SLOPE_K, color: { global: GLOBAL_MAX, boxes: [] }, terrain: { global: GLOBAL_MAX, boxes: [] } };
+  const jobs = [];
+  const boxed = new Set();
+  for (const kind of ['color', 'terrain']) {
+    for (const box of BOXES[kind]) {
+      const r = tilesFor(box.level, box);
+      manifest[kind].boxes.push({ level: box.level, x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, ...(box.slope ? { slope: box.slope } : {}) });
+      const k = kind === 'color' ? 'c' : 't';
+      for (const [x, y] of r.tiles) {
+        jobs.push([k, box.level, x, y, box.slope]);
+        boxed.add(`${k}/${box.level}/${x}/${y}`);
+      }
+    }
+  }
+  if (!onlyBoxes) {
+    for (let L = 0; L <= GLOBAL_MAX; L++) {
+      for (const [x, y] of tilesFor(L)) for (const k of ['c', 't']) if (!boxed.has(`${k}/${L}/${x}/${y}`)) jobs.push([k, L, x, y]);
+    }
+  }
+  // a lake taken off the map changes the relief too, where it was water
+  const spots = removed.filter((r) => r.wet || MODERN.has(r.name));
+  const touches = ([k, L, x, y]) => {
+    const b = tileBounds(L, x, y);
+    return spots.some((r) => (k === 'c' || MODERN.has(r.name)) && boxHit(r.box, b.lon0, b.lat1, b.lon1, b.lat0));
+  };
+  const todo = jobs.filter((j) => (onlyLevel == null || j[1] === onlyLevel) && (!onlyKind || j[0] === onlyKind) && (!onlyDammed || touches(j)));
   const glob = await jpegToRaw('world.200407.3x21600x10800.jpg');
-  const b1 = await jpegToRaw('world.200407.3x21600x21600.B1.jpg');
+  // the half west of Greenwich is 1.4 GB once unpacked: only where a tile asks for it
+  const west = todo.some(([k, L, x, y]) => k === 'c' && L > GLOBAL_MAX && tileBounds(L, x, y).lon0 < 0);
+  const b1 = west ? await jpegToRaw('world.200407.3x21600x21600.B1.jpg') : null;
   const c1 = await jpegToRaw('world.200407.3x21600x21600.C1.jpg');
   cleanReservoirs(glob, -180, 90, 60, removed, rivers, 'global');
-  cleanReservoirs(b1, -90, 90, 240, removed, rivers, 'B1');
+  if (b1) cleanReservoirs(b1, -90, 90, 240, removed, rivers, 'B1');
   cleanReservoirs(c1, 0, 90, 240, removed, rivers, 'C1');
   const rawGlobal = new Raw(glob.raw, glob.width, glob.height, 3);
-  const rawB1 = new Raw(b1.raw, b1.width, b1.height, 3);
+  const rawB1 = b1 && new Raw(b1.raw, b1.width, b1.height, 3);
   const rawC1 = new Raw(c1.raw, c1.width, c1.height, 3);
 
   const etopo = etopoPyramid(await etopoToRaw());
@@ -733,26 +795,6 @@ async function main() {
     await sharp(out, { raw: { width: TILE, height: out.length / TILE, channels: 1 } }).webp({ quality: stacked ? SLOPE_Q : 74, effort: 6 }).toFile(file);
   }
 
-  const manifest = { version: 1, tile: TILE, slope: SLOPE, slopeK: SLOPE_K, color: { global: GLOBAL_MAX, boxes: [] }, terrain: { global: GLOBAL_MAX, boxes: [] } };
-  const jobs = [];
-  const boxed = new Set();
-  for (const kind of ['color', 'terrain']) {
-    for (const box of BOXES[kind]) {
-      const r = tilesFor(box.level, box);
-      manifest[kind].boxes.push({ level: box.level, x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, ...(box.slope ? { slope: box.slope } : {}) });
-      const k = kind === 'color' ? 'c' : 't';
-      for (const [x, y] of r.tiles) {
-        jobs.push([k, box.level, x, y, box.slope]);
-        boxed.add(`${k}/${box.level}/${x}/${y}`);
-      }
-    }
-  }
-  if (!onlyBoxes) {
-    for (let L = 0; L <= GLOBAL_MAX; L++) {
-      for (const [x, y] of tilesFor(L)) for (const k of ['c', 't']) if (!boxed.has(`${k}/${L}/${x}/${y}`)) jobs.push([k, L, x, y]);
-    }
-  }
-  const todo = jobs.filter((j) => (onlyLevel == null || j[1] === onlyLevel) && (!onlyKind || j[0] === onlyKind));
   console.log(`${todo.length} tiles to build`);
   let done = 0;
   const workers = 4;
@@ -770,7 +812,7 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   rawGlobal.close();
-  rawB1.close();
+  rawB1?.close();
   rawC1.close();
   console.timeEnd('earth');
 }
