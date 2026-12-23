@@ -35,7 +35,7 @@
   transition: color var(--dur-quick) ease;
 }
 @media (hover: hover) {
-  .top-pill:hover:not(:disabled):not(.top-pill-lit) .top-pill-label {
+  .top-pill:hover:not(:disabled) .top-pill-label {
     color: var(--color-ink);
   }
 }
@@ -126,10 +126,28 @@
   background: none;
   border-color: transparent;
   box-shadow: none;
-  color: color-mix(in srgb, var(--color-ink) 80%, transparent);
+  color: var(--color-ink);
 }
-.ctl-btn {
-  filter: drop-shadow(0 0 4px var(--color-halo)) drop-shadow(0 1px 1px var(--color-halo));
+/* the marks round the globe, its buttons' and Key's, have the edge its names have: they read on
+   pale sand by it, with no patch of dark laid on the map under them */
+.ctl-btn > svg,
+.key-fold.btn-ghost > svg {
+  filter: drop-shadow(0 0 1px var(--color-halo)) drop-shadow(0 0 1px var(--color-halo)) drop-shadow(0 0 4px var(--color-halo));
+}
+.key-fold.btn-ghost {
+  color: var(--color-ink);
+}
+.key-fold.btn-ghost::before {
+  content: none;
+}
+.key-fold.btn-ghost > span {
+  text-shadow:
+    1px 0 1px var(--color-halo),
+    -1px 0 1px var(--color-halo),
+    0 1px 1px var(--color-halo),
+    0 -1px 1px var(--color-halo),
+    0 0 4px var(--color-halo),
+    0 0 10px var(--color-halo);
 }
 .ctl-sep {
   background: var(--color-rule);
@@ -589,7 +607,6 @@
 }
 .opening-ways {
   margin-top: 16px;
-  margin-left: -2px;
   font-size: 14px;
 }
 .opening-hero .opening-ways {
@@ -635,10 +652,27 @@
     flex: 1 0 100%;
     justify-content: center;
   }
+  /* the row's first word starts where the title does, its padding out to the left of it */
+  .opening:not(.opening-hero) .btn-primary + .opening-way {
+    margin-left: -16px;
+  }
 }
 @media (max-width: 359px) {
   .opening-way {
     padding-inline: 10px;
+  }
+  .opening:not(.opening-hero) .btn-primary + .opening-way {
+    margin-left: -10px;
+  }
+}
+/* and so on a phone held sideways, where one of the two had wrapped to a row of its own */
+@media (max-height: 520px) {
+  .opening:not(.opening-hero) .btn-primary {
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+  .opening:not(.opening-hero) .btn-primary + .opening-way {
+    margin-left: -16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

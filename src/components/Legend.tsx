@@ -261,7 +261,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
               (.tap) was cut by the plane's edge to 27 */}
           <div className="flex shrink-0 items-center justify-between pointer-coarse:-mt-2.5 pointer-coarse:min-h-11">
             <span className="eyebrow leading-[15px]">Key</span>
-            <button ref={hideRef} type="button" onClick={exit.close} className="btn-ghost tap rounded-full px-1.5 py-0.5 text-[12px] text-ink-dim hover:text-ink pointer-coarse:-mr-2 pointer-coarse:h-11 pointer-coarse:px-3" aria-label="Hide the key">
+            <button ref={hideRef} type="button" onClick={exit.close} className="btn-ghost tap rounded-full px-1.5 py-0.5 focus-visible:[outline-offset:-3px]! text-[12px] text-ink-dim hover:text-ink pointer-coarse:-mr-2 pointer-coarse:h-11 pointer-coarse:px-3" aria-label="Hide the key">
               Hide
             </button>
           </div>
@@ -360,7 +360,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
           // an ivory mark and its name on the fade, as the globe's own buttons are: it was the last
           // boxed thing on the globe, and its 11px limestone word fell under 4.5:1 over the desert.
           // the halo (.key-fold) holds it on sand and snow; a finger's 44px on a touch screen
-          className={`key-fold btn-ghost tap flex h-9 select-none items-center gap-1.5 rounded-[6px] pl-1.5 pr-2.5 pointer-coarse:h-11 pointer-coarse:pl-2.5 pointer-coarse:pr-3.5 ${folded ? 'key-return' : ''}`}
+          className={`key-fold btn-ghost tap flex h-9 select-none items-center gap-1.5 rounded-[6px] pl-1 pr-2.5 pointer-coarse:h-11 pointer-coarse:pl-2 pointer-coarse:pr-3.5 ${folded ? 'key-return' : ''}`}
           aria-label="Open the key to the globe"
         >
           <KeyGlyph />

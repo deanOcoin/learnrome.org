@@ -64,12 +64,12 @@ export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, o
     <div className="glass ctl-col hit-col flex flex-col rounded-full" role="group" aria-label="Globe">
       <button type="button" className={btn} onClick={onZoomIn} aria-label="Zoom in" title="Zoom in (+)">
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-          <path d="M7 2.5v9M2.5 7h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M7 2.5v9M2.5 7h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       </button>
       <button type="button" className={btn} onClick={onZoomOut} aria-label="Zoom out" title="Zoom out (−)">
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-          <path d="M2.5 7h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M2.5 7h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       </button>
       <span className="ctl-sep mx-2 h-px" aria-hidden="true" />
@@ -84,7 +84,7 @@ export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, o
       <button type="button" className={btn} onClick={onNorth} aria-label="North up, looking straight down" title="North up (N)">
         <svg width="14" height="16" viewBox="0 0 14 16" fill="none" aria-hidden="true">
           <path d="M7 1.5 10.5 9H3.5Z" fill="currentColor" />
-          <path d="M3.5 9 7 14.5 10.5 9" stroke="currentColor" strokeWidth="1.1" opacity=".5" />
+          <path d="M3.5 9 7 14.5 10.5 9" stroke="currentColor" strokeWidth="1.5" opacity=".8" />
         </svg>
       </button>
     </div>
@@ -95,9 +95,9 @@ export default function GlobeControls({ onZoomIn, onZoomOut, onFrame, onWorld, o
 function LensGlyph() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M2.7 8a5.3 5.3 0 1 0 1.55-3.75" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-      <path d="M2.5 2.4v2.4h2.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M8 5.3V8l1.9 1.25" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M2.7 8a5.3 5.3 0 1 0 1.55-3.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M2.5 2.4v2.4h2.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8 5.3V8l1.9 1.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -106,8 +106,8 @@ function FrameGlyph() {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <circle cx="8" cy="8" r="2.2" fill="currentColor" />
-      <path d="M8 1.5v2.6M8 11.9v2.6M1.5 8h2.6M11.9 8h2.6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-      <circle cx="8" cy="8" r="5" stroke="currentColor" strokeWidth="1.1" opacity=".55" />
+      <path d="M8 1.5v2.6M8 11.9v2.6M1.5 8h2.6M11.9 8h2.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="8" cy="8" r="5" stroke="currentColor" strokeWidth="1.5" opacity=".8" />
     </svg>
   );
 }
@@ -115,9 +115,9 @@ function FrameGlyph() {
 function WorldGlyph() {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
-      <ellipse cx="8" cy="8" rx="2.6" ry="6" stroke="currentColor" strokeWidth="1" opacity=".7" />
-      <path d="M2.3 6h11.4M2.3 10h11.4" stroke="currentColor" strokeWidth="1" opacity=".7" />
+      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.5" />
+      <ellipse cx="8" cy="8" rx="2.6" ry="6" stroke="currentColor" strokeWidth="1.2" opacity=".85" />
+      <path d="M2.3 6h11.4M2.3 10h11.4" stroke="currentColor" strokeWidth="1.2" opacity=".85" />
     </svg>
   );
 }
