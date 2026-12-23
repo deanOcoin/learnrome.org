@@ -25,8 +25,9 @@ interface Props {
 
 // every row has its glyph, so the column reads as one list rather than some rows and some extras.
 // 44px, a finger's height, the label set snug: at 50 the menu ran past the foot of a 720px window.
-// 40 under a mouse, where the row for the rulers would otherwise tip that window into scrolling
-const ROW = 'flex min-h-[44px] pointer-fine:min-h-[40px] w-full items-center gap-3 rounded-[5px] px-3 text-left';
+// 46 under a mouse, so a name sits closer to its own hint than to the next row's; 40 in a window
+// that short, where the row for the rulers would otherwise tip it into scrolling
+const ROW = 'flex min-h-[44px] pointer-fine:min-h-[46px] low:pointer-fine:min-h-[40px] w-full items-center gap-3 rounded-[5px] px-3 text-left';
 
 function Row({
   icon,
@@ -70,7 +71,7 @@ function RowText({ label, hint, id }: { label: string; hint?: string; id?: strin
       <span id={id} className="block text-[14px] leading-snug text-ink">
         {label}
       </span>
-      {hint && <span className="mt-0.5 block text-pretty text-[11.5px] leading-tight text-ink-dim">{hint}</span>}
+      {hint && <span className="mt-0.5 block text-pretty text-[12px] leading-tight text-ink-dim">{hint}</span>}
     </span>
   );
 }
@@ -238,7 +239,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
       {/* the settings, in the reading's own terms: plain words, the chosen one ivory with a gold
           line under it (Short and Full exactly as the reader shows them). they were a form, two
           browser selects, a boxed switch and a gold checkbox. every row is a finger's height */}
-      <div className="dlg-hair-t mt-1 border-t px-3 pb-0.5 pt-1.5">
+      <div className="dlg-hair-t mt-1.5 border-t px-3 pb-0.5 pt-1.5">
         <TopicSetting />
 
         <div className={SETTING}>
@@ -246,7 +247,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
             <span id={depthLabel} className="block text-[13.5px] leading-snug text-ink">
               How much to read
             </span>
-            <span id={depthHint} className="block text-[11.5px] leading-tight text-ink-dim">
+            <span id={depthHint} className="block text-[12px] leading-tight text-ink-dim">
               The first paragraph, or everything
             </span>
           </span>
@@ -271,7 +272,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
         <button type="button" role="switch" aria-checked={veil} onClick={() => onVeil(!veil)} className={`${SETTING} dlg-setting w-full text-left`}>
           <span className="min-w-0">
             <span className="block text-[13.5px] leading-snug text-ink">Veil the unknown world</span>
-            <span className="block text-pretty text-[11.5px] leading-tight text-ink-dim">Dim what the Mediterranean hadn&apos;t heard of yet</span>
+            <span className="block text-pretty text-[12px] leading-tight text-ink-dim">Dim what the Mediterranean hadn’t heard of</span>
           </span>
           <span className="dlg-switch shrink-0" aria-hidden="true" />
         </button>
@@ -339,7 +340,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
               Close
             </button>
           </div>
-          <p className="px-3 pt-3 text-center text-[11px] text-ink-dim">
+          <p className="px-3 pt-3 text-center text-[12px] text-ink-dim">
             Maintained by <AuthorLink />
           </p>
         </div>
@@ -351,7 +352,7 @@ export default function Menu({ asSheet, onClose, onBrowseAll, onWholeWorld, veil
     <div {...root} className="dlg fixed inset-0 z-50">
       <div className="glass-strong plate-in absolute right-3 top-[60px] max-h-[calc(100dvh-76px)] w-[340px] overflow-y-auto rounded-[6px] p-2" onClick={(e) => e.stopPropagation()}>
         {body}
-        <p className="px-3 pb-0.5 pt-2 text-[11px] text-ink-dim">
+        <p className="px-3 pb-0.5 pt-2 text-[12px] text-ink-dim">
           Maintained by <AuthorLink />
         </p>
       </div>
