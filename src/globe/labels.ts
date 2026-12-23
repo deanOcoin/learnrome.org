@@ -242,6 +242,16 @@ export function crosses(r: readonly [number, number, number, number], ax: number
   return s.some((v) => v > 0) && s.some((v) => v < 0);
 }
 
+/** the stretches of a set (x0, y0, x1, y1 each) whose bounds meet the rectangle: crosses() is false for all the others, there and anywhere inside it */
+export function nearStretches(set: readonly number[], r: readonly [number, number, number, number]): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < set.length; i += 4) {
+    if (Math.max(set[i], set[i + 2]) < r[0] || Math.min(set[i], set[i + 2]) > r[2] || Math.max(set[i + 1], set[i + 3]) < r[1] || Math.min(set[i + 1], set[i + 3]) > r[3]) continue;
+    out.push(set[i], set[i + 1], set[i + 2], set[i + 3]);
+  }
+  return out;
+}
+
 /** a land of this area at this scale keeps its name a line of this height off its point and still on it */
 export function landRoom(land: number, pxPerRad: number, step: number, h: number): boolean {
   return (Math.sqrt(land) * pxPerRad) / 2 >= Math.abs(step) + h;
@@ -251,6 +261,10 @@ export function landRoom(land: number, pxPerRad: number, step: number, h: number
 export function sideRoom(land: number, pxPerRad: number, step: number, w: number): boolean {
   return step === 0 || (Math.sqrt(land) * pxPerRad) / 2 >= Math.abs(step) + w / 2;
 }
+
+// px past the window's edge that a road still counts: a name's point may stand 60 past it, and the
+// name reach its own width and a little more again
+const OUT = 400;
 
 /** how many names' rectangles the roads can be cut under at once (shaders.ts LINE_FRAG) */
 export const GAPS = LINE_GAPS;
@@ -678,15 +692,18 @@ export class LabelLayer {
         // cannot, it keeps clear of the entry's own road at least, and the lines still under it are
         // cut there (gaps), so the name reads over them
         if (s.kind === 'region' && s.land != null && !s.pinned && !s.lens && (this.roadPts.length || this.ownPts.length)) {
-          const segs = (roadSegs ??= this.projectRoads(cam, this.roadPts));
-          const own = (ownSegs ??= this.projectRoads(cam, this.ownPts));
+          const line = l.h + 2;
+          const side = l.w / 3 + 4;
+          // only the stretches any step below could reach: with every road on Earth asked for every
+          // step of every name, a turn of the globe in 117 CE made 76,000 of these tests a frame
+          const about: Rect = [rect[0] - 2 * side, rect[1] - 2 * line, rect[2] + 2 * side, rect[3] + 2 * line];
+          const segs = nearStretches((roadSegs ??= this.projectRoads(cam, this.roadPts)), about);
+          const own = nearStretches((ownSegs ??= this.projectRoads(cam, this.ownPts)), about);
           const crossed = (q: Rect, set: number[]) => {
             for (let i = 0; i < set.length; i += 4) if (crosses(q, set[i], set[i + 1], set[i + 2], set[i + 3])) return true;
             return false;
           };
           if (crossed(rect, segs) || crossed(rect, own)) {
-            const line = l.h + 2;
-            const side = l.w / 3 + 4;
             const steps: [number, number][] = [
               [0, -line],
               [0, line],
@@ -830,7 +847,10 @@ export class LabelLayer {
     return this.keyBox;
   }
 
-  /** the roads on this side of the planet, projected, as flat stretches; a line breaks at the horizon */
+  /**
+   * the roads on this side of the planet and near the window, projected, as flat stretches; a line
+   * breaks at the horizon. near is further out than a name cut by the window's edge can step (OUT)
+   */
   private projectRoads(cam: GlobeCamera, lines: readonly Vector3[][]): number[] {
     const out: number[] = [];
     const eye = cam.position;
@@ -845,7 +865,7 @@ export class LabelLayer {
           had = false;
           continue;
         }
-        if (had) out.push(ax, ay, q.x, q.y);
+        if (had && Math.max(ax, q.x) > -OUT && Math.min(ax, q.x) < cam.width + OUT && Math.max(ay, q.y) > -OUT && Math.min(ay, q.y) < cam.height + OUT) out.push(ax, ay, q.x, q.y);
         ax = q.x;
         ay = q.y;
         had = true;

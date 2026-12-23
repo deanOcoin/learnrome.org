@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { besideLine, crosses, landHolds, landRoom, onSand } from './labels';
+import { besideLine, crosses, landHolds, landRoom, nearStretches, onSand } from './labels';
 
 describe('the ground under a name', () => {
   it('knows the bright sand the finding measured, and not the green or the sea', () => {
@@ -19,6 +19,42 @@ describe('a road through a name', () => {
     expect(crosses(name, 170, 60, 200, 140)).toBe(false);
     // its bounds overlap the name's, but it runs past a corner
     expect(crosses(name, 150, 90, 175, 108)).toBe(false);
+  });
+});
+
+describe('the roads a name asks about', () => {
+  it('gives the same answer for every step as asking about every road', () => {
+    // a small seeded walk, so a failure is the same one twice
+    let n = 7;
+    const rand = (to: number) => ((n = (n * 16807) % 2147483647) / 2147483647) * to;
+    const roads: number[] = [];
+    for (let i = 0; i < 400; i++) {
+      const x = rand(900) - 50;
+      const y = rand(700) - 50;
+      roads.push(x, y, x + rand(120) - 60, y + rand(120) - 60);
+    }
+    const any = (q: [number, number, number, number], set: number[]) => {
+      for (let i = 0; i < set.length; i += 4) if (crosses(q, set[i], set[i + 1], set[i + 2], set[i + 3])) return true;
+      return false;
+    };
+    let hit = 0;
+    for (let k = 0; k < 60; k++) {
+      const x = rand(800);
+      const y = rand(600);
+      const w = 40 + rand(80);
+      const near = nearStretches(roads, [x - 2 * w, y - 40, x + 3 * w, y + 52]);
+      expect(near.length).toBeLessThan(roads.length);
+      for (const dx of [-2 * w, 0, 2 * w]) {
+        for (const dy of [-40, 0, 40]) {
+          const q: [number, number, number, number] = [x + dx, y + dy, x + w + dx, y + 12 + dy];
+          expect(any(q, near)).toBe(any(q, roads));
+          if (any(q, roads)) hit++;
+        }
+      }
+    }
+    // and the walk met both answers
+    expect(hit).toBeGreaterThan(0);
+    expect(hit).toBeLessThan(540);
   });
 });
 
