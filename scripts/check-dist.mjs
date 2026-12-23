@@ -224,6 +224,18 @@ if (!otherCommit) {
   }
   for (const f of tiles) if (!wanted.has(f)) bad(`${f}: a tile that is not in public/earth`);
 }
+// for this release only: what 3.2.0 asks for by its old addresses, should a browser start it again from
+// its own copy of the page (scripts/lib/earth-under-assets.mjs). the coarsest tiles and the stars, each
+// the same as the globe's own, and a manifest that names nothing finer. a build from before the tiles
+// went under assets/ has its whole set there, and is let be
+const atOld = new Map();
+if (tiles.length) {
+  for (const f of tiles) if (/\/[ct]\/[012]\//.test(f)) atOld.set(f.replace(TILE, 'earth/'), readFileSync(join(dist, f)));
+  for (const f of assets) if (/^assets\/stars-/.test(f)) atOld.set('sky/stars.bin', readFileSync(join(dist, f)));
+  atOld.set('earth/manifest.json', Buffer.from('{"version":1,"tile":512,"slope":256,"slopeK":20,"color":{"global":2,"boxes":[]},"terrain":{"global":2,"boxes":[]}}'));
+  for (const [f, right] of atOld) if (!has.has(f) || !readFileSync(join(dist, f)).equals(right)) bad(`${f}: missing, or not what 3.2.0 should find there`);
+  for (const f of files) if (/^(earth|sky)\//.test(f) && !atOld.has(f)) bad(`${f}: more than 3.2.0 should find there`);
+}
 const referenced = new Set();
 for (const f of [...html, ...scripts, ...sheets]) {
   for (const m of text(f).matchAll(/assets\/([\w.-]+\.\w+)/g)) referenced.add(`assets/${m[1]}`);
@@ -275,7 +287,7 @@ for (const f of [...rulerPages, 'rulers/index.html'].filter((p) => has.has(p))) 
 }
 if (rulersHere && listedRulers.size < 90) bad(`only ${listedRulers.size} rulers' pages`);
 if (!rulersHere) console.log("no rulers' pages: a build from before them");
-const own = new Set([...fromPublic, ...tiles, ...assets, ...pages, ...rulerPages, ...rulerCoins, 'index.html', '404.html', 'events/index.html', 'rulers/index.html', 'sitemap.xml']);
+const own = new Set([...fromPublic, ...atOld.keys(), ...tiles, ...assets, ...pages, ...rulerPages, ...rulerCoins, 'index.html', '404.html', 'events/index.html', 'rulers/index.html', 'sitemap.xml']);
 for (const f of files) {
   if (own.has(f)) continue;
   if (ADDED_BY_DEPLOY.has(f)) console.log(`${f}: added by the deploy, not the build`);
@@ -284,7 +296,7 @@ for (const f of files) {
 for (const f of ['404.html', 'events/index.html', ...(rulersHere ? ['rulers/index.html'] : [])]) if (!has.has(f)) bad(`${f}: missing`);
 
 console.log(
-  `${files.length} files: ${tiles.length} tiles, ${fromPublic.filter((f) => !f.startsWith('earth/') || otherCommit).length} others from public/, ${assets.length} built under assets/, ${pages.length} reading pages (${listed.size} entries, ${moved} moved), ${rulerPages.length} rulers' pages and ${rulerCoins.length} coins, ${html.length} html in all`
+  `${files.length} files: ${tiles.length} tiles, ${atOld.size} at 3.2.0's addresses, ${fromPublic.filter((f) => !atOld.has(f) && (!f.startsWith('earth/') || otherCommit)).length} others from public/, ${assets.length} built under assets/, ${pages.length} reading pages (${listed.size} entries, ${moved} moved), ${rulerPages.length} rulers' pages and ${rulerCoins.length} coins, ${html.length} html in all`
 );
 if (problems.length) {
   console.error(problems.slice(0, 40).join('\n'));

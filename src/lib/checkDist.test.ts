@@ -2,7 +2,8 @@
 // rule that never fires is no rule, so this builds the smallest folder it passes, then plants one
 // thing it must refuse at a time: the story player's test hook, the stage lab's, the rulers' sheet
 // or the player imported by first paint, the roster's contents in a chunk named for something else,
-// a ruler's page the sitemap does not list, html where none belongs, a coin that is more than a coin
+// a ruler's page the sitemap does not list, html where none belongs, a coin that is more than a coin,
+// more at the tiles' old address than 3.2.0 should find there
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -205,6 +206,32 @@ describe('check-dist', () => {
     expect(some.ok).toBe(false);
     expect(some.out).toContain("only 1 rulers' pages");
     expect(some.out).toContain('rulers/index.html: missing');
+  });
+
+  it('takes the coarsest tiles and the stars where 3.2.0 looks for them, and nothing more there', () => {
+    // two kinds, three levels, every tile of each
+    const coarse = ['c', 't'].flatMap((kind) => [0, 1, 2].flatMap((L) => Array.from({ length: 2 ** (2 * L + 1) }, (_, i) => `${kind}/${L}/${i >> L}/${i % 2 ** L}.webp`)));
+    const stands: Record<string, string | null> = {
+      'assets/index-Ab12.js': 'const s="/assets/stars-Op56.bin";\n',
+      'assets/stars-Op56.bin': 'the stars',
+      'assets/earth-0123abcd/c/3/0/0.webp': 'a finer tile',
+      ...Object.fromEntries(coarse.flatMap((f) => [`assets/earth-0123abcd/${f}`, `earth/${f}`].map((p) => [p, f]))),
+      'earth/manifest.json': '{"version":1,"tile":512,"slope":256,"slopeK":20,"color":{"global":2,"boxes":[]},"terrain":{"global":2,"boxes":[]}}',
+      'sky/stars.bin': 'the stars',
+    };
+    const ok = n.run(build(stands));
+    expect(ok.out).toContain('check-dist: ok');
+    expect(ok.out).toContain("85 tiles, 86 at 3.2.0's addresses");
+    const more = n.run(build({ ...stands, 'earth/c/3/0/0.webp': 'a finer tile', 'earth/readme.txt': 'a note', 'sky/other.bin': 'the stars' }));
+    for (const f of ['earth/c/3/0/0.webp', 'earth/readme.txt', 'sky/other.bin']) expect(more.out).toContain(`${f}: more than 3.2.0 should find there`);
+    // one missing, one repainted, a manifest that promises finer ones, other stars
+    const wrong = { 'earth/t/2/7/3.webp': null, 'earth/c/0/1/0.webp': 'another picture', 'earth/manifest.json': stands['earth/manifest.json']!.replace('"global":2', '"global":4'), 'sky/stars.bin': 'other stars' };
+    const spoiled = n.run(build({ ...stands, ...wrong }));
+    for (const f of Object.keys(wrong)) expect(spoiled.out).toContain(`${f}: missing, or not what 3.2.0 should find there`);
+    for (const r of [more, spoiled]) expect(r.ok).toBe(false);
+    // a build from before the tiles went under assets/ keeps its whole set there
+    const before = n.run(build({ 'earth/c/3/0/0.webp': 'a finer tile', 'earth/manifest.json': '{}', 'sky/stars.bin': 'the stars' }));
+    expect(before.out).toContain('check-dist: ok');
   });
 
   it('refuses the roster, the stage or a story in first paint by what is in it, whatever the chunk is called', () => {
