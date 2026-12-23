@@ -4,6 +4,8 @@
    over 96px at its left edge. the camera frames the event's place left of that feather
    (AppShell's insets), so the scrim never lies over what the entry is about */
 .scrim {
+  --scrim-top: 144px;
+  --scrim-past: 108px;
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -12,17 +14,35 @@
     linear-gradient(
         to bottom,
         color-mix(in srgb, var(--color-space) 82%, transparent),
-        color-mix(in srgb, var(--color-space) 46%, transparent) 54px,
-        transparent 120px
+        color-mix(in srgb, var(--color-space) 68%, transparent) 19%,
+        color-mix(in srgb, var(--color-space) 46%, transparent) 39%,
+        color-mix(in srgb, var(--color-space) 24%, transparent) 58%,
+        color-mix(in srgb, var(--color-space) 8%, transparent) 79%,
+        transparent
       )
-      top / 100% 120px no-repeat,
+      top / 100% var(--scrim-top) no-repeat,
+    /* the timeline's dark. it leaves the dock at its top edge and takes about 110px more to go, slowly
+       at both ends: over desert a shorter or a straight ramp showed as the edge of a box */
     linear-gradient(
         to top,
         color-mix(in srgb, var(--color-space) 94%, transparent),
-        color-mix(in srgb, var(--color-space) 84%, transparent) calc(var(--scrim-bottom, 0px) - 36px),
-        transparent var(--scrim-bottom, 0px)
+        color-mix(in srgb, var(--color-space) 87%, transparent) calc(var(--scrim-bottom, 0px) - 34px),
+        color-mix(in srgb, var(--color-space) 76%, transparent) calc(var(--scrim-bottom, 0px) - 12px),
+        color-mix(in srgb, var(--color-space) 60%, transparent) calc(var(--scrim-bottom, 0px) + var(--scrim-past) * .08),
+        color-mix(in srgb, var(--color-space) 41%, transparent) calc(var(--scrim-bottom, 0px) + var(--scrim-past) * .27),
+        color-mix(in srgb, var(--color-space) 23%, transparent) calc(var(--scrim-bottom, 0px) + var(--scrim-past) * .46),
+        color-mix(in srgb, var(--color-space) 9%, transparent) calc(var(--scrim-bottom, 0px) + var(--scrim-past) * .67),
+        color-mix(in srgb, var(--color-space) 2%, transparent) calc(var(--scrim-bottom, 0px) + var(--scrim-past) * .85),
+        transparent calc(var(--scrim-bottom, 0px) + var(--scrim-past))
       )
-      bottom / 100% var(--scrim-bottom, 0px) no-repeat;
+      bottom / 100% calc(var(--scrim-bottom, 0px) + var(--scrim-past)) no-repeat;
+}
+/* a phone held sideways: fades that long met in the middle and dimmed the whole planet */
+@media (max-height: 520px) {
+  .scrim {
+    --scrim-top: 96px;
+    --scrim-past: 44px;
+  }
 }
 .scrim::before {
   content: '';
@@ -30,8 +50,11 @@
   inset: 0;
   background: linear-gradient(
     to left,
-    color-mix(in srgb, var(--color-space) 92%, transparent),
-    color-mix(in srgb, var(--color-space) 92%, transparent) var(--scrim-reader, 0px),
+    color-mix(in srgb, var(--color-space) 95%, transparent),
+    color-mix(in srgb, var(--color-space) 95%, transparent) var(--scrim-reader, 0px),
+    color-mix(in srgb, var(--color-space) 82%, transparent) calc(var(--scrim-reader, 0px) + 20px),
+    color-mix(in srgb, var(--color-space) 50%, transparent) calc(var(--scrim-reader, 0px) + 46px),
+    color-mix(in srgb, var(--color-space) 19%, transparent) calc(var(--scrim-reader, 0px) + 72px),
     transparent calc(var(--scrim-reader, 0px) + 96px)
   );
   opacity: 0;

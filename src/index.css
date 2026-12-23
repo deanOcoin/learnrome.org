@@ -217,9 +217,6 @@ body {
 .touch-none {
   touch-action: none;
 }
-.touch-pan-y {
-  touch-action: pan-y;
-}
 
 /* Dates appear constantly: tabular numerals everywhere numbers align. */
 .tnum {
@@ -306,13 +303,8 @@ h3[tabindex='-1']:focus-visible {
   outline: none;
   box-shadow: none;
 }
-/* rings drawn inside their control (reader-shell.css, dialogs.css, and the Short or Full switch,
-   whose track clips) sit on dark glass, where the ivory reads alone: an outer edge there would
+/* rings drawn inside their control (reader-shell.css, dialogs.css) sit on dark glass, where the ivory reads alone: an outer edge there would
    fall across what is next to them */
-.rc-seg > button:focus-visible {
-  outline-offset: -2px;
-}
-.rc-seg > button:focus-visible,
 .reader-scroll:focus-visible,
 .sheet-scroll:focus-visible,
 .reader-strip-title:focus-visible,
@@ -529,7 +521,6 @@ svg path[data-region]:focus-visible {
    component's own bg-…/border-… utilities; layout (padding, radius, size) stays the component's.
    .surface         a quiet box (On the globe, a list card)
    .surface-accent  gold: what matters, the current thing
-   .surface-patina  the correction's colour
    .eyebrow         the small label over a box or a list, in plain words
    --------------------------------------------------------------------------- */
 /* flat: a breath of ivory inside one hairline. the gold box is no longer gold (gold is Rome's and
@@ -541,24 +532,6 @@ svg path[data-region]:focus-visible {
 .surface-accent {
   background: color-mix(in srgb, var(--color-ink) 5%, transparent);
   border: 1px solid var(--color-rule);
-}
-.surface-patina {
-  background:
-    linear-gradient(
-        110deg,
-        color-mix(in srgb, var(--color-patina) 14%, transparent),
-        color-mix(in srgb, var(--color-patina) 4%, transparent) 55%,
-        color-mix(in srgb, var(--color-panel-2) 30%, transparent)
-      )
-      padding-box,
-    linear-gradient(
-        110deg,
-        color-mix(in srgb, var(--color-patina) 55%, transparent),
-        color-mix(in srgb, var(--color-patina) 10%, transparent) 50%,
-        color-mix(in srgb, var(--color-ink) 4%, transparent)
-      )
-      border-box;
-  border: 1px solid transparent;
 }
 /* sentence case in the page's own type, a step quieter than the text it heads: it used to be
    small tracked capitals, which shouted and read as a template's label. in the components layer,
@@ -588,6 +561,8 @@ svg path[data-region]:focus-visible {
 
 /* Keycap treatment for the shortcuts button. */
 .keycap {
+  /* a <kbd> is monospace by itself; the interface is set in one face */
+  font-family: var(--font-ui);
   min-width: 26px;
   border-radius: 5px;
   border: 1px solid var(--color-line);
@@ -604,13 +579,6 @@ svg path[data-region]:focus-visible {
 .keycap:active {
   transform: translateY(1.5px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-/* Overlay backdrop: a faint graticule, like a survey sheet under glass. */
-.graticule {
-  background-image:
-    repeating-linear-gradient(0deg, rgba(154, 148, 166, 0.055) 0 1px, transparent 1px 44px),
-    repeating-linear-gradient(90deg, rgba(154, 148, 166, 0.055) 0 1px, transparent 1px 44px);
 }
 
 /* Section rules carrying measure ticks. */
@@ -1031,20 +999,42 @@ svg path[data-region]:focus-visible {
 .year-face {
   transition: color 400ms ease;
 }
-/* a soft patch of night behind the year, so it reads on desert and sea alike without a box. it
-   lies under the whole block, the era and who ruled as well as the year (the top fade ends above
-   them, and over Armenia's gold 'Trajan, emperor' fell to 3.6:1): about 60 to 70% under every
-   word, and from there a long feather to nothing, so no edge of it shows on bright sand. centred
-   on the block, which is about 270 by 120 beside the reading */
+/* night in the corner behind the year, so it reads on desert and sea alike without a box. it lies
+   under the whole block, the era and who ruled as well as the year (the top fade ends above them),
+   and grows out of the window's corner into that fade: centered on the block it was a bubble, with
+   an edge in the middle of Cappadocia. eased, so no edge of it shows on bright sand */
 .stage-caption::before {
   content: '';
   position: absolute;
   z-index: -1;
-  /* (from the caption's edge, which the notch's padding is inside of) */
-  left: calc(-125px + env(safe-area-inset-left, 0px));
-  top: -110px;
-  width: 520px;
-  height: 340px;
+  left: -20px;
+  top: -66px;
+  width: calc(600px + env(safe-area-inset-left, 0px));
+  height: 440px;
+  background: radial-gradient(
+    farthest-side at 0 0,
+    color-mix(in srgb, var(--color-space) 74%, transparent),
+    color-mix(in srgb, var(--color-space) 70%, transparent) 26%,
+    color-mix(in srgb, var(--color-space) 61%, transparent) 40%,
+    color-mix(in srgb, var(--color-space) 45%, transparent) 54%,
+    color-mix(in srgb, var(--color-space) 25%, transparent) 69%,
+    color-mix(in srgb, var(--color-space) 9%, transparent) 84%,
+    transparent
+  );
+  pointer-events: none;
+}
+@media (max-height: 520px) {
+  .stage-caption::before {
+    width: calc(480px + env(safe-area-inset-left, 0px));
+    height: 300px;
+  }
+}
+/* a phone's year is smaller and has no ruler's line under it (40px and the era, about 130 by 62) */
+.stage-caption.is-phone::before {
+  left: calc(-85px + env(safe-area-inset-left, 0px));
+  top: -64px;
+  width: 300px;
+  height: 190px;
   background: radial-gradient(
     closest-side,
     color-mix(in srgb, var(--color-space) 74%, transparent),
@@ -1054,14 +1044,6 @@ svg path[data-region]:focus-visible {
     color-mix(in srgb, var(--color-space) 18%, transparent) 86%,
     transparent
   );
-  pointer-events: none;
-}
-/* a phone's year is smaller and has no ruler's line under it (40px and the era, about 130 by 62) */
-.stage-caption.is-phone::before {
-  left: calc(-85px + env(safe-area-inset-left, 0px));
-  top: -64px;
-  width: 300px;
-  height: 190px;
 }
 
 .legend-veil {
