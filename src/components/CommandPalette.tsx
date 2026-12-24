@@ -527,8 +527,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   // the rulers the words name (searchAsk.ts): "caesar", "octavian", "augustus story". they lead
   // the list whatever the scores say, and stand alone: the ranked ones are the emperors who took
   // Caesar as a title, three rows between the man and the events about him
-  // a word that is a place's own is not a misspelt ruler: "caesarea", "augusta"
-  const placeWord = useMemo(() => wholeWords(atlas.map((p) => `${p.name} ${p.aka ?? ''}`)), [atlas]);
+  // a word that is a place's own is not a misspelt ruler: "caesarea", "augusta", nor is a town's modern
+  // name (Constanța was Constans, and Trapani Trajan)
+  const placeWord = useMemo(() => wholeWords(atlas.map((p) => `${p.name} ${p.aka ?? ''} ${p.kind === 'place' ? p.hint : ''}`)), [atlas]);
   const named = useMemo(() => {
     if (q.trim().length < 3 || !rulerIndex) return [];
     const inEvents = eventWords(app.events);

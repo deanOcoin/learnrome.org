@@ -273,6 +273,10 @@ describe('unified search', () => {
       expect(find('l\u00f3ndinium')).toEqual([places[4]]);
       expect(hitTitles('c\u00e9sar')[0]).toBe(hitTitles('cesar')[0]);
       expect(hitTitles('rom\u00e9')).toEqual(hitTitles('rome'));
+      // typed as it is written it comes first, and with a mark that is a letter of its own too
+      const nis = ['Nisibis. Today Nusaybin, Turkey', 'Naissus. Today Ni\u0161, Serbia'];
+      for (const q2 of ['ni\u0161', 'NIS\u030c']) expect(fuzzyFind(nis, (s) => s, q2, 5, 1).map((h) => h.item), q2).toEqual([nis[1], nis[0]]);
+      expect(fuzzyFind(nis, (s) => s, 'nis', 5, 1).map((h) => h.item)).toEqual(nis);
     });
 
     it('finds every accented name on the map by its plain letters', () => {

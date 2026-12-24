@@ -154,8 +154,10 @@ export function missedLink(search: string): string | null {
   if (rulersAddressed(search)) return null;
   const id = new URLSearchParams(search).get('e');
   if (!id || resolveEventId(id) >= 0) return null;
-  // a link with no letters or digits has nothing to offer search
-  return id.slice(0, 100).replace(/[^a-z0-9]+/gi, ' ').trim().toLowerCase() || null;
+  // a link with no letters or digits has nothing to offer search. (an accent goes and its letter stays,
+  // as search reads them: fuzzy.ts, which is not in the first paint)
+  const plain = id.slice(0, 100).normalize('NFD').replace(/\p{M}/gu, '').replace(/\u0131/g, 'i');
+  return plain.replace(/[^a-z0-9]+/gi, ' ').trim().toLowerCase() || null;
 }
 
 /**

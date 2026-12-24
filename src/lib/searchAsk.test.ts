@@ -211,6 +211,10 @@ describe('a ruler’s name', () => {
     // the places alone are enough to say so
     expect(rulersNamed('caesarea', ROSTER, hasStory, inPlaces)).toEqual([]);
     expect(rulersNamed('augusta', ROSTER, hasStory, inPlaces)).toEqual([]);
+    // nor a town's modern name, with its accents or without them
+    const today = wholeWords(['Tomis Today Constan\u021ba, Romania', 'Drepana Today Trapani, Italy']);
+    expect(rulersNamed('constanta', ROSTER, hasStory, () => false).map((r) => r.id)).toEqual(['constans']);
+    for (const q of ['constanta', 'constan\u021ba', 'trapani']) expect(rulersNamed(q, ROSTER, hasStory, today), q).toEqual([]);
     // and a real slip still finds him
     expect(rulersNamed('augustas', ROSTER, hasStory, inPlaces).map((r) => r.id)).toEqual(['augustus']);
   });

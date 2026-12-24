@@ -64,8 +64,11 @@ export function fuzzyFind<T>(
   strongLast = false
 ): FuzzyHit<T>[] {
   // a phone types the curly apostrophe and the data has both: read each as the straight one
-  const q = fold(query.trim().slice(0, MAX_QUERY).trimEnd()).replace(/\s+/g, ' ').replace(/\u2019/g, "'");
+  const low = query.trim().slice(0, MAX_QUERY).trimEnd().toLowerCase().normalize('NFC');
+  const q = fold(low).replace(/\s+/g, ' ').replace(/\u2019/g, "'");
   if (!q) return [];
+  // a name typed with its accents comes before one that only has the letters: Niš is not Nisibis
+  const accented = fold(low) !== low;
   // split as the texts are, so "nero's" and "nero’s" (the apostrophe a phone types) are nero
   const all = q.split(/\W+/).filter(Boolean);
   if (!all.length) return [];
@@ -99,6 +102,7 @@ export function fuzzyFind<T>(
         score = SUBSEQUENCE_MAX - Math.min(t.length / 40, 8);
       }
     }
+    if (score > 0 && accented && fields.join(' ').toLowerCase().normalize('NFC').includes(low)) score += 50;
     if (score > 0) hits.push({ item, score });
   }
   hits.sort((a, b) => b.score - a.score);
