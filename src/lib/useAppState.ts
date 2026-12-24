@@ -898,6 +898,9 @@ export function useAppState() {
         const forward = entryHeight(state) > entryHeight(left.state);
         const closing = (o: string) => sheetClosing() && (o === 'rulers' ? layerLeaving() : o !== 'key' && o !== 'lens' && !isPage(o));
         const gone = g ? [] : showEntry(landed, forward ? 'forward' : 'back');
+        // what plays goes on, but not a play-through still to take its first step: that would make an
+        // entry with no press since this one, and the next Back would skip them all and leave the site
+        if (!g && !playPushed.current) setPlaying(false);
         if (gone.some(isPage)) {
           // a land's or a power's page has closed: the globe comes back to the event with it, and
           // the keyboard's place in it is kept, as Escape does
@@ -1166,6 +1169,8 @@ export function useAppState() {
     resumeAt.current = null;
     if (covered || at !== indexRef.current) return;
     sameRun.current = true;
+    // the same run has its entry already, from where play was pressed (see playPushed)
+    playPushed.current = true;
     setPlaying(true);
   }, [layers.story, covered]);
   // a first visit's opening event becomes the reader's place after the same 4 s in view

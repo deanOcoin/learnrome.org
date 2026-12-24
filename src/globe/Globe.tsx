@@ -409,6 +409,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       engine.flyTo({ target: toVec(to[0], to[1]), distance, heading: v.heading, tilt: v.tilt });
       const wait = Math.max(0, engine.landsAt() - performance.now());
       lensPending.current = true;
+      // on its way for as long as the camera is: one that Forward or a turned tablet asked for keeps its entry
+      setLensDue(wait + 200);
       const c = center;
       const s = state;
       const askedOn = P.event.id;
@@ -518,6 +520,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     window.clearTimeout(pendingAsk.current);
     const was = lensPending.current;
     lensPending.current = false;
+    setLensDue(0);
     setLens(null);
     if (was && !lensRef.current) setLensOpen(false);
   };

@@ -159,7 +159,9 @@ entry, and for a browser that is refusing writes. The rules that keep it honest:
 
 - One entry for each thing, made after a press. A single guard entry put back
   after each Back does not work: Chrome's Back, and Safari's on an iPhone, skip
-  an entry a page added without a press, and the second Back left the site.
+  an entry a page added without a press, and the second Back left the site. So
+  playback still to take its first step stops at a Back, and one that goes on
+  after a story writes over the entry it is on.
 - The entries of one event share a `base`. Landing on one with the same base
   only opens or closes something; the event, its text, its path and playback
   stay as they are. Any other landing is a move to another event.
@@ -184,7 +186,8 @@ entries, and Back goes through the events under anything else that is open. An
 entry for a sheet drops the ones ahead of it, so Forward opened the search again
 where it had gone on to the next event. A new sheet is one more `useSheet` and its
 name in `SHEETS` (`address.ts`); `history.test.ts` fails for one that keeps a
-state of its own.
+state of its own under a name it can tell a sheet by (`show…`, `…Sheet`, `menu`,
+`list`, `stopsOpen`). No unit test drives the hook itself: that takes a browser.
 
 **The opening's film.** Where motion is welcome and there is a globe, a first
 visit's opening begins with about twenty-five seconds of the globe itself

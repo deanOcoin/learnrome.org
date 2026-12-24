@@ -231,7 +231,15 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
   // one: a list that scrolls inside a list that scrolls is a trap for a finger. set once the key
   // is seen to scroll and kept until it folds (letting the list out only makes the key longer)
   const [whole, setWhole] = useState(false);
-  if (bodyMore && !whole) setWhole(true);
+  // both are decided in the render that opens it, by its button or by the browser's Forward
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setOver(maxH != null && maxH < ROOM_FOR_EIGHT);
+      setWhole(false);
+    }
+  } else if (bodyMore && !whole) setWhole(true);
   const oneScroll = over || whole;
   const present = useMemo(() => new Set(Object.values(control)), [control]);
   const powers = POWERS.filter((p) => ((p.rival && present.has(p.rival as ControlStatus)) || p.families.some((f) => families.has(f))) && wearers(p, year));
@@ -358,11 +366,7 @@ export default function Legend({ year, control, families, veiled, onAbout, maxH,
         <button
           ref={showRef}
           type="button"
-          onClick={() => {
-            setOver(maxH != null && maxH < ROOM_FOR_EIGHT);
-            setWhole(false);
-            setOpen(true);
-          }}
+          onClick={() => setOpen(true)}
           // an ivory mark and its name on the fade, as the globe's own buttons are: it was the last
           // boxed thing on the globe, and its 11px limestone word fell under 4.5:1 over the desert.
           // the halo (.key-fold) holds it on sand and snow; a finger's 44px on a touch screen
