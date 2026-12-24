@@ -174,7 +174,8 @@ entry, and for a browser that is refusing writes. The rules that keep it honest:
   below as Back lands on them (`asShown`, `openOn`): Back never opens again what
   the reader has closed.
 - A Back pressed while a sheet is closing already (`sheetClosing`), or that finds
-  nothing left to close, goes on to what is under it.
+  nothing left to close, goes on to what is under it. One that lands while the
+  app's own is still on its way is told from it by its height (`entryHeight`).
 - The list is never in the address, so a link opens none of it, and a reload
   closes it.
 

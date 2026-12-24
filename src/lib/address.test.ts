@@ -811,6 +811,24 @@ describe('what is open over the map, in an entry', () => {
     for (const [what, on] of [['menu', true], ['land:syria', true], ['search', false]] as const) expect(withOpen(same, what, on)).toBe(same);
   });
 
+  it('says how far up from the event’s own entry it is, however much of the trail is kept', () => {
+    let state: EntryState = {};
+    let from: Layers = NO_LAYERS;
+    const all = ['land:syria', 'key', 'lens', 'menu', 'search', 'help'];
+    all.forEach((_, i) => {
+      const to: Layers = { ...NO_LAYERS, open: all.slice(0, i + 1) };
+      const step = planLayers(from, to, { ...state, base: 1 }, 'https://learnrome.org/?e=cannae-216bce', 'p');
+      expect(step?.how).toBe('push');
+      state = step!.how === 'go' ? {} : step!.state!;
+      from = to;
+      expect(entryHeight(state)).toBe(i + 1);
+    });
+    expect(entryOver(state)?.trail).toHaveLength(4);
+    expect(entryHeight(null)).toBe(0);
+    // an entry of an older build says it by its trail, and a number of the wrong kind is none
+    for (const up of [undefined, -1, 1.5, NaN, '3', 1e9]) expect(entryHeight({ over: { page: 'p', trail: ['', 'r'], up } })).toBe(2);
+  });
+
   it('has room in a trail for the longest of it', () => {
     const longest = [...ALL_REGION_IDS.map((id) => `land:${id}`), ...POWERS.map((id) => `power:${id}`)].sort((a, b) => b.length - a.length)[0];
     const ruler = [...ROSTER].sort((a, b) => b.id.length - a.id.length)[0].id;

@@ -87,8 +87,8 @@ export interface Exit<T extends HTMLElement = HTMLDivElement> {
   backdrop: { onPointerDown: (e: MouseEvent) => void; onClick: (e: MouseEvent) => void };
 }
 
-// the sheet that is closing and nothing more: by its button, the backdrop or Escape, with no choice
-// made in it. a Back pressed before it has gone is for what is under it (useAppState, onPop)
+// the sheet over the app that is closing and nothing more: by its button, the backdrop or Escape, with
+// no choice made in it. a Back pressed before it has gone is for what is under it (useAppState, onPop)
 let closing: Element | null = null;
 export const sheetClosing = (): boolean => !!closing?.isConnected;
 
@@ -167,7 +167,7 @@ export function useExit<T extends HTMLElement = HTMLDivElement>(onClose: () => v
     back.current.forEach((a) => a?.cancel());
     back.current = [];
     phase.current = 'leaving';
-    closing = el;
+    if (sheet) closing = el;
     setKept(false);
     setLeaving(true);
     // until the exit starts (onAnimationStart). a sheet out of view by then goes as it always did:

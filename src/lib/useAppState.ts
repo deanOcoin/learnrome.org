@@ -27,6 +27,7 @@ import {
   entryTop,
   entryTour,
   isPage,
+  layerDepth,
   layersOf,
   leftEntry,
   mendEntry,
@@ -363,8 +364,8 @@ export function useAppState() {
     setLayersRaw(l);
   }, []);
   // a Back this page asked the browser for (a layer closed by a button, or left by a move) that
-  // hasn't landed yet, and the move's own entry, written from where it lands
-  const going = useRef<{ timer: number; move?: { state: EntryState | null; url: URL } } | null>(null);
+  // hasn't landed yet: how high it is to land, and the move's own entry, written from there
+  const going = useRef<{ timer: number; to: number; move?: { state: EntryState | null; url: URL } } | null>(null);
   // the globe's story port, from the shell, which holds the globe (storyGlobe)
   const globeSource = useRef<(() => GlobeStoryPort | null) | null>(null);
   // a link to a ruler that names no event, on a browser with no event of its own to open: the
@@ -411,7 +412,7 @@ export function useAppState() {
       if (g?.move) writeEntry('replace', g.move.state, g.move.url);
       writeLayers(layersNow(), true);
     }, 1500);
-    going.current = { timer, move };
+    going.current = { timer, to: entryHeight(window.history.state) + delta, move };
     stepBack(delta);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -864,7 +865,9 @@ export function useAppState() {
         if (lens !== open.includes('lens')) requestLens(lens ? { close: true } : { event: EVENTS[indexRef.current].id });
         gone.push(...was.filter((o) => !open.includes(o)));
       }
-      const over: Layers = { rulers: landed.rulers, story: landed.story };
+      // (nor does Back open the rulers again, closed a moment before the history has followed)
+      const kept = came === 'back' && layerDepth(landed) > layerDepth(layersRef.current);
+      const over: Layers = kept ? layersRef.current : { rulers: landed.rulers, story: landed.story };
       if (!sameLayers(over, layersRef.current)) {
         gone.push('rulers');
         layersRef.current = over;
@@ -882,15 +885,18 @@ export function useAppState() {
       const left = leftEntry();
       const state = entryState();
       const landed = layersOf(window.location.search, state);
-      // a Back this page asked for: the screen shows what it was for already
+      const same = !!left && state.base != null && state.base === left.state.base;
+      // a Back this page asked for: the screen shows what it was for already. the reader's own can
+      // land while it is on its way: ours is still to come then, and goes on from here
       const g = going.current;
+      if (g && same && entryHeight(state) !== g.to) return;
       going.current = null;
       window.clearTimeout(g?.timer);
       // Back has closed the last thing opened over the event, or Forward has opened it again: the
       // event stays as it is, with its text, its path and what plays
-      if (left && state.base != null && state.base === left.state.base) {
+      if (same) {
         const forward = entryHeight(state) > entryHeight(left.state);
-        const closing = sheetClosing();
+        const closing = (o: string) => sheetClosing() && (o === 'rulers' ? layerLeaving() : o !== 'key' && o !== 'lens' && !isPage(o));
         const gone = g ? [] : showEntry(landed, forward ? 'forward' : 'back');
         if (gone.some(isPage)) {
           // a land's or a power's page has closed: the globe comes back to the event with it, and
@@ -906,9 +912,9 @@ export function useAppState() {
           if (n) return leap(-n, g.move);
           writeEntry('push', g.move.state, g.move.url);
         }
-        // pressed just after a close button it finds only what was closing already, or nothing: it
-        // goes on to what is under that, rather than do nothing the reader can see
-        if (!g && !forward && gone.length <= (closing ? 1 : 0)) return stepBack(-1);
+        // pressed just after a close button it finds only the sheet that was closing already, or
+        // nothing: it goes on to what is under that, rather than do nothing the reader can see
+        if (!g && !forward && (!gone.length || (gone.length === 1 && closing(gone[0])))) return stepBack(-1);
         return followOpen();
       }
       const fromUrl = resolveEventId(new URLSearchParams(window.location.search).get('e'));

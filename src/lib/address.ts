@@ -57,6 +57,8 @@ export interface Over {
   bare?: boolean;
   /** what else was open (Layers.open) */
   open?: string[];
+  /** how many entries up it is from the event's own (the trail keeps only the last few) */
+  up?: number;
 }
 
 /**
@@ -195,7 +197,7 @@ export function rulersAddressed(search: string): boolean {
 export function entryOver(state: unknown): Over | null {
   const o = entryOf(state).over as unknown;
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
-  const { page, trail, chain, bare, open } = o as Record<string, unknown>;
+  const { page, trail, chain, bare, open, up } = o as Record<string, unknown>;
   if (typeof page !== 'string' || !page || page.length > 32) return null;
   // the deepest a trail goes is the app, the list and a page under a story
   const steps = Array.isArray(trail) && trail.length <= 4 && trail.every((s) => typeof s === 'string' && s.length <= 100) ? (trail as string[]).slice() : [];
@@ -203,6 +205,7 @@ export function entryOver(state: unknown): Over | null {
   if (chain === true) out.chain = true;
   if (bare === true) out.bare = true;
   if (Array.isArray(open) && open.length > 0 && open.length <= SHEETS.length && open.every(canBeOpen) && new Set(open.map((x) => (isPage(x) ? 'page' : x))).size === open.length) out.open = open.slice();
+  if (typeof up === 'number' && Number.isInteger(up) && up >= 0 && up < 100) out.up = up;
   return out;
 }
 
@@ -310,10 +313,12 @@ export function planLayers(from: Layers, to: Layers, entry: EntryState, href: st
   if (sameLayers(from, to)) return null;
   const over = entryOver(entry);
   // the entries under this one, the event's own first: only where they are known to be there
-  const trail = over && (over.page === page || entry.base != null) ? over.trail : [];
+  const known = !!over && (over.page === page || entry.base != null);
+  const trail = known ? over.trail : [];
   const write = (how: 'push' | 'replace', l: Layers): LayerStep => {
     const url = addressFor(href, l);
-    const o: Over = { page, trail: how === 'push' ? [...trail, layerCode(from)].slice(-4) : trail };
+    const up = (known ? entryHeight(entry) : 0) + (how === 'push' ? 1 : 0);
+    const o: Over = { page, trail: how === 'push' ? [...trail, layerCode(from)].slice(-4) : trail, up };
     if (l.story?.chain) o.chain = true;
     if (l.story?.bare) o.bare = true;
     if (l.open?.length) o.open = [...l.open];
@@ -367,7 +372,10 @@ export function entriesOver(search: string, state: unknown): number {
 }
 
 /** how many entries there are under this one, down to the event's own: less on the way Back, more on the way Forward */
-export const entryHeight = (state: unknown): number => entryOver(state)?.trail.length ?? 0;
+export function entryHeight(state: unknown): number {
+  const over = entryOver(state);
+  return over?.up ?? over?.trail.length ?? 0;
+}
 
 /**
  * what is open once the browser has landed on an entry, from what was: what the entry says. but Back
