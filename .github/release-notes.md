@@ -1,6 +1,16 @@
 The complete site as static files: HTML, JS, CSS, fonts, the event corpus, the globe's imagery tiles and a reading page for every event. Unzip it onto any static host (or run `npx serve .` inside the folder) and it works as-is. There is no server, no analytics and no network call at runtime.
 
-Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.3.0-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.3.1-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+
+In 3.3.1:
+
+- On a phone or a tablet, Back closes what is open over the map, one thing at a time, before it leaves the entry: the menu, search, the paths, a land's page, the time lens, the key, a ruler's story. After a story watched during Play through history, Back no longer leaves the site.
+- Cyprus and the northwest of Spain turn Roman when they did. Cyprus is the Ptolemies' until 58 BCE, theirs again from Caesar's gift in 48, and Rome's with Egypt in 30. Asturia et Gallaecia is a land of its own, which the Gallaeci, the Astures and the Cantabri hold until Augustus's war and the Sueves from 429.
+- At the end of a story played in order, Next, Read the story and the other buttons answer the first press while the next story counts down.
+- The globe lands on an entry's own view when a phone is turned, or its sheet moves, while the camera is still on its way there.
+- The play speed stays on the screen beside a story's offer on tablets and in small windows, and the offer keeps clear of Pause on a phone held sideways.
+- The key lists another people's color only in the years somebody on the globe wears it.
+- Closing a land's page puts the reading back where you had left it.
 
 New in 3.3:
 

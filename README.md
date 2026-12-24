@@ -141,10 +141,10 @@ tagged commit. To make the same list yourself, with Node 22 (`.nvmrc`):
 
 ```bash
 git clone https://github.com/deanOcoin/learnrome.org && cd learnrome.org
-git checkout v3.3.0                   # the release you are checking
+git checkout v3.3.1                   # the release you are checking
 npm ci && npm run build
 (cd dist && find . -type f | sed 's|^\./||' | LC_ALL=C sort | tr '\n' '\0' | xargs -0 shasum -a 256 --) > mine.sha256
-diff mine.sha256 learnrome-3.3.0-files.sha256   # from the release page; no output means the same
+diff mine.sha256 learnrome-3.3.1-files.sha256   # from the release page; no output means the same
 ```
 
 Two builds of one commit come out the same, on Linux and on a Mac. Since 2.1.0
