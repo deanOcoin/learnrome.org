@@ -1,6 +1,12 @@
 The complete site as static files: HTML, JS, CSS, fonts, the event corpus, the globe's imagery tiles and a reading page for every event. Unzip it onto any static host (or run `npx serve .` inside the folder) and it works as-is. There is no server, no analytics and no network call at runtime.
 
-Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.3.1-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.3.2-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+
+In 3.3.2:
+
+- Search finds names without their accents: cadiz, merida and leon find Cádiz, Mérida and León. Typed with an accent they are found too, and the whole word is marked. A town's modern name is no longer read as a misspelled ruler, so Constanța, Tarquinia and Trapani find their towns.
+- On a phone the time lens says its whole sentence, what stood in each of its two years. It was often cut before the second one. Where there is less room it uses fewer words: "Inside, 217 BCE: Lucania & Bruttium, Apulia and Magna Graecia under Rome. Outside, 216 BCE: the same three contested."
+- On a phone held sideways the reading steps aside while the lens is open, the glass is larger, and the sentence, which mostly had no room there, stands beside it. Closing the lens brings the reading back where you had left it. An entry or a land's page opened under the lens, from the search or the globe, closes it and shows itself.
 
 In 3.3.1:
 
