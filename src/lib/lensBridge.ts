@@ -10,6 +10,8 @@ export interface LensRequest {
   index?: number;
   /** toggle: close it if it is open (a button that opened it closes it) */
   toggle?: boolean;
+  /** close it, or let go of one on its way: this never opens one */
+  close?: boolean;
 }
 
 // named apart from the app's storage keys, which the tests keep on a list and read from the source
@@ -35,6 +37,16 @@ export function setLensOpen(v: boolean): void {
 }
 export function lensOpen(): boolean {
   return open;
+}
+// a window that changes under an open lens takes it away, and the globe places it again once the new
+// size has held still: until then it is gone, and not closed
+let back = 0;
+export function setLensDue(ms: number): void {
+  back = performance.now() + ms;
+}
+/** how long a lens that is gone is still to be waited for, ms: 0 for one that is closed, or open */
+export function lensDue(): number {
+  return open ? 0 : Math.max(0, back - performance.now());
 }
 export function subscribeLens(fn: () => void): () => void {
   subs.add(fn);

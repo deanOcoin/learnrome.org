@@ -6,7 +6,7 @@ import { GlobeEngine, type LensAsk, type Pick, type RegionGeo, type RegionGlobe 
 import { LensStrip } from './LensStrip';
 import { type LensAt, type LensInfo, type LensKeep, LENS_GROW_MS, LENS_MIN_R, LENS_REST_MS, LENS_SETTLE_MS, LENS_STRIP_ROOM, LENS_YEAR_MS, LENS_SPAN, NOTHING_EARLIER, besideCard, entryShift, fallbackState, coarse, lensMore, mapFollows, lensWords, shortMap, type ScreenBox, wordsBox, yearBlock, settleShift, shiftedInsets } from './lensPlace';
 import { TimeLens, noChange, relationOf, type LensTick } from './TimeLens';
-import { onLensRequest, setLensOpen, setLensReady } from '../lib/lensBridge';
+import { onLensRequest, setLensDue, setLensOpen, setLensReady } from '../lib/lensBridge';
 import { LENS_KM, changedHere, lensBetween, lensCaveats, lensChoiceOf, lensDefault, lensDiff, lensLine, lensState, stateInYear, type LensDeps, type LensState, type RegionShapes } from '../lib/lens';
 import { km } from '../lib/placeCandidates';
 import { motionOK } from '../lib/motion';
@@ -996,6 +996,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     } else if (!lensPending.current) return;
     closeLens();
     lensPending.current = true;
+    // (with a moment over for the ask to open it)
+    setLensDue(LENS_REST_MS + 150);
     pendingAsk.current = window.setTimeout(() => askLensRef.current(asked.current), LENS_REST_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout, lensInHand, lens, settled, !insets.top]);
@@ -1032,7 +1034,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     () =>
       onLensRequest((req) => {
         if (engineRef.current?.storyActive) return;
-        if ((lensRef.current || lensPending.current) && req.toggle) return void closeLensRef.current();
+        if (req.close || ((lensRef.current || lensPending.current) && req.toggle)) return void closeLensRef.current();
         askLensRef.current({ event: req.event, at: req.at, index: req.index });
       }),
     []

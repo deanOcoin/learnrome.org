@@ -45,7 +45,8 @@ import {
   type Layers,
   type Sheet,
 } from './address';
-import { lensOpen, requestLens, subscribeLens } from './lensBridge';
+import { lensDue, lensOpen, requestLens, subscribeLens } from './lensBridge';
+import { sheetClosing } from './useExit';
 import type { CardTarget } from './globeCard';
 import type { GlobeStoryPort } from '../globe/storyTypes';
 import { loadRulerIndex, useRulerIndex } from './rulers';
@@ -235,16 +236,14 @@ export const holdGo = (h: Hold, now: number): Hold => (h.since != null ? h : { l
 /** when playback goes on, or null while the hold stands */
 export const holdDue = (h: Hold): number | null => (h.since == null ? null : h.since + h.left);
 
-// a finger is the main pointer: a phone or a tablet, asked of the device and never the user-agent
-const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 /**
- * what Back closes. every sheet, on any device; the key, the lens and a land's page only under a
- * finger. on a desktop those stand beside the entry and stay as it changes, and Back goes through
- * the entries
+ * a finger is the main pointer: a phone or a tablet, asked of the device and never the user-agent.
+ * there Back closes what is open over the map. with a mouse it goes through the entries, as it
+ * always has: an entry for a sheet drops the ones ahead of it, and Forward opened the search again
+ * where it had gone on, and the lens and a land's page stand beside the entry and stay as it changes
  */
-const backCloses = (what: string): boolean => TOUCH || !(what === 'key' || what === 'lens' || isPage(what));
-
-// (the lens on a desktop is nothing to do with Back, so its opening draws nothing here)
+const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+// (so the lens on a desktop draws nothing here as it opens)
 const NOT_HEARD = () => () => undefined;
 
 type Toggle = boolean | ((was: boolean) => boolean);
@@ -400,7 +399,7 @@ export function useAppState() {
   // ---------------------------------------------------------------- the rulers and their stories
 
   // what is open, as the history keeps it
-  const layersNow = useCallback((): Layers => ({ rulers: layersRef.current.rulers, story: layersRef.current.story, open: openRef.current.filter(backCloses) }), []);
+  const layersNow = useCallback((): Layers => ({ rulers: layersRef.current.rulers, story: layersRef.current.story, open: TOUCH ? openRef.current : [] }), []);
 
   // Back, asked for and not waited on: the screen has changed already, and the address follows when
   // the browser lands (onPop)
@@ -851,16 +850,21 @@ export function useAppState() {
   const holdPlayOffer = useCallback((on: boolean) => setOfferHeld(on), []);
 
   // the screen as the entry landed on has it: what Back closed is gone, and what Forward opened
-  // again is there. what Back leaves alone here (backCloses) stays as it is. says what has gone
+  // again is there. says what has gone
   const showEntry = useCallback(
     (landed: Layers, came: 'back' | 'forward' | 'elsewhere') => {
-      const was = openRef.current;
-      // (the stops are a path's: with none running there is nothing to show)
-      const open = [...was.filter((o) => !backCloses(o)), ...openOn(landed, was, came).filter((o) => o !== 'stops' || tourIdRef.current)];
-      setOpen(open);
-      if (TOUCH && lensOpen() !== open.includes('lens')) requestLens(lensOpen() ? { toggle: true } : { event: EVENTS[indexRef.current].id });
+      const gone: string[] = [];
+      if (TOUCH) {
+        // the lens says for itself whether it is here: closed a moment ago, it can still be in the list
+        const lens = lensOpen() || lensDue() > 0;
+        const was = openRef.current.filter((o) => o !== 'lens' || lens);
+        // (the stops are a path's: with none running there is nothing to show)
+        const open = openOn(landed, was, came).filter((o) => o !== 'stops' || tourIdRef.current);
+        setOpen(open);
+        if (lens !== open.includes('lens')) requestLens(lens ? { close: true } : { event: EVENTS[indexRef.current].id });
+        gone.push(...was.filter((o) => !open.includes(o)));
+      }
       const over: Layers = { rulers: landed.rulers, story: landed.story };
-      const gone = was.filter((o) => !open.includes(o));
       if (!sameLayers(over, layersRef.current)) {
         gone.push('rulers');
         layersRef.current = over;
@@ -886,9 +890,7 @@ export function useAppState() {
       // event stays as it is, with its text, its path and what plays
       if (left && state.base != null && state.base === left.state.base) {
         const forward = entryHeight(state) > entryHeight(left.state);
-        // pressed just after a close button, it finds what it would close on its way out already
-        const leaving = !!document.querySelector('[role="dialog"][data-leaving]') && !document.querySelector('[aria-modal="true"]');
-        const lens = lensOpen();
+        const closing = sheetClosing();
         const gone = g ? [] : showEntry(landed, forward ? 'forward' : 'back');
         if (gone.some(isPage)) {
           // a land's or a power's page has closed: the globe comes back to the event with it, and
@@ -904,8 +906,9 @@ export function useAppState() {
           if (n) return leap(-n, g.move);
           writeEntry('push', g.move.state, g.move.url);
         }
-        // so it goes on to what is under that, rather than do nothing the reader can see
-        if (!g && !forward && gone.every((o) => (o === 'lens' ? !lens : leaving && o !== 'key' && !isPage(o)))) return stepBack(-1);
+        // pressed just after a close button it finds only what was closing already, or nothing: it
+        // goes on to what is under that, rather than do nothing the reader can see
+        if (!g && !forward && gone.length <= (closing ? 1 : 0)) return stepBack(-1);
         return followOpen();
       }
       const fromUrl = resolveEventId(new URLSearchParams(window.location.search).get('e'));
@@ -936,14 +939,17 @@ export function useAppState() {
   }, [leap, followOpen, showEntry, requestGlobe]);
 
   // the time lens keeps its own state, on the globe (lensBridge.ts): its place in what is open
-  // follows it. closed, it is waited for a moment: a window that changed under it places it again,
-  // and one that Forward asked for takes a moment to come, or finds no room
+  // follows it, and is kept for one that is being placed again in a window that has changed
   const lensUp = useSyncExternalStore(TOUCH ? subscribeLens : NOT_HEARD, lensOpen, () => false);
   const lensIn = open.includes('lens');
   useEffect(() => {
     if (!TOUCH || lensOpen() === lensIn) return;
-    if (!lensIn) return put('lens', true);
-    const t = window.setTimeout(() => put('lens', false), 400);
+    let t = 0;
+    const look = () => {
+      if (lensDue() > 0) t = window.setTimeout(look, lensDue());
+      else put('lens', lensOpen());
+    };
+    look();
     return () => window.clearTimeout(t);
   }, [lensUp, lensIn, put]);
   useEffect(() => followOpen(), [open, layers, index, followOpen]);

@@ -87,6 +87,11 @@ export interface Exit<T extends HTMLElement = HTMLDivElement> {
   backdrop: { onPointerDown: (e: MouseEvent) => void; onClick: (e: MouseEvent) => void };
 }
 
+// the sheet that is closing and nothing more: by its button, the backdrop or Escape, with no choice
+// made in it. a Back pressed before it has gone is for what is under it (useAppState, onPop)
+let closing: Element | null = null;
+export const sheetClosing = (): boolean => !!closing?.isConnected;
+
 // each part of a sheet playing its exit, as it is drawn at this moment
 function exitParts(root: Element | null) {
   if (typeof root?.getAnimations !== 'function') return [];
@@ -128,6 +133,7 @@ export function useExit<T extends HTMLElement = HTMLDivElement>(onClose: () => v
 
   const finish = useCallback(() => {
     if (phase.current !== 'leaving') return;
+    if (closing === ref.current) closing = null;
     window.clearTimeout(timer.current);
     phase.current = 'open';
     held.current = null;
@@ -161,6 +167,7 @@ export function useExit<T extends HTMLElement = HTMLDivElement>(onClose: () => v
     back.current.forEach((a) => a?.cancel());
     back.current = [];
     phase.current = 'leaving';
+    closing = el;
     setKept(false);
     setLeaving(true);
     // until the exit starts (onAnimationStart). a sheet out of view by then goes as it always did:
@@ -177,6 +184,7 @@ export function useExit<T extends HTMLElement = HTMLDivElement>(onClose: () => v
   // takes presses again at once
   const remain = useCallback(() => {
     if (phase.current !== 'leaving') return;
+    if (closing === ref.current) closing = null;
     window.clearTimeout(timer.current);
     reached.current = exitParts(ref.current);
     phase.current = 'open';
@@ -219,6 +227,7 @@ export function useExit<T extends HTMLElement = HTMLDivElement>(onClose: () => v
       // for a tenth of a second or more, then went in two or three frames. this way its fade is
       // under way before that work starts, and the camera follows a frame behind
       close();
+      closing = null;
       const run = () => {
         if (pending.current !== run) return;
         pending.current = null;

@@ -37,6 +37,7 @@ import {
 } from './address';
 import { ROSTER } from '../rulers/roster';
 import { ALL_REGION_IDS } from '../types';
+import world from '../data/world/generated/world.gen.json';
 
 const CANNAE = 'cannae-216bce';
 const PROTO_NAMES = ['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty', '__defineGetter__'];
@@ -778,6 +779,8 @@ describe('the history a ruler’s layers write', () => {
   });
 });
 
+const POWERS = (world as { polities: { id: string }[] }).polities.map((p) => p.id);
+
 describe('what is open over the map, in an entry', () => {
   const open = (x: unknown) => entryOver({ over: { page: 'p', trail: [''], open: x } })?.open;
 
@@ -785,7 +788,7 @@ describe('what is open over the map, in an entry', () => {
     for (const x of ['menu', 'list', 'stops', 'paths', 'mistakes', 'glance', 'about', 'search', 'help', 'key', 'lens']) expect(open([x]), x).toEqual([x]);
     for (const id of ALL_REGION_IDS) expect(open([`land:${id}`]), id).toEqual([`land:${id}`]);
     expect(open(['land:syria', 'lens', 'search'])).toEqual(['land:syria', 'lens', 'search']);
-    expect(open(['power:parthia'])).toEqual(['power:parthia']);
+    for (const id of POWERS) expect(open([`power:${id}`]), id).toEqual([`power:${id}`]);
   });
 
   it('is nothing where any of it is not', () => {
@@ -809,9 +812,9 @@ describe('what is open over the map, in an entry', () => {
   });
 
   it('has room in a trail for the longest of it', () => {
-    const longest = [...ALL_REGION_IDS].sort((a, b) => b.length - a.length)[0];
+    const longest = [...ALL_REGION_IDS.map((id) => `land:${id}`), ...POWERS.map((id) => `power:${id}`)].sort((a, b) => b.length - a.length)[0];
     const ruler = [...ROSTER].sort((a, b) => b.id.length - a.id.length)[0].id;
-    const code = layerCode({ rulers: { ruler }, story: { id: ruler, chain: false, bare: false }, open: [`land:${longest}`, 'lens', 'mistakes', 'search', 'help'] });
+    const code = layerCode({ rulers: { ruler }, story: { id: ruler, chain: false, bare: false }, open: [longest, 'key', 'lens', 'mistakes', 'search', 'help'] });
     expect(code.length).toBeLessThanOrEqual(100);
     expect(entryOver({ over: { page: 'p', trail: [code] } })?.trail).toEqual([code]);
   });
