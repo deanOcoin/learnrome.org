@@ -400,11 +400,13 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const clearLens = () => {
     if (lensAside) requestLens({ close: true });
   };
-  // it is back at once under the finger that closed the lens: the second press of a double tap on the
-  // lens's x landed on it, and took the reader to the top of the text
+  // it goes from under the finger that opens the lens, the globe's buttons slide and the timeline widens
+  // there, and it is back under the one that closes it: the second press of a double tap on its Compare row
+  // reached the map, which dived at it, or the timeline, which went to another century, and one on the
+  // lens's x took the reader to the top of the text. for a moment at either end a press does nothing
   const wasAside = useRef(false);
   useLayoutEffect(() => {
-    if (wasAside.current && !lensAside) window.setTimeout(guardPresses(), 450);
+    if (wasAside.current !== lensAside) window.setTimeout(guardPresses(), lensAside ? 600 : 450);
     wasAside.current = lensAside;
   }, [lensAside]);
   // on a desktop the offer is a title and its ways in at the low left, with no box, and the globe
@@ -1537,9 +1539,6 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           </SideReader>
           </FollowsDrag>
           </div>
-          {/* the reading and the globe's buttons move out from under the finger that asked for the lens:
-              for a moment a press on the map does nothing (lens.css) */}
-          {lensAside && <div aria-hidden="true" className="lens-catch absolute inset-x-0" style={{ top: topH, bottom: timelineH + GAP }} />}
           {/* clear of the notch at either side (a phone on its side reports about 59px), and on a
               phone on its side, under the globe only while the reading is open beside it */}
           <div

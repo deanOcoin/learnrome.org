@@ -482,12 +482,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   const giveBack = () => {
     const back = lensOpener.current;
     lensOpener.current = null;
-    const home = () => {
-      if (back?.isConnected && (!document.activeElement || document.activeElement === document.body)) back.focus({ preventScroll: true });
+    const home = (tries: number) => {
+      if (!back?.isConnected || (document.activeElement && document.activeElement !== document.body)) return;
+      back.focus({ preventScroll: true });
+      // (on a phone on its side the reading it stands in is still on its way back, and cannot take it yet)
+      if (document.activeElement !== back && tries > 0) window.setTimeout(() => home(tries - 1), 40);
     };
-    home();
-    // (on a phone on its side the reading it stands in is still on its way back)
-    window.setTimeout(home, 60);
+    home(12);
   };
   /** the lens asked for is placed (or not): open it, or say it stays shut */
   const finishLens = (l: LensAt | null) => {
