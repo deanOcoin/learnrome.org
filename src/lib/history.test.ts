@@ -70,4 +70,20 @@ describe('history writes', () => {
     expect(write).toContain('writeEntry(');
     expect(write).not.toMatch(DIRECT);
   });
+
+  it('everything else that opens over the map is in one list, which the history follows', async () => {
+    const files = await sources();
+    const text = files.get('lib/useAppState.ts')!;
+    // a sheet with a state of its own would be one that Back walks past: each is in the list, by a name it can be opened by
+    const sheets = [...text.matchAll(/^ {2}const \[show\w+, setShow\w+\] = (.*)$/gm)].map((m) => m[1]);
+    for (const s of sheets) expect(s).toMatch(/^useSheet\('[a-z]+', open, put\);$/);
+    const names = sheets.map((s) => /'([a-z]+)'/.exec(s)![1]);
+    const known = /const SHEETS = \[(.*?)\]/.exec(files.get('lib/address.ts')!)![1].match(/[a-z]+/g)!;
+    expect([...names, 'lens'].sort()).toEqual([...known].sort());
+    // and the shell keeps none of its own
+    expect(files.get('components/AppShell.tsx')).not.toMatch(/\[(menu|list|stopsOpen|\w*[sS]heet(?:Open|Up)?|show\w+), set\w+\] = useState/);
+    expect(text).toMatch(/useEffect\(\(\) => followOpen\(\), \[open, layers, index/);
+    const follow = text.split('\n  const ').find((d) => d.startsWith('followOpen = useCallback('));
+    expect(follow).toContain('writeLayers(');
+  });
 });

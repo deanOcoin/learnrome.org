@@ -10,23 +10,31 @@ import { snapToEvent } from './dateParser';
 import {
   NO_LAYERS,
   addressFor,
+  entriesOver,
   entryAway,
+  entryKept,
   entryOf,
   entryOver,
   entryTop,
   entryTour,
   layerCode,
   layersOf,
+  leftEntry,
+  mendEntry,
   planLayers,
   resolveEventId,
   resolveRulerId,
   rulersAddressed,
   trailingYear,
+  tryEntry,
+  withOpen,
   writeEntry,
+  type Entry,
   type EntryState,
   type Layers,
 } from './address';
 import { ROSTER } from '../rulers/roster';
+import { ALL_REGION_IDS } from '../types';
 
 const CANNAE = 'cannae-216bce';
 const PROTO_NAMES = ['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty', '__defineGetter__'];
@@ -441,6 +449,56 @@ describe('writeEntry', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('notices chrome ignoring an entry at the address of the one before, by its state', () => {
+    // the menu opened just after a long drag along the timeline
+    const b = start();
+    Object.defineProperty(window.history, 'state', { get: () => b.state });
+    b.refuse = 'ignore';
+    expect(writeEntry('push', { over: { page: 'p', trail: [''], open: ['menu'] } }, to('a'))).toBe(false);
+    b.refuse = null;
+    vi.advanceTimersByTime(1_000);
+    expect(b.entries.length).toBe(2);
+    expect(layersOf('', b.state)).toEqual({ ...NO_LAYERS, open: ['menu'] });
+  });
+
+  it('knows what the entry it left said, once Back has landed on another', () => {
+    const b = start();
+    Object.defineProperty(window.history, 'state', { get: () => b.state });
+    writeEntry('push', { tour: 'x', base: 7 }, to('b'));
+    b.back();
+    expect(leftEntry()).toEqual({ state: { tour: 'x', base: 7 }, href: to('b').href });
+    expect(leftEntry()).toEqual({ state: {}, href: to('a').href });
+  });
+
+  it('counts a write it is keeping as what the entry says, and lets it go as Back leaves that entry', () => {
+    // a long drag in safari: the last entry it came to is on the screen, and not in the address yet
+    const b = start();
+    writeEntry('push', { base: 7 }, to('b'));
+    b.refuse = 'throw';
+    writeEntry('replace', { base: 7 }, to('c'));
+    expect(entryKept()).toBe(true);
+    b.back();
+    expect(leftEntry()).toEqual({ state: { base: 7 }, href: to('c').href });
+    expect(entryKept()).toBe(false);
+    b.refuse = null;
+    vi.advanceTimersByTime(20_000);
+    expect(b.entries.map((e) => e.href)).toEqual([to('a').href, to('b').href]);
+  });
+
+  it('makes a write that can be asked again now or not at all', () => {
+    const b = start();
+    b.refuse = 'throw';
+    expect(tryEntry('push', { tour: 'x' }, to('b'))).toBe(false);
+    expect(entryKept()).toBe(false);
+    // nor over one that is still kept: it was worked out from an address that is behind
+    writeEntry('replace', null, to('c'));
+    b.refuse = null;
+    expect(tryEntry('push', { tour: 'x' }, to('b'))).toBe(false);
+    vi.advanceTimersByTime(1_000);
+    expect(tryEntry('push', { tour: 'x' }, to('d'))).toBe(true);
+    expect(b.entries.map((e) => e.href)).toEqual([to('c').href, to('d').href]);
+  });
+
   it('takes a later write of state alone into the one it keeps', () => {
     const b = start();
     b.refuse = 'ignore';
@@ -715,5 +773,393 @@ describe('the history a ruler’s layers write', () => {
     }
     // a chain starting where a story already plays is a change
     expect(planLayers(story('trajan'), story('trajan', { chain: true }), {}, HREF, PAGE)?.how).toBe('replace');
+  });
+});
+
+describe('what is open over the map, in an entry', () => {
+  const open = (x: unknown) => entryOver({ over: { page: 'p', trail: [''], open: x } })?.open;
+
+  it('is every sheet, the key, the lens, any land and anything shaped like a power', () => {
+    for (const x of ['menu', 'list', 'stops', 'paths', 'mistakes', 'glance', 'about', 'search', 'help', 'key', 'lens']) expect(open([x]), x).toEqual([x]);
+    for (const id of ALL_REGION_IDS) expect(open([`land:${id}`]), id).toEqual([`land:${id}`]);
+    expect(open(['land:syria', 'lens', 'search'])).toEqual(['land:syria', 'lens', 'search']);
+    expect(open(['power:parthia'])).toEqual(['power:parthia']);
+  });
+
+  it('is nothing where any of it is not', () => {
+    const wrong: unknown[] = [undefined, null, 'menu', {}, [], [''], ['no-such-sheet'], ['menu', 1], [['menu']], ['land:'], ['land:atlantis'], ['land:Syria'], ['power:'], ['power:Parthia'], ['power:<img>'], ['power:a b'], [`power:${'a'.repeat(97)}`], ['constructor'], ['menu', 'menu'], ['land:syria', 'land:asia'], ['land:syria', 'power:parthia'], Array(40).fill('menu')];
+    for (const x of wrong) expect(open(x), JSON.stringify(x)?.slice(0, 60)).toBeUndefined();
+  });
+
+  it('opens nothing for a link, whatever its address says', () => {
+    for (const q of ['?e=cannae-216bce&open=menu', '?open=search', '?e=cannae-216bce&land=syria']) expect(layersOf(q, null)).toEqual(NO_LAYERS);
+  });
+
+  it('keeps one land’s or power’s page, in the place of the one before it', () => {
+    expect(withOpen([], 'menu', true)).toEqual(['menu']);
+    expect(withOpen(['land:syria', 'lens'], 'land:asia', true)).toEqual(['land:asia', 'lens']);
+    expect(withOpen(['land:syria', 'lens'], 'power:parthia', true)).toEqual(['power:parthia', 'lens']);
+    // clearing either clears the page, whichever it is
+    expect(withOpen(['lens', 'power:parthia'], 'land:', false)).toEqual(['lens']);
+    // nothing to do is the same list, so nothing draws again for it
+    const same = ['land:syria', 'menu'];
+    for (const [what, on] of [['menu', true], ['land:syria', true], ['search', false]] as const) expect(withOpen(same, what, on)).toBe(same);
+  });
+
+  it('has room in a trail for the longest of it', () => {
+    const longest = [...ALL_REGION_IDS].sort((a, b) => b.length - a.length)[0];
+    const ruler = [...ROSTER].sort((a, b) => b.id.length - a.id.length)[0].id;
+    const code = layerCode({ rulers: { ruler }, story: { id: ruler, chain: false, bare: false }, open: [`land:${longest}`, 'lens', 'mistakes', 'search', 'help'] });
+    expect(code.length).toBeLessThanOrEqual(100);
+    expect(entryOver({ over: { page: 'p', trail: [code] } })?.trail).toEqual([code]);
+  });
+});
+
+describe('the history that what is open over the map writes', () => {
+  const HREF = 'https://learnrome.org/?e=cannae-216bce';
+  const ZAMA = 'zama-202bce';
+  const ACTIUM = 'actium-31bce';
+  const list: Layers = { rulers: { ruler: null }, story: null };
+  const page = (ruler: string): Layers => ({ rulers: { ruler }, story: null });
+  const story = (id: string): Layers => ({ rulers: null, story: { id, chain: false, bare: true } });
+
+  // a browser's history and the app over it, as useAppState has them: what is open is followed
+  // (planLayers), a move takes the place of what was open (entriesOver), and an entry landed on is
+  // put right from the one it was left by (mendEntry). the entries of one event share a base, and
+  // one over the event's own says how far down its reading the reader was while the two agree
+  function app() {
+    const entries: Entry[] = [{ state: {}, href: HREF }];
+    let at = 0;
+    let load = 'one';
+    let bases = 0;
+    let writes = 0;
+    let event = CANNAE;
+    let tour: string | undefined;
+    let on: Layers = NO_LAYERS;
+    const search = () => new URL(entries[at].href).search;
+    const says = () => layersOf(search(), entries[at].state);
+    const write = (how: 'push' | 'replace', state: EntryState | null, href: string) => {
+      writes++;
+      if (how === 'push') entries.splice(++at);
+      // as the browser keeps it: a copy, with nothing undefined in it
+      entries[at] = { state: JSON.parse(JSON.stringify(state ?? {})), href };
+    };
+    const address = (id: string) => {
+      const url = addressFor(entries[at].href, NO_LAYERS);
+      url.searchParams.set('e', id);
+      return url.href;
+    };
+    const step = (delta: number) => {
+      const left = entries[at];
+      at += delta;
+      expect(entries[at], 'past the end of the history').toBeDefined();
+      if (left.state.base == null || left.state.base !== entries[at].state.base) return false;
+      const mended = mendEntry(entries[at], left);
+      if (mended) write('replace', mended.state, mended.url.href);
+      return true;
+    };
+    const follow = () => {
+      for (let k = 0; k < 12; k++) {
+        const { state, href } = entries[at];
+        const plan = planLayers(says(), on, state, href, load);
+        if (!plan) return;
+        if (plan.how === 'go') expect(step(plan.delta), 'a Back of its own that left the event').toBe(true);
+        else if (plan.how === 'replace') write('replace', plan.state, plan.url.href);
+        else {
+          const base = state.base ?? ++bases;
+          if (state.base == null) write('replace', { ...state, top: 0, base }, href);
+          write('push', { ...plan.state, top: 0, base }, plan.url.href);
+        }
+      }
+      throw new Error('the history never came to rest');
+    };
+    const w = {
+      entries,
+      get at() {
+        return at;
+      },
+      get event() {
+        return event;
+      },
+      get tour() {
+        return tour;
+      },
+      get open() {
+        return layerCode(on);
+      },
+      get writes() {
+        return writes;
+      },
+      /** what each entry shows, the one the browser is on in brackets */
+      get trail() {
+        return entries.map((e, i) => {
+          const code = layerCode(layersOf(new URL(e.href).search, e.state));
+          const t = `${new URL(e.href).searchParams.get('e')!.split('-')[0]}${code && ` ${code}`}`;
+          return i === at ? `[${t}]` : t;
+        });
+      },
+      /** the screen changes, and the history after it */
+      put(what: string, opened = true) {
+        on = { ...on, open: withOpen(on.open ?? [], what, opened) };
+        follow();
+      },
+      /** one sheet opened from another as that one goes: followed once it has gone */
+      swap(was: string, what: string) {
+        on = { ...on, open: withOpen(withOpen(on.open ?? [], what, true), was, false) };
+        follow();
+      },
+      over(l: Layers) {
+        on = { ...l, open: on.open };
+        follow();
+      },
+      /** what is open and the rulers, changed at once */
+      set(l: Layers) {
+        on = l;
+        follow();
+      },
+      move(id: string, { push = true, stays = [] as string[], path = tour } = {}) {
+        event = id;
+        tour = path;
+        const made: EntryState = tour ? { tour } : {};
+        const n = entriesOver(search(), entries[at].state);
+        const { base, over, top } = entries[at].state;
+        const url = address(id);
+        if (!push) write('replace', n ? { ...made, base, over } : made, url);
+        else if (n === 1 && top === 0) write('replace', { ...made, base: ++bases }, url);
+        else {
+          if (n) expect(step(-n), 'a Back of its own that left the event').toBe(true);
+          write('push', made, url);
+        }
+        on = { ...NO_LAYERS, open: (on.open ?? []).filter((o) => stays.includes(o)) };
+        follow();
+      },
+      leavePath() {
+        tour = undefined;
+        const state = { ...entries[at].state };
+        delete state.tour;
+        delete state.top;
+        write('replace', state, entries[at].href);
+      },
+      /** the reader's own Back or Forward */
+      go(delta: number) {
+        if (!step(delta)) {
+          event = new URL(entries[at].href).searchParams.get('e')!;
+          tour = entries[at].state.tour;
+        }
+        on = says();
+        follow();
+      },
+      reload() {
+        load = `${load}+`;
+        on = { ...says(), open: [] };
+        follow();
+      },
+    };
+    return w;
+  }
+
+  it('makes an entry for each thing opened, and Back closes them one at a time, the last first', () => {
+    const w = app();
+    w.move(ZAMA);
+    w.put('land:syria');
+    w.put('lens');
+    w.put('search');
+    expect(w.trail).toEqual(['cannae', 'zama', 'zama land:syria|', 'zama land:syria|lens|', '[zama land:syria|lens|search|]']);
+    const seen: string[] = [];
+    for (let k = 0; k < 4; k++) {
+      w.go(-1);
+      seen.push(`${w.event} ${w.open}`);
+    }
+    expect(seen).toEqual([`${ZAMA} land:syria|lens|`, `${ZAMA} land:syria|`, `${ZAMA} `, `${CANNAE} `]);
+  });
+
+  it('leaves nothing behind when a thing is closed by its own button, ten times over', () => {
+    const w = app();
+    w.move(ZAMA);
+    for (const what of ['menu', 'search', 'land:syria', 'lens', 'paths']) {
+      for (let k = 0; k < 10; k++) {
+        w.put(what);
+        expect(w.at).toBe(2);
+        w.put(what, false);
+        expect(w.at, what).toBe(1);
+      }
+    }
+    w.go(-1);
+    expect(w.event).toBe(CANNAE);
+    // safari allows a hundred writes in ten seconds: one to open a thing, none to close it
+    expect(w.writes).toBeLessThanOrEqual(2 + 50);
+  });
+
+  it('closes everything at once by going Back as far as it must', () => {
+    const w = app();
+    w.move(ZAMA);
+    w.put('land:syria');
+    w.put('lens');
+    w.put('search');
+    w.set({ ...NO_LAYERS, open: [] });
+    expect(w.trail.slice(0, 2)).toEqual(['cannae', '[zama]']);
+  });
+
+  it('gives a sheet opened from another the entry of the one it came from', () => {
+    const w = app();
+    w.put('menu');
+    w.swap('menu', 'glance');
+    w.swap('glance', 'about');
+    expect(w.trail).toEqual(['cannae', '[cannae about|]']);
+    w.go(-1);
+    expect([w.event, w.open]).toEqual([CANNAE, '']);
+    // and the rulers, which have an address
+    w.put('menu');
+    w.set({ ...list, open: [] });
+    expect(w.trail).toEqual(['cannae', '[cannae r]']);
+    w.over(page('trajan'));
+    w.go(-1);
+    w.go(-1);
+    expect(w.trail[0]).toBe('[cannae]');
+  });
+
+  it('writes a move over the entries of what was open, so Back from it is the entry before, plain', () => {
+    const w = app();
+    w.put('search');
+    w.move(ZAMA);
+    expect(w.trail).toEqual(['cannae', '[zama]']);
+    w.put('land:syria');
+    w.put('lens');
+    w.put('search');
+    w.move(ACTIUM);
+    expect(w.trail).toEqual(['cannae', 'zama', '[actium]']);
+    w.go(-1);
+    expect([w.event, w.open]).toEqual([ZAMA, '']);
+  });
+
+  it('keeps what stays open over the entry a move opened, one entry each', () => {
+    const w = app();
+    w.put('land:syria');
+    w.move(ZAMA, { stays: ['land:syria'] });
+    w.move(ACTIUM, { stays: ['land:syria'] });
+    expect(w.trail).toEqual(['cannae', 'zama', 'actium', '[actium land:syria|]']);
+    w.put('lens');
+    w.move(CANNAE, { stays: ['land:syria', 'lens'] });
+    expect(w.trail).toEqual(['cannae', 'zama', 'actium', 'cannae', 'cannae land:syria|', '[cannae land:syria|lens|]']);
+  });
+
+  it('leaves the entry where a drag or a play-through came to rest under the lens, however it closes', () => {
+    for (const close of ['back', 'button', 'move'] as const) {
+      const w = app();
+      w.put('lens');
+      w.move(ZAMA, { stays: ['lens'] });
+      // the rest of the drag writes over the last entry only
+      w.move(ACTIUM, { push: false, stays: ['lens'] });
+      expect(w.trail, close).toEqual(['cannae', 'zama', '[actium lens|]']);
+      if (close === 'back') w.go(-1);
+      else if (close === 'button') w.put('lens', false);
+      else {
+        w.move(CANNAE);
+        expect(w.trail).toEqual(['cannae', 'actium', '[cannae]']);
+        w.go(-1);
+      }
+      expect([w.event, w.open], close).toEqual([ACTIUM, '']);
+      w.go(-1);
+      expect(w.event, close).toBe(CANNAE);
+    }
+  });
+
+  it('takes a thing closed from under another out of the history, and Back never opens it again', () => {
+    const w = app();
+    w.put('lens');
+    w.put('land:syria');
+    w.put('lens', false);
+    expect(w.trail[w.at]).toBe('[cannae land:syria|]');
+    expect(w.at).toBe(1);
+    w.go(-1);
+    expect([w.event, w.open, w.at]).toEqual([CANNAE, '', 0]);
+    // the lens goes as a story takes the globe
+    w.put('lens');
+    w.over(story('trajan'));
+    w.put('lens', false);
+    expect(w.trail[w.at]).toBe('[cannae b:trajan]');
+    w.go(-1);
+    expect([w.open, w.at]).toEqual(['', 0]);
+    // another land chosen in the search over a land's page
+    w.put('land:syria');
+    w.put('search');
+    w.set({ ...NO_LAYERS, open: ['land:asia'] });
+    expect(w.trail[w.at]).toBe('[cannae land:asia|]');
+    w.go(-1);
+    expect([w.open, w.at]).toEqual(['', 0]);
+  });
+
+  it('opens again what Back closed when the reader goes Forward', () => {
+    const w = app();
+    w.put('land:syria');
+    w.put('search');
+    w.go(-1);
+    w.go(-1);
+    w.go(1);
+    expect(w.open).toBe('land:syria|');
+    w.go(1);
+    expect(w.open).toBe('land:syria|search|');
+  });
+
+  it('keeps a path running through whatever is opened and closed, and lets it go where it was left', () => {
+    const w = app();
+    w.put('paths');
+    w.move(ZAMA, { path: 'x' });
+    w.put('stops');
+    w.go(-1);
+    expect(w.tour).toBe('x');
+    w.put('menu');
+    w.put('menu', false);
+    expect(w.entries[w.at].state.tour).toBe('x');
+    // left from the list of its stops: the event's own entry no longer says it, so Back to it won't pick it up
+    w.put('stops');
+    w.leavePath();
+    w.put('stops', false);
+    expect(w.entries[w.at].state.tour).toBeUndefined();
+    expect(w.trail[w.at]).toBe('[zama]');
+  });
+
+  it('has nothing open after a reload, and nothing left for Back to do twice', () => {
+    const w = app();
+    w.move(ZAMA);
+    w.put('land:syria');
+    w.put('search');
+    w.reload();
+    expect([w.trail[1], w.at]).toEqual(['[zama]', 1]);
+    w.go(-1);
+    expect(w.event).toBe(CANNAE);
+    // the rulers are in the address, and a reload keeps them
+    w.put('land:syria');
+    w.over(list);
+    w.reload();
+    expect(w.trail[w.at]).toBe('[cannae r]');
+    w.go(-1);
+    expect([w.event, w.open, w.at]).toEqual([CANNAE, '', 0]);
+  });
+
+  it('puts the rulers over what is open, and Back returns to them from an entry they opened', () => {
+    const w = app();
+    w.put('land:syria');
+    w.over(list);
+    w.over(page('trajan'));
+    expect(entriesOver(new URL(w.entries[w.at].href).search, w.entries[w.at].state)).toBe(0);
+    w.move(ACTIUM);
+    expect(w.trail).toEqual(['cannae', 'cannae land:syria|', 'cannae land:syria|r', 'cannae land:syria|r:trajan', '[actium]']);
+    w.go(-1);
+    expect([w.event, w.open]).toEqual([CANNAE, 'land:syria|r:trajan']);
+    // search over a ruler's page: another ruler takes its place, and an entry leaves the page under it
+    w.put('search');
+    expect(entriesOver(new URL(w.entries[w.at].href).search, w.entries[w.at].state)).toBe(1);
+    w.set({ ...page('hadrian'), open: ['land:syria'] });
+    expect(w.trail[w.at]).toBe('[cannae land:syria|r:hadrian]');
+    w.go(-1);
+    expect(w.open).toBe('land:syria|r');
+  });
+
+  it('writes over an entry whose own is not known to be under it', () => {
+    const state: EntryState = { over: { page: 'an-earlier-load', trail: ['', 'land:syria|'], open: ['land:syria', 'search'] } };
+    expect(planLayers({ ...NO_LAYERS, open: ['land:syria', 'search'] }, { ...NO_LAYERS, open: ['land:syria'] }, state, HREF, 'this-load')?.how).toBe('replace');
+    // a base says it is, whichever load of the page made them
+    expect(planLayers({ ...NO_LAYERS, open: ['land:syria', 'search'] }, { ...NO_LAYERS, open: ['land:syria'] }, { ...state, base: 1 }, HREF, 'this-load')).toEqual({ how: 'go', delta: -1 });
   });
 });

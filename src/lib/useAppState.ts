@@ -1,6 +1,6 @@
 // all app state in one place so the desktop and mobile shells are pure presentation
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { EVENTS, eventIndexById } from '../data/events';
 import { usePrefetchNeighbours } from './prose';
 import { buildControlTimeline } from './resolveControl';
@@ -19,22 +19,31 @@ import {
   NO_LAYERS,
   PAGE,
   addressFor,
+  entriesOver,
   entryAway,
+  entryKept,
   entryOf,
   entryTop,
   entryTour,
+  isPage,
   layersOf,
+  leftEntry,
+  mendEntry,
   planLayers,
   resolveEventId,
   resolveRulerId,
   rulersAddressed,
   sameLayers,
   stepBack,
+  tryEntry,
+  withOpen,
   writeEntry,
   type Away,
   type EntryState,
   type Layers,
+  type Sheet,
 } from './address';
+import { lensOpen, requestLens, subscribeLens } from './lensBridge';
 import type { CardTarget } from './globeCard';
 import type { GlobeStoryPort } from '../globe/storyTypes';
 import { loadRulerIndex, useRulerIndex } from './rulers';
@@ -65,10 +74,15 @@ export interface Arrival {
   by: 'start' | 'step' | 'play' | 'scrub' | 'jump' | 'history' | 'return';
 }
 
-/** an entry's state with one thing taken out of it, or null when nothing is left */
+/**
+ * an entry's state with one thing taken out of it, or null when nothing is left. how far down the
+ * reading was goes too: it is written again as the entry is left, and an entry over the event's own
+ * that has lost it says the two no longer agree (writeMove)
+ */
 function entryWithout(key: keyof EntryState): EntryState | null {
   const rest = { ...entryState() };
   delete rest[key];
+  delete rest.top;
   return Object.keys(rest).length ? rest : null;
 }
 
@@ -219,6 +233,22 @@ export const holdGo = (h: Hold, now: number): Hold => (h.since != null ? h : { l
 /** when playback goes on, or null while the hold stands */
 export const holdDue = (h: Hold): number | null => (h.since == null ? null : h.since + h.left);
 
+// a finger is the main pointer: a phone or a tablet, asked of the device and never the user-agent
+const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+/**
+ * what Back closes. every sheet, on any device; the key, the lens and a land's page only under a
+ * finger. on a desktop those stand beside the entry and stay as it changes, and Back goes through
+ * the entries
+ */
+const backCloses = (what: string): boolean => TOUCH || !(what === 'key' || what === 'lens' || isPage(what));
+
+type Toggle = boolean | ((was: boolean) => boolean);
+
+/** a sheet's place in the list of what is open, as the useState pair it would be on its own */
+function useSheet(what: Sheet, open: readonly string[], put: (what: string, on: Toggle) => void) {
+  return [open.includes(what), useCallback((on: Toggle) => put(what, on), [what, put])] as const;
+}
+
 export function useAppState() {
   const [index, setIndexRaw] = useState(initialIndex);
   const [depth, setDepthRaw] = useState<ReadingDepth>(() => {
@@ -226,18 +256,29 @@ export function useAppState() {
     const d = readStored(LS_DEPTH);
     return d === 'brief' || d === 'full' ? d : 'full';
   });
-  const [selectedRegion, setSelectedRegionRaw] = useState<RegionId | null>(null);
-  const [selectedPolity, setSelectedPolityRaw] = useState<string | null>(null);
+  // what is open over the map besides the rulers and a story, in the order it was opened: the
+  // sheets, the key, the time lens, a land's or a power's page in the reading (Layers.open). one
+  // list, so the browser's history can follow it and Back closes the last thing opened (followOpen).
+  // a reload closes them, as it always has. a link that names no event we can find opens search on
+  // its words
+  const [open, setOpenRaw] = useState<readonly string[]>(() => {
+    const words = missedLink(window.location.search);
+    if (words !== null) seedSearch(words);
+    return words !== null ? ['search'] : [];
+  });
+  const openRef = useRef(open);
+  const setOpen = useCallback((next: readonly string[]) => {
+    openRef.current = next;
+    setOpenRaw(next);
+  }, []);
+  const put = useCallback((what: string, on: Toggle) => setOpen(withOpen(openRef.current, what, typeof on === 'function' ? on(openRef.current.includes(what)) : on)), [setOpen]);
   // one thing is selected at a time: a corpus region or a polity of the wider world
   // clearing either one clears the selection, so jumps, tours, search and Esc let go of a polity too
-  const setSelectedRegion = useCallback((r: RegionId | null) => {
-    setSelectedRegionRaw(r);
-    setSelectedPolityRaw(null);
-  }, []);
-  const setSelectedPolity = useCallback((p: string | null) => {
-    setSelectedPolityRaw(p);
-    setSelectedRegionRaw(null);
-  }, []);
+  const page = open.find(isPage) ?? '';
+  const selectedRegion = page.startsWith('land:') ? (page.slice(5) as RegionId) : null;
+  const selectedPolity = page.startsWith('power:') ? page.slice(6) : null;
+  const setSelectedRegion = useCallback((r: RegionId | null) => put(`land:${r ?? ''}`, r !== null), [put]);
+  const setSelectedPolity = useCallback((p: string | null) => put(`power:${p ?? ''}`, p !== null), [put]);
   // a region's or a power's history is open in the reader
   const lookupRef = useRef(false);
   lookupRef.current = !!(selectedRegion || selectedPolity);
@@ -267,7 +308,7 @@ export function useAppState() {
   // after Back or Forward, the place in the reading to return to
   const [restore, setRestore] = useState<{ id: string; top: number } | null>(null);
   const [playMs, setPlayMs] = useState(4000);
-  const [showHelp, setShowHelp] = useState(false);
+  const [showHelp, setShowHelp] = useSheet('help', open, put);
   const [tagFilter, setTagFilter] = useState<Tag | 'all'>('all');
   // a path survives a reload the way the reader's place does: the entry says which one was
   // running (a reload used to drop it, and Back to the stop before would then bring it back)
@@ -291,15 +332,17 @@ export function useAppState() {
   // path, a look of their own, or any move to another event
   const [opening, setOpening] = useState(() => opensOnOpening(window.location.search, !!readStored(LS_VISITED)));
   const endOpening = useCallback(() => setOpening(false), []);
-  const [showLanding, setShowLanding] = useState(false);
-  const [showMisconceptions, setShowMisconceptions] = useState(false);
-  const [showGlance, setShowGlance] = useState(false);
-  const [showAbout, setShowAbout] = useState(false);
-  const [showPalette, setShowPalette] = useState(() => {
-    const words = missedLink(window.location.search);
-    if (words !== null) seedSearch(words);
-    return words !== null;
-  });
+  const [showLanding, setShowLanding] = useSheet('paths', open, put);
+  const [showMisconceptions, setShowMisconceptions] = useSheet('mistakes', open, put);
+  const [showGlance, setShowGlance] = useSheet('glance', open, put);
+  const [showAbout, setShowAbout] = useSheet('about', open, put);
+  const [showPalette, setShowPalette] = useSheet('search', open, put);
+  // the menu, 'Every event, in order', the stops of the path being walked and the key to the globe,
+  // which the shell draws
+  const [showMenu, setShowMenu] = useSheet('menu', open, put);
+  const [showList, setShowList] = useSheet('list', open, put);
+  const [showStops, setShowStops] = useSheet('stops', open, put);
+  const [showKey, setShowKey] = useSheet('key', open, put);
   const paletteOpen = useRef(false);
   paletteOpen.current = showPalette;
   // the rulers (the list, or a ruler's page) and a story playing over them: what the address says
@@ -315,9 +358,9 @@ export function useAppState() {
     drawn.current = l;
     setLayersRaw(l);
   }, []);
-  // a Back this page asked the browser for (a layer closed by a button) that hasn't landed yet,
-  // and what the reader has chosen meanwhile, written from where it lands
-  const going = useRef<{ want: Layers; timer: number } | null>(null);
+  // a Back this page asked the browser for (a layer closed by a button, or left by a move) that
+  // hasn't landed yet, and the move's own entry, written from where it lands
+  const going = useRef<{ timer: number; move?: { state: EntryState | null; url: URL } } | null>(null);
   // the globe's story port, from the shell, which holds the globe (storyGlobe)
   const globeSource = useRef<(() => GlobeStoryPort | null) | null>(null);
   // a link to a ruler that names no event, on a browser with no event of its own to open: the
@@ -351,29 +394,82 @@ export function useAppState() {
 
   // ---------------------------------------------------------------- the rulers and their stories
 
-  // the history write for a change of layers (planLayers). Back is asked for, not waited on: the
-  // screen changes at once, and the address follows when the browser lands (onPop)
-  const writeLayers = useCallback((from: Layers, to: Layers, force = false) => {
-    const entry = entryOf(window.history.state);
-    const step = planLayers(from, to, entry, window.location.href, PAGE, force);
-    if (!step) return;
-    if (step.how === 'go') {
-      // a browser that never lands (a step it won't take) has the entry written over instead
-      const timer = window.setTimeout(() => {
-        const g = going.current;
-        going.current = null;
-        if (g) writeLayers(layersOf(window.location.search, window.history.state), g.want, true);
-      }, 1500);
-      going.current = { want: to, timer };
-      stepBack(step.delta);
-      return;
-    }
-    if (step.how === 'push') {
-      // the entry being left remembers how far down its reading the reader was, as a move does
-      writeEntry('replace', { ...entry, top: readingTop(EVENTS[indexRef.current].id) });
-    }
-    writeEntry(step.how, step.state, step.url);
+  // what is open, as the history keeps it
+  const layersNow = useCallback((): Layers => ({ rulers: layersRef.current.rulers, story: layersRef.current.story, open: openRef.current.filter(backCloses) }), []);
+
+  // Back, asked for and not waited on: the screen has changed already, and the address follows when
+  // the browser lands (onPop)
+  const leap = useCallback((delta: number, move?: { state: EntryState | null; url: URL }) => {
+    // a browser that never lands (a step it won't take) has the entry written over instead
+    const timer = window.setTimeout(() => {
+      const g = going.current;
+      going.current = null;
+      if (g?.move) writeEntry('replace', g.move.state, g.move.url);
+      writeLayers(layersNow(), true);
+    }, 1500);
+    going.current = { timer, move };
+    stepBack(delta);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // the next history write toward these layers (planLayers): true if it landed, and there may be
+  // more (one for each thing opened), false with nothing to write or a Back on its way, null if the
+  // browser refused it
+  const writeLayers = useCallback((to: Layers, force = false): boolean | null => {
+    const entry = entryState();
+    const step = planLayers(layersOf(window.location.search, entry), to, entry, window.location.href, PAGE, force);
+    if (!step) return false;
+    if (step.how === 'go') {
+      leap(step.delta);
+      return false;
+    }
+    if (force) return writeEntry(step.how, step.state, step.url);
+    if (step.how === 'replace') return tryEntry(step.how, step.state, step.url) || null;
+    // the entry being left remembers how far down its reading the reader was, as a move does. the
+    // one over it says the same, and that the two are of one event
+    const top = readingTop(EVENTS[indexRef.current].id);
+    const base = entry.base ?? Date.now();
+    if ((entry.base == null || entryTop(entry) !== top) && !tryEntry('replace', { ...entry, top, base }, window.location.href)) return null;
+    return tryEntry(step.how, { ...step.state, top, base }, step.url) || null;
+  }, [leap]);
+
+  // the history follows what is open, once the screen has it. a sheet on its way out is waited for,
+  // so what was opened from it takes its entry: Back from the paths, opened from the menu, is the
+  // map, not the menu again. so is a browser that is refusing writes (writeEntry): the event's own
+  // comes first, and what is still open after it
+  const waiting = useRef(0);
+  const followOpen = useCallback(
+    (tries = 15) => {
+      window.clearTimeout(waiting.current);
+      if (going.current || document.querySelector('[role="dialog"][data-leaving]')) return;
+      let wrote: boolean | null = entryKept() ? null : true;
+      for (let k = 0; k < 8 && wrote; k++) wrote = writeLayers(layersNow());
+      if (wrote === null && tries > 0) waiting.current = window.setTimeout(() => followOpen(tries - 1), 1000);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [writeLayers, layersNow]
+  );
+
+  // a move to another event makes an entry of its own, so Back returns to the one being left, which
+  // remembers how far down its reading the reader was. what was open over that one had entries too:
+  // the move takes their place, and whatever stays open is written over it (followOpen)
+  const writeMove = useCallback(
+    (from: number, state: EntryState | null, url: URL) => {
+      const g = going.current;
+      // a move on its way already: this one is written in its place
+      if (g?.move) return void (g.move = { state, url });
+      const entry = entryState();
+      const top = readingTop(EVENTS[from].id);
+      const n = entriesOver(window.location.search, entry);
+      // the event's own entry is right under this one, and still says all it should
+      if (!g && n === 1 && entry.top === top) return void writeEntry('replace', { ...state, base: Date.now() }, url);
+      writeEntry('replace', { ...entry, top });
+      if (g) g.move = { state, url };
+      else if (n) leap(-n, { state, url });
+      else writeEntry('push', state, url);
+    },
+    [leap]
+  );
 
   const moveLayers = useCallback(
     (to: Layers, force = false) => {
@@ -388,11 +484,10 @@ export function useAppState() {
         playingRef.current = false;
         setPlaying(false);
       }
-      // a Back on its way: what is chosen meanwhile is written once it lands
-      if (going.current) going.current.want = to;
-      else writeLayers(from, to, force);
+      // an id put right is written over the entry at once. anything else is followed (followOpen)
+      if (force && !going.current) writeLayers({ ...to, open: layersNow().open }, true);
     },
-    [writeLayers, show]
+    [writeLayers, layersNow, show]
   );
 
   /** the rulers: the list, or a ruler's page. from a story, the story closes */
@@ -570,15 +665,13 @@ export function useAppState() {
     const state = made.away || made.tour ? made : null;
     writeStored(LS_LAST, id);
     // a step that goes nowhere (Next on the last event) shouldn't leave a duplicate entry behind
-    if (push && url.href !== window.location.href) {
-      // the entry being left remembers how far down its reading the reader was, so Back returns
-      // there rather than to the top
-      writeEntry('replace', { ...entryState(), top: readingTop(EVENTS[from].id) });
-      writeEntry('push', state, url);
-    } else {
-      writeEntry('replace', state, url);
-    }
-  }, []);
+    if (push && url.href !== window.location.href) return writeMove(from, state, url);
+    if (going.current?.move) return void (going.current.move = { state, url });
+    // with something open over the event it is the last of its entries that moves, and the event's
+    // own is put right when Back or a close returns to it (mendEntry)
+    const { base, over } = entryState();
+    writeEntry('replace', entriesOver(window.location.search, window.history.state) ? { ...state, base, over } : state, url);
+  }, [writeMove]);
 
   const setDepth = useCallback((d: ReadingDepth) => {
     // the reading is held at Short while history plays: a reader who asks for more or less has
@@ -750,10 +843,53 @@ export function useAppState() {
   /** a pointer over the offer or focus inside it: the hold stands until it leaves */
   const holdPlayOffer = useCallback((on: boolean) => setOfferHeld(on), []);
 
+  // the screen as the entry landed on has it: what Back closed is gone, and what Forward opened
+  // again is there. what Back leaves alone here (backCloses) stays as it is
+  const showEntry = useCallback(
+    (landed: Layers) => {
+      const was = openRef.current;
+      // the stops are a path's: with none running there is nothing to show
+      const open = [...was.filter((o) => !backCloses(o)), ...(landed.open ?? [])].filter((o) => o !== 'stops' || tourIdRef.current);
+      setOpen(open);
+      if (TOUCH && lensOpen() !== open.includes('lens')) requestLens(lensOpen() ? { toggle: true } : { event: EVENTS[indexRef.current].id });
+      const over: Layers = { rulers: landed.rulers, story: landed.story };
+      if (!sameLayers(over, layersRef.current)) layersRef.current = over;
+      show(layersRef.current);
+      return was.some(isPage) && !open.some(isPage);
+    },
+    [setOpen, show]
+  );
+
   // back/forward. an entry without ?e= (made before this page took charge of the address) falls
   // back the way a fresh load would, so the address and the reader never disagree
   useEffect(() => {
     function onPop() {
+      const left = leftEntry();
+      const state = entryState();
+      const landed = layersOf(window.location.search, state);
+      // a Back this page asked for: the screen shows what it was for already
+      const g = going.current;
+      going.current = null;
+      window.clearTimeout(g?.timer);
+      // Back has closed the last thing opened over the event, or Forward has opened it again: the
+      // event stays as it is, with its text, its path and what plays
+      if (left && state.base != null && state.base === left.state.base) {
+        if (!g && showEntry(landed)) {
+          // a land's or a power's page has closed: the globe comes back to the event with it, and
+          // the keyboard's place in it is kept, as Escape does
+          requestGlobe({ event: true });
+          if (document.activeElement?.closest('[data-reader-scroll], .way-back')) keepFocus(byKeys.current ? {} : { ring: false });
+        }
+        const mended = mendEntry({ state, href: window.location.href }, left);
+        if (mended) writeEntry('replace', mended.state, mended.url);
+        else if (g?.move) writeEntry('replace', { ...state, top: left.state.top });
+        if (g?.move) {
+          const n = entriesOver(window.location.search, window.history.state);
+          if (n) return leap(-n, g.move);
+          writeEntry('push', g.move.state, g.move.url);
+        }
+        return followOpen();
+      }
       const fromUrl = resolveEventId(new URLSearchParams(window.location.search).get('e'));
       const i = fromUrl >= 0 ? fromUrl : initialIndex();
       const from = indexRef.current;
@@ -766,34 +902,33 @@ export function useAppState() {
       setIndexRaw(i);
       // the next visit opens where this one was last, however the reader got there
       writeStored(LS_LAST, EVENTS[i].id);
-      // otherwise play's next tick would replace the entry Back just landed on. not for a Back
-      // this page asked for itself (a story closed by its button): nothing played behind the
-      // story, and playback carried on from a story watched at its offer has started again by
-      // the time the browser lands (its next step makes an entry of its own)
-      if (!going.current) setPlaying(false);
+      // otherwise play's next tick would replace the entry Back just landed on
+      setPlaying(false);
       // an entry is on a path if it says so: one made while a path ran (on a stop, or a look
       // away from one) is that path still running, and any other is no path at all. Back from a
       // look used to end the path and leave a row pointing at a stop of nothing; Back to before
       // the path began used to keep it whenever that event happened to be one of its stops
       const tid = entryTour(window.history.state);
       setTour((t) => (tid ? (t?.tourId === tid ? t : { tourId: tid }) : null));
-      // the rulers and a story are what the entry says: a phone's Back closes the story, then the
-      // page, then the list. a Back this page asked for has landed: what the reader chose while it
-      // was on its way is written from here, and the screen already shows it
-      const landed = layersOf(window.location.search, window.history.state);
-      const g = going.current;
-      if (g) {
-        going.current = null;
-        window.clearTimeout(g.timer);
-        if (!sameLayers(landed, g.want)) writeLayers(landed, g.want);
-        return;
-      }
-      if (!sameLayers(landed, layersRef.current)) layersRef.current = landed;
-      show(layersRef.current);
+      showEntry(landed);
+      followOpen();
     }
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [writeLayers]);
+  }, [leap, followOpen, showEntry, requestGlobe]);
+
+  // the time lens keeps its own state, on the globe (lensBridge.ts): its place in what is open
+  // follows it. closed, it is waited for a moment: a window that changed under it places it again,
+  // and one that Forward asked for takes a moment to come, or finds no room
+  const lensUp = useSyncExternalStore(subscribeLens, lensOpen, () => false);
+  const lensIn = open.includes('lens');
+  useEffect(() => {
+    if (!TOUCH || lensOpen() === lensIn) return;
+    if (!lensIn) return put('lens', true);
+    const t = window.setTimeout(() => put('lens', false), 400);
+    return () => window.clearTimeout(t);
+  }, [lensUp, lensIn, put]);
+  useEffect(() => followOpen(), [open, layers, index, followOpen]);
 
   // the way back to the reader's place, from however many looks away: the text where it was left,
   // and the globe with it (a new event is a new flight). a new entry rather than a walk back
@@ -816,9 +951,8 @@ export function useAppState() {
     const url = addressFor(window.location.href, NO_LAYERS);
     url.searchParams.set('e', a.id);
     writeStored(LS_LAST, a.id);
-    writeEntry('replace', { ...entryState(), top: readingTop(EVENTS[from].id) });
-    writeEntry('push', tourIdRef.current ? { tour: tourIdRef.current } : null, url);
-  }, []);
+    writeMove(from, tourIdRef.current ? { tour: tourIdRef.current } : null, url);
+  }, [writeMove]);
   backRef.current = backToPlace;
 
   // the reader would rather carry on from where they have got to: this is their place now
@@ -1270,6 +1404,10 @@ export function useAppState() {
     showGlance,
     showAbout,
     showPalette,
+    showMenu,
+    showList,
+    showStops,
+    showKey,
     globeRequest,
     // the rulers: null closed, ruler null the list, an id that ruler's page
     rulers: layers.rulers,
@@ -1290,6 +1428,10 @@ export function useAppState() {
     setShowGlance,
     setShowAbout,
     setShowPalette,
+    setShowMenu,
+    setShowList,
+    setShowStops,
+    setShowKey,
     requestGlobe,
     step,
     jumpEra,

@@ -151,15 +151,17 @@ interface Props {
   chip?: ReactNode;
   /** a sheet has opened over the app: the open key folds away rather than stand behind it */
   sheetUp?: boolean;
+  /** whether it is open, which the app keeps: a phone's Back folds it */
+  open: boolean;
+  onOpen: (open: boolean) => void;
 }
 
-export default function Legend({ year, control, families, veiled, onAbout, maxH, maxW, chip, sheetUp = false }: Props) {
-  const [open, setOpen] = useState(false);
+export default function Legend({ year, control, families, veiled, onAbout, maxH, maxW, chip, sheetUp = false, open, onOpen: setOpen }: Props) {
   // a sheet opened over it (the paths, search, a menu): the key is folded at once, so it is not
   // left open behind the sheet and found there when the sheet goes
   useEffect(() => {
     if (sheetUp && open) setOpen(false);
-  }, [sheetUp, open]);
+  }, [sheetUp, open, setOpen]);
   // what was built: the file the globe has fetched already, asked for as the key first opens.
   // where there is no globe there are no lines to explain
   const [works, setWorks] = useState<readonly Work[] | null>(null);

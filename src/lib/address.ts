@@ -6,6 +6,7 @@
 import { EVENTS, eventIndexById } from '../data/events';
 import { MOVED } from '../data/events/moved';
 import { TOURS } from '../data/tours';
+import { ALL_REGION_IDS } from '../types';
 import { snapToEvent } from './dateParser';
 
 /**
@@ -31,14 +32,19 @@ export interface EntryState {
   away?: Away;
   /** the path that was running when this entry was made, on a stop of it or a look away from one */
   tour?: string;
-  /** this entry opened something over the app (the rulers, a ruler's page, a story) */
+  /** this entry opened something over the app (the rulers, a ruler's page, a story, a sheet) */
   over?: Over;
+  /**
+   * shared by an event's own entry and the ones made for what was opened over it, so a Back that
+   * only closes something is told from one that leaves the event
+   */
+  base?: number;
 }
 
 /**
- * an entry that opened the rulers, a ruler's page or a story. a close by a button goes Back to
- * the entry it came from when this page load made both (Back into an entry an earlier load made
- * loads the whole page again), and writes over this one otherwise
+ * an entry that opened something over the app. a close by a button goes Back to the entry it came
+ * from when that is known to be there (this page load made both, or they share a `base`), and
+ * writes over this one otherwise
  */
 export interface Over {
   /** the page load that made it (PAGE) */
@@ -49,19 +55,42 @@ export interface Over {
   chain?: boolean;
   /** a story opened from the reading, with nothing of the rulers under it */
   bare?: boolean;
+  /** what else was open (Layers.open) */
+  open?: string[];
 }
 
 /**
- * what is open over the app, as the address says it: the rulers (ruler null for the list, an id
- * for that ruler's page) and a story playing over them
+ * what is open over the app: the rulers (ruler null for the list, an id for that ruler's page) and
+ * a story playing over them, as the address says it, and the rest, which it never does
  */
 export interface Layers {
   readonly rulers: { readonly ruler: string | null } | null;
   /** from: the ruler's page a chain of stories began on (null the list), where it closes to */
   readonly story: { readonly id: string; readonly chain: boolean; readonly bare: boolean; readonly from?: string | null } | null;
+  /**
+   * in the order it was opened: the sheets, the key and the time lens by name, a land's or a power's
+   * page in the reading as 'land:<id>' or 'power:<id>'. kept in the entry's state alone, so a link
+   * opens none of it
+   */
+  readonly open?: readonly string[];
 }
 
 export const NO_LAYERS: Layers = { rulers: null, story: null };
+
+/** the sheets, and the key and the time lens, which stand on the map */
+const SHEETS = ['menu', 'list', 'stops', 'paths', 'mistakes', 'glance', 'about', 'search', 'help', 'key', 'lens'] as const;
+export type Sheet = (typeof SHEETS)[number];
+
+/** a land's or a power's page in the reading, among what is open */
+export const isPage = (what: string): boolean => what.startsWith('land:') || what.startsWith('power:');
+
+/** what is open once one thing has been opened or closed. there is one page at a time: a land's takes the place of the one before it */
+export function withOpen(open: readonly string[], what: string, on: boolean): readonly string[] {
+  const at = open.findIndex((o) => o === what || (isPage(o) && isPage(what)));
+  if (!on) return at < 0 ? open : open.filter((_, i) => i !== at);
+  if (at < 0) return [...open, what];
+  return open[at] === what ? open : open.map((o, i) => (i === at ? what : o));
+}
 
 /** this page load, told apart from the one before a reload, which made entries Back can't simply return to */
 export const PAGE = Math.random().toString(36).slice(2, 12) || 'page';
@@ -166,14 +195,23 @@ export function rulersAddressed(search: string): boolean {
 export function entryOver(state: unknown): Over | null {
   const o = entryOf(state).over as unknown;
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
-  const { page, trail, chain, bare } = o as Record<string, unknown>;
+  const { page, trail, chain, bare, open } = o as Record<string, unknown>;
   if (typeof page !== 'string' || !page || page.length > 32) return null;
   // the deepest a trail goes is the app, the list and a page under a story
   const steps = Array.isArray(trail) && trail.length <= 4 && trail.every((s) => typeof s === 'string' && s.length <= 100) ? (trail as string[]).slice() : [];
   const out: Over = { page, trail: steps };
   if (chain === true) out.chain = true;
   if (bare === true) out.bare = true;
+  if (Array.isArray(open) && open.length > 0 && open.length <= SHEETS.length && open.every(canBeOpen) && new Set(open.map((x) => (isPage(x) ? 'page' : x))).size === open.length) out.open = open.slice();
   return out;
+}
+
+// something this build can open again: a power's id is only shaped like one, the world comes later
+function canBeOpen(what: unknown): what is string {
+  if (typeof what !== 'string') return false;
+  if (what.startsWith('land:')) return (ALL_REGION_IDS as readonly string[]).includes(what.slice(5));
+  if (what.startsWith('power:')) return what.length > 6 && plainId(what.slice(6)) === what.slice(6);
+  return (SHEETS as readonly string[]).includes(what);
 }
 
 /**
@@ -184,21 +222,27 @@ export function entryOver(state: unknown): Over | null {
  */
 export function layersOf(search: string, state: unknown): Layers {
   const p = new URLSearchParams(search);
-  if (!p.has('r')) return NO_LAYERS;
-  const id = resolveRulerId(p.get('r'));
-  if (!id) return { rulers: { ruler: null }, story: null };
-  if (!p.has('play')) return { rulers: { ruler: id }, story: null };
   const o = entryOver(state);
+  const rest = o?.open ? { open: o.open } : {};
+  if (!p.has('r')) return o?.open ? { ...NO_LAYERS, ...rest } : NO_LAYERS;
+  const id = resolveRulerId(p.get('r'));
+  if (!id) return { rulers: { ruler: null }, story: null, ...rest };
+  if (!p.has('play')) return { rulers: { ruler: id }, story: null, ...rest };
   const bare = !!o?.bare;
-  return { rulers: bare ? null : { ruler: id }, story: { id, chain: !!o?.chain, bare } };
+  return { rulers: bare ? null : { ruler: id }, story: { id, chain: !!o?.chain, bare }, ...rest };
 }
 
-/** the layers in a word, to tell entries apart: '' nothing, 'r' the list, 'r:<id>' a page, 's:<id>' a story ('b:' with nothing under it) */
+/**
+ * the layers in a word, to tell entries apart: '' nothing, 'r' the list, 'r:<id>' a page, 's:<id>' a
+ * story ('b:' with nothing under it), after the rest of what is open, each with a bar after it:
+ * 'land:syria|lens|r' is the rulers over the lens over Syria's page
+ */
 export function layerCode(l: Layers): string {
-  if (l.story) return `${l.story.bare ? 'b' : 's'}:${l.story.id}`;
-  if (l.rulers) return l.rulers.ruler ? `r:${l.rulers.ruler}` : 'r';
-  return '';
+  return openCode(l) + (l.story ? `${l.story.bare ? 'b' : 's'}:${l.story.id}` : l.rulers ? (l.rulers.ruler ? `r:${l.rulers.ruler}` : 'r') : '');
 }
+const openCode = (l: Layers): string => (l.open ?? []).map((o) => `${o}|`).join('');
+/** the rulers' part of a code */
+const rulersIn = (code: string): string => code.slice(code.lastIndexOf('|') + 1);
 
 /** how deep the layers go: nothing, the list, a page, a story */
 export function layerDepth(l: Layers): number {
@@ -227,50 +271,116 @@ export type LayerStep =
   /** Back through entries this page load made, as far as the one that showed the layers asked for */
   | { how: 'go'; delta: number };
 
+/** whether an entry with this code can stay under one for `to`: all it has open is still open there */
+function canStayUnder(code: string, to: Layers): boolean {
+  const mine = rulersIn(code);
+  const theirs = rulersIn(layerCode(to));
+  if (!openCode(to).startsWith(code.slice(0, code.length - mine.length))) return false;
+  return mine === '' || mine === theirs || (mine === 'r' && /^[rs]:/.test(theirs)) || (mine.startsWith('r:') && theirs === `s:${mine.slice(2)}`);
+}
+
+/** one thing more than an entry with this code has open, on the way to `to`: what was opened next, and the rulers after the rest */
+function nextOver(code: string, to: Layers): Layers {
+  const n = code.split('|').length - 1;
+  const all = to.open ?? [];
+  if (n >= all.length) return to;
+  const rulers = rulersIn(code) ? { rulers: to.rulers, story: to.story } : NO_LAYERS;
+  return { ...rulers, open: all.slice(0, n + 1) };
+}
+
 /**
- * the history write that takes the address from one set of layers to another. going deeper (the
- * list, then a page, then a story) is a new entry, so a phone's Back steps out one layer at a
- * time. going to one this page load already has an entry for, under this one, is Back to it.
- * anything else (a page to the next, a story on to the next, a close from a shared link or after a
- * reload) writes over the entry. `entry` is the one the browser is on; force: write over it
- * whatever the rest says (an id the roster doesn't know, put right)
+ * the history write that takes the entry from one set of layers to another. going deeper (the
+ * list, then a page, then a story; a sheet, the lens, a land's page) is a new entry for each thing
+ * opened, so a phone's Back closes them one at a time. going to a set there is already an entry for,
+ * under this one, is Back to it. anything else (a page to the next, a story on to the next, the
+ * paths in place of the menu, a close from a shared link) writes over the entry. where something
+ * under the last thing opened has gone (the lens, closed by its button with a land's page over it)
+ * it is Back as far as the entry that opened it, to be written over from there: asked again once
+ * that has landed, and after each write, until it says null. `entry` is the one the browser is on;
+ * force: write over it whatever the rest says (an id the roster doesn't know, put right)
  */
 export function planLayers(from: Layers, to: Layers, entry: EntryState, href: string, page: string, force = false): LayerStep | null {
   if (sameLayers(from, to)) return null;
   const over = entryOver(entry);
-  const ours = over?.page === page;
-  const url = addressFor(href, to);
-  const keep: EntryState = {};
-  if (entry.away) keep.away = entry.away;
-  if (typeof entry.tour === 'string') keep.tour = entry.tour;
-  const marks = (base: Over | null): Over => {
-    const o: Over = { page, trail: base ? base.trail : [] };
-    if (to.story?.chain) o.chain = true;
-    if (to.story?.bare) o.bare = true;
-    return o;
-  };
-  if (!force && layerDepth(to) > layerDepth(from)) {
-    // the trail goes back only through entries of this page load: the one the browser is on is
-    // always one (a reload makes it this load's), the ones under it only if it was ours already
-    const trail = [...(ours ? over.trail : []), layerCode(from)].slice(-4);
-    return { how: 'push', state: { ...keep, over: { ...marks(null), trail } }, url };
-  }
-  if (!force && ours) {
-    const at = over.trail.lastIndexOf(layerCode(to));
-    if (at >= 0) return { how: 'go', delta: at - over.trail.length };
-  }
-  if (!to.rulers && !to.story) {
+  // the entries under this one, the event's own first
+  const trail = over && (over.page === page || entry.base != null) ? over.trail : [];
+  const write = (how: 'push' | 'replace', l: Layers, under: string[]): LayerStep => {
+    const url = addressFor(href, l);
+    const o: Over = { page, trail: under };
+    if (l.story?.chain) o.chain = true;
+    if (l.story?.bare) o.bare = true;
+    if (l.open?.length) o.open = [...l.open];
+    if (how === 'push') {
+      const state: EntryState = { over: o };
+      if (entry.away) state.away = entry.away;
+      if (typeof entry.tour === 'string') state.tour = entry.tour;
+      return { how, state, url };
+    }
+    if (layerCode(l)) return { how, state: { ...entry, over: o }, url };
     // nothing over the app: an entry of its own again, whatever else it carries
     const rest: EntryState = { ...entry };
     delete rest.over;
-    return { how: 'replace', state: Object.keys(rest).length ? rest : null, url };
+    return { how, state: Object.keys(rest).length ? rest : null, url };
+  };
+  if (force) return write('replace', to, trail);
+  const code = layerCode(to);
+  // the trail goes back only through entries known to be there: the one the browser is on always
+  // is, the ones under it only if it was ours already
+  const all = [...trail, layerCode(from)];
+  if (openCode(from) !== openCode(to)) {
+    // as far down as what has gone from under the rest
+    let k = all.length;
+    while (k > 0 && !canStayUnder(all[k - 1], to)) k--;
+    if (k > 0 && all[k - 1] === code) return { how: 'go', delta: k - all.length };
+    const next = nextOver(all[k - 1] ?? '', to);
+    if (k === all.length) return write('push', next, all.slice(-4));
+    if (k === trail.length) return write('replace', next, trail);
+    return { how: 'go', delta: k - trail.length };
   }
-  return { how: 'replace', state: { ...entry, over: marks(ours ? over : null) }, url };
+  if (layerDepth(to) > layerDepth(from)) return write('push', to, all.slice(-4));
+  const at = trail.lastIndexOf(code);
+  if (at >= 0) return { how: 'go', delta: at - trail.length };
+  return write('replace', to, trail);
 }
 
 /**
- * Back through the history, for a layer closed by a button (planLayers). the one place the app
- * steps through history itself; every write goes through writeEntry
+ * how many entries, the one the browser is on the last of them, were made for what is open over an
+ * event since its own or the rulers': a move to another event takes their place. none on an
+ * event's own entry, nor on one that opened the rulers or a story, which Back returns to
+ */
+export function entriesOver(search: string, state: unknown): number {
+  const over = entryOver(state);
+  if (!over?.open) return 0;
+  const mine = rulersIn(layerCode(layersOf(search, state)));
+  let n = 0;
+  while (n < over.trail.length && rulersIn(over.trail[over.trail.length - 1 - n]) === mine) n++;
+  return n;
+}
+
+/** an entry of the browser's history, as it stood */
+export interface Entry {
+  state: EntryState;
+  href: string;
+}
+
+/**
+ * an event's own entry can be left behind by the ones over it: a step, a scrub or a play-through
+ * under a land's page or the lens moves the event in the last of them only, and so does leaving a
+ * path or a look. what the entry landed on should say then, from the one that was left; null where
+ * they agree
+ */
+export function mendEntry(landed: Entry, left: Entry): { state: EntryState; url: URL } | null {
+  const says = (e: Entry) => JSON.stringify([new URL(e.href).searchParams.get('e'), e.state.away, e.state.tour]);
+  if (says(landed) === says(left)) return null;
+  const state: EntryState = { ...left.state };
+  delete state.over;
+  if (landed.state.over) state.over = landed.state.over;
+  return { state, url: addressFor(left.href, layersOf(new URL(landed.href).search, landed.state)) };
+}
+
+/**
+ * Back through the history, for a layer closed by a button (planLayers) or left by a move. the one
+ * place the app steps through history itself; every write goes through writeEntry
  */
 export function stepBack(delta: number) {
   window.history.go(delta);
@@ -297,6 +407,12 @@ function showing(url: URL | string): boolean {
   }
 }
 
+// and its state, for an entry at the address of the one before (something opened over an event)
+function holding(state: unknown): boolean {
+  const has = window.history.state as unknown;
+  return has === undefined || JSON.stringify(has) === JSON.stringify(state);
+}
+
 function attempt(how: How, state: unknown, url?: URL | string): boolean {
   try {
     if (how === 'push') window.history.pushState(state, '', url);
@@ -304,7 +420,22 @@ function attempt(how: How, state: unknown, url?: URL | string): boolean {
   } catch {
     return false;
   }
-  return url == null || showing(url);
+  if (!(url == null || showing(url)) || !holding(state)) return false;
+  current = here();
+  return true;
+}
+
+// the entry the browser is on, as it was last landed on or written, a write still kept included: a
+// popstate says only where it has come to
+let current: Entry | null = null;
+const here = (): Entry => ({ state: entryOf(window.history.state), href: window.location.href });
+
+/** Back or Forward has landed: the entry it left, as it stood. what was kept for that one goes with it */
+export function leftEntry(): Entry | null {
+  const left = current;
+  if (kept) drop();
+  current = here();
+  return left;
 }
 
 function drop() {
@@ -325,6 +456,7 @@ function retry() {
 function keep(how: How, state: unknown, url?: URL | string) {
   // a lost push is a lost entry, so the retry makes one, whatever came after it
   kept = { how: how === 'push' || kept?.how === 'push' ? 'push' : 'replace', state, url: url ?? kept?.url };
+  if (kept.how === 'replace') current = { state: entryOf(state), href: new URL(String(kept.url ?? ''), window.location.href).href };
   retries = 0;
   // Back or Forward lands on an entry that already says where it is
   window.addEventListener?.('popstate', drop);
@@ -349,4 +481,12 @@ export function writeEntry(how: How, state: unknown, url?: URL | string): boolea
   }
   keep(how, state, url);
   return ok;
+}
+
+/** a write is being kept: the entry the browser is on doesn't say yet what it should */
+export const entryKept = (): boolean => kept !== null;
+
+/** a write that is made now or not at all, for something that can be asked again (what is open). true if it landed */
+export function tryEntry(how: How, state: unknown, url: URL | string): boolean {
+  return !kept && attempt(how, state, url);
 }

@@ -205,14 +205,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const [measuredSheetH, setSheetH] = useState(() => Math.round(window.innerHeight * SNAP_FRACTION[firstSnap]));
   // on a short bottom dock even the folded sheet would put the card over the top bar
   const sheetH = app.opening && vp.h <= 540 ? 0 : measuredSheetH;
-  const [menu, setMenu] = useState(false);
-  const [list, setList] = useState(false);
-  // the list of the path's stops, opened from the count in its bar
-  const [stopsOpen, setStopsOpen] = useState(false);
-  // the story doesn't play on behind the menu, the list of events or the path's stops, any more
-  // than behind the dialogs the app's own state knows about (the menu's Play closes the menu as
-  // it starts)
-  const { setPlaying } = app;
+  // the menu, the list of events and the path's stops, opened from the count in its bar. the story
+  // doesn't play on behind them, any more than behind what covers the reading (useAppState): the
+  // menu's Play closes the menu as it starts
+  const { showMenu: menu, setShowMenu: setMenu, showList: list, setShowList: setList, showStops: stopsOpen, setShowStops: setStopsOpen, setPlaying } = app;
   useEffect(() => {
     if (menu || list || stopsOpen) setPlaying(false);
   }, [menu, list, stopsOpen, setPlaying]);
@@ -228,7 +224,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     setMenu(false);
     setList(false);
     setStopsOpen(false);
-  }, [storyMode]);
+  }, [storyMode, setMenu, setList, setStopsOpen]);
   const [veil, setVeil] = useState(true);
   const [webgl] = useState(() => webgl2Available());
   const [glFailed, setGlFailed] = useState(false);
@@ -980,6 +976,11 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // the opening's title stands where the key would on a desktop, and just under it on a phone: it
   // comes with the first choice. on a phone the time lens needs the map: the key waits while it is open
   const keyShown = !sheetTall && keyFits && !keyWaits && !(app.opening && (openingHero || openingUp)) && !(lensUp && !side);
+  // it comes back folded
+  const { showKey, setShowKey } = app;
+  useEffect(() => {
+    if (showKey && !keyShown) setShowKey(false);
+  }, [showKey, keyShown, setShowKey]);
   // the play speed, beside the key while history plays on a side dock. not behind a story's offer,
   // which on a phone on its side stands where it does, and which playback is waiting on
   const speedShown = side && app.playing && !sheetTall && !(storyOfferShown && tourLow && keyBottom - 32 < tourTop + tourH + GAP / 2);
@@ -1351,6 +1352,8 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
               maxH={keyBottom - keyCeil - GAP * 2}
               maxW={vp.w - controlsRight - 48 - GAP * 3}
               chip={chipInKey ? chip : undefined}
+              open={showKey}
+              onOpen={setShowKey}
               sheetUp={!!(app.showLanding || app.showGlance || app.showMisconceptions || app.showAbout || app.showPalette || app.showHelp || app.rulers || app.story || menu || list || stopsOpen)}
             />
           )}
