@@ -281,17 +281,32 @@ export function EndPanel({
     if (left !== null && left <= 0 && next) onNext(next.id);
   }, [left, next, onNext]);
   const stop = () => setLeft(null);
-  // any press or key stops the count, but not one on 'Stay here' itself: stopped on the way down,
-  // the button was gone before its own press landed, and the focus it held fell to the page
+  const on = (e: { target: EventTarget }, what: string) => e.target instanceof Element && !!e.target.closest(what);
+  // any press or key stops the count, but not one on 'Stay here' itself, which does it: gone first, it
+  // dropped the focus it held to the page
   const stopUnlessStay = (e: { target: EventTarget }) => {
-    if (!(e.target instanceof Element && e.target.closest('[data-stay]'))) stop();
+    if (!on(e, '[data-stay]')) stop();
+  };
+  // a press on a button holds the count, for good if no click comes of it, and its click stops it: stopped
+  // on the way down, the foot of the card moved and the press landed on whatever came under it
+  const press = (e: { target: EventTarget }) => {
+    if (on(e, 'button, a')) busy.current = Infinity;
+    else stop();
   };
   const stir = () => {
-    busy.current = performance.now() + BUSY_MS;
+    busy.current = Math.max(busy.current, performance.now() + BUSY_MS);
   };
   const title = reading ? `${name}’s story` : qa.length ? `Questions about ${name}` : `The end of ${name}’s story`;
   return (
-    <div className="player-end" onPointerDownCapture={stopUnlessStay} onKeyDownCapture={(e) => e.key !== 'Tab' && e.key !== 'Shift' && stopUnlessStay(e)}>
+    <div
+      className="player-end"
+      onPointerDownCapture={press}
+      // a finger that turned out to be scrolling
+      onPointerCancelCapture={stop}
+      // not in the capture: the count would go before the button acts, and 'in 7 s' with it, pressed or not
+      onClick={stopUnlessStay}
+      onKeyDownCapture={(e) => e.key !== 'Tab' && e.key !== 'Shift' && stopUnlessStay(e)}
+    >
       <section
         ref={card}
         className="player-end-card glass-strong plate-in"
