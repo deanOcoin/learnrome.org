@@ -160,9 +160,10 @@ const NO_AVOID: { x: number; y: number; w: number; h: number }[] = [];
 // hidden, not display: none: the chrome keeps its size and place (the sheet's height is written
 // straight to it, the key and the buttons are measured), and a screen reader and Tab pass it by
 const CHROME_HIDDEN: React.CSSProperties = { visibility: 'hidden' };
-// the reading on a phone on its side, as it steps aside for the time lens and as it comes back. hidden
-// too, never folded: the reader's place in it is kept
-const READING_ASIDE: React.CSSProperties = { visibility: 'hidden', opacity: 0, transition: 'opacity 160ms ease, visibility 0s 160ms' };
+// the reading on a phone on its side, as it steps aside for the time lens and as it comes back. hidden,
+// never folded: the reader's place in it is kept. it is out of sight at once and out of reach a moment
+// later: the second press of a double tap on its Compare row went through to the map, which dived at it
+const READING_ASIDE: React.CSSProperties = { visibility: 'hidden', opacity: 0, transition: 'opacity 160ms ease, visibility 0s 450ms' };
 const READING_BACK: React.CSSProperties = { transition: 'opacity 220ms ease' };
 
 export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: World) => void; storyUp?: boolean }) {
@@ -199,8 +200,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const lensUp = useSyncExternalStore(subscribeLens, lensOpen, () => false);
   useEffect(() => {
     if (lensUp && !side && snapNow.current !== 'peek') snapOwn('peek');
+    // (and as the phone is turned upright under one, or while one is on its way)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lensUp]);
+  }, [lensUp, side]);
   // the sheet is at a peek because a path's stop put it there, and the reader has not moved it since
   const autoPeek = useRef(false);
   // the reader has pulled the sheet up during this path: a short screen stops folding it at every stop
@@ -385,10 +387,20 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const openingAside = side && vp.h < 520;
   // a phone on its side: the side layout, but short
   const sideShort = side && vp.h < 520;
-  // it has no room for the time lens's words beside the reading: while the lens is open the reading
-  // steps aside, as a sheet drops to its peek, and is back in its place as the lens closes
-  const lensAside = sideShort && app.lensIn;
+  // a finger has no arrow keys to be told about
+  const coarse = useMemo(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, []);
+  // a phone on its side has no room for the time lens's words beside the reading: while the lens is open
+  // the reading steps aside, as a sheet drops to its peek, and is back in its place as the lens closes
+  const lensAlone = sideShort && coarse;
+  const lensAside = lensAlone && app.lensIn;
   const readerOpen = readerKept && !lensAside;
+  // so whatever is opened to be read closes the lens: a sentence found, a land's or a power's page (the
+  // land already open, pressed again, too), an entry from a row under the glass, the search or a list. a
+  // reading folded by hand comes back as its card, which names it. (the arrows, the timeline and the
+  // glass's two years swapped are moves under the lens, and leave it open)
+  const clearLens = () => {
+    if (lensAside) requestLens({ close: true });
+  };
   // on a desktop the offer is a title and its ways in at the low left, with no box, and the globe
   // frames itself in the room right of it: the empire the film ends on stays in sight beside it
   const openingHero = side && !openingAside;
@@ -494,8 +506,6 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   // reader leaves the path's stops. asked of the path, not of the bar's height: that comes a moment
   // after the entry has changed, and the flight was aimed at the room as it had been)
   const rowShown = (tourShown && (side || app.tourPos < 0)) || offerShown || storyOfferShown;
-  // a finger has no arrow keys to be told about
-  const coarse = useMemo(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, []);
   const halfH = Math.max(sheetH, Math.round(vp.h * SNAP_FRACTION.half));
   // a phone has no year over its globe, except while history plays (and while Rome grows behind
   // the opening): the sheet is folded and the year counts where the opening's did. the row then
@@ -566,7 +576,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       if (toRead || fromReading) {
         if (at === 'full' || (at === 'peek' && toRead)) snapOwn('half');
       } else snapOwn('peek');
-    }
+    } else if (app.selectedRegion || app.selectedPolity) clearLens();
     // the selection is read as it stands when the request lands, not a reason to fly again
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.globeRequest]);
@@ -622,13 +632,16 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     if (app.opening) app.endOpening();
     if (sideRef.current) setReaderOpen(true);
     else if (snapRef.current === 'peek') snapOwn('half');
-    if (lensAside) requestLens({ close: true });
+    clearLens();
   }, [found]);
-  // nor can a land's or a power's page be read behind the lens on a phone on its side
   useEffect(() => {
-    if (lensAside && readerKept && (app.selectedRegion || app.selectedPolity)) requestLens({ close: true });
+    if (app.selectedRegion || app.selectedPolity) clearLens();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.selectedRegion, app.selectedPolity]);
+  useEffect(() => {
+    if (app.opened) clearLens();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.opened]);
 
   // globe keys: zoom, back to the event, the whole world, north up, and a turn each way (the
   // arrows are the story's, so the turns are the four keys under the right hand)
@@ -1146,13 +1159,16 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         onSelectRegion={(r) => {
           if (phonePlayRef.current) app.setPlaying(false);
           app.setSelectedRegion(r);
+          if (r) clearLens();
         }}
         onSelectPolity={(id) => {
           if (phonePlayRef.current) app.setPlaying(false);
           app.setSelectedPolity(id);
+          if (id) clearLens();
         }}
         // an event tied to this one, pressed at its place: a look, as from its row in the reading
-        onOpenEvent={(id) => app.jumpToEventId(id, { trail: true })}
+        onOpenEvent={(id, under) => app.jumpToEventId(id, { trail: true, under })}
+        lensAlone={lensAlone}
         onExplore={() => {
           reportWandered(true);
           if (phonePlayRef.current) app.setPlaying(false);
@@ -1487,7 +1503,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       {side ? (
         <>
           {/* the folded card makes way for the opening's offer on a phone held sideways */}
-          <div hidden={foldedAway} inert={lensAside} style={openingLook ? OUT_OF_SIGHT : lensAside ? READING_ASIDE : (steppedBack ?? (sideShort ? READING_BACK : undefined))}>
+          <div hidden={foldedAway} data-aside={lensAside || undefined} style={openingLook ? OUT_OF_SIGHT : lensAside ? READING_ASIDE : (steppedBack ?? (sideShort ? READING_BACK : undefined))}>
           <FollowsDrag>
           <SideReader
             open={readerKept}
@@ -1637,7 +1653,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
         )}
       </Suspense>
       <Suspense fallback={null}>
-        {list && <MobileTimelineSheet events={app.events} index={app.index} visible={app.visibleSet} onSelect={app.jumpFree} onClose={() => setList(false)} />}
+        {list && <MobileTimelineSheet events={app.events} index={app.index} visible={app.visibleSet} onSelect={(i) => app.jumpToEventId(app.events[i].id)} onClose={() => setList(false)} />}
       </Suspense>
     </div>
   );

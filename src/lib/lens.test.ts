@@ -239,10 +239,29 @@ describe('lensLine', () => {
     for (const l of lines) if (l.includes('more of the land known')) expect(l).toMatch(/more of the land known(?:\.|; inside|; outside)/);
   });
 
-  it('is said in fewer and fewer words for a phone with less room, always both sides, a land before a statue', () => {
+  it('is said in fewer and fewer words for a phone with less room: the same years, the same lands counted right, a land to the last', () => {
     // three rows of a small phone's strip hold about 150 characters. the glass is as wide as the entry's own,
     // and as wide as a phone shows from farther out
     const ROWS = 150;
+    // a sentence taken apart: what it says of each side, with its year, and how many lands stood how
+    const HOW = 'under Rome|as Roman provinces|as a Roman province|as Rome’s clients?|contested|held for a moment|in a breakaway state|lost to Rome|under (?!Rome)[A-Z]\\w+(?: \\w+)?';
+    const N = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
+    const stood = (text: string) =>
+      new Map(
+        [...text.matchAll(new RegExp(`(?:^|; | and )([^;]+?) (${HOW})(?=$|;| and )`, 'g'))].map((m) => [
+          m[2].replace('a Roman province', 'Roman provinces').replace(/client$/, 'clients'),
+          m[1].split(/, | and /).reduce((n, x) => n + (x === 'both' ? 2 : /^the same \w+$|^\w+ more$/.test(x) ? N.indexOf(x.split(' ').find((w) => N.includes(w))!) + 1 : 1), 0),
+        ])
+      );
+    const apart = (l: string) => {
+      const m = l.match(/^Inside, ([^:]+): (.+)\. Outside, ([^:]+): (.+)\.$/);
+      if (m) return { years: [m[1], m[3]], says: [m[2], m[4]], end: '' };
+      const o = l.match(/^(In|Out)side, ([^:]+): (.+); (?:in|out)side, ([^:]+), (not yet|no longer)\.$/);
+      if (!o) throw new Error(`cannot read: ${l}`);
+      return o[1] === 'In' ? { years: [o[2], o[4]], says: [o[3], ''], end: o[5] } : { years: [o[4], o[2]], says: ['', o[3]], end: o[5] };
+    };
+    expect(stood('the Phoenician sea road; Etruria, Apulia, Lucania & Bruttium and two more contested; Moesia as a Roman province')).toEqual(new Map([['contested', 5], ['as Roman provinces', 1]]));
+    let counted = 0;
     for (let k = 0; k < EVENTS.length; k += 2) {
       const c = lensChoiceOf(k, k, deps);
       if (!c) continue;
@@ -250,34 +269,55 @@ describe('lensLine', () => {
         const d = lensDiff(k, c.state, c.center, r, deps);
         const lines = lensLines(d);
         const what = `${EVENTS[k].id}, ${Math.round(r)} km`;
-        expect(lines[0], what).toBe(lensLine(d));
+        const end = lines[lines.length - 1];
+        expect(end.length, `${what}: ${end}`).toBeLessThanOrEqual(ROWS);
         expect(new Set(lines).size, what).toBe(lines.length);
-        expect(lines[lines.length - 1].length, `${what}: ${lines[lines.length - 1]}`).toBeLessThanOrEqual(ROWS);
-        if (lines[0].startsWith('Nothing')) continue;
+        for (let q = 1; q < lines.length; q++) expect(lines[q].length, what).toBeLessThanOrEqual(lines[q - 1].length);
+        if (lines[0].startsWith('Nothing') || c.line) continue;
+        const whole = apart(lines[0]);
+        const powers = new Set([...d.polities.map((p) => p.name), ...d.territory.flatMap((t) => [t.screenRuler, t.lensRuler])]);
         for (const l of lines) {
-          expect(l, what).toMatch(/\binside, .*\d+ (?:BCE|CE)/i);
-          expect(l, what).toMatch(/\boutside, \d+ (?:BCE|CE)/i);
-          // both halves say something, and a count only after a name
-          expect(l, what).not.toMatch(/: ?[.;]|(?:: |; )\S+ more\b/);
+          const a = apart(l);
+          expect([...a.years, a.end], `${what}: ${l}`).toEqual([...whole.years, whole.end]);
+          // a count only after a name, and never a side with nothing to say
+          expect(l, what).not.toMatch(/: ?[.;]|(?:: |; )\w+ more\b/);
+          for (const side of [0, 1])
+            for (const [how, n] of stood(a.says[side])) {
+              const full = stood(whole.says[side]).get(how);
+              if (full == null) continue;
+              expect(n, `${what}: ${how} in ${l}`).toBe(full);
+              if (l !== lines[0] && n > 1) counted++;
+            }
         }
+        // a side that has a land has one to the last, whatever its towns and roads are worth
+        for (const side of [0, 1]) if (lines.some((l) => stood(apart(l).says[side]).size)) expect(stood(apart(end).says[side]).size > 0 || powers.has(apart(end).says[side]), `${what}: ${end}`).toBe(true);
       }
     }
+    expect(counted).toBeGreaterThan(150);
+    const saidOf = (id: string, r?: number) => {
+      const i = at(id);
+      const c = lensChoiceOf(i, i, deps)!;
+      return lensLines(lensDiff(i, c.state, c.center, r ?? c.radiusKm, deps));
+    };
+    // the lands named on one side are not named again on the other
+    expect(saidOf('cannae-216bce')).toEqual([
+      'Inside, 217 BCE: Lucania & Bruttium, Magna Graecia, Apulia and Campania under Rome. Outside, 216 BCE: Lucania & Bruttium, Magna Graecia, Apulia and Campania contested.',
+      'Inside, 217 BCE: Lucania & Bruttium, Magna Graecia, Apulia and Campania under Rome. Outside, 216 BCE: the same four contested.',
+      'Inside, 217 BCE: Lucania & Bruttium and three more under Rome. Outside, 216 BCE: the same four contested.',
+    ]);
+    expect(saidOf('peace-201bce').slice(-1)[0]).toBe('Inside, 202 BCE: Hispania Baetica and Hispania Tarraconensis contested. Outside, 201 BCE: both as Roman provinces.');
     // Gaiseric's Africa, not the Statue of Zeus beside it in a wide glass
-    const g = at('vandals-africa-429ce');
-    const c = lensChoiceOf(g, g, deps)!;
-    const wide = lensLines(lensDiff(g, c.state, c.center, 1600, deps));
+    const wide = saidOf('vandals-africa-429ce', 1600);
     expect(wide[0]).toMatch(/Statue of Zeus/);
-    expect(wide[wide.length - 1]).toMatch(/^Inside, 418 CE: Africa Proconsularis and \w+ more as Roman provinces\. Outside, 429 CE: the Vandal kingdom\.$/);
+    expect(wide.slice(-1)[0]).toMatch(/^Inside, 418 CE: Africa Proconsularis and \w+ more as Roman provinces\. Outside, 429 CE: the Vandal kingdom\.$/);
     // Archimedes' Sicily, not the Phoenicians' sea road past it
-    const s = at('archimedes-tomb-75bce');
-    const sc = lensChoiceOf(s, s, deps)!;
-    const sea = lensLines(lensDiff(s, sc.state, sc.center, sc.radiusKm, deps));
+    const sea = saidOf('archimedes-tomb-75bce');
     expect(sea[0]).toMatch(/Phoenician sea road/);
-    expect(sea[sea.length - 1]).toMatch(/^Inside, 209 BCE: Sicilia and \w+ more contested\. Outside, 75 BCE: Africa Proconsularis and \w+ more as Roman provinces\.$/);
-    // two long names are one and one more
-    const p = at('peace-201bce');
-    const pc = lensChoiceOf(p, p, deps)!;
-    expect(lensLines(lensDiff(p, pc.state, pc.center, pc.radiusKm, deps)).slice(-1)[0]).toMatch(/Hispania Baetica and one more contested/);
+    expect(sea.slice(-1)[0]).toMatch(/Sicilia and \w+ more contested\. Outside, 75 BCE: \w[^;]+ and \w+ more as Roman provinces\.$/);
+    // the Rhine provinces lost in 406 before a town's new name, though the whole line has no room for more than it says
+    expect(saidOf('rhine-crossing-406ce').some((l) => /Germania Superior and Germania Inferior lost to Rome\.$/.test(l))).toBe(true);
+    // and with no land, Carthage itself, not the sea road past it
+    expect(saidOf('carthage-corinth-146bce').slice(-1)[0]).toBe('Outside, 146 BCE: Carthage; inside, 145 BCE, no longer.');
   });
 
   it('a count of places only beside their names, never “eight places and the Porta Nigra”', () => {
@@ -736,7 +776,7 @@ describe('the authored pairs', () => {
     expect(brief('alesia-52bce')).toMatch(/Gaul drawn as Roman, though its provinces came with Augustus\.$/);
     expect(brief('dacian-wars-101ce')).toMatch(/Dacia drawn as a Roman province, though it became one in 106\.$/);
     expect(brief('trajan-parthia-114ce')).toMatch(/given up by Hadrian in 117\.$/);
-    expect(brief('teutoburg-9ce')).toMatch(/Germania drawn as held, but not for long\./);
+    expect(brief('teutoburg-9ce')).toMatch(/Germania drawn as Roman, but not for long\./);
     // the lens shows them in this order, and only while it is the pair's
     const i = at('bar-kokhba-132ce');
     const c = lensDefault(i, deps)!;

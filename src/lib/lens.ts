@@ -892,8 +892,11 @@ interface Item {
   words: string;
   brief: string;
   score: number;
-  /** a land or a power: kept before any town, road or statue where there is room for less */
-  land: boolean;
+  /** a land or a power, then a town, then a road or a statue: what is kept where there is room for less */
+  rank: 2 | 1 | 0;
+  /** lands: their names, and how they stood */
+  names?: readonly string[];
+  how?: string;
 }
 
 /**
@@ -905,7 +908,7 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): Item[] {
   const year = d[side].year;
   const other = side === 'screen' ? 'lens' : 'screen';
   const items: Item[] = [];
-  const add = (words: string, score: number, land = false, brief = words) => items.push({ words, brief, score, land });
+  const add = (words: string, score: number, rank: Item['rank'], brief = words, names?: readonly string[], how?: string) => items.push({ words, brief, score, rank, names, how });
   const said = new Set<string>();
   const close = (k: number) => !near || k <= Math.max(100, d.radiusKm / 4);
   // and among those, the nearer first: what stands at the center is what the lens is about
@@ -963,8 +966,7 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): Item[] {
     const shown = names.length <= 4 ? names : names.slice(0, 3);
     for (const nm of shown) said.add(sameName(nm));
     const who = shown.length === names.length ? listed(shown) : `${shown.join(', ')} and ${count(names.length - shown.length)} more`;
-    // (two long names are as many words as four short ones)
-    add(`${who} ${words}`, 10 + g.share * 100, true, names.length > 2 || who.length > 36 ? `${names[0]}${names.length > 1 ? ` and ${count(names.length - 1)} more` : ''} ${words}` : undefined);
+    add(`${who} ${words}`, 10 + g.share * 100, 2, names.length > 2 ? `${names[0]} and ${count(names.length - 1)} more ${words}` : undefined, names, words);
   }
   // places before powers: a city and the power of its name are one name on a side, said once, as
   // the place ('Carthage and Pietrabbondante', never '...; Carthage' for the Carthaginian state too).
@@ -976,7 +978,7 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): Item[] {
     const how = p.how === 'refounded' ? 'refounded as' : p.how === 'renamed' ? 'renamed' : 'called';
     said.add(sameName(p[side]!));
     said.add(sameName(p[other]!));
-    add(`${p[other]}, ${how} ${p[side]}`, 45 - p.rank * 10 - far(p.km));
+    add(`${p[other]}, ${how} ${p[side]}`, 45 - p.rank * 10 - far(p.km), 1);
   }
   const only = d.places.filter((p) => p[side] && !p[other] && close(p.km) && !said.has(sameName(p[side]!))).sort((a, b) => a.rank - b.rank || a.km - b.km);
   if (only.length) {
@@ -985,12 +987,12 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): Item[] {
     const named = only.length <= 3 ? only : only.slice(0, 2);
     for (const p of named) said.add(sameName(p[side]!));
     const words = only.length <= 3 ? listed(only.map((p) => p[side]!)) : listed([...named.map((p) => p[side]!), `${count(only.length - 2)} more ${noun}`]);
-    add(words, Math.max(...only.map((p) => 35 - p.rank * 10 - far(p.km))) + only.length, false, only.length > 2 ? `${only[0][side]} and ${count(only.length - 1)} more ${noun}` : undefined);
+    add(words, Math.max(...only.map((p) => 35 - p.rank * 10 - far(p.km))) + only.length, 1, only.length > 2 ? `${only[0][side]} and ${count(only.length - 1)} more ${noun}` : undefined);
   }
   for (const [ruler, share] of rulerShare) {
     if (said.has(sameName(ruler))) continue;
     said.add(sameName(ruler));
-    add(ruler, 10 + share * 100, true);
+    add(ruler, 10 + share * 100, 2);
   }
   // the world's powers drawn on this side only, unless one is already said by that name, or as a
   // client region of this side (Zama's Numidia: the client and the Kingdom of Numidia are one state)
@@ -998,17 +1000,17 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): Item[] {
   for (const p of d.polities) {
     if (p.side !== side || p.share < 0.05 || said.has(sameName(p.name)) || clientIds.has(p.id)) continue;
     said.add(sameName(p.name));
-    add(p.name, 5 + p.share * 100, true);
+    add(p.name, 5 + p.share * 100, 2);
   }
   // works, the best known first, each once (a road and a wall may share no name, but a site and a place can)
   for (const w of d.works) {
     if (w.side !== side || !close(w.km) || said.has(sameName(w.name))) continue;
     said.add(sameName(w.name));
-    add(inSentence(w.name), 40 - w.rank * 10 - far(w.km));
+    add(inSentence(w.name), 40 - w.rank * 10 - far(w.km), 0);
   }
   // how much of the ground the Mediterranean world knew of, in words (the authored lines' 'less of
   // the land known'), and last: it says how much, not what, so it closes the list or is left out
-  if (d.known && d.layers.includes('known') && d.known[side] > d.known[other]) add('more of the land known', 0);
+  if (d.known && d.layers.includes('known') && d.known[side] > d.known[other]) add('more of the land known', 0, 0);
   return items.sort((a, b) => b.score - a.score);
 }
 
@@ -1058,11 +1060,11 @@ export function lensLines(d: LensDiff): string[] {
   // first, and the whole circle only where nothing near differs. where lands did, the glass may sit
   // off its subject (a phone lifts it over the strip), and every place in it is part of the story
   const near = !d.layers.includes('territory');
-  let inside = sideWords(d, 'lens', near).slice(0, 3);
-  let outside = sideWords(d, 'screen', near).slice(0, 3);
+  let inside = sideWords(d, 'lens', near);
+  let outside = sideWords(d, 'screen', near);
   if (!inside.length && !outside.length) {
-    inside = sideWords(d, 'lens').slice(0, 3);
-    outside = sideWords(d, 'screen').slice(0, 3);
+    inside = sideWords(d, 'lens');
+    outside = sideWords(d, 'screen');
   }
   // items that hold their own 'and' or comma are set apart by semicolons, and so is a bare name
   // beside a name with a status, so the status cannot read as both's: 'the Ptolemaic Kingdom;
@@ -1074,28 +1076,50 @@ export function lensLines(d: LensDiff): string[] {
     const [a, b] = lensEarlier ? [lensYear, screenYear] : [screenYear, lensYear];
     return [`Nothing on the map differs here between ${a} and ${b}.`];
   }
-  const sentence = (brief: boolean): string => {
-    const [i, o] = [inside, outside].map((side) => list(side.map((x) => (brief ? x.brief : x.words))));
+  const sentence = (ins: Item[], outs: Item[], brief: boolean, once: boolean): string => {
+    const say = (x: Item) => (brief ? x.brief : x.words);
+    const i = list(ins.map(say));
+    const o = list(outs.map((x, k) => (once && sameLands(x, ins, k === 0)) || say(x)));
     if (!i) return `Outside, ${screenYear}: ${o}; inside, ${lensLabel}, ${lensEarlier ? 'not yet' : 'no longer'}.`;
     if (!o) return `Inside, ${lensLabel}: ${i}; outside, ${screenYear}, ${lensEarlier ? 'no longer' : 'not yet'}.`;
     return `Inside, ${lensLabel}: ${i}. Outside, ${screenYear}: ${o}.`;
   };
-  // the least of a side goes first, a town, a road or a statue before any land, and never a side's last
-  const least = (side: Item[]) => side.reduce((a, b) => (Number(b.land) - Number(a.land) || b.score - a.score) <= 0 ? b : a);
-  const size = (side: Item[], brief: boolean) => side.reduce((n, x) => n + (brief ? x.brief : x.words).length, 0);
-  const out = [sentence(false)];
-  // down to two things a side, the longer side first; then each by its first name and a count; then to one
-  for (const [most, brief] of [[2, false], [2, true], [1, true]] as const) {
-    if (brief) out.push(sentence(true));
-    while (Math.max(inside.length, outside.length) > most) {
-      const cut = inside.length > most && (outside.length <= most || size(inside, brief) >= size(outside, brief)) ? inside : outside;
-      const gone = least(cut);
-      if (cut === inside) inside = inside.filter((x) => x !== gone);
-      else outside = outside.filter((x) => x !== gone);
-      out.push(sentence(brief));
+  const [i3, o3] = [inside.slice(0, 3), outside.slice(0, 3)];
+  // what is left when a side has room for one thing: lands before towns before roads and statues, and of
+  // those the biggest, with a little for a land named on both sides (Dacia lost under Constantine, not
+  // three other provinces beside Dacia held)
+  let last: [Item | null, Item | null] = [null, null];
+  let most = -1;
+  for (const i of inside.length ? inside : [null])
+    for (const o of outside.length ? outside : [null]) {
+      const n = ((i?.rank ?? 0) + (o?.rank ?? 0)) * 1e4 + (i?.names && o?.names?.some((x) => i.names!.includes(x)) ? 5 : 0) + (i?.score ?? 0) + (o?.score ?? 0);
+      if (n > most) [most, last] = [n, [i, o]];
     }
-  }
-  return [...new Set(out)];
+  // and with it the next best, a land if there is one
+  const two = (side: Item[], kept: Item | null) => {
+    const [next] = side.filter((x) => x !== kept).sort((a, b) => Number(b.rank === 2) - Number(a.rank === 2) || b.score - a.score);
+    return side.filter((x) => x === kept || x === next);
+  };
+  const rows = [
+    [i3, o3],
+    [two(inside, last[0]), two(outside, last[1])],
+    last.map((x) => (x ? [x] : [])),
+  ];
+  const whole = sentence(i3, o3, false, false);
+  // three, two and one a side, with the same lands named once; and each by its first name and a count
+  const shorter = rows.flatMap(([i, o]) => [sentence(i, o, false, true), sentence(i, o, true, true)]);
+  return [whole, ...new Set(shorter.filter((x) => x.length < whole.length).sort((a, b) => b.length - a.length))];
+}
+
+/**
+ * lands the other side has just named, all of them and no others: 'both as Roman provinces', 'the same
+ * four contested'. null for any other, and where the words could mean two groups
+ */
+function sameLands(x: Item, others: Item[], first: boolean): string | null {
+  const n = x.names?.length ?? 0;
+  const alike = others.filter((y) => y.names?.length === n);
+  if (n < 2 || alike.length !== 1 || !alike[0].names!.every((name) => x.names!.includes(name))) return null;
+  return `${n === 2 && first && others.length === 1 ? 'both' : `the same ${count(n)}`} ${x.how}`;
 }
 
 /**

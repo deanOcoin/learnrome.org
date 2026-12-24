@@ -67,7 +67,7 @@ export const LENS_PAIRS: LensPair[] = [
     lens: -335,
     center: [29.9, 31.2],
     line: 'Inside, 335 BCE: Egypt in the Achaemenid Empire, and no Alexandria. Outside, 285 BCE: the Ptolemaic Kingdom, Alexandria and its Library.',
-    brief: 'Inside, 335 BCE: Egypt in the Achaemenid Empire. Outside, 285 BCE: the Ptolemaic Kingdom, with Alexandria.',
+    brief: 'Inside, 335 BCE: Achaemenid Egypt. Outside, 285 BCE: the Ptolemaic Kingdom, Alexandria and its Library.',
   },
   {
     event: 'bar-kokhba-132ce',
@@ -148,7 +148,7 @@ export const LENS_PAIRS: LensPair[] = [
     lens: 5,
     center: [8.13, 52.4],
     line: 'Inside, 5 CE: Germania drawn as held by Rome, but not for long. Outside, 9 CE: the Germanic peoples hold it again after the Teutoburg Forest.',
-    brief: 'Inside, 5 CE: Germania drawn as held, but not for long. Outside, 9 CE: the Germanic peoples hold it again.',
+    brief: 'Inside, 5 CE: Germania drawn as Roman, but not for long. Outside, 9 CE: the Germanic peoples hold it again.',
   },
   {
     // an entry with no one place of its own: the new power's heartland, where the map changes hands
@@ -170,7 +170,7 @@ export const LENS_PAIRS: LensPair[] = [
     lens: 300,
     center: [1.0, 50.5],
     line: 'Inside, 300 CE: Britain and northern Gaul under Rome. Outside, 410 CE: Britain and the Rhine lands lost to Rome, Gaul contested, and Lutetia called Parisius.',
-    brief: 'Inside, 300 CE: Britain and northern Gaul under Rome. Outside, 410 CE: Britain lost to Rome, Gaul contested.',
+    brief: 'Inside, 300 CE: Britain and northern Gaul under Rome. Outside, 410 CE: Britain no longer Roman, Gaul contested.',
   },
   {
     event: 'odoacer-476ce',
@@ -184,7 +184,7 @@ export const LENS_PAIRS: LensPair[] = [
     lens: 'hannibal-alps-218bce',
     center: [-0.98, 37.6],
     line: 'Inside, 218 BCE: southern and eastern Iberia under Carthage. Outside, 209 BCE: the same ground fought over, and Qart Hadasht taken by Rome as Carthago Nova.',
-    brief: 'Inside, 218 BCE: southern and eastern Iberia under Carthage. Outside, 209 BCE: the same ground fought over.',
+    brief: 'Inside, 218 BCE: southern Iberia under Carthage. Outside, 209 BCE: contested, Carthago Nova taken by Rome.',
   },
 ];
 

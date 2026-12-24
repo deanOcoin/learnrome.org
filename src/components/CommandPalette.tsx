@@ -777,7 +777,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         setFindTarget(findTargetOf(hit, eventId));
         app.jumpToEventId(eventId, { trail: true });
       });
-    } else leaveWith(() => app.jumpFree(row.hit.index));
+    } else leaveWith(() => app.jumpToEventId(app.events[row.hit.index].id));
   }
 
   // one row, whatever it is: the date column, the title and the line under it, and the word for

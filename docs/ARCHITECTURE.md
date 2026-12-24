@@ -181,6 +181,12 @@ entry, and for a browser that is refusing writes. The rules that keep it honest:
 - The list is never in the address, so a link opens none of it, and a reload
   closes it.
 
+On a phone on its side the reading steps aside while the time lens is open
+(`lensAside` in `AppShell`): hidden, never folded, so its place is kept. Whatever is
+opened to be read closes the lens there: a sentence found, a land's page, an entry
+opened by name (`opened`, counted in `jumpToEventId`). The arrows, the timeline and
+the glass's two years swapped are moves under it.
+
 Where the main pointer is a mouse (`TOUCH` false) only the rulers and a story have
 entries, and Back goes through the events under anything else that is open. An
 entry for a sheet drops the ones ahead of it, so Forward opened the search again

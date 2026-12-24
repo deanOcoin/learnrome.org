@@ -505,7 +505,7 @@ export default function GlanceView({ onJumpToYear, onClose }: Props) {
             ))}
           </div>
 
-          <ExtentCurve marks={states} onGo={(i) => exit.leaveWith(() => app.jumpFree(i))} />
+          <ExtentCurve marks={states} onGo={(i) => exit.leaveWith(() => app.jumpToEventId(app.events[i].id))} />
 
           <p className="dlg-hair-t prose-body mt-4 border-t pt-3 text-[12px] text-ink-dim">
             Ancient borders weren’t lines. Frontiers were zones and control faded gradually, so any map of antiquity is a

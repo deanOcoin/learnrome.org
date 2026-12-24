@@ -45,10 +45,11 @@ export const LENS_GROW_MS = 240;
 // the room under the glass a phone's strip needs: its line, an entry or two and a note
 export const LENS_STRIP_ROOM = 170;
 // under the glass of a phone held upright: the gap, the strip's padding and three rows of its line, and
-// the map's edge under them. the glass gives up to an eighth of itself for it: it left room for two rows
-// on an iPhone in Safari, and most lines lost the half that says what changed
+// the map's edge under them. the glass makes itself smaller for it: it left room for two rows on an
+// iPhone in Safari, and most lines lost the half that says what changed. by a quarter at most, which
+// only the smallest screens under their browser's bars come to (320 by 460)
 export const LENS_ROWS_ROOM = 91;
-export const LENS_ROWS_GIVE = 0.88;
+export const LENS_ROWS_GIVE = 0.75;
 // beside the glass of a phone on its side: the width its longest sentence needs to stand in four rows, all
 // that Safari's bars leave an iPhone
 export const LENS_WORDS_W = 260;

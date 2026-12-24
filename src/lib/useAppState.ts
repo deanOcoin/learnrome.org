@@ -295,6 +295,10 @@ export function useAppState() {
   const indexRef = useRef(index);
   indexRef.current = index;
   const [arrival, setArrival] = useState<Arrival>({ from: -1, by: 'start' });
+  // how many times an entry was opened to be read, from a link, a list or the search, the one already open
+  // counted too: what stands over the reading makes way for it (AppShell). not a step, nor the timeline
+  const [opened, setOpened] = useState(0);
+  const toRead = useCallback(() => setOpened((n) => n + 1), []);
   // the kind of the next move, set by the callers that know it just before they call setIndex
   const moveKind = useRef<Arrival['by']>('jump');
   // the reader's place while they look elsewhere (kept in the history entry, so a reload keeps it)
@@ -1015,16 +1019,18 @@ export function useAppState() {
 
   // trail: the jump is a link followed from inside the reading (What led here, What came of it),
   // so the reader's place is kept however briefly the event had been open
+  // under: a move of the time lens's own (its two years swapped), not an entry opened to be read
   const jumpToEventId = useCallback(
-    (id: string, opts?: { trail?: boolean; replace?: boolean }) => {
+    (id: string, opts?: { trail?: boolean; replace?: boolean; under?: boolean }) => {
       const i = eventIndexById(id);
       if (i >= 0) {
+        if (!opts?.under) toRead();
         setSelectedRegion(null);
         // replace: the opening's own choice of where to begin, which leaves no entry behind it for Back
         setIndex(i, !opts?.replace, { anchor: opts?.trail });
       }
     },
-    [setIndex]
+    [setIndex, toRead]
   );
 
   // tours
@@ -1100,19 +1106,21 @@ export function useAppState() {
   );
 
   const surprise = useCallback(() => {
+    toRead();
     const pool = EVENTS.map((e, i) => ({ e, i })).filter(({ e }) => e.weight >= 2);
     const pick = pool[Math.floor(Math.random() * pool.length)];
     setShowLanding(false);
     setIndex(pick.i, true);
-  }, [setIndex]);
+  }, [setIndex, toRead]);
 
   const jumpToYear = useCallback(
     (year: number) => {
+      toRead();
       setShowGlance(false);
       setShowLanding(false);
       setIndex(snapToEvent(EVENTS, year).index, true);
     },
-    [setIndex]
+    [setIndex, toRead]
   );
 
   // a move along the timeline. a running path stays: landing off its stops leaves the reader
@@ -1409,6 +1417,7 @@ export function useAppState() {
     // the time lens is open, or gone for a moment to be placed again: known only where a finger is the
     // main pointer
     lensIn,
+    opened,
     // the reader's own choice of how much to read (what setDepth sets and what is stored), under
     // both names; and what the reading shows, which while history plays is the Short form (nobody
     // reads a two-minute entry in four seconds) and is the choice again the moment playback stops
