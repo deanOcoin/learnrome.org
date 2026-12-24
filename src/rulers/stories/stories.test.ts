@@ -210,4 +210,17 @@ describe('the lands a story lights by name', () => {
     }
     expect(seen).toBeGreaterThanOrEqual(4);
   });
+
+  it('lights north-west Spain wherever it lights the Meseta', () => {
+    let seen = 0;
+    for (const [path, m] of Object.entries(MODULES)) {
+      for (const s of m.default.story.scenes as unknown as { id: string; globe?: { lit?: LitLand[] }; lit?: LitLand[] }[]) {
+        const all = new Set((s.lit ?? s.globe?.lit ?? []).map((l) => l.target.region));
+        if (!all.has('hispania-interior')) continue;
+        seen++;
+        expect(all.has('asturia-gallaecia'), `${path} ${s.id}`).toBe(true);
+      }
+    }
+    expect(seen).toBeGreaterThanOrEqual(5);
+  });
 });

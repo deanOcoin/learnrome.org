@@ -1414,9 +1414,9 @@ export const polities: WorldPolity[] = [
         note: 'The Theban revolt is crushed, and the frontier goes back up the Nile to Hiera Sykaminos.',
       },
       { from: -144, to: -97, rings: [R_PTOL_1S, R_CYPRUS], note: 'Ptolemy VIII withdraws the garrisons from the Aegean, Thera among them.' },
-      { from: -96, to: -59, rings: [R_PTOL_7, R_CYPRUS], note: 'Ptolemy Apion leaves Cyrenaica to Rome.' },
-      { from: -58, to: -48, rings: [R_PTOL_7], note: 'Rome annexes Cyprus.' },
-      { from: -47, to: -30, rings: [R_PTOL_7, R_CYPRUS], note: 'Caesar, and then Antony, return Cyprus to the Ptolemies.' },
+      { from: -96, to: -59, rings: [R_PTOL_7, R_CYPRUS], note: 'Ptolemy Apion leaves Cyrenaica to Rome, and from 80 BCE a brother of the king of Egypt rules Cyprus.' },
+      { from: -58, to: -49, rings: [R_PTOL_7], note: 'Rome annexes Cyprus.' },
+      { from: -48, to: -30, rings: [R_PTOL_7, R_CYPRUS], note: 'Caesar, and then Antony, return Cyprus to the Ptolemies.' },
     ],
   },
   {
@@ -2007,4 +2007,7 @@ export const checks: WorldCheck[] = [
   { year: 476, at: [48.29, 42.06], expect: 'sasanian', why: 'Derbent, under a Persian governor while Albania had no king' },
   { year: -600, at: [33.63, 34.92], expect: 'phoenician-cities', why: 'Kition, the Tyrian city on Cyprus' },
   { year: -264, at: [27.28, 37.53], expect: 'ptolemaic', why: 'Miletus, held by Ptolemy II until Timarchus and Antiochus II took it' },
+  { year: -59, at: [32.41, 34.76], expect: 'ptolemaic', why: 'Nea Paphos under the last king of Cyprus, a Ptolemy, the year before Rome took it from him' },
+  { year: -50, at: [32.41, 34.76], expect: null, why: 'Nea Paphos under a Roman governor' },
+  { year: -48, at: [32.41, 34.76], expect: 'ptolemaic', why: 'Nea Paphos, given back to the royal house by Caesar late in the year (Dio 42.35)' },
 ];

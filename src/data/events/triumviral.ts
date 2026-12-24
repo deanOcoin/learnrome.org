@@ -308,7 +308,7 @@ The declaration about Caesarion was another matter. Octavian's entire position r
       correction:
         "She ruled Egypt, but by descent she was Macedonian Greek, the last of the Ptolemies, the dynasty founded by one of Alexander's generals three centuries earlier. She was reportedly the first of her line even to learn the Egyptian language, and presenting herself as Isis was statecraft aimed at her subjects rather than a statement about her ancestry.",
     },
-    control: { aegyptus: 'rival-hellenistic' },
+    control: { aegyptus: 'rival-hellenistic', cyprus: 'rival-hellenistic' },
     sources: [
       {
         author: 'Plutarch',

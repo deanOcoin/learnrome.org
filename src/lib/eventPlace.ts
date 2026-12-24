@@ -21,10 +21,12 @@ const ONE_PLACE_KM = 700;
 // entries whose map change is not where they happened. a reign or a long command in which one
 // province changed hands, and a consulship in the year Spain was settled, have no one place. the
 // Vespers were in Asia, though Bithynia fell first; Attila died beyond the Danube, in the year
-// Venetia came back
+// Venetia came back. and Caesar's war and Antony's gifts were in Egypt, though Cyprus went with it
 const ELSEWHERE: Readonly<Record<string, RegionId | null>> = {
   'mithridates-88bce': 'asia',
   'pompey-crassus-70bce': null,
+  'alexandrian-war-48bce': 'aegyptus',
+  'donations-34bce': 'aegyptus',
   'tiberius-14ce': null,
   'antoninus-138ce': null,
   'severus-193ce': null,
@@ -39,11 +41,12 @@ export function eventPlace(e: RomeEvent): EventPlace | null {
   // a marker dated in its own label is a later year of a long entry: Arausio, 105 BCE, in one that opens in 113
   if (mark) return { at: mark.at, said: /\d/.test(mark.label) ? mark.label : `${markerName(mark.label)}, ${when}`, mark: mark.type };
   const ids = [...new Set([...Object.keys(e.control), ...(e.spatialFocus ?? [])])] as RegionId[];
-  const first = e.id in ELSEWHERE ? ELSEWHERE[e.id] : ids[0];
+  const byHand = e.id in ELSEWHERE;
+  const first = byHand ? ELSEWHERE[e.id] : ids[0];
   const meta = first && REGION_META[first];
   if (!meta) return null;
   const at = meta.labelAnchor;
-  if (ids.some((id) => km(REGION_META[id]?.labelAnchor ?? at, at) > ONE_PLACE_KM)) return null;
+  if (!byHand && ids.some((id) => km(REGION_META[id]?.labelAnchor ?? at, at) > ONE_PLACE_KM)) return null;
   // named as the globe names it that year: Southern Iberia under the Barcids, Hispania Baetica under Rome
   return { at, said: `${regionName(first, e.control[first] ?? 'unshown', meta.name, e.year)}, ${when}` };
 }

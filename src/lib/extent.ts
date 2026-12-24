@@ -12,7 +12,7 @@ export interface ExtentPoint {
   loose: number;
   /** broken away (breakaway): Roman, and answering to someone else */
   apart: number;
-  /** how many of the regions are in any of those six statuses: the plates' "N of 75 regions" */
+  /** how many of the regions are in any of those six statuses: what the plates count */
   regions: number;
 }
 

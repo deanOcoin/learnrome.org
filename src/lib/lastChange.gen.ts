@@ -60,7 +60,7 @@ export const LAST_CHANGE_HERE: Record<string, readonly [string, readonly (readon
   'julian-361ce': ['galerius-mesopotamia-298ce', [['corduene', 'client']]],
   'thessalonica-380ce': ['adrianople-378ce', [['thracia', 'contested'], ['moesia', 'contested']]],
   'catalaunian-451ce': ['visigoth-settlement-418ce', [['gallia-aquitania', 'rival-germanic']]],
-  'end-daily-life-460ce': ['puppet-emperors-455ce', [['hispania-tarraconensis', 'rival-germanic'], ['hispania-interior', 'rival-germanic'], ['gallia-narbonensis', 'rival-germanic'], ['gallia-lugdunensis', 'rival-germanic']]],
+  'end-daily-life-460ce': ['puppet-emperors-455ce', [['hispania-tarraconensis', 'rival-germanic'], ['gallia-narbonensis', 'rival-germanic'], ['gallia-lugdunensis', 'rival-germanic']]],
   'expedition-468ce': ['vandal-sack-455ce', [['sicilia', 'contested'], ['sardinia-corsica', 'rival-germanic']]],
   'east-continues-1453': ['foederati-382ce', [['thracia', 'provincial'], ['moesia', 'provincial']]],
 };

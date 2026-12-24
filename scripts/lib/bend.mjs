@@ -335,7 +335,11 @@ async function namedPlaces() {
   // and cities the world layer does not name that a bend put in the next province: Poetovio, Celeia,
   // Emona and Neviodunum, Antioch of Pisidia, Philomelium and Amorium
   names.push([15.87, 46.42], [15.27, 46.23], [14.51, 46.05], [15.49, 45.92], [31.19, 38.31], [31.42, 38.35], [31.29, 39.02]);
-  // a border is never carried over a point here, so points along an outline hold it where it is
+  // a border is never carried over a point here, so points along an outline hold it where it is.
+  // the Astures' and Cantabri's edge with the plain, on the lower Esla and the Cea and under the
+  // hills: the Douro and the crest behind them each drew it off their own towns (Lancia, Amaya). and
+  // the pass of O Cebreiro, last, between them and the Gallaeci
+  names.push([-6.05, 41.5], [-5.95, 41.63], [-5.8, 41.78], [-5.66, 41.95], [-5.42, 41.97], [-5.2, 42.2], [-5.08, 42.45], [-4.95, 42.7], [-4.6, 42.7], [-4.3, 42.65], [-4.08, 42.57], [-7.05, 42.72]);
   for (const r of regions) {
     if (!AS_DRAWN.has(r.id)) continue;
     for (const ring of r.rings) {

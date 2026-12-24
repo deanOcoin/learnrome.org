@@ -20,7 +20,7 @@ const EAST = [
 const WEST = [
   'liguria', 'cisalpina', 'venetia', 'etruria', 'umbria', 'picenum', 'latium', 'campania', 'samnium', 'apulia', 'lucania-bruttium', 'magna-graecia', 'sicilia', 'sardinia-corsica',
   'raetia', 'noricum', 'pannonia', 'dalmatia', 'gallia-narbonensis', 'gallia-aquitania', 'gallia-lugdunensis', 'gallia-belgica', 'germania-superior', 'germania-inferior',
-  'britannia-south', 'hispania-tarraconensis', 'hispania-interior', 'hispania-baetica', 'lusitania', 'baleares',
+  'britannia-south', 'hispania-tarraconensis', 'hispania-interior', 'asturia-gallaecia', 'hispania-baetica', 'lusitania', 'baleares',
   'mauretania-tingitana', 'mauretania-caesariensis', 'numidia', 'africa-proconsularis',
 ];
 

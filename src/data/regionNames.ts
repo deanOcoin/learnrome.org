@@ -22,6 +22,8 @@ export const LOCAL_NAME: Partial<Record<RegionId, string>> = {
   'hispania-baetica': 'Southern Iberia',
   'hispania-tarraconensis': 'Eastern Iberia',
   'hispania-interior': 'Celtiberia',
+  // the Sueves' kingdom there, as Hydatius of Gallaecia calls the country
+  'asturia-gallaecia': 'Gallaecia',
   'mauretania-caesariensis': 'Eastern Mauretania',
   'mauretania-tingitana': 'Western Mauretania',
   aegyptus: 'Egypt',

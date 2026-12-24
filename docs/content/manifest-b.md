@@ -27,7 +27,7 @@ Misconception quota: ≥3.
 - `games-politics-70bce` | c. -70 | w1 [T] | The games as political currency: aedileships, debt, and crowds | — (spectacle; spatialFocus latium)
 - `pompey-crassus-70bce` | -70 | w1 | Pompey and Crassus dismantle Sulla's constitution | lusitania: provincial, hispania-tarraconensis: provincial, hispania-interior: provincial
 - `lex-gabinia-67bce` | -67 | w1 | Piracy destroyed in months — proof of what concentrated command does | creta: provincial, cilicia: provincial
-- `pompey-east-66bce` | -66..-62 | w2 | Lex Manilia; Mithridates finished; the east redrawn | bithynia-pontus: provincial, syria: provincial, judaea: client, galatia: client, cappadocia: client, commagene: client, armenia: client, cyrenaica: provincial, cyprus: provincial, rhodes-aegean: provincial, parthia-core: rival-parthia, media: rival-parthia, mesopotamia: rival-parthia, middle-euphrates: rival-parthia
+- `pompey-east-66bce` | -66..-62 | w2 | Lex Manilia; Mithridates finished; the east redrawn | bithynia-pontus: provincial, syria: provincial, judaea: client, galatia: client, cappadocia: client, commagene: client, armenia: client, cyrenaica: provincial, rhodes-aegean: provincial, parthia-core: rival-parthia, media: rival-parthia, mesopotamia: rival-parthia, middle-euphrates: rival-parthia
 - `catiline-63bce` | -63 | w2 | Cicero's consulship; Catiline; citizens executed under the SCU | —
 - `pompey-disbands-62bce` | -62 | w2 | Pompey disbands his army and is refused everything — the Senate's spite builds the triumvirate | — (marker: political Brundisium [17.94, 40.64])
 
@@ -36,7 +36,7 @@ Misconception quota: ≥4.
 
 - `triumvirate-60bce` | -60 | w2 | The First Triumvirate: a private deal, not an office | —
 - `caesar-consul-59bce` | -59 | w1 | Caesar's consulship; Bibulus watches the sky; Lex Vatinia grants Gaul | —
-- `grain-dole-58bce` | -58 | w1 [T] | Clodius makes the grain dole free: the annona as politics | — (economic, social; spatialFocus latium, sicilia, aegyptus)
+- `grain-dole-58bce` | -58 | w1 | Clodius makes the grain dole free: the annona as politics; Cyprus annexed to help pay for it | cyprus: provincial (economic, social; spatialFocus latium, sicilia, aegyptus)
 - `gallic-wars-58bce` | -58..-53 | w2 | Helvetii, Ariovistus, the Belgae, Britain twice, the Rhine bridged | gallia-lugdunensis: contested, gallia-belgica: contested, gallia-aquitania: contested, germania-superior: contested, germania-inferior: contested, britannia-south: rival-celtic
 - `commentarii-56bce` | -58..-50 | w1 | The Commentarii as serialized self-promotion aimed at Rome | —
 - `cicero-thought-55bce` | c. -55 | w1 [T] | Cicero: Greek philosophy naturalized into Latin; the orator as brand | — (culture; spatialFocus latium)
@@ -48,7 +48,7 @@ Misconception quota: ≥4.
 - `rubicon-49bce` | -49 (dateNote 'January') | w3 | The Rubicon: this, not Gaul, is the illegal act | — (marker: political Rubicon [12.4, 44.09])
 - `ilerda-49bce` | -49 | w1 | Ilerda: Caesar beats Pompey's Spain without a pitched battle | — (marker: battle Ilerda [0.62, 41.62])
 - `pharsalus-48bce` | -48 | w2 | Dyrrhachium, then Pharsalus; Pompey murdered on an Egyptian beach | — (marker: battle Pharsalus [22.38, 39.3])
-- `alexandrian-war-48bce` | -48..-47 | w1 | The Alexandrian war; Cleopatra installed; Caesarion born | aegyptus: client
+- `alexandrian-war-48bce` | -48..-47 | w1 | The Alexandrian war; Cleopatra installed; Cyprus given back; Caesarion born | aegyptus: client, cyprus: client
 - `zela-47bce` | -47 | w1 | Zela: veni, vidi, vici | — (marker: battle Zela [35.88, 40.3])
 - `thapsus-cato-46bce` | -46 | w2 | Thapsus; Cato's suicide at Utica — the Republic gets a martyr | numidia: provincial
 - `calendar-46bce` | -46 | w1 | The Julian calendar: 46 BCE runs 445 days, then time is Roman | —
@@ -68,7 +68,7 @@ Misconception quota: ≥3.
 - `sextus-pompey-39bce` | -39..-36 | w1 | Sextus Pompey's Sicilian blockade starves Rome | sicilia: breakaway, sardinia-corsica: breakaway
 - `naulochus-36bce` | -36 | w1 | Agrippa wins at Naulochus; Lepidus grabs and loses everything | sicilia: provincial, sardinia-corsica: provincial (marker: battle Naulochus [15.28, 38.22])
 - `antony-parthia-36bce` | -36 | w1 | Antony's Parthian campaign fails in the Armenian mountains | —
-- `donations-34bce` | -34 | w2 | The Donations of Alexandria: thrones for Cleopatra's children | aegyptus: rival-hellenistic
+- `donations-34bce` | -34 | w2 | The Donations of Alexandria: thrones for Cleopatra's children | aegyptus: rival-hellenistic, cyprus: rival-hellenistic
 - `will-seized-32bce` | -32 | w1 | Antony's will seized from the Vestals; war declared — on Cleopatra | —
 - `actium-31bce` | -31 | w3 | Actium; the war of images; the winner writes Antony | — (marker: battle Actium [20.77, 38.96]) (reliability: contested)
 - `deaths-30bce` | -30 | w2 | Alexandria falls; the suicides; Caesarion killed — two Caesars is one too many | —

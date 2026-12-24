@@ -35,7 +35,7 @@ export const NICAEA: Vec2 = [29.72, 40.43];
 // Constantine's share from 306: Britain, Gaul and the Rhine
 export const WEST = ['britannia-south', 'britannia-north', 'gallia-belgica', 'gallia-lugdunensis', 'gallia-aquitania', 'gallia-narbonensis', 'germania-inferior', 'germania-superior'] as const;
 // Spain, his by 312 (who held it in the years between is less sure, so the earlier map leaves it plain)
-export const SPAIN = ['hispania-tarraconensis', 'hispania-interior', 'hispania-baetica', 'lusitania', 'mauretania-tingitana'] as const;
+export const SPAIN = ['hispania-tarraconensis', 'hispania-interior', 'asturia-gallaecia', 'hispania-baetica', 'lusitania', 'mauretania-tingitana'] as const;
 // Maxentius's from 306: Italy and Africa
 export const ITALY_AFRICA = [
   'cisalpina',

@@ -1560,8 +1560,9 @@ const HOME: LonLat = [22, 30];
 const FAR_FROM_HOME = 0.6;
 
 // a change in an entry's years that is not its story, drawn and listed but never framed: Commagene
-// given back under Caligula, and taken for good two years after Jerusalem fell
-const ASIDE: Partial<Record<string, RegionId>> = { 'caligula-37ce': 'commagene', 'jerusalem-70ce': 'commagene' };
+// given back under Caligula, and taken for good two years after Jerusalem fell; the north-west of
+// Spain a province by the time the war on the Danube began
+const ASIDE: Partial<Record<string, RegionId>> = { 'caligula-37ce': 'commagene', 'jerusalem-70ce': 'commagene', 'danube-frontier-16bce': 'asturia-gallaecia' };
 
 /** what the camera should look at for an event: its markers, journeys and the road or wall it is about, else the places its own words name; and the regions it touched */
 function focusPoints(e: RomeEvent, all: RegionId[], works: readonly Work[], world: World | null, shapes: RegionShapes | null = null): LonLat[] {

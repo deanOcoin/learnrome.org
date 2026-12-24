@@ -63,7 +63,7 @@ Caesar's own reward came through a tribune's law. The Lex Vatinia gave him Cisal
     headline:
       'A tribune makes the state grain ration free, and feeding the capital becomes a permanent political obligation that no later ruler can cancel.',
     tags: ['economic', 'social'],
-    body: `As tribune in 58, Publius Clodius made the grain distribution free. Rome had been selling subsidized grain ever since Gaius Gracchus, at a fixed low price, to adult male citizens who lived in the city. Clodius did away with the price altogether, and what had been a subsidy became an entitlement. The rolls swelled. By the time Caesar audited them a decade later they carried 320,000 names, and he cut the list to 150,000. The cost was enormous, a fifth of the state's revenue on some estimates, and Rome annexed Cyprus that same year partly to pay for it.
+    body: `As tribune in 58, Publius Clodius made the grain distribution free. Rome had been selling subsidized grain ever since Gaius Gracchus, at a fixed low price, to adult male citizens who lived in the city. Clodius did away with the price altogether, and what had been a subsidy became an entitlement. The rolls swelled. By the time Caesar audited them a decade later they carried 320,000 names, and he cut the list to 150,000. The cost was enormous, a fifth of the state's revenue on some estimates, and that same year Rome took Cyprus from its king, a brother of the king of Egypt, partly to pay for it.
 
 You could hardly find a purer piece of Roman politics. Free grain bound the urban plebs, the ordinary citizens of the city, to whoever provided it, and in 58 that meant Clodius, whose organized street gangs made him the most powerful man inside the city walls for several years. It also turned the food supply into a strategic matter. The capital now lived permanently on ships from Sicily and Africa, so any commander who could get a hand on the grain routes had Rome by the throat. The annona, the whole system of supply that later stretched as far as Egypt, gets its political weight from this law.`,
     whyItMatters: `The free dole permanently changed what rulers owed the city of Rome. Augustus thought about abolishing it and decided he couldn't. Every emperor after him counted the grain fleet among the foundations of his rule, and the annexation of Egypt was in large part a decision about who would control Rome's breakfast. A tribune's bid for street power in 58 hardened into an obligation the Roman state carried for six centuries.`,
@@ -72,8 +72,9 @@ You could hardly find a purer piece of Roman politics. Free grain bound the urba
       correction:
         "The dole was a fixed monthly ration for a closed list of adult male citizens living in Rome. That was a fraction of the city, and there was nothing at all for the rest of Italy or the provinces. It was a perk of citizenship and a tool of politics rather than poor relief, and the people on the list still had to earn everything except the wheat.",
     },
-    control: {},
-    nonTerritorial: true,
+    // Clodius's law of 58 and Cato's mission after it (Strabo 14.6.6). until then the island is the
+    // Ptolemies', and the world layer draws it so
+    control: { cyprus: 'provincial' },
     spatialFocus: ['latium', 'sicilia', 'aegyptus'],
     sources: [
       { author: 'Cicero', work: 'Pro Sestio', note: 'Cicero is about the least neutral witness we could have, since Clodius drove him into exile that same year.' },
@@ -378,17 +379,20 @@ Pompey rode off the field before the end and made for Egypt, whose boy-king owed
     tags: ['military'],
     body: `Caesar reached Alexandria a few days behind Pompey, with four thousand men, and was presented with his rival's head. Instead of leaving, he stayed, to collect old Ptolemaic debts and to arbitrate the dynasty's civil war between the boy-king Ptolemy XIII and his sister Cleopatra. Cleopatra had herself smuggled through the siege lines to reach him, hidden in bedding. Plutarch says it was a laundry sack, and the rolled-up carpet is a later decoration. Caesar backed her claim, and the king's faction and the Alexandrian mob penned him into the palace quarter for six months of street fighting. During the fighting a fire spread from the harbor and burned part of the great Library's stock of books in the dockside warehouses, and at one point Caesar had to swim for his life in the harbor. A relief army from the east broke the siege in 47. Ptolemy XIII drowned in the Nile, and Caesar installed Cleopatra, with a younger brother as nominal co-ruler, before sailing off after a Nile cruise that scandalized Rome. In June 47 she bore a son, Ptolemy Caesar, whom the Alexandrians called Caesarion.
 
-Egypt was pointedly left unannexed. It was the richest prize in the Mediterranean, and that was exactly the problem, because any senator sent to govern its grain and treasure would instantly become a rival. A client queen bound to Caesar was safer than a Roman governor, and Augustus later came to the same judgment in his own way.`,
+Egypt was pointedly left unannexed, and Caesar even gave the dynasty back Cyprus, which Rome had taken from it ten years before. Egypt was the richest prize in the Mediterranean, and that was exactly the problem, because any senator sent to govern its grain and treasure would instantly become a rival. A client queen bound to Caesar was safer than a Roman governor, and Augustus later came to the same judgment in his own way.`,
     whyItMatters: `Two long fuses are lit here. Egypt's wealth enters the arithmetic of Rome's civil wars as a private resource, one man's to use, and that calculation runs straight to Antony, Actium and annexation. Then there is Caesarion. A son of Caesar's body would one day stand against a son of Caesar's name, and the boy's execution in 30 BCE finishes the sum that starts here. For all its romance, the Alexandrian episode is where Rome discovered that whoever held Egypt held a private empire.`,
     misconception: {
       claim: 'Cleopatra was an Egyptian queen.',
       correction:
         "She ruled Egypt, so it's an easy assumption, but she was a Macedonian Greek, the last of the Ptolemies, the dynasty founded by Alexander's general three centuries earlier. Plutarch says she was the first of her line to bother learning the Egyptian language. Her pharaonic imagery was statecraft.",
     },
-    control: { aegyptus: 'client' },
+    // Cyprus to the royal house late in 48 (Dio 42.35.5). Cleopatra's governor holds it in 43 (Appian,
+    // Civil Wars 4.61), a freedman of Antony's choosing for a while about 39 (Dio 48.40.6), and she again after
+    control: { aegyptus: 'client', cyprus: 'client' },
     sources: [
       { author: 'Plutarch', work: 'Life of Caesar', note: "The smuggling story is irresistible, and there's no way to check it." },
       { author: 'Unknown officer', work: 'Bellum Alexandrinum', note: "A continuation of Caesar's commentaries by someone on his staff. It's partisan, but it is an eyewitness record of the war." },
+      { author: 'Cassius Dio', work: 'Roman History 42', note: 'Our source for the return of Cyprus. He puts it down to fear of the Alexandrians, and he was writing more than two centuries later.' },
     ],
     connects: ['pharsalus-48bce', 'pompey-east-66bce', 'alexandria-331bce', 'library-alexandria-285bce'],
   },

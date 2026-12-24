@@ -73,11 +73,11 @@ Misconception quota: ≥6.
 
 - `stilicho-395ce` | 395..408 | w2 | Stilicho holds the west, is executed for it; 30,000 soldiers defect to Alaric | —
 - `rhine-crossing-406ce` | 406 (dateNote 'December 31, traditional') | w3 | Vandals, Alans, Sueves: the frontier breached for good | gallia-belgica: contested, gallia-lugdunensis: contested, gallia-aquitania: contested, germania-inferior: lost, germania-superior: lost (marker: disaster Mogontiacum [8.27, 50.0])
-- `vandals-spain-409ce` | 409 | w1 | The migrating peoples cross the Pyrenees and divide Spain by lot | hispania-baetica: contested, hispania-interior: contested, lusitania: contested, gallia-belgica: lost
+- `vandals-spain-409ce` | 409 | w1 | The migrating peoples cross the Pyrenees and divide Spain by lot | hispania-baetica: contested, hispania-interior: contested, asturia-gallaecia: contested, lusitania: contested, gallia-belgica: lost
 - `britain-exit-410ce` | 410 | w2 | Honorius to Britain: look to your own defense — a province simply exits | britannia-south: lost
 - `alaric-sack-410ce` | 410 | w3 | Alaric takes Rome: militarily minor, psychologically seismic; Augustine starts writing | — (marker: disaster Rome [12.48, 41.89])
 - `visigoth-settlement-418ce` | 418 | w2 | The Visigoths settled in Aquitaine as federates — provinces become payment | gallia-aquitania: rival-germanic
-- `vandals-africa-429ce` | 429..439 | w3 | Gaiseric takes Africa and the fleet: the western economy's jugular cut | africa-proconsularis: rival-germanic, numidia: rival-germanic, mauretania-caesariensis: rival-germanic, mauretania-tingitana: rival-germanic, lusitania: rival-germanic, hispania-baetica: contested, hispania-tarraconensis: provincial (marker: siege Carthage falls [10.32, 36.85])
+- `vandals-africa-429ce` | 429..439 | w3 | Gaiseric takes Africa and the fleet: the western economy's jugular cut | africa-proconsularis: rival-germanic, numidia: rival-germanic, mauretania-caesariensis: rival-germanic, mauretania-tingitana: rival-germanic, lusitania: rival-germanic, asturia-gallaecia: rival-germanic, hispania-baetica: contested, hispania-tarraconensis: provincial (marker: siege Carthage falls [10.32, 36.85])
 - `aetius-433ce` | 433..454 | w2 | Aetius plays every group against every other; the Huns get Pannonia | pannonia: rival-steppe
 - `federate-society-440ce` | c. 440 | w1 [T] | Living under federates: law, land division, and daily life in a shared kingdom | — (social, legal; spatialFocus gallia-aquitania, africa-proconsularis)
 - `catalaunian-451ce` | 451 | w2 | The Catalaunian Plains: Attila halted by a half-barbarian Roman coalition | — (marker: battle Catalaunian Plains [4.5, 48.75])

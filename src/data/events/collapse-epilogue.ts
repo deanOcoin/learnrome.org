@@ -86,6 +86,7 @@ Hydatius was a bishop in Gallaecia who lived through it all, and he writes in an
     control: {
       'hispania-baetica': 'contested',
       'hispania-interior': 'contested',
+      'asturia-gallaecia': 'contested',
       'lusitania': 'contested',
       'gallia-belgica': 'lost',
     },
@@ -207,6 +208,8 @@ Vandal rule in Africa kept Roman administration and Roman landlords where that w
       'mauretania-caesariensis': 'rival-germanic',
       'mauretania-tingitana': 'rival-germanic',
       'lusitania': 'rival-germanic',
+      // the Sueves', from the share-out of 411 on (Hydatius); with the Vandals gone nobody else is left there
+      'asturia-gallaecia': 'rival-germanic',
       'hispania-baetica': 'contested',
       'hispania-tarraconensis': 'provincial',
     },

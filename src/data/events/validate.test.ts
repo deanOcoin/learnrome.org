@@ -285,6 +285,24 @@ describe('control checkpoints (drift detectors)', () => {
     expect(stateAtYear(79).commagene).toBe('provincial');
   });
 
+  // the Ptolemies' until Clodius's law of 58, given back by Caesar in 48 and again by Antony, last in
+  // 34, and Rome's with Egypt (Strabo 14.6.6; Dio 42.35, 49.32, 49.41, 53.12)
+  it('Cyprus: Egypt’s until 58 BCE, Rome’s for ten years, and Egypt’s again until 30', () => {
+    for (const [year, status] of [[-66, 'unshown'], [-59, 'unshown'], [-58, 'provincial'], [-49, 'provincial'], [-47, 'client'], [-34, 'rival-hellenistic'], [-31, 'rival-hellenistic'], [-30, 'provincial'], [12, 'provincial']] as const)
+      expect(stateAtYear(year).cyprus, `${year}`).toBe(status);
+    // it goes with Egypt from Caesar's gift on
+    for (const year of [-47, -40, -34, -31, -30]) expect(stateAtYear(year).cyprus, `${year}`).toBe(stateAtYear(year).aegyptus);
+  });
+
+  // the Meseta is Rome's with Numantia; beyond the Douro it was Augustus's war, which Dio ends in 25
+  // (53.26) and again, with Agrippa, in 19 (54.11)
+  it('north-west Spain: free until Augustus, whoever held the Meseta', () => {
+    for (const year of [-133, -79, -70, -66, -58, -47, -34, -30, -27]) expect(stateAtYear(year)['asturia-gallaecia'], `${year}`).toBe('unshown');
+    expect(stateAtYear(-133)['hispania-interior']).toBe('provincial');
+    for (const [year, status] of [[-25, 'contested'], [-19, 'contested'], [-15, 'provincial'], [300, 'provincial'], [410, 'contested'], [440, 'rival-germanic'], [476, 'rival-germanic']] as const)
+      expect(stateAtYear(year)['asturia-gallaecia'], `${year}`).toBe(status);
+  });
+
   it('300 CE: the Peace of Nisibis, the Tigris lands Roman and Babylonia Persian', () => {
     const s = stateAtYear(300);
     expect(s['mesopotamia-north']).toBe('provincial');

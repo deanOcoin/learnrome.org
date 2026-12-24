@@ -15,7 +15,7 @@ const RINGS: readonly (readonly string[])[] = [
   ['apulia', 'lucania-bruttium', 'magna-graecia', 'liguria', 'venetia', 'cisalpina', 'sicilia', 'sardinia-corsica'],
   ['gallia-narbonensis', 'dalmatia', 'africa-proconsularis', 'illyricum-north', 'epirus', 'raetia', 'noricum', 'baleares'],
   ['pannonia', 'gallia-lugdunensis', 'gallia-aquitania', 'hispania-tarraconensis', 'numidia', 'macedonia', 'achaea', 'moesia', 'agri-decumates', 'germania-superior'],
-  ['gallia-belgica', 'germania-inferior', 'hispania-interior', 'hispania-baetica', 'lusitania', 'mauretania-caesariensis', 'dacia', 'thracia', 'rhodes-aegean', 'creta', 'cyrenaica', 'asia'],
+  ['gallia-belgica', 'germania-inferior', 'hispania-interior', 'asturia-gallaecia', 'hispania-baetica', 'lusitania', 'mauretania-caesariensis', 'dacia', 'thracia', 'rhodes-aegean', 'creta', 'cyrenaica', 'asia'],
   ['britannia-south', 'mauretania-tingitana', 'bithynia-pontus', 'galatia', 'lycia-pamphylia', 'cyprus', 'aegyptus'],
   ['britannia-north', 'cappadocia', 'cilicia', 'syria', 'commagene', 'judaea', 'arabia-petraea', 'osroene', 'mesopotamia-north', 'middle-euphrates'],
 ];

@@ -8,6 +8,7 @@ export const ALL_REGION_IDS = [
   'venetia', 'sicilia', 'sardinia-corsica',
   // Iberia
   'hispania-baetica', 'hispania-tarraconensis', 'lusitania', 'hispania-interior',
+  'asturia-gallaecia',
   // Gaul & the north
   'gallia-narbonensis', 'gallia-aquitania', 'gallia-lugdunensis',
   'gallia-belgica', 'germania-inferior', 'germania-superior', 'agri-decumates',

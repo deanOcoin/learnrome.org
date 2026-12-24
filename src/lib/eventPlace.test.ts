@@ -33,6 +33,9 @@ describe('where an event happened', () => {
     expect(place('pompey-crassus-70bce')).toBeNull();
     expect(place('mithridates-88bce')?.said).toBe('Asia, 88 BCE');
     expect(place('attila-dies-453ce')?.said).toBe('Pannonia, 453 CE');
+    // Cyprus went with Egypt, 900 km off across the sea: the war and the gifts were in Egypt still
+    expect(place('alexandrian-war-48bce')?.said).toBe('Egypt, 48–47 BCE');
+    expect(place('donations-34bce')?.said).toBe('Egypt, 34 BCE');
   });
 
   it('says a name and then one date, for every event that has a place', () => {

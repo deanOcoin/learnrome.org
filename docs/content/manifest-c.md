@@ -5,14 +5,14 @@ Same format as manifest A. Control deltas are FIXED.
 ## File: src/data/events/principate-a.ts — export PRINCIPATE_A_EVENTS (era: 'principate')
 Misconception quota: ≥4.
 
-- `egypt-annexed-30bce` | -30 | w2 | Egypt as the emperor's personal preserve: equestrian prefect, senators barred, a third of the grain | aegyptus: provincial
+- `egypt-annexed-30bce` | -30 | w2 | Egypt as the emperor's personal preserve: equestrian prefect, senators barred, a third of the grain | aegyptus: provincial, cyprus: provincial
 - `first-settlement-27bce` | -27 | w3 | The First Settlement: the provinces with legions kept, the name Augustus taken | —
 - `second-settlement-23bce` | -23 | w3 | Tribunicia potestas + imperium maius: republican parts, permanent whole | —
 - `standing-army-25bce` | -27..14 | w2 | The standing army: ~28 legions, the Praetorian Guard, the aerarium militare (6 CE) — pensions come from him | —
-- `augustus-consolidates-25bce` | -25 | w1 | Client-king housekeeping: Galatia annexed, Juba installed, Thrace aligned | galatia: provincial, mauretania-caesariensis: client, mauretania-tingitana: client, thracia: client
+- `augustus-consolidates-25bce` | -25 | w1 | Client-king housekeeping: Galatia annexed, Juba installed, Thrace aligned; the war in north-west Spain | galatia: provincial, mauretania-caesariensis: client, mauretania-tingitana: client, thracia: client, asturia-gallaecia: contested
 - `women-legal-18bce` | c. -18 | w1 [T] | Women's legal position and real influence; the Augustan marriage laws | — (social, legal; spatialFocus latium)
 - `concrete-engineering-20bce` | c. -20 | w1 [T] | Roman concrete, arches, the Pantheon-to-sewer building revolution | — (infrastructure; spatialFocus latium, campania)
-- `danube-frontier-16bce` | -16..6 | w2 | The Alpine and Danubian conquests: the empire's future military spine | raetia: provincial, noricum: provincial, pannonia: provincial, dalmatia: provincial, moesia: provincial, illyricum-north: provincial
+- `danube-frontier-16bce` | -16..6 | w2 | The Alpine and Danubian conquests: the empire's future military spine | raetia: provincial, noricum: provincial, pannonia: provincial, dalmatia: provincial, moesia: provincial, illyricum-north: provincial, asturia-gallaecia: provincial
 - `germania-campaigns-12bce` | -12..9 | w2 | Drusus and Tiberius to the Elbe; Germania being organized | germania-magna: transient, germania-inferior: provincial, germania-superior: provincial
 - `imperial-cult-12bce` | c. -12 | w1 [T] | The imperial cult: loyalty technology, not theology | — (religious; spatialFocus asia, gallia-lugdunensis)
 - `judaea-province-6ce` | 6 | w1 | Judaea becomes a province under a prefect; the census of Quirinius | judaea: provincial

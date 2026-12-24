@@ -936,13 +936,18 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[]
   for (const [status, g] of groups) {
     // named as the glass's own labels name them in that year (regionNames). a client kingdom named
     // on the other side as a power keeps that name here: 'the Ptolemaic Kingdom' inside and 'the
-    // Ptolemaic Kingdom as Rome's client' outside, one state under one name, never 'Egypt' for it
-    const names = g.ids.map((id) => {
-      const t = d.territory.find((x) => x.region === id);
-      const client = side === 'screen' ? t?.screenClient : t?.lensClient;
-      return (status === 'client' && client) || regionName(id, status, REGION_META[id]?.name ?? id, year);
-    });
-    const words = statusWords(status, g.ids.length > 1, year);
+    // Ptolemaic Kingdom as Rome's client' outside, one state under one name, never 'Egypt' for it.
+    // and once, where it held two lands (Egypt and Cyprus)
+    const names = [
+      ...new Set(
+        g.ids.map((id) => {
+          const t = d.territory.find((x) => x.region === id);
+          const client = side === 'screen' ? t?.screenClient : t?.lensClient;
+          return (status === 'client' && client) || regionName(id, status, REGION_META[id]?.name ?? id, year);
+        })
+      ),
+    ];
+    const words = statusWords(status, names.length > 1, year);
     if (!words) continue;
     // never a bare count: up to four by name, else the three largest and how many more
     const shown = names.length <= 4 ? names : names.slice(0, 3);

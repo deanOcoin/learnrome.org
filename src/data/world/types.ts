@@ -1,5 +1,5 @@
 // the world beyond the authored Roman corpus: polities, places and how far the
-// Mediterranean world could see. lighter detail than the 75 Roman regions, and
+// Mediterranean world could see. lighter detail than the Roman regions, and
 // the corpus always wins where it has an opinion (see docs/content/WORLD.md).
 
 /** [lon, lat] pairs, WGS84, any winding. must not cross the antimeridian */

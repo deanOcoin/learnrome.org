@@ -115,6 +115,7 @@ const DIOCESE: Readonly<Record<string, string>> = {
   'gallia-aquitania': 'viennensis',
   'hispania-tarraconensis': 'hispaniae',
   'hispania-interior': 'hispaniae',
+  'asturia-gallaecia': 'hispaniae',
   'hispania-baetica': 'hispaniae',
   lusitania: 'hispaniae',
   baleares: 'hispaniae',

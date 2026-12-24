@@ -60,7 +60,7 @@ hadn't heard of yet. Step forward a few centuries and watch it lift.
 - **The Greeks**, from the first Olympic games and the colonies in Italy that
   gave Rome its alphabet to Alexander, the kingdoms after him and what Rome took
   from them, with a path of their own through it all.
-- **The Roman world in detail.** 76 regions, each with a control status at
+- **The Roman world in detail.** 77 regions, each with a control status at
   every event (core, province, client, contested, breakaway, lost), folded from
   deltas so the picture at any year is exactly the sum of what came before.
   Click a region for everything that ever happened to it.

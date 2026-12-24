@@ -76,8 +76,9 @@ const PRIORITY = [
   // africa
   'aegyptus', 'cyrenaica', 'africa-proconsularis', 'numidia',
   'mauretania-caesariensis', 'mauretania-tingitana',
-  // interior last, it overlaps the other Iberian seeds freely
-  'hispania-baetica', 'lusitania', 'hispania-tarraconensis', 'hispania-interior',
+  // interior last, it overlaps the other Iberian seeds freely. the north-west goes before it, carved out
+  // of what Numantia's fall gave Rome: Augustus took it a century later
+  'hispania-baetica', 'lusitania', 'hispania-tarraconensis', 'asturia-gallaecia', 'hispania-interior',
   // coarse peripheries, carved around everything else
   'aethiopia-nubia', 'arabia-felix', 'hunnic-heartland', 'parthia-core',
   'germania-magna', 'pontic-steppe',

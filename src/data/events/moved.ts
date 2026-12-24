@@ -10,7 +10,7 @@ export const MOVED: Record<string, string> = {
   'viriathus-147bce-checkpoint-139bce': 'viriathus-147bce',
   'numantia-143bce-checkpoint-133bce': 'numantia-143bce',
   'pompey-east-66bce-checkpoint-63bce': 'pompey-east-66bce',
-  'cyprus-annexed-58bce': 'pompey-east-66bce',
+  'cyprus-annexed-58bce': 'grain-dole-58bce',
   'danube-frontier-16bce-checkpoint-6ce': 'danube-frontier-16bce',
   'tiberius-14ce-checkpoint-17ce': 'tiberius-14ce',
   'dacian-wars-101ce-checkpoint-106ce': 'dacian-wars-101ce',

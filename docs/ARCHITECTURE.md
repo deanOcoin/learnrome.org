@@ -68,7 +68,7 @@ src/
     works/*.ts            roads, trade routes, frontier walls and single works, with years
     terrain/*.ts          rivers, seas, straits, ranges and deserts by their ancient names
     terrain/generated/    the rivers' courses (npm run build:rivers)
-    regions.json          76 Roman regions, land-clipped (picking, outlines)
+    regions.json          77 Roman regions, land-clipped (picking, outlines)
     regions-globe.json    the same partition carved from unclipped seeds, plus
                           the inland borders between regions
 public/

@@ -678,7 +678,6 @@ Across the Euphrates now stood Parthia, the Iranian empire that had absorbed eve
       commagene: 'client',
       armenia: 'client',
       cyrenaica: 'provincial',
-      cyprus: 'provincial',
       'rhodes-aegean': 'provincial',
       'parthia-core': 'rival-parthia',
       media: 'rival-parthia',

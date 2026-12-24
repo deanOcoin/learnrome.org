@@ -32,6 +32,7 @@ export const ENGLISH: Partial<Record<RegionId, string[]>> = {
   'hispania-baetica': ['Spain'],
   'hispania-tarraconensis': ['Spain'],
   'hispania-interior': ['Spain'],
+  'asturia-gallaecia': ['Gallaecia', 'Spain'],
   'africa-proconsularis': ['Africa'],
   'mauretania-caesariensis': ['Mauretania'],
   'mauretania-tingitana': ['Mauretania'],

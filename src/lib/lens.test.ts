@@ -274,13 +274,16 @@ describe('lensLine', () => {
     expect(line).not.toMatch(/Egypt|Hasmonean kingdom as/);
     // never the region's own label for it, beside the power's name across the rim
     expect(line.replace(/Hasmonean Judaea/g, '')).not.toMatch(/Judaea/);
+    // and once a side: the kingdom held Cyprus as well as Egypt in 46
+    expect(line.split('. Outside')[1].match(/Ptolemaic/g)).toHaveLength(1);
   });
 
   it('sets a bare name apart from one with a status, so the status is not read as both’s', () => {
-    // Egypt still the Ptolemies' after Pharsalus, Numidia Rome's client; by 46 Egypt the client, Numidia a province
+    // Egypt still the Ptolemies' after Pharsalus, Numidia Rome's client and Cyprus Rome's; by 46 Egypt
+    // the client, with Cyprus again, and Numidia a province
     const line = lensLine(lensDiff(at('calendar-46bce'), lensState(at('pharsalus-48bce')), [20, 32], 1500, deps));
-    expect(line).toMatch(/^Inside, 48 BCE: the Ptolemaic Kingdom; Numidia as Rome’s client\. /);
-    expect(line).toMatch(/Outside, 46 BCE: the Ptolemaic Kingdom as Rome’s client and Numidia as a Roman province\.$/);
+    expect(line).toMatch(/^Inside, 48 BCE: the Ptolemaic Kingdom; Numidia as Rome’s client; Cyprus as a Roman province\. /);
+    expect(line).toMatch(/Outside, 46 BCE: the Ptolemaic Kingdom and Cyprus as Rome’s clients; Numidia as a Roman province\.$/);
     expect(line).not.toMatch(/the Ptolemaic Kingdom and Numidia as Rome’s client\b/);
   });
 

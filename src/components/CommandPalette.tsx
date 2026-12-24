@@ -427,7 +427,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
   }, []);
   const atlas = useMemo<Place[]>(() => {
     const out: Place[] = [];
-    // the 75 Roman regions don't wait for the world layer: they are the story's own map
+    // the Roman regions don't wait for the world layer: they are the story's own map
     for (const [id, meta] of Object.entries(REGION_META)) {
       if (!meta) continue;
       const rid = id as RegionId;

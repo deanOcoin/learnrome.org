@@ -13,7 +13,7 @@ export const PRINCIPATE_A_EVENTS: RomeEvent[] = [
     headline:
       "Within weeks of Cleopatra's death, Octavian annexes the richest country in the Mediterranean and shuts senators out of it, because whoever holds Egypt's grain holds Rome.",
     tags: ['economic', 'constitutional'],
-    body: `Cleopatra took her own life in August 30 BCE, and within weeks Octavian had annexed Egypt. Rome had two familiar ways of handling a country like this, a client king or an ordinary province for the Senate to staff, and he used neither. He made it something Rome had never had before, a territory governed by a prefect of mere equestrian rank (the wealthy order just below the senators) who answered to him alone. Senators and prominent equestrians weren't even allowed into the country without his personal permission. Below the prefect, the Ptolemaic machine kept running exactly as before, nome by nome and scribe by scribe, a bureaucracy older than Rome itself. Rome simply installed itself at the top of an apparatus that had been extracting the country's wealth for three thousand years. In the temples, the new ruler was carved as pharaoh. The first prefect, Cornelius Gallus, was a poet.
+    body: `Cleopatra took her own life in August 30 BCE, and within weeks Octavian had taken back Cyprus and annexed Egypt. Rome had two familiar ways of handling a country like this, a client king or an ordinary province for the Senate to staff, and he used neither. He made it something Rome had never had before, a territory governed by a prefect of mere equestrian rank (the wealthy order just below the senators) who answered to him alone. Senators and prominent equestrians weren't even allowed into the country without his personal permission. Below the prefect, the Ptolemaic machine kept running exactly as before, nome by nome and scribe by scribe, a bureaucracy older than Rome itself. Rome simply installed itself at the top of an apparatus that had been extracting the country's wealth for three thousand years. In the temples, the new ruler was carved as pharaoh. The first prefect, Cornelius Gallus, was a poet.
 
 The reasons were practical. No other country shipped grain on Egypt's scale. By the Julio-Claudian period it supplied roughly a third of what fed the city of Rome, and because the harvest depended on the Nile flood, it was dependable in a way the rain-fed provinces weren't. The Ptolemaic treasure Octavian carried home paid his debts and his veterans' discharges, and Suetonius says so much money hit Rome at once that interest rates collapsed and land prices soared. Gallus soon showed how dangerous the post was. He covered Egypt with statues of himself and inscriptions celebrating his victories, and he was recalled, disgraced and driven to suicide by 26 BCE. From then on everyone understood that Egypt was to make no man great except one.
 
@@ -24,7 +24,7 @@ Augustus would later write that he had added Egypt to the empire of the Roman pe
       correction:
         "Egypt was annexed at once, in 30 BCE rather than late in the reign, and it was never an ordinary province. No senator could enter it without the emperor's permission, its governor was an equestrian prefect instead of a senatorial proconsul, and its revenues flowed through the emperor's own administration. It was more the emperor's estate than a province, and it stayed that way for centuries.",
     },
-    control: { aegyptus: 'provincial' },
+    control: { aegyptus: 'provincial', cyprus: 'provincial' },
     markers: [{ type: 'political', label: 'Alexandria', at: [29.92, 31.2] }],
     sources: [
       {
@@ -139,13 +139,18 @@ The size of the army was also, deliberately, a ceiling. Twenty-eight legions was
     tags: ['military'],
     body: `In 25 BCE the client-king system needed some housekeeping. Amyntas of Galatia, a royal secretary who had changed sides to Octavian before Actium and been rewarded with a kingdom, died campaigning against the highlanders of the Taurus mountains, and rather than appoint a successor, Augustus took the kingdom as the province of Galatia. In the same season he installed Juba II on the throne of Mauretania. Juba was the son of the Numidian king who had killed himself after Thapsus, and he had been raised in Rome from infancy. He became a scholar who wrote Greek treatises on geography and history, and he was married to Cleopatra Selene, the daughter of Antony and Cleopatra. To the east, the Thracian dynasts were kept loyal as clients watching the road to the Bosporus.
 
-None of this needed a new legion, and that was the method. Where a loyal dynasty functioned, Rome let it govern at its own expense and supply auxiliaries. Where one failed, through death, misrule or extinction, Rome annexed it, as it had once absorbed Pergamon by bequest. Client kingdoms were, in effect, provinces on probation, and their turns came one by one: Galatia's in 25 BCE, Judaea's in 6 CE, Mauretania's in 40 and Thrace's in 46.`,
+None of this needed a new legion, and that was the method. Where a loyal dynasty functioned, Rome let it govern at its own expense and supply auxiliaries. Where one failed, through death, misrule or extinction, Rome annexed it, as it had once absorbed Pergamon by bequest. Client kingdoms were, in effect, provinces on probation, and their turns came one by one: Galatia's in 25 BCE, Judaea's in 6 CE, Mauretania's in 40 and Thrace's in 46.
+
+Spain was the exception. Augustus settled all this from Tarraco, where he lay ill while his generals fought the last free peoples of the peninsula, the Cantabri, the Astures and the farther Gallaeci of the northwest. He shut the temple of Janus on that war in 25 BCE, but the mountains rose again once he had gone, and Agrippa finished it only in 19 BCE.`,
     whyItMatters: `If you read every colored region of the early empire on the globe as a conquest, you'll misread it. Much of it was acquired by probate and patience. Kingdoms were run at a dynast's expense until the dynasty failed, and then absorbed more or less by default. It was empire at a discount, because the client paid the costs of administration, policed his own hills and could be blamed for his own failures. The people chosen sent a message of their own. Juba and Selene, children of Rome's two most famous defeated enemies, reigned as Augustus's appointees. Rome defeated its enemies, then raised their children and put them to work.`,
     control: {
       galatia: 'provincial',
       'mauretania-caesariensis': 'client',
       'mauretania-tingitana': 'client',
       thracia: 'client',
+      // Dio (53.25 to 26) ends the war in the same chapter as Juba's kingdom and Galatia, and then has
+      // risings in 24, 22 and 19 (53.29, 54.5, 54.11): fought over until the next entry past Agrippa's
+      'asturia-gallaecia': 'contested',
     },
     sources: [
       {
@@ -154,6 +159,11 @@ None of this needed a new legion, and that was the method. Where a loyal dynasty
         note: 'A contemporary, describing the client arrangements region by region as current events.',
       },
       { author: 'David Braund', work: 'Rome and the Friendly King' },
+      {
+        author: 'Cassius Dio',
+        work: 'Roman History 53–54',
+        note: "He puts the end of the Spanish war beside Juba's kingdom and Galatia, and then has to report one Spanish rising after another.",
+      },
     ],
     connects: ['first-settlement-27bce', 'pompey-east-66bce', 'deaths-30bce'],
   },
@@ -285,7 +295,7 @@ In 18 BCE Augustus aimed his legislation squarely at this world. His marriage la
     headline:
       "In twenty years of unglamorous campaigning, Augustus's stepsons annex everything from the Alps to the Danube, the military spine the empire will defend for four centuries.",
     tags: ['military'],
-    body: `Between 16 BCE and 6 CE, in a series of wars with no famous battles and few remembered names, Rome annexed everything between the Alps and the Danube. Augustus's stepsons, Tiberius and his brother Drusus, took the Alpine lands and Raetia in a single season. Noricum, long a friendly kingdom, was absorbed with hardly a recorded fight. Years of grinding campaigns brought Pannonia under control and pushed Roman arms to the middle Danube, and downstream Moesia was organized as a military command covering the river's lower course. The trophy Augustus raised at La Turbie, in the Alps above Monaco, lists forty-five conquered peoples. It was the largest single expansion in Roman history, and almost nobody remembers it.
+    body: `Between 16 BCE and 6 CE, in a series of wars with no famous battles and few remembered names, Rome annexed everything between the Alps and the Danube. Its hands were free, since Agrippa had broken the last free peoples of Spain in 19 BCE, two centuries after the legions first landed there. Augustus's stepsons, Tiberius and his brother Drusus, took the Alpine lands and Raetia in a single season. Noricum, long a friendly kingdom, was absorbed with hardly a recorded fight. Years of grinding campaigns brought Pannonia under control and pushed Roman arms to the middle Danube, and downstream Moesia was organized as a military command covering the river's lower course. The trophy Augustus raised at La Turbie, in the Alps above Monaco, lists forty-five conquered peoples. It was the largest single expansion in Roman history, and almost nobody remembers it.
 
 The point was connection. The conquests gave Italy a mountain shield, opened the land road from northern Italy through the Balkans to the East, and joined the Rhine armies to the Balkan armies along one continuous river line. In 6 CE the system was to be crowned by a pincer attack on Maroboduus's Marcomannic kingdom in Bohemia, and instead Illyricum rose behind the advancing armies. The revolt of the two Batos (both rebel leaders had the same name) took three years to crush, and at its height it tied down ten legions with as many auxiliaries. Suetonius calls it Rome's gravest war since Carthage. Tiberius ground it out. The news of the final surrender reached Rome, Velleius claims, just five days before the news of what had happened to Varus in Germany.
 
@@ -298,6 +308,9 @@ The frontier that emerged, running from the Alps down the Danube to the Black Se
       dalmatia: 'provincial',
       moesia: 'provincial',
       'illyricum-north': 'provincial',
+      // Agrippa's war of 19 (Dio 54.11). the bronze from the Bierzo has governors of a province beyond
+      // the Douro here by February of 15 BCE
+      'asturia-gallaecia': 'provincial',
     },
     sources: [
       {

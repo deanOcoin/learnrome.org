@@ -41,7 +41,7 @@ export const WIND: readonly Scene[] = [
     // provinces, Gaul and the Rhine, Spain, Britain (Africa, under Gildo, sat it out)
     lit: [
       'gallia-narbonensis', 'gallia-lugdunensis', 'gallia-aquitania', 'gallia-belgica', 'germania-superior', 'germania-inferior', 'britannia-south',
-      'hispania-tarraconensis', 'hispania-interior', 'hispania-baetica', 'lusitania', 'baleares', 'raetia', 'noricum',
+      'hispania-tarraconensis', 'hispania-interior', 'asturia-gallaecia', 'hispania-baetica', 'lusitania', 'baleares', 'raetia', 'noricum',
       'liguria', 'cisalpina', 'venetia', 'etruria', 'umbria', 'picenum', 'latium', 'campania', 'samnium', 'apulia', 'lucania-bruttium', 'magna-graecia', 'sicilia', 'sardinia-corsica',
     ].map((region) => ({ target: { region }, from: 2.2, ink: 'rival' as const })),
     names: 'story',

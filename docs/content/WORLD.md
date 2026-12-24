@@ -2,7 +2,7 @@
 
 The globe has two layers of territory.
 
-1. **The Roman layer** is the authored heart of the app: 76 regions around the
+1. **The Roman layer** is the authored heart of the app: 77 regions around the
    Mediterranean, each with a control status per event, folded from deltas and
    pinned by the validators. Nothing here changes it.
 2. **The world layer** is everything else: who actually held each part of the
