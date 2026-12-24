@@ -10,6 +10,8 @@ import type { RegionId } from '../types';
 
 /** the longest line the strip and the glass show whole on a 1280 by 800 laptop: about four lines */
 export const LINE_MAX = 160;
+/** and the longest a small phone's strip shows whole: two rows of an iPhone in Safari, three of a small one */
+export const BRIEF_MAX = 112;
 
 // the founding's note, kept wherever the glass shows Latium drawn as Rome's under the kings
 const LATIUM = 'The map colors all of Latium for Rome from 753, a date worked out seven centuries later; the hill villages became one community slowly, and Rome’s hold on Latium came over generations.';
@@ -25,6 +27,8 @@ export interface LensPair {
   radiusKm?: number;
   /** what changed, as the strip under the lens says it */
   line: string;
+  /** the same in fewer words, for a phone with less room, any doubt still beside its claim: at most BRIEF_MAX characters */
+  brief?: string;
   /**
    * where the map's own choice for the entry overstates (a province drawn from the first year of a
    * war), what the strip keeps as a note while the entry is on the screen and the line is not this
@@ -41,6 +45,7 @@ export const LENS_PAIRS: LensPair[] = [
     lens: -770,
     center: [12.5, 41.9],
     line: 'Inside, 770 BCE: the Italic peoples, among them the hill villages that became Rome. Outside, 753 BCE: all of Latium drawn as Rome’s from the legend’s date.',
+    brief: 'Inside, 770 BCE: the Italic peoples. Outside, 753 BCE: Latium drawn as Rome’s from the legend’s date.',
     hedge: LATIUM,
   },
   {
@@ -48,6 +53,7 @@ export const LENS_PAIRS: LensPair[] = [
     lens: 100,
     center: [23.31, 45.62],
     line: 'Inside, 100 CE: the Dacians. Outside, 101 CE: Dacia drawn as a Roman province from the first of two wars, which ended in 106.',
+    brief: 'Inside, 100 CE: the Dacians. Outside, 101 CE: Dacia drawn as a Roman province, though it became one in 106.',
     hedge: 'The map draws Dacia as a Roman province from 101, the first year of the wars; it became one in 106, after the second.',
   },
   {
@@ -61,6 +67,7 @@ export const LENS_PAIRS: LensPair[] = [
     lens: -335,
     center: [29.9, 31.2],
     line: 'Inside, 335 BCE: Egypt in the Achaemenid Empire, and no Alexandria. Outside, 285 BCE: the Ptolemaic Kingdom, Alexandria and its Library.',
+    brief: 'Inside, 335 BCE: Egypt in the Achaemenid Empire. Outside, 285 BCE: the Ptolemaic Kingdom, with Alexandria.',
   },
   {
     event: 'bar-kokhba-132ce',
@@ -70,6 +77,7 @@ export const LENS_PAIRS: LensPair[] = [
     // the sources disagree on what set the revolt off (the entry's own reading): the colony is said
     // as Dio's cause, not as a dated fact, and first, so the doubt comes with the name
     line: 'Inside, 60 CE: Jerusalem, its Temple, Masada and Nabataea. Outside, 132 CE: Aelia Capitolina, the colony Dio blames for the revolt, with the Temple gone.',
+    brief: 'Inside, 60 CE: Jerusalem and its Temple. Outside, 132 CE: Aelia Capitolina, which Dio blames for the revolt.',
     hedge: 'Our sources disagree about what set the revolt off: Dio blames the colony of Aelia Capitolina, the Historia Augusta a ban on circumcision.',
   },
   {
@@ -77,18 +85,21 @@ export const LENS_PAIRS: LensPair[] = [
     lens: 230,
     center: [8.7, 48.5],
     line: 'Inside, 230 CE: Gaul and the Rhine under Rome. Outside, 260 CE: the breakaway Gallic Empire, and the Agri Decumates lost to the Alamanni.',
+    brief: 'Inside, 230 CE: Gaul and the Rhine under Rome. Outside, 260 CE: the breakaway Gallic Empire.',
   },
   {
     event: 'narbonensis-121bce',
     lens: -125,
     center: [5.37, 43.3],
     line: 'Inside, 125 BCE: the Gauls, the Ligurians and Massalia. Outside, 121 BCE: the province of Gallia Narbonensis and the new town of Aquae Sextiae.',
+    brief: 'Inside, 125 BCE: the Gauls and Massalia. Outside, 121 BCE: the province of Gallia Narbonensis.',
   },
   {
     event: 'alesia-52bce',
     lens: 'gallic-wars-58bce',
     center: [4.5, 47.0],
     line: 'Inside, 58 BCE: Gaul contested as Caesar’s war began. Outside, 52 BCE: Gaul drawn as Roman to the Rhine, though Augustus organized its provinces only later.',
+    brief: 'Inside, 58 BCE: Gaul contested. Outside, 52 BCE: Gaul drawn as Roman, though its provinces came with Augustus.',
     hedge: 'The map draws Gaul as Roman to the Rhine from 52 BCE, though the formal provinces had to wait for Augustus.',
   },
   {
@@ -98,6 +109,7 @@ export const LENS_PAIRS: LensPair[] = [
     lens: 'cannae-216bce',
     center: [14.4, 41.6],
     line: 'Inside, 216 BCE: the south of Italy contested after Cannae. Outside, 91 BCE: all Italy drawn as Rome’s, though its allies were about to fight for citizenship.',
+    brief: 'Inside, 216 BCE: southern Italy contested. Outside, 91 BCE: Italy drawn as Rome’s, its allies about to revolt.',
   },
   {
     // nor the Upper Rhine, Roman since Alesia, here: the war was over Cisalpine Gaul
@@ -106,6 +118,7 @@ export const LENS_PAIRS: LensPair[] = [
     center: [10.93, 44.65],
     radiusKm: 300,
     line: 'Inside, 218 BCE: the Cisalpine Gauls, the Veneti and the Ligurians. Outside, 43 BCE: Gallia Cisalpina, which Antony besieged Decimus Brutus to take.',
+    brief: 'Inside, 218 BCE: the Cisalpine Gauls. Outside, 43 BCE: Gallia Cisalpina, the province Antony fought to take.',
   },
   {
     // the map still draws a town in the year it ended: the lens shows the year after
@@ -121,18 +134,21 @@ export const LENS_PAIRS: LensPair[] = [
     center: [35.23, 31.78],
     radiusKm: 400,
     line: 'Inside, 71 CE: Jerusalem without its Temple. Outside, 70 CE: the Second Temple, in the year Titus took the city and the Temple burned.',
+    brief: 'Inside, 71 CE: Jerusalem without its Temple. Outside, 70 CE: the Second Temple, in the year it burned.',
   },
   {
     event: 'trajan-parthia-114ce',
     lens: 113,
     center: [44.58, 33.09],
     line: 'Inside, 113 CE: Mesopotamia under Parthia. Outside, 114 CE: Trajan’s conquests, marked as held only for a moment, since Hadrian gave them up in 117.',
+    brief: 'Inside, 113 CE: Mesopotamia under Parthia. Outside, 114 CE: Trajan’s conquests, given up by Hadrian in 117.',
   },
   {
     event: 'teutoburg-9ce',
     lens: 5,
     center: [8.13, 52.4],
     line: 'Inside, 5 CE: Germania drawn as held by Rome, but not for long. Outside, 9 CE: the Germanic peoples hold it again after the Teutoburg Forest.',
+    brief: 'Inside, 5 CE: Germania drawn as held, but not for long. Outside, 9 CE: the Germanic peoples hold it again.',
   },
   {
     // an entry with no one place of its own: the new power's heartland, where the map changes hands
@@ -141,6 +157,7 @@ export const LENS_PAIRS: LensPair[] = [
     center: [49.5, 31.5],
     radiusKm: 700,
     line: 'Inside, 223 CE: Persis, the old Achaemenid heartland. Outside, 224 CE: the Sasanian Empire, after Ardashir killed the last Arsacid ruler of Parthia.',
+    brief: 'Inside, 223 CE: Persis, the old Achaemenid heartland. Outside, 224 CE: Ardashir’s Sasanian Empire.',
   },
   {
     event: 'constantinople-330ce',
@@ -153,18 +170,21 @@ export const LENS_PAIRS: LensPair[] = [
     lens: 300,
     center: [1.0, 50.5],
     line: 'Inside, 300 CE: Britain and northern Gaul under Rome. Outside, 410 CE: Britain and the Rhine lands lost to Rome, Gaul contested, and Lutetia called Parisius.',
+    brief: 'Inside, 300 CE: Britain and northern Gaul under Rome. Outside, 410 CE: Britain lost to Rome, Gaul contested.',
   },
   {
     event: 'odoacer-476ce',
     lens: 470,
     center: [12.2, 44.42],
     line: 'Inside, 470 CE: Italy under a western emperor. Outside, 476 CE: the kingdom of Odoacer, with the same cities and roads.',
+    brief: 'Inside, 470 CE: Italy under a western emperor. Outside, 476 CE: the kingdom of Odoacer.',
   },
   {
     event: 'scipio-spain-209bce',
     lens: 'hannibal-alps-218bce',
     center: [-0.98, 37.6],
     line: 'Inside, 218 BCE: southern and eastern Iberia under Carthage. Outside, 209 BCE: the same ground fought over, and Qart Hadasht taken by Rome as Carthago Nova.',
+    brief: 'Inside, 218 BCE: southern and eastern Iberia under Carthage. Outside, 209 BCE: the same ground fought over.',
   },
 ];
 

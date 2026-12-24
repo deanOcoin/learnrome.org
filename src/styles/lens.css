@@ -250,6 +250,12 @@
 .time-lens-strip.time-lens-strip-in {
   opacity: 1;
 }
+/* while its height is tried in one form after another: with motion reduced every change of style is a
+   transition a hundredth of a millisecond long (index.css), and it measured in the size it had before */
+.time-lens-measured,
+.time-lens-measured * {
+  transition: none !important;
+}
 /* while it waits for the glass's year it is out of reach too: a row pressed unseen opened a reading */
 .time-lens-strip:not(.time-lens-strip-in) {
   pointer-events: none;

@@ -152,7 +152,9 @@ the viewport is where the reader docks:
 - **Side**, when there's width to spare (and on landscape phones): the reader
   is a column on the right, on a dark that feathers into the globe at its left
   edge, and folds away to a small card; the timeline runs along the bottom on a
-  fade of the same dark, and the year is set large in the top left.
+  fade of the same dark, and the year is set large in the top left. On a phone
+  the reader, its card and a path's bar step aside while the time lens is open:
+  beside them the glass had no room for its sentence.
 - **Bottom**, on narrower screens: the reader is a sheet with three heights,
   the timeline its footer, and the globe gets the space above.
 

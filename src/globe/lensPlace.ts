@@ -14,7 +14,7 @@ export interface LensAt extends LensState {
   fx: number;
   fy: number;
   /** the historian's pair it opened on: its line holds while the glass shows that pair's two states over its place */
-  pair?: { event: string; index: number; year: number; at: LonLat; line: string };
+  pair?: { event: string; index: number; year: number; at: LonLat };
   /** how far the map moves (px) while the lens is open, so the ground stays under a glass lifted over a phone's strip, or placed again in a window that changed */
   shift?: { x: number; y: number };
 }
@@ -22,6 +22,8 @@ export interface LensAt extends LensState {
 /** what the strip and the readout say about the glass */
 export interface LensInfo {
   line: string;
+  /** the line in fewer and fewer words, for a strip without the room for it */
+  shorter: readonly string[];
   empty: string | null;
   rows: { id: string; year: string; title: string; here?: string }[];
   more: number;
@@ -42,6 +44,14 @@ export interface LensKeep {
 export const LENS_GROW_MS = 240;
 // the room under the glass a phone's strip needs: its line, an entry or two and a note
 export const LENS_STRIP_ROOM = 170;
+// under the glass of a phone held upright: the gap, the strip's padding and three rows of its line, and
+// the map's edge under them. the glass gives up to an eighth of itself for it: it left room for two rows
+// on an iPhone in Safari, and most lines lost the half that says what changed
+export const LENS_ROWS_ROOM = 91;
+export const LENS_ROWS_GIVE = 0.88;
+// beside the glass of a phone on its side: the width its longest sentence needs to stand in four rows, all
+// that Safari's bars leave an iPhone
+export const LENS_WORDS_W = 260;
 // the smallest glass (its radius), just wide enough for its year and its close button: a window with
 // room for less has none, and closes an open one
 export const LENS_MIN_R = 32;

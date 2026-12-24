@@ -887,15 +887,25 @@ const hasStatus = (item: string) => / (?:under|as) \S| (?:contested|held for a m
 // a name as said, to tell 'Armenia' the region from 'Armenia' the world's kingdom
 const sameName = (name: string) => name.replace(/^the /i, '').toLowerCase();
 
+/** one thing a side has that the other has not: in words, in fewer (its first name and a count), and how much it matters */
+interface Item {
+  words: string;
+  brief: string;
+  score: number;
+  /** a land or a power: kept before any town, road or statue where there is room for less */
+  land: boolean;
+}
+
 /**
  * what one side has that the other has not, as phrases, the biggest difference first. `near`: only
  * the places and works close to the center, so a lens on Vesuvius does not set the Colosseum,
  * 210 km off in Rome, against Pompeii
  */
-function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[] {
+function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): Item[] {
   const year = d[side].year;
   const other = side === 'screen' ? 'lens' : 'screen';
-  const items: { words: string; score: number }[] = [];
+  const items: Item[] = [];
+  const add = (words: string, score: number, land = false, brief = words) => items.push({ words, brief, score, land });
   const said = new Set<string>();
   const close = (k: number) => !near || k <= Math.max(100, d.radiusKm / 4);
   // and among those, the nearer first: what stands at the center is what the lens is about
@@ -953,7 +963,8 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[]
     const shown = names.length <= 4 ? names : names.slice(0, 3);
     for (const nm of shown) said.add(sameName(nm));
     const who = shown.length === names.length ? listed(shown) : `${shown.join(', ')} and ${count(names.length - shown.length)} more`;
-    items.push({ words: `${who} ${words}`, score: 10 + g.share * 100 });
+    // (two long names are as many words as four short ones)
+    add(`${who} ${words}`, 10 + g.share * 100, true, names.length > 2 || who.length > 36 ? `${names[0]}${names.length > 1 ? ` and ${count(names.length - 1)} more` : ''} ${words}` : undefined);
   }
   // places before powers: a city and the power of its name are one name on a side, said once, as
   // the place ('Carthage and Pietrabbondante', never '...; Carthage' for the Carthaginian state too).
@@ -965,7 +976,7 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[]
     const how = p.how === 'refounded' ? 'refounded as' : p.how === 'renamed' ? 'renamed' : 'called';
     said.add(sameName(p[side]!));
     said.add(sameName(p[other]!));
-    items.push({ words: `${p[other]}, ${how} ${p[side]}`, score: 45 - p.rank * 10 - far(p.km) });
+    add(`${p[other]}, ${how} ${p[side]}`, 45 - p.rank * 10 - far(p.km));
   }
   const only = d.places.filter((p) => p[side] && !p[other] && close(p.km) && !said.has(sameName(p[side]!))).sort((a, b) => a.rank - b.rank || a.km - b.km);
   if (only.length) {
@@ -974,12 +985,12 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[]
     const named = only.length <= 3 ? only : only.slice(0, 2);
     for (const p of named) said.add(sameName(p[side]!));
     const words = only.length <= 3 ? listed(only.map((p) => p[side]!)) : listed([...named.map((p) => p[side]!), `${count(only.length - 2)} more ${noun}`]);
-    items.push({ words, score: Math.max(...only.map((p) => 35 - p.rank * 10 - far(p.km))) + only.length });
+    add(words, Math.max(...only.map((p) => 35 - p.rank * 10 - far(p.km))) + only.length, false, only.length > 2 ? `${only[0][side]} and ${count(only.length - 1)} more ${noun}` : undefined);
   }
   for (const [ruler, share] of rulerShare) {
     if (said.has(sameName(ruler))) continue;
     said.add(sameName(ruler));
-    items.push({ words: ruler, score: 10 + share * 100 });
+    add(ruler, 10 + share * 100, true);
   }
   // the world's powers drawn on this side only, unless one is already said by that name, or as a
   // client region of this side (Zama's Numidia: the client and the Kingdom of Numidia are one state)
@@ -987,25 +998,20 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): string[]
   for (const p of d.polities) {
     if (p.side !== side || p.share < 0.05 || said.has(sameName(p.name)) || clientIds.has(p.id)) continue;
     said.add(sameName(p.name));
-    items.push({ words: p.name, score: 5 + p.share * 100 });
+    add(p.name, 5 + p.share * 100, true);
   }
   // works, the best known first, each once (a road and a wall may share no name, but a site and a place can)
   for (const w of d.works) {
     if (w.side !== side || !close(w.km) || said.has(sameName(w.name))) continue;
     said.add(sameName(w.name));
-    items.push({ words: inSentence(w.name), score: 40 - w.rank * 10 - far(w.km) });
+    add(inSentence(w.name), 40 - w.rank * 10 - far(w.km));
   }
   // how much of the ground the Mediterranean world knew of, in words (the authored lines' 'less of
   // the land known'), and last: it says how much, not what, so it closes the list or is left out
-  if (d.known && d.layers.includes('known') && d.known[side] > d.known[other]) items.push({ words: 'more of the land known', score: 0 });
-  return items.sort((a, b) => b.score - a.score).map((i) => i.words);
+  if (d.known && d.layers.includes('known') && d.known[side] > d.known[other]) add('more of the land known', 0);
+  return items.sort((a, b) => b.score - a.score);
 }
 
-/**
- * one sentence for the strip under the lens, from the biggest differences: 'Inside, 100 CE: the
- * Dacians. Outside, 101 CE: Dacia as a Roman province.' an authored pair's own line where the lens
- * is that pair's
- */
 /** the authored pair whose entry is on the screen, whatever the lens shows */
 function screenPair(d: LensDiff): LensPair | null {
   return (
@@ -1027,9 +1033,23 @@ function pairShown(d: LensDiff): LensPair | null {
   return l.index === d.lens.index && l.year === d.lens.year && km(p.center, d.center) <= d.radiusKm * PAIR_REACH ? p : null;
 }
 
-export function lensLine(d: LensDiff): string {
+/** a pair's line, and the shorter one a small phone has room for, where it has one */
+export const pairLines = (event: string): string[] => {
+  const p = LENS_PAIRS.find((q) => q.event === event);
+  return p ? (p.brief ? [p.line, p.brief] : [p.line]) : [];
+};
+
+/** the strip's sentence whole: 'Inside, 100 CE: the Dacians. Outside, 101 CE: Dacia as a Roman province.' */
+export const lensLine = (d: LensDiff): string => lensLines(d)[0];
+
+/**
+ * the sentence for the strip under the lens, from the biggest differences, whole and then shorter and
+ * shorter: a phone takes the first that fits its room, where it used to cut the end off, which is where
+ * the line says what changed. each says both sides. an authored pair's own where the lens is that pair's
+ */
+export function lensLines(d: LensDiff): string[] {
   const pair = pairShown(d);
-  if (pair) return pair.line;
+  if (pair) return pairLines(pair.event);
   const lensYear = formatYear(d.lens.year);
   const screenYear = formatYear(d.screen.year);
   // two entries of one year: the lens is a step back or on in it
@@ -1050,13 +1070,32 @@ export function lensLine(d: LensDiff): string {
   const list = (items: string[]) => (items.some((i) => / and |,/.test(i)) || (items.some(hasStatus) && !items.every(hasStatus)) ? items.join('; ') : listed(items));
   const lensEarlier = d.lens.index < d.screen.index || (d.lens.index === d.screen.index && d.lens.year < d.screen.year);
   if (!inside.length && !outside.length) {
-    if (d.lens.year === d.screen.year) return `Nothing on the map differs here within ${screenYear}.`;
+    if (d.lens.year === d.screen.year) return [`Nothing on the map differs here within ${screenYear}.`];
     const [a, b] = lensEarlier ? [lensYear, screenYear] : [screenYear, lensYear];
-    return `Nothing on the map differs here between ${a} and ${b}.`;
+    return [`Nothing on the map differs here between ${a} and ${b}.`];
   }
-  if (!inside.length) return `Outside, ${screenYear}: ${list(outside)}; inside, ${lensLabel}, ${lensEarlier ? 'not yet' : 'no longer'}.`;
-  if (!outside.length) return `Inside, ${lensLabel}: ${list(inside)}; outside, ${screenYear}, ${lensEarlier ? 'no longer' : 'not yet'}.`;
-  return `Inside, ${lensLabel}: ${list(inside)}. Outside, ${screenYear}: ${list(outside)}.`;
+  const sentence = (brief: boolean): string => {
+    const [i, o] = [inside, outside].map((side) => list(side.map((x) => (brief ? x.brief : x.words))));
+    if (!i) return `Outside, ${screenYear}: ${o}; inside, ${lensLabel}, ${lensEarlier ? 'not yet' : 'no longer'}.`;
+    if (!o) return `Inside, ${lensLabel}: ${i}; outside, ${screenYear}, ${lensEarlier ? 'no longer' : 'not yet'}.`;
+    return `Inside, ${lensLabel}: ${i}. Outside, ${screenYear}: ${o}.`;
+  };
+  // the least of a side goes first, a town, a road or a statue before any land, and never a side's last
+  const least = (side: Item[]) => side.reduce((a, b) => (Number(b.land) - Number(a.land) || b.score - a.score) <= 0 ? b : a);
+  const size = (side: Item[], brief: boolean) => side.reduce((n, x) => n + (brief ? x.brief : x.words).length, 0);
+  const out = [sentence(false)];
+  // down to two things a side, the longer side first; then each by its first name and a count; then to one
+  for (const [most, brief] of [[2, false], [2, true], [1, true]] as const) {
+    if (brief) out.push(sentence(true));
+    while (Math.max(inside.length, outside.length) > most) {
+      const cut = inside.length > most && (outside.length <= most || size(inside, brief) >= size(outside, brief)) ? inside : outside;
+      const gone = least(cut);
+      if (cut === inside) inside = inside.filter((x) => x !== gone);
+      else outside = outside.filter((x) => x !== gone);
+      out.push(sentence(brief));
+    }
+  }
+  return [...new Set(out)];
 }
 
 /**

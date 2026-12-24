@@ -160,6 +160,10 @@ const NO_AVOID: { x: number; y: number; w: number; h: number }[] = [];
 // hidden, not display: none: the chrome keeps its size and place (the sheet's height is written
 // straight to it, the key and the buttons are measured), and a screen reader and Tab pass it by
 const CHROME_HIDDEN: React.CSSProperties = { visibility: 'hidden' };
+// the reading on a phone on its side, as it steps aside for the time lens and as it comes back. hidden
+// too, never folded: the reader's place in it is kept
+const READING_ASIDE: React.CSSProperties = { visibility: 'hidden', opacity: 0, transition: 'opacity 160ms ease, visibility 0s 160ms' };
+const READING_BACK: React.CSSProperties = { transition: 'opacity 220ms ease' };
 
 export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: World) => void; storyUp?: boolean }) {
   const app = useApp();
@@ -174,7 +178,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const dock = useElementSize(dockRef, side);
   // a first visit opens with the reading folded away (the side reader to its card, the sheet to a
   // peek), so the planet has the window; the opening's end brings it back
-  const [readerOpen, setReaderOpen] = useState(() => !app.opening);
+  const [readerKept, setReaderOpen] = useState(() => !app.opening);
   const [firstSnap] = useState<SnapId>(() => (app.opening ? 'peek' : 'half'));
   const [snap, setSnap] = useState<SnapId>(firstSnap);
   const snapRef = useRef(snap);
@@ -381,6 +385,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const openingAside = side && vp.h < 520;
   // a phone on its side: the side layout, but short
   const sideShort = side && vp.h < 520;
+  // it has no room for the time lens's words beside the reading: while the lens is open the reading
+  // steps aside, as a sheet drops to its peek, and is back in its place as the lens closes
+  const lensAside = sideShort && app.lensIn;
+  const readerOpen = readerKept && !lensAside;
   // on a desktop the offer is a title and its ways in at the low left, with no box, and the globe
   // frames itself in the room right of it: the empire the film ends on stays in sight beside it
   const openingHero = side && !openingAside;
@@ -453,14 +461,16 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const storyOfferShown = !!app.playOffer && !sheetTall;
   // (the offer has two rows on a phone: counted before it is drawn, or the globe flew into one)
   const tourH = Math.max(storyOfferShown && vp.w < 472 ? 80 : 46, barH);
-  const tourShown = !!(app.activeTour && app.tour) && !sheetTall && !storyOfferShown;
+  // (nor across the time lens on a phone on its side: the bar, and what stands in its row, step aside
+  // with the reading)
+  const tourShown = !!(app.activeTour && app.tour) && !sheetTall && !storyOfferShown && !lensAside;
   const [offerShown, setOfferShown] = useState(false);
   // a path just left, offered back for a few seconds where its bar was (PathLeft): which path,
   // the stop it was left at, and the event the reader was on (it goes on any move)
   const [left, setLeft] = useState<{ id: string; at: number; from: string; focus: boolean } | null>(null);
   // (and not while the time lens has a phone's map: its words stand where the note would. the note
   // comes back as the lens closes)
-  const leftShown = !!left && !app.tour && left.from === app.event.id && !sheetTall && !storyOfferShown && !(lensUp && !side);
+  const leftShown = !!left && !app.tour && left.from === app.event.id && !sheetTall && !storyOfferShown && !lensAside && !(lensUp && !side);
   useEffect(() => {
     if (left && (left.from !== app.event.id || app.tour || app.playing || app.showLanding || app.rulers || app.story)) setLeft(null);
   }, [left, app.event.id, app.tour, app.playing, app.showLanding, app.rulers, app.story]);
@@ -612,7 +622,13 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     if (app.opening) app.endOpening();
     if (sideRef.current) setReaderOpen(true);
     else if (snapRef.current === 'peek') snapOwn('half');
+    if (lensAside) requestLens({ close: true });
   }, [found]);
+  // nor can a land's or a power's page be read behind the lens on a phone on its side
+  useEffect(() => {
+    if (lensAside && readerKept && (app.selectedRegion || app.selectedPolity)) requestLens({ close: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.selectedRegion, app.selectedPolity]);
 
   // globe keys: zoom, back to the event, the whole world, north up, and a turn each way (the
   // arrows are the story's, so the turns are the four keys under the right hand)
@@ -975,7 +991,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const keyWaits = !side && app.opening && keyBottom - 40 < topH + 10 + 84;
   // the opening's title stands where the key would on a desktop, and just under it on a phone: it
   // comes with the first choice. on a phone the time lens needs the map: the key waits while it is open
-  const keyShown = !sheetTall && keyFits && !keyWaits && !(app.opening && (openingHero || openingUp)) && !(lensUp && !side);
+  const keyShown = !sheetTall && keyFits && !keyWaits && !(app.opening && (openingHero || openingUp)) && !lensAside && !(lensUp && !side);
   // it comes back folded
   const { showKey, setShowKey } = app;
   useEffect(() => {
@@ -1065,7 +1081,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     // ("Thes" for Thessalonica beside the reader), and half a name reads worse than none
     if (side) {
       if (readerOpen) r.push({ x: vp.w - panelW - GAP * 2 - safe.r, y: topH, w: panelW + GAP * 2 + safe.r, h: vp.h - topH });
-      else if (!foldedAway) r.push({ x: vp.w - FOLDED_W - GAP * 2 - foldedShift - safe.r, y: topH, w: FOLDED_W + GAP * 2 + foldedShift + safe.r, h: foldedH + 16 });
+      else if (!foldedAway && !lensAside) r.push({ x: vp.w - FOLDED_W - GAP * 2 - foldedShift - safe.r, y: topH, w: FOLDED_W + GAP * 2 + foldedShift + safe.r, h: foldedH + 16 });
       r.push({ x: 0, y: vp.h - timelineH - GAP * 2, w: vp.w, h: timelineH + GAP * 2 });
     } else {
       r.push({ x: 0, y: vp.h - sheetH, w: vp.w, h: sheetH });
@@ -1075,7 +1091,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
     // (not up while the film plays: its room is the film's own then)
     if (openingUp) r.push({ ...(openingAside ? { x: vp.w - GAP - openingW, y: openingTop, w: openingW, h: openingH } : { x: openingLeft, y: vp.h - openingFoot - openingH, w: openingW, h: openingH }), film: true });
     return r;
-  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, tourH, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingFoot, openingH, foldedAway, app.opening, phonePlay, ctlColH, safe.r, safe.l]);
+  }, [side, vp.w, vp.h, controlsRight, controlsBottom, readerOpen, panelW, timelineH, sheetH, app.tagFilter, foldedShift, foldedH, rowShown, barX, tourTop, tourH, barW, openingUp, openingAside, openingTop, openingW, openingLeft, openingFoot, openingH, foldedAway, lensAside, app.opening, phonePlay, ctlColH, safe.r, safe.l]);
 
   // where the globe will sit, for the planet drawn while it loads (here, and on the globe's own
   // curtain until its first frame)
@@ -1263,7 +1279,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       <TopBar compact={vp.compact || !side} onMenu={() => setMenu(true)} />
       {/* the offer to carry on a path sits where the path bar would, and comes straight after the
           top bar in the page, so the keyboard and a screen reader meet it near the top too */}
-      <OfferSlot place={tourPlace} hidden={sheetTall || tourShown || storyOfferShown} onShown={setOfferShown} onSay={say} />
+      <OfferSlot place={tourPlace} hidden={sheetTall || tourShown || storyOfferShown || lensAside} onShown={setOfferShown} onSay={say} />
       {storyOfferShown && app.playOffer && (
         <div className="pointer-events-none absolute z-30 flex justify-center pl-[max(12px,env(safe-area-inset-left,0px))] pr-3" style={tourPlace}>
           <div className="@container pointer-events-auto flex w-full max-w-2xl justify-center">
@@ -1471,14 +1487,14 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
       {side ? (
         <>
           {/* the folded card makes way for the opening's offer on a phone held sideways */}
-          <div hidden={foldedAway} style={openingLook ? OUT_OF_SIGHT : steppedBack}>
+          <div hidden={foldedAway} inert={lensAside} style={openingLook ? OUT_OF_SIGHT : lensAside ? READING_ASIDE : (steppedBack ?? (sideShort ? READING_BACK : undefined))}>
           <FollowsDrag>
           <SideReader
-            open={readerOpen}
+            open={readerKept}
             onToggle={() => {
               // opening the reading by hand is a choice: the opening gives way to it
               if (app.opening) app.endOpening();
-              else setReaderOpen((o) => !o);
+              else if (!lensAside) setReaderOpen((o) => !o);
             }}
             // on a phone on its side the reading runs down to the foot of the screen, beside the
             // timeline rather than over it: with the timeline under it as well, the column was the
@@ -1486,7 +1502,7 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             // don't fit side by side (runsDown false) it ends above a timeline the screen's width.
             // clear of the notch at the right, as the top bar's Menu is
             style={
-              readerOpen
+              readerKept
                 ? { top: topH + 4, right: `calc(${GAP}px + env(safe-area-inset-right, 0px))`, bottom: runsDown ? `calc(${GAP}px + env(safe-area-inset-bottom, 0px))` : timelineH + GAP * 2, width: panelW }
                 : { top: topH + 4, right: `calc(${GAP + foldedShift}px + env(safe-area-inset-right, 0px))` }
             }

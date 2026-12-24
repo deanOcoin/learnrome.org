@@ -8,12 +8,12 @@ import raw from '../data/world/generated/world.gen.json';
 import { World, type CompiledWorld } from '../globe/world';
 import { WORKS } from '../data/works';
 import { EVENTS, eventIndexById } from '../data/events';
-import { hedgeOf, LENS_HEDGES, LENS_PAIRS, LINE_MAX } from '../data/lensPairs';
+import { BRIEF_MAX, hedgeOf, LENS_HEDGES, LENS_PAIRS, LINE_MAX } from '../data/lensPairs';
 import { regionName } from '../data/regionNames';
 import { importProse, PROSE_ERAS } from '../data/events/generated/prose-index.gen';
 import type { Source } from '../types';
 import { eventPlace } from './eventPlace';
-import { changedHere, LAST_CHANGE_YEARS, lastChangeHere, LENS_KM, lensBetween, lensCaveats, lensDefault, lensDiff, lensLine, lensOfferYear, lensState, pairLens, stateInYear, type RegionShapes } from './lens';
+import { changedHere, LAST_CHANGE_YEARS, lastChangeHere, LENS_KM, lensBetween, lensCaveats, lensChoiceOf, lensDefault, lensDiff, lensLine, lensLines, lensOfferYear, lensState, pairLens, stateInYear, type RegionShapes } from './lens';
 import { yearsBetween } from './timeWords';
 import lensSource from './lens.ts?raw';
 import pairsSource from '../data/lensPairs.ts?raw';
@@ -237,6 +237,47 @@ describe('lensLine', () => {
     for (const r of [200, 300, 400]) lines.push(lensLine(lensDiff(0, { index: 0, year: -1100 }, [12.5, 41.9], r, deps)));
     for (const l of lines) expect(l).not.toMatch(/%/);
     for (const l of lines) if (l.includes('more of the land known')) expect(l).toMatch(/more of the land known(?:\.|; inside|; outside)/);
+  });
+
+  it('is said in fewer and fewer words for a phone with less room, always both sides, a land before a statue', () => {
+    // three rows of a small phone's strip hold about 150 characters. the glass is as wide as the entry's own,
+    // and as wide as a phone shows from farther out
+    const ROWS = 150;
+    for (let k = 0; k < EVENTS.length; k += 2) {
+      const c = lensChoiceOf(k, k, deps);
+      if (!c) continue;
+      for (const r of k % 8 ? [c.radiusKm] : [c.radiusKm, 1200, 2300]) {
+        const d = lensDiff(k, c.state, c.center, r, deps);
+        const lines = lensLines(d);
+        const what = `${EVENTS[k].id}, ${Math.round(r)} km`;
+        expect(lines[0], what).toBe(lensLine(d));
+        expect(new Set(lines).size, what).toBe(lines.length);
+        expect(lines[lines.length - 1].length, `${what}: ${lines[lines.length - 1]}`).toBeLessThanOrEqual(ROWS);
+        if (lines[0].startsWith('Nothing')) continue;
+        for (const l of lines) {
+          expect(l, what).toMatch(/\binside, .*\d+ (?:BCE|CE)/i);
+          expect(l, what).toMatch(/\boutside, \d+ (?:BCE|CE)/i);
+          // both halves say something, and a count only after a name
+          expect(l, what).not.toMatch(/: ?[.;]|(?:: |; )\S+ more\b/);
+        }
+      }
+    }
+    // Gaiseric's Africa, not the Statue of Zeus beside it in a wide glass
+    const g = at('vandals-africa-429ce');
+    const c = lensChoiceOf(g, g, deps)!;
+    const wide = lensLines(lensDiff(g, c.state, c.center, 1600, deps));
+    expect(wide[0]).toMatch(/Statue of Zeus/);
+    expect(wide[wide.length - 1]).toMatch(/^Inside, 418 CE: Africa Proconsularis and \w+ more as Roman provinces\. Outside, 429 CE: the Vandal kingdom\.$/);
+    // Archimedes' Sicily, not the Phoenicians' sea road past it
+    const s = at('archimedes-tomb-75bce');
+    const sc = lensChoiceOf(s, s, deps)!;
+    const sea = lensLines(lensDiff(s, sc.state, sc.center, sc.radiusKm, deps));
+    expect(sea[0]).toMatch(/Phoenician sea road/);
+    expect(sea[sea.length - 1]).toMatch(/^Inside, 209 BCE: Sicilia and \w+ more contested\. Outside, 75 BCE: Africa Proconsularis and \w+ more as Roman provinces\.$/);
+    // two long names are one and one more
+    const p = at('peace-201bce');
+    const pc = lensChoiceOf(p, p, deps)!;
+    expect(lensLines(lensDiff(p, pc.state, pc.center, pc.radiusKm, deps)).slice(-1)[0]).toMatch(/Hispania Baetica and one more contested/);
   });
 
   it('a count of places only beside their names, never “eight places and the Porta Nigra”', () => {
@@ -676,6 +717,30 @@ describe('the authored pairs', () => {
     expect(line('dacian-wars-101ce')).toMatch(/Outside, 101 CE: Dacia drawn as a Roman province from the first of two wars/);
     // what the founding's line leaves out is in its note, which a glass over Latium keeps
     expect(hedgeOf('rome-founding-753bce')).toMatch(/one community slowly/);
+  });
+
+  it('each has a shorter line for a phone where it is long, the same two years, any doubt still beside its claim', () => {
+    for (const p of LENS_PAIRS) {
+      if (!p.brief) {
+        expect(p.line.length, p.event).toBeLessThanOrEqual(BRIEF_MAX);
+        continue;
+      }
+      expect(p.brief.length, `${p.event}: ${p.brief}`).toBeLessThanOrEqual(BRIEF_MAX);
+      const years = (l: string) => [...l.matchAll(/(Inside|Outside), \d+ (?:BCE|CE)/g)].map((m) => m[0]);
+      expect(years(p.brief), p.event).toEqual(years(p.line));
+      expect(p.brief, p.event).toMatch(/^Inside, \d+ (BCE|CE): .+\. Outside, \d+ (BCE|CE): .+\.$/);
+    }
+    const brief = (id: string) => LENS_PAIRS.find((p) => p.event === id)!.brief;
+    expect(brief('bar-kokhba-132ce')).toMatch(/Aelia Capitolina, which Dio blames for the revolt\.$/);
+    expect(brief('rome-founding-753bce')).toMatch(/Latium drawn as Rome’s from the legend’s date\.$/);
+    expect(brief('alesia-52bce')).toMatch(/Gaul drawn as Roman, though its provinces came with Augustus\.$/);
+    expect(brief('dacian-wars-101ce')).toMatch(/Dacia drawn as a Roman province, though it became one in 106\.$/);
+    expect(brief('trajan-parthia-114ce')).toMatch(/given up by Hadrian in 117\.$/);
+    expect(brief('teutoburg-9ce')).toMatch(/Germania drawn as held, but not for long\./);
+    // the lens shows them in this order, and only while it is the pair's
+    const i = at('bar-kokhba-132ce');
+    const c = lensDefault(i, deps)!;
+    expect(lensLines(lensDiff(i, c, c.center, c.radiusKm, deps))).toEqual([c.line, brief('bar-kokhba-132ce')]);
   });
 
   it('say only what the map shows between the two', () => {

@@ -4,10 +4,10 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GlobeEngine, type LensAsk, type Pick, type RegionGeo, type RegionGlobe } from './engine';
 import { LensStrip } from './LensStrip';
-import { type LensAt, type LensInfo, type LensKeep, LENS_GROW_MS, LENS_MIN_R, LENS_REST_MS, LENS_SETTLE_MS, LENS_STRIP_ROOM, LENS_YEAR_MS, LENS_SPAN, NOTHING_EARLIER, besideCard, entryShift, fallbackState, coarse, lensMore, mapFollows, lensWords, shortMap, type ScreenBox, wordsBox, yearBlock, settleShift, shiftedInsets } from './lensPlace';
+import { type LensAt, type LensInfo, type LensKeep, LENS_GROW_MS, LENS_MIN_R, LENS_REST_MS, LENS_ROWS_GIVE, LENS_ROWS_ROOM, LENS_SETTLE_MS, LENS_STRIP_ROOM, LENS_WORDS_W, LENS_YEAR_MS, LENS_SPAN, NOTHING_EARLIER, besideCard, entryShift, fallbackState, coarse, lensMore, mapFollows, lensWords, shortMap, type ScreenBox, wordsBox, yearBlock, settleShift, shiftedInsets } from './lensPlace';
 import { TimeLens, noChange, relationOf, type LensTick } from './TimeLens';
 import { onLensRequest, setLensDue, setLensOpen, setLensReady } from '../lib/lensBridge';
-import { LENS_KM, changedHere, lensBetween, lensCaveats, lensChoiceOf, lensDefault, lensDiff, lensLine, lensState, stateInYear, type LensDeps, type LensState, type RegionShapes } from '../lib/lens';
+import { LENS_KM, changedHere, lensBetween, lensCaveats, lensChoiceOf, lensDefault, lensDiff, lensLines, lensState, pairLines, stateInYear, type LensDeps, type LensState, type RegionShapes } from '../lib/lens';
 import { km } from '../lib/placeCandidates';
 import { motionOK } from '../lib/motion';
 import { useViewport } from '../lib/useViewport';
@@ -206,7 +206,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (!c) return null;
     const { state, radiusKm } = c;
     const center: LonLat = [c.center[0], c.center[1]];
-    const pair = c.rule === 'authored' && c.line && P.events[k] ? { event: P.events[k].id, index: state.index, year: state.year, at: center, line: c.line } : undefined;
+    const pair = c.rule === 'authored' && c.line && P.events[k] ? { event: P.events[k].id, index: state.index, year: state.year, at: center } : undefined;
     return { state, center, radiusKm, pair };
   };
   /** where the first land an entry's own change moved is named (Pompey's East for an entry with no one place); null where it moved none */
@@ -235,18 +235,28 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
    * what hangs over the map of a phone on its side, in the host's frame with the strip's 8 px of air
    * (read from the page, so the globe never imports the shell): the year's whole block over its top
    * (the year's own line alone left the era and the ruler under it beneath the glass at 667x375), and
-   * the folded reading's card over its other end (at 740x360 it lay on the glass's year)
+   * the folded reading's card over its other end (at 740x360 it lay on the glass's year). and where such
+   * a map ends: at its foot where the timeline begins (it has no height to spare for the fade over it),
+   * and at its right by the globe's buttons, clear of the notch
    */
-  const sideChrome = (host: HTMLElement, free: ScreenBox): { block: ScreenBox | null; card: ScreenBox | null } => {
-    if (!shortMap(host.clientWidth, host.clientHeight)) return { block: null, card: null };
+  const sideChrome = (host: HTMLElement, free: ScreenBox): { block: ScreenBox | null; card: ScreenBox | null; foot: number; side: number } => {
+    if (!shortMap(host.clientWidth, host.clientHeight)) return { block: null, card: null, foot: free.b, side: free.r };
     const o = host.getBoundingClientRect();
     const cap = document.querySelector('.stage-caption');
     const cs = cap && getComputedStyle(cap);
     const seen = !!cs && cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
-    const c = document.querySelector('.reader-card-btn')?.getBoundingClientRect();
+    // (a phone's card steps aside for the lens with its reading: a short window's stays)
+    const c = coarse ? null : document.querySelector('.reader-card-btn')?.getBoundingClientRect();
+    const dock = document.querySelector('.dock-frame')?.getBoundingClientRect();
+    const bar = document.querySelector('.topbar');
+    const notch = bar ? parseFloat(getComputedStyle(bar).paddingRight) || 0 : 0;
+    // (their width, not where they stand: they are still sliding to the edge the reading has left)
+    const buttons = document.querySelector<HTMLElement>('.ctl-col')?.offsetWidth ?? 0;
     return {
       block: yearBlock(seen ? wordsBox(cap!) : null, o, free),
       card: c?.width ? { l: c.left - o.left - 8, t: c.top - o.top - 8, r: c.right - o.left + 8, b: c.bottom - o.top + 8 } : null,
+      foot: dock?.height ? dock.top - o.top : free.b,
+      side: Math.min(free.r, host.clientWidth - notch) - (buttons ? buttons + 20 : 8),
     };
   };
   const lensFor = (ask: (LensAsk & { keep?: LensKeep }) | null): LensAt | null => {
@@ -261,7 +271,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const free = { l: ins.left, r: w - ins.right, t: ins.top, b: h - ins.bottom };
     // a phone on its side: the glass keeps clear of what hangs over the map
     const short = shortMap(w, h);
-    const { block, card } = sideChrome(host, free);
+    const { block, card, foot, side: wordsTo } = sideChrome(host, free);
+    free.b = foot;
     const fw = Math.max(1, free.r - free.l);
     const narrow = fw < 600;
     // a path's bar over the top of the map: the glass and its readout keep below it (at 1280x800
@@ -334,18 +345,27 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const fh = Math.max(1, free.b - free.t);
     let r = Math.round(
       ask.r ??
-        (narrow
+        (narrow || short
           ? Math.min(fw * 0.47, fh * 0.4, Math.max(fw * 0.45, px))
           : Math.min(320, Math.max(140, px), fh * 0.36, fw * 0.36))
     );
+    if (narrow && !short && ask.r == null) r = Math.max(Math.round(r * LENS_ROWS_GIVE), Math.min(r, Math.floor((fh - 8 - LENS_ROWS_ROOM) / 2)));
+    // (on a phone on its side the close button stands up on the right of a glass however small, and
+    // leaves the words their side: under Safari's bars it went below, onto the timeline)
+    const xRoom = (q: number) => (q + 40) * 0.7071;
+    if (short && ask.r == null) r = Math.max(LENS_MIN_R, Math.min(r, Math.floor((fh - 8 - xRoom(0)) / 1.7071)));
     let x = fw > 2 * r + 16 ? Math.min(free.r - r - 8, Math.max(free.l + r + 8, at.x)) : (free.l + free.r) / 2;
+    // on a phone on its side the words stand at the glass's right, past its close button: it stands far
+    // enough left for the longest of them (the map comes with it)
+    if (short && coarse) x = Math.max(free.l + r + 8, Math.min(x, wordsTo - LENS_WORDS_W - 16 - (r + 38) * 0.7071));
     // on a wide map the strip stands beside the glass when it fits neither under nor over it: the
     // glass is no wider than leaves its narrow column (160 px and the gap) on one side
     if (!narrow && ask.r == null) {
       const side = Math.max(free.r - 8 - x, x - (free.l + 8)) - 14 - 160;
       if (side < r) r = Math.max(140, Math.round(side));
     }
-    let y = fh > 2 * r + 16 ? Math.min(free.b - r - 8, Math.max(free.t + r + 8, at.y)) : (free.t + free.b) / 2;
+    const topY = free.t + Math.max(r + 8, short ? xRoom(r) : 0);
+    let y = fh > 2 * r + 16 ? Math.min(free.b - r - 8, Math.max(topY, at.y)) : (free.t + free.b) / 2;
     // the year block over a phone's map on its side is in the way only where the glass meets it: the
     // glass steps right of it, else below it, and is made smaller only where neither fits (it covers
     // a corner, and keeping the whole map's top clear of it halved the glass)
@@ -377,7 +397,9 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     // up enough to leave it room, but never back over the year block it stepped below (at 667x375 it
     // went up over the era and the ruler). a tablet's map is wide: its strip goes under, over or beside
     if (narrow && fh > 2 * r + 16 && free.b - (y + r) < LENS_STRIP_ROOM) {
-      const up = Math.max(y - r * 0.5, Math.min(y, free.b - r - LENS_STRIP_ROOM), free.t + r + 8);
+      // (half its size at most, but always as far as the line's three rows need)
+      const half = Math.min(y - r * 0.5, short ? Infinity : free.b - r - LENS_ROWS_ROOM);
+      const up = Math.max(half, Math.min(y, free.b - r - LENS_STRIP_ROOM), free.t + r + 8);
       if (!block || near(block, x, up) >= r + 4) y = up;
     }
     // and the map moves with it: the camera brings the place under the glass, so the ground compared
@@ -408,7 +430,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       looked.current = null;
       engine.flyTo({ target: toVec(to[0], to[1]), distance, heading: v.heading, tilt: v.tilt });
       const wait = Math.max(0, engine.landsAt() - performance.now());
-      lensPending.current = true;
+      lensPending.current = 'camera';
       // on its way for as long as the camera is: one that Forward or a turned tablet asked for keeps its entry
       setLensDue(wait + 200);
       const c = center;
@@ -451,7 +473,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
   openLensRef.current = openLens;
   // a lens asked for and not open yet: waiting for a phone's sheet to drop, or for the camera to
   // bring its ground under the glass
-  const lensPending = useRef(false);
+  const lensPending = useRef<'chrome' | 'camera' | false>(false);
   const pendingAsk = useRef(0);
   const asked = useRef<LensAsk & { keep?: LensKeep }>({});
   /** the lens asked for is placed (or not): open it, or say it stays shut */
@@ -478,7 +500,9 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     if (!engine || !host || engine.storyActive) return;
     if (!lensRef.current) lensOpener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     const P = propsRef.current;
-    if (lensRef.current || !mapFollows(sheetDock.current, host.clientWidth - P.insets.left - P.insets.right)) return finishLens(lensForRef.current(ask));
+    // (and a phone on its side: its reading steps aside for the lens, whichever way it was folded)
+    const waits = mapFollows(sheetDock.current, host.clientWidth - P.insets.left - P.insets.right) || (coarse && shortMap(host.clientWidth, host.clientHeight));
+    if (lensRef.current || !waits) return finishLens(lensForRef.current(ask));
     // the map's first state has nothing earlier to hold up: said at once, and a phone's sheet is
     // left where it was rather than dropped for a glass that will not open
     const deps = lensDeps();
@@ -488,7 +512,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
       return;
     }
     setLensOpen(true);
-    lensPending.current = true;
+    lensPending.current = 'chrome';
     const t0 = performance.now();
     let key = JSON.stringify(P.insets);
     let since = t0;
@@ -923,10 +947,10 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const i = Math.max(0, P.events.findIndex((e) => e.id === P.event.id));
     const state = { index: settled.index, year: settled.year };
     const empty = noChange(state.year, P.event.year);
-    if (!lensGeoNow) return { line: '', empty, rows: [], more: 0, notes: [] };
+    if (!lensGeoNow) return { line: '', shorter: [], empty, rows: [], more: 0, notes: [] };
     const { center, radiusKm } = lensGeoNow;
     const d = lensDiff(i, state, center, radiusKm, deps);
-    if (!d.layers.length) return { line: '', empty, rows: [], more: 0, notes: [] };
+    if (!d.layers.length) return { line: '', shorter: [], empty, rows: [], more: 0, notes: [] };
     const between = lensBetween(i, state, center, radiusKm, deps);
     const byId = new Map(P.events.map((e) => [e.id, e]));
     const rows = between
@@ -944,7 +968,8 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     // the rows shown say what each changed inside the circle, where a title may not (Arabia Petraea
     // under Trajan's Dacian wars, in a lens on Jerusalem)
     const shown = rows.slice(-4).map((row) => ({ ...row, here: changedHere(row.id, center, radiusKm, deps) ?? undefined }));
-    return { line: own ? pr.line : lensLine(d), empty: null, rows: shown, more: Math.max(0, rows.length - 4), notes: notes.slice(0, 2) };
+    const [line, ...shorter] = own ? pairLines(pr.event) : lensLines(d);
+    return { line, shorter, empty: null, rows: shown, more: Math.max(0, rows.length - 4), notes: notes.slice(0, 2) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settled?.index, settled?.year, settled?.pair, lensGeoNow, event.id, lore.works, worldIn]);
   if (lensInfo) lastInfo.current = lensInfo;
@@ -996,9 +1021,10 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         asked.current = { keep: { ...lensGeoNow, state: { index: lens.index, year: lens.year }, pair: lens.pair, empty: !!lensInfo?.empty } };
       }
       lensKeys.current = !!document.activeElement?.closest('[class^="time-lens"]');
-    } else if (!lensPending.current) return;
+      // (one still waiting for the chrome sees it move for itself: the reading steps aside for it)
+    } else if (lensPending.current !== 'camera') return;
     closeLens();
-    lensPending.current = true;
+    lensPending.current = 'camera';
     // (with a moment over for the ask to open it)
     setLensDue(LENS_REST_MS + 150);
     pendingAsk.current = window.setTimeout(() => askLensRef.current(asked.current), LENS_REST_MS);
@@ -1062,7 +1088,13 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     const back = lensOpener.current;
     lensOpener.current = null;
     // only if the keyboard was in the lens as it closed: a press elsewhere has put it where it wants
-    if (back?.isConnected && (!document.activeElement || document.activeElement === document.body)) back.focus({ preventScroll: true });
+    const home = () => {
+      if (back?.isConnected && (!document.activeElement || document.activeElement === document.body)) back.focus({ preventScroll: true });
+    };
+    home();
+    // (on a phone on its side the reading it stands in is still on its way back)
+    const t = window.setTimeout(home, 60);
+    return () => window.clearTimeout(t);
   }, [lensIsOpen]);
   /** to the next state that changes something inside, earlier (-1) or later (1) */
   const stepLens = (d: -1 | 1) => {
@@ -1536,6 +1568,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
         bounds={hostSize}
         room={insets}
         line={lensInfo.line}
+        shorter={lensInfo.shorter}
         // a phone's map has room for the line, the two latest entries and one note
         rows={lensNarrow ? lensInfo.rows.slice(-2) : lensInfo.rows}
         more={lensInfo.more + (lensNarrow ? Math.max(0, lensInfo.rows.length - 2) : 0)}
