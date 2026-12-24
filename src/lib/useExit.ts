@@ -20,7 +20,7 @@ let guard: HTMLDivElement | null = null;
 let guarding = 0;
 
 /** guard the page from now. the function returned lets go, once GUARD_MS is up (or `now`) */
-function guardPresses(): (now?: boolean) => void {
+export function guardPresses(): (now?: boolean) => void {
   if (!guard) {
     guard = document.createElement('div');
     guard.className = 'press-guard';

@@ -4,7 +4,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GlobeEngine, type LensAsk, type Pick, type RegionGeo, type RegionGlobe } from './engine';
 import { LensStrip } from './LensStrip';
-import { type LensAt, type LensInfo, type LensKeep, LENS_GROW_MS, LENS_MIN_R, LENS_REST_MS, LENS_ROWS_GIVE, LENS_ROWS_ROOM, LENS_SETTLE_MS, LENS_STRIP_ROOM, LENS_WORDS_W, LENS_YEAR_MS, LENS_SPAN, NOTHING_EARLIER, besideCard, entryShift, fallbackState, coarse, lensMore, mapFollows, lensWords, shortMap, type ScreenBox, wordsBox, yearBlock, settleShift, shiftedInsets } from './lensPlace';
+import { type LensAt, type LensInfo, type LensKeep, LENS_GROW_MS, LENS_MIN_R, LENS_REST_MS, LENS_ROWS_GIVE, LENS_SETTLE_MS, LENS_STRIP_ROOM, LENS_WORDS_W, LENS_YEAR_MS, LENS_SPAN, NOTHING_EARLIER, besideCard, entryShift, fallbackState, coarse, lensMore, lensRowsRoom, mapFollows, lensWords, shortMap, type ScreenBox, wordsBox, yearBlock, settleShift, shiftedInsets } from './lensPlace';
 import { TimeLens, noChange, relationOf, type LensTick } from './TimeLens';
 import { onLensRequest, setLensDue, setLensOpen, setLensReady } from '../lib/lensBridge';
 import { LENS_KM, changedHere, lensBetween, lensCaveats, lensChoiceOf, lensDefault, lensDiff, lensLines, lensState, pairLines, stateInYear, type LensDeps, type LensState, type RegionShapes } from '../lib/lens';
@@ -351,7 +351,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
           ? Math.min(fw * 0.47, fh * 0.4, Math.max(fw * 0.45, px))
           : Math.min(320, Math.max(140, px), fh * 0.36, fw * 0.36))
     );
-    if (narrow && !short && ask.r == null) r = Math.max(Math.round(r * LENS_ROWS_GIVE), Math.min(r, Math.floor((fh - 8 - LENS_ROWS_ROOM) / 2)));
+    if (narrow && !short && ask.r == null) r = Math.max(Math.round(r * LENS_ROWS_GIVE), Math.min(r, Math.floor((fh - 8 - lensRowsRoom(fw)) / 2)));
     // (on a phone on its side the close button stands up on the right of a glass however small, and
     // leaves the words their side: under Safari's bars it went below, onto the timeline)
     const xRoom = (q: number) => (q + 40) * 0.7071;
@@ -400,7 +400,7 @@ const Globe = forwardRef<GlobeHandle, GlobeProps>(function Globe(props, ref) {
     // went up over the era and the ruler). a tablet's map is wide: its strip goes under, over or beside
     if (narrow && fh > 2 * r + 16 && free.b - (y + r) < LENS_STRIP_ROOM) {
       // (half its size at most, but always as far as the line's three rows need)
-      const half = Math.min(y - r * 0.5, short ? Infinity : free.b - r - LENS_ROWS_ROOM);
+      const half = Math.min(y - r * 0.5, short ? Infinity : free.b - r - lensRowsRoom(fw));
       const up = Math.max(half, Math.min(y, free.b - r - LENS_STRIP_ROOM), free.t + r + 8);
       if (!block || near(block, x, up) >= r + 4) y = up;
     }

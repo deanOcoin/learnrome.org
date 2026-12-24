@@ -49,7 +49,8 @@ export const LENS_STRIP_ROOM = 170;
 // the map's edge under them. the glass makes itself smaller for it: it left room for two rows on an
 // iPhone in Safari, and most lines lost the half that says what changed. by a quarter at most, which
 // only the smallest screens under their browser's bars come to (320 by 460)
-export const LENS_ROWS_ROOM = 91;
+// (a phone 320 px wide holds 47 letters in a row, and its longest sentence needs four)
+export const lensRowsRoom = (w: number): number => (w < 345 ? 109 : 91);
 export const LENS_ROWS_GIVE = 0.75;
 // beside the glass of a phone on its side: the width its longest sentence needs to stand in four rows, all
 // that Safari's bars leave an iPhone

@@ -126,12 +126,6 @@
   pointer-events: none;
 }
 
-/* out of sight for the time lens on a phone on its side, but there for a moment more: it takes a press that
-   comes too soon after the one that opened the lens, and none of its rows and links answers it */
-[data-aside] :is(.reader-aside, .reader-card) * {
-  pointer-events: none;
-}
-
 /* the reading has no box of its own on a desktop: it stands on the scrim the shell lays under its
    column, so nothing here draws a fill, an edge or a shadow (and no backdrop-filter anywhere) */
 .reader-aside {

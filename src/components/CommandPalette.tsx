@@ -344,6 +344,10 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
 
   const actions = useMemo<Action[]>(() => {
     const close = (fn: () => void) => () => leaveWith(fn);
+    const goTo = (i: number) => {
+      app.toRead();
+      app.setIndex(i, true);
+    };
     return [
       { id: 'tours', label: 'Paths', hint: `${countWord(TOURS.length, true)} paths through the story`, aka: 'tours guided', group: 'Go', run: close(() => app.setShowLanding(true)) },
       { id: 'errata', label: 'Common mistakes', hint: 'What almost everyone gets wrong', aka: 'what you probably had wrong misconceptions', group: 'Go', run: close(() => app.setShowMisconceptions(true)) },
@@ -372,15 +376,18 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         label: app.depth === 'brief' ? 'Read everything' : 'Read the short version',
         aka: 'short full depth',
         group: 'Do',
-        run: close(() => app.setDepth(app.depth === 'brief' ? 'full' : 'brief')),
+        run: close(() => {
+          app.toRead();
+          app.setDepth(app.depth === 'brief' ? 'full' : 'brief');
+        }),
       },
-      { id: 'first', label: 'Go to the beginning', hint: formatYear(app.events[0].year), group: 'Do', run: close(() => app.jumpToEventId(app.events[0].id)) },
+      { id: 'first', label: 'Go to the beginning', hint: formatYear(app.events[0].year), group: 'Do', run: close(() => goTo(0)) },
       {
         id: 'last',
         label: 'Go to the end',
         hint: formatYear(app.events[app.events.length - 1].year),
         group: 'Do',
-        run: close(() => app.jumpToEventId(app.events[app.events.length - 1].id)),
+        run: close(() => goTo(app.events.length - 1)),
       },
       ...TOURS.map((t) => {
         const stops = t.eventIds.filter((id) => eventIndexById(id) >= 0).length;

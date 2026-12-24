@@ -16,6 +16,7 @@ import { TOURS } from '../data/tours';
 import { eventIndexById } from '../data/events';
 import { useViewport } from '../lib/useViewport';
 import { useElementSize } from '../lib/useElementSize';
+import { guardPresses } from '../lib/useExit';
 import { fixMobileView, useViewDisplaced } from '../lib/fixView';
 import { ERAS, formatYear } from '../types';
 import { webgl2Available } from '../globe/support';
@@ -161,10 +162,8 @@ const NO_AVOID: { x: number; y: number; w: number; h: number }[] = [];
 // straight to it, the key and the buttons are measured), and a screen reader and Tab pass it by
 const CHROME_HIDDEN: React.CSSProperties = { visibility: 'hidden' };
 // the reading on a phone on its side, as it steps aside for the time lens and as it comes back. hidden,
-// never folded: the reader's place in it is kept. it is out of sight at once and gone a moment later, and
-// till then a press on it does nothing (reader-shell.css, data-aside): the second press of a double tap on
-// its Compare row went through to the map, which dived at it or opened the land there
-const READING_ASIDE: React.CSSProperties = { visibility: 'hidden', opacity: 0, transition: 'opacity 160ms ease, visibility 0s 700ms' };
+// never folded: the reader's place in it is kept
+const READING_ASIDE: React.CSSProperties = { visibility: 'hidden', opacity: 0, transition: 'opacity 160ms ease, visibility 0s 160ms' };
 const READING_BACK: React.CSSProperties = { transition: 'opacity 220ms ease' };
 
 export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: World) => void; storyUp?: boolean }) {
@@ -401,6 +400,13 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const clearLens = () => {
     if (lensAside) requestLens({ close: true });
   };
+  // it is back at once under the finger that closed the lens: the second press of a double tap on the
+  // lens's x landed on it, and took the reader to the top of the text
+  const wasAside = useRef(false);
+  useLayoutEffect(() => {
+    if (wasAside.current && !lensAside) window.setTimeout(guardPresses(), 450);
+    wasAside.current = lensAside;
+  }, [lensAside]);
   // on a desktop the offer is a title and its ways in at the low left, with no box, and the globe
   // frames itself in the room right of it: the empire the film ends on stays in sight beside it
   const openingHero = side && !openingAside;
@@ -1531,6 +1537,9 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
           </SideReader>
           </FollowsDrag>
           </div>
+          {/* the reading and the globe's buttons move out from under the finger that asked for the lens:
+              for a moment a press on the map does nothing (lens.css) */}
+          {lensAside && <div aria-hidden="true" className="lens-catch absolute inset-x-0" style={{ top: topH, bottom: timelineH + GAP }} />}
           {/* clear of the notch at either side (a phone on its side reports about 59px), and on a
               phone on its side, under the globe only while the reading is open beside it */}
           <div

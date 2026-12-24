@@ -393,6 +393,20 @@
   }
 }
 
+/* on a phone on its side, over the map, the reading that leaves it and the buttons that slide to its edge, for
+   the moment after the lens is asked for (AppShell): the second press of a double tap lands here. it went
+   through to the map, which dived at it or opened the land there. under the glass, its x and its words, which
+   answer as soon as they are up. (a delay, not a length: reduced motion cuts lengths) */
+.lens-catch {
+  z-index: 14;
+  animation: lens-caught 0s 700ms forwards;
+}
+@keyframes lens-caught {
+  to {
+    visibility: hidden;
+  }
+}
+
 /* while the lens is open on a phone the map is the lens's: the folded key and the globe's pill of
    buttons step aside (the attribute is the globe's, 'narrow' where the map is a phone's width) */
 html[data-lens-open='narrow'] [data-key-folded],

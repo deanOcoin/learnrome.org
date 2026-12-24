@@ -1418,6 +1418,7 @@ export function useAppState() {
     // main pointer
     lensIn,
     opened,
+    toRead,
     // the reader's own choice of how much to read (what setDepth sets and what is stored), under
     // both names; and what the reading shows, which while history plays is the Short form (nobody
     // reads a two-minute entry in four seconds) and is the choice again the moment playback stops
