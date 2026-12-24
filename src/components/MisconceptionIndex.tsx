@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EVENTS } from '../data/events';
+import { fold } from '../lib/fuzzy';
 import { loadAllProse } from '../lib/prose';
 import type { Prose } from '../data/events/full';
 import { ERAS, formatSpan, formatYear } from '../types';
@@ -70,16 +71,16 @@ export default function MisconceptionIndex({ onJump, onClose }: Props) {
   const total = all.reduce((s, g) => s + g.items.length, 0);
 
   const groups = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = fold(query.trim());
     if (!q) return all;
     return all
       .map((g) => ({
         ...g,
         items: g.items.filter(
           ({ e, m }) =>
-            m.claim.toLowerCase().includes(q) ||
-            m.correction.toLowerCase().includes(q) ||
-            e.title.toLowerCase().includes(q)
+            fold(m.claim).includes(q) ||
+            fold(m.correction).includes(q) ||
+            fold(e.title).includes(q)
         ),
       }))
       .filter((g) => g.items.length > 0);

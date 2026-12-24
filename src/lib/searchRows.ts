@@ -2,7 +2,7 @@
 // line cut so the match is in view, a reign or a span in the date column, and the one plain word
 // that says what a row is. pieces of text, never markup (Trusted Types are on with no policy)
 
-import { nearWord, STOPWORDS } from './fuzzy';
+import { fold, nearWord, STOPWORDS } from './fuzzy';
 
 export interface Piece {
   text: string;
@@ -11,7 +11,7 @@ export interface Piece {
 
 /** the words a row is marked by: the query's, small words dropped when others remain, as the search drops them */
 export function markWords(q: string): string[] {
-  const all = q.trim().slice(0, 200).toLowerCase().replace(/’/g, "'").split(/\W+/).filter(Boolean);
+  const all = fold(q.trim().slice(0, 200)).split(/\W+/).filter(Boolean);
   const kept = all.filter((w) => !STOPWORDS.has(w));
   // a number is a year, and a year is said in the date column, never marked in a title
   return [...new Set(kept.length ? kept : all)].filter((w) => !/^\d+$/.test(w)).slice(0, 12);
@@ -20,7 +20,7 @@ export function markWords(q: string): string[] {
 // a word of the text is marked when a word of the query starts it, or is a slip from it ("ceasar"
 // marks Caesar, "fall" marks fell), the rules the search found it by
 function marks(words: readonly string[], word: string): boolean {
-  const t = word.toLowerCase();
+  const t = fold(word);
   return words.some((w) => {
     const stem = w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w;
     return t.startsWith(w) || t.startsWith(stem) || (w.length >= 4 && nearWord(w, t));

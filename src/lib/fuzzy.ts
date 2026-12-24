@@ -25,6 +25,17 @@ export const STOPWORDS: ReadonlySet<string> = new Set([
 const MAX_QUERY = 200;
 const MAX_WORDS = 12;
 
+const MARKS = /\p{M}/gu;
+/**
+ * a text as search reads it: small letters, no accents, so "cadiz" is Cádiz and "león" Leon, and one
+ * word stays one (León was "le" and "n"). the Turkish i without its dot is an i. every letter keeps its place
+ */
+export function fold(text: string): string {
+  const low = text.toLowerCase();
+  // most texts are plain already
+  return /[\u0080-\uffff]/.test(low) ? low.normalize('NFD').replace(MARKS, '').replace(/\u0131/g, 'i') : low;
+}
+
 const PREFIX_WEIGHT = 1;
 // a typo still counts toward "at least half the words", but ranks below a clean match
 const TYPO_WEIGHT = 0.75;
@@ -53,7 +64,7 @@ export function fuzzyFind<T>(
   strongLast = false
 ): FuzzyHit<T>[] {
   // a phone types the curly apostrophe and the data has both: read each as the straight one
-  const q = query.trim().slice(0, MAX_QUERY).trimEnd().toLowerCase().replace(/\s+/g, ' ').replace(/\u2019/g, "'");
+  const q = fold(query.trim().slice(0, MAX_QUERY).trimEnd()).replace(/\s+/g, ' ').replace(/\u2019/g, "'");
   if (!q) return [];
   // split as the texts are, so "nero's" and "nero’s" (the apostrophe a phone types) are nero
   const all = q.split(/\W+/).filter(Boolean);
@@ -70,7 +81,7 @@ export function fuzzyFind<T>(
   for (const item of items) {
     const raw = text(item);
     const fields = typeof raw === 'string' ? [raw] : raw;
-    const t = fields.join(' ').toLowerCase().replace(/\u2019/g, "'");
+    const t = fold(fields.join(' ')).replace(/\u2019/g, "'");
     let score = 0;
     const idx = t.indexOf(q);
     if (idx >= 0) {
@@ -78,8 +89,9 @@ export function fuzzyFind<T>(
       score = 100 - Math.min(idx, 50) - Math.min(t.length / 20, 20);
       if (idx === 0 || /\W/.test(t[idx - 1])) score += 15; // word boundary
     } else {
-      const nameWords = fields.length > 1 ? tokens(fields[0].toLowerCase()).length : 0;
-      const strongFrom = strongLast && fields.length > 1 ? tokens(t).length - tokens(fields[fields.length - 1].toLowerCase()).length : Infinity;
+      // (the first field and the last, read off the folded text: it has as many letters as they had)
+      const nameWords = fields.length > 1 ? tokens(t.slice(0, fields[0].length)).length : 0;
+      const strongFrom = strongLast && fields.length > 1 ? tokens(t).length - tokens(t.slice(t.length - fields[fields.length - 1].length)).length : Infinity;
       score = wordScore(words, t, nameWords, minFound, strongFrom);
       // scattered letters only make sense for a single word typed fast ("kbd"); across a
       // space they match nearly everything

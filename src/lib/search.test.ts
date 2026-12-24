@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { search, whenStood, yearsAsked, type Stood } from './search';
 import { snapToEvent } from './dateParser';
-import { fuzzyFind } from './fuzzy';
+import { fold, fuzzyFind } from './fuzzy';
 import { FULL_EVENTS as EVENTS } from '../data/events/full';
+import { REGION_META } from '../data/regionMeta';
+import { FEATURES, RIVERS } from '../data/terrain';
+import { WORKS } from '../data/works';
+import world from '../data/world/generated/world.gen.json';
 
 const hitTitles = (q: string) => {
   const r = search(EVENTS, q);
@@ -255,6 +259,39 @@ describe('unified search', () => {
       expect(hitTitles("nero's")[0]).toBe('Nero Falls Without a Battle');
       expect(hitTitles('nero’s')[0]).toBe('Nero Falls Without a Battle');
       expect(hitTitles('rome’s fall')).toContain('Why the West Fell: the Argument');
+    });
+
+    it('finds a name however its accents are typed', () => {
+      const places = ['Gades. Today C\u00e1diz, Spain', 'Emerita Augusta. Today M\u00e9rida, Spain', 'Legio. Today Le\u00f3n, Spain', 'Amida. Today Diyarbak\u0131r, Turkey', 'Londinium. Today London', 'Leontini'];
+      const find = (q: string) => fuzzyFind(places, (s) => s, q, 5, 1).map((h) => h.item);
+      // plain, as written, in capitals, and with the accent as a mark of its own (a Mac's file names, some keyboards)
+      for (const q of ['cadiz', 'c\u00e1diz', 'C\u00c1DIZ', 'ca\u0301diz']) expect(find(q), q).toEqual([places[0]]);
+      expect(find('merida')).toEqual([places[1]]);
+      for (const q of ['leon', 'le\u00f3n']) expect(find(q), q).toContain(places[2]);
+      for (const q of ['diyarbakir', 'diyarbak\u0131r', 'DIYARBAKIR', 'D\u0130YARBAKIR']) expect(find(q), q).toEqual([places[3]]);
+      // and an accent on a word that has none is no slip
+      expect(find('l\u00f3ndinium')).toEqual([places[4]]);
+      expect(hitTitles('c\u00e9sar')[0]).toBe(hitTitles('cesar')[0]);
+      expect(hitTitles('rom\u00e9')).toEqual(hitTitles('rome'));
+    });
+
+    it('finds every accented name on the map by its plain letters', () => {
+      const names = [
+        ...world.places.map((p) => `${p.names.map((n) => n.name).join(', later ')}. Today ${p.modern ?? ''}`),
+        ...world.polities.flatMap((p) => [p.name, ...p.phases.map((x) => ('name' in x ? String(x.name) : ''))]),
+        ...Object.values(REGION_META).map((r) => `${r!.name}. Today ${r!.modernHint}`),
+        ...WORKS.map((w) => w.name),
+        ...[...RIVERS, ...FEATURES].map((n) => `${n.name}, ${n.today ?? ''}`),
+      ];
+      const accented = names.flatMap((n) => (n.match(/[\p{L}\p{M}]+/gu) ?? []).filter((w) => w.length >= 3 && /[^a-z]/i.test(w)).map((w) => [n, w] as const));
+      expect(accented.length).toBeGreaterThan(80);
+      for (const [n, w] of accented) {
+        const plain = fold(w);
+        // nothing but a to z is left to type, and no letter is gained or lost (a mark stands on the letter it was found on)
+        expect(plain, w).toMatch(/^[a-z]+$/);
+        expect(plain.length, w).toBe(w.length);
+        for (const q of [plain, w]) expect(fuzzyFind(names, (s) => s, q, 40, 1).map((h) => h.item), q).toContain(n);
+      }
     });
 
     it('can ask for every word, for short names with no headline behind them', () => {

@@ -5,6 +5,7 @@
 
 import { splitSentences } from './sentences';
 import { parseDateInput } from './dateParser';
+import { fold } from './fuzzy';
 import { plain } from '../components/Inline';
 import type { Term } from '../data/terms';
 import type { FindPart } from './findTarget';
@@ -45,9 +46,7 @@ export interface ReadingIndex {
 
 // a run of letters and digits; the marks are kept with their letters until they are dropped
 const TOKEN = /[\p{L}\p{N}\p{M}]+/gu;
-const MARKS = /\p{M}/gu;
 const SPACE = /\s/;
-const norm = (w: string) => w.normalize('NFD').replace(MARKS, '').toLowerCase();
 
 // words that say what kind of question it is, not what it is about
 const QUESTION = new Set('the of a an and in on to is was were are why how did does do what who when where mean means'.split(' '));
@@ -56,7 +55,7 @@ const QUESTION = new Set('the of a an and in on to is was were are why how did d
 export function words(text: string): { w: string; start: number; end: number }[] {
   const out: { w: string; start: number; end: number }[] = [];
   for (const m of text.matchAll(TOKEN)) {
-    const w = norm(m[0]);
+    const w = fold(m[0]);
     if (!w || w === 's') continue;
     out.push({ w, start: m.index, end: m.index + m[0].length });
   }

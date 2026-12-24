@@ -24,6 +24,16 @@ describe('what a row marks', () => {
     expect(hits('Rome, which fell', 'why did rome fall')).toEqual(['Rome', 'fell']);
   });
 
+  it('marks the whole accented word, however it was typed', () => {
+    for (const q of ['cadiz', 'c\u00e1diz', 'cad']) expect(hits('Gades, today C\u00e1diz, Spain', q), q).toEqual(['C\u00e1diz']);
+    expect(hits('Today Le\u00f3n, Spain', 'leon')).toEqual(['Le\u00f3n']);
+    expect(hits('Today Diyarbak\u0131r, Turkey', 'diyarbakir turkey')).toEqual(['Diyarbak\u0131r', 'Turkey']);
+    expect(hits('Today C\u00e1diz, Spain', 'diz')).toEqual([]);
+    const text = 'Today N\u00eemes and Uz\u00e8s';
+    expect(marked(text, markWords('uzes nimes')).map((p) => p.text).join('')).toBe(text);
+    expect(hits(text, 'uzes nimes')).toEqual(['N\u00eemes', 'Uz\u00e8s']);
+  });
+
   it('keeps two matched words side by side as one mark, and gives back every character', () => {
     const text = 'The Murder of Julius Caesar, in the Senate';
     const pieces = marked(text, markWords('julius caesar'));

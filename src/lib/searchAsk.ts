@@ -3,7 +3,7 @@
 // search (search.ts, fuzzy.ts) fills in under them. no data of its own beyond the table: the
 // events and the rulers are handed in, so nothing here brings the roster with it
 
-import { nearWord, STOPWORDS } from './fuzzy';
+import { fold, nearWord, STOPWORDS } from './fuzzy';
 
 export type Answer = { readonly event: string } | { readonly ruler: string } | { readonly path: string };
 
@@ -123,7 +123,7 @@ export const PINNED: readonly Pin[] = [
   },
 ];
 
-const split = (s: string) => s.toLowerCase().split(/\W+/).filter(Boolean);
+const split = (s: string) => fold(s).split(/\W+/).filter(Boolean);
 // a word without a last s, on both sides of the match: "caesars death", typed without its
 // apostrophe, is "caesar's death", and "elephants" is "elephant"
 const singular = (w: string) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
