@@ -184,7 +184,7 @@ export const LENS_PAIRS: LensPair[] = [
     lens: 'hannibal-alps-218bce',
     center: [-0.98, 37.6],
     line: 'Inside, 218 BCE: southern and eastern Iberia under Carthage. Outside, 209 BCE: the same ground fought over, and Qart Hadasht taken by Rome as Carthago Nova.',
-    brief: 'Inside, 218 BCE: southern Iberia under Carthage. Outside, 209 BCE: contested, Carthago Nova taken by Rome.',
+    brief: 'Inside, 218 BCE: southern Iberia under Carthage. Outside, 209 BCE: it is contested, Carthago Nova taken by Rome.',
   },
 ];
 
@@ -205,6 +205,8 @@ export interface LensHedge {
   /** the years, inclusive, in which that drawing overstates */
   from?: number;
   to?: number;
+  /** the year it was Rome's in truth, where that is later than the note runs: a short sentence, which has no room for a note, does not put it forward before */
+  truly?: number;
   hedge: string;
 }
 
@@ -219,10 +221,12 @@ export const LENS_HEDGES: LensHedge[] = [
     hedge: 'The map draws Achaea as a Roman province from 146; Greece was put under the watch of Macedonia’s governor, and Achaea became a province of its own only in 27 BCE.',
   },
   {
-    // Latium is Rome's on the map from the legend's date, under every king (regal.ts runs to 509)
+    // Latium is Rome's on the map from the legend's date, under every king (regal.ts runs to 509). its
+    // towns were allies after them, until the Latin War
     region: 'latium',
     from: -753,
     to: -509,
+    truly: -338,
     hedge: LATIUM,
   },
 ];

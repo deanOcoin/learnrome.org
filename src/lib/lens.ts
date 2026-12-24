@@ -966,7 +966,9 @@ function sideWords(d: LensDiff, side: 'screen' | 'lens', near = false): Item[] {
     const shown = names.length <= 4 ? names : names.slice(0, 3);
     for (const nm of shown) said.add(sameName(nm));
     const who = shown.length === names.length ? listed(shown) : `${shown.join(', ')} and ${count(names.length - shown.length)} more`;
-    add(`${who} ${words}`, 10 + g.share * 100, 2, names.length > 2 ? `${names[0]} and ${count(names.length - 1)} more ${words}` : undefined, names, words);
+    // (a land the map draws as Rome's too early is a last word only where there is no other)
+    const early = ROMAN(status) && g.ids.every((id) => LENS_HEDGES.some((h) => h.region === id && year >= (h.from ?? -Infinity) && year < (h.truly ?? (h.to ?? Infinity) + 1)));
+    add(`${who} ${words}`, 10 + g.share * 100, early ? 1 : 2, names.length > 2 ? `${names[0]} and ${count(names.length - 1)} more ${words}` : undefined, names, words);
   }
   // places before powers: a city and the power of its name are one name on a side, said once, as
   // the place ('Carthage and Pietrabbondante', never '...; Carthage' for the Carthaginian state too).
@@ -1086,13 +1088,12 @@ export function lensLines(d: LensDiff): string[] {
   };
   const [i3, o3] = [inside.slice(0, 3), outside.slice(0, 3)];
   // what is left when a side has room for one thing: lands before towns before roads and statues, and of
-  // those the biggest, with a little for a land named on both sides (Dacia lost under Constantine, not
-  // three other provinces beside Dacia held)
+  // those the biggest. where two are as big, the land the other side names too
   let last: [Item | null, Item | null] = [null, null];
   let most = -1;
   for (const i of inside.length ? inside : [null])
     for (const o of outside.length ? outside : [null]) {
-      const n = ((i?.rank ?? 0) + (o?.rank ?? 0)) * 1e4 + (i?.names && o?.names?.some((x) => i.names!.includes(x)) ? 5 : 0) + (i?.score ?? 0) + (o?.score ?? 0);
+      const n = ((i?.rank ?? 0) + (o?.rank ?? 0)) * 1e4 + (i?.names && o?.names?.some((x) => i.names!.includes(x)) ? 1 : 0) + (i?.score ?? 0) + (o?.score ?? 0);
       if (n > most) [most, last] = [n, [i, o]];
     }
   // and with it the next best, a land if there is one

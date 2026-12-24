@@ -47,7 +47,7 @@ import Opening from './Opening';
 import { DUR, motionOK } from '../lib/motion';
 import { useFindTargetVersion } from '../lib/findTarget';
 // whether the time lens is open, without the globe (lensBridge.ts)
-import { lensOpen, requestLens, subscribeLens } from '../lib/lensBridge';
+import { lensOpen, requestLens, SHORT_MAP_H, subscribeLens } from '../lib/lensBridge';
 
 // the globe's turns from the keyboard, as screen directions (x to the right, y down)
 const TURN_KEYS: Record<string, [number, number]> = { j: [-1, 0], l: [1, 0], i: [0, -1], k: [0, 1] };
@@ -161,9 +161,10 @@ const NO_AVOID: { x: number; y: number; w: number; h: number }[] = [];
 // straight to it, the key and the buttons are measured), and a screen reader and Tab pass it by
 const CHROME_HIDDEN: React.CSSProperties = { visibility: 'hidden' };
 // the reading on a phone on its side, as it steps aside for the time lens and as it comes back. hidden,
-// never folded: the reader's place in it is kept. it is out of sight at once and out of reach a moment
-// later: the second press of a double tap on its Compare row went through to the map, which dived at it
-const READING_ASIDE: React.CSSProperties = { visibility: 'hidden', opacity: 0, transition: 'opacity 160ms ease, visibility 0s 450ms' };
+// never folded: the reader's place in it is kept. it is out of sight at once and gone a moment later, and
+// till then a press on it does nothing (reader-shell.css, data-aside): the second press of a double tap on
+// its Compare row went through to the map, which dived at it or opened the land there
+const READING_ASIDE: React.CSSProperties = { visibility: 'hidden', opacity: 0, transition: 'opacity 160ms ease, visibility 0s 700ms' };
 const READING_BACK: React.CSSProperties = { transition: 'opacity 220ms ease' };
 
 export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: World) => void; storyUp?: boolean }) {
@@ -391,13 +392,12 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const coarse = useMemo(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, []);
   // a phone on its side has no room for the time lens's words beside the reading: while the lens is open
   // the reading steps aside, as a sheet drops to its peek, and is back in its place as the lens closes
-  const lensAlone = sideShort && coarse;
+  const lensAlone = side && vp.h < SHORT_MAP_H && coarse;
   const lensAside = lensAlone && app.lensIn;
   const readerOpen = readerKept && !lensAside;
   // so whatever is opened to be read closes the lens: a sentence found, a land's or a power's page (the
-  // land already open, pressed again, too), an entry from a row under the glass, the search or a list. a
-  // reading folded by hand comes back as its card, which names it. (the arrows, the timeline and the
-  // glass's two years swapped are moves under the lens, and leave it open)
+  // land already open, pressed again, too), an entry from a row under the glass, the search or a list. (the
+  // arrows, the timeline and the glass's two years swapped are moves under the lens, and leave it open)
   const clearLens = () => {
     if (lensAside) requestLens({ close: true });
   };
@@ -1510,7 +1510,11 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
             onToggle={() => {
               // opening the reading by hand is a choice: the opening gives way to it
               if (app.opening) app.endOpening();
-              else if (!lensAside) setReaderOpen((o) => !o);
+              // (under the lens it is out of sight, open or folded: H, or an entry chosen in the search, brings it back open)
+              else if (lensAside) {
+                clearLens();
+                setReaderOpen(true);
+              } else setReaderOpen((o) => !o);
             }}
             // on a phone on its side the reading runs down to the foot of the screen, beside the
             // timeline rather than over it: with the timeline under it as well, the column was the

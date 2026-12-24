@@ -194,6 +194,16 @@ function landInReading(move = true, read = false) {
     flushSync(() => card.click());
     to = shown('[data-reader-scroll]') ?? card;
   }
+  // (stepped aside for the time lens on a phone on its side, it is out of sight till the lens has closed for
+  // what was chosen: the keyboard goes there as it comes back. a place on the globe leaves the lens open)
+  if (to.closest('[data-aside]')) {
+    const wait = (tries: number) =>
+      window.setTimeout(() => {
+        if (!document.querySelector('[data-aside]')) landInReading(move, read);
+        else if (tries > 0) wait(tries - 1);
+      }, 50);
+    return void wait(40);
+  }
   // a city or a work takes a phone's sheet down to its peek, where its reading goes inert and focus
   // would fall to the page: the keyboard waits on the sheet's own toggle instead
   if (move && !read && to.matches('.sheet-scroll')) to = shown('[data-sheet-toggle]') ?? to;
@@ -364,13 +374,13 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
         group: 'Do',
         run: close(() => app.setDepth(app.depth === 'brief' ? 'full' : 'brief')),
       },
-      { id: 'first', label: 'Go to the beginning', hint: formatYear(app.events[0].year), group: 'Do', run: close(() => app.setIndex(0, true)) },
+      { id: 'first', label: 'Go to the beginning', hint: formatYear(app.events[0].year), group: 'Do', run: close(() => app.jumpToEventId(app.events[0].id)) },
       {
         id: 'last',
         label: 'Go to the end',
         hint: formatYear(app.events[app.events.length - 1].year),
         group: 'Do',
-        run: close(() => app.setIndex(app.events.length - 1, true)),
+        run: close(() => app.jumpToEventId(app.events[app.events.length - 1].id)),
       },
       ...TOURS.map((t) => {
         const stops = t.eventIds.filter((id) => eventIndexById(id) >= 0).length;

@@ -246,6 +246,7 @@ describe('lensLine', () => {
     // a sentence taken apart: what it says of each side, with its year, and how many lands stood how
     const HOW = 'under Rome|as Roman provinces|as a Roman province|as Rome’s clients?|contested|held for a moment|in a breakaway state|lost to Rome|under (?!Rome)[A-Z]\\w+(?: \\w+)?';
     const N = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
+    const MAP: Partial<Record<string, string>> = { core: 'under Rome', provincial: 'as Roman provinces', client: 'as Rome’s clients', contested: 'contested', transient: 'held for a moment', breakaway: 'in a breakaway state', lost: 'lost to Rome' };
     const stood = (text: string) =>
       new Map(
         [...text.matchAll(new RegExp(`(?:^|; | and )([^;]+?) (${HOW})(?=$|;| and )`, 'g'))].map((m) => [
@@ -278,6 +279,19 @@ describe('lensLine', () => {
         const powers = new Set([...d.polities.map((p) => p.name), ...d.territory.flatMap((t) => [t.screenRuler, t.lensRuler])]);
         for (const l of lines) {
           const a = apart(l);
+          // every land it counts stands so on the map, and lands named once are the very ones named before
+          const on = (side: 'lens' | 'screen', how: string) => d.territory.filter((t) => MAP[t[side]] === how);
+          for (const [k2, side] of [[0, 'lens'], [1, 'screen']] as const)
+            for (const [how, n] of stood(a.says[k2])) if (Object.values(MAP).includes(how)) expect(on(side, how).length, `${what}: ${how} in ${l}`).toBeGreaterThanOrEqual(n);
+          const again = a.says[1].match(new RegExp(`(^|; |and )(both|the same \\w+) (${HOW})`));
+          if (again) {
+            const how = again[3].replace('a Roman province', 'Roman provinces').replace(/client$/, 'clients');
+            const n = stood(a.says[1]).get(how)!;
+            const first = [...stood(a.says[0])].filter(([, m]) => m === n);
+            expect(first.length, l).toBe(1);
+            if (Object.values(MAP).includes(first[0][0])) expect(on('lens', first[0][0]).filter((t) => MAP[t.screen] === how).length, l).toBeGreaterThanOrEqual(n);
+            if (again[2] === 'both') expect([again[1], a.says[0].includes(';'), stood(a.says[0]).size], l).toEqual(['', false, 1]);
+          }
           expect([...a.years, a.end], `${what}: ${l}`).toEqual([...whole.years, whole.end]);
           // a count only after a name, and never a side with nothing to say
           expect(l, what).not.toMatch(/: ?[.;]|(?:: |; )\w+ more\b/);
@@ -289,8 +303,10 @@ describe('lensLine', () => {
               if (l !== lines[0] && n > 1) counted++;
             }
         }
-        // a side that has a land has one to the last, whatever its towns and roads are worth
-        for (const side of [0, 1]) if (lines.some((l) => stood(apart(l).says[side]).size)) expect(stood(apart(end).says[side]).size > 0 || powers.has(apart(end).says[side]), `${what}: ${end}`).toBe(true);
+        // a side that has a land has one to the last, whatever its towns and roads are worth (not one the map
+        // draws as Rome's too early: Latium before 338, Achaea before 27)
+        const inTruth = (l: string, side: number) => apart(l).says[side].replace(d[side ? 'screen' : 'lens'].year < -338 ? 'Latium under Rome' : d[side ? 'screen' : 'lens'].year < -27 ? 'Achaea as a Roman province' : ' ', ' ');
+        for (const side of [0, 1]) if (lines.some((l) => stood(inTruth(l, side)).size)) expect(stood(apart(end).says[side]).size > 0 || powers.has(apart(end).says[side]), `${what}: ${end}`).toBe(true);
       }
     }
     expect(counted).toBeGreaterThan(150);
@@ -316,6 +332,10 @@ describe('lensLine', () => {
     expect(sea.slice(-1)[0]).toMatch(/Sicilia and \w+ more contested\. Outside, 75 BCE: \w[^;]+ and \w+ more as Roman provinces\.$/);
     // the Rhine provinces lost in 406 before a town's new name, though the whole line has no room for more than it says
     expect(saidOf('rhine-crossing-406ce').some((l) => /Germania Superior and Germania Inferior lost to Rome\.$/.test(l))).toBe(true);
+    // Latium was her allies' until 338, whatever color the map gives it: not put forward for what a short line leaves out
+    for (const id of ['cumae-474bce', 'state-cult-400bce']) expect(saidOf(id).slice(1).join(' '), id).not.toMatch(/Latium/);
+    // the biggest on each side where they differ (the Huns and the Danube, not Venetia on both)
+    expect(saidOf('attila-dies-453ce').slice(-1)[0]).toBe('Inside, 452 CE: the Huns. Outside, 453 CE: Pannonia under Germanic peoples.');
     // and with no land, Carthage itself, not the sea road past it
     expect(saidOf('carthage-corinth-146bce').slice(-1)[0]).toBe('Outside, 146 BCE: Carthage; inside, 145 BCE, no longer.');
   });

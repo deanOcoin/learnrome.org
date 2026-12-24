@@ -2,6 +2,7 @@
 // about it that need nothing from the globe itself
 
 import { lensState, stateInYear, type LensState } from '../lib/lens';
+import { SHORT_MAP_H } from '../lib/lensBridge';
 import { formatYear } from '../types';
 import type { Insets } from './camera';
 import type { LonLat } from './geo';
@@ -111,7 +112,7 @@ export function mapFollows(sheet: boolean, freeW: number): boolean {
  * map (the year, the folded reading's card) or its whole strip clear of the glass, however wide it
  * is. the glass steps aside there and the map comes with it, and the strip is its line alone
  */
-export const shortMap = (w: number, h: number): boolean => h < 500 && w > h;
+export const shortMap = (w: number, h: number): boolean => h < SHORT_MAP_H && w > h;
 
 /** what a screen reader hears as the glass settles: its line, which names both years (the slider says the lens's); the year only where nothing differs */
 export function lensWords(year: number, info: { line: string; empty: string | null }): string {

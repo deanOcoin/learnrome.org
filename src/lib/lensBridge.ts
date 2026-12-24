@@ -14,6 +14,13 @@ export interface LensRequest {
   close?: boolean;
 }
 
+/**
+ * a map this low is a phone's on its side, or a window as short: the glass and its words are placed for it
+ * (lensPlace.ts shortMap), and on a phone the reading steps aside for them (AppShell). one number for both:
+ * where they differed the words, placed for a desktop, had a phone's map and lay over the glass
+ */
+export const SHORT_MAP_H = 500;
+
 // named apart from the app's storage keys, which the tests keep on a list and read from the source
 const EVENT = 'lr-lens-request';
 
