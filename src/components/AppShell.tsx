@@ -1018,9 +1018,10 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   useEffect(() => {
     if (showKey && !keyShown) setShowKey(false);
   }, [showKey, keyShown, setShowKey]);
-  // the play speed, beside the key while history plays on a side dock. not behind a story's offer,
+  // the play speed, beside the key while history plays on a side dock, and stepping aside with it for the
+  // time lens on a phone on its side (it lay under the glass). not behind a story's offer,
   // which on a phone on its side stands where it does, and which playback is waiting on
-  const speedShown = side && app.playing && !sheetTall && !(storyOfferShown && tourLow && keyBottom - 32 < tourTop + tourH + GAP / 2);
+  const speedShown = side && app.playing && !sheetTall && !lensAside && !(storyOfferShown && tourLow && keyBottom - 32 < tourTop + tourH + GAP / 2);
   const [keyBox, setKeyBox] = useState<{ left: number; right: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = keyRef.current;
