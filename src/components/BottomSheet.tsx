@@ -173,9 +173,11 @@ export function useNewReadingAtTop(ref: RefObject<HTMLElement | null>) {
     if (was.startsWith('event:') && !reading.startsWith('event:')) {
       left.current = { id: was.slice(6), top: last.current.el === el ? last.current.top : 0 };
     } else if (reading.startsWith('event:')) {
+      // where the reader had got to as the history opened over it, before any place Back put them at
+      // earlier: they may have read on since
       if (left.current && reading === `event:${left.current.id}`) top = left.current.top;
+      else if (restore && reading === `event:${restore.id}`) top = restore.top;
       left.current = null;
-      if (restore && reading === `event:${restore.id}`) top = restore.top;
     }
     if (el) el.scrollTop = top;
     last.current = { el, top };
