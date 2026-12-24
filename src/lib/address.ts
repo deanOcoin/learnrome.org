@@ -271,7 +271,14 @@ export type LayerStep =
   /** Back through entries this page load made, as far as the one that showed the layers asked for */
   | { how: 'go'; delta: number };
 
-/** whether an entry with this code can stay under one for `to`: all it has open is still open there */
+/** a code as its entry shows it now: Back to it opens nothing again that has been closed since */
+function asShown(code: string, to: Layers): string {
+  const rulers = rulersIn(code);
+  const open = code.slice(0, code.length - rulers.length).split('|');
+  return openCode({ ...NO_LAYERS, open: open.filter((o) => to.open?.includes(o)) }) + rulers;
+}
+
+/** whether an entry with this code can stay under one for `to`: all it has open is open there too */
 function canStayUnder(code: string, to: Layers): boolean {
   const mine = rulersIn(code);
   const theirs = rulersIn(layerCode(to));
@@ -293,20 +300,20 @@ function nextOver(code: string, to: Layers): Layers {
  * list, then a page, then a story; a sheet, the lens, a land's page) is a new entry for each thing
  * opened, so a phone's Back closes them one at a time. going to a set there is already an entry for,
  * under this one, is Back to it. anything else (a page to the next, a story on to the next, the
- * paths in place of the menu, a close from a shared link) writes over the entry. where something
- * under the last thing opened has gone (the lens, closed by its button with a land's page over it)
- * it is Back as far as the entry that opened it, to be written over from there: asked again once
- * that has landed, and after each write, until it says null. `entry` is the one the browser is on;
- * force: write over it whatever the rest says (an id the roster doesn't know, put right)
+ * paths in place of the menu, a close from a shared link) writes over the entry. something closed
+ * from under the last thing opened (the lens, as a story takes the globe) comes out of this entry,
+ * and out of the ones under it as they are landed on (asShown). asked again after each write and
+ * each landing, until it says null. `entry` is the one the browser is on; force: write over it
+ * whatever the rest says (an id the roster doesn't know, put right)
  */
 export function planLayers(from: Layers, to: Layers, entry: EntryState, href: string, page: string, force = false): LayerStep | null {
   if (sameLayers(from, to)) return null;
   const over = entryOver(entry);
-  // the entries under this one, the event's own first
+  // the entries under this one, the event's own first: only where they are known to be there
   const trail = over && (over.page === page || entry.base != null) ? over.trail : [];
-  const write = (how: 'push' | 'replace', l: Layers, under: string[]): LayerStep => {
+  const write = (how: 'push' | 'replace', l: Layers): LayerStep => {
     const url = addressFor(href, l);
-    const o: Over = { page, trail: under };
+    const o: Over = { page, trail: how === 'push' ? [...trail, layerCode(from)].slice(-4) : trail };
     if (l.story?.chain) o.chain = true;
     if (l.story?.bare) o.bare = true;
     if (l.open?.length) o.open = [...l.open];
@@ -322,25 +329,27 @@ export function planLayers(from: Layers, to: Layers, entry: EntryState, href: st
     delete rest.over;
     return { how, state: Object.keys(rest).length ? rest : null, url };
   };
-  if (force) return write('replace', to, trail);
-  const code = layerCode(to);
-  // the trail goes back only through entries known to be there: the one the browser is on always
-  // is, the ones under it only if it was ours already
-  const all = [...trail, layerCode(from)];
-  if (openCode(from) !== openCode(to)) {
-    // as far down as what has gone from under the rest
-    let k = all.length;
-    while (k > 0 && !canStayUnder(all[k - 1], to)) k--;
-    if (k > 0 && all[k - 1] === code) return { how: 'go', delta: k - all.length };
-    const next = nextOver(all[k - 1] ?? '', to);
-    if (k === all.length) return write('push', next, all.slice(-4));
-    if (k === trail.length) return write('replace', next, trail);
-    return { how: 'go', delta: k - trail.length };
-  }
-  if (layerDepth(to) > layerDepth(from)) return write('push', to, all.slice(-4));
-  const at = trail.lastIndexOf(code);
-  if (at >= 0) return { how: 'go', delta: at - trail.length };
-  return write('replace', to, trail);
+  if (force) return write('replace', to);
+  const sameOpen = openCode(from) === openCode(to);
+  if (sameOpen && layerDepth(to) > layerDepth(from)) return write('push', to);
+  // every entry down to the event's own as it shows now, the one the browser is on last. of some
+  // that show the same, the first is the one to be on
+  const all = [...trail, layerCode(from)].map((c) => asShown(c, to));
+  const on = all.length - 1;
+  const first = (k: number) => {
+    while (k > 0 && all[k - 1] === all[k]) k--;
+    return k;
+  };
+  const there = first(all.lastIndexOf(layerCode(to)));
+  if (there >= 0 && there < on) return { how: 'go', delta: there - on };
+  if (there === on || sameOpen) return write('replace', to);
+  // its place is over the last entry that can stay under it
+  let k = on;
+  while (k >= 0 && !canStayUnder(all[k], to)) k--;
+  k = first(k);
+  const next = nextOver(all[k] ?? '', to);
+  if (k === on && all[on] === layerCode(from)) return write('push', next);
+  return k + 1 < on ? { how: 'go', delta: k + 1 - on } : write('replace', next);
 }
 
 /**
@@ -355,6 +364,18 @@ export function entriesOver(search: string, state: unknown): number {
   let n = 0;
   while (n < over.trail.length && rulersIn(over.trail[over.trail.length - 1 - n]) === mine) n++;
   return n;
+}
+
+/** how many entries there are under this one, down to the event's own: less on the way Back, more on the way Forward */
+export const entryHeight = (state: unknown): number => entryOver(state)?.trail.length ?? 0;
+
+/**
+ * what is open once the browser has landed on an entry, from what was: what the entry says. but Back
+ * opens nothing that has been closed since the entry was made, and the lens is over one event at a
+ * time, so it doesn't come back with an entry of another
+ */
+export function openOn(entry: Layers, was: readonly string[], came: 'back' | 'forward' | 'elsewhere'): string[] {
+  return (entry.open ?? []).filter((o) => was.includes(o) || came === 'forward' || (came === 'elsewhere' && o !== 'lens'));
 }
 
 /** an entry of the browser's history, as it stood */

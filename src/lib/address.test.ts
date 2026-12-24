@@ -12,6 +12,7 @@ import {
   addressFor,
   entriesOver,
   entryAway,
+  entryHeight,
   entryKept,
   entryOf,
   entryOver,
@@ -21,6 +22,7 @@ import {
   layersOf,
   leftEntry,
   mendEntry,
+  openOn,
   planLayers,
   resolveEventId,
   resolveRulerId,
@@ -941,12 +943,18 @@ describe('the history that what is open over the map writes', () => {
         write('replace', state, entries[at].href);
       },
       /** the reader's own Back or Forward */
-      go(delta: number) {
-        if (!step(delta)) {
+      go(delta: number): void {
+        const height = entryHeight(entries[at].state);
+        const same = step(delta);
+        if (!same) {
           event = new URL(entries[at].href).searchParams.get('e')!;
           tour = entries[at].state.tour;
         }
-        on = says();
+        const was = layerCode(on);
+        const back = same && entryHeight(entries[at].state) <= height;
+        on = { ...says(), open: openOn(says(), on.open ?? [], !same ? 'elsewhere' : back ? 'back' : 'forward') };
+        // one that finds nothing left to close goes on to what is under it
+        if (back && layerCode(on) === was) return w.go(-1);
         follow();
       },
       reload() {
@@ -1064,13 +1072,12 @@ describe('the history that what is open over the map writes', () => {
     }
   });
 
-  it('takes a thing closed from under another out of the history, and Back never opens it again', () => {
+  it('never opens again, on the way Back, a thing closed from under another', () => {
     const w = app();
     w.put('lens');
     w.put('land:syria');
     w.put('lens', false);
     expect(w.trail[w.at]).toBe('[cannae land:syria|]');
-    expect(w.at).toBe(1);
     w.go(-1);
     expect([w.event, w.open, w.at]).toEqual([CANNAE, '', 0]);
     // the lens goes as a story takes the globe
@@ -1079,6 +1086,12 @@ describe('the history that what is open over the map writes', () => {
     w.put('lens', false);
     expect(w.trail[w.at]).toBe('[cannae b:trajan]');
     w.go(-1);
+    expect([w.open, w.at]).toEqual(['', 0]);
+    // and closed by its button, everything under it goes with it
+    w.put('lens');
+    w.over(story('trajan'));
+    w.put('lens', false);
+    w.over(NO_LAYERS);
     expect([w.open, w.at]).toEqual(['', 0]);
     // another land chosen in the search over a land's page
     w.put('land:syria');
@@ -1154,6 +1167,113 @@ describe('the history that what is open over the map writes', () => {
     expect(w.trail[w.at]).toBe('[cannae land:syria|r:hadrian]');
     w.go(-1);
     expect(w.open).toBe('land:syria|r');
+  });
+
+  it('steps out of a story, the page and the list one at a time, whatever has gone from under them', () => {
+    const steps = (w: ReturnType<typeof app>) => {
+      const seen: string[] = [];
+      for (let k = 0; k < 3; k++) {
+        w.go(-1);
+        seen.push(w.open);
+      }
+      return seen;
+    };
+    const rulers = (w: ReturnType<typeof app>) => {
+      w.over(list);
+      w.over(page('trajan'));
+    };
+    // the lens, as a ruler's story takes the globe
+    const a = app();
+    a.put('lens');
+    rulers(a);
+    a.over({ rulers: { ruler: 'trajan' }, story: { id: 'trajan', chain: false, bare: false } });
+    a.put('lens', false);
+    expect(steps(a)).toEqual(['r:trajan', 'r', '']);
+    expect(a.at).toBe(0);
+    // a land's page, over a reload
+    const b = app();
+    b.put('land:syria');
+    rulers(b);
+    b.reload();
+    expect(b.open).toBe('r:trajan');
+    b.go(-1);
+    expect(b.open).toBe('r');
+    b.go(-1);
+    expect([b.open, b.at]).toEqual(['', 0]);
+    // the lens, closed on an entry the page led to
+    const c = app();
+    c.put('lens');
+    rulers(c);
+    c.move(ACTIUM, { stays: ['lens'] });
+    c.go(-1);
+    expect([c.event, c.open]).toEqual([ACTIUM, '']);
+    expect(steps(c)).toEqual(['r:trajan', 'r', '']);
+    expect([c.event, c.at]).toEqual([CANNAE, 0]);
+  });
+
+  it('holds through anything a reader does: twelve presses at random, three thousand times', () => {
+    const EVENT_IDS = [CANNAE, ZAMA, ACTIUM];
+    const COVERS = ['menu', 'search', 'paths'];
+    // what a Back closes, one at a time: the story, the page and the list are three
+    const parts = (code: string) => {
+      const rulers = code.slice(code.lastIndexOf('|') + 1);
+      const depth = rulers === '' ? 0 : rulers === 'r' ? 1 : rulers.startsWith('r:') ? 2 : 3;
+      return code.split('|').length - 1 + depth;
+    };
+    for (let run = 0; run < 3000; run++) {
+      // the same presses every time the test is run (mulberry32)
+      let seed = run * 7919 + 1;
+      const pick = (n: number) => {
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) % n;
+      };
+      const w = app();
+      const done: string[] = [];
+      const say = () => `run ${run}: ${done.join(', ')}\n${w.trail.join(' ')}`;
+      for (let k = 0; k < 12; k++) {
+        const code = w.open;
+        const open = code.split('|').slice(0, -1);
+        const rulers = code.slice(code.lastIndexOf('|') + 1);
+        const covered = open.some((o) => COVERS.includes(o));
+        const press = pick(12);
+        try {
+          if (press === 0 && !rulers && !covered) done.push('lens'), w.put('lens', !open.includes('lens'));
+          else if (press === 1 && !rulers && !covered) done.push('a land'), w.put(['land:syria', 'land:asia'][pick(2)]);
+          else if (press === 2 && !rulers) done.push('the land closed'), w.put('land:', false);
+          else if (press === 3 && !rulers && !covered) done.push('rulers'), w.over(list);
+          else if (press === 4 && rulers === 'r') done.push('a ruler'), w.over(page('trajan'));
+          else if (press === 5 && rulers.startsWith('r:')) done.push('their story'), w.over({ rulers: { ruler: 'trajan' }, story: { id: 'trajan', chain: false, bare: false } });
+          else if (press === 6 && rulers.startsWith('s:')) done.push('the story takes the globe'), w.put('lens', false);
+          else if (press === 7 && rulers) done.push('the rulers closed'), w.over(NO_LAYERS);
+          else if (press === 8 && !rulers) {
+            const on = open.find((o) => COVERS.includes(o));
+            const what = on ?? COVERS[pick(3)];
+            done.push(on ? `${what} closed` : what);
+            w.put(what, !on);
+          } else if (press === 9) done.push('reload'), w.reload();
+          else if (press === 10) {
+            const id = EVENT_IDS[pick(3)];
+            const drag = pick(3) === 0 && !rulers && !covered;
+            if (id === w.event) continue;
+            done.push(`${drag ? 'drag' : 'move'} to ${id}`);
+            w.move(id, { push: !drag, stays: ['lens', ...(pick(2) ? ['land:syria', 'land:asia'] : [])] });
+          } else if (press === 11 && w.at > 0) {
+            done.push('Back');
+            const { event, at } = w;
+            w.go(-1);
+            expect(w.at, say()).toBeLessThan(at);
+            // from another entry it shows what was open there; on this one it closes one thing
+            if (parts(code)) expect([w.event, parts(code) - parts(w.open)], say()).toEqual([event, 1]);
+          }
+          expect(layerCode(layersOf(new URL(w.entries[w.at].href).search, w.entries[w.at].state)), say()).toBe(w.open);
+          expect(new URL(w.entries[w.at].href).searchParams.get('e'), say()).toBe(w.event);
+        } catch (e) {
+          throw e instanceof Error && !e.message.includes('run ') ? new Error(`${e.message}\n${say()}`) : e;
+        }
+      }
+    }
   });
 
   it('writes over an entry whose own is not known to be under it', () => {

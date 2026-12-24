@@ -21,6 +21,7 @@ import {
   addressFor,
   entriesOver,
   entryAway,
+  entryHeight,
   entryKept,
   entryOf,
   entryTop,
@@ -29,6 +30,7 @@ import {
   layersOf,
   leftEntry,
   mendEntry,
+  openOn,
   planLayers,
   resolveEventId,
   resolveRulerId,
@@ -241,6 +243,9 @@ const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: 
  * the entries
  */
 const backCloses = (what: string): boolean => TOUCH || !(what === 'key' || what === 'lens' || isPage(what));
+
+// (the lens on a desktop is nothing to do with Back, so its opening draws nothing here)
+const NOT_HEARD = () => () => undefined;
 
 type Toggle = boolean | ((was: boolean) => boolean);
 
@@ -670,7 +675,9 @@ export function useAppState() {
     // with something open over the event it is the last of its entries that moves, and the event's
     // own is put right when Back or a close returns to it (mendEntry)
     const { base, over } = entryState();
-    writeEntry('replace', entriesOver(window.location.search, window.history.state) ? { ...state, base, over } : state, url);
+    if (entriesOver(window.location.search, window.history.state)) writeEntry('replace', { ...state, base, over }, url);
+    // a path begun on the event already open is the same entry, and what was opened over it is still ahead
+    else writeEntry('replace', base != null && url.href === window.location.href ? { ...state, base } : state, url);
   }, [writeMove]);
 
   const setDepth = useCallback((d: ReadingDepth) => {
@@ -844,18 +851,22 @@ export function useAppState() {
   const holdPlayOffer = useCallback((on: boolean) => setOfferHeld(on), []);
 
   // the screen as the entry landed on has it: what Back closed is gone, and what Forward opened
-  // again is there. what Back leaves alone here (backCloses) stays as it is
+  // again is there. what Back leaves alone here (backCloses) stays as it is. says what has gone
   const showEntry = useCallback(
-    (landed: Layers) => {
+    (landed: Layers, came: 'back' | 'forward' | 'elsewhere') => {
       const was = openRef.current;
-      // the stops are a path's: with none running there is nothing to show
-      const open = [...was.filter((o) => !backCloses(o)), ...(landed.open ?? [])].filter((o) => o !== 'stops' || tourIdRef.current);
+      // (the stops are a path's: with none running there is nothing to show)
+      const open = [...was.filter((o) => !backCloses(o)), ...openOn(landed, was, came).filter((o) => o !== 'stops' || tourIdRef.current)];
       setOpen(open);
       if (TOUCH && lensOpen() !== open.includes('lens')) requestLens(lensOpen() ? { toggle: true } : { event: EVENTS[indexRef.current].id });
       const over: Layers = { rulers: landed.rulers, story: landed.story };
-      if (!sameLayers(over, layersRef.current)) layersRef.current = over;
+      const gone = was.filter((o) => !open.includes(o));
+      if (!sameLayers(over, layersRef.current)) {
+        gone.push('rulers');
+        layersRef.current = over;
+      }
       show(layersRef.current);
-      return was.some(isPage) && !open.some(isPage);
+      return gone;
     },
     [setOpen, show]
   );
@@ -874,7 +885,12 @@ export function useAppState() {
       // Back has closed the last thing opened over the event, or Forward has opened it again: the
       // event stays as it is, with its text, its path and what plays
       if (left && state.base != null && state.base === left.state.base) {
-        if (!g && showEntry(landed)) {
+        const forward = entryHeight(state) > entryHeight(left.state);
+        // pressed just after a close button, it finds what it would close on its way out already
+        const leaving = !!document.querySelector('[role="dialog"][data-leaving]') && !document.querySelector('[aria-modal="true"]');
+        const lens = lensOpen();
+        const gone = g ? [] : showEntry(landed, forward ? 'forward' : 'back');
+        if (gone.some(isPage)) {
           // a land's or a power's page has closed: the globe comes back to the event with it, and
           // the keyboard's place in it is kept, as Escape does
           requestGlobe({ event: true });
@@ -888,6 +904,8 @@ export function useAppState() {
           if (n) return leap(-n, g.move);
           writeEntry('push', g.move.state, g.move.url);
         }
+        // so it goes on to what is under that, rather than do nothing the reader can see
+        if (!g && !forward && gone.every((o) => (o === 'lens' ? !lens : leaving && o !== 'key' && !isPage(o)))) return stepBack(-1);
         return followOpen();
       }
       const fromUrl = resolveEventId(new URLSearchParams(window.location.search).get('e'));
@@ -910,7 +928,7 @@ export function useAppState() {
       // the path began used to keep it whenever that event happened to be one of its stops
       const tid = entryTour(window.history.state);
       setTour((t) => (tid ? (t?.tourId === tid ? t : { tourId: tid }) : null));
-      showEntry(landed);
+      showEntry(landed, 'elsewhere');
       followOpen();
     }
     window.addEventListener('popstate', onPop);
@@ -920,7 +938,7 @@ export function useAppState() {
   // the time lens keeps its own state, on the globe (lensBridge.ts): its place in what is open
   // follows it. closed, it is waited for a moment: a window that changed under it places it again,
   // and one that Forward asked for takes a moment to come, or finds no room
-  const lensUp = useSyncExternalStore(subscribeLens, lensOpen, () => false);
+  const lensUp = useSyncExternalStore(TOUCH ? subscribeLens : NOT_HEARD, lensOpen, () => false);
   const lensIn = open.includes('lens');
   useEffect(() => {
     if (!TOUCH || lensOpen() === lensIn) return;
