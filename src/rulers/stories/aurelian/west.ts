@@ -39,9 +39,9 @@ export const WEST: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.4, '274. He turns on Gaul. Its emperor, Tetricus, has already written to him in secret, Eutropius says.'),
+      say(0.6, 6.4, 'In 274 he turns toward Gaul. Eutropius says its emperor Tetricus has already written to him in secret.'),
       quote(7.2, 4.4, 'Save me from these troubles, unconquered one.', 'Tetricus to Aurelian, in a line of Virgil (Eutropius 9.13)'),
-      say(11.9, 5.4, 'At Châlons he gives himself up, and his army is cut down. The empire is whole.'),
+      say(11.9, 5.4, 'At Châlons Tetricus surrenders. His men are cut down. The empire is whole again.'),
     ],
     still: 16,
     sources: ['Eutropius 9.13', 'Aurelius Victor, On the Caesars 35.3-5', 'Virgil, Aeneid 6.365', 'Historia Augusta, Thirty Tyrants 24'],
@@ -69,8 +69,8 @@ export const WEST: readonly Scene[] = [
     ],
     captions: [
       title(0.5, 3.4, 'Rome, 274'),
-      say(0.9, 7, 'In his triumph, the Historia Augusta says, Zenobia walks in chains of gold, weighed down by her jewels.'),
-      say(8.3, 7, 'Zosimus has her die on the way to Rome. Tetricus walks too, and is then made a governor in Italy.'),
+      say(0.9, 7, 'In his triumph, says the Historia Augusta, Zenobia walks in gold chains, stooped under her heavy jewels.'),
+      say(8.3, 7, 'Zosimus says she died on the way to Rome. Tetricus walks in the triumph and later governs in Italy.'),
     ],
     still: 14,
     sources: ['Historia Augusta, Aurelian 32-34 and Thirty Tyrants 24 and 30', 'Zosimus 1.59', 'Aurelius Victor, On the Caesars 35.5', 'Eutropius 9.13'],

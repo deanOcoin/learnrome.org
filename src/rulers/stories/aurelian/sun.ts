@@ -29,8 +29,8 @@ export const SUN: readonly Scene[] = [
     ],
     fx: [fx('glow', [0.5, 1.6, -13.2], { size: 2.6, colour: 'fire', strength: 0.5, flicker: 0.35 })],
     captions: [
-      say(0.8, 7, 'He builds a temple in Rome to Sol Invictus, the Unconquered Sun, and fills it with the spoils of Palmyra.'),
-      say(8.0, 6.8, 'One god over every people of the empire, crowned with rays like the emperor on his coins.'),
+      say(0.8, 7, "The plunder of Palmyra fills his new temple in Rome. He's built it for Sol Invictus, the Unconquered Sun."),
+      say(8.0, 6.8, "One god watches over every people in the empire. His crown of rays matches Aurelian's on the coins."),
     ],
     still: 9.6,
     sources: ['Zosimus 1.61', 'Historia Augusta, Aurelian 25.4-6, 35.3 and 39.6', 'Aurelius Victor, On the Caesars 35.7', 'Steven Hijmans, Sol: The Sun in the Art and Religions of Rome (2009)'],

@@ -1,4 +1,4 @@
-import { army, fig, fx, globe, k, keys, lines, quote, say, stage, title } from '../../../stage/dsl';
+import { army, fig, fx, globe, k, keys, quote, say, stage, title } from '../../../stage/dsl';
 import type { Scene, Vec2, Vec3 } from '../../../stage/script';
 import { AMBRACIA, ASCULUM, TARENTUM } from './italy';
 import { ELEPHANT, field, PIKEMAN, ROMAN } from './look';
@@ -41,7 +41,8 @@ export const SICILY: readonly Scene[] = [
     lit: [{ target: { region: 'sicilia' }, from: 4.4, to: 12.4, ink: 'rival', pulse: true }],
     names: 'story',
     captions: [
-      ...lines(0.6, 'In 278 the Greeks of Sicily call him against Carthage. At Eryx he is first over the wall.', 'Lilybaeum holds out, and the Sicilians tire of him. In 276 he sails back to Italy.'),
+      say(0.6, 6.9, 'The Greeks of Sicily call for help against Carthage in 278. At Eryx Pyrrhus goes over the wall first.'),
+      say(7.9, 5.2, 'Lilybaeum holds. The Sicilians tire of him. In 276 he sails back to Italy.'),
       quote(13.2, 4.2, 'What a wrestling ground we leave for Carthage and Rome!', 'Pyrrhus, looking back at Sicily (Plutarch, Pyrrhus 23)'),
     ],
     sources: ['Plutarch, Pyrrhus 22-24', 'Diodorus Siculus 22.10', 'Justin 23.3'],
@@ -58,16 +59,19 @@ export const SICILY: readonly Scene[] = [
       fig('tree-oak', [-16, 0, -22], { h: 9 }),
       fig('tree-pine', [-24, 0, -28], { h: 12 }),
       // the Romans come down at a run, javelins first
-      army(ROMAN, [-12, 0, -7.4], 10, { kind: 'run', rows: 2, gap: [1.3, 1.2], speed: 1.1, dir: [1, 0, 0], seed: 61, to: TURN + 4 }),
-      army(ROMAN, [0.5, 0, -7.4], 10, { kind: 'stand', pose: 'fight', rows: 2, gap: [1.3, 1.2], seed: 61, from: TURN + 4 }),
+      army(ROMAN, [-12, 0, -7.4], 10, { kind: 'run', rows: 2, gap: [1.3, 1.2], speed: 1.1, dir: [1, 0, 0], seed: 61, show: keys([0, 1], [TURN + 4, 0, 'hold']) }),
+      army(ROMAN, [0.54, 0, -7.4], 10, { kind: 'stand', pose: 'fight', rows: 2, gap: [1.3, 1.2], seed: 61, show: keys([0, 0], [TURN + 4, 1, 'hold']) }),
       // the elephants charge, then wheel and run back through his own ranks, a calf at its mother's side
-      fig(ELEPHANT, keys<Vec3>([0, [7, 0, -12]], [TURN, [2.8, 0, -12], 'out']), { pose: 'gallop', face: -1, motion: { kind: 'gallop', speed: 1.2 }, to: TURN }),
-      fig(ELEPHANT, keys<Vec3>([TURN, [2.8, 0, -12]], [15, [18, 0, -12.6], 'in']), { pose: 'gallop', motion: { kind: 'gallop', speed: 2.6 }, from: TURN }),
-      fig({ kit: 'elephant', v: { kind: 'indian' }, seed: 8 }, keys<Vec3>([0, [9.4, 0, -10.6]], [TURN, [5.4, 0, -10.6], 'out'], [15, [20, 0, -11], 'in']), { h: 1.9, pose: 'walk', face: -1, motion: { kind: 'walk', speed: 1.4 }, to: TURN }),
-      fig({ kit: 'elephant', v: { kind: 'indian' }, seed: 8 }, keys<Vec3>([TURN, [5.4, 0, -10.6]], [15, [21, 0, -11], 'in']), { h: 1.9, pose: 'walk', motion: { kind: 'walk', speed: 2.4 }, from: TURN }),
+      fig(ELEPHANT, keys<Vec3>([0, [7, 0, -12]], [TURN, [2.8, 0, -12], 'out']), { pose: 'gallop', face: -1, motion: { kind: 'gallop', speed: 1.2 }, show: keys([0, 1], [TURN, 0, 'hold']) }),
+      fig(ELEPHANT, keys<Vec3>([TURN, [2.8, 0, -12]], [15, [18, 0, -12.6], 'in']), { pose: 'gallop', motion: { kind: 'gallop', speed: 2.6 }, show: keys([0, 0], [TURN, 1, 'hold']) }),
+      fig({ kit: 'elephant', v: { kind: 'indian' }, seed: 8 }, keys<Vec3>([0, [9.4, 0, -10.6]], [TURN, [5.4, 0, -10.6], 'out'], [15, [20, 0, -11], 'in']), { h: 1.9, pose: 'walk', face: -1, motion: { kind: 'walk', speed: 1.4 }, show: keys([0, 1], [TURN, 0, 'hold']) }),
+      fig({ kit: 'elephant', v: { kind: 'indian' }, seed: 8 }, keys<Vec3>([TURN, [5.4, 0, -10.6]], [15, [21, 0, -11], 'in']), { h: 1.9, pose: 'walk', motion: { kind: 'walk', speed: 2.4 }, show: keys([0, 0], [TURN, 1, 'hold']) }),
       // his phalanx breaking as its own beasts come back through it
-      army(PIKEMAN, [10.4, 0, -9.4], 10, { kind: 'stand', pose: 'fight', rows: 2, gap: [1.1, 1.2], face: -1, seed: 62, to: TURN + 4.2 }),
-      army(PIKEMAN, [11, 0, -9.4], 10, { kind: 'run', rows: 2, gap: [1.4, 1.3], speed: 1.8, dir: [1, 0, 0], seed: 62, from: TURN + 4.2 }),
+      army(PIKEMAN, [10.4, 0, -9.4], 10, { kind: 'stand', pose: 'fight', rows: 2, gap: [1.1, 1.2], face: -1, seed: 62, show: keys([0, 1], [TURN + 4.2, 0, 'hold']) }),
+      {
+        ...army(PIKEMAN, [10.4, 0, -9.4], 10, { kind: 'run', rows: 2, gap: [1.1, 1.2], speed: 1.8, seed: 62, show: keys([0, 0], [TURN + 4.2, 1, 'hold']) }),
+        at: keys<Vec3>([TURN + 4.2, [10.4, 0, -9.4]], [15, [16.52, 0, -9.4], 'linear']),
+      },
     ],
     fx: [
       fx('arrows', [0, 0, 0], { from: [-10, 1.6, -7], to: [5, 2.6, -11], n: 22, spread: 6, flight: 1.3, height: 6, every: 2.2, volleys: 3 }, { from: 3.4 }),
@@ -75,13 +79,14 @@ export const SICILY: readonly Scene[] = [
     ],
     captions: [
       title(0.5, 3.2, 'Maleventum, 275 BCE'),
-      say(1.1, 6.4, 'His night march to surprise the Romans loses its way in the woods. At dawn they see him coming.'),
-      say(8, 6.6, 'This time the Romans stand, and drive his elephants back through his own ranks.'),
+      say(1.1, 6.4, 'He marches by night to surprise the Romans but gets lost in the woods. At dawn they spot him.'),
+      say(8, 6.6, "The Romans hold firm this time. They turn the elephants back on Pyrrhus's own men."),
     ],
     sources: ['Plutarch, Pyrrhus 25', 'Florus 1.13.12', 'Orosius 4.2.3-6'],
   }),
 
   globe('home', 14.4, {
+    still: 13.55,
     into: { kind: 'fade', dur: 1 },
     year: keys<number>([0, -275], [6, -274], [10.4, -272]),
     roman: keys<string>([0, 'pyrrhus-280bce'], [10.4, 'tarentum-272bce']),
@@ -100,7 +105,10 @@ export const SICILY: readonly Scene[] = [
     ],
     lit: [{ target: { polity: 'epirus' }, from: 5.6, ink: 'rival' }],
     names: 'story',
-    captions: lines(0.6, 'Rome later renames the town Beneventum, since Maleventum sounds like bad luck.', 'He sails home, takes most of Macedon, fails before Sparta, and in 272 marches on Argos.'),
+    captions: [
+      say(0.6, 6.2, 'Maleventum sounds unlucky to Roman ears. They later call the town Beneventum.'),
+      say(7.2, 6.8, 'He sails home and takes most of Macedon. Sparta holds him off. In 272 he marches on Argos.'),
+    ],
     sources: ['Plutarch, Pyrrhus 26-31', 'Livy 9.27.14', 'Pliny the Elder, Natural History 3.105', 'Festus, On the Meaning of Words, s.v. Beneventum'],
   }),
 ];

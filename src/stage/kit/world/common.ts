@@ -777,6 +777,12 @@ export const INSCRIPTION: KitArt = {
         x += lw * 1.4;
       }
     }
+    // on a backlit board a glint on the paint keeps the writing visible
+    if (kind === 'board' && pen.paint.mode === 'silhouette') {
+      pen.part(letters, lit(pen), { alpha: 0.22 });
+      pen.part(red, lit(pen), { alpha: 0.36 });
+      return;
+    }
     // in the board's black and the red of a heading; carved letters hold shadow
     pen.part(letters, 'dark', { alpha: kind === 'board' ? 0.85 : 0.6 });
     pen.part(red, 'accent', { alpha: 0.9 });

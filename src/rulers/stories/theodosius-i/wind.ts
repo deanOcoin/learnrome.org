@@ -48,8 +48,8 @@ export const WIND: readonly Scene[] = [
     // once the march has reached the Frigidus and its mark is up, before the fade into the battle
     still: 12.2,
     captions: [
-      say(0.6, 5.6, 'In 392 the young western emperor, Valentinian II, is found hanged at Vienne.'),
-      say(6.6, 6.6, 'His general Arbogast makes Eugenius, a former teacher, emperor. In 394 Theodosius marches west.'),
+      say(0.6, 5.6, 'At Vienne in 392 they find the young emperor of the west, Valentinian II, hanged.'),
+      say(6.6, 6.6, 'His general Arbogast puts a former teacher, Eugenius, on the throne. In 394 Theodosius heads west.'),
     ],
     sources: ['Zosimus 4.53-58', 'Orosius 7.35.10-12', 'Sozomen, Church History 7.22 and 7.24', 'Rufinus, Church History 11.31-33'],
   }),
@@ -100,8 +100,8 @@ export const WIND: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'The river Frigidus, September 394'),
-      say(1.0, 6.5, 'The first day goes badly. His Goths are sent in first, and Orosius says ten thousand of them die.'),
-      say(7.6, 4.8, 'On the second day a gale comes down the valley into the enemy’s faces.'),
+      say(1.0, 6.5, 'His Goths go in first. The day goes badly for Theodosius. Ten thousand Goths die, says Orosius.'),
+      say(7.6, 4.8, "Next day a gale tears down the valley, straight into the enemy's faces."),
       // the poem speaks to Honorius, the boy emperor it was written for; Augustine quotes it of his father
       quote(12.8, 6, 'Beloved of God, for whom the sky fights, and the winds come, sworn allies, to your trumpets.', 'Claudian, a pagan poet, to Theodosius’s son Honorius, of this battle (Third Consulship of Honorius 96-98)'),
     ],

@@ -74,8 +74,8 @@ export const ACT3: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.8, 'Darius has spent two years raising the army of the whole east, and has leveled a plain for his chariots.'),
-      say(7.8, 7, "Eleven nights before the battle the moon is eclipsed. Babylon's astronomers write it down, so we know the day."),
+      say(0.6, 6.8, "For two years Darius has gathered troops from all over the east. He's leveled a plain for his chariots."),
+      say(7.8, 7, 'Eleven nights before battle the moon goes dark. Astronomers in Babylon record the eclipse, giving us the date.'),
     ],
     sources: ['Arrian, Anabasis 3.6-3.8 (3.7.6 for the eclipse)', 'Plutarch, Alexander 31', 'Curtius 4.9-10', 'A. J. Sachs and H. Hunger, Astronomical Diaries 1, no. -330'],
   }),
@@ -85,8 +85,8 @@ export const ACT3: readonly Scene[] = [
     camera: { ...dolly({ from: [6, 1.5, 10], to: [-1, 1.6, 9.4], look: [[5, 1.8, 0], [-1, 1.8, 0]], t1: 14.6, fov: 38 }), keep: [7.4, 4.4] },
     cast: [
       // the phalanx in two blocks with a lane between them (x -3.4 to -1.1) that the chariots run down
-      army(PHALANX, [-6.4, 0, -0.4], 7, { kind: 'stand', shape: 'line', gap: [0.85, 0], pose: 'fight', seed: 61, to: 8.5 }),
-      army(PHALANX, [1.5, 0, -0.4], 6, { kind: 'stand', shape: 'line', gap: [0.85, 0], pose: 'fight', seed: 62, to: 8.5 }),
+      army(PHALANX, [-6.4, 0, -0.4], 7, { kind: 'stand', shape: 'line', gap: [0.85, 0], pose: 'fight', seed: 61, to: 8.75 }),
+      army(PHALANX, [1.5, 0, -0.4], 6, { kind: 'stand', shape: 'line', gap: [0.85, 0], pose: 'fight', seed: 62, to: 8.75 }),
       // then the whole line moves off to the right
       army(PHALANX, [-6.4, 0, -0.4], 7, { kind: 'march', shape: 'line', gap: [0.85, 0], speed: 0.7, dir: [1, 0, 0], seed: 61, from: 8.5 }),
       army(PHALANX, [1.5, 0, -0.4], 6, { kind: 'march', shape: 'line', gap: [0.85, 0], speed: 0.7, dir: [1, 0, 0], seed: 62, from: 8.5 }),
@@ -101,8 +101,8 @@ export const ACT3: readonly Scene[] = [
     fx: [fx('dust-cloud', [3, 0, -1.2], { width: 16, size: 2.2, amount: 0.4, drift: -1 }, { from: 3 })],
     captions: [
       title(0.6, 3.5, 'Gaugamela, 1 October 331 BCE'),
-      say(1.2, 6.8, 'The scythed chariots charge. The phalanx opens lanes to let them through, and grooms catch the horses.'),
-      say(8.2, 6.2, 'All the while he edges his line to the right, and the Persians stretch after him until a gap opens.'),
+      say(1.2, 6.8, 'Chariots with scythes charge. The phalanx parts to let them through. Grooms catch the horses.'),
+      say(8.2, 6.2, 'Alexander edges his line to the right. The Persians stretch to follow him until a gap opens.'),
     ],
     sources: ['Arrian, Anabasis 3.11-14 (3.13.5-6 for the lanes)', 'Curtius 4.15.14-17', 'Diodorus 17.57-58'],
   }),
@@ -129,9 +129,9 @@ export const ACT3: readonly Scene[] = [
       army(PERSIAN, [9.6, 0, CHARGE_LINE], 9, { kind: 'stand', shape: 'line', gap: [1.15, 0], pose: 'fight', face: -1, seed: 72 }),
       // one who stands in the gap, and falls as you reach him: a falling pose loops, so it plays
       // once from its own start and he lies where he fell
-      fig({ ...PERSIAN, seed: 73 }, [-1.9, 0, CHARGE_LINE - 1], { face: 1, pose: 'fight', to: 9 }),
+      fig({ ...PERSIAN, seed: 73 }, [-1.9, 0, CHARGE_LINE - 1], { face: 1, pose: 'fight', to: 9.25 }),
       fig({ ...PERSIAN, seed: 73 }, [-1.9, 0, CHARGE_LINE - 1], { face: 1, pose: 'fall', from: 9, to: 10.2 }),
-      fig({ ...PERSIAN, seed: 73 }, [-1.9, 0, CHARGE_LINE - 1], { face: 1, pose: 'lie', from: 10.1 }),
+      fig({ ...PERSIAN, seed: 73 }, [-1.9, 0, CHARGE_LINE - 1], { face: 1, pose: 'lie', from: 9.95 }),
       // the ground going by
       ...([[5, 30, 0.8], [-6, 12, 1.1], [4.4, -24, 0.9], [-2.6, 24, 0.6], [2.2, -16, 0.7], [-3.8, -34, 0.8]] as const).map(([x, z, h], i) => fig('rock', [x, 0, z], { h, face: i % 2 ? -1 : 1 })),
       ...([[-4.4, 38], [6.5, 18], [-5.5, -2], [3.2, -30], [-7, -40]] as const).map(([x, z], i) => fig('bush', [x, 0, z], { h: 1.1, face: i % 2 ? -1 : 1 })),
@@ -142,13 +142,13 @@ export const ACT3: readonly Scene[] = [
       fx('dust-cloud', [0, 0, CHARGE_LINE - 6], { width: 46, size: 3, amount: 0.6, drift: 0.6 }),
       fx('dust-cloud', [14, 0, -60], { width: 40, size: 4, amount: 0.5, drift: 1.4 }, { from: 9 }),
     ],
-    captions: [say(1.4, 5.6, 'He drives the Companions into the gap, straight for Darius.'), say(8.6, 5.8, 'It is hand to hand. Then Darius turns his chariot and flees again.')],
+    captions: [say(1.4, 5.6, 'He sends the Companions through it, aiming straight at Darius.'), say(8.6, 5.8, 'The men fight hand to hand. Again Darius wheels his chariot and flees.')],
     sources: ['Arrian, Anabasis 3.14.1-3', 'Plutarch, Alexander 32.6-33', 'Curtius 4.15.18-33', 'Diodorus 17.60'],
   }),
 
   stage('babylon', 15, {
-    set: vase(),
-    camera: { ...dolly({ from: [-5, 1.6, 10], to: [1, 1.8, 9], look: [[-4, 2.2, 0], [1, 2.6, 0]], t1: 15, fov: 38 }), keep: [7, 4.6] },
+    set: vase({ weather: { kind: 'petals', amount: 0.16 } }),
+    camera: { ...dolly({ from: [-5, 1.6, 10], to: [1, 1.8, 9], look: [[-4, 1.7, 0], [1, 1.82, 0]], t1: 15, fov: 38 }), keep: [7, 4.6] },
     cast: [
       fig('alexander-2-ishtar', [0, 0, -2.4], { h: 9 }),
       fig('ziggurat', [8, 0, -40], { h: 20 }),
@@ -163,10 +163,14 @@ export const ACT3: readonly Scene[] = [
       // he rides in at a walk, bareheaded
       fig(riding({ arm: 'reins', helmet: false }), keys([0, [-6.4, 0, 0.2]], [15, [-0.4, 0, 0.2], 'linear']), { pose: 'walk', motion: { kind: 'walk', speed: 0.4 } }),
     ],
+    fx: [
+      fx('smoke', [3.4, 1, -0.8], { size: 0.18, height: 2.6, rise: 0.35, wind: -0.12, amount: 0.24, colour: 'ash' }),
+      fx('smoke', [-8.2, 1, -0.8], { size: 0.15, height: 2.4, rise: 0.33, wind: -0.12, amount: 0.2, colour: 'ash' }),
+    ],
     captions: [
       title(0.6, 3.5, 'Babylon, October 331 BCE'),
-      say(1.2, 6.6, 'Babylon opens its gates. Curtius says the road is strewn with flowers, past altars of incense.'),
-      aside(8.2, 6.4, 'Arrian reports 300,000 Persian dead at Gaugamela, which nobody believes. Curtius gives 40,000.'),
+      say(1.2, 6.6, 'Babylon opens its gates. Curtius describes flowers carpeting the road past altars burning incense.'),
+      aside(8.2, 6.4, 'At Gaugamela Arrian counts 300,000 Persian dead, an impossible figure. Curtius puts it at 40,000.'),
     ],
     sources: ['Arrian, Anabasis 3.15.6 and 3.16.3', 'Curtius 4.16.26 and 5.1.17-23', 'Diodorus 17.64'],
   }),
@@ -201,8 +205,8 @@ export const ACT3: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'Persepolis, spring 330 BCE'),
-      say(1.2, 6.4, 'The army loots the ceremonial capital of the Persian kings. Before he leaves, the palace burns.'),
-      say(8, 6.8, 'Arrian says he burned it to avenge Athens. Plutarch tells of a drunken party and a woman named Thais.'),
+      say(1.2, 6.4, 'His men strip the ceremonial capital of the Persian kings. Before he leaves, the palace goes up in flames.'),
+      say(8, 6.8, 'Arrian says Alexander set the fire to avenge Athens. Plutarch blames a drunken party and a woman called Thais.'),
     ],
     sources: ['Arrian, Anabasis 3.18.10-12', 'Plutarch, Alexander 37-38', 'Diodorus 17.70-72', 'Curtius 5.6-7'],
   }),
@@ -221,8 +225,8 @@ export const ACT3: readonly Scene[] = [
       fig({ kit: 'alexander-2-cloak' }, [1.5, 1.02, 0], { h: 0.5, show: fadeIn(8, 0.8), flat: true }),
     ],
     captions: [
-      say(0.8, 6.6, 'Darius flees east. That summer his own nobles, led by Bessus, stab him and leave him by the road.'),
-      say(7.6, 4, 'Plutarch says Alexander lays his own cloak over the body.'),
+      say(0.8, 6.6, 'Darius flees east. That summer his nobles, led by Bessus, stab him and leave him beside the road.'),
+      say(7.6, 4, 'Alexander covers the body with his cloak, Plutarch says.'),
     ],
     sources: ['Arrian, Anabasis 3.21-22 (3.22.1, buried with the kings)', 'Plutarch, Alexander 42-43 (43.5 for the cloak)', 'Curtius 5.13'],
   }),

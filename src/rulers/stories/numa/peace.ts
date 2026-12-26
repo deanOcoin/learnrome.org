@@ -1,4 +1,4 @@
-import { fig, fx, globe, k, keys, pushIn, say, stage } from '../../../stage/dsl';
+import { fig, fx, globe, k, keys, say, stage, view } from '../../../stage/dsl';
 import type { Scene } from '../../../stage/script';
 import { file, NUMA, panel } from './altar';
 
@@ -14,9 +14,14 @@ const CROTON: readonly [number, number] = [17.13, 39.08];
 export const PEACE: readonly Scene[] = [
   stage('janus', 14.4, {
     set: panel(),
-    // aimed at the shrine as before, but the look point is where the people walk, so relief's ground
-    // line runs under their feet and the shrine stands back on the field behind them
-    camera: { ...pushIn({ pos: [0.2, 1.75, 10.4], look: [0.2, 2.05, -3.0], t1: 14.4, by: 0.22, fov: 40 }), keep: [6.2, 5.2] },
+    // the relief's ground line stays under the walkers. come to rest as the doors meet in silence
+    camera: {
+      keys: [
+        k(0, view([0.2, 1.75, 10.4], [0.2, 2.05, -3], 40)),
+        k(7.1, view([0.2, 1.85, 7.45], [0.2, 2.2, -3], 39), 'inOut'),
+      ],
+      keep: [6.2, 5.2],
+    },
     cast: [
       fig('tree-cypress', [-9, 0, -11], { h: 10 }),
       fig('tree-cypress', [9.6, 0, -12], { h: 10.5, face: -1 }),
@@ -35,8 +40,8 @@ export const PEACE: readonly Scene[] = [
     // the doorway's foot is 14 of the drawing's 100 units up, its width 30 of them, its height 39.5
     fx: [fx('numa-doors', [0.2, 0.868, -5.97], { width: 1.86, height: 2.45, open: 78, time: 2.2 }, { from: 4.9 })],
     captions: [
-      say(0.8, 6.6, 'He gives Janus a shrine whose doors stand open while Rome is at war, and shut when it is at peace.'),
-      say(7.8, 6, 'In his forty-three years, Plutarch says, they are not seen open for a single day.'),
+      say(0.8, 6.6, 'Numa builds a shrine to Janus. While Rome is at war the doors stand open. At peace they close.'),
+      say(7.8, 6, "In all Numa's forty-three years, Plutarch says, no one sees them open even for a day."),
     ],
     sources: ['Livy 1.19.2-3', 'Plutarch, Numa 20', 'Procopius, Wars 5.25'],
     still: 9.6,
@@ -57,8 +62,8 @@ export const PEACE: readonly Scene[] = [
     lit: [{ target: { polity: 'magna-graecia' }, from: 5.2, ink: 'ink' }],
     names: 'story',
     captions: [
-      say(0.6, 6.6, "Rome's patch of Latium doesn't grow in his reign. Far to the south, Greeks found the city of Croton."),
-      say(7.4, 6.6, 'Later Romans will claim Pythagoras taught Numa. Livy points out he came more than a century too late.'),
+      say(0.6, 6.6, 'Rome gains no ground in Latium under Numa. Far to the south Greeks found the city of Croton.'),
+      say(7.4, 6.6, 'Later Romans say Pythagoras taught Numa. Livy points out the teacher arrived over a century too late.'),
     ],
     sources: ['Strabo, Geography 6.1.12', 'Livy 1.18.2', 'Dionysius of Halicarnassus 2.59', 'Plutarch, Numa 1 and 8'],
     // with Croton marked and the Greek coast lit, under the Pythagoras caption (the middle fell

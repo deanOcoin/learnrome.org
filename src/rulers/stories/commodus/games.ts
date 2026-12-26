@@ -33,8 +33,8 @@ export const GAMES: readonly Scene[] = [
     camera: {
       keys: [
         k(0, view([-2.4, 7.2, 6.2], [-1.8, 4, WALK_Z], 26)),
-        k(6.8, view([-2.8, 7.8, 7.6], [-1.6, 3.4, WALK_Z - 0.4], 30), 'inOut'),
-        k(15.6, view([-3.4, 8.8, 10.2], [-1.2, 1.4, WALK_Z - 0.6], 38), 'inOut'),
+        k(6.8, view([-2.8, 7.8, 7.6], [-1.6, 2.6, WALK_Z - 0.4], 32), 'inOut'),
+        k(15.6, view([-3.4, 8.8, 10.2], [-1.2, 1.1, WALK_Z - 0.6], 38), 'inOut'),
       ],
       keep: [4.4, 3.6],
     },
@@ -51,12 +51,12 @@ export const GAMES: readonly Scene[] = [
       fig('ostrich', keys<Vec3>([4, [-22, 0, -18]], [15.6, [8, 0, -18], 'linear']), { pose: 'run', motion: { kind: 'run', speed: 2.6 }, from: 4 }),
     ],
     fx: [
-      fx('arrows', [0, 0, 0], { from: [-1.2, DECK + 1.5, WALK_Z + 0.2], to: [1.6, 0.5, -6.1], n: 2, spread: 1.6, flight: 0.6, height: 1.2, every: 1.4, volleys: 10 }),
+      fx('arrows', [0, 0, 0], { from: [-1.2, DECK + 1.5, WALK_Z + 0.2], to: [1.6, 0.5, -6.1], n: 1, spread: 1.6, flight: 0.6, height: 1.2, every: 1.4, volleys: 10 }),
       fx('dust-cloud', [0, 0, -6.2], { width: 24, size: 1.2, amount: 0.3, drift: -1.2, colour: 'sand' }),
     ],
     captions: [
-      say(0.8, 6.6, 'In 192 he gives fourteen days of games, and kills beasts from a walkway built across the arena.'),
-      say(8, 6.6, 'On the first day, Dio says, he kills a hundred bears by himself, shooting down from the railing.'),
+      say(0.8, 6.6, 'In 192 he gives fourteen days of games. From a walkway across the arena he kills the beasts below.'),
+      say(8, 6.6, 'On the first day alone he shoots a hundred bears from the railing, all by himself, says Dio.'),
     ],
     still: 11,
     sources: ['Cassius Dio 73.17-18 and 73.20.1', 'Herodian 1.15.1-6'],
@@ -82,8 +82,8 @@ export const GAMES: readonly Scene[] = [
     ],
     fx: [fx('dust-cloud', [0, 0, -6.4], { width: 5, size: 0.7, amount: 0.25, drift: 0.4, colour: 'sand' })],
     captions: [
-      say(0.8, 6.6, 'After lunch he fights as a gladiator, a secutor, left-handed and proud of it, Dio says.'),
-      say(7.8, 7, "His opponent has a wand, and of course he wins. The gladiators' fund pays him a million sesterces a day."),
+      say(0.8, 6.6, "After lunch he fights as a gladiator, a secutor. He's proud to fight left-handed, says Dio."),
+      say(7.8, 7, "His opponent carries a wand. Commodus wins. Each day the gladiators' fund pays him a million sesterces."),
     ],
     still: 12,
     sources: ['Cassius Dio 73.19.1-4', 'Herodian 1.15.7-8'],
@@ -106,8 +106,8 @@ export const GAMES: readonly Scene[] = [
       // the parapet at the podium's edge, behind him, and the arena's far side beyond it
       fig('commodus-parapet', [0, PODIUM, PASSAGE - 0.8], { flat: true }),
       // he comes along the passage with the head and the sword, and stops in front of the senators
-      fig(WITH_HEAD, keys<Vec3>([0, [-7.5, PODIUM, PASSAGE]], [STOP, [0.3, PODIUM, PASSAGE], 'out']), { pose: 'walk', motion: { kind: 'walk', speed: 1.2 }, to: STOP }),
-      fig(WITH_HEAD, [0.3, PODIUM, PASSAGE], { pose: 'raise', from: STOP, motion: { kind: 'sway', speed: 0.9, amount: 4 } }),
+      fig(WITH_HEAD, keys<Vec3>([0, [-7.5, PODIUM, PASSAGE]], [STOP, [0.3, PODIUM, PASSAGE], 'out']), { pose: 'walk', motion: { kind: 'walk', speed: 1.2 }, to: STOP + 0.125 }),
+      fig(WITH_HEAD, [0.3, PODIUM, PASSAGE], { pose: 'raise', from: STOP - 0.125, motion: { kind: 'sway', speed: 0.9, amount: 4 } }),
       // the senator in the row in front of Dio, shaking with what he mustn't let out; he frames the
       // view's left once the emperor has stopped
       fig({ kit: 'senator', v: { age: 'old' }, seed: 8 }, [-0.6, PODIUM, 7.6], { pose: 'sit', face: 1, motion: { kind: 'tremble', speed: 3.2, amount: 0.012 } }),
@@ -116,7 +116,7 @@ export const GAMES: readonly Scene[] = [
       fig({ kit: 'commodus-laurel-hand', pose: 'chew' }, keys<Vec3>([0, [0.47, -1.5, -1]], [14.4, [0.47, -1.5, -1]], [16.4, [0.45, -0.8, -1], 'out']), { on: 'camera' }),
     ],
     captions: [
-      say(0.6, 6.6, "He kills an ostrich, cuts off its head, and comes up to the senators' seats with it and his sword."),
+      say(0.6, 6.6, 'He cuts the head off an ostrich. Carrying the head and his sword, he walks straight toward the senators.'),
       quote(7.6, 6.6, 'He said not a word, but grinned and wagged his head at us, to show he would treat us the same way.', 'Cassius Dio, who was there (73.21.1)'),
       quote(14.6, 6.8, 'I chewed laurel leaves from my garland, and got those near me to do it too, to hide our laughing.', 'Dio (73.21.2)'),
     ],

@@ -42,7 +42,7 @@ export const PERFORMER: readonly Scene[] = [
       army('crowd-person', [0, 0, 1.6], 18, { kind: 'stand', pose: 'sit', shape: 'line', gap: [1.15, 1], jitter: 0.3, seed: 8, variants: people(9, 0) }),
       army('crowd-person', [0.5, 0, 4], 20, { kind: 'stand', pose: 'sit', shape: 'line', gap: [1.15, 1], jitter: 0.3, seed: 18, variants: people(9, 9) }),
     ],
-    captions: [title(0.6, 3.2, 'Naples, 64'), say(1, 7, 'At Naples he first sings on a public stage. Suetonius says he sings on through an earthquake.')],
+    captions: [title(0.6, 3.2, 'Naples, 64'), say(1, 7, 'Nero first takes the public stage at Naples. He sings through an earthquake, says Suetonius.')],
     still: 6,
     sources: ['Tacitus, Annals 15.33-34', 'Suetonius, Nero 20'],
   }),
@@ -66,7 +66,7 @@ export const PERFORMER: readonly Scene[] = [
       fig({ kit: 'nero-greens', seed: 54 }, keys<Vec3>([0, [-20, 0, -14]], [9.2, [24, 0, -14]]), { pose: 'gallop', motion: { kind: 'gallop', speed: 4.8 } }),
     ],
     fx: [fx('dust-cloud', keys<Vec3>([0, [-27, 0, -16]], [9.2, [15, 0, -16]]), { width: 12, size: 2.2, amount: 0.5, drift: -1, colour: 'green-earth' })],
-    captions: [say(0.8, 7, 'He races chariots too. Pliny saw the Circus sand strewn green with copper dust, to match his colors.')],
+    captions: [say(0.8, 7, 'He races chariots in green. Pliny saw copper dust strewn on the Circus sand to match his colors.')],
     sources: ['Tacitus, Annals 14.14', 'Suetonius, Nero 22', 'Pliny the Elder, Natural History 33.90'],
   }),
 ];

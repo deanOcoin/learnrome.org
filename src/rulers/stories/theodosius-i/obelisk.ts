@@ -105,7 +105,7 @@ export const OBELISK: readonly Scene[] = [
     fx: [carve('OMNIA THEODOSIO CEDVNT|SVBOLIQVE PERENNI|TER DENIS SIC VICTVS EGO|DOMITVSQVE DIEBVS', { from: 8, time: 5.6, x: 0.3, y: 0.22, width: 0.4, size: 0.034 })],
     captions: [
       title(0.6, 3.4, 'Constantinople, 390'),
-      say(1.0, 7, 'His prefect raises an obelisk in the Hippodrome, set up in Egypt by Thutmose III over 1,800 years before.'),
+      say(1.0, 7, 'His prefect sets up an obelisk in the Hippodrome. Thutmose III raised it in Egypt over 1,800 years earlier.'),
       quote(8.1, 7, 'All things yield to Theodosius and his line for ever. Tamed in thirty days, I was raised to the sky.', 'the obelisk, in the verse on its base; the Greek on the other face says thirty-two days'),
     ],
     sources: ['The Latin and Greek verses on the obelisk base, Istanbul', 'Gerda Bruns, Der Obelisk und seine Basis auf dem Hippodrom zu Konstantinopel (1935)'],
@@ -124,8 +124,8 @@ export const OBELISK: readonly Scene[] = [
       fig('altar', [-1.1, 0, -11.5], { pose: keys<string>([0, 'burn'], [4.2, 'still']) }),
       // the priest at it, who turns and walks away once the fire is out. close at its side, where an
       // upright phone still has him while the fire burns
-      fig({ kit: 'priest', seed: 181 }, [-2.1, 0, -11.3], { pose: 'stand', face: 1, to: 5 }),
-      fig({ kit: 'priest', seed: 181 }, keys<Vec3>([5, [-2.1, 0, -11.3]], [10.6, [-6.6, 0, -10.9], 'inOut']), { pose: 'walk', face: -1, motion: { kind: 'walk', speed: 0.8 }, from: 5 }),
+      fig({ kit: 'priest', seed: 181 }, [-2.1, 0, -11.3], { pose: 'stand', face: 1, show: keys([0, 1], [5, 0, 'hold']) }),
+      fig({ kit: 'priest', seed: 181 }, keys<Vec3>([5, [-2.1, 0, -11.3]], [10.6, [-6.6, 0, -10.9], 'inOut']), { pose: 'walk', face: -1, motion: { kind: 'walk', speed: 0.8 }, show: keys([0, 0], [5, 1, 'hold']) }),
       // the law posted up on a board, and people reading it
       fig({ kit: 'inscription', v: { kind: 'board', lines: 8, heading: true } }, [3.2, 0, -9.4], { h: 2.3 }),
       fig({ kit: 'citizen', seed: 182 }, [1.9, 0, -8.8], { face: 1 }),
@@ -136,7 +136,7 @@ export const OBELISK: readonly Scene[] = [
       // the law of 391 cut over the picture: no one shall stain himself with sacrifice, no one kill an innocent victim
       carve('NEMO SE HOSTIIS POLLVAT|NEMO INSONTEM VICTIMAM CAEDAT', { from: 1, time: 5 }),
     ],
-    captions: [say(0.8, 7, 'In 391 and 392 his laws shut the temples and forbid every offering, even incense to the household gods.')],
+    captions: [say(0.8, 7, 'His laws of 391 and 392 close the temples. All offerings are forbidden, even incense for the household gods.')],
     sources: ['Theodosian Code 16.10.10-12', 'Alan Cameron, The Last Pagans of Rome (2011)'],
   }),
 ];

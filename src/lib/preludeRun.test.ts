@@ -40,7 +40,7 @@ function send(type: string, o: { key?: string; on?: string; finger?: number; mou
   return { kept: kept.mock.calls.length > 0, undone: e.defaultPrevented };
 }
 
-async function begin() {
+async function begin(card = { top: 0, left: 0, right: 0, bottom: 180 }) {
   const port = {
     begin: vi.fn(), drive: vi.fn(), prefetch: vi.fn(), prewarm: vi.fn(), chrome: vi.fn(), end: vi.fn(),
     empire: () => ({ at: [17, 40.5] as const, d: 1.62 }),
@@ -55,7 +55,7 @@ async function begin() {
     port: port as unknown as GlobeStoryPort,
     events: EVENTS,
     room: () => ({
-      insets, card: { ...insets, bottom: 180 }, compact: false,
+      insets, card, compact: false,
       cardAvoid: [{ x: 0, y: 440, w: 360, h: 180 }], avoid: [],
     }),
   });
@@ -128,6 +128,26 @@ it('takes the count and the room for the card from the frame, and clears both on
   film.skipPrelude();
   expect(film.preludeLine()).toMatchObject({ line: '', seconds: 0 });
   expect(port.end).toHaveBeenCalledOnce();
+});
+
+it('flies clear of the title on the left as well as the card below, right up to handback', async () => {
+  const card = { left: 628, top: 60, bottom: 160, right: 48 };
+  const { port, film, frame } = await begin(card);
+  expect(port.chrome.mock.lastCall?.[0]).toEqual(card);
+  const start = now;
+  let left = 0;
+  for (let i = 0; i <= 120; i++) {
+    now = start + 22600 + i * 1000 / 60;
+    frame();
+    const room = port.chrome.mock.lastCall![0];
+    expect(room.left - left).toBeGreaterThanOrEqual(0);
+    expect(room.left - left).toBeLessThan(8);
+    for (const side of ['top', 'right', 'bottom'] as const) expect(room[side] / card[side]).toBeCloseTo(room.left / card.left, 6);
+    left = room.left;
+  }
+  expect(port.chrome.mock.lastCall?.[0]).toEqual(card);
+  expect(frame()).toMatchObject({ names: 'story' });
+  film.endPrelude();
 });
 
 it('gives a new caption the year the film is holding when a phone turns', async () => {

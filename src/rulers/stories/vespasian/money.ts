@@ -32,9 +32,9 @@ export const MONEY: readonly Scene[] = [
       fig('vespasian-amphitheatre', [0.6, 1.25, -44], { h: 24.5, grow: [k(0, 0.9), k(RISE - 0.6, 0.9), k(RISE + 2.4, 1, 'out')], show: [k(0, 0), ...fadeIn(RISE - 0.6, 2.2)] }),
     ],
     captions: [
-      say(0.6, 6.8, 'Nero’s Golden House took a great stretch of the city, with a lake of its own. Vespasian drains it.'),
-      say(7.8, 6, 'On its bed he begins an amphitheater for the people, paid for with the spoils of Jerusalem.'),
-      say(14.0, 3.6, 'We call it the Colosseum.'),
+      say(0.6, 6.8, "A great stretch of Rome lay inside Nero's Golden House. It had its own lake. Vespasian drains it."),
+      say(7.8, 6, 'Where the water was, he starts a public amphitheater. The spoils of Jerusalem pay for it.'),
+      say(14.0, 3.6, 'We know it as the Colosseum.'),
     ],
     still: 12,
     sources: ['Suetonius, Vespasian 9.1 and Nero 31', 'Martial, On the Spectacles 2', 'the amphitheater’s dedication, as reconstructed by Géza Alföldy (CIL VI 40454a)'],
@@ -69,8 +69,8 @@ export const MONEY: readonly Scene[] = [
       }),
     ],
     captions: [
-      say(0.8, 6.8, 'To fill the treasury he invents new taxes, even one on the urine fullers collect from public toilets.'),
-      say(7.8, 6.2, 'Titus objects. His father holds a coin from the first payment under his nose. Does it smell?'),
+      say(0.8, 6.8, 'He devises new taxes to fill the treasury. He even taxes the urine fullers collect from public toilets.'),
+      say(7.8, 6.2, "Titus complains. His father puts a coin from the first payment under his son's nose. Any smell?"),
       quote(14.6, 4.2, 'And yet it comes from urine.', 'Vespasian, when Titus says it doesn’t (Suetonius, Vespasian 23.3)'),
     ],
     still: 15.5,

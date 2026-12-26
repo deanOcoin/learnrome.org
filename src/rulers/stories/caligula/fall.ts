@@ -1,4 +1,4 @@
-import { army, far, fig, fx, ground, k, lines, pushIn, say, stage, title } from '../../../stage/dsl';
+import { army, far, fig, fx, ground, k, pushIn, say, stage, title } from '../../../stage/dsl';
 import type { CastSpec, Scene, Vec3 } from '../../../stage/script';
 import { boards, curtainDown, curtainUp, LEGION } from './stagecraft';
 
@@ -51,7 +51,10 @@ export const FALL: readonly Scene[] = [
       ...GATE_TORCHES.map((t) => t[0]),
     ],
     fx: [...GATE_TORCHES.map((t) => t[1]), curtainUp(GATE_CAM, { ahead: 4, width: 16, height: 10 })],
-    captions: lines(1.0, 'Cassius Chaerea, the young officer from the Rhine, is now an aging tribune of the guard.', 'Asked for the watchword, Gaius gives him words picked to make the other guards laugh at him.'),
+    captions: [
+      say(1, 6.9, "Remember young Cassius Chaerea on the Rhine? He's an aging officer now, a tribune of the guard."),
+      say(8.3, 7, 'When Chaerea asks for the watchword, Gaius picks words meant to make his fellow guards laugh at him.'),
+    ],
     sources: ['Suetonius, Caligula 56.2', 'Josephus, Jewish Antiquities 19.21-31', 'Cassius Dio 59.29.2'],
   }),
 
@@ -76,8 +79,8 @@ export const FALL: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.6, '24 January 41'),
-      say(4.6, 6.8, 'He leaves the games for lunch by a covered passage, where boys from Asia rehearse a song.'),
-      say(11.8, 5.6, 'He stops to watch them. Chaerea and the other officers close in.'),
+      say(4.6, 6.8, 'On his way to lunch from the games he takes a covered passage. Boys from Asia are rehearsing a song.'),
+      say(11.8, 5.6, 'He stops to watch the boys. Chaerea and his men close in.'),
     ],
     sources: ['Suetonius, Caligula 58', 'Josephus, Jewish Antiquities 19.75-113', 'Cassius Dio 59.29.5-7'],
     still: 13,
@@ -87,14 +90,17 @@ export const FALL: readonly Scene[] = [
   stage('after', 13.6, {
     into: { kind: 'cut' },
     set: boards({ light: { from: 'left', strength: 1.2 } }),
-    camera: { ...pushIn({ pos: BOOTS_CAM, look: [0.05, 0.3, -1.2], t1: 13.6, by: 0.18, fov: 34 }), keep: [2.4, 1.2] },
+    camera: { ...pushIn({ pos: BOOTS_CAM, look: [0.05, 0.23, -1.2], t1: 13.6, by: 0.18, fov: 34 }), keep: [2.4, 1.2] },
     cast: [fig('caligae', [0.05, 0, -1.2], { h: 0.3 })],
     fx: [
       curtainUp(BOOTS_CAM, { ahead: 1.5, width: 6, height: 3.4, folds: 12, delay: 0.8, time: 3.6 }),
       fx('light-shaft', [0.05, 6, -1.2], { angle: 3, length: 6.2, width: 1.1, shafts: 1, strength: 0.7, colour: 'footlight' }),
       fx('glow', [0.05, 0.12, -1.2], { size: 1.6, colour: 'footlight', strength: 0.5, flicker: 0.1 }),
     ],
-    captions: lines(1.6, 'Within the hour an officer kills his wife Caesonia and their baby daughter.', 'He is twenty-eight. He has ruled for three years and ten months.'),
+    captions: [
+      say(1.6, 6, "Within the hour an officer kills Caesonia, Gaius's wife, and their baby daughter."),
+      say(8, 5.3, 'Gaius dies at twenty-eight, three years and ten months into his reign.'),
+    ],
     sources: ['Suetonius, Caligula 59', 'Josephus, Jewish Antiquities 19.190-200'],
     still: 9,
   }),
@@ -118,7 +124,11 @@ export const FALL: readonly Scene[] = [
       fx('glow', [4.2, 2.6, -6], { size: 2.6, colour: 'fire', strength: 0.6, flicker: 0.4 }),
       curtainDown(PALACE_CAM, 15.8, { ahead: 3.6, width: 16, height: 10, time: 2.6 }),
     ],
-    captions: lines(0.6, 'Soldiers looting the palace spot two feet under a curtain.', 'It is his uncle Claudius. The guard takes him to its camp and makes him emperor.', 'Nearly every story here comes from his enemies, the class he spent four years humiliating.'),
+    captions: [
+      say(0.6, 4.9, 'As soldiers sack the palace, they see two feet under a curtain.'),
+      say(5.9, 6.3, "Behind it hides Gaius's uncle Claudius. The guard takes him to camp and hails him emperor."),
+      say(12.6, 7, 'Nearly all these tales come from his enemies, men of the class he spent four years humiliating.'),
+    ],
     sources: ['Suetonius, Claudius 10', 'Josephus, Jewish Antiquities 19.212-247', 'Cassius Dio 60.1'],
   }),
 ];

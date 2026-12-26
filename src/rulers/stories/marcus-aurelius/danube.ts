@@ -58,8 +58,8 @@ export const DANUBE: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.8, 'About 170 the Marcomanni and Quadi break across the Danube, cross the Alps and lay siege to Aquileia.'),
-      say(7.8, 7, 'No foreign army has stood in Italy for nearly three centuries. Marcus goes north to the river, and stays.'),
+      say(0.6, 6.8, 'Around 170 the Marcomanni and Quadi cross the Danube, pour over the Alps and besiege Aquileia.'),
+      say(7.8, 7, "Italy hasn't seen a foreign army in nearly three centuries. Marcus heads north to the Danube and stays."),
     ],
     still: 12,
     sources: ['Cassius Dio 72.3 and 72.11-21', 'Ammianus Marcellinus 29.6.1', 'Historia Augusta, Marcus 14 and 22', 'Lucian, Alexander 48'],
@@ -96,7 +96,7 @@ export const DANUBE: readonly Scene[] = [
       crowd('crowd-person', [7.4, 0, -6], 5, { spread: 1.3, seed: 43, variants: people(4, 60) }),
     ],
     captions: [
-      say(0.8, 7, 'To pay for the war without new taxes, he auctions the palace treasures: gold cups, crystal, silk robes.'),
+      say(0.8, 7, 'Gold cups, crystal and silk robes go up for auction. His palace treasures pay for war without new taxes.'),
       quote(8.2, 5, 'A purple robe: sheep’s wool, dyed in the blood of a shellfish.', 'Marcus, Meditations 6.13'),
     ],
     still: 7,
@@ -118,7 +118,7 @@ export const DANUBE: readonly Scene[] = [
       fx('glow', [11, 5, -126], { size: 30, strength: 0.6, colour: 'ember', flicker: 0.4 }),
     ],
     captions: [
-      say(0.8, 5.8, 'He never writes of a battle. One book ends: among the Quadi, on the river Granua.'),
+      say(0.8, 5.8, 'He never describes a battle. One book ends “among the Quadi, on the river Granua.”'),
       quote(7, 6.8, 'A spider is proud to catch a fly, one man a hare, another Sarmatians. Are they not all robbers?', 'Marcus, Meditations 10.10'),
     ],
     still: 10,
@@ -139,7 +139,7 @@ export const DANUBE: readonly Scene[] = [
     // in the ranks, looking out at the enemy along the ridge
     camera: { keys: [k(0, { pos: [0, 1.7, 6.2], look: [3, 2.4, -40], fov: 44 }), k(8.4, { pos: [0, 1.7, 5.6], look: [1, 2.6, -40], fov: 44 }, 'inOut')], rig: { kind: 'stand', amount: 0.5 }, keep: [30, 10] },
     cast: [...QUADI('stand'), ...SQUARE('stand')],
-    captions: [say(0.8, 7, 'Summer, about 172. The Quadi trap a Roman army in the heat without water, Dio says, and wait for thirst.')],
+    captions: [say(0.8, 7, 'Summer, about 172. Dio says the Quadi trap a Roman army without water in searing heat, counting on thirst.')],
     still: 5,
     sources: ['Cassius Dio 72.8'],
   }),
@@ -167,7 +167,7 @@ export const DANUBE: readonly Scene[] = [
       fx('lightning', [-24, 0, -64], { height: 90, every: 2.2, strength: 1 }, { from: 0.2 }),
       fx('lightning', [26, 0, -60], { height: 80, every: 3.1, strength: 0.9 }, { from: 1.4 }),
     ],
-    captions: [say(0.8, 7, 'A storm breaks over them. They drink rain from their helmets as hail and lightning fall on the enemy.')],
+    captions: [say(0.8, 7, 'A sudden storm. The Romans catch rain in their helmets and drink. Hail and lightning strike the Quadi.')],
     still: 6,
     sources: ['Cassius Dio 72.8-10', 'Column of Marcus Aurelius, scene 16'],
   }),
@@ -187,11 +187,8 @@ export const DANUBE: readonly Scene[] = [
       fig({ kit: 'marcus-aurelius-rain-god', pose: 'pour' }, [0.2, 0, -8.5], { flat: true }),
       // the soldiers under the rain, shields up, and the drowned enemy at the god's other hand
       ...([-4.4, -3.3, -2.2, -1.1, 0] as const).map((x, i): CastSpec => fig({ ...LEGION, seed: 81 + i }, [x, 0, -8.3 + (i % 2) * 0.05], { flat: true, h: 2.9, pose: i % 2 ? 'raise' : 'kneel' })),
-      // he falls once as the ink settles, then lies by the other, as the column carves its drowned:
-      // a falling pose loops, so the fall gets a cast of its own
-      fig({ kit: 'german', seed: 3 }, [2.2, 0, -8.3], { flat: true, h: 2.9, pose: 'fight', face: -1, to: 1.8 }),
-      fig({ kit: 'german', seed: 3 }, [2.2, 0, -8.3], { flat: true, h: 2.9, pose: 'fall', face: -1, from: 1.8, to: 3 }),
-      fig({ kit: 'german', seed: 3 }, [2.2, 0, -8.3], { flat: true, h: 2.9, pose: 'lie', face: -1, from: 2.9 }),
+      // one figure keeps the ink solid through the fall
+      fig({ kit: 'german', seed: 3 }, [2.2, 0, -8.3], { flat: true, h: 2.9, pose: keys([0, 'fight'], [1.8, 'fall'], [2.9, 'lie']), face: -1 }),
       // lying the same way as the one who falls, so the two never lie head to head
       fig({ kit: 'german', seed: 5 }, [3.9, 0, -8.28], { flat: true, h: 2.9, pose: 'lie', face: -1 }),
       // the band above, the march goes on: the emperor on horseback at the head of his men
@@ -201,8 +198,8 @@ export const DANUBE: readonly Scene[] = [
       ...([-3.6, -2.4, -1.2, 0, 1.2, 2.4] as const).map((x, i): CastSpec => fig({ ...LEGION, seed: 101 + i }, [x, -5.3, -8.3], { flat: true, h: 2.6 })),
     ],
     captions: [
-      say(0.8, 6.8, 'On his column in Rome, the rain is a god: an old man with spread wings, the water pouring off him.'),
-      aside(8, 5.6, 'Dio credits an Egyptian magician. Christians later said the prayers were theirs.'),
+      say(0.8, 6.8, 'On his column in Rome rain takes the shape of an old god, wings spread, water pouring off him.'),
+      aside(8, 5.6, 'Dio credits an Egyptian magician. Christians later say their prayers brought rain.'),
     ],
     still: 9,
     sources: ['Column of Marcus Aurelius, Rome, scene 16', 'Cassius Dio 72.8-10', 'Eusebius, Church History 5.5', 'Tertullian, Apology 5.6'],

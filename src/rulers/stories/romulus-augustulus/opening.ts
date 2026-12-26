@@ -70,8 +70,8 @@ export const OPENING: readonly Scene[] = [
       ...audience([0.4, -1.66, 4.6], 2),
     ],
     captions: [
-      say(0.9, 6.6, 'Rome began, the story goes, with twin boys and a she-wolf. One of the boys was Romulus.'),
-      say(8.0, 6.8, 'Twelve centuries later, the last emperor in the west is a boy, and his name is Romulus too.'),
+      say(0.9, 6.6, "There's a she-wolf in the story of Rome's beginnings, nursing twin boys. One of them is Romulus."),
+      say(8.0, 6.8, 'Twelve centuries later the name returns. The last emperor in the west is a boy called Romulus.'),
     ],
     sources: ['Livy 1.4', 'Plutarch, Romulus 3-6', 'Anonymus Valesianus 8.37', 'Jordanes, Romana 344'],
     still: 13,
@@ -126,8 +126,8 @@ export const OPENING: readonly Scene[] = [
       fx('smoke', [-1.1, 1.2, -1.6], { size: 0.7, rise: 0.8, wind: 0.3, amount: 0.35, height: 10, colour: 'puppet' }),
     ],
     captions: [
-      say(0.8, 7, 'His father, Orestes, is a Roman from Pannonia who once served Attila the Hun as his secretary.'),
-      say(8.2, 6, 'In 449 Attila sends him to Constantinople as an envoy, with Edeco, one of his leading men.'),
+      say(0.8, 7, "The boy's father Orestes, a Roman from Pannonia, once worked as secretary to Attila the Hun."),
+      say(8.2, 6, 'In 449 Attila sends two envoys to Constantinople, Orestes and Edeco, one of his leading men.'),
     ],
     sources: ['Priscus, fragment 11.1 (Blockley)', 'Anonymus Valesianus 8.38'],
     still: 5,
@@ -152,8 +152,8 @@ export const OPENING: readonly Scene[] = [
     })),
     names: 'story',
     captions: [
-      say(0.6, 7, 'By 475 Orestes commands the army in Italy. He turns it on the emperor, Julius Nepos, who sails to Dalmatia.'),
-      say(8.0, 6.8, 'On 31 October Orestes makes his son emperor at Ravenna. The west is now little more than Italy.'),
+      say(0.6, 7, 'By 475 the army in Italy answers to Orestes. He turns on Emperor Julius Nepos, who flees by sea to Dalmatia.'),
+      say(8.0, 6.8, 'At Ravenna on 31 October, Orestes puts his son on the throne. Little beyond Italy remains of the west.'),
     ],
     // the days, 28 August for Nepos and 31 October for the boy, are the Fasti's
     sources: ['Anonymus Valesianus 7.36-37', 'Fasti Vindobonenses priores, year 475', 'Jordanes, Getica 241 and Romana 344', 'Marcellinus Comes, Chronicle 475'],

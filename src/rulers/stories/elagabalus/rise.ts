@@ -1,4 +1,4 @@
-import { army, dolly, far, fig, fx, globe, ground, k, lines, pushIn, stage } from '../../../stage/dsl';
+import { army, dolly, far, fig, fx, globe, ground, k, pushIn, say, stage } from '../../../stage/dsl';
 import type { Scene, Vec2, Vec3 } from '../../../stage/script';
 import { boards, curtainUp, GUARD, guards, MAESA, PRIEST, STONE, storyteller } from './look';
 
@@ -45,7 +45,10 @@ export const RISE: readonly Scene[] = [
       fx('glow', [2.1, 1.3, -1.6], { size: 1.8, colour: 'fire', strength: 0.55, flicker: 0.45 }),
       ...HOOK_DESK.fx,
     ],
-    captions: lines(1.6, 'At Emesa in Syria, a black stone they say fell from the sky is the sun god Elagabal.', 'Its high priest is a boy of fourteen. Soon he will be emperor of Rome.'),
+    captions: [
+      say(1.6, 6.6, 'At Emesa in Syria the sun god Elagabal is a black stone. They say it fell from the sky.'),
+      say(8.6, 5.7, "The boy dancing here is his high priest. He's fourteen. Soon he'll rule Rome."),
+    ],
     sources: ['Herodian 5.3.2-8', 'Cassius Dio 79.30-31'],
     still: 10,
   }),
@@ -81,7 +84,10 @@ export const RISE: readonly Scene[] = [
     ],
     // Herodian has the grandmother spread the tale; Dio has a courtier smuggle the boy into the
     // camp without her knowing, and gives the day
-    captions: lines(0.8, 'Herodian says his grandmother, Julia Maesa, tells the soldiers he is Caracalla’s son.', 'He almost certainly isn’t. Her money helps. On 16 May 218 they hail him emperor.'),
+    captions: [
+      say(0.8, 6.7, "His grandmother Julia Maesa tells the soldiers the boy is Caracalla's son, Herodian says."),
+      say(7.9, 6.3, "It's almost certainly false. Maesa's money helps. The troops hail him emperor on 16 May 218."),
+    ],
     sources: ['Herodian 5.3.9-12', 'Cassius Dio 79.31'],
     still: 10.4,
   }),
@@ -105,7 +111,10 @@ export const RISE: readonly Scene[] = [
     ],
     lit: [{ target: { region: 'syria' }, from: 0.6, to: 9, ink: 'accent', pulse: true }],
     // the battle first, while the camera is still on Antioch; the flight and the road after it
-    captions: lines(0.8, 'June 218, near Antioch. Dio says the boy rides in, sword drawn, as his mother and grandmother rally his men.', 'The emperor Macrinus flees and is hunted down. The boy sets out for Rome.'),
+    captions: [
+      say(0.8, 7, 'Near Antioch in June 218, Dio says, the boy rides in, sword drawn. His mother and grandmother rally his men.'),
+      say(8.2, 5.9, "Emperor Macrinus runs for his life. He's hunted down. The boy sets off for Rome."),
+    ],
     sources: ['Cassius Dio 79.37-40', 'Herodian 5.4.5-12'],
     still: 6.4,
   }),

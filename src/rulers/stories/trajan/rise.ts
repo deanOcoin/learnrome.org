@@ -1,4 +1,4 @@
-import { army, crowd, dolly, fig, fx, lines, stage } from '../../../stage/dsl';
+import { army, crowd, dolly, fig, fx, say, stage } from '../../../stage/dsl';
 import type { Scene } from '../../../stage/script';
 import { AT, orbitRise } from './column';
 
@@ -33,11 +33,10 @@ export const RISE: readonly Scene[] = [
       crowd('citizen', [-7, 0, 9], 5, { variants: ['citizen', 'child', 'woman'], pose: 'stand', seed: 9 }),
     ],
     fx: [fx('trajan-column', AT)],
-    captions: lines(
-      0.8,
-      "Rome, 113 CE. The Senate and people put up a column in Trajan's new forum.",
-      'Its inscription says a hill once stood here as high as the column, dug away to make room.',
-    ),
+    captions: [
+      say(0.8, 5.9, "Rome, 113 CE. Here in Trajan's new forum the Senate and people raise a column."),
+      say(7.1, 6.9, 'The inscription says they dug away a hill to make room. It stood as high as the column.'),
+    ],
     sources: ['The inscription on the pedestal (CIL VI 960)', 'Cassius Dio 68.16.3'],
   }),
 
@@ -72,11 +71,10 @@ export const RISE: readonly Scene[] = [
       fig({ kit: 'legionary', v: { carry: 'vexillum' }, seed: 5 }, [3.2, 0, 1.2], { pose: 'stand', face: -1 }),
     ],
     fx: [fx('fire', [6.5, 0, -6], { size: 1.3 }), fx('smoke', [6.5, 0.8, -6], { size: 1.4, height: 22, amount: 0.45 })],
-    captions: lines(
-      0.6,
-      'Trajan is born at Italica, in Spain, in 53. No emperor before him comes from outside Italy.',
-      'In 97 the old emperor Nerva, cornered by his own guard, adopts him, the general on the Rhine.',
-    ),
+    captions: [
+      say(0.6, 7, "Trajan is born in 53 at Italica in Spain. He's the first emperor born outside Italy."),
+      say(8, 7, 'In 97 the emperor Nerva, an old man cornered by his own guard, adopts Trajan, a general on the Rhine.'),
+    ],
     sources: ['Cassius Dio 68.3-4', 'Pliny the Younger, Panegyricus 8-9', 'Eutropius 8.2'],
   }),
 
@@ -110,11 +108,10 @@ export const RISE: readonly Scene[] = [
       fig('senator', [-10, 0, -3.4], { motion: { kind: 'walk', speed: 0.85, dir: [1, 0, 0] } }),
       fig('senator', [-11.3, 0, -2.9], { motion: { kind: 'walk', speed: 0.85, dir: [1, 0, 0] } }),
     ],
-    captions: lines(
-      0.6,
-      'Nerva dies in January 98. Trajan comes to Rome only in 99, and walks in on foot.',
-      'Pliny, who was there, says the roofs sag under the weight of the crowds.',
-    ),
+    captions: [
+      say(0.6, 6.3, 'Nerva dies in January 98. Only in 99 does Trajan reach Rome. He walks into the city.'),
+      say(7.3, 5.8, 'People crowd onto the roofs until they sag, says Pliny. He was there.'),
+    ],
     sources: ['Pliny the Younger, Panegyricus 22-23', 'Cassius Dio 68.4-5'],
   }),
 ];

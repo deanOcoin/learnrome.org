@@ -49,8 +49,8 @@ export const JUDAEA: readonly Scene[] = [
     lit: [{ target: { region: 'judaea' }, from: 0.6, ink: 'rival', pulse: true }],
     names: 'story',
     captions: [
-      say(0.6, 6.2, 'When Judaea rises, Nero sends him. A man of no family is no threat, Suetonius says.'),
-      say(7.4, 6.6, 'In 67 his three legions take Galilee town by town. By 68 they hold the coast and the Jordan valley.'),
+      say(0.6, 6.2, 'When Judaea rebels, Nero sends Vespasian. His humble birth makes him seem safe, says Suetonius.'),
+      say(7.4, 6.6, 'In 67 his three legions take Galilee town by town. By 68 they control the coast and Jordan valley.'),
     ],
     still: 12,
     sources: ['Suetonius, Vespasian 4.5-5.6', 'Josephus, Jewish War 3.1-8 and 3.29-4.120 (Galilee), 3.414-431 (Joppa), 4.413-490 (Peraea and Jericho)', 'Tacitus, Histories 1.10 and 5.10', 'Cassius Dio 66.1'],
@@ -71,7 +71,7 @@ export const JUDAEA: readonly Scene[] = [
       fig({ ...LEGIONARY, seed: 12 }, [1.6, 0, -7.0], { face: -1 }),
     ],
     captions: [
-      say(0.8, 5.8, 'At Jotapata he takes the rebels’ commander alive, a young priest called Josephus.'),
+      say(0.8, 5.8, 'At Jotapata the rebel commander falls into his hands alive, a young priest called Josephus.'),
       quote(6.9, 5.4, 'You will be Caesar, Vespasian, you will be emperor, you and this son of yours.', 'Josephus as he tells it himself (Jewish War 3.401)'),
     ],
     still: 9,

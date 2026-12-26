@@ -30,8 +30,8 @@ export const SABINE: readonly Scene[] = [
     fx: [fx('smoke', [5.6, 1.4, -1.3], { size: 0.45, height: 9, amount: 0.32, wind: 0.25, rise: 0.6 })],
     captions: [
       title(0.6, 3.4, 'Rome, 715 BCE, by tradition'),
-      say(1.2, 6.3, "After Romulus the fighter, Rome's legends give it a king who never goes to war."),
-      say(7.9, 6.6, 'They credit him with its priests, rites and calendar, the whole rulebook for dealing with the gods.'),
+      say(1.2, 6.3, 'After Romulus the warrior, legend gives Rome a king who never goes to war.'),
+      say(7.9, 6.6, 'How do you please the gods? Romans traced their priests, their rites and even their calendar to Numa.'),
     ],
     sources: ['Livy 1.19-21', 'Plutarch, Numa 8', "Augustus's Altar of Peace (Ara Pacis), 13-9 BCE, its friezes"],
     still: 12,
@@ -60,8 +60,8 @@ export const SABINE: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Cures, in the Sabine hills'),
-      say(1.2, 6.4, 'A year passes with no king. Then Rome sends to Cures for a Sabine known for justice and piety.'),
-      say(8.0, 6.4, 'Rome needs a soldier, he answers, Plutarch says. His kinsmen say Rome may be ready for peace.'),
+      say(1.2, 6.4, 'After a kingless year, Rome sends for Numa of Cures, a Sabine known for piety and fairness.'),
+      say(8.0, 6.4, "In Plutarch's account Numa says Rome needs a soldier. His kin think Rome may be ready for peace."),
     ],
     sources: ['Livy 1.17-18', 'Plutarch, Numa 3 and 5-6', 'Dionysius of Halicarnassus 2.58'],
     still: 9.4,
@@ -85,8 +85,8 @@ export const SABINE: readonly Scene[] = [
       fig('birds', [k(0, [-12, 4.3, -16]), k(6.2, [-12, 4.3, -16]), k(12.4, [9, 4.9, -16], 'linear')], { pose: 'fly', h: 1.8, show: [k(0, 0), k(6.2, 0), k(6.8, 1)] }),
     ],
     captions: [
-      say(0.6, 6.6, 'Livy says an augur leads him up to the citadel, lays a hand on his head and asks Jupiter for a sign.'),
-      say(7.6, 4.2, 'The sign comes, and he walks down a king.'),
+      say(0.6, 6.6, 'Livy has an augur lead Numa to the citadel, touch his head and ask Jupiter for a sign.'),
+      say(7.6, 4.2, 'The sign comes. Numa walks back down a king.'),
     ],
     sources: ['Livy 1.18.6-10', 'Plutarch, Numa 7'],
     still: 9,

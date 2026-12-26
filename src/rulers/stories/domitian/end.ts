@@ -63,8 +63,8 @@ export const END: readonly Scene[] = [
     },
     cast: [...polished(END_Z, MIRROR_CAST, { n: 1, x: -2.625, back: 22, sheen: 0.85 }), ...COLONNADE],
     captions: [
-      say(0.8, 6.6, 'After a governor rebels in 89, informers and treason trials multiply, and senators are put to death.'),
-      say(7.7, 6.3, 'In 95, Suetonius says, he has his cousin, the consul Flavius Clemens, killed on a slight suspicion.'),
+      say(0.8, 6.6, 'A governor rebels in 89. Informers and trials for treason multiply. Senators go to their deaths.'),
+      say(7.7, 6.3, 'In 95 he has his cousin the consul Flavius Clemens killed on the barest suspicion, says Suetonius.'),
       quote(14.2, 5.8, 'Emperors have a wretched lot: no one believes in a plot against them until they are dead.', 'Domitian, as Suetonius quotes him (Domitian 21)'),
     ],
     still: 17.5,
@@ -85,8 +85,8 @@ export const END: readonly Scene[] = [
       fig('domitian-sundial', [0.3, 0.72, -4], { h: 1.45, flat: true }),
     ],
     captions: [
-      say(0.8, 6.4, 'Astrologers foretold the day and the hour of his death, Suetonius says. The hour he fears is the fifth.'),
-      say(7.6, 5.2, 'On 18 September 96 he asks the time. The answer, arranged in advance, is the sixth.'),
+      say(0.8, 6.4, 'Astrologers have named the day and hour of his death, says Suetonius. He dreads the fifth hour.'),
+      say(7.6, 5.2, 'On 18 September 96 he asks the time. As arranged, they answer the sixth hour.'),
     ],
     still: 9,
     sources: ['Suetonius, Domitian 14.1, 15.3 and 16.2', 'Cassius Dio 67.16.2'],
@@ -108,9 +108,9 @@ export const END: readonly Scene[] = [
     // the lamp gutters out on the blow
     fx: [fx('glow', [2.6, 2.15, -4.4], { size: 3.4, colour: 'fire', strength: 0.6, flicker: 0.35 }, { to: STAB + 0.4 })],
     captions: [
-      say(0.8, 6.2, 'Relieved, he is on his way to his bath when his chamberlain says a man has come with urgent news.'),
-      say(7.4, 6.4, 'In his bedroom a steward, Stephanus, hands him a paper about a plot. For days his arm has been bandaged.'),
-      say(14.2, 5.8, 'In the wool is a dagger. Stephanus stabs him as he reads, and others rush in to finish it.'),
+      say(0.8, 6.2, 'Relieved, he heads for his bath. His chamberlain says a visitor has urgent news.'),
+      say(7.4, 6.4, 'In his bedroom the steward Stephanus, one arm bandaged for days, hands him a paper about a plot.'),
+      say(14.2, 5.8, 'The wool hides a dagger. Stephanus stabs Domitian as he reads. Others rush in to finish him.'),
     ],
     still: 10,
     sources: ['Suetonius, Domitian 16.2-17.2', 'Cassius Dio 67.15-17', 'Philostratus, Life of Apollonius 8.25'],
@@ -139,8 +139,8 @@ export const END: readonly Scene[] = [
     ],
     fx: [fx('dust-cloud', [-2.2, 0, -5.8], { width: 3, size: 0.8, amount: 0.6, drift: 0.2, colour: 'marble' }, { from: 7.2 })],
     captions: [
-      say(0.6, 6.6, 'The senate meets in joy. Senators bring in ladders and tear his shields and portraits from the walls.'),
-      say(7.6, 6.4, 'The soldiers mourn him. The senate has his statues pulled down and his name cut from every inscription.'),
+      say(0.6, 6.6, 'The senate rejoices. Senators bring ladders to rip his shields and portraits from the walls.'),
+      say(7.6, 6.4, 'His soldiers mourn him. The senate orders his statues toppled and his name cut from every inscription.'),
     ],
     still: 9,
     sources: ['Suetonius, Domitian 23', 'Pliny the Younger, Panegyricus 52.4-5', 'Cassius Dio 68.1.1'],
@@ -158,9 +158,9 @@ export const END: readonly Scene[] = [
     ],
     fx: [fx('dust-cloud', [-0.9, 1.9, -4.1], { width: 1.6, size: 0.5, amount: 0.5, drift: -0.2, colour: 'marble' }, { from: 1, to: 6 })],
     captions: [
-      say(0.8, 6.4, 'Masons do the work across the empire. Many stones still show the gap where his name was.'),
+      say(0.8, 6.4, 'Masons set to work across the empire. On many stones you can still see the gap his name left.'),
       // histories: Martial, Statius and Frontinus wrote of him while he lived
-      say(7.3, 6.2, 'Every history of his reign we have was written after that vote, by men of the class he frightened.'),
+      say(7.3, 6.2, 'Our histories of his reign all came after that vote, written by men of the class he frightened.'),
     ],
     still: 9,
     sources: ['Suetonius, Domitian 23.1', 'Pliny the Younger, Panegyricus 52', 'Harriet Flower, The Art of Forgetting (2006)'],

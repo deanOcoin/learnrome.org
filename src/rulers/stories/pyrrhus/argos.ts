@@ -54,8 +54,8 @@ export const ARGOS: readonly Scene[] = [
     cast: street(4.4),
     captions: [
       title(0.5, 3.2, 'Argos, 272 BCE'),
-      say(1.1, 6.6, "An Argive wounds the king with a spear. On a roof above, the young man's mother is watching."),
-      say(8.1, 5, 'She lifts a tile in both hands, and throws it.'),
+      say(1.1, 6.6, 'A young man of Argos wounds the king with a spear. His mother sees it from the roof.'),
+      say(8.1, 5, 'She takes a roof tile in both hands and hurls it.'),
     ],
     sources: ['Plutarch, Pyrrhus 34', 'Pausanias 1.13.8'],
   }),
@@ -81,7 +81,7 @@ export const ARGOS: readonly Scene[] = [
       }),
     ],
     fx: [fx('dust-cloud', [1.8, 0, -11.9], { width: 3, size: 1.4, amount: 0.5, drift: 0.5 }, { from: 1.6, to: 6.4 })],
-    captions: [say(1.6, 5.6, 'It strikes him below the helmet. He drops the reins.')],
+    captions: [say(1.6, 5.6, 'It hits just below his helmet. The reins slip from his hands.')],
     sources: ['Plutarch, Pyrrhus 34'],
   }),
 
@@ -102,8 +102,8 @@ export const ARGOS: readonly Scene[] = [
       fig({ kit: 'hoplite', v: { device: 'star' }, seed: 9 }, keys<Vec3>([0, [-8.4, 0, -7.4]], [8, [-2.2, 0, -7.2], 'out']), { pose: keys([0, 'walk'], [8, 'stand']), motion: { kind: 'walk', speed: 0.75 } }),
     ],
     captions: [
-      say(0.8, 5.4, 'Stunned, he falls from his horse beside a tomb.'),
-      say(6.6, 5.2, 'Zopyrus, a soldier of Antigonus, finds him there and kills him.'),
+      say(0.8, 5.4, 'Dazed, Pyrrhus tumbles from his horse beside a tomb.'),
+      say(6.6, 5.2, "There Zopyrus, one of Antigonus's soldiers, finds him and kills him."),
     ],
     sources: ['Plutarch, Pyrrhus 34', 'Justin 25.5'],
   }),
@@ -127,8 +127,8 @@ export const ARGOS: readonly Scene[] = [
       fig({ kit: 'torch', pose: 'burn', seed: 2 }, [3.4, 0, -6.4]),
     ],
     captions: [
-      say(0.8, 6.2, 'His enemy Antigonus hides his face in his cloak and weeps, and gives him a fitting funeral.'),
-      aside(7.4, 5.8, 'Antigonus likened him to a dice player: many fine throws, and no idea how to use them.'),
+      say(0.8, 6.2, "It's his enemy who weeps, face hidden in his cloak. Antigonus gives Pyrrhus a fitting funeral."),
+      aside(7.4, 5.8, 'Antigonus likened him to a dice player who rolls well and never knows what to do next.'),
     ],
     sources: ['Plutarch, Pyrrhus 26 and 34', 'Justin 25.5'],
   }),
@@ -141,8 +141,8 @@ export const ARGOS: readonly Scene[] = [
       emblem: { kit: 'coin', v: { beard: 'short', hair: 'curls', crown: 'helmet', nose: 'hooked', age: 'grown', face: 'lean', metal: 'silver' } },
     },
     captions: [
-      say(0.6, 5.9, 'Hannibal, Livy says, ranked the generals: Alexander first, Pyrrhus second, himself third.'),
-      say(6.9, 5.4, 'His name lives on in a phrase for a win that costs the winner too much.'),
+      say(0.6, 5.9, 'Livy says Hannibal put Alexander first among generals, Pyrrhus second and himself third.'),
+      say(6.9, 5.4, 'We still call a win that costs too much a Pyrrhic victory.'),
     ],
     sources: ['Livy 35.14', 'Plutarch, Pyrrhus 8 and 21', 'Plutarch, Flamininus 21'],
   }),

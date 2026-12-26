@@ -51,8 +51,8 @@ export const BOOKS: readonly Scene[] = [
       }),
     ],
     captions: [
-      say(0.8, 4.6, 'He dies of old age, past eighty, Plutarch says.'),
-      say(5.8, 6.6, 'His books are buried beside him in a second stone chest. He has taught the priests what is in them.'),
+      say(0.8, 4.6, 'Plutarch says Numa dies of old age, past eighty.'),
+      say(5.8, 6.6, "They bury his books beside him in a second stone chest. He's already taught the priests what's in them."),
     ],
     sources: ['Plutarch, Numa 21-22', 'Dionysius of Halicarnassus 2.76', 'Livy 1.21.5'],
     still: 7,
@@ -97,9 +97,9 @@ export const BOOKS: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'The Janiculum, 181 BCE'),
-      say(1.2, 6.6, "Five centuries on, farm workers dig up two stone chests. One, inscribed as Numa's grave, is empty."),
-      say(8.0, 6.6, 'The other holds fourteen books, Livy says. A praetor reads them and calls them a danger to religion.'),
-      say(14.8, 4.4, 'The senate has them burned in the Comitium, in front of the people.'),
+      say(1.2, 6.6, "Five centuries later farm workers unearth two stone chests. The one marked as Numa's tomb is empty."),
+      say(8.0, 6.6, 'In the other, Livy says, are fourteen books. A praetor reads them and says they threaten religion.'),
+      say(14.8, 4.4, 'The senate has the books burned in public in the Comitium.'),
     ],
     sources: ['Livy 40.29', 'Plutarch, Numa 22', 'Pliny the Elder, Natural History 13.84-87'],
     still: 15.4,

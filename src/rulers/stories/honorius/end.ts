@@ -38,9 +38,9 @@ export const END: readonly Scene[] = [
     lit: [{ target: { polity: 'visigoths' }, from: 14.2, ink: 'rival', pulse: true }],
     names: 'story',
     captions: [
-      say(0.6, 6.6, 'Rivals take the purple in Gaul and Spain. One by one they fall, to his general Constantius or the Goths.'),
-      say(7.4, 6.4, 'His half-sister Galla Placidia, taken from Rome by the Goths, marries their king at Narbonne in 414.'),
-      say(14, 4, "In 418 the Goths are settled in Aquitaine, as Rome's allies."),
+      say(0.6, 6.6, "Rival emperors in Gaul and Spain fall one by one to the Goths or to Honorius's general Constantius."),
+      say(7.4, 6.4, 'The Goths took his half-sister Galla Placidia from Rome. In 414 she marries their king at Narbonne.'),
+      say(14, 4, 'In 418 Rome settles the Goths in Aquitaine as its allies.'),
     ],
     sources: ['Olympiodorus, in Photius, Library 80', 'Orosius, Histories 7.40-43', 'Hydatius, Chronicle', 'Prosper of Aquitaine, Chronicle 418'],
   }),
@@ -61,8 +61,8 @@ export const END: readonly Scene[] = [
     fx: [fx('light-shaft', [-8, 13, -10], { angle: 26, length: 18, width: 3.6, strength: 0.42, shafts: 3 })],
     captions: [
       title(0.6, 3.4, 'Ravenna, 15 August 423'),
-      say(1.2, 5.6, 'Honorius dies of dropsy at thirty-eight, with no son to follow him.'),
-      say(7.4, 7, 'He has reigned twenty-eight years. Of the emperors before him, only Augustus and Constantine ruled longer.'),
+      say(1.2, 5.6, "Honorius dies of dropsy. He's thirty-eight and leaves no son to succeed him."),
+      say(7.4, 7, 'He ruled for twenty-eight years. Before him only Augustus and Constantine had held the throne longer.'),
     ],
     sources: ['Philostorgius, Church History 12.13', 'Olympiodorus, in Photius, Library 80', 'Socrates Scholasticus, Church History 7.22-23'],
   }),
@@ -81,7 +81,7 @@ export const END: readonly Scene[] = [
       fig('tree-cypress', [8.5, 0, -22], { h: 10 }),
       fig(ROMA_ART, [0, 0, -2.2], { h: 0.88, face: -1, pose: keys([0, 'stand'], [3.4, 'look'], [6.4, 'peck']) }),
     ],
-    captions: [say(0.8, 7, 'In his years Britain goes, and Goths, Vandals and Sueves settle in Gaul and Spain. Rome itself still stands.')],
+    captions: [say(0.8, 7, 'In his reign Britain slips away. Goths, Vandals and Sueves settle in Gaul and Spain. Rome still stands.')],
     sources: ['Zosimus, New History 6.5 and 6.10', 'Hydatius, Chronicle', 'Prosper of Aquitaine, Chronicle 418', 'Bryan Ward-Perkins, The Fall of Rome and the End of Civilization (2005)'],
   }),
 ];

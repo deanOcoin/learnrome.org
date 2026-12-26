@@ -1,6 +1,6 @@
 import { aside, dolly, far, fig, k, keys, say, stage, title, view } from '../../../stage/dsl';
 import type { CastSpec, Scene, Vec3 } from '../../../stage/script';
-import { hall, lamp, man, outdoors, paintedWall, SERVIUS, TARQUIN, tomb, torchlight, TULLIA } from './look';
+import { drawing, hall, lamp, man, outdoors, paintedWall, SERVIUS, TARQUIN, tomb, torchlight, TULLIA } from './look';
 
 /**
  * the hook in a painted tomb at Tarquinii, then the seizure of the throne: Servius in the senate
@@ -37,7 +37,7 @@ function carriage(): CastSpec[] {
       motion: { kind: 'walk', speed: 1.45 },
     });
   const driver = man('driver', 41);
-  const seat = (from: number, to: number, face: 1 | -1, pose: string): CastSpec => fig(driver, ride(1.05, 0.86, -0.08), { h: 2, face, pose, from, to });
+  const seat = (from: number, to: number, face: 1 | -1, pose: string): CastSpec => fig(driver, ride(1.05, 0.86, -0.08), { h: 2, face, pose, show: drawing(from, to < STREET_DUR ? to : undefined) });
   // a bare team (the kit has no harness, and a saddle says riding horse), near enough that the
   // pole runs in behind the near horse
   return [
@@ -66,8 +66,8 @@ export const THRONE: readonly Scene[] = [
     fx: [torchlight(keys<Vec3>([0, [-5.5, 2.6, -8.6]], [13.8, [4.5, 2.8, -8.6], 'inOut']), 0.75)],
     captions: [
       title(0.6, 3.4, 'Tarquinii, in Etruria'),
-      say(1.2, 6.1, 'The Etruscans of Tarquinii paint their tombs with dancers, music and feasts.'),
-      say(7.4, 6.3, 'Rome’s last king, the story goes, comes of a family from here. Rome remembers him as a tyrant.'),
+      say(1.2, 6.1, 'Look inside an Etruscan tomb at Tarquinii. On the walls people feast, play music and dance.'),
+      say(7.4, 6.3, "Tradition puts the family of Rome's last king here. The Romans remember him as a tyrant."),
     ],
     sources: ['Livy 1.34', 'Dionysius of Halicarnassus 3.46-48', 'the painted tombs of Tarquinia (the Tomb of the Leopards and the Tomb of the Triclinium, about 480 to 470 BCE)'],
   }),
@@ -91,8 +91,8 @@ export const THRONE: readonly Scene[] = [
     fx: TORCH.map((t) => t.light),
     captions: [
       title(0.6, 3.4, 'Rome, 534 BCE'),
-      say(1.0, 6.3, 'In Livy’s telling, Tarquin, the king’s son-in-law, sits on the throne in the senate house.'),
-      say(7.5, 6.6, 'Old King Servius hurries in. Tarquin throws him down the steps, and has him killed in the street.'),
+      say(1.0, 6.3, "Livy tells it this way. Tarquin sits down in the senate house on his father-in-law's throne."),
+      say(7.5, 6.6, 'In rushes old King Servius. Tarquin flings him down the steps, then orders his murder in the street.'),
     ],
     sources: ['Livy 1.46-48', 'Dionysius of Halicarnassus 4.38-39'],
     still: 11.6,
@@ -121,9 +121,9 @@ export const THRONE: readonly Scene[] = [
       ...carriage(),
     ],
     captions: [
-      say(0.8, 6.2, 'Servius’s daughter Tullia, Tarquin’s wife, drives to the Forum to be first to hail him king.'),
-      say(7.4, 6.3, 'Driving home, she finds her father’s body in the road, and orders her driver on, over it.'),
-      aside(14.1, 4.1, 'Ever after, Livy says, it is the Wicked Street.'),
+      say(0.8, 6.2, 'Tullia, daughter of Servius and wife of Tarquin, drives to the Forum to hail the new king first.'),
+      say(7.4, 6.3, "On her way home she sees her father's body in the road and orders the driver over it."),
+      aside(14.1, 4.1, "From then on, Livy says, it's the Wicked Street."),
     ],
     sources: ['Livy 1.48.5-7', 'Dionysius of Halicarnassus 4.39', 'Ovid, Fasti 6.587-610'],
     still: 10.2,

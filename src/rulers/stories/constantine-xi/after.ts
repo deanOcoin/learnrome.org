@@ -36,8 +36,8 @@ export const AFTER: readonly Scene[] = [
     ],
     captions: [
       title(0.8, 3.6, 'The afternoon of 29 May'),
-      say(1.4, 7, 'In Hagia Sophia, Doukas says, Mehmed stops a soldier breaking up the floor. The buildings are now his.'),
-      say(8.8, 6.4, 'He makes the great church a mosque. That Friday, the first Friday prayers are said in it.'),
+      say(1.4, 7, 'Doukas says a soldier starts hacking at the floor of Hagia Sophia. Mehmed stops him. The buildings are his.'),
+      say(8.8, 6.4, 'He turns the church into a mosque. Later that week the first Friday prayers sound under its dome.'),
     ],
     sources: ['Doukas, History (Mehmed in the Great Church)', 'Tursun Beg, History of the Conqueror', 'Kritoboulos, History of Mehmed the Conqueror 1'],
   }),
@@ -79,8 +79,8 @@ export const AFTER: readonly Scene[] = [
       fx('light-shaft', [0.6, 4, -10], { angle: 10, length: 5, width: 1.6, strength: 0.35, colour: 'silver', shafts: 2 }),
     ],
     captions: [
-      say(0.8, 6.6, 'Greeks under Ottoman rule tell a story. An angel turned the emperor to marble as the city fell.'),
-      say(8, 6.6, 'He sleeps in a cave by the Golden Gate, they say, until the angel wakes him to take back his city.'),
+      say(0.8, 6.6, 'Under Ottoman rule Greeks tell how an angel turned Constantine to marble as his city fell.'),
+      say(8, 6.6, 'He sleeps by the Golden Gate in a cave, they say, until the angel wakes him to reclaim Constantinople.'),
     ],
     sources: ['Donald M. Nicol, The Immortal Emperor (1992), on the legend of the marble emperor', 'Nikolaos Politis, Paradoseis (1904)'],
   }),
@@ -102,8 +102,8 @@ export const AFTER: readonly Scene[] = [
     // the dome turns slowly overhead, as it does when you stand under it and look up
     cast: [fig('constantine-xi-dome', [0, 30, -2], { h: 36, flat: true, turn: [k(0, 0), k(16.5, 14, 'linear')] })],
     captions: [
-      say(1, 6.6, 'Constantinople becomes the Ottoman capital. Mehmed takes the title Kayser-i Rum, Caesar of Rome.'),
-      say(8.4, 6.8, 'From the first Augustus to the last Constantine, Rome has had emperors for about 1,480 years.'),
+      say(1, 6.6, 'From his new Ottoman capital, Constantinople, Mehmed claims the title Kayser-i Rum, Caesar of Rome.'),
+      say(8.4, 6.8, 'Rome has had emperors for some 1,480 years, from the first Augustus to the last Constantine.'),
     ],
     sources: ['Halil Inalcik, The Ottoman Empire: The Classical Age 1300-1600 (1973)', 'Anthony Kaldellis, Romanland (2019)', 'Procopius, Buildings 1.1'],
   }),

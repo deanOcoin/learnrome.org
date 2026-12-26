@@ -9,6 +9,7 @@
   paint-order: stroke;
   stroke: color-mix(in srgb, var(--color-panel) 92%, transparent);
   stroke-width: 4px;
+  font-variant-numeric: tabular-nums;
   stroke-linejoin: round;
 }
 
@@ -16,8 +17,8 @@
    two classes, to beat .glass-strong's glass */
 .glass-strong.tl-tip {
   max-width: 272px;
-  border-radius: 6px;
-  background: var(--color-panel);
+  border-radius: 10px;
+  background: var(--color-panel-2);
   border: 1px solid color-mix(in srgb, var(--color-ink) 13%, transparent);
   box-shadow: 0 14px 32px -14px color-mix(in srgb, var(--color-space) 95%, transparent);
   -webkit-backdrop-filter: none;
@@ -115,8 +116,8 @@
 
 /* the bubble over the thumb while it scrubs the phone's rail: a flat plane, one hairline */
 .tl-bubble {
-  border-radius: 8px;
-  background: var(--color-panel);
+  border-radius: 10px;
+  background: var(--color-panel-2);
   border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
   box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--color-space) 95%, transparent);
 }

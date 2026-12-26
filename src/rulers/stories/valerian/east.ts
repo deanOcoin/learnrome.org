@@ -1,4 +1,4 @@
-import { army, fig, globe, k, lines, say, stage } from '../../../stage/dsl';
+import { army, fig, globe, k, say, stage } from '../../../stage/dsl';
 import type { Scene } from '../../../stage/script';
 import { ANTIOCH, BARBALISSOS, CTESIPHON, DURA, LEGIONARY, NICOMEDIA, people, rock, TRAPEZUS } from './look';
 
@@ -31,11 +31,10 @@ export const EAST: readonly Scene[] = [
     ],
     lit: [{ target: { polity: 'sasanian' }, from: 0.6, ink: 'rival' }],
     names: 'story',
-    captions: lines(
-      0.6,
-      'Persia has new kings, who take cities and keep them. Shapur I beats a Roman army and sacks Antioch.',
-      'Valerian comes east to hold the line. Dura-Europos falls, and Gothic fleets raid the coasts behind him.',
-    ),
+    captions: [
+      say(0.6, 7, "Persia's new kings keep the cities they take. Shapur I defeats a Roman army and sacks Antioch."),
+      say(8, 7, 'Valerian tries to stop them. Dura-Europos falls. Behind him Gothic fleets raid the coasts.'),
+    ],
     still: 13.6,
     sources: ['Shapur I, inscription on the Kaaba of Zoroaster (the Res Gestae Divi Saporis), lines on the second campaign', 'Zosimus 1.27-36', 'Simon James, The Roman Military Base at Dura-Europos (2019)'],
   }),
@@ -60,9 +59,9 @@ export const EAST: readonly Scene[] = [
       fig('centurion', [2.1, 0, -2], { pose: 'stand', face: -1 }),
     ],
     captions: [
-      say(0.7, 5.4, '257. Valerian bans Christian meetings and orders the clergy to sacrifice.'),
-      say(6.5, 5.2, '258. A second edict orders bishops, priests and deacons put to death.'),
-      say(12.1, 5.6, 'At Carthage the bishop Cyprian hears his sentence. Thanks be to God, he says.'),
+      say(0.7, 5.4, 'In 257 Valerian bans Christian gatherings. The clergy must offer sacrifices.'),
+      say(6.5, 5.2, '258. A second edict calls for the execution of bishops, priests and deacons.'),
+      say(12.1, 5.6, 'The bishop of Carthage, Cyprian, hears his sentence. Thanks be to God, he says.'),
     ],
     still: 14,
     sources: ['Acts of the martyrdom of Cyprian (Acta proconsularia) 1-5', 'Cyprian, Letter 80', 'Eusebius, Church History 7.10-11'],

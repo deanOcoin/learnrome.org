@@ -20,9 +20,9 @@ export const NOLA: readonly Scene[] = [
     camera: {
       // still while the friends are there; once they have gone, the eyes go to Livia
       keys: [
-        k(0, { pos: [0.2, 0.8, 2.6], look: [0, 2.05, -6], fov: 46 }),
-        k(14.6, { pos: [0.15, 0.79, 2.42], look: [0, 2.07, -6], fov: 45.5 }, 'inOut'),
-        k(21, { pos: [0.05, 0.78, 2.3], look: [-1, 2.05, -6], fov: 45 }, 'inOut'),
+        k(0, { pos: [0.2, 0.8, 2.6], look: [0, 1.5, -6], fov: 46 }),
+        k(14.6, { pos: [0.15, 0.79, 2.42], look: [0, 1.55, -6], fov: 45.5 }, 'inOut'),
+        k(21, { pos: [0.05, 0.78, 2.3], look: [-1.55, 1.42, -6], fov: 40 }, 'inOut'),
       ],
       rig: { kind: 'stand', amount: 0.35 },
       keep: [6, 2.4],
@@ -38,7 +38,7 @@ export const NOLA: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Nola, August 14 CE'),
-      say(1.2, 6.8, 'Dying at seventy-five, in the room where his father died, he asks for a mirror and has his hair combed.'),
+      say(1.2, 6.8, "At seventy-five he's dying in the room his father died in. He requests a mirror and has his hair combed."),
       quote(8.2, 6.8, 'Have I played my part in the comedy of life well? Then applaud, and see me off the stage.', 'Augustus to his friends as Suetonius tells it (Augustus 99)'),
       quote(15.6, 5, 'Livia, live mindful of our marriage, and farewell.', 'His last words as Suetonius gives them (Augustus 99)'),
     ],
@@ -61,8 +61,8 @@ export const NOLA: readonly Scene[] = [
     // the senate's decree, as Macrobius gives it: that this month be called Augustus
     fx: [carve('VT HIC MENSIS AVGVSTVS APPELLETVR', { from: 0.8, time: 4.4, y: 0.2, size: 0.05 })],
     captions: [
-      say(0.8, 6, 'He dies on 19 August. In 8 BCE the senate had renamed the month Sextilis for him.'),
-      say(7.2, 6.2, 'Suetonius says he chose it over September, his birth month, for its victories.'),
+      say(0.8, 6, 'He dies on 19 August. In 8 BCE the senate renamed the month Sextilis in his honor.'),
+      say(7.2, 6.2, 'September was his birth month. Suetonius says he preferred August for its victories.'),
     ],
     sources: ['Suetonius, Augustus 31.2 and 100.1', 'Macrobius, Saturnalia 1.12.35', 'Cassius Dio 55.6.6-7'],
   }),
@@ -83,7 +83,7 @@ export const NOLA: readonly Scene[] = [
     fx: [carve('CVM SCRIPSI HAEC ANNVM AGEBAM|SEPTVAGENSVMVM SEXTVM', { from: 0.6, time: 4.6, size: 0.052 })],
     captions: [
       quote(0.8, 5, 'When I wrote this I was in my seventy-sixth year.', 'Augustus, Res Gestae 35'),
-      say(6.2, 6.4, 'The bronze in Rome is long gone. We can read it because a copy was cut on a temple wall at Ankara.'),
+      say(6.2, 6.4, 'The bronze in Rome is gone. We still have his words, carved on a temple wall in Ankara.'),
     ],
     sources: ['Res Gestae 35.2', 'The Monumentum Ancyranum, the temple of Rome and Augustus, Ankara'],
   }),

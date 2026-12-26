@@ -44,8 +44,8 @@ export const EAST: readonly Scene[] = [
     names: 'story',
     still: 13.2,
     captions: [
-      say(0.6, 6.4, '9 August 378. At Adrianople the Goths destroy the eastern army. The emperor Valens is never found.'),
-      say(7.4, 6.8, 'The western emperor Gratian makes Theodosius, a general from Spain, emperor of the east in 379.'),
+      say(0.6, 6.4, 'On 9 August 378 the Goths destroy the eastern army at Adrianople. No one ever finds Emperor Valens.'),
+      say(7.4, 6.8, 'In 379 a general from Spain, Theodosius, becomes emperor in the east. Gratian, ruler of the west, picks him.'),
     ],
     sources: ['Ammianus Marcellinus 31.12-13', 'Zosimus 4.24', 'Epitome de Caesaribus 48'],
   }),
@@ -77,7 +77,7 @@ export const EAST: readonly Scene[] = [
     fx: [carve('CVNCTOS POPVLOS', { from: 7.2, time: 3.6, y: 0.115, size: 0.044 })],
     captions: [
       title(0.6, 3.4, 'Thessalonica, 380'),
-      say(1.0, 5.6, 'Gravely ill, he is baptized, a step most emperors put off until they are dying.'),
+      say(1.0, 5.6, "Theodosius is gravely ill when he's baptized. Most emperors wait until they're dying."),
       quote(7.0, 7.2, 'All peoples shall keep the faith the apostle Peter gave the Romans. The rest we judge demented and insane.', 'his edict of 27 February 380 (Theodosian Code 16.1.2)'),
     ],
     sources: ['Theodosian Code 16.1.2 (Cunctos populos)', 'Socrates, Church History 5.6', 'Sozomen, Church History 7.4', 'The Missorium of Theodosius, Madrid (388)'],
@@ -110,9 +110,9 @@ export const EAST: readonly Scene[] = [
     names: 'story',
     still: 14.8,
     captions: [
-      say(0.6, 7, 'He can’t beat the Goths. In 382 they settle south of the Danube under their own chiefs, owing him soldiers.'),
-      say(7.8, 5.6, 'In 388 he marches west and defeats Magnus Maximus, the usurper who had killed Gratian.'),
-      say(13.4, 4, 'He stays on in Italy, at Milan, where the bishop is Ambrose.'),
+      say(0.6, 7, "He can't defeat the Goths. In 382 they settle south of the Danube, keeping their chiefs and owing him troops."),
+      say(7.8, 5.6, 'The usurper Magnus Maximus killed Gratian. In 388 Theodosius marches west and defeats him.'),
+      say(13.4, 4, 'He stays on in Italy, at Milan, where Ambrose is bishop.'),
     ],
     sources: ['Themistius, Oration 16', 'Pacatus, Panegyric of Theodosius 30-45', 'Zosimus 4.42-47', 'Orosius 7.35.1-5'],
   }),

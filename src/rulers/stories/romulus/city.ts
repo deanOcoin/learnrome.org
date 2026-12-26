@@ -1,4 +1,4 @@
-import { army, fadeIn, fadeOut, fig, fx, k, keys, lines, pushIn, stage } from '../../../stage/dsl';
+import { army, fadeIn, fadeOut, fig, fx, k, keys, pushIn, say, stage } from '../../../stage/dsl';
 import type { ArtRef, CastSpec, Scene } from '../../../stage/script';
 import { ground, hill, KING, ROMAN, SABINE, SCREEN } from './shadow';
 
@@ -51,11 +51,10 @@ export const CITY: readonly Scene[] = [
       ...ground('grass', -2.6, 0, 31),
     ],
     fx: [fx('glow', [0, 26, -149], { size: 16, colour: 'fire', strength: 0.75, flicker: 0.5 }), fx('smoke', [0, 28, -150], { size: 4, rise: 3, wind: 1.2, amount: 0.3, height: 40 })],
-    captions: lines(
-      0.8,
-      'The walls hold more ground than people, so between the Capitoline’s two tops Romulus opens a refuge.',
-      'Anyone may come, free or slave, and no one asks which. It is the town’s first strength, Livy says.',
-    ),
+    captions: [
+      say(0.8, 7, "There's hardly anyone inside those walls. Between the two peaks of the Capitoline, Romulus opens a refuge."),
+      say(8.2, 7, "Anyone can come. No one asks if you're free or enslaved. Livy calls this Rome's first source of strength."),
+    ],
     sources: ['Livy 1.8.4-7', 'Plutarch, Romulus 9.3', 'Dionysius of Halicarnassus 2.15'],
     still: 11,
   }),
@@ -82,11 +81,10 @@ export const CITY: readonly Scene[] = [
       army({ kit: 'citizen', seed: 4 }, [-10, 0, -0.4], 5, { kind: 'run', shape: 'line', gap: [1.3, 1], dir: [1, 0, 0], speed: 2.8, variants: folk(5, 30, 'citizen'), seed: 7, from: 8.1 }),
       ...ground('grass', -2.6, 0, 35),
     ],
-    captions: lines(
-      0.8,
-      'No neighbor will marry a daughter into this town. Romulus holds games and invites them.',
-      'At a signal the young Romans seize the Sabine women and carry them off. Their parents flee.',
-    ),
+    captions: [
+      say(0.8, 6.8, "The neighbors won't let their daughters marry here. Romulus invites everyone to the games."),
+      say(8, 7, 'The signal comes. Young Romans grab the Sabine women and carry them off as their parents flee.'),
+    ],
     sources: ['Livy 1.9', 'Plutarch, Romulus 14', 'Dionysius of Halicarnassus 2.30'],
     still: 11.6,
   }),
@@ -110,11 +108,10 @@ export const CITY: readonly Scene[] = [
       fig({ kit: 'child', seed: 4 }, keys([0, [-12.4, 0, -0.7]], [7.4, [-12.4, 0, -0.7]], [11.2, [-0.1, 0, -0.7], 'out']), { h: 1.2, pose: keys([0, 'run'], [11.2, 'stand']), motion: { kind: 'run', speed: 2.4 }, show: [k(0, 0), k(7.4, 0), k(7.7, 1)] }),
       ...ground('grass', -2.6, 0, 37),
     ],
-    captions: lines(
-      0.6,
-      'The Sabines march on Rome. The armies meet in the marshy valley between the hills.',
-      'The women run between the lines and beg fathers and husbands to stop. The two peoples make peace.',
-    ),
+    captions: [
+      say(0.6, 6.5, 'As the Sabines march on Rome, the armies come face to face in a marshy valley between the hills.'),
+      say(7.5, 7, 'The women rush between them, begging their fathers and husbands to stop. The two peoples make peace.'),
+    ],
     sources: ['Livy 1.10-1.13', 'Plutarch, Romulus 17-19', 'Dionysius of Halicarnassus 2.45-46'],
     still: 13,
   }),

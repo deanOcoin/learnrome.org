@@ -1,4 +1,4 @@
-import { dolly, fig, fx, globe, k, keys, lines, stage, title } from '../../../stage/dsl';
+import { dolly, fig, fx, globe, k, keys, say, stage, title } from '../../../stage/dsl';
 import type { Scene, Vec2, Vec3 } from '../../../stage/script';
 import { AGRIPPINA } from './look';
 
@@ -75,7 +75,9 @@ export const MOTHER: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'The Bay of Naples, March 59'),
-      ...lines(1.0, 'Tired of his mother’s power, Nero sends her home from Baiae in a boat built to fall apart.', 'On a calm, starry night, Tacitus says, the weighted canopy crashes down. The boat fails to sink.', 'She swims to the fishing boats. Nero sends marines to kill her.'),
+      say(1, 7, "Weary of his mother's power, Nero sends her home from Baiae in a boat rigged to break apart."),
+      say(8.4, 7, 'Stars shine over a calm sea, Tacitus tells us. The weighted canopy crashes down. The boat stays afloat.'),
+      say(15.8, 5.2, 'She swims out to fishing boats. Nero orders marines to kill her.'),
     ],
     still: 13,
     sources: ['Tacitus, Annals 14.3-8', 'Suetonius, Nero 34', 'Cassius Dio 61.13'],
@@ -93,7 +95,9 @@ export const MOTHER: readonly Scene[] = [
     ],
     lit: [{ target: { region: 'britannia-south' }, from: 0.8, ink: 'rival', pulse: true }],
     names: 'story',
-    captions: lines(0.6, 'In 60 Britain rises under Boudica. Tacitus says nearly 80,000 Britons die in the battle that ends it.'),
+    captions: [
+      say(0.6, 7, 'Boudica leads Britain in revolt in 60. Tacitus says nearly 80,000 Britons die in the last battle.'),
+    ],
     sources: ['Tacitus, Annals 14.29-37', 'Cassius Dio 62.1-12'],
   }),
 ];

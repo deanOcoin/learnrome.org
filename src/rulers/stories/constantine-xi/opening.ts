@@ -116,8 +116,8 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(0.8, 3.6, 'Constantinople, April 1453'),
-      say(1.4, 6.4, 'Nearly fifteen centuries after Augustus, there is still an emperor of the Romans.'),
-      say(8.2, 6.2, 'Constantine XI walks his walls. Out on the plain burn the fires of the Ottoman army.'),
+      say(1.4, 6.4, 'Nearly fifteen centuries have passed since Augustus. An emperor of the Romans still reigns.'),
+      say(8.2, 6.2, 'Constantine XI walks the walls. Across the plain he can see the fires of the Ottoman camp.'),
     ],
     sources: ['George Sphrantzes, Chronicle 35', 'Nicolò Barbaro, Diary of the Siege of Constantinople (April 1453)', 'Steven Runciman, The Fall of Constantinople 1453 (1965)'],
   }),
@@ -149,8 +149,8 @@ export const OPENING: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.8, 6.6, 'By 1449 the empire is a city, a few towns and islands, and most of the Peloponnese, lit here in gold.'),
-      say(7.8, 6.2, 'Around it lie the lands of the Ottoman sultans, among them Thrace, in blue. They rule from Edirne.'),
+      say(0.8, 6.6, 'In 1449 the empire, in gold, holds one city, a few towns and islands and most of the Peloponnese.'),
+      say(7.8, 6.2, 'The lands around it, including Thrace, are Ottoman, in blue. The sultans rule from Edirne.'),
     ],
     sources: ['George Sphrantzes, Chronicle (1448-1449)', 'Donald M. Nicol, The Immortal Emperor (1992)', 'Halil Inalcik, The Ottoman Empire: The Classical Age 1300-1600 (1973)'],
   }),
@@ -201,8 +201,8 @@ export const OPENING: readonly Scene[] = [
     captions: [
       title(0.8, 3.6, 'Mistra, 6 January 1449'),
       // born in February 1404 (Sphrantzes 35.10 gives him 49 years, 3 months and 20 days at his death)
-      say(1.4, 6.6, 'At Mistra, in the Peloponnese, Constantine Palaiologos is proclaimed emperor. He is forty-four.'),
-      say(8.4, 6.2, 'In 1446 he watched Ottoman cannon smash his wall across the Isthmus of Corinth.'),
+      say(1.4, 6.6, 'At forty-four Constantine Palaiologos is proclaimed emperor here at Mistra, in the Peloponnese.'),
+      say(8.4, 6.2, 'In 1446 he saw Ottoman guns batter down his wall across the Isthmus of Corinth.'),
     ],
     sources: ['George Sphrantzes, Chronicle (1446-1449)', 'Laonikos Chalkokondyles, Histories 7', 'Donald M. Nicol, The Immortal Emperor (1992)'],
   }),

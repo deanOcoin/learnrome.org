@@ -34,7 +34,7 @@ export const HEIR: readonly Scene[] = [
       carve('ANNOS VNDEVIGINTI NATVS EXERCITVM PRIVATO|CONSILIO ET PRIVATA IMPENSA COMPARAVI', { from: 8.2, time: 5.2, y: 0.245, size: 0.034 }),
     ],
     captions: [
-      say(0.8, 6.6, 'When he dies in 14 CE, he leaves an account of his life, to be cut in bronze before his tomb.'),
+      say(0.8, 6.6, 'In 14 CE Augustus dies, leaving his own story to be engraved in bronze outside his tomb.'),
       quote(8.2, 6.4, 'At nineteen, on my own initiative and at my own expense, I raised an army.', 'Augustus, Res Gestae 1'),
     ],
     sources: ['Suetonius, Augustus 101.4', 'Res Gestae 1', 'Strabo, Geography 5.3.8'],
@@ -61,10 +61,10 @@ export const HEIR: readonly Scene[] = [
     fx: [carve('C IVLIVS CAESAR', { from: 13.6, time: 2.8, y: 0.2, size: 0.07 })],
     captions: [
       title(0.6, 3.4, 'Apollonia, March 44 BCE'),
-      say(1.2, 6.4, "Gaius Octavius is eighteen and often ill, waiting across the Adriatic for Caesar's war in Parthia."),
-      say(8, 5, 'A letter from his mother brings the news. Caesar is dead.'),
+      say(1.2, 6.4, "Across the Adriatic, Gaius Octavius waits for Caesar's war in Parthia. He's eighteen and often sick."),
+      say(8, 5, 'Then a letter comes from his mother. Caesar is dead.'),
       // he learns of the adoption only once he has crossed to Italy (Appian 3.10-11, Nicolaus 17-18)
-      say(13.2, 4.7, "In Italy he learns the will makes him Caesar's son. He takes the name."),
+      say(13.2, 4.7, "In Italy he learns Caesar adopted him in his will. He takes Caesar's name."),
     ],
     sources: ['Nicolaus of Damascus, Life of Augustus 16-18', 'Suetonius, Augustus 8.2', 'Appian, Civil Wars 3.9-11', 'Velleius Paterculus 2.59-60'],
   }),

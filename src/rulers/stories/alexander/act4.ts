@@ -96,8 +96,8 @@ export const ACT4: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 7, 'He sails down the rivers to the sea in a fleet built on the Hydaspes, fighting the peoples on the banks.'),
-      say(7.8, 5.6, 'At a town of the Malli, perhaps Multan, he is first up the ladder.'),
+      say(0.6, 7, 'A fleet built on the Hydaspes carries him downriver to the sea. He fights the peoples along the banks.'),
+      say(7.8, 5.6, 'At a Malli town, perhaps Multan, Alexander climbs the ladder first.'),
     ],
     sources: ['Arrian, Anabasis 6.1-20', 'Arrian, Indica 18-19', 'Curtius 9.3-9', 'Diodorus 17.95-104'],
   }),
@@ -137,16 +137,16 @@ export const ACT4: readonly Scene[] = [
       ...[-5.6, -3.2, -1, 1.4, 3.6, 5.8].map((x, i) => fig({ kit: 'archer', seed: 61 + i }, [x, 0, -12 - (i % 3) * 1.6], { face: x < 0 ? 1 : -1, pose: 'fight', from: 3 })),
       fig({ kit: 'persian', seed: 67 }, [-2.2, 0, -8.4], { face: 1, pose: 'fight', from: 3 }),
       // he falls once and lies where he fell (a falling pose loops, so it gets a cast of its own)
-      fig({ kit: 'persian', seed: 68 }, [2.6, 0, -9.2], { face: -1, pose: 'fight', from: 3, to: 10.4 }),
+      fig({ kit: 'persian', seed: 68 }, [2.6, 0, -9.2], { face: -1, pose: 'fight', from: 3, to: 10.65 }),
       fig({ kit: 'persian', seed: 68 }, [2.6, 0, -9.2], { face: -1, pose: 'fall', from: 10.4, to: 11.6 }),
-      fig({ kit: 'persian', seed: 68 }, [2.6, 0, -9.2], { face: -1, pose: 'lie', from: 11.5 }),
+      fig({ kit: 'persian', seed: 68 }, [2.6, 0, -9.2], { face: -1, pose: 'lie', from: 11.35 }),
       // Peucestas, over you with the shield from Troy
       fig({ kit: 'hoplite', v: { shield: 'painted', device: 'star' }, seed: 71 }, keys([12.2, [-3.2, 0, -5.2]], [13.6, [-0.5, 0, -4.8], 'out']), { face: 1, pose: keys([12.2, 'run'], [13.6, 'fight']), motion: { kind: 'run', speed: 1.7 }, from: 12.2, show: fadeIn(12.2, 0.4) }),
     ],
     fx: [fx('arrows', [0, 0, 0], { from: [0, 1.6, -14], to: [0, 1.8, -2.6], n: 18, spread: 3, every: 1.6, flight: 1.1, height: 3, volleys: 5 }, { from: 9.4 })],
     captions: [
-      say(1.4, 6.2, 'The ladders break under the men behind him. Almost alone, he jumps down inside the wall.'),
-      say(9.8, 7, 'An arrow goes through his breastplate into his chest. Peucestas covers him with the shield from Troy.'),
+      say(1.4, 6.2, 'Behind him the ladders snap under his men. He jumps down inside the wall almost alone.'),
+      say(9.8, 7, 'His breastplate fails. An arrow pierces his chest. Peucestas shelters him under the shield from Troy.'),
     ],
     sources: ['Arrian, Anabasis 6.9-11', 'Plutarch, Alexander 63', 'Curtius 9.4.26-9.5.30', 'Diodorus 17.98-99'],
   }),
@@ -173,8 +173,8 @@ export const ACT4: readonly Scene[] = [
     lit: [{ target: { polity: 'argead-macedon' }, from: 0, ink: 'accent' }],
     names: 'story',
     captions: [
-      say(0.6, 6.8, 'He leads the army home through the Gedrosian desert, while Nearchus takes the fleet along the coast.'),
-      say(7.6, 6.2, 'Thousands die of thirst. One night a flash flood sweeps away most of the women and children.'),
+      say(0.6, 6.8, 'Nearchus sails the fleet along the coast. Alexander leads his men home across the Gedrosian desert.'),
+      say(7.6, 6.2, 'Thirst kills thousands. A flash flood one night sweeps most of the women and children away.'),
     ],
     sources: ['Arrian, Anabasis 6.22-26 (6.25.5 for the flood)', 'Plutarch, Alexander 66.4-5', 'Strabo 15.2.5-7', 'Arrian, Indica 20-36'],
   }),
@@ -184,7 +184,7 @@ export const ACT4: readonly Scene[] = [
     set: GEDROSIA_NOON,
     camera: { keys: [k(0, view([0, 1.65, 0], [0, 1.2, -20], 48)), k(9, view([0, 1.6, -0.3], [0, 0.9, -20], 48), 'inOut')], rig: { kind: 'stand', amount: 0.5, hold: [HOLD_WATER] }, keep: [5, 3] },
     cast: DESERT_CAST,
-    captions: [say(1.2, 6.6, 'Scouts find a trickle of water in a gully and bring him what they can carry in a helmet.')],
+    captions: [say(1.2, 6.6, 'Scouts find a trickle in a gully. They catch the water in a helmet and carry it to him.')],
     sources: ['Arrian, Anabasis 6.26.1-3'],
   }),
 
@@ -201,7 +201,7 @@ export const ACT4: readonly Scene[] = [
     cast: DESERT_CAST,
     // the water reaching the sand where the stream falls, a little at a time
     fx: [1.3, 2.1, 2.9, 3.7, 4.5, 5.4].map((t, i) => fx('splash', [-0.85 + (i % 2) * 0.1, 0, -4.1], { size: 0.45, drops: 16, colour: 'sand' }, { from: t })),
-    captions: [say(1.2, 6.8, 'He thanks them and pours it out on the sand. Arrian says it is as if every man there had drunk it.')],
+    captions: [say(1.2, 6.8, "He thanks the scouts and pours it all onto the sand. Arrian says it's as if every man had drunk.")],
     sources: ['Arrian, Anabasis 6.26.1-3 (who notes that others set it elsewhere)', 'Curtius 7.5.10-12 (in Sogdiana)', 'Plutarch, Alexander 42.7-10 (a like story from 330)'],
   }),
 
@@ -223,8 +223,8 @@ export const ACT4: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'Susa, spring 324 BCE'),
-      say(1.2, 6.4, 'He and about eighty of his officers marry Persian noblewomen in one ceremony, in the Persian way.'),
-      say(8, 5.6, "Hephaestion weds the sister of Alexander's bride, so that their children will be cousins."),
+      say(1.2, 6.4, 'Alexander and some eighty of his officers marry Persian noblewomen in one Persian ceremony.'),
+      say(8, 5.6, "Alexander's bride has a sister. Hephaestion marries her so their children will be cousins."),
     ],
     sources: ['Arrian, Anabasis 7.4.4-8', 'Plutarch, Alexander 70.3', 'Diodorus 17.107.6'],
   }),
@@ -244,8 +244,8 @@ export const ACT4: readonly Scene[] = [
       fx('glow', [3.4, 2.2, -0.4], { size: 3, strength: 0.5, colour: 'fire', flicker: 0.3 }),
     ],
     captions: [
-      say(0.8, 6.6, 'At Ecbatana that autumn Hephaestion dies of a fever. Alexander lies on the body all day, some say.'),
-      say(7.8, 4.8, 'Others say he cuts off his hair over it, as Achilles did for Patroclus.'),
+      say(0.8, 6.6, 'That autumn at Ecbatana a fever kills Hephaestion. Some say Alexander lies across his body all day.'),
+      say(7.8, 4.8, 'Some tell of him cutting his hair over the body, like Achilles over Patroclus.'),
     ],
     sources: ['Arrian, Anabasis 7.14 (7.14.3-4)', 'Plutarch, Alexander 72', 'Diodorus 17.110.8 and 17.114-115'],
   }),
@@ -263,8 +263,8 @@ export const ACT4: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'Babylon, June 323 BCE'),
-      say(1.2, 6, 'After a long night of drinking he falls ill with a fever. In a few days he cannot speak.'),
-      say(7.4, 5.6, 'His soldiers file past his bed. He greets each of them, Arrian says, with his eyes.'),
+      say(1.2, 6, 'After a long night of drinking Alexander comes down with a fever. Within days he loses his voice.'),
+      say(7.4, 5.6, 'His soldiers file past his bed. Arrian says he greets each man with his eyes.'),
       quote(13.2, 3.5, 'To the strongest.', 'Alexander as some told it, asked who should have the kingdom (Arrian, Anabasis 7.26.3; Diodorus 17.117.4)'),
     ],
     sources: ['Arrian, Anabasis 7.24-28 (7.26.1 for the soldiers)', 'Plutarch, Alexander 75-77', 'Diodorus 17.117', 'the Babylonian astronomical diary for 323'],
@@ -286,8 +286,8 @@ export const ACT4: readonly Scene[] = [
       },
     },
     captions: [
-      say(0.6, 6.4, 'He dies on 10 or 11 June 323 BCE. He has been king for twelve years and eight months.'),
-      aside(7.3, 6.7, 'No ancient writer gives a total, and the battle figures are impossible. The killing is real all the same.'),
+      say(0.6, 6.4, 'Alexander dies on 10 or 11 June 323 BCE, after twelve years and eight months as king.'),
+      aside(7.3, 6.7, "No ancient writer totals the dead. We can't believe the battle figures. We know the killing was real."),
     ],
     sources: ['Arrian, Anabasis 1.16, 2.11, 2.24, 3.15, 5.18, 5.24 and 7.28 (7.28.1 for the reign)', 'Diodorus 17.14', 'Curtius 4.6 (Gaza) and 4.16.26 (Gaugamela)'],
   }),

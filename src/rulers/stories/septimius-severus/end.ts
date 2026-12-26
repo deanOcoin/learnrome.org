@@ -1,4 +1,4 @@
-import { fig, k, keys, lines, quote, stage, title, view } from '../../../stage/dsl';
+import { fig, k, keys, quote, say, stage, title, view } from '../../../stage/dsl';
 import type { Scene } from '../../../stage/script';
 import { backWall, CARACALLA, DOMNA, GETA, lamp, room, tondo } from './look';
 
@@ -33,9 +33,9 @@ export const END: readonly Scene[] = [
     fx: BED_LAMPS.map((l) => l.light),
     captions: [
       title(0.6, 3.4, 'Eboracum, February 211'),
-      ...lines(1.0, 'Dying at York, he gives his sons his advice. Dio says these are his very words.'),
+      say(1, 6.3, 'On his deathbed at York, Severus advises his sons. Dio claims to give us the exact words.'),
       quote(7.6, 5.8, 'Be harmonious, enrich the soldiers, and scorn all other men.', 'Septimius Severus, in Cassius Dio 77.15.2'),
-      ...lines(13.5, 'He dies on 4 February 211, aged 65.'),
+      say(13.5, 3.5, "Severus dies on 4 February 211. He's 65."),
     ],
     still: 10.5,
     sources: ['Cassius Dio 77.15', 'Herodian 3.15.1-3'],
@@ -57,7 +57,10 @@ export const END: readonly Scene[] = [
       ...[lamp([-2.9, 0, -5.2], 2, 0.75)].map((l) => l.cast),
     ],
     fx: [lamp([-2.9, 0, -5.2], 2, 0.75).light],
-    captions: lines(0.8, 'The brothers rule together for ten months. Then Caracalla has Geta killed in their mother’s arms.', 'Geta’s name is cut from inscriptions and his face scraped from pictures. Caracalla’s story tells it.'),
+    captions: [
+      say(0.8, 7, "The brothers reign together for ten months. On Caracalla's orders Geta is killed in their mother's arms."),
+      say(8.2, 7, "They cut Geta's name out of inscriptions and scrape his face from portraits. Caracalla's story tells how."),
+    ],
     still: 12,
     sources: ['Cassius Dio 78.2 and 78.12', 'Herodian 4.4', 'The Severan tondo (Antikensammlung, Berlin)', 'The Arch of Septimius Severus, Roman Forum (CIL 6.1033), its fourth line recut'],
   }),

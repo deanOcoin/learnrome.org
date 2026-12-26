@@ -43,8 +43,8 @@ export const JERUSALEM_SCENES: readonly Scene[] = [
     lit: [{ target: { region: 'judaea' }, from: 1, ink: 'rival', pulse: true }],
     names: 'story',
     captions: [
-      say(0.6, 6.6, 'Spring 70. His father is emperor now, and Titus marches four legions on Jerusalem.'),
-      say(7.2, 4.4, 'Inside the walls, the rebels are still fighting each other.'),
+      say(0.6, 6.6, 'In the spring of 70, with his father now emperor, Titus leads four legions toward Jerusalem.'),
+      say(7.2, 4.4, 'Behind the walls the rebels are still at war with one another.'),
     ],
     sources: ['Josephus, Jewish War 4.656-663 and 5.39-70', 'Tacitus, Histories 5.1 and 5.12', 'Suetonius, Titus 5'],
   }),
@@ -101,11 +101,11 @@ export const JERUSALEM_SCENES: readonly Scene[] = [
       fx('glow', [6, 0.5, -62], { size: 30, colour: 'ember', strength: 0.7, flicker: 0.25 }, { from: FIRE + 0.4 }),
     ],
     captions: [
-      say(0.8, 6.4, 'He walls the city in, four and a half miles round, Josephus says, and the people inside starve.'),
+      say(0.8, 6.4, 'Titus rings Jerusalem with a wall four and a half miles long, says Josephus. Inside, people starve.'),
       title(FIRE + 0.2, 3.4, 'Jerusalem, August 70'),
       // the title names the month, so the line doesn't
-      say(FIRE, 6, 'Then the legions break into the Temple courts, and the Temple burns.'),
-      say(FIRE + 6.2, 6.8, 'Josephus, who owed everything to the Flavians, says Titus tried to save it. A later writer says otherwise.'),
+      say(FIRE, 6, 'The legions burst into the Temple courts. The Temple catches fire.'),
+      say(FIRE + 6.2, 6.8, 'Did Titus try to save it? Josephus, who owed everything to the Flavians, says yes. A later writer disagrees.'),
     ],
     sources: ['Josephus, Jewish War 5.499-511 and 6.236-266', 'Sulpicius Severus, Chronicle 2.30.6-7', 'Cassius Dio 66.4-7', 'Tacitus, Histories 5.13'],
   }),

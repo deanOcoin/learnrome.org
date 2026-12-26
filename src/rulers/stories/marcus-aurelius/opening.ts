@@ -18,7 +18,7 @@ export const OPENING: readonly Scene[] = [
     fx: CAMP.fx,
     captions: [
       title(0.6, 3.6, 'Carnuntum, on the Danube, about 172'),
-      say(1.2, 6.6, 'In camp on the Danube, the emperor of Rome keeps a notebook. He writes in Greek, to himself.'),
+      say(1.2, 6.6, "In a camp on the Danube, Rome's emperor opens his notebook and writes to himself in Greek."),
       quote(8.2, 7, 'At dawn, when you can’t face getting up, tell yourself: I am getting up to do a human being’s work.', 'Marcus, Meditations 5.1'),
     ],
     sources: ['Marcus Aurelius, Meditations 2-3 (the note "at Carnuntum") and 5.1', 'Pierre Hadot, The Inner Citadel (1998)'],

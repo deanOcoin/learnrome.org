@@ -25,7 +25,7 @@ export const OPENING: readonly Scene[] = [
       fig(HEN, [-2.6, 0, -5.4], { pose: 'walk', motion: { kind: 'walk', speed: 0.25, dir: [1, 0, 0] } }),
       fig(ROMA, [-0.3, 0, -1.7], { h: 0.88, pose: keys([0, 'stand'], [5.6, 'peck']) }),
     ],
-    captions: [title(0.6, 3.2, 'Ravenna, about 410'), say(1.4, 6.6, 'The emperor of the West keeps poultry, Procopius says. One very large bird he calls Roma.')],
+    captions: [title(0.6, 3.2, 'Ravenna, about 410'), say(1.4, 6.6, 'The emperor of the West raises poultry, Procopius tells us. He names one enormous bird Roma.')],
     sources: ['Procopius, Wars 3.2.25-26'],
   }),
 
@@ -50,8 +50,8 @@ export const OPENING: readonly Scene[] = [
     fx: [fx('light-shaft', [-6, 13, -12], { angle: 22, length: 20, width: 3.6, strength: 0.45, shafts: 3 })],
     captions: [
       title(0.6, 3.4, 'Milan, January 395'),
-      say(1.2, 6.6, 'Theodosius dies, leaving the East to his son Arcadius, seventeen, and the West to Honorius, ten.'),
-      say(8, 5.4, 'Stilicho, a general whose father was a Vandal officer, rules the West for the boy.'),
+      say(1.2, 6.6, 'Theodosius dies. His son Arcadius, seventeen, inherits the East. Honorius inherits the West at ten.'),
+      say(8, 5.4, 'The general Stilicho, son of a Vandal officer, governs the West for him.'),
     ],
     sources: ['Zosimus, New History 4.59 and 5.1-4', 'Orosius, Histories 7.36', 'Claudian, On the Third Consulship of Honorius'],
   }),
@@ -77,8 +77,8 @@ export const OPENING: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6, "One empire still, its laws in both brothers' names. No one will ever rule all of it again."),
-      say(7, 5.2, "In 401 Alaric's Goths march into Italy. Stilicho fights them to a standstill."),
+      say(0.6, 6, "The laws bear both brothers' names. The empire stays one. No one will ever rule it all again."),
+      say(7, 5.2, 'Alaric leads his Goths into Italy in 401. Stilicho fights them to a standstill.'),
     ],
     sources: ['Claudian, On the Gothic War and On the Sixth Consulship of Honorius', 'Orosius, Histories 7.37', 'Prosper of Aquitaine, Chronicle 402-403'],
   }),
@@ -86,7 +86,7 @@ export const OPENING: readonly Scene[] = [
   stage('ravenna', 9.8, {
     set: marsh({ far: [{ kind: 'walls', z: -130, h: 10, seed: 2 }, { kind: 'sea', z: -1600, seed: 3 }] }),
     // low over the water between the reeds, drifting toward the town
-    camera: { keys: [k(0, { pos: [-1.5, 1.1, 6], look: [1, 6, -140], fov: 34 }), k(9.8, { pos: [1, 1.2, 1.5], look: [2, 6.5, -140], fov: 33 }, 'inOut')] },
+    camera: { keys: [k(0, { pos: [-1.5, 2.9, 6], look: [-6, 6, -140], fov: 36 }), k(9.8, { pos: [1, 1.65, 1.5], look: [2, 6.5, -140], fov: 31 }, 'inOut')] },
     cast: [
       fig('church', [-22, 0, -140], { h: 24 }),
       fig('tower', [2, 0, -137], { h: 26 }),
@@ -98,6 +98,9 @@ export const OPENING: readonly Scene[] = [
       fig('reeds', [-6.4, 0, -5], { h: 3.2, face: -1, motion: { kind: 'sway', speed: 0.22, amount: 4 } }),
       fig('reeds', [5.4, 0, -4], { h: 3.4, motion: { kind: 'sway', speed: 0.27, amount: 4 } }),
       fig('reeds', [7.8, 0, -6.5], { h: 3, face: -1, motion: { kind: 'sway', speed: 0.24, amount: 4 } }),
+      // a narrow channel between the boat and the viewer, still visible on a phone
+      fig('reeds', [-2.7, 0, -9], { h: 1.1, pose: 'sway', motion: { kind: 'sway', speed: 0.22, amount: 3 } }),
+      fig('reeds', [2.9, 0, -12], { h: 1.4, face: -1, pose: 'sway', motion: { kind: 'sway', speed: 0.29, amount: 3 } }),
       fig('reeds', [-30, 0, -60], { crowd: { n: 8, shape: 'line', gap: [7, 0], seed: 4 }, h: 2.6, motion: { kind: 'sway', speed: 0.2, amount: 3 } }),
       fig('reeds', [34, 0, -80], { crowd: { n: 8, shape: 'line', gap: [8, 0], seed: 6 }, h: 2.6, motion: { kind: 'sway', speed: 0.2, amount: 3 } }),
       fig('boat', keys([0, [-9, 0, -26]], [9.8, [-2.2, 0, -28.6]]), { pose: 'row', h: 2.2, motion: { kind: 'row', speed: 0.45 } }),
@@ -107,9 +110,9 @@ export const OPENING: readonly Scene[] = [
       fig({ kit: 'liburnian', v: { sail: true } }, [11, 0, -64], { h: 7, face: -1, motion: { kind: 'float', speed: 0.1, amount: 0.2 } }),
       fig('birds', [6, 16, -70], { h: 3, pose: 'fly', motion: { kind: 'float', speed: 0.15, amount: 0.6 } }),
     ],
-    fx: [fx('ripples', [-4, 0, -28], { size: 3, every: 1.6 })],
+    fx: [fx('ripples', keys([0, [-9.7, 0, -25.6]], [9.8, [-2.9, 0, -28.2]]), { size: 3, every: 1.6 })],
     captions: [
-      say(0.8, 7, 'In 402 the court moves to Ravenna, behind marsh and lagoon. Armies cannot easily reach it there.'),
+      say(0.8, 7, 'In 402 the court moves to Ravenna. Think of trying to march an army through those marshes and lagoons.'),
     ],
     sources: ['Procopius, Wars 5.1.16-23 (Ravenna and its marshes)', 'Jordanes, Getica 148-151', 'Sidonius Apollinaris, Letters 1.5 and 1.8'],
   }),

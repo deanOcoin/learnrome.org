@@ -1,4 +1,4 @@
-import { army, dolly, fig, fx, k, keys, lines, quote, say, stage, title, view } from '../../../stage/dsl';
+import { army, dolly, fig, fx, k, keys, quote, say, stage, title, view } from '../../../stage/dsl';
 import type { Scene, Vec3 } from '../../../stage/script';
 import { column, JULIAN, people, sheet } from './look';
 
@@ -29,12 +29,13 @@ export const GODS: readonly Scene[] = [
       fig({ kit: 'scholar', seed: 14 }, keys<Vec3>([0, [5.2, 0, -3.4]], [7, [5.2, 0, -3.4]], [13.6, [8.2, 0, -3.6], 'linear']), { pose: keys<string>([0, 'stand'], [7, 'walk']), motion: { kind: 'walk', speed: 0.45 } }),
       fig({ kit: 'child', seed: 21 }, [4.6, 0, -3.2], { h: 1.25, pose: 'sit', face: 1 }),
       fig({ kit: 'child', seed: 22 }, [5.8, 0, -3.1], { h: 1.2, pose: 'sit', face: -1 }),
+      fig({ kit: 'scroll', v: { open: true } }, [5.2, 0.38, -2.9], { h: 0.4 }),
       fig('church', [12, 0, -14], { h: 7, face: -1 }),
     ],
     fx: [fx('smoke', [-6, 1.4, -4], { size: 0.5, rise: 0.9, wind: 0.3, amount: 0.4, height: 6 })],
     captions: [
       title(0.6, 3.4, 'Constantinople, 362'),
-      say(0.8, 6, 'Emperor now, he worships the old gods openly and opens their temples again.'),
+      say(0.8, 6, 'As emperor, Julian reopens the temples and worships the old gods in public.'),
       quote(7.2, 5.9, 'Let them go to the churches of the Galileans to expound Matthew and Luke.', 'Julian, barring Christians from teaching the classics (Letter 36)'),
     ],
     still: 10,
@@ -70,7 +71,8 @@ export const GODS: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Antioch, 362'),
-      ...lines(0.8, 'At Apollo’s feast at Daphne the priest’s whole offering is one goose, from home.', 'Antioch mocks his goat’s beard. He replies with the *Misopogon*, the Beard-Hater.'),
+      say(0.8, 6.3, "For Apollo's feast at Daphne the priest has just one offering, a goose from home."),
+      say(7.5, 6.4, "Antioch mocks his goat's beard. He answers in that satire, the *Misopogon*, the Beard-Hater."),
     ],
     still: 13,
     sources: ['Julian, Misopogon 361d-362b and 364b-c', 'Ammianus Marcellinus 22.12-14', 'John Malalas, Chronicle 13.19'],

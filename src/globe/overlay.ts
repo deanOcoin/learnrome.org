@@ -9,6 +9,11 @@
 
 import {
   AlwaysStencilFunc,
+  ConstantAlphaFactor,
+  CustomBlending,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
+  Vector4,
   DoubleSide,
   GreaterStencilFunc,
   Mesh,
@@ -24,7 +29,7 @@ import {
 import { FILL_FRAG, FILL_VERT } from './shaders';
 import { fillGeometry } from './mesh';
 import { cssLinear } from './palette';
-import type { LonLat } from './geo';
+import { toVec, type LonLat } from './geo';
 import type { ControlStatus, RegionId } from '../types';
 
 export interface RomanFillData {
@@ -39,6 +44,7 @@ interface Fill {
   colour: [number, number, number];
   colourTo: [number, number, number];
   mixT: number;
+  sweep?: { origin: number; began: number };
   pulse: number;
   /** the flash holds until then (performance.now), so it is still bright when the camera lands */
   pulseAt: number;
@@ -74,6 +80,8 @@ export function rippleDelays(dist: readonly number[], spread = RIPPLE_MS): numbe
   const hi = Math.max(...dist);
   return dist.map((d) => (hi - lo > 1e-6 ? ((d - lo) / (hi - lo)) * spread : 0));
 }
+
+const ROME = toVec(12.48, 41.89);
 
 const ROMAN_STYLE: Record<string, { colour: string; strength: number; pattern: number }> = {
   core: { colour: '--color-status-core', strength: 0.82, pattern: 0 },
@@ -141,6 +149,9 @@ export class OverlayLayer {
   private keepLimit = KEEP_GEOMETRY;
   private selection: Mesh | null = null;
   private selectionMat: ShaderMaterial;
+  // after the last fade, panning over a fixed year changes no uniform on an individual fill
+  private moving = true;
+  revision = 0;
   private romanGeoms = new Map<string, BufferGeometry>();
   /** 1 while the lens's year is being drawn; shared by every Roman fill */
   private lensPass: IUniform<number> = { value: 0 };
@@ -181,6 +192,7 @@ export class OverlayLayer {
         uFragOffset: this.shared.uFragOffset ?? { value: [0, 0] },
         uColor: { value: [0, 0, 0] },
         uStrength: { value: 0 },
+        uSweep: { value: new Vector4() },
         uPattern: { value: 0 },
         uPulse: { value: 0 },
         uLensPass: { value: 0 },
@@ -210,7 +222,9 @@ export class OverlayLayer {
    * waits for pulseAt, when the camera arrives: it used to have faded before the flight landed.
    * from: the entry's own place, where the change spreads out from (RIPPLE_MS), nearest land first
    */
-  setRoman(control: Record<RegionId, ControlStatus>, changed: Set<string>, instant: boolean, pulseAt = 0, from: Vector3 | null = null) {
+  setRoman(control: Record<RegionId, ControlStatus>, changed: Set<string>, instant: boolean, pulseAt = 0, from: Vector3 | null = null, spreading = false) {
+    this.revision++;
+    this.moving = true;
     const now = performance.now();
     const moving: [Fill, number][] = [];
     for (const [id, f] of this.roman) {
@@ -220,7 +234,9 @@ export class OverlayLayer {
       const target = style ? style.strength : 0;
       const pattern = style ? style.pattern : 0;
       const recolour = colour.some((c, i) => c !== f.colourTo[i]);
+      if (f.sweep && (instant || !spreading || target === 0 || pattern)) this.finishSweep(f);
       if (recolour || target !== f.target) {
+        if (spreading && !instant && !pattern && target > 0 && f.strength === 0 && !f.sweep) this.beginSweep(f, now);
         f.colour = f.strength > 0.001 ? this.currentColour(f) : colour;
         f.colourTo = colour;
         f.mixT = instant ? 1 : 0;
@@ -234,6 +250,10 @@ export class OverlayLayer {
           const n = c ? c.length() : 0;
           moving.push([f, n > 1e-6 ? Math.acos(Math.min(1, Math.max(-1, c!.dot(from) / n))) : 0]);
         }
+      } else if (instant) {
+        f.mixT = 1;
+        f.startAt = 0;
+        f.strength = target;
       } else if (f.startAt > now) {
         // stepped past before its turn in the last step's spread came: it takes its colour now
         f.startAt = 0;
@@ -242,7 +262,7 @@ export class OverlayLayer {
       if (changed.has(id) && !instant) {
         f.pulse = 1;
         f.pulseAt = pulseAt;
-      } else if (f.pulseAt > now) {
+      } else if ((instant && spreading) || f.pulseAt > now) {
         // stepped on before it landed: a skipped event never flashes late
         f.pulse = 0;
         f.pulseAt = 0;
@@ -260,11 +280,36 @@ export class OverlayLayer {
     });
   }
 
+  // in the opening, new land takes its color from the near edge outward. draw it over the
+  // older polity until it covers it, so the first trace of gold never erases a whole kingdom
+  private beginSweep(f: Fill, began: number) {
+    const b = f.mesh.geometry.boundingSphere!;
+    const dir = b.center.clone().sub(ROME).normalize().multiplyScalar(0.5 / Math.max(0.001, b.radius));
+    f.sweep = { origin: dir.dot(b.center) - 0.5, began };
+    f.mat.uniforms.uSweep.value.set(dir.x, dir.y, dir.z, 0);
+    f.mesh.renderOrder = 1e6;
+    f.mat.blending = CustomBlending;
+    f.mat.blendSrc = OneFactor;
+    f.mat.blendDst = OneMinusSrcAlphaFactor;
+    // the shader writes coverage as alpha. the target keeps coverage times the province's opacity
+    f.mat.blendSrcAlpha = ConstantAlphaFactor;
+    f.mat.blendDstAlpha = OneMinusSrcAlphaFactor;
+  }
+
+  private finishSweep(f: Fill) {
+    f.sweep = undefined;
+    f.mat.uniforms.uSweep.value.set(0, 0, 0, 0);
+    f.mesh.renderOrder = 0;
+    f.mat.blending = NoBlending;
+  }
+
   /**
    * the corpus as it stood in the lens's year: each Roman fill keeps a second colour and strength
    * for it, read only while drawLens runs. the same meshes, so the lens costs no geometry
    */
   setLensRoman(control: Record<RegionId, ControlStatus> | null, from: 'now' | 'lens' | 'instant' = 'lens') {
+    this.revision++;
+    this.moving = true;
     for (const [id, f] of this.roman) {
       const style = control ? ROMAN_STYLE[control[id as RegionId] ?? 'unshown'] : undefined;
       const colour = style ? cssLinear(style.colour) : f.lensTo;
@@ -351,6 +396,8 @@ export class OverlayLayer {
    * a step's, at once, so a drag through a century shows where the map is being redrawn
    */
   glow(changed: Set<string>) {
+    this.revision++;
+    this.moving = true;
     for (const id of changed) {
       const f = this.roman.get(id);
       if (f && f.pulse < PASSING_GLOW) {
@@ -367,6 +414,8 @@ export class OverlayLayer {
 
   /** world fills wanted this year: key -> geometry builder, colour var, strength */
   setWorld(wanted: Map<string, WorldFill>, instant: boolean) {
+    this.revision++;
+    this.moving = true;
     for (const [k, w] of wanted) {
       const f = this.world.get(k);
       if (!f) {
@@ -451,6 +500,8 @@ export class OverlayLayer {
 
   /** a selected region or polity, washed in the accent colour */
   select(polys: LonLat[][][] | null, colourVar = '--color-accent') {
+    this.revision++;
+    this.moving = true;
     if (this.selection) {
       this.scene.remove(this.selection);
       this.selection.geometry.dispose();
@@ -481,6 +532,7 @@ export class OverlayLayer {
 
   /** advance fades; true while anything is still moving */
   animate(dt: number): boolean {
+    if (!this.moving) return false;
     this.buildPending();
     let active = this.pending.size > 0;
     const now = performance.now();
@@ -509,6 +561,14 @@ export class OverlayLayer {
     };
     for (const f of this.roman.values()) {
       step(f, 0.22);
+      if (f.sweep) {
+        const s = f.sweep;
+        const progress = Math.min(1, (now - s.began) / 580);
+        f.mat.uniforms.uSweep.value.w = s.origin + progress * 1.85;
+        f.mat.blendAlpha = f.strength;
+        if (progress === 1) this.finishSweep(f);
+        active = true;
+      }
       // the lens's other year dissolves in over about 400 ms, after the glass has grown
       if (f.lensMix < 1 || Math.abs(f.lensStrength - f.lensTarget) > 0.001) {
         f.lensMix = Math.min(1, f.lensMix + dt / LENS_DISSOLVE_S);
@@ -530,6 +590,8 @@ export class OverlayLayer {
         this.world.delete(k);
       }
     }
+    this.moving = active;
+    this.revision++;
     return active;
   }
 

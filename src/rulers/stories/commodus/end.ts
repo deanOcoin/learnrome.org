@@ -32,8 +32,8 @@ export const END: readonly Scene[] = [
     ],
     fx: LAMPS.map((p) => fx('glow', [p[0], 2.15, p[2]], { size: 3.6, colour: 'fire', strength: 0.65, flicker: 0.35 })),
     captions: [
-      say(0.8, 6.8, "He means to begin 193 as consul, Dio says, marching out from the gladiators' barracks dressed as one."),
-      say(8.2, 6.6, "Herodian says a little boy carries off his list of who is to die tonight. Marcia's name heads it."),
+      say(0.8, 6.8, "Dio says he plans to start 193 as consul, marching from the gladiators' barracks in their gear."),
+      say(8.2, 6.6, "A boy carries off tonight's death list, Herodian says. The first name Marcia reads is her own."),
     ],
     still: 10,
     sources: ['Cassius Dio 73.22.2-3', 'Herodian 1.16.3-1.17.6'],
@@ -58,8 +58,8 @@ export const END: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'The palace, 31 December 192'),
-      say(1.2, 7, 'Marcia, the prefect Laetus and the chamberlain Eclectus decide to strike first. She gives him poison.'),
-      aside(8.6, 6.2, 'Herodian puts the poison in his wine. Dio, who was in Rome, says it was in a dish of beef.'),
+      say(1.2, 7, 'Marcia, the prefect Laetus and the chamberlain Eclectus agree to act first. Marcia gives Commodus poison.'),
+      aside(8.6, 6.2, 'Was it the wine? Herodian says so. Dio, who was in Rome, puts the poison in the beef.'),
     ],
     still: 6,
     sources: ['Herodian 1.17.7-9', 'Cassius Dio 73.22.4'],
@@ -69,7 +69,7 @@ export const END: readonly Scene[] = [
     into: { kind: 'dip', dur: 1 },
     set: night({ weather: { kind: 'mist', amount: 0.5 } }),
     // in toward the bath; then up, away from it, to the window and the last night of the year
-    camera: { keys: [k(0, { pos: [0, 1.6, 3], look: [0, 1.7, -12], fov: 40 }), k(7, { pos: [0, 1.8, 2], look: [0, 2.4, -12], fov: 40 }, 'inOut'), k(14.4, { pos: [0, 2.4, 1.4], look: [0, 6.6, -13], fov: 38 }, 'inOut')], keep: [5, 4] },
+    camera: { keys: [k(0, { pos: [0, 1.6, 3], look: [0, 1.7, -12], fov: 40 }), k(7.4, { pos: [0, 1.7, 1.4], look: [-0.6, 1.9, -12], fov: 38 }, 'inOut'), k(14.4, { pos: [0, 2.4, 1.4], look: [0, 6.6, -13], fov: 38 }, 'inOut')], keep: [5, 4] },
     cast: [
       fig('commodus-bath', [0, 0, -13], { flat: true, h: 9 }),
       fig({ kit: 'lampstand', pose: 'burn', seed: 6 }, [-3.4, 0, -9]),
@@ -81,11 +81,12 @@ export const END: readonly Scene[] = [
       fx('glow', [-3.4, 2.15, -9], { size: 3.6, colour: 'fire', strength: 0.55, flicker: 0.35 }),
       fx('glow', [3.4, 2.15, -9.4], { size: 3.6, colour: 'fire', strength: 0.55, flicker: 0.35 }),
       fx('smoke', [-3, 0.4, -12], { size: 1.4, height: 4, rise: 0.2, wind: 0.1, amount: 0.18, colour: 'marble' }),
+      fx('smoke', [-1.6, 0.4, -7.1], { size: 0.95, height: 2.8, rise: 0.35, wind: 0.15, amount: 0.15, colour: 'marble' }, { from: 5.2 }),
       fx('smoke', [3, 0.4, -12.2], { size: 1.4, height: 4, rise: 0.2, wind: -0.1, amount: 0.16, colour: 'marble' }),
     ],
     captions: [
-      say(0.8, 7, 'The poison only makes him sick, and he grows suspicious. They send in Narcissus, his wrestling partner.'),
-      say(8.2, 6, 'Narcissus strangles him in his bath, on the last night of 192. He is thirty-one.'),
+      say(0.8, 7, 'Commodus falls sick and grows suspicious. They send in his wrestling partner, Narcissus.'),
+      say(8.2, 6, 'Narcissus strangles him in the bath on the last night of 192. Commodus is thirty-one.'),
     ],
     still: 11,
     sources: ['Cassius Dio 73.22.4-6', 'Herodian 1.17.10-11', 'Historia Augusta, Commodus 17.1-2'],
@@ -111,8 +112,8 @@ export const END: readonly Scene[] = [
     // all four claimants named and Severus on the march
     still: 13,
     captions: [
-      say(0.6, 6.8, 'That night the plotters make the city prefect, Pertinax, emperor. After 87 days the guard kills him.'),
-      say(7.8, 6.8, 'The guard sells the throne, three armies name emperors of their own, and Severus marches first.'),
+      say(0.6, 6.8, 'That night the plotters choose Pertinax, prefect of Rome, as emperor. The guard kills him 87 days later.'),
+      say(7.8, 6.8, 'The guard sells the throne. Three armies each proclaim an emperor. Severus is first to march.'),
     ],
     sources: ['Cassius Dio 74.1-17', 'Herodian 2.1-2.13'],
   }),
@@ -132,8 +133,8 @@ export const END: readonly Scene[] = [
     // the coin and Severus's turn
     still: 11,
     captions: [
-      say(0.8, 6.4, 'The senate curses his memory. His statues come down and his name is cut from the inscriptions.'),
-      say(7.6, 6.8, "A few years later Severus, now calling himself Marcus's son, has his new brother Commodus made a god."),
+      say(0.8, 6.4, 'The senate curses his memory. His statues fall. Chisels scrape his name from the inscriptions.'),
+      say(7.6, 6.8, 'A few years later Severus claims Marcus as his father. He has his new brother Commodus made a god.'),
     ],
     sources: ['Historia Augusta, Commodus 17.5-20.5', 'Cassius Dio 76.7.4'],
   }),

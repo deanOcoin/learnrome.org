@@ -1,4 +1,4 @@
-import { army, fig, globe, k, keys, ride, say, stage, title } from '../../../stage/dsl';
+import { fig, globe, k, keys, ride, say, stage, title } from '../../../stage/dsl';
 import type { Scene, Vec2, Vec3 } from '../../../stage/script';
 import { ARMOURED, BYZANTIUM, EASTERN, FIELD, HORSE, land, PALMYRA, struck, STRUCK } from './look';
 
@@ -18,6 +18,16 @@ const EMESA: Vec2 = [36.72, 34.73];
 // at Immae his riders turn on the armoured horsemen as the caption says so
 const TURN = 7;
 
+// the front rank turns first. keep each rider on the same spot as he wheels
+function wheel(x: number, z: number, seed: number, at: number) {
+  const horse = { ...HORSE, seed };
+  const pivot: Vec3 = [x, 0, z];
+  return [
+    fig(horse, keys<Vec3>([0, [x - 0.85, 0, z]], [at, pivot, 'out']), { h: 2.1, pose: 'gallop', to: at + 0.125 }),
+    fig(horse, keys<Vec3>([at, pivot], [13.4, [x - 1.2, 0, z], 'in']), { h: 2.1, pose: 'gallop', face: -1, from: at - 0.125 }),
+  ];
+}
+
 // the ride to the river, in metres a second; the camel slower than us, so we close on her
 const RIDE = 15;
 
@@ -28,7 +38,7 @@ export const EAST: readonly Scene[] = [
     set: FIELD,
     camera: struck(7.6),
     cast: [fig({ kit: 'aurelian-head', v: { who: 'vabalathus', legend: 'own' } }, [0, 0, 0], { h: 3.9, flat: true })],
-    captions: [say(0.6, 6.6, 'Zenobia rules for her son Vaballathus. His coins put the boy on one face and Aurelian on the other.')],
+    captions: [say(0.6, 6.6, 'One face of this coin shows Vaballathus, the boy Zenobia rules for. On the other sits Aurelian.')],
     sources: ['Roman Imperial Coinage V.2, Vabalathus (the coins of Antioch, 270 to 272)', 'Zosimus 1.39 and 1.44', 'Historia Augusta, Thirty Tyrants 27 and 30'],
   }),
 
@@ -37,7 +47,7 @@ export const EAST: readonly Scene[] = [
     set: FIELD,
     camera: struck(7.2),
     cast: [fig({ kit: 'aurelian-head', v: { who: 'zenobia', legend: 'own' } }, [0, 0, 0], { h: 3.9, flat: true })],
-    captions: [say(0.5, 6.4, 'In 272 her mints make the boy Augustus, and her Augusta. Aurelian marches east.')],
+    captions: [say(0.5, 6.4, 'In 272 her coins call her son Augustus and Zenobia herself Augusta. Aurelian heads east.')],
     sources: ['Roman Imperial Coinage V.2, Zenobia and Vabalathus as Augusta and Augustus (Antioch and Alexandria, 272)'],
   }),
 
@@ -66,8 +76,8 @@ export const EAST: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.4, 'He crosses Asia Minor. Ancyra opens its gates to him, and Tyana falls after a siege.'),
-      say(7.4, 7, 'Her army meets him at Immae, near Antioch, and again at Emesa. He wins both, and besieges Palmyra.'),
+      say(0.6, 6.4, "On the march across Asia Minor he finds Ancyra's gates open. To take Tyana he has to lay siege."),
+      say(7.4, 7, "He beats Zenobia's army twice, at Immae near Antioch and again at Emesa. Now he surrounds Palmyra."),
     ],
     still: 13.2,
     sources: ['Zosimus 1.50-54', 'Historia Augusta, Aurelian 22-26', 'Eutropius 9.13', 'Festus, Breviarium 24'],
@@ -83,20 +93,14 @@ export const EAST: readonly Scene[] = [
       // the palms of Syria behind the fight, inside the beads (further out the rim cut them to stubs)
       fig('tree-palm', [-6.8, 0, -30], { h: 9 }),
       fig('tree-palm', [7.6, 0, -34], { h: 10, face: -1 }),
-      // his riders: away at the gallop first, then turned and charging; two in front and one in
-      // the rank behind, between them, so a horse never hides a horse
-      army(HORSE, [2.85, 0, -9.0], 2, { kind: 'stand', pose: 'gallop', shape: 'line', gap: [2.1, 0], seed: 3, to: TURN }),
-      army(HORSE, [2.85, 0, -10.6], 1, { kind: 'stand', pose: 'gallop', seed: 4, to: TURN }),
-      army(HORSE, [1.95, 0, -9.0], 2, { kind: 'stand', pose: 'gallop', shape: 'line', gap: [2.1, 0], face: -1, seed: 3, from: TURN }),
-      army(HORSE, [1.95, 0, -10.6], 1, { kind: 'stand', pose: 'gallop', face: -1, seed: 4, from: TURN }),
-      // the armoured horsemen at the gallop behind them, a clear length of field between the two
-      // sides, then blown, at a walk, as his riders come round on them
-      army(ARMOURED, [-2.55, 0, -10], 2, { kind: 'stand', pose: 'gallop', shape: 'line', gap: [2.1, 0], seed: 5, to: TURN, variants: [ARMOURED, { kit: 'cataphract', seed: 9 }] }),
-      army(ARMOURED, [-2.85, 0, -10], 2, { kind: 'stand', pose: 'walk', shape: 'line', gap: [2.1, 0], seed: 5, from: TURN, variants: [ARMOURED, { kit: 'cataphract', seed: 9 }] }),
+      ...wheel(1.65, -11.8, 3, TURN),
+      ...wheel(3.95, -13.6, 4, TURN + 0.32),
+      fig(ARMOURED, keys<Vec3>([0, [-2.05, 0, -11.8]], [TURN, [-1.3, 0, -11.8], 'out'], [13.4, [-1.15, 0, -11.8]]), { h: 2.35, pose: keys([0, 'gallop'], [TURN, 'walk']) }),
+      fig({ ...ARMOURED, seed: 9 }, keys<Vec3>([0, [-4.4, 0, -13.6]], [TURN, [-3.8, 0, -13.6], 'out'], [13.4, [-3.6, 0, -13.6]]), { h: 2.35, pose: keys([0, 'gallop'], [TURN, 'walk']) }),
     ],
     captions: [
-      say(0.6, 6.5, 'Her horsemen ride armored from head to hoof. At Immae his lighter cavalry ride away from them.'),
-      say(7.3, 6, 'In the heat the armored horses tire, and his riders turn on them, Zosimus says.'),
+      say(0.6, 6.5, 'At Immae her cavalry advance in armor from head to hoof. His lighter horsemen turn and ride away.'),
+      say(7.3, 6, 'Heat wears out the armored horses. His riders turn and attack, Zosimus says.'),
     ],
     still: 9,
     sources: ['Zosimus 1.50', 'Festus, Breviarium 24'],
@@ -133,8 +137,8 @@ export const EAST: readonly Scene[] = [
     ],
     captions: [
       title(0.5, 3.4, 'The Euphrates, 272'),
-      say(1.0, 6.4, 'Besieged in Palmyra, Zenobia slips out on a racing camel, making for Persia and help.'),
-      say(8.0, 6.6, 'His riders catch her at the Euphrates, about to cross, Zosimus says. Palmyra surrenders.'),
+      say(1.0, 6.4, 'Zenobia steals out of besieged Palmyra on a racing camel. She hopes to find help in Persia.'),
+      say(8.0, 6.6, "At the Euphrates his riders catch her just as she's about to cross, Zosimus says. Palmyra gives in."),
     ],
     still: 10,
     sources: ['Zosimus 1.54-56', 'Historia Augusta, Aurelian 26-28 and Thirty Tyrants 30'],

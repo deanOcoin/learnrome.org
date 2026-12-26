@@ -36,9 +36,9 @@ export const ASCULUM_SCENES: readonly Scene[] = [
     ],
     captions: [
       title(0.5, 3.2, 'Asculum, 279 BCE'),
-      say(1.1, 6.2, 'A year later, at Asculum, the armies fight for two days. Again his pikes and elephants win.'),
+      say(1.1, 6.2, 'A year later the armies fight two days at Asculum. Again Pyrrhus wins with pikes and elephants.'),
       quote(7.8, 5.4, 'If we win one more battle against the Romans, we are finished.', 'Pyrrhus, to a man who congratulates him (Plutarch, Pyrrhus 21)'),
-      aside(13.6, 6, 'Many of his veterans are dead. Rome refills its camp, Plutarch says, as if from a spring.'),
+      aside(13.6, 6, "Many of his veterans lie dead. Rome's camp fills again, Plutarch says, like water from a spring."),
     ],
     sources: ['Plutarch, Pyrrhus 21', 'Dionysius of Halicarnassus 20.1-3', 'Cassius Dio 10 (Zonaras 8.5)'],
   }),

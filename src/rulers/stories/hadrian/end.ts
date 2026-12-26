@@ -30,7 +30,7 @@ export const END: readonly Scene[] = [
       fig('tree-pine', [16, 0, -34], { h: 12, face: -1 }),
     ],
     captions: [
-      say(0.8, 6.4, 'Sick for two years and in pain, he begs for poison or a sword. He dies at Baiae in July 138.'),
+      say(0.8, 6.4, 'Ill for two painful years, he begs for poison or a sword. He dies at Baiae in July 138.'),
       quote(7.4, 6.8, '*Animula vagula blandula*: little soul, little wanderer, little charmer, guest and friend of my body,', 'Hadrian as the Historia Augusta gives it, dying (Hadrian 25.9)'),
       quote(14.4, 6.4, 'where will you go now, to places pale and cold and bare, and make no jokes as you used to?', 'the same poem'),
     ],
@@ -50,8 +50,8 @@ export const END: readonly Scene[] = [
       draft('hadrian-castle', [0, 0, -94.9], { h: 50, mode: 'up', dur: 4, from: 7.8, ghost: 0 }),
     ],
     captions: [
-      say(0.8, 6.2, 'His ashes are laid in the great round tomb he built across the Tiber, with its own bridge.'),
-      say(7.4, 6.6, "It becomes a fortress, then a prison and a refuge for popes. Today it is Castel Sant'Angelo."),
+      say(0.8, 6.2, 'Across the Tiber his ashes rest in the great round tomb he built, complete with its own bridge.'),
+      say(7.4, 6.6, "The tomb becomes a fortress, then a prison and a refuge for popes. We know it as Castel Sant'Angelo."),
     ],
     still: 13.4,
     sources: ['Historia Augusta, Hadrian 19.11 and Antoninus Pius 5.1', 'Cassius Dio 69.23', 'Procopius, Wars 5.22'],

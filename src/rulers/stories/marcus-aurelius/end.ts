@@ -35,8 +35,8 @@ export const END: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.8, '175. On a false report that Marcus is dead, Avidius Cassius, governor of Syria, claims the throne.'),
-      say(7.6, 7, 'Marcus heads east, hoping to pardon him, but a centurion kills Cassius. Marcus will not look at the head.'),
+      say(0.6, 6.8, "In 175 word reaches Syria that Marcus is dead. It's false. The governor, Avidius Cassius, claims the throne."),
+      say(7.6, 7, "Marcus heads east hoping to pardon him. A centurion kills Cassius first. Marcus won't look at the head."),
     ],
     still: 12,
     sources: ['Cassius Dio 72.22-31', 'Historia Augusta, Avidius Cassius 7-8', 'Historia Augusta, Marcus 24-26'],
@@ -68,8 +68,8 @@ export const END: readonly Scene[] = [
     ],
     // made co-emperor in Rome in 177; the snow is the war he joins with his father in August 178
     captions: [
-      say(0.8, 7, 'Of about fourteen children, one son, Commodus, grows up. Co-emperor at sixteen, he joins the war in 178.'),
-      say(8, 6.6, 'The four emperors before Marcus had no son to pass over. He does what nearly any Roman father would.'),
+      say(0.8, 7, 'Of some fourteen children one son grows up. Commodus becomes co-emperor at sixteen and joins the war in 178.'),
+      say(8, 6.6, 'His four predecessors had no sons to pass over. Almost any Roman father would choose as Marcus does.'),
     ],
     still: 7,
     sources: ['Historia Augusta, Marcus 16.1-2 and 27.5, Commodus 1-2 and 12.6', 'Cassius Dio 72.33-34', 'Herodian 1.2-4'],
@@ -84,8 +84,8 @@ export const END: readonly Scene[] = [
     fx: LIT.fx,
     captions: [
       title(0.6, 3.4, 'The Danube, March 180'),
-      say(1, 5.2, 'He falls ill in camp, perhaps of the plague. He is fifty-eight.'),
-      say(6.6, 4.2, 'Where he dies, the sources differ: Vindobona, or Sirmium.'),
+      say(1, 5.2, 'At fifty-eight Marcus falls ill in camp. It may be the plague.'),
+      say(6.6, 4.2, 'Did he die at Vindobona or Sirmium? Our sources disagree.'),
     ],
     still: 5,
     sources: ['Cassius Dio 72.33-34', 'Aurelius Victor, On the Caesars 16.14', 'Tertullian, Apology 25.5', 'Historia Augusta, Marcus 28'],
@@ -118,7 +118,7 @@ export const END: readonly Scene[] = [
     },
     captions: [
       quote(0.8, 6.2, 'Our history now falls from a kingdom of gold to one of iron and rust.', 'Cassius Dio, who lived through what came next (72.36.4)'),
-      aside(7.4, 4.2, 'Commodus makes peace within months and goes home to Rome.'),
+      aside(7.4, 4.2, 'Within months Commodus makes peace and returns to Rome.'),
     ],
     sources: ['Cassius Dio 72.36.4 and 73.1-2', 'Herodian 1.6'],
   }),
@@ -144,9 +144,9 @@ export const END: readonly Scene[] = [
       fig({ kit: 'crowd-person', seed: 83 }, [4.4, 0, -3.8], { face: -1, pose: 'point' }),
     ],
     captions: [
-      say(0.8, 7, 'Nearly every bronze emperor was melted down. His survived: Romans took him for the Christian Constantine.'),
+      say(0.8, 7, 'Nearly all bronze emperors were melted down. Romans took this one for the Christian Constantine and spared it.'),
       // Paul III ordered the move; Michelangelo, who disliked the placing, made the base
-      say(8.2, 6.6, 'In 1538 a pope moved him to the Capitol, onto a base by Michelangelo. A copy rides there now.'),
+      say(8.2, 6.6, "In 1538 a pope set him on Michelangelo's pedestal on the Capitol. The rider there today is a copy."),
     ],
     still: 9,
     sources: ['The equestrian statue of Marcus Aurelius, about 176 (Capitoline Museums)', 'Mirabilia Urbis Romae (about 1140)', 'Giorgio Vasari, Lives of the Artists (Michelangelo)'],

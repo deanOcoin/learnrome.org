@@ -73,6 +73,8 @@ export interface GlobeFrame {
   readonly year: number;
   /** Rome's lands as they stand after this corpus event; null leaves Rome's layer as it is */
   readonly roman: string | null;
+  /** the opening runs through centuries in seconds. let adjacent changes overlap */
+  readonly flowing?: boolean;
   /** route id to how much of it is drawn, 0 to 1; a route left out is hidden */
   readonly routes: Readonly<Record<string, number>>;
   /** how strongly the routes show, 0 to 1 (left out: fully): a beat that is leaving fades its lines with its marks */

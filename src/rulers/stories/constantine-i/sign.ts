@@ -1,4 +1,4 @@
-import { army, aside, dolly, fig, fx, globe, k, keys, pushIn, quote, ride, say, stage, title } from '../../../stage/dsl';
+import { army, aside, fig, fx, globe, k, keys, pushIn, quote, ride, say, stage, title } from '../../../stage/dsl';
 import type { ArtRef, Scene, SetSpec, Vec3 } from '../../../stage/script';
 import { GUARD, ITALY_AFRICA, lands, MILAN, MILVIAN, ROME, SOLDIER, SPAIN, STANDARD, TRIER, WEST } from './look';
 
@@ -63,8 +63,8 @@ export const SIGN: readonly Scene[] = [
     lit: [...lands([...WEST, ...SPAIN], 'rome', 0), ...lands(ITALY_AFRICA, 'rival', 0, 13.4), ...lands(ITALY_AFRICA, 'rome', 13.4, undefined, true)],
     names: 'story',
     captions: [
-      say(0.6, 6.6, '312. He crosses the Alps against Maxentius with a picked army and takes Susa, Turin and Verona.'),
-      say(7.8, 6.4, "Maxentius has held Italy and Africa six years. Rome's walls have broken two armies sent against him."),
+      say(0.6, 6.6, 'In 312 Constantine leads handpicked troops over the Alps. He takes Susa, Turin and Verona from Maxentius.'),
+      say(7.8, 6.4, "For six years Maxentius has held Italy and Africa. Two armies have already failed at Rome's walls."),
     ],
     sources: ['Latin Panegyrics 12(9).5-15', 'Lactantius, On the Deaths of the Persecutors 43-44', 'Zosimus, New History 2.14-15'],
   }),
@@ -102,8 +102,8 @@ export const SIGN: readonly Scene[] = [
       fx('glow', [0, 3, -14], { size: 9, strength: 0.35, colour: 'flame' }, { from: 4 }),
     ],
     captions: [
-      say(0.8, 6.4, 'The sign he wins by is told two ways. Lactantius, writing a few years after, says it comes in a dream.'),
-      say(7.8, 7, "The night before the battle he is told to mark God's sign on his soldiers' shields. By morning it is done."),
+      say(0.8, 6.4, "Two stories tell of a sign before Constantine's victory. A few years later, Lactantius describes a dream."),
+      say(7.8, 7, "On the eve of battle he's told to mark the shields with God's sign. By morning his soldiers have done it."),
     ],
     sources: ['Lactantius, On the Deaths of the Persecutors 44.5-6', 'Piero della Francesca, The Dream of Constantine (Arezzo, about 1460), for the picture'],
   }),
@@ -126,7 +126,7 @@ export const SIGN: readonly Scene[] = [
     ],
     fx: [fx('dust-cloud', [4, 0, -28], { width: 70, size: 2.2, amount: 0.45, drift: 1.4 })],
     captions: [
-      say(0.8, 6.2, 'Eusebius has it otherwise, from the emperor himself, years later and under oath.'),
+      say(0.8, 6.2, 'Years later Eusebius hears a different story. The emperor himself swears to it.'),
       title(7.4, 3.4, 'On the march, at midday'),
     ],
     sources: ['Eusebius, Life of Constantine 1.28'],
@@ -160,9 +160,9 @@ export const SIGN: readonly Scene[] = [
       fx('sign', WORDS_AT, { art: 'constantine-i-words', size: 62, strength: 0.3, colour: 'flame', glow: 0 }, { from: 9.4 }),
     ],
     captions: [
-      say(0.8, 6.4, 'Above the sun, he says, stands a cross of light, and the whole army sees it with him.'),
+      say(0.8, 6.4, 'Constantine says he and his whole army saw a cross of light above the sun.'),
       quote(8, 4.8, 'In this sign, conquer.', "the words seen with the sign, in the Latin form *in hoc signo vinces*; Eusebius has 'by this, conquer' (Life of Constantine 1.28)"),
-      aside(13.4, 4.8, "Eusebius's own earlier history of these years doesn't mention it."),
+      aside(13.4, 4.8, 'In his earlier history Eusebius says nothing about that cross.'),
     ],
     sources: ['Eusebius, Life of Constantine 1.28-31', 'Eusebius, Ecclesiastical History 9.9', 'Latin Panegyrics 6(7).21, for the vision of Apollo in 310'],
   }),
@@ -182,8 +182,16 @@ export const SIGN: readonly Scene[] = [
       ],
       light: { from: 'left' },
     },
-    // low over the water downstream, drifting in on the bridge of boats
-    camera: { ...dolly({ from: [2.4, 1.7, 3], to: [0.6, 1.45, -5], look: [[-2.4, 2.4, BRIDGE_Z], [-0.4, 2, BRIDGE_Z]], t1: 19, fov: 38 }), keep: [18, 6] },
+    // rise with the approach so the rider and the ripples stay in view as the bridge sinks
+    camera: {
+      keys: [
+        k(0, { pos: [2.4, 1.7, 3], look: [-2.4, 2.4, BRIDGE_Z], fov: 38 }),
+        k(9.4, { pos: [1.4, 3.8, -2], look: [-1.6, 1.6, BRIDGE_Z], fov: 35 }, 'inOut'),
+        k(13.2, { pos: [1, 4.1, -4], look: [-1.4, 0.45, BRIDGE_Z + 1], fov: 34 }, 'inOut'),
+        k(19, { pos: [0.6, 3.7, -5], look: [-0.4, 0.5, BRIDGE_Z + 2], fov: 34 }, 'inOut'),
+      ],
+      keep: [18, 6],
+    },
     cast: [
       // the stone bridge upstream, which Maxentius had cut
       fig({ kit: 'bridge', v: { kind: 'stone' } }, [0, 0, -260], { h: 15 }),
@@ -191,7 +199,7 @@ export const SIGN: readonly Scene[] = [
       fig({ kit: 'bridge', v: { kind: 'pontoon' } }, keys<Vec3>([0, [0, 0, BRIDGE_Z]], [9.4, [0, 0, BRIDGE_Z]], [11.4, [0, -1.5, BRIDGE_Z], 'in']), { h: 5, turn: keys([0, 0], [9.4, 0], [11.4, -6, 'in']) }),
       // Maxentius's men running for it across the bridge, and more crowding the bank behind; the
       // river runs front to back, so nobody on that bank may come past x = -12
-      army(FLEEING, [-30, 0.9, BRIDGE_Z + 0.2], 8, { kind: 'run', shape: 'line', gap: [2.8, 0], speed: 3.2, dir: [1, 0, 0], seed: 81, to: 10.3 }),
+      army(FLEEING, [-30, 0.9, BRIDGE_Z + 0.2], 8, { kind: 'run', shape: 'line', gap: [2.8, 0], speed: 3.2, dir: [1, 0, 0], seed: 81, show: keys([0, 1], [9.7, 1], [10.3, 0]), to: 10.3 }),
       army(FLEEING, [-21, 0, BRIDGE_Z - 6], 28, { kind: 'stand', pose: 'fight', rows: 4, gap: [1.6, 1.6], face: 1, seed: 82, jitter: 0.5 }),
       // the emperor himself, riding onto the bridge as it goes
       fig(MAXENTIUS, keys<Vec3>([0, [-40, 0.9, BRIDGE_Z + 0.6]], [9.6, [-2.4, 0.9, BRIDGE_Z + 0.6], 'linear'], [12.6, [-1.4, -2.8, BRIDGE_Z + 0.6], 'in']), {
@@ -215,14 +223,15 @@ export const SIGN: readonly Scene[] = [
       fx('splash', [-5, 0, BRIDGE_Z + 1], { size: 2, drops: 50 }, { from: 9.9 }),
       fx('splash', [4, 0, BRIDGE_Z + 1], { size: 2.2, drops: 50 }, { from: 10.4 }),
       fx('splash', [-1.4, 0, BRIDGE_Z + 1.4], { size: 2.4, drops: 70 }, { from: 11.7 }),
+      fx('ripples', [-5, 0, BRIDGE_Z + 1], { size: 5, every: 1.5 }, { from: 10 }),
       fx('ripples', [-1, 0, BRIDGE_Z + 2], { size: 9, every: 1.1 }, { from: 10.4 }),
       fx('ripples', [0, 0, -12], { size: 6, every: 2.4 }),
     ],
     captions: [
       title(0.6, 3.4, 'The Milvian Bridge, 28 October 312'),
-      say(1.2, 7, 'Maxentius comes out to meet him north of Rome, with the Tiber at his back and a bridge of boats behind him.'),
-      say(8.4, 5.4, 'His line breaks. The bridge gives way, and he drowns in the river in his armor.'),
-      aside(14, 5, 'The Sibylline books had told him the enemy of the Romans would die that day.'),
+      say(1.2, 7, 'North of Rome, Maxentius comes out to fight. Behind him runs the Tiber. A bridge of boats spans it.'),
+      say(8.4, 5.4, 'His line breaks. The bridge sinks under his men. Maxentius drowns in his armor.'),
+      aside(14, 5, "The Sibylline books had told him the Romans' enemy would die that day."),
     ],
     sources: ['Lactantius, On the Deaths of the Persecutors 44.7-9', 'Eusebius, Life of Constantine 1.38', 'Zosimus, New History 2.15-16', 'Latin Panegyrics 12(9).16-18'],
   }),

@@ -1,4 +1,4 @@
-import { army, crowd, dolly, far, fig, globe, ground, k, lines, pushIn, quote, ride, say, stage } from '../../../stage/dsl';
+import { army, crowd, dolly, far, fig, globe, ground, k, pushIn, quote, ride, say, stage } from '../../../stage/dsl';
 import type { CastSpec, Scene, SetSpec, Vec3 } from '../../../stage/script';
 import { curtainUp, LEGION, legion, people, wings } from './stagecraft';
 
@@ -57,7 +57,10 @@ export const SEA: readonly Scene[] = [
       crowd('crowd-person', [-15, 0, 3.5], 10, { cheer: true, spread: 1.2, seed: 33, variants: people(6, 60) }),
     ],
     fx: [curtainUp(BRIDGE_CAM, { ahead: 4.5, width: 20, height: 12 })],
-    captions: lines(0.8, 'In 39 he has ships anchored in two lines across the bay at Baiae, with a road laid on top.', 'He rides it in the breastplate of Alexander the Great. Or so he claims, Dio says.'),
+    captions: [
+      say(0.8, 7, 'In 39 he has a road laid across two rows of ships anchored in the bay at Baiae.'),
+      say(8.2, 6.4, "He rides across wearing what he claims is Alexander the Great's breastplate, Dio says."),
+    ],
     sources: ['Suetonius, Caligula 19.1-2, 52', 'Cassius Dio 59.17'],
   }),
 
@@ -76,7 +79,7 @@ export const SEA: readonly Scene[] = [
         [-44, -26, 11],
       ]),
     ],
-    captions: [say(1.6, 7, 'Tiberius’s astrologer, Suetonius heard, said Gaius would no more rule than ride horses across this bay.')],
+    captions: [say(1.6, 7, "Suetonius heard that Tiberius's astrologer gave Gaius as much chance of ruling as of riding across this bay.")],
     sources: ['Suetonius, Caligula 19.3'],
     still: 6,
   }),
@@ -100,7 +103,10 @@ export const SEA: readonly Scene[] = [
       { target: { polity: 'germanic-peoples' }, from: 6, to: 11, ink: 'rival' },
       { target: { polity: 'britons' }, from: 12, ink: 'rival', pulse: true },
     ],
-    captions: lines(0.8, 'Autumn 39. He marches north with a huge army, first to the Rhine, then on to the Channel.', 'Short of an enemy, Suetonius says, he has his German guards hide over the Rhine, then claims a victory.'),
+    captions: [
+      say(0.8, 6.9, 'That fall, in 39, he leads a vast army north to the Rhine and on to the Channel.'),
+      say(8.1, 7, 'In need of an enemy, Gaius hides his German guards across the Rhine and claims victory, Suetonius says.'),
+    ],
     sources: ['Suetonius, Caligula 43-45', 'Cassius Dio 59.21-22'],
   }),
 
@@ -124,7 +130,10 @@ export const SEA: readonly Scene[] = [
       ]),
       wings([-10.5, 0, 0.6]),
     ],
-    captions: lines(0.8, 'Spring 40, on the coast facing Britain. He lines the army up for battle, artillery and all.', 'No one can guess what he means to do, Suetonius says.'),
+    captions: [
+      say(0.8, 7, 'In spring 40 the army draws up for battle on the shore facing Britain. Even the artillery is ready.'),
+      say(8.2, 4.5, 'Suetonius says nobody can guess what comes next.'),
+    ],
     sources: ['Suetonius, Caligula 46', 'Cassius Dio 59.25.1-2'],
   }),
 
@@ -148,9 +157,9 @@ export const SEA: readonly Scene[] = [
       ]),
     ],
     captions: [
-      say(0.8, 6.6, 'He orders the men to fill their helmets and the folds of their tunics with seashells.'),
+      say(0.8, 6.6, 'His order is to gather seashells, enough to fill their helmets and the folds of their tunics.'),
       quote(7.8, 4.6, 'Spoils of the Ocean, owed to the Capitol and the Palatine.', 'Gaius as Suetonius tells it'),
-      say(12.8, 5.2, 'He promises each man a hundred denarii. “Go happy,” he tells them, “go rich.”'),
+      say(12.8, 5.2, 'He promises a hundred denarii apiece. “Go happy,” he tells them, “go rich.”'),
     ],
     sources: ['Suetonius, Caligula 46', 'Cassius Dio 59.25.2-3'],
     still: 9,

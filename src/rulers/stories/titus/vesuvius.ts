@@ -56,13 +56,13 @@ export const VESUVIUS_SCENES: readonly Scene[] = [
       ],
       light: { from: 'left', strength: 1.1 },
     },
-    camera: { keys: [k(0, view([-1.5, 1.7, 7], [-60, 330, -2600], 40)), k(14.4, view([0.5, 1.75, 5.6], [-70, 340, -2600], 40), 'inOut')], keep: [1500, 1150] },
+    camera: { keys: [k(0, view([-1.5, 1.7, 7], [-60, 392, -2600], 45)), k(14.4, view([0.5, 1.75, 5.6], [-70, 400, -2600], 45), 'inOut')], keep: [1500, 1150] },
     cast: [
       ...AFTERNOON.cast,
       // the fleet putting out from the harbour below
-      warship([-60, 0, -760], [-90, 0, -860], 14.4, { seed: 5, h: 16 }),
-      warship([90, 0, -860], [60, 0, -960], 14.4, { seed: 6, h: 16 }),
-      warship([230, 0, -980], [200, 0, -1080], 14.4, { seed: 7, h: 16 }),
+      warship([-60, 0, -760], [-90, 0, -860], 14.4, { seed: 5, h: 21 }),
+      warship([90, 0, -860], [60, 0, -960], 14.4, { seed: 6, h: 21 }),
+      warship([230, 0, -980], [200, 0, -1080], 14.4, { seed: 7, h: 21 }),
       // an umbrella pine on the terrace, the tree the cloud is like, near enough the middle that a
       // phone keeps it beside the cloud (further out, a phone showed only a dark lump of its crown)
       fig('tree-pine', [-12, 0, -40], { h: 14 }),
@@ -74,7 +74,7 @@ export const VESUVIUS_SCENES: readonly Scene[] = [
     fx: AFTERNOON.fx,
     captions: [
       quote(0.8, 6.6, 'Like an umbrella pine: it rose high on a kind of trunk, then spread out into branches.', 'Pliny the Younger, seventeen, at Misenum (Letters 6.16)'),
-      say(7.6, 6.8, 'His uncle Pliny, who commands the fleet, orders the warships out. The boy stays behind to do his homework.'),
+      say(7.6, 6.8, 'His uncle Pliny the Elder commands the fleet. As the warships sail, the boy stays to finish his homework.'),
     ],
     sources: ['Pliny the Younger, Letters 6.16.4-8'],
   }),
@@ -115,9 +115,9 @@ export const VESUVIUS_SCENES: readonly Scene[] = [
       stone(12, -66, 15.1),
     ],
     captions: [
-      say(0.8, 6.6, 'As they near the mountain, ash falls on the ships, hotter and thicker, then pumice and blackened stones.'),
+      say(0.8, 6.6, 'Hotter, thicker ash falls on the ships as they near the mountain, then pumice and blackened stones.'),
       // first person wants a slower line: this one ran at 18 characters a second
-      say(7.6, 5.9, 'The sea runs shallow and rubble blocks the shore. The helmsman urges him to turn back.'),
+      say(7.6, 5.9, 'Rubble blocks the shore. In the shallows the helmsman urges Pliny to turn back.'),
       quote(13.6, 4.2, 'Fortune favors the brave. Make for Pomponianus.', 'Pliny the Elder to his helmsman as his nephew tells it (Letters 6.16)'),
     ],
     sources: ['Pliny the Younger, Letters 6.16.9-12'],
@@ -162,10 +162,10 @@ export const VESUVIUS_SCENES: readonly Scene[] = [
       fx('ripples', [0, 0, -30], { size: 10, every: 1.6 }),
     ],
     captions: [
-      say(0.8, 6.8, 'At Stabiae he bathes, dines and goes to bed. People passing his door can hear him snore, his nephew says.'),
-      say(8, 6.4, 'By morning it is darker than any night. They go down to the shore with pillows tied on their heads.'),
+      say(0.8, 6.8, 'At Stabiae Pliny bathes, eats and goes to bed. His nephew says you could hear him snoring outside the door.'),
+      say(8, 6.1, 'Morning comes, darker than any night. They tie pillows to their heads and make for the shore.'),
       // he lies on a sheet; later, roused by the fumes, he stands on two slaves' arms and collapses (6.16.18-19)
-      say(14.2, 6.4, 'The sea is too wild to sail. He lies down by the water. When the fumes come, he rises, and collapses.'),
+      say(14.2, 6.4, "The sea's too rough. Pliny lies down by the water. Fumes reach him. He stands up and falls."),
     ],
     sources: ['Pliny the Younger, Letters 6.16.12-20'],
   }),
@@ -185,8 +185,8 @@ export const VESUVIUS_SCENES: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.4, 'Across the bay his nephew flees with his mother, in a dark, he writes, like a shut room with the lamp out.'),
-      say(7, 6.4, 'At Pompeii most people get away in the hours of falling ash. Surges of burning gas kill those who stay.'),
+      say(0.6, 6.4, 'Across the bay his nephew flees with his mother. Dark as a closed room without a lamp, he writes.'),
+      say(7, 6.4, 'As ash falls for hours, most people escape Pompeii. Waves of scorching gas kill those who stay.'),
     ],
     sources: ['Pliny the Younger, Letters 6.20', 'Cassius Dio 66.21-23', 'Mary Beard, Pompeii: The Life of a Roman Town (2008)'],
   }),

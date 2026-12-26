@@ -12,7 +12,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 export type PreludePhase = 'idle' | 'playing' | 'landing' | 'over';
 
 let phase: PreludePhase = 'idle';
-const blank = { line: '', seconds: 0, leaving: false };
+const blank = { line: '', seconds: 0, leaving: false, lineLeaving: false };
 let caption = blank;
 const heard = new Set<() => void>();
 const subscribe = (f: () => void) => {
@@ -37,9 +37,9 @@ export function usePreludePhase(): PreludePhase {
 }
 
 // the line and the count share a frame, even when the caption arrives late
-export function setPreludeLine(line: string, seconds: number, leaving = false): void {
-  if (line === caption.line && seconds === caption.seconds && leaving === caption.leaving) return;
-  caption = { line, seconds, leaving };
+export function setPreludeLine(line: string, seconds: number, leaving = false, lineLeaving = false): void {
+  if (line === caption.line && seconds === caption.seconds && leaving === caption.leaving && lineLeaving === caption.lineLeaving) return;
+  caption = { line, seconds, leaving, lineLeaving };
   tell();
 }
 

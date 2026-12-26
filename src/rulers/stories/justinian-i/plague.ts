@@ -33,8 +33,8 @@ export const PLAGUE: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.2, 'In 541 a plague breaks out at Pelusium in Egypt. By the spring of 542 it is in Constantinople.'),
-      say(7.4, 6.8, 'It is the first great outbreak of bubonic plague on record, and it keeps coming back for two centuries.'),
+      say(0.6, 6.2, 'Plague begins at Pelusium in Egypt in 541. By spring 542 it has reached Constantinople.'),
+      say(7.4, 6.8, "It's the first great outbreak of bubonic plague on record. For two centuries it keeps coming back."),
     ],
     still: 10,
     sources: ['Procopius, Wars 2.22', 'John of Ephesus, in the Chronicle of Zuqnin', 'Kyle Harper, The Fate of Rome (2017), ch. 6'],
@@ -57,8 +57,8 @@ export const PLAGUE: readonly Scene[] = [
       ...green(-9.4, 'grass', 0.97),
     ],
     captions: [
-      say(0.8, 7, 'At its height, Procopius says, ten thousand die in the city in a day. The emperor pays for the burials.'),
-      say(8.2, 4.4, 'Justinian himself catches it, and lives.'),
+      say(0.8, 7, "At the peak, Procopius puts the city's dead at ten thousand a day. Justinian pays to bury them."),
+      say(8.2, 4.4, 'Even Justinian falls ill. He survives.'),
     ],
     still: 10,
     sources: ['Procopius, Wars 2.23', 'John of Ephesus, in the Chronicle of Zuqnin'],

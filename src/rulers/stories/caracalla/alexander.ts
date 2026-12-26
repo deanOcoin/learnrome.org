@@ -43,8 +43,8 @@ export const ALEXANDER: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6, 'In 213 he fights the Alamanni beyond the upper Danube, the first time we hear their name.'),
-      say(7.2, 6.2, 'Then he goes east, through Thrace and Troy to Syria and Egypt, on Alexander’s road.'),
+      say(0.6, 6, 'We first hear of the Alamanni in 213. Caracalla fights them beyond the upper Danube.'),
+      say(7.2, 6.2, "He follows Alexander's route east, through Thrace and Troy to Syria and Egypt."),
     ],
     sources: ['Cassius Dio 78.13.3-6, 78.16.7 and 78.18-20', 'Herodian 4.7-8'],
   }),
@@ -63,8 +63,8 @@ export const ALEXANDER: readonly Scene[] = [
       fig('caracalla-two-faces', [-3, 0, -7.6], { flat: true, h: 3.6 }),
     ],
     captions: [
-      say(0.8, 6.6, 'He raises a phalanx of 16,000 Macedonians, Dio says, armed with the long pikes of Alexander’s day.'),
-      say(7.8, 5.8, 'Herodian says some of his portraits show a single face, half Alexander and half Caracalla.'),
+      say(0.8, 6.6, "He recruits 16,000 Macedonians for a phalanx, Dio says, and arms them with long pikes like Alexander's."),
+      say(7.8, 5.8, 'Herodian describes portraits with a single face, Alexander on one side, Caracalla on the other.'),
     ],
     sources: ['Cassius Dio 78.7.1-2', 'Herodian 4.8.1-3'],
   }),
@@ -88,8 +88,8 @@ export const ALEXANDER: readonly Scene[] = [
     captions: [
       title(0.6, 3.2, 'Alexandria, 215'),
       // short enough for three lines in first person on an upright phone
-      say(1.0, 6.6, 'Herodian says he lays his purple cloak, rings and belt on Alexander’s tomb.'),
-      say(8.0, 6, 'The Alexandrians have been joking about him, about his brother and about his playing Alexander.'),
+      say(1.0, 6.6, "On Alexander's tomb, Herodian says, he lays his purple cloak, his rings and his belt."),
+      say(8.0, 6, 'The Alexandrians joke about him and his brother. They laugh at the way he plays Alexander.'),
     ],
     sources: ['Herodian 4.8.6-9 and 4.9.2-3', 'Cassius Dio 76.13.2 and 78.22.1'],
   }),
@@ -111,8 +111,8 @@ export const ALEXANDER: readonly Scene[] = [
       fx('smoke', [14, 10, -170], { size: 12, height: 80, rise: 1.4, wind: 2, amount: 0.35 }),
     ],
     captions: [
-      say(0.8, 6.6, 'He turns his soldiers on the city. So many die, Dio says, that he will not even give a number.'),
-      say(7.8, 5.6, 'He writes to the senate that the number doesn’t matter, since all of them deserved it.'),
+      say(0.8, 6.6, 'He sends his soldiers against the city. So many people die that Dio refuses to give a number.'),
+      say(7.8, 5.6, 'The count hardly matters, Caracalla writes to the senate, since they all deserved it.'),
     ],
     sources: ['Cassius Dio 78.22.1-78.23.3', 'Herodian 4.9.4-8'],
   }),

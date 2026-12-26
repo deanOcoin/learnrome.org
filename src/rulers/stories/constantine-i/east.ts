@@ -42,9 +42,9 @@ export const EAST_SCENES: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6, 'The partners fall out. A first war, in 316, costs Licinius most of the Balkans.'),
-      say(7.2, 6.6, 'In 324 Constantine beats him at Adrianople, and his son Crispus wins the Hellespont with the fleet.'),
-      say(14, 6.3, 'Licinius gives up after Chrysopolis and is hanged within a year. One man rules the empire again.'),
+      say(0.6, 6, 'Soon the two are enemies. Their first war in 316 costs Licinius most of the Balkans.'),
+      say(7.2, 6.6, "In 324 Constantine beats Licinius at Adrianople. Constantine's son Crispus takes the Hellespont by sea."),
+      say(14, 6.3, "Licinius surrenders after Chrysopolis. Within a year he's hanged. One emperor rules east and west."),
     ],
     sources: ['Origo Constantini 5.14-29', 'Zosimus, New History 2.18-28', 'Eusebius, Life of Constantine 2.1-18', 'Aurelius Victor, On the Caesars 41.2-9'],
   }),
@@ -80,8 +80,8 @@ export const EAST_SCENES: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Nicaea, summer 325'),
-      say(1, 7, 'He calls the bishops of the whole empire to Nicaea, some 250 to 300, and opens the council in purple and gold.'),
-      say(8.6, 6.8, 'All but a handful sign the creed it agrees on. Arius, whose teaching began the quarrel, is exiled.'),
+      say(1, 7, 'He calls 250 to 300 bishops from across the empire to Nicaea and opens the council in purple and gold.'),
+      say(8.6, 6.8, 'Nearly every bishop signs the creed. Arius, whose teaching sparked the dispute, goes into exile.'),
     ],
     sources: ['Eusebius, Life of Constantine 3.6-14', 'Socrates Scholasticus, Ecclesiastical History 1.8-9', 'Athanasius, On the Decrees of the Synod of Nicaea'],
   }),

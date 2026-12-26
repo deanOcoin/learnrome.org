@@ -42,8 +42,8 @@ export const GATES: readonly Scene[] = [
     ],
     lit: [{ target: { polity: 'etruscans' }, from: 8.6, ink: 'rival' }],
     captions: [
-      say(0.6, 7, 'Brutus wins over the army at Ardea. The king hurries back to Rome and finds the gates shut against him.'),
-      say(8, 6.9, 'He goes into exile at Caere with two of his sons. Sextus flees to Gabii, where he is killed.'),
+      say(0.6, 7, 'At Ardea the army sides with Brutus. Tarquin races back to Rome. The gates are shut against him.'),
+      say(8, 6.9, "Tarquin takes two sons into exile at Caere. Sextus runs to Gabii, where he's killed."),
     ],
     sources: ['Livy 1.59.12-1.60.2', 'Dionysius of Halicarnassus 4.85'],
     // the still shows every road drawn and every place named
@@ -69,8 +69,8 @@ export const GATES: readonly Scene[] = [
       army(woman('maid', 140), [-6, 0, -4.6], 4, { kind: 'stand', pose: 'raise', rows: 1, gap: [1.2, 1], jitter: 0.4, face: 1, seed: 14, variants: [woman('maid', 141), man('noble', 132), woman('lady', 143)] }),
     ],
     captions: [
-      say(0.8, 7, 'In place of a king, Rome elects two consuls for a year. The first are Brutus and Collatinus.'),
-      say(8.2, 5, 'The people swear never again to let any man be king in Rome.'),
+      say(0.8, 7, "Rome elects two men to govern for a year in the king's place. Brutus and Collatinus are its first consuls."),
+      say(8.2, 5, "The Romans swear they'll never let another man be king in Rome."),
     ],
     sources: ['Livy 1.60.3-4, 2.1.7-9, 2.8.6-8', 'Dionysius of Halicarnassus 4.84, 5.1', 'Polybius 3.22'],
     still: 9,
@@ -83,7 +83,7 @@ export const GATES: readonly Scene[] = [
     camera: { ...dolly({ from: [2.4, 2.7, 2.8], to: [0.6, 2.75, 2.2], look: [[2.4, 2.9, -10], [0.6, 2.95, -10]], t1: 8.4, fov: 40 }), keep: [9, 5] },
     cast: [...paintedWall([0, 0, -10], 'feast', 6, 4)],
     fx: [torchlight(keys<Vec3>([0, [5, 2.8, -8.6]], [8.4, [-1, 2.6, -8.6], 'inOut']), 0.6)],
-    captions: [say(0.8, 6.6, 'He spends years trying to win his throne back, and dies an old man at Cumae in 495.')],
+    captions: [say(0.8, 6.6, 'For years Tarquin tries to regain the throne. He dies at Cumae in 495, an old man.')],
     sources: ['Livy 2.9-15, 2.19-21', 'Dionysius of Halicarnassus 6.21'],
   }),
 ];

@@ -1,4 +1,4 @@
-import { army, fig, fx, k, lines, stage, title, view } from '../../../stage/dsl';
+import { army, fig, fx, k, say, stage, title, view } from '../../../stage/dsl';
 import type { Scene, Vec3 } from '../../../stage/script';
 import { AGRIPPINA, BURRUS, cave, GUARD, hall, lamp, NERO_BOY, SENECA, wall } from './look';
 
@@ -46,7 +46,8 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Rome, about 1480'),
-      ...lines(1.2, 'Painters climb down by rope and torchlight into caves under the Esquiline hill.', 'The caves are painted rooms. They take them for the Baths of Titus, but this is the palace of Nero.'),
+      say(1.2, 6.3, 'Painters with torches lower themselves on ropes into caves beneath the Esquiline hill.'),
+      say(7.9, 7, "The torchlight picks out painted rooms. They think these are the Baths of Titus. It's Nero's palace."),
     ],
     sources: ['Giorgio Vasari, Lives of the Artists (Morto da Feltro; Giovanni da Udine)', 'Nicole Dacos, La Découverte de la Domus Aurea et la formation des grotesques à la Renaissance (1969)'],
   }),
@@ -79,7 +80,8 @@ export const OPENING: readonly Scene[] = [
     fx: COURT_LAMPS.map((l) => l.light),
     captions: [
       title(0.6, 3.4, 'Rome, October 54'),
-      ...lines(1.0, 'Claudius dies, poisoned, most ancient writers say, by his wife Agrippina. Her son Nero is sixteen.', 'His tutor Seneca and Burrus, commander of the guard, steer him. The first years go well.'),
+      say(1, 7, 'Claudius dies. Most ancient writers blame his wife Agrippina for poisoning him. Her son Nero is sixteen.'),
+      say(8.4, 6.9, 'His tutor Seneca and the guard commander Burrus guide the new emperor. The first years go well.'),
     ],
     sources: ['Tacitus, Annals 12.66-69 and 13.2', 'Suetonius, Claudius 44 and Nero 8-10', 'Aurelius Victor, On the Caesars 5.2-4'],
   }),

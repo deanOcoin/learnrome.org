@@ -1,4 +1,4 @@
-import { aside, dolly, fig, fx, globe, k, keys, lines, stage } from '../../../stage/dsl';
+import { aside, dolly, fig, fx, globe, k, keys, say, stage } from '../../../stage/dsl';
 import type { ArtRef, CastSpec, Scene, Vec3 } from '../../../stage/script';
 import { ACTIUM, ALEXANDRIA, band, CLEO_SEATED, PELUSIUM, ROME, wall } from './look';
 
@@ -47,7 +47,8 @@ export const ACTIUM_SCENES: readonly Scene[] = [
     still: 9.4,
     names: 'story',
     captions: [
-      ...lines(0.6, 'In 32 Rome declares war, on Cleopatra alone.', "All summer Antony's fleet lies bottled up at Actium, hungry and losing men."),
+      say(0.6, 3.9, 'Rome declares war in 32. Only Cleopatra is named.'),
+      say(4.9, 6, "Antony's fleet is trapped at Actium all summer. His crews go hungry and dwindle."),
     ],
     sources: ['Cassius Dio 50.4-15', 'Plutarch, Antony 60-63', 'Augustus, Res Gestae 25'],
   }),
@@ -55,7 +56,7 @@ export const ACTIUM_SCENES: readonly Scene[] = [
   stage('sails', 15.2, {
     into: { kind: 'wipe', dur: 1 },
     set: wall(),
-    camera: { ...dolly({ from: [-6, 5.2, 15], to: [5, 5.2, 15], look: [[-6, 5.2, -3.5], [5, 5.2, -3.5]], t1: 15.2, fov: 40, ease: 'inOut' }), keep: [12, 10.6] },
+    camera: { ...dolly({ from: [-6, 4.4, 15], to: [5, 4.4, 15], look: [[-6, 4.4, -3.5], [5, 4.4, -3.5]], t1: 15.2, fov: 40, ease: 'inOut' }), keep: [12, 10.6] },
     cast: [
       // the lower register: her squadron under sail running for the open sea, her own ship among
       // them under the purple sail Pliny says she came to Actium with, and left it with. the water
@@ -86,8 +87,8 @@ export const ACTIUM_SCENES: readonly Scene[] = [
       fx('arrows', [0, 0, 0], { from: [18, 8.7, -4.45], to: [2, 8.4, -4.5], n: 10, spread: 6, flight: 1.4, height: 2, every: 2.6, volleys: 3 }, { from: 1 }),
     ],
     captions: [
-      ...lines(0.8, 'On 2 September 31 her sixty ships hoist sail, break through the line and run for Egypt.'),
-      aside(8.2, 6.9, 'Rome will call it panic. But ships that mean to stay and fight leave their sails ashore.'),
+      say(0.8, 6.8, 'Her sixty ships hoist sail on 2 September 31 and break through. They steer for Egypt.'),
+      aside(8.2, 6.9, 'If it was panic, as Rome says, why bring sails? Ships expecting to stay and fight leave them ashore.'),
     ],
     still: 9,
     sources: ['Plutarch, Antony 64-68', 'Cassius Dio 50.31-35', 'Pliny the Elder, Natural History 19.22', 'Adrian Goldsworthy, Antony and Cleopatra (2010)'],
@@ -110,7 +111,8 @@ export const ACTIUM_SCENES: readonly Scene[] = [
     still: 11.8,
     names: 'story',
     captions: [
-      ...lines(0.6, 'Antony follows her. His army, nineteen legions, gives up without a fight.', 'In 30 Octavian comes for Egypt through Syria, as the east changes sides ahead of him.'),
+      say(0.6, 5.9, 'Antony sails after her. All nineteen of his legions surrender without a fight.'),
+      say(6.9, 6.7, 'In 30 Octavian advances on Egypt through Syria. The east changes sides as he approaches.'),
     ],
     sources: ['Plutarch, Antony 68-74', 'Cassius Dio 51.5-10', 'Josephus, Jewish Antiquities 15.187-201'],
   }),

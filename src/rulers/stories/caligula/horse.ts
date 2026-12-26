@@ -1,4 +1,4 @@
-import { aside, far, fig, fx, ground, k, lines, pushIn, say, stage } from '../../../stage/dsl';
+import { aside, far, fig, fx, ground, k, pushIn, say, stage } from '../../../stage/dsl';
 import type { CastSpec, Scene, Vec3 } from '../../../stage/script';
 import { boards, curtainUp, LEGION, wings } from './stagecraft';
 
@@ -33,7 +33,10 @@ export const HORSE: readonly Scene[] = [
       fig({ ...LEGION, seed: 22 }, [4.3, 0, -2.4], { face: 1 }),
     ],
     fx: [...STALL_LAMPS.map((l) => l.light), curtainUp(STALL_CAM, { ahead: 4, width: 18, height: 10 })],
-    captions: lines(0.9, 'His racehorse Incitatus has a marble stall, an ivory manger, purple blankets and a jeweled collar.', 'Before race days, soldiers order the whole neighborhood to keep quiet so the horse can rest.'),
+    captions: [
+      say(0.9, 7, 'His racehorse Incitatus has a stall of marble, an ivory manger, purple blankets and a collar set with jewels.'),
+      say(8.3, 7, 'Before a race, soldiers demand silence from the whole neighborhood. Incitatus needs his rest.'),
+    ],
     sources: ['Suetonius, Caligula 55.3', 'Cassius Dio 59.14.7'],
   }),
 
@@ -56,8 +59,8 @@ export const HORSE: readonly Scene[] = [
       fig({ kit: 'senator', v: { seat: 'curule' }, seed: 8 }, [2.4, 0, -4], { face: -1, pose: 'sit' }),
     ],
     captions: [
-      say(0.8, 6.8, 'He means to make the horse a consul, Suetonius and Dio report. Neither says he does it.'),
-      aside(8.0, 7, 'No list of consuls names a horse. It may have been a taunt: my horse could do your job.'),
+      say(0.8, 6.8, 'Suetonius and Dio say he plans to make the horse a consul. Neither says he goes through with it.'),
+      aside(8.0, 7, 'No list of consuls names Incitatus. Was Gaius hinting that even his horse could do their job?'),
     ],
     sources: ['Suetonius, Caligula 55.3', 'Cassius Dio 59.14.7', 'the lists of consuls for 37 to 41 (the fasti)'],
     still: 10,
@@ -84,7 +87,10 @@ export const HORSE: readonly Scene[] = [
       wings([3.7, 0, -1.4]),
     ],
     fx: DANCE_LAMPS.map((l) => l.light),
-    captions: lines(0.8, 'One night he summons three former consuls to the palace. They arrive expecting to die.', 'They are seated on a stage. He bursts in to flutes and clappers, dances a number, and leaves.'),
+    captions: [
+      say(0.8, 6.7, 'Three former consuls get a summons to the palace one night. They come prepared to die.'),
+      say(7.9, 7, 'He seats them on a stage. To flutes and clappers, he sweeps in, dances for them and goes.'),
+    ],
     sources: ['Suetonius, Caligula 54.2'],
   }),
 ];

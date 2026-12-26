@@ -133,6 +133,20 @@ describe('a view at rest', () => {
     expect(Math.max(...g.server.asked.map((a) => Math.max(a.out.c, a.out.t)))).toBe(10);
   });
 
+  it('keeps sharp tiles just outside the window without drawing them', async () => {
+    const g = globe(16, 41, 0.12);
+    await g.run(4000);
+    const waiting = g.layer['select'](g.cam);
+    expect(g.missing()).toEqual([]);
+    expect(g.layer.meshes.length).toBeGreaterThan(0);
+    expect(g.layer.meshes.length).toBeLessThan(waiting.length / 2);
+    const first = g.layer.meshes[0];
+    g.cam.view = viewAt(16.4, 41, 0.12);
+    g.wake();
+    await g.run(16);
+    expect(g.layer.meshes[0]).toBe(first);
+  });
+
   it('is sent its color first: relief goes three at a time until the color is in', async () => {
     const g = globe(16, 41, 0.12);
     await g.run(4000);

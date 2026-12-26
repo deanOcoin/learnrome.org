@@ -1,4 +1,4 @@
-import { army, aside, fig, fx, globe, k, keys, lines, pushIn, quote, say, stage, title, view } from '../../../stage/dsl';
+import { army, aside, fig, fx, globe, k, keys, pushIn, quote, say, stage, title, view } from '../../../stage/dsl';
 import type { ArtRef, Scene } from '../../../stage/script';
 import { ANTIOCH, CARRHAE, column, CTESIPHON, NISIBIS, people, SAMARRA, sheet, SINGARA } from './look';
 
@@ -29,7 +29,10 @@ export const PERSIA: readonly Scene[] = [
     ],
     lit: [{ target: { polity: 'sasanian' }, from: 0.6, ink: 'rival' }],
     names: 'story',
-    captions: lines(0.6, 'In 363 he invades Persia with 65,000 men, Zosimus says, and wins outside Ctesiphon.', 'He cannot take the city. He burns his fleet and turns north, harried all the way.'),
+    captions: [
+      say(0.6, 6.5, "In 363 he invades Persia with 65,000 men by Zosimus's count. He wins outside Ctesiphon."),
+      say(7.5, 6.4, 'The city holds. Julian sets fire to his own fleet and heads north under constant attack.'),
+    ],
     // after the last mark, before the next scene starts to arrive
     still: 12.9,
     sources: ['Ammianus Marcellinus 23.2-24.8', 'Zosimus 3.12-29', 'Libanius, Oration 18.212-264'],
@@ -65,7 +68,8 @@ export const PERSIA: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Near Samarra, 26 June 363'),
-      ...lines(0.8, 'The rearguard is attacked. He rides out to it without his breastplate.', 'A cavalry spear pierces his side. Who threw it, no one knows.'),
+      say(0.8, 5.7, 'An attack on the rearguard brings him galloping out without his breastplate.'),
+      say(6.9, 5.1, "A cavalry spear goes through his side. We don't know who threw it."),
     ],
     still: 6,
     sources: ['Ammianus Marcellinus 25.3.1-9', 'Libanius, Oration 18.268-275', 'Zosimus 3.29'],
@@ -91,8 +95,8 @@ export const PERSIA: readonly Scene[] = [
     ],
     fx: [fx('glow', [-1.5, 2.1, -4.2], { size: 3.4, colour: 'fire', strength: 0.6, flicker: 0.35 })],
     captions: [
-      say(0.8, 6.5, 'He dies that night, talking with two philosophers about the soul. He is thirty-one.'),
-      aside(7.6, 6.8, '“You have won, Galilean” is a legend, first written down by Theodoret over eighty years later.'),
+      say(0.8, 6.5, "That night he dies talking about the soul with two philosophers. He's thirty-one."),
+      aside(7.6, 6.8, '“You have won, Galilean” comes from legend. Theodoret first records it over eighty years later.'),
     ],
     // inside the aside, not between the two
     still: 10.5,
@@ -117,7 +121,10 @@ export const PERSIA: readonly Scene[] = [
       { target: { region: 'corduene' }, from: 5, ink: 'rival', pulse: true },
     ],
     names: 'story',
-    captions: lines(0.6, 'The army picks Jovian. He buys its way home with Nisibis and the lands past the Tigris.', 'Ammianus sees Nisibis emptied. Yet the new border holds for over a century.'),
+    captions: [
+      say(0.6, 6.8, 'The army chooses Jovian. To get home he yields Nisibis and the lands beyond the Tigris.'),
+      say(7.8, 6, 'Ammianus watches as Nisibis is emptied. The new border holds over a century.'),
+    ],
     still: 10,
     sources: ['Ammianus Marcellinus 25.5-25.9', 'Eutropius 10.17', 'Zosimus 3.30-34'],
   }),
@@ -136,7 +143,7 @@ export const PERSIA: readonly Scene[] = [
       fig('tree-cypress', [8.4, 0, -9], { h: 9 }),
     ],
     captions: [
-      say(0.8, 5.6, 'He is buried outside Tarsus. Every emperor after him is a Christian.'),
+      say(0.8, 5.6, 'Julian lies buried outside Tarsus. Every later emperor is a Christian.'),
       quote(6.8, 4.6, 'Both a good king and a mighty spearman.', 'his epitaph, a line of Homer (Zosimus 3.34.4)'),
     ],
     still: 8,

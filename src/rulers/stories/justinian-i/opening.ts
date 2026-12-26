@@ -31,8 +31,8 @@ export const OPENING: readonly Scene[] = [
     cast: emperorPanel(),
     captions: [
       title(0.6, 3.4, 'San Vitale, Ravenna, 547'),
-      say(1.4, 7, 'In a new church at Ravenna, Justinian stands in gold glass among his court, carrying the bread for mass.'),
-      say(8.8, 7, 'He never saw Ravenna. He ruled from Constantinople for thirty-eight years, and Italy knew him like this.'),
+      say(1.4, 7, "In Ravenna's new church Justinian stands among his court in gold glass. He carries the bread for mass."),
+      say(8.8, 7, 'Yet Justinian never saw Ravenna. For thirty-eight years he ruled from Constantinople. Italy knew this face.'),
     ],
     still: 13,
     sources: [
@@ -66,8 +66,8 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'The road to Constantinople, about 470'),
-      say(1.2, 6.8, 'His uncle Justin, Procopius says, walks to the capital with two other farm boys, a cloak and some biscuits.'),
-      say(8.4, 6.4, 'He joins the palace guard and rises to command it. In 518, close to seventy, he is made emperor.'),
+      say(1.2, 6.8, 'His uncle Justin walks to the capital with two other farm boys, Procopius says. He has a cloak and biscuits.'),
+      say(8.4, 6.4, 'From the ranks of the palace guard he rises to command it. In 518, nearly seventy, he becomes emperor.'),
     ],
     still: 5,
     sources: ['Procopius, Secret History 6.1-11', 'John Malalas, Chronicle 17.1', 'Marcellinus Comes, Chronicle, year 518'],
@@ -91,20 +91,20 @@ export const OPENING: readonly Scene[] = [
     cast: [
       fig(guard(14), [-2.3, 0, PANEL_Z - 0.2], { flat: true }),
       fig(courtier(24), [-1.5, 0, PANEL_Z - 0.1], { flat: true }),
-      // the old emperor with the nephew beside him; then the nephew crowned, standing where both stood
-      fig(JUSTIN, [-0.68, 0, PANEL_Z + 0.1], { flat: true, show: [k(0, 1), ...fadeOut(14.4, 1.4)] }),
-      fig(NEPHEW, [0.12, 0, PANEL_Z + 0.05], { flat: true, show: [k(0, 1), ...fadeOut(14.4, 1.4)] }),
+      // line up the nephew's face with his crowned portrait before the glass changes
+      fig(JUSTIN, [-0.68, 0, PANEL_Z + 0.1], { flat: true, show: [k(0, 1), ...fadeOut(14.8, 1.2)] }),
+      fig(NEPHEW, keys<Vec3>([14.3, [0.12, 0, PANEL_Z + 0.05]], [15.6, [-0.28, 0, PANEL_Z + 0.14], 'inOut']), { flat: true, show: [k(0, 1), ...fadeOut(16.4, 0.8)] }),
       // the board with LEGI cut through it, in the old man's hands while the caption tells of it
       fig('justinian-i-stencil', [-0.68, 1.02, PANEL_Z + 0.2], { flat: true, show: [k(0, 0), ...fadeIn(7.4, 1), ...fadeOut(13.4, 1)] }),
-      fig(JUSTINIAN_BARE, [-0.28, 0, PANEL_Z + 0.14], { flat: true, show: fadeIn(13.8, 1.4) }),
+      fig(JUSTINIAN_BARE, [-0.28, 0, PANEL_Z + 0.14], { flat: true, show: fadeIn(15.6, 0.8) }),
       fig(courtier(25, 'scroll'), [0.95, 0, PANEL_Z - 0.1], { flat: true }),
       fig(guard(15, 'red'), [1.75, 0, PANEL_Z - 0.2], { flat: true }),
       ...green(PANEL_Z - 0.6),
     ],
     captions: [
-      say(0.8, 6.4, 'He sends for his sister’s son, born near Skopje about 482, and has him schooled in the capital.'),
-      say(7.5, 6.4, 'Justin cannot write, Procopius claims, and signs with a wooden stencil, a clerk guiding his hand.'),
-      say(14.3, 5.3, 'In 527 the old man crowns his nephew. Four months later Justinian rules alone.'),
+      say(0.8, 6.4, "He brings his sister's son to the capital for schooling. The boy was born near Skopje about 482."),
+      say(7.5, 6.4, "Procopius claims Justin can't write. A clerk guides his hand through a wooden stencil to sign his name."),
+      say(14.3, 5.3, 'Justin crowns his nephew in 527. In four months Justinian is sole emperor.'),
     ],
     still: 11,
     sources: ['Procopius, Secret History 6.11-19', 'Procopius, Buildings 4.1.17', 'John Malalas, Chronicle 17', 'Chronicon Paschale, year 527'],
@@ -121,8 +121,8 @@ export const OPENING: readonly Scene[] = [
     },
     cast: empressPanel(),
     captions: [
-      say(0.8, 6.6, 'About 525 he marries Theodora, once an actress, whose father kept the bears at the Hippodrome.'),
-      say(7.8, 6.6, 'The scandal of her youth comes from Procopius’s Secret History, a book of hate he never published.'),
+      say(0.8, 6.6, 'Around 525 he marries a former actress, Theodora. Her father tended the bears at the Hippodrome.'),
+      say(7.8, 6.6, "The scandals of her youth come from Procopius's Secret History. He never published that spiteful book."),
     ],
     still: 11,
     sources: ['Procopius, Secret History 9-10 (9.47-51 on the law)', 'Code of Justinian 5.4.23', 'John of Ephesus, Lives of the Eastern Saints 13', 'the mosaic of Theodora and her court in the apse of San Vitale, about 547'],

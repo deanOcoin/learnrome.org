@@ -69,9 +69,9 @@ export const ROAD: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.4, 'He spends more than half his reign on the road, and sees nearly every province, Britain to Egypt.'),
-      say(7.4, 6.2, 'He marches with the troops, Dio says, bareheaded in the German snow and the Egyptian sun.'),
-      say(14, 5.4, 'He eats their bacon and cheese, his biographer adds, and drinks their sour wine.'),
+      say(0.6, 6.4, 'He visits nearly every province from Britain to Egypt. Travel takes up over half his reign.'),
+      say(7.4, 6.2, 'Dio has him marching with the men, bareheaded in the snows of Germany and the sun of Egypt.'),
+      say(14, 5.4, 'His biographer says he shares their bacon and cheese and drinks the same sour wine.'),
     ],
     sources: ['Cassius Dio 69.9-11', 'Historia Augusta, Hadrian 10-13', "Hadrian's address to the army at Lambaesis (CIL VIII 2532)"],
   }),
@@ -101,8 +101,8 @@ export const ROAD: readonly Scene[] = [
     fx: [draft('hadrians-wall', [0, 0, -36.5], { h: 14, mode: 'right', dur: 8 })],
     captions: [
       title(0.6, 3.4, 'Britain, 122'),
-      say(1.2, 6.6, 'He orders a wall from sea to sea, eighty Roman miles, with a small fort and a gate at every mile.'),
-      say(8.4, 6.4, 'Three legions build it in about six years. People pass its gates to be watched and taxed.'),
+      say(1.2, 6.6, 'He orders a wall eighty Roman miles long, sea to sea. Every mile gets a small fort and gate.'),
+      say(8.4, 6.4, 'Three legions take about six years to build it. The gates let Rome watch and tax those who cross.'),
     ],
     still: 12,
     sources: ['Historia Augusta, Hadrian 11.2', 'RIB 1638 (a milecastle built for Hadrian under the governor Platorius Nepos)', "D. J. Breeze and B. Dobson, Hadrian's Wall (2000)"],
@@ -137,10 +137,10 @@ export const ROAD: readonly Scene[] = [
     captions: [
       title(0.6, 3.4, 'The Nile, October 130'),
       // "whom": without it "the young Greek Hadrian" reads as Hadrian, whom the beard scene calls the little Greek
-      say(1.2, 6.7, 'Antinous, the young Greek whom Hadrian loves, drowns in the Nile. Hadrian writes that he fell in.'),
-      say(8, 6.2, 'Dio believes it was a sacrifice. On the bank Hadrian founds a city in his name, Antinoopolis.'),
+      say(1.2, 6.7, 'Antinous, the young Greek Hadrian loves, drowns in the Nile. He fell in, Hadrian writes.'),
+      say(8, 6.2, 'Dio believes it was a sacrifice. On the bank Hadrian founds Antinoopolis, named for Antinous.'),
       // Dio 69.11.4: he declared he had seen a star, and gladly believed it was Antinous's soul
-      say(14.4, 5.6, "He says he saw a new star, Dio adds, and gladly hears it is the young man's soul."),
+      say(14.4, 5.6, "Hadrian reports a new star, Dio adds. He's glad to hear it's the young man's soul."),
     ],
     still: 17.4,
     sources: ['Cassius Dio 69.11', 'Historia Augusta, Hadrian 14.5-7', 'Pausanias 8.9.7-8'],

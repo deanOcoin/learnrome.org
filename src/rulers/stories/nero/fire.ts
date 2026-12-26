@@ -1,4 +1,4 @@
-import { army, burning, crowd, dolly, fig, fx, keys, lines, pushIn, stage, title } from '../../../stage/dsl';
+import { army, burning, crowd, dolly, fig, fx, keys, pushIn, say, stage, title } from '../../../stage/dsl';
 import type { CastSpec, FxSpec, Scene, Vec3 } from '../../../stage/script';
 import { GUARD, NERO, people } from './look';
 
@@ -10,17 +10,22 @@ import { GUARD, NERO, people } from './look';
  */
 
 /** an apartment block burning: the building, its flames and the smoke over it */
-function burningBlock(at: Vec3, h: number, face: 1 | -1 = 1): { cast: CastSpec; fx: FxSpec[] } {
+function burningBlock(at: Vec3, h: number, flame: number, face: 1 | -1 = 1): { cast: CastSpec; fx: FxSpec[] } {
+  // the fire climbs the upper stories, reaching the roofs as the music falls away
+  const spread = (y: number, z: number) => keys<Vec3>(
+    [0, [at[0] - face * h * 0.12, h * y, at[2] + z]],
+    [8.6, [at[0] + face * h * 0.1, h * (y + 0.16), at[2] + z], 'inOut'],
+  );
   return {
     cast: fig('insula', at, { h, face }),
     fx: [
-      fx('fire', [at[0], h * 0.55, at[2] + 0.5], { size: h * 0.45, width: h * 0.5, embers: 0.8 }),
-      fx('smoke', [at[0], h * 0.95, at[2]], { size: 5, height: 110, rise: 2.4, wind: 2.2, amount: 0.7 }),
+      fx('fire', spread(0.48, 0.5), { size: flame, width: h * 0.4, embers: 0.8 }),
+      fx('smoke', spread(0.48 + flame * 0.8 / h, 0.25), { size: flame * 0.6, height: 110, rise: 2.4, wind: 2.2, amount: 0.7 }),
     ],
   };
 }
 
-const BLOCKS = [burningBlock([-17, 0, -36], 20), burningBlock([-2, 0, -46], 22, -1), burningBlock([14, 0, -32], 18), burningBlock([31, 0, -50], 22, -1)];
+const BLOCKS = [burningBlock([-17, 0, -36], 20, 6), burningBlock([-2, 0, -46], 22, 11, -1), burningBlock([14, 0, -32], 18, 7), burningBlock([31, 0, -50], 22, 9, -1)];
 
 /** a torch on its pole in the night garden, and its light */
 const torch = (x: number, z: number): { cast: CastSpec; light: FxSpec } => ({
@@ -54,7 +59,11 @@ export const FIRE: readonly Scene[] = [
       army('crowd-person', [-22, 0, -12], 16, { kind: 'run', speed: 3, dir: [1, 0, 0.12], shape: 'scatter', gap: [1.8, 1.8], jitter: 0.6, seed: 9, variants: people(8, 40) }),
     ],
     fx: [...BLOCKS.flatMap((b) => b.fx), fx('glow', [0, 22, -60], { size: 70, strength: 0.5, colour: 'ember', flicker: 0.4 })],
-    captions: [title(0.6, 3.4, 'Rome, 19 July 64'), ...lines(1.2, 'Fire breaks out in the shops by the Circus Maximus. Through the crowded streets it burns for nine days.', 'Of Rome’s fourteen districts, three are leveled and seven badly damaged.')],
+    captions: [
+      title(0.6, 3.4, 'Rome, 19 July 64'),
+      say(1.2, 7, 'The shops by the Circus Maximus catch fire. For nine days flames spread through the crowded streets.'),
+      say(8.6, 5.8, 'Rome has fourteen districts. Fire levels three of them and badly damages seven.'),
+    ],
     // the nine days are the altars' own figure: Tacitus has six and then a second outbreak
     sources: ['Tacitus, Annals 15.38-41', 'Suetonius, Nero 38', 'Cassius Dio 62.16-18', 'an altar of the fire set up under Domitian (CIL VI 826)'],
   }),
@@ -99,12 +108,11 @@ export const FIRE: readonly Scene[] = [
       fx('smoke', [-70, 40, -500], { size: 30, height: 260, rise: 3, wind: 4, amount: 0.55 }),
       fx('smoke', [90, 40, -520], { size: 30, height: 260, rise: 3, wind: 4, amount: 0.55 }),
     ],
-    captions: lines(
-      0.8,
+    captions: [
       // Tacitus has him come back only when the fire nears his own house (Annals 15.39)
-      'Nero is at Antium when it starts. He comes back, opens his gardens to the homeless and brings in grain.',
-      'Still a rumor spreads, Tacitus says, that as Rome burned he sang of the fall of Troy.',
-    ),
+      say(0.8, 7, "The fire starts while Nero's in Antium. He returns, opens his gardens to the homeless and brings grain."),
+      say(8.2, 6.7, 'Yet Tacitus says a rumor spreads that Nero sang of the fall of Troy while Rome burned.'),
+    ],
     still: 12,
     sources: ['Tacitus, Annals 15.39', 'Suetonius, Nero 38', 'Cassius Dio 62.18'],
   }),
@@ -131,11 +139,10 @@ export const FIRE: readonly Scene[] = [
       fig({ kit: 'nero-greens', seed: 54 }, [8, 0, -15], { pose: 'stand', face: -1 }),
     ],
     fx: TORCHES.map((t) => t.light),
-    captions: lines(
-      0.8,
-      'To end talk that he set the fire, Tacitus says, Nero blames the Christians, a sect the crowd hates.',
-      'They are killed in his gardens as a show. Tacitus, who despises the sect, says the crowd pitied them.',
-    ),
+    captions: [
+      say(0.8, 7, 'Tacitus says Nero blames a sect the crowd hates, the Christians, to silence talk that he set the fire.'),
+      say(8.2, 7, 'Nero has them killed for show in his gardens. Even Tacitus, who despises them, says the crowd felt pity.'),
+    ],
     sources: ['Tacitus, Annals 15.44', 'Suetonius, Nero 16.2'],
   }),
 ];

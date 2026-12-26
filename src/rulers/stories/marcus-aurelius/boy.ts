@@ -33,7 +33,7 @@ export const BOY_SCENES: readonly Scene[] = [
     ],
     fx: [fx('glow', [-3.3, 2.05, -4.1], { size: 3.2, colour: 'fire', strength: 0.65, flicker: 0.35 })],
     captions: [
-      say(0.8, 6.8, 'At twelve, the Historia Augusta says, he puts on a philosopher’s rough cloak and sleeps on the floor.'),
+      say(0.8, 6.8, "At twelve Marcus wears a philosopher's rough cloak and sleeps on the floor, says the Historia Augusta."),
       quote(8.2, 5.8, 'From Diognetus: to want a plank bed and a hide, and all the rest of the Greek training.', 'Marcus, Meditations 1.6'),
     ],
     still: 10,
@@ -69,7 +69,7 @@ export const BOY_SCENES: readonly Scene[] = [
     ],
     fx: [fx('light-shaft', [6, 9, -6], { angle: -24, length: 12, width: 2.4, strength: 0.35, shafts: 2 })],
     captions: [
-      say(0.8, 7, 'Hadrian nicknames him Verissimus, truest, and in 138 makes Antoninus heir if he adopts Marcus and Lucius.'),
+      say(0.8, 7, "Hadrian nicknames him Verissimus, truest. In 138 he names Antoninus heir if he'll adopt Marcus and Lucius."),
       quote(8.2, 5.4, 'See that you are not made into a Caesar, not dyed in the purple. It happens.', 'Marcus, Meditations 6.30'),
     ],
     still: 6,

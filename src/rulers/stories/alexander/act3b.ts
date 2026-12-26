@@ -95,9 +95,9 @@ export const ACT3B: readonly Scene[] = [
     lit: [{ target: { polity: 'argead-macedon' }, from: 0.4, ink: 'accent' }],
     names: 'story',
     captions: [
-      say(0.6, 6.8, 'For three years he fights raids and sieges in Bactria and Sogdiana, now Afghanistan and Uzbekistan.'),
-      say(8, 6.8, 'At the Sogdian Rock the defenders laugh that he needs men with wings. His climbers are on top by dawn.'),
-      say(15.2, 6.8, 'He founds cities, Herat and Kandahar probably among them, and marries Roxane, a Sogdian noblewoman.'),
+      say(0.6, 6.8, "Across Bactria and Sogdiana he spends three years on raids and sieges, in today's Afghanistan and Uzbekistan."),
+      say(8, 6.8, "At the Sogdian Rock they jeer that he'll need men with wings. By dawn his climbers stand above them."),
+      say(15.2, 6.8, 'He founds cities, probably including Herat and Kandahar, and marries Roxane, a Sogdian noblewoman.'),
     ],
     sources: ['Arrian, Anabasis 3.23-4.22 (4.18.4-4.19.6 for the Rock and Roxane)', 'Curtius 7-8', 'Strabo 11.11.4'],
   }),
@@ -114,11 +114,11 @@ export const ACT3B: readonly Scene[] = [
       fig({ kit: 'lampstand', v: { kind: 'candelabrum' } }, [-5.2, 0, -0.8], { pose: 'burn' }),
       // Cleitus on his feet, the king's guard by the wall
       // the fall plays once and holds on its last frame (kneeling back); then he lies where he fell
-      fig(CLEITUS, [1.2, 0, 0], { face: -1, pose: keys([0, 'point'], [8.6, 'raise']), to: 9.2 }),
+      fig(CLEITUS, [1.2, 0, 0], { face: -1, pose: keys([0, 'point'], [8.6, 'raise']), to: 9.45 }),
       fig(CLEITUS, [1.2, 0, 0], { face: -1, pose: 'fall', from: 9.2, to: 10.4, show: fadeOut(10.2, 0.6) }),
-      fig(CLEITUS, [1.2, 0, 0], { face: -1, pose: 'lie', from: 10.3, show: fadeOut(10.2, 0.6) }),
+      fig(CLEITUS, [1.2, 0, 0], { face: -1, pose: 'lie', from: 10.15, show: fadeOut(10.2, 0.6) }),
       fig({ kit: 'phalangite', seed: 52 }, [-4.4, 0, -0.2], { pose: 'stand', h: 5.4, show: fadeOut(10.2, 0.6) }),
-      fig(ALEXANDER_PERSIAN, [-1.8, 0, 0.1], { to: 7.6 }),
+      fig(ALEXANDER_PERSIAN, [-1.8, 0, 0.1], { to: 7.85 }),
       fig(alexanderWith(ALEXANDER_PERSIAN, 'spear'), [-1.8, 0, 0.1], { pose: 'fight', from: 7.6, show: fadeOut(10.2, 0.6) }),
       // the morning after
       fig(ALEXANDER_PERSIAN, [-0.6, 0.42, -0.4], { pose: 'sit', from: 10.4, show: fadeIn(10.4, 0.8) }),
@@ -126,8 +126,8 @@ export const ACT3B: readonly Scene[] = [
     fx: [fx('glow', [-5.2, 2.2, -0.8], { size: 3.2, strength: 0.5, colour: 'fire', flicker: 0.35 })],
     captions: [
       title(0.6, 3.5, 'Maracanda, 328 BCE'),
-      say(1.2, 6.4, 'At a drinking party Cleitus, who saved his life at the Granicus, mocks his new Persian ways.'),
-      say(7.8, 6.2, "Drunk, Alexander snatches a guard's spear and kills him. Then he lies three days without food."),
+      say(1.2, 6.4, 'Over drinks Cleitus mocks his new Persian ways. This is the man who saved his life at the Granicus.'),
+      say(7.8, 6.2, "Drunk, Alexander grabs a guard's spear and kills Cleitus. He lies three days without eating."),
     ],
     sources: ['Arrian, Anabasis 4.8-9', 'Plutarch, Alexander 50-52', 'Curtius 8.1.19-8.2.12'],
   }),
@@ -173,8 +173,8 @@ export const ACT3B: readonly Scene[] = [
     ],
     captions: [
       title(0.8, 3.5, 'The Hydaspes, spring 326 BCE'),
-      say(1.6, 6.8, 'In a thunderstorm before dawn he crosses upstream, in boats and on rafts of hides stuffed with straw.'),
-      say(9.6, 6.4, 'What they take for the far bank is an island. They wade the last channel up to their chests.'),
+      say(1.6, 6.8, 'In a thunderstorm before dawn he crosses upstream. His men use boats and rafts of straw-stuffed hides.'),
+      say(9.6, 6.4, 'The far bank turns out to be an island. They wade the last channel chest-deep in water.'),
     ],
     sources: ['Arrian, Anabasis 5.9-13 (5.12.3-4 and 5.13.2-3)', 'Plutarch, Alexander 60.1-8 (his letter)', 'Curtius 8.13'],
   }),
@@ -193,9 +193,9 @@ export const ACT3B: readonly Scene[] = [
       fig(riding({ arm: 'reins', helmet: false }), [-1.2, 0, 0.2], { pose: 'stand', from: 8, show: fadeIn(8, 0.8) }),
     ],
     captions: [
-      say(0.8, 6.6, 'Porus holds the far bank with two hundred elephants, Arrian says. They trample men on both sides.'),
+      say(0.8, 6.6, 'Arrian puts two hundred elephants on the far bank with Porus. They trample men in both armies.'),
       quote(8.6, 3.8, 'Treat me like a king.', 'Porus, wounded and taken, asked how he wished to be treated (Arrian, Anabasis 5.19.2)'),
-      say(12.8, 3.8, 'Alexander gives him back his kingdom, and more.'),
+      say(12.8, 3.8, 'Alexander returns the kingdom and adds to it.'),
     ],
     sources: ['Arrian, Anabasis 5.14-19', 'Plutarch, Alexander 60', 'Diodorus 17.87-89', 'Curtius 8.14'],
   }),
@@ -210,8 +210,8 @@ export const ACT3B: readonly Scene[] = [
       fig(ALEXANDER, [-1.6, 0, 0.2], { pose: keys([0, 'stand'], [3.6, 'kneel']) }),
     ],
     captions: [
-      say(0.8, 6.2, 'Bucephalas dies after the battle, of age and toil, Arrian says. He is about thirty years old.'),
-      say(7.2, 3.8, 'He founds a city on the river and calls it Bucephala.'),
+      say(0.8, 6.2, 'After the battle Bucephalas dies, aged about thirty. Arrian says the years and the work wore him out.'),
+      say(7.2, 3.8, 'He founds a riverside city and calls it Bucephala.'),
     ],
     sources: ['Arrian, Anabasis 5.19.4-6', 'Plutarch, Alexander 61 (Onesicritus: of his wounds)', 'Diodorus 17.95.5'],
   }),
@@ -229,8 +229,8 @@ export const ACT3B: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'The Hyphasis, 326 BCE'),
-      say(1.2, 6.8, 'Here the army stops. Eight years from home, after seventy days of rain, Diodorus says, they will not go on.'),
-      say(8.4, 6.4, 'He shuts himself in his tent for three days, then turns back and sets up twelve altars there.'),
+      say(1.2, 6.8, "Eight years from home, the men refuse to march another step. Diodorus says it's rained for seventy days."),
+      say(8.4, 6.4, 'He shuts himself in his tent. Three days later he sets up twelve altars here and turns back.'),
     ],
     sources: ['Arrian, Anabasis 5.25-29 (5.27 for Coenus)', 'Diodorus 17.93-95 (17.94.3 for the rain)', 'Curtius 9.2-3', 'Plutarch, Alexander 62'],
   }),

@@ -772,13 +772,27 @@ export class SceneRig {
    * pose everything for scene time u. floor: the share of the screen's height at its foot that a
    * held drawing stands on (an upright screen in first person, held.ts); the stage draws it dark
    */
-  update(u: number, o: { aspect: number; calm: boolean; floor?: number }): void {
+  update(u: number, o: { aspect: number; height?: number; calm: boolean; floor?: number }): void {
     if (this.disposed) return;
     const cam = this.camera;
     const view = viewAt(this.cameraSpec, u, this.viewOpts(o.aspect, o.calm));
     this.lastView = view;
     this.floor = this.floored ? Math.max(0, Math.min(0.4, o.floor ?? 0)) : 0;
     applyView(cam, view, o.aspect, this.lens(o.aspect));
+    // on a short phone the figure and its source sit beside the emblem (player.css)
+    if (this.spec.kind === 'card' && this.spec.card.emblem && o.height && o.height <= 740) {
+      const p = cam.projectionMatrix.elements;
+      if (o.height <= 540 && o.aspect >= 1.25) {
+        p[8] = 0.63;
+        p[9] = 0.12;
+      } else {
+        // lift the emblem clear of the tallest panels, leaving the top row for the controls
+        p[0] *= 0.74;
+        p[5] *= 0.74;
+        p[9] = -0.29;
+      }
+      cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    }
     this.shared.uTime.value = u;
     cam.matrixWorld.extractBasis(this.right, this.up, this.fwd);
 

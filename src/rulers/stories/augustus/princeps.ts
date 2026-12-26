@@ -26,7 +26,7 @@ export const PRINCEPS_SCENES: readonly Scene[] = [
     captions: [
       title(0.6, 3.4, 'Rome, January 27 BCE'),
       quote(1.2, 7, 'I transferred the republic from my power to the control of the senate and the Roman people.', 'Augustus, Res Gestae 34'),
-      say(8.8, 6.4, 'The senate begs him to keep the provinces where the legions stand. He agrees, for ten years.'),
+      say(8.8, 6.4, 'The senate begs him to keep the provinces with legions under his command. He agrees to ten years.'),
     ],
     sources: ['Res Gestae 34.1', 'Cassius Dio 53.2-12', 'Strabo 17.3.25'],
   }),
@@ -48,7 +48,7 @@ export const PRINCEPS_SCENES: readonly Scene[] = [
     fx: [carve('QVO PRO MERITO MEO SENATVS CONSVLTO|AVGVSTVS APPELLATVS SVM', { from: 0.6, time: 5 })],
     captions: [
       quote(0.8, 6.6, 'For this the senate named me Augustus, and the doorposts of my house were dressed in laurel.', 'Augustus, Res Gestae 34'),
-      say(7.8, 6.4, 'Romulus was thought of, and dropped as too like a king. Augustus is a word for hallowed things.'),
+      say(7.8, 6.4, 'The name Romulus sounds too much like a king. They settle on Augustus, a word for sacred things.'),
     ],
     sources: ['Res Gestae 34.2', 'Suetonius, Augustus 7.2', 'Cassius Dio 53.16.6-8', 'Ovid, Fasti 1.587-616'],
   }),

@@ -1,4 +1,4 @@
-import { army, card, dolly, fig, fx, globe, k, keys, lines, quote, say, stage, title } from '../../../stage/dsl';
+import { army, card, dolly, fig, fx, globe, k, keys, quote, say, stage, title } from '../../../stage/dsl';
 import type { ArtRef, Scene, Vec3 } from '../../../stage/script';
 import { ANTIOCH, ARGENTORATUM, CONSTANTINOPLE, LUTETIA, MEDIOLANUM, MOPSUCRENAE, NAISSUS, people, REMI, RIDER, sheet, SIRMIUM, SOLDIERS, TARSUS, VIENNA } from './look';
 
@@ -30,7 +30,7 @@ export const GAUL: readonly Scene[] = [
     names: 'story',
     captions: [
       quote(0.6, 4.2, 'Purple death and mighty fate seized him.', 'Julian in his new purple, quoting the Iliad (Ammianus 15.8.17)'),
-      say(5.3, 6.4, 'The emperor Constantius makes his bookish cousin Caesar, and sends him to Gaul.'),
+      say(5.3, 6.4, 'Emperor Constantius gives his bookish cousin the rank of Caesar and sends him to Gaul.'),
     ],
     still: 10.6,
     sources: ['Ammianus Marcellinus 15.8', 'Julian, Letter to the Athenians 277a-278a', 'Zosimus 3.1-3'],
@@ -57,7 +57,8 @@ export const GAUL: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Argentoratum (Strasbourg), 357'),
-      ...lines(0.8, 'Ammianus puts 13,000 Romans against 35,000 Alamanni.', 'When his cavalry breaks, he rides to it under his dragon standard and turns it.'),
+      say(0.8, 4.5, "By Ammianus's count, 13,000 Romans face 35,000 Alamanni."),
+      say(5.7, 6.3, 'His cavalry breaks. Under his dragon standard Julian rides out and turns the men back.'),
     ],
     still: 10.5,
     sources: ['Ammianus Marcellinus 16.12', 'Libanius, Oration 18.53-62', 'Julian, Letter to the Athenians 279a-c'],
@@ -74,7 +75,7 @@ export const GAUL: readonly Scene[] = [
         note: 'Rome lost 243 soldiers and four officers, he says. More Alamanni drowned in the Rhine than anyone could count.',
       },
     },
-    captions: [say(0.8, 5.8, 'Their king, Chnodomar, is taken alive. He ends his days a captive in Rome.')],
+    captions: [say(0.8, 5.8, 'The Romans take Chnodomar, king of the Alamanni, alive. He dies a captive in Rome.')],
     sources: ['Ammianus Marcellinus 16.12.60-66'],
   }),
 
@@ -108,7 +109,8 @@ export const GAUL: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Lutetia (Paris), 360'),
-      ...lines(0.8, 'Ordered east to Constantius’s Persian war, his soldiers refuse to go.', 'Raised on a shield, he is hailed Augustus and crowned with a soldier’s neck chain.'),
+      say(0.8, 5.6, "Constantius orders the troops east to fight Persia. Julian's men refuse."),
+      say(6.8, 6.5, "They hoist Julian on a shield and hail him Augustus. A soldier's neck chain serves as a crown."),
     ],
     still: 10.6,
     sources: ['Ammianus Marcellinus 20.4.1-18', 'Julian, Letter to the Athenians 283a-285d', 'Zosimus 3.9'],
@@ -130,7 +132,10 @@ export const GAUL: readonly Scene[] = [
       { id: 'constantinople', at: CONSTANTINOPLE, text: 'Constantinople', glyph: 'crown', from: 10.8 },
     ],
     names: 'story',
-    captions: lines(0.6, 'In 361 he marches east down the Danube to fight Constantius for the empire.', 'Constantius, marching to meet him, dies of a fever in Cilicia, and is said to name Julian heir.'),
+    captions: [
+      say(0.6, 6, 'In 361 Julian marches east along the Danube to wrest the empire from Constantius.'),
+      say(7, 7, 'Marching to meet him, Constantius dies of fever in Cilicia. They say he named Julian heir.'),
+    ],
     still: 11.6,
     sources: ['Ammianus Marcellinus 21.8-21.15.5 and 22.2', 'Zosimus 3.10-11', 'Julian, Letter 8 (to Maximus)'],
   }),

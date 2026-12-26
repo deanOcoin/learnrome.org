@@ -49,7 +49,7 @@ export const SEJANUS_SCENES: readonly Scene[] = [
       ...ground('floor', -2.6, 8),
     ],
     captions: [
-      say(0.8, 6.2, 'Sejanus, prefect of the guard, gathers its nine cohorts into one camp at the edge of Rome.'),
+      say(0.8, 6.2, "Sejanus, the guard's prefect, brings all nine cohorts together in one camp on the edge of Rome."),
       quote(7.6, 4.6, 'My partner in my labors.', 'Tiberius on Sejanus, in Tacitus (Annals 4.2)'),
     ],
     sources: ['Tacitus, Annals 4.1-3', 'Suetonius, Tiberius 37.1', 'Cassius Dio 57.19.6'],
@@ -75,8 +75,8 @@ export const SEJANUS_SCENES: readonly Scene[] = [
       ...ground('sea', -0.6, 3, -0.14, true),
     ],
     captions: [
-      say(0.8, 6.4, 'In 26 he leaves Rome for good. From Capri he rules by letter, and in Rome Sejanus speaks for him.'),
-      say(7.5, 6.4, 'Suetonius fills the island with vices. He writes ninety years later, from gossip no one could check.'),
+      say(0.8, 6.4, 'Tiberius quits Rome for good in 26. From Capri he governs by letter. Sejanus speaks for him in Rome.'),
+      say(7.5, 6.4, "Suetonius tells lurid tales of Capri. He's writing ninety years later, using gossip nobody can check."),
     ],
     sources: ['Tacitus, Annals 4.57-59 and 4.67', 'Suetonius, Tiberius 39-45', 'Cassius Dio 58.1-5'],
     still: 8,
@@ -106,9 +106,9 @@ export const SEJANUS_SCENES: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Rome, 18 October 31'),
-      say(1.2, 6.2, 'Sejanus comes to the senate expecting new honors. A long letter from Capri is read out.'),
-      say(7.7, 6.6, 'It wanders, Dio says, from a word against Sejanus to other business and back. The men by him edge away.'),
-      say(14.6, 6.3, 'It ends by ordering his arrest. He is strangled the same day, and the crowd pulls down his statues.'),
+      say(1.2, 6.2, 'Sejanus expects new honors in the senate. The senators hear a long letter from Capri.'),
+      say(7.7, 6.6, 'The letter wanders from criticism of Sejanus to other business and back, says Dio. Men near him edge away.'),
+      say(14.6, 6.3, "The last lines order his arrest. That day he's strangled and the crowd tears down his statues."),
     ],
     sources: ['Cassius Dio 58.9-11', 'Juvenal, Satires 10.56-107', 'Suetonius, Tiberius 65'],
     still: 13.5,
@@ -141,11 +141,15 @@ export const SEJANUS_SCENES: readonly Scene[] = [
     fx: [
       fx('fire', [-9, -1.4, -120], { size: 2.6, width: 1.8, embers: 0.3, glow: 1 }, { from: 0.8 }),
       fx('fire', [-24, -1.4, -125], { size: 2.6, width: 1.8, embers: 0.3, glow: 1 }, { from: 2.6 }),
-      fx('fire', [-40, -1.4, -130], { size: 2.8, width: 2, embers: 0.3, glow: 0.9 }, { from: 4.4 }),
+      fx('fire', [-37, -1.4, -130], { size: 2.8, width: 2, embers: 0.3, glow: 0.9 }, { from: 4.4 }),
+      // a little light reaches the water below each signal
+      fx('glow', [-9, -4, -119], { size: 3.6, colour: 'fire', strength: 0.36, flicker: 0.45 }, { from: 0.8 }),
+      fx('glow', [-24, -4, -124], { size: 3.6, colour: 'fire', strength: 0.36, flicker: 0.45 }, { from: 2.6 }),
+      fx('glow', [-37, -4, -129], { size: 3.6, colour: 'fire', strength: 0.36, flicker: 0.45 }, { from: 4.4 }),
     ],
     captions: [
-      say(0.6, 4.7, 'Across the water the signals he ordered are lit, one for each thing done.'),
-      say(5.5, 5.8, 'Sejanus’s young children are put to death after him, and the hunt for his friends begins.'),
+      say(0.6, 4.7, 'Across the water the signals Tiberius ordered flare up, one for each deed.'),
+      say(5.5, 5.8, "They execute Sejanus's young children too. Then they begin hunting down his friends."),
     ],
     sources: ['Suetonius, Tiberius 61 and 65', 'Tacitus, Annals 5.9 and 6.2-4', 'Cassius Dio 58.11-12'],
     still: 7,

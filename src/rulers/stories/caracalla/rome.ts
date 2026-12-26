@@ -32,9 +32,9 @@ export const ROME_SCENES: readonly Scene[] = [
     lit: WAVE,
     names: 'none',
     captions: [
-      say(0.6, 6.6, 'In 212 an edict makes nearly every free person in the empire a Roman citizen, millions at a stroke.'),
-      say(7.6, 6, 'Dio says it was for the money. Only citizens pay the inheritance tax, and he doubles it.'),
-      aside(13.8, 4.8, 'A papyrus copy thanks the gods for saving him, it seems from Geta’s ‘plot’.'),
+      say(0.6, 6.6, 'An edict in 212 gives Roman citizenship to millions, nearly every free person in the empire.'),
+      say(7.6, 6, "Only citizens pay the inheritance tax. Caracalla doubles it. That's his motive, Dio says."),
+      aside(13.8, 4.8, "A papyrus thanks the gods for his escape, apparently from Geta's alleged plot."),
     ],
     sources: ['Cassius Dio 78.9.4-6', 'Ulpian, Digest 1.5.17', 'Papyrus Giessen 40 (the edict in Greek)', 'Mary Beard, SPQR (2015)'],
   }),
@@ -65,8 +65,8 @@ export const ROME_SCENES: readonly Scene[] = [
       title(0.6, 3.2, 'Rome, 216'),
       // the gardens and libraries in the outer ring came later (Historia Augusta, Elagabalus 17.8-9 and
       // Severus Alexander 25.6), so the opening of 216 is the main block alone
-      say(1.0, 6.8, 'His baths open in 216, the grandest Rome has seen, with hot and cold halls, pools and exercise yards.'),
-      say(8.2, 5.8, 'Olympiodorus, writing two centuries later, counts 1,600 marble seats for the bathers.'),
+      say(1.0, 6.8, "In 216 he opens Rome's grandest baths yet, with pools, exercise yards and halls both hot and cold."),
+      say(8.2, 5.8, 'Writing two centuries later, Olympiodorus counts 1,600 seats for bathers, all of marble.'),
     ],
     sources: [
       'Olympiodorus of Thebes, fragment 41.1 (Blockley), in Photius, Bibliotheca 80',

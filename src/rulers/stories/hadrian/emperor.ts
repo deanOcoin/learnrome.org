@@ -49,8 +49,8 @@ export const EMPEROR: readonly Scene[] = [
     // the still shows the east already given back
     still: 12,
     captions: [
-      say(0.6, 7, 'August 117. Trajan dies, and letters signed by his widow name Hadrian his heir. Dio thinks it was staged.'),
-      say(8, 6.2, 'At Antioch the new emperor gives Mesopotamia and Assyria back to Parthia within weeks.'),
+      say(0.6, 7, 'Trajan dies in August 117. Letters signed by his widow name Hadrian as heir. Dio suspects a ruse.'),
+      say(8, 6.2, 'Within weeks Hadrian, now emperor at Antioch, hands Mesopotamia and Assyria back to Parthia.'),
     ],
     sources: ['Cassius Dio 68.33 and 69.1', 'Historia Augusta, Hadrian 4-5', 'Eutropius 8.6'],
   }),
@@ -63,8 +63,8 @@ export const EMPEROR: readonly Scene[] = [
     cast: ROW,
     fx: [draft('coin', [7.6, 1.75, -6], { h: 3.6, mode: 'radial', opts: HIS, from: 2.2, dur: 3, ghost: 0.22 })],
     captions: [
-      say(0.8, 6.6, 'Emperors have shaved for a century and a half. Hadrian, called the little Greek, wears a full beard.'),
-      aside(7.8, 5.6, "A philosopher's beard, many think. His biographer says it hid blemishes."),
+      say(0.8, 6.6, 'For a century and a half emperors have shaved. Hadrian, nicknamed the little Greek, has a full beard.'),
+      aside(7.8, 5.6, "Many see a philosopher's beard. His biographer says it covered up blemishes."),
     ],
     still: 11,
     sources: ['Historia Augusta, Hadrian 1.5 and 26.1', 'Roman Imperial Coinage II (Hadrian)', 'P. Zanker, The Mask of Socrates (1995)'],

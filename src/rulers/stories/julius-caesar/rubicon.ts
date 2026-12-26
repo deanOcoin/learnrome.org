@@ -68,8 +68,8 @@ export const RUBICON: readonly Scene[] = [
     lit: [{ target: { region: 'cisalpina' }, from: 1, ink: 'rome' }],
     names: 'story',
     captions: [
-      say(0.6, 6.4, 'His command is running out, and his enemies have promised to prosecute him the day it does.'),
-      say(7.4, 6.2, 'The senate votes 370 to 22 for him and Pompey both to disarm. The twenty-two get their way.'),
+      say(0.6, 6.4, "Caesar's command is nearly up. His enemies promise to prosecute him the day it ends."),
+      say(7.4, 6.2, 'The senate votes 370 to 22 to disarm both Pompey and Caesar. The twenty-two prevail.'),
     ],
     sources: ['Appian, Civil Wars 2.30-33', 'Suetonius, Caesar 30-31', 'Caesar, Civil War 1.1-7'],
   }),
@@ -88,8 +88,8 @@ export const RUBICON: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.6, 'The Rubicon, January 49 BCE'),
-      say(1.4, 6.6, 'A January night. The Thirteenth Legion waits at a small stream, the edge of his province.'),
-      say(8.6, 6.4, 'Beyond it is Italy. A general who crosses into Italy with an army becomes a public enemy.'),
+      say(1.4, 6.6, "On a January night the Thirteenth Legion waits by a little stream at the edge of Caesar's province."),
+      say(8.6, 6.4, 'Across that water lies Italy. A general who takes his army over the line becomes a public enemy.'),
     ],
     sources: ['Plutarch, Caesar 32', 'Suetonius, Caesar 31-32', 'Appian, Civil Wars 2.35'],
   }),
@@ -120,7 +120,7 @@ export const RUBICON: readonly Scene[] = [
     captions: [
       quote(0.6, 7, 'If I hold back from this crossing, my friends, it will ruin me. If I cross, it will ruin everyone.', 'Caesar at the river as Appian tells it (Civil Wars 2.35)'),
       quote(8.2, 4.6, 'The die is cast.', 'Caesar, in Suetonius (Caesar 32); Plutarch has it in Greek, a line from the poet Menander'),
-      say(13.2, 5.6, 'He marches on through the night and takes Ariminum before dawn, Plutarch says.'),
+      say(13.2, 5.6, 'Plutarch says they march through the night. Before dawn Caesar holds Ariminum.'),
     ],
     sources: ['Suetonius, Caesar 31-32', 'Plutarch, Caesar 32 and Pompey 60', 'Appian, Civil Wars 2.35', 'Lucan, Civil War 1.183-227'],
   }),

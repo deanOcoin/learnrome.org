@@ -39,8 +39,8 @@ export const HERCULES_SCENES: readonly Scene[] = [
       fig(HERCULES, [k(0, [-7.4, 0, -8]), k(15.6, [-1.2, 0, -8], 'linear')], { pose: 'walk', motion: { kind: 'walk', speed: 0.4 } }),
     ],
     captions: [
-      say(0.8, 6.8, "He calls himself Hercules, son of Jupiter, Herodian says, and goes about in a lion's skin with a club."),
-      say(8.2, 6.8, 'On the colossus by the amphitheater he puts his own head, Dio says, with a club and a bronze lion.'),
+      say(0.8, 6.8, "In a lion's skin, club in hand, he calls himself Hercules, son of Jupiter, Herodian tells us."),
+      say(8.2, 6.8, 'On the colossus beside the amphitheater he sets a club, a bronze lion and his own head, Dio says.'),
     ],
     still: 13,
     sources: ['Herodian 1.14.8', 'Cassius Dio 73.15.2-6 and 73.22.3', 'Historia Augusta, Commodus 17.9-10'],
@@ -57,8 +57,8 @@ export const HERCULES_SCENES: readonly Scene[] = [
     // close over Rome, its new name on it
     still: 12,
     captions: [
-      say(0.6, 6.4, 'He renames Rome itself Colonia Commodiana, his colony, Dio says, and the legions Commodian.'),
-      say(7.4, 6.4, 'The months take his twelve names: Amazonius, Invictus, Felix, Pius, Herculeus and the rest.'),
+      say(0.6, 6.4, 'The legions become Commodian. Dio says he names Rome itself Colonia Commodiana, his colony.'),
+      say(7.4, 6.4, 'He gives the months his twelve names, including Amazonius, Invictus, Felix, Pius and Herculeus.'),
     ],
     sources: ['Cassius Dio 73.15.2-5', 'Historia Augusta, Commodus 8.6-9 and 11.8'],
   }),

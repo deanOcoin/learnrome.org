@@ -1,4 +1,4 @@
-import { army, fig, fx, globe, k, lines, quote, stage, still } from '../../../stage/dsl';
+import { army, fig, fx, globe, k, quote, say, stage, still } from '../../../stage/dsl';
 import type { Scene } from '../../../stage/script';
 import { AT } from './column';
 
@@ -49,11 +49,10 @@ export const EAST: readonly Scene[] = [
       { target: { region: 'corduene' }, from: 12.5, ink: 'rome', pulse: true },
     ],
     names: 'story',
-    captions: lines(
-      0.6,
-      'In 113 Parthia crowns its own man in Armenia. Trajan, sixty, refuses every offer and marches.',
-      'Armenia and Mesopotamia become provinces. In 116 Ctesiphon falls, and he sails down to the Gulf.',
-    ),
+    captions: [
+      say(0.6, 7, "In 113 Parthia puts its man on Armenia's throne. Trajan, now sixty, rejects every offer and marches."),
+      say(8, 7, 'Rome makes Armenia and Mesopotamia provinces. Ctesiphon falls in 116. Trajan sails down to the Gulf.'),
+    ],
     sources: ['Cassius Dio 68.17-28', 'Eutropius 8.3'],
   }),
 
@@ -68,23 +67,22 @@ export const EAST: readonly Scene[] = [
       weather: { kind: 'mist', amount: 0.3 },
       light: { from: 'right' },
     },
-    camera: { ...still([0, 1.7, 12], [1, 2.6, -60], 44), rig: { kind: 'stand', amount: 0.5 }, keep: [40, 12] },
+    camera: { ...still([0, 1.7, 12], [1, 5.4, -60], 44), rig: { kind: 'stand', amount: 0.5 }, keep: [40, 12] },
     cast: [
-      fig({ kit: 'liburnian', v: { sail: true } }, [k(0, [3, 0, -26]), k(15, [8, 0, -105], 'linear')], { motion: { kind: 'float', speed: 0.18, amount: 0.25 } }),
+      fig('merchant', [k(0, [-2, 0, -34]), k(15, [12, 0, -90], 'linear')], { h: 15, pose: 'sway', motion: { kind: 'float', speed: 0.18, amount: 0.25 } }),
       fig('liburnian', [-60, 0, -240], { face: -1, h: 9, motion: { kind: 'float', speed: 0.12, amount: 0.2 } }),
-      fig('birds', [k(0, [-14, 10, -50]), k(15, [16, 12, -70], 'linear')], { pose: 'fly' }),
+      fig('birds', [k(0, [-16, 18, -50]), k(15, [18, 20, -70], 'linear')], { pose: 'fly' }),
       fig('tree-palm', [-6.8, 0, -1], { pose: 'sway', h: 11 }),
       fig('tree-palm', [-12, 0, -14], { pose: 'sway', h: 13, face: -1 }),
       fig('tree-palm', [7.6, 0, -1.5], { pose: 'sway', h: 12, face: -1 }),
       fig('reeds', [-3.4, 0, 6.5], { pose: 'sway', h: 2.2 }),
       fig('reeds', [4.4, 0, 5.6], { pose: 'sway', h: 1.9, face: -1 }),
     ],
-    fx: [fx('ripples', [3, 0, -26], { size: 8, every: 1.8 })],
-    captions: lines(
-      0.8,
-      'On the shore of the Gulf, Trajan watches a merchant ship set out for India.',
-      'He would cross to India too, he says, if he were young. Dio says he is thinking of Alexander.',
-    ).map((c) => ({ ...c, dur: Math.min(7, c.dur + 0.4) })),
+    fx: [fx('ripples', [-2, 0, -34], { size: 8, every: 1.8 }, { to: 4 })],
+    captions: [
+      say(0.8, 6, 'A merchant ship sets out for India. Trajan watches from the shore of the Gulf.'),
+      say(7.2, 7, "If he were young, he says, he'd sail to India too. Dio tells us he's thinking of Alexander."),
+    ].map((c) => ({ ...c, dur: Math.min(7, c.dur + 0.4) })),
     still: 8,
     sources: ['Cassius Dio 68.29.1'],
   }),
@@ -111,11 +109,10 @@ export const EAST: readonly Scene[] = [
       { target: { region: 'mesopotamia-north' }, from: 0.6, ink: 'rival', pulse: true },
     ],
     names: 'story',
-    captions: lines(
-      0.6,
-      'Behind him the new provinces rise, city after city. Seleucia is retaken and burned.',
-      'In Cyrene, Egypt and Cyprus the Jewish communities rise, in a war of massacre on both sides.',
-    ),
+    captions: [
+      say(0.6, 6.5, 'Behind him, one city after another rebels in the new provinces. His troops retake Seleucia and burn it.'),
+      say(7.5, 7, 'Jewish communities revolt in Cyrene, Egypt and Cyprus. Both sides commit massacres.'),
+    ],
     sources: ['Cassius Dio 68.29-32', 'Eusebius, Church History 4.2'],
   }),
 
@@ -142,11 +139,10 @@ export const EAST: readonly Scene[] = [
       fig('cavalry', [-21.4, 0, -7.4], { pose: 'walk', motion: { kind: 'walk', speed: 1.6, dir: [1, 0, 0] } }),
     ],
     fx: [fx('arrows', [0, 0, 0], { from: [0, 11.2, -46.8], to: [-1, 0.5, -7], n: 22, volleys: 2, every: 3, flight: 1.7, height: 8, spread: 5 }, { from: 7.2 })],
-    captions: lines(
-      0.6,
-      'At Hatra, Dio says, Trajan rides past the walls without his purple, so as not to be known.',
-      'His gray hair gives him away. The archers miss him, and kill the trooper at his side.',
-    ),
+    captions: [
+      say(0.6, 7, 'At Hatra, Dio says, Trajan leaves off his imperial purple to ride past the walls unrecognized.'),
+      say(8, 6.7, 'His gray hair betrays him. The archers miss Trajan and kill the trooper riding beside him.'),
+    ],
     sources: ['Cassius Dio 68.31'],
   }),
 
@@ -165,11 +161,10 @@ export const EAST: readonly Scene[] = [
       { id: 'selinus', at: SELINUS, text: 'Selinus', glyph: 'death', from: 7.5 },
     ],
     names: 'story',
-    captions: lines(
-      0.6,
-      'Ill, he sets out for Rome. In August 117 a stroke kills him at Selinus, on the coast of Cilicia.',
-      'Only as he dies is his adoption of Hadrian made known, in letters signed by his wife, Plotina.',
-    ),
+    captions: [
+      say(0.6, 7, 'Sick, Trajan heads for Rome. A stroke kills him in August 117 at Selinus on the coast of Cilicia.'),
+      say(8, 7, "Only as he lies dying do letters signed by his wife Plotina announce he's adopted Hadrian."),
+    ],
     sources: ['Cassius Dio 68.33', 'Cassius Dio 69.1', 'Historia Augusta, Hadrian 4'],
   }),
 
@@ -188,12 +183,11 @@ export const EAST: readonly Scene[] = [
       { target: { polity: 'parthia' }, from: 9, ink: 'rival' },
     ],
     names: 'story',
-    captions: lines(
-      0.6,
-      "At Trajan's death the empire runs from Britain to the Persian Gulf, larger than ever before.",
-      'Within weeks Hadrian hands Mesopotamia and Assyria back to Parthia.',
-      'The famous map of Rome at its largest lasts about three years.',
-    ),
+    captions: [
+      say(0.6, 7, 'When Trajan dies, Rome rules more land than ever, from Britain all the way to the Persian Gulf.'),
+      say(8, 5.5, 'It takes Hadrian only weeks to return Mesopotamia and Assyria to Parthia.'),
+      say(13.9, 5.1, 'The map we know so well, Rome at its largest, lasts about three years.'),
+    ],
     sources: ['Historia Augusta, Hadrian 5.3', 'Eutropius 8.6', 'Cassius Dio 68.33', 'R. Taagepera, "Size and duration of empires" (1979)'],
   }),
 
@@ -220,7 +214,7 @@ export const EAST: readonly Scene[] = [
     cast: [fig('library', [-17, 0, -7], { h: 15 }), fig('library', [17, 0, -7], { h: 15, face: -1 })],
     fx: [fx('trajan-column', AT), fx('glow', [0, 1.3, 3.2], { size: 3, strength: 0.4, colour: 'fire', flicker: 0.2 }, { from: 9 })],
     captions: [
-      ...lines(0.6, 'His ashes come home in a golden urn, and are laid in the foot of his column.'),
+      say(0.6, 6.1, "They bring Trajan's ashes home in a golden urn and set it inside the base of his column."),
       quote(8.2, 7, '*Felicior Augusto, melior Traiano.* Luckier than Augustus, better than Trajan.', 'the Senate to each new emperor, 250 years on (Eutropius 8.5)'),
     ],
     sources: ['Eutropius 8.5', 'Cassius Dio 69.2.3'],

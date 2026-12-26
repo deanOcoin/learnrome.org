@@ -289,6 +289,15 @@
   font-size: 12.5px;
   line-height: 1.4;
 }
+/* five lines between the top bar and a folded reading on a short phone */
+@media (max-width: 639px) and (max-height: 360px) and (orientation: landscape) {
+  .time-lens-strip.time-lens-strip-line {
+    padding: 5px 8px;
+  }
+  .time-lens-strip-line .time-lens-line {
+    line-height: 1.25;
+  }
+}
 /* no room for a line anywhere on a phone's map (a glass a hundred px across): the strip stays for a
    screen reader alone, rather than over the readout */
 .time-lens-strip.time-lens-strip-unseen {

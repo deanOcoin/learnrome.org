@@ -16,7 +16,7 @@ const ROOF: Vec3 = [HOUSE_AT[0] - HOUSE_H * 1.5 * (0.5 - 1 / 3), HOUSE_H * 0.863
 export const OPENING: readonly Scene[] = [
   stage('tile', 10, {
     chapter: 'A tile in Argos',
-    still: 8.2,
+    still: 7.5,
     set: streets(),
     // up from the fight in the street to the roof over it, where she lifts the tile. a phone's tall
     // view keeps the fight below her at the end
@@ -37,7 +37,7 @@ export const OPENING: readonly Scene[] = [
       fig({ ...GREEK, seed: 11 }, [0.2, 0, -8.1], { pose: 'fight' }),
       army(PIKEMAN, [-5.4, 0, -8.8], 4, { kind: 'stand', pose: 'fight', shape: 'line', gap: [1.1, 0], seed: 4 }),
     ],
-    captions: [title(0.5, 3.2, 'Argos, 272 BCE'), say(1.1, 7, 'On a roof in Argos an old woman lifts a tile. In the street below, her son is fighting a king.')],
+    captions: [title(0.5, 3.2, 'Argos, 272 BCE'), say(1.1, 7, 'An old woman looks down from a roof in Argos. Her son is fighting a king. She lifts a tile.')],
     sources: ['Plutarch, Pyrrhus 34', 'Pausanias 1.13.8'],
   }),
 
@@ -55,17 +55,17 @@ export const OPENING: readonly Scene[] = [
       // Alexander in bronze on his pedestal, the spear raised, as Lysippus made him
       fig({ kit: 'statue-hero', v: { holds: 'spear' } }, [-2.8, 0, -12], { h: 4.8 }),
       // the king looks up at him, then turns and goes to war at the head of his men
-      fig(PYRRHUS_SHIELD, [0, 0, -7.6], { face: -1, to: 6.6 }),
+      fig(PYRRHUS_SHIELD, [0, 0, -7.6], { face: -1, show: keys([0, 1], [6.6, 0, 'hold']) }),
       // a steady pace, as his men keep (eased, he would reach three times theirs mid-way)
-      fig(PYRRHUS_SHIELD, keys<Vec3>([6.6, [0, 0, -7.6]], [15, [7.4, 0, -7.6], 'linear']), { pose: 'march', motion: { kind: 'march', speed: 0.9 }, from: 6.6 }),
+      fig(PYRRHUS_SHIELD, keys<Vec3>([6.6, [0, 0, -7.6]], [15, [7.4, 0, -7.6], 'linear']), { pose: 'march', motion: { kind: 'march', speed: 0.9 }, show: keys([0, 0], [6.6, 1, 'hold']) }),
       // his men march in from the left while he looks, so they come up behind him rather than
       // appearing there (at 6.6 they stand where they used to begin: -12.54 + 0.9 x 6.6 = -6.6)
       army(PIKEMAN, [-12.54, 0, -9.2], 8, { kind: 'march', rows: 2, gap: [1.2, 1.1], speed: 0.9, seed: 21 }),
       army({ ...GREEK, seed: 5 }, [-12.6, 0, -8.6], 4, { kind: 'march', shape: 'line', gap: [1.3, 0], speed: 0.9, seed: 22, from: 6.6 }),
     ],
     captions: [
-      say(0.8, 6, 'Pyrrhus of Epirus, a second cousin of Alexander the Great, is first made king at twelve.'),
-      say(7.2, 7, "The other kings copy Alexander's purple and the tilt of his head, Plutarch says. Pyrrhus copies him in battle."),
+      say(0.8, 6, 'At twelve Pyrrhus first takes the throne of Epirus. Alexander the Great is his second cousin.'),
+      say(7.2, 7, "Kings imitate Alexander's purple and the tilt of his head. Pyrrhus fights like him, Plutarch says."),
     ],
     sources: ['Plutarch, Pyrrhus 1-4 and 8', 'Justin 17.3'],
   }),
@@ -93,7 +93,7 @@ export const OPENING: readonly Scene[] = [
       fig({ kit: 'lampstand', pose: 'burn', seed: 3 }, [3.6, 0, -5.6]),
     ],
     captions: [
-      say(0.6, 6.8, 'His adviser Cineas asks what comes after beating Rome. All Italy, he says. Then Sicily, Carthage, Greece.'),
+      say(0.6, 6.8, 'His adviser Cineas asks what comes after Rome falls. All Italy, says Pyrrhus. Then Sicily, Carthage, Greece.'),
       quote(7.8, 4.6, 'Then, my friend, we shall rest, and drink every day, and talk.', 'Pyrrhus as Plutarch tells it, laughing (Pyrrhus 14)'),
       quote(13.2, 3.8, 'What stops us doing that now?', 'Cineas (Plutarch, Pyrrhus 14)'),
     ],

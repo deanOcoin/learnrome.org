@@ -86,8 +86,8 @@ export const ACT1: readonly Scene[] = [
     ],
     captions: [
       title(0.8, 3.5, 'Macedon, 356 to 323 BCE'),
-      say(1.4, 6.6, 'He leads his army from Greece to India, and is dead at thirty-two.'),
-      aside(8.4, 7, 'His soberest historian, Arrian, writes four centuries later from the lost memoirs of Ptolemy and Aristobulus.'),
+      say(1.4, 6.6, "Alexander marches an army from Greece to India. At thirty-two he's dead."),
+      aside(8.4, 7, 'Arrian, our most careful guide, writes four centuries later from the lost memoirs of Ptolemy and Aristobulus.'),
     ],
     sources: ['Arrian, Anabasis 7.28.1 and preface 1-2 (Ptolemy and Aristobulus)', 'Plutarch, Alexander 75-77'],
   }),
@@ -115,8 +115,8 @@ export const ACT1: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'Pella, summer 356 BCE'),
-      say(1.4, 6.8, 'On one day, Plutarch says, Philip hears of a victory, an Olympic win for his racehorse, and a son.'),
-      aside(8.4, 4.6, 'That day, the story goes, the temple of Artemis at Ephesus burns.'),
+      say(1.4, 6.8, "One day brings Philip news of a victory, an Olympic win for his racehorse and a son's birth, Plutarch says."),
+      aside(8.4, 4.6, 'That same day, they say, the temple of Artemis burns at Ephesus.'),
     ],
     sources: ['Plutarch, Alexander 3.5-3.8', 'Justin 12.16'],
   }),
@@ -135,8 +135,8 @@ export const ACT1: readonly Scene[] = [
       fig({ kit: 'crowd-person', seed: 4 }, [2.8, 0, -0.3], { pose: 'kneel', face: -1 }),
     ],
     captions: [
-      say(0.8, 6.6, 'When the boy is about twelve, a Thessalian offers Philip a black horse for thirteen talents.'),
-      say(7.8, 5, "No one can mount Bucephalas. The boy bets the horse's price that he can."),
+      say(0.8, 6.6, 'A Thessalian wants thirteen talents for a black horse he offers Philip. Alexander is about twelve.'),
+      say(7.8, 5, 'No one can mount Bucephalas. Alexander bets the full price that he can.'),
     ],
     sources: ['Plutarch, Alexander 6.1-6.4', 'Pliny, Natural History 8.154 (who gives sixteen talents)', 'Arrian, Anabasis 5.19.5'],
   }),
@@ -167,7 +167,7 @@ export const ACT1: readonly Scene[] = [
       shadowOf(ALEXANDER_BOY, keys<Vec3>([0, [0.3, 0, 0.8]], [9, [0.3, 0, 0.4]]), { eye: [0, 1.55, 0] }),
       shadowOf(BUCEPHALAS_BLACK, [-0.9, 0, 1.3], { eye: [0, 1.55, 0], ahead: [-0.9, 0, -4], pose: keys([0, 'rear'], [2.2, 'stand'], [3.4, 'rear'], [5.6, 'stand']) }),
     ],
-    captions: [say(1.2, 6.4, 'The boy has seen what the others missed. The horse is frightened of his own shadow.')],
+    captions: [say(1.2, 6.4, 'The boy spots what the others missed. Bucephalas shies away from his own shadow.')],
     sources: ['Plutarch, Alexander 6.5-6.6'],
   }),
 
@@ -188,7 +188,7 @@ export const ACT1: readonly Scene[] = [
     },
     cast: [...COURT(36), fig('tree-cypress', [9, 0, 48], { h: 12 })],
     fx: [fx('glow', [0, 5, 80], { size: 34, strength: 0.55, colour: 'flame' })],
-    captions: [say(1.2, 6.6, 'So he turns him to face the sun, strokes him till he calms, and swings up onto his back.')],
+    captions: [say(1.2, 6.6, "He turns Bucephalas toward the sun, strokes him until he's still and swings onto his back.")],
     sources: ['Plutarch, Alexander 6.6-6.7'],
   }),
 
@@ -208,7 +208,7 @@ export const ACT1: readonly Scene[] = [
     ],
     fx: [fx('glow', [0, 5, 140], { size: 40, strength: 0.5, colour: 'flame' })],
     captions: [
-      say(1.4, 4.8, 'Philip, Plutarch says, weeps for joy when he rides back.'),
+      say(1.4, 4.8, 'As the boy rides back, Plutarch says, Philip weeps for joy.'),
       quote(6.6, 4.4, 'My son, find a kingdom to match you. Macedon is too small for you.', 'Philip, in Plutarch (Alexander 6.8)'),
     ],
     sources: ['Plutarch, Alexander 6.7-6.8'],
@@ -231,8 +231,8 @@ export const ACT1: readonly Scene[] = [
       fig({ kit: 'scholar', seed: 6 }, [2.3, 0, 0], { pose: 'sit', face: -1 }),
     ],
     captions: [
-      say(0.8, 6.2, 'Philip brings Aristotle to teach him at Mieza, in a grove sacred to the nymphs.'),
-      say(7.4, 6.4, "All his life, Plutarch says, he sleeps with Aristotle's text of the Iliad and a dagger under his pillow."),
+      say(0.8, 6.2, 'In a grove sacred to the nymphs at Mieza, Philip has Aristotle teach the boy.'),
+      say(7.4, 6.4, "Under his pillow lie a dagger and Aristotle's text of the Iliad. Plutarch says it's a lifelong habit."),
     ],
     sources: ['Plutarch, Alexander 7.2-7.4 and 8.2', 'Curtius 3.12.16 (Hephaestion brought up with him)'],
   }),
@@ -248,7 +248,7 @@ export const ACT1: readonly Scene[] = [
         const t = 8.4 + i * 0.3;
         const at: Vec3 = [x, 0, -0.6];
         const man = { ...THEBAN, seed: 33 + i };
-        return [fig(man, at, { face: -1, pose: 'fight', to: t }), fig(man, at, { face: -1, pose: 'fall', from: t, to: t + 1.2 }), fig(man, at, { face: -1, pose: 'lie', from: t + 1.1 })];
+        return [fig(man, at, { face: -1, pose: 'fight', to: t + 0.25 }), fig(man, at, { face: -1, pose: 'fall', from: t, to: t + 1.2 }), fig(man, at, { face: -1, pose: 'lie', from: t + 0.95 })];
       }),
       ...([[-14, -2.4, 0.3, 4], [-16, -4.3, -0.3, 6], [-18.2, -6.1, 0.6, 8]] as const).map(([x0, x1, z, seed]) =>
         fig({ ...COMPANION, seed }, keys<Vec3>([0, [x0, 0, z]], [8, [x1, 0, z], 'out']), { pose: keys([0, 'gallop'], [8, 'rear']), motion: { kind: 'gallop', speed: 1.5 } }),
@@ -258,8 +258,8 @@ export const ACT1: readonly Scene[] = [
     fx: [fx('dust-cloud', [0, 0, -0.2], { width: 18, size: 2, amount: 0.4 })],
     captions: [
       title(0.6, 3.5, 'Chaeronea, 338 BCE'),
-      say(1.2, 6.4, "At eighteen he leads the left wing of his father's army against Thebes and Athens."),
-      say(8, 5.8, 'He breaks the Thebans. Their Sacred Band, three hundred men, dies where it stands.'),
+      say(1.2, 6.4, "At eighteen Alexander commands his father's left wing against the armies of Thebes and Athens."),
+      say(8, 5.8, 'He breaks the Theban line. The Sacred Band, three hundred strong, falls where it stands.'),
     ],
     sources: ['Diodorus 16.85-86', 'Plutarch, Alexander 9.2-3', 'Plutarch, Pelopidas 18.5'],
   }),
@@ -291,8 +291,8 @@ export const ACT1: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'Aigai, 336 BCE'),
-      say(1.2, 6.8, "At his daughter's wedding Philip enters the theater behind statues of the twelve gods, and his own."),
-      say(8.4, 6.4, 'One of his bodyguards, Pausanias, stabs him. The army hails Alexander king, at twenty.'),
+      say(1.2, 6.8, "Statues of the twelve gods lead Philip into the theater at his daughter's wedding. His own goes with them."),
+      say(8.4, 6.4, "Pausanias, one of his bodyguards, stabs him. The army hails Alexander king. He's twenty."),
     ],
     sources: ['Diodorus 16.91-94', 'Aristotle, Politics 1311b', 'Plutarch, Alexander 10.4-6', 'Arrian, Anabasis 1.1.1'],
   }),
@@ -333,7 +333,7 @@ export const ACT1: readonly Scene[] = [
     ],
     captions: [
       title(0.8, 3.5, 'Corinth, 336 BCE'),
-      say(1.6, 6.4, 'The Greeks name him their general against Persia. Philosophers come to call, but not Diogenes.'),
+      say(1.6, 6.4, 'The Greeks choose him to lead them against Persia. Philosophers come to see him. Diogenes stays put.'),
       quote(8.4, 3.6, 'Stand a little out of my sun.', 'Diogenes, asked if he wanted anything (Plutarch, Alexander 14.4)'),
       quote(12.6, 4.2, 'If I were not Alexander, I would be Diogenes.', 'Alexander, walking away (Plutarch, Alexander 14.5)'),
     ],
@@ -364,8 +364,8 @@ export const ACT1: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'Thebes, 335 BCE'),
-      say(1.2, 6.4, 'Thebes rebels on a false report of his death. He takes it, and six thousand die, Diodorus says.'),
-      say(8, 5.2, 'The rest are sold. Only the temples and the house of the poet Pindar are spared.'),
+      say(1.2, 6.4, 'Thebes rebels on a false report of his death. Alexander takes the city. Diodorus counts six thousand dead.'),
+      say(8, 5.2, "The survivors are sold. Only the temples and the poet Pindar's house escape destruction."),
     ],
     sources: ["Arrian, Anabasis 1.7-9 (1.9.10 for Pindar's house)", 'Diodorus 17.8-14', 'Plutarch, Alexander 11'],
   }),

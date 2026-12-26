@@ -1,4 +1,4 @@
-import { aside, card, fig, fx, ground, k, lines, pushIn, say, stage } from '../../../stage/dsl';
+import { aside, card, fig, fx, ground, k, pushIn, say, stage } from '../../../stage/dsl';
 import type { CastSpec, Scene, Vec3 } from '../../../stage/script';
 import { boards, PRIEST, roseLight, storyteller } from './look';
 
@@ -31,11 +31,14 @@ function heap(at: Vec3, t0: number, t1: number, seed: number): CastSpec {
  * 11 m up, above even an upright phone's taller view, so it drops in rather than appearing mid-air
  */
 function falling(x: number, z: number, t0: number, i: number): CastSpec {
-  return fig({ kit: 'elagabalus-flowers', v: { loose: true }, seed: 9 }, [k(0, [x, 11, z]), k(t0, [x, 11, z]), k(t0 + 2.2, [x, 0.9, z], 'in')], {
-    h: 0.5,
+  // light petals drift at a steady pace and settle into the heap instead of vanishing above it
+  const drift = i % 2 ? -1 : 1;
+  return fig({ kit: 'elagabalus-flowers', v: { loose: true }, seed: 9 }, [k(t0, [x + drift, 11, z]), k(t0 + 2.2, [x, 0.6, z], 'linear')], {
+    h: 0.38 + (i % 3) * 0.07,
     from: t0,
     to: t0 + 2.2,
-    turn: [k(t0, (i % 3) * 40 - 40), k(t0 + 2.2, (i % 3) * 40 + 30)],
+    show: [k(t0 + 2, 1), k(t0 + 2.2, 0)],
+    turn: [k(t0, -90 * drift), k(t0 + 2.2, 45 * drift, 'linear')],
   });
 }
 
@@ -66,11 +69,10 @@ export const TALES: readonly Scene[] = [
       fig(PRIEST, [-1.6, 0, -5.6], { face: -1, pose: 'cheer', motion: { kind: 'bob', speed: 1.4, amount: 0.035 } }),
     ],
     fx: [...DESK.fx, ...roseLight([-1.6, 0, -5.6], 3.6), fx('glow', [-1.6, 2.4, -6], { size: 7, colour: 'rose', strength: 0.8, flicker: 0.05 })],
-    captions: lines(
-      0.8,
-      'The man in the wings wrote the *Historia Augusta*, emperors’ lives, some 170 years later.',
-      'He signs as six authors. Scholars think he was one man, and that he made things up.',
-    ),
+    captions: [
+      say(0.8, 6.9, 'Some 170 years later the man in the wings writes the *Historia Augusta*, lives of the emperors.'),
+      say(8.1, 6.5, 'The book bears six names. Scholars think one man wrote it and made up some of his stories.'),
+    ],
     sources: ['Historia Augusta, Heliogabalus 1.1-3', 'Hermann Dessau, Hermes 24 (1889)', 'Ronald Syme, Emperors and Biography (1971)'],
     still: 6,
   }),
@@ -97,8 +99,8 @@ export const TALES: readonly Scene[] = [
     ],
     fx: [...HALL_DESK.fx, ...roseLight([0.1, 0, -3.4], 8), fx('glow', [0.2, 3.2, -4], { size: 16, colour: 'rose', strength: 0.9, flicker: 0.05 })],
     captions: [
-      say(0.8, 7, 'His book says he smothered dinner guests under violets and other flowers from the ceiling.'),
-      aside(8.2, 6.5, 'No one else says so. The roses come later, in a painting by Lawrence Alma-Tadema of 1888.'),
+      say(0.8, 7, "In one tale violets and other flowers pour from the ceiling and smother the emperor's dinner guests."),
+      aside(8.2, 6.5, 'Only the *Historia Augusta* tells this story. Lawrence Alma-Tadema adds roses in his painting of 1888.'),
     ],
     sources: ['Historia Augusta, Heliogabalus 21.5', 'Lawrence Alma-Tadema, The Roses of Heliogabalus (1888)'],
     still: 11,
@@ -114,8 +116,8 @@ export const TALES: readonly Scene[] = [
       lines: ['Camels’ heels', 'The tongues of peacocks and nightingales', 'Air cushions, let down mid-dinner', 'Ten flies, won in a lottery'],
     },
     captions: [
-      say(0.6, 5.6, 'The same book lists what he served, and the tricks he played on his guests.'),
-      aside(6.4, 5.2, 'Its author opens by wishing no one knew this boy had been emperor.'),
+      say(0.6, 5.6, "The book lists the emperor's dishes and the tricks he played on his guests."),
+      aside(6.4, 5.2, 'The author opens by wishing no one knew the boy had ever ruled Rome.'),
     ],
     sources: ['Historia Augusta, Heliogabalus 1.1, 20-22, 25'],
   }),

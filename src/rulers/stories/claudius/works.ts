@@ -18,7 +18,7 @@ export const WORKS: readonly Scene[] = [
       light: { from: 'left', strength: 1.15 },
     },
     camera: {
-      keys: [k(0, { pos: [5, 1.9, 10], look: [-4, 8, -120], fov: 42 }), k(15, { pos: [2.5, 2.2, 8], look: [-9, 9.5, -120], fov: 40 }, 'inOut')],
+      keys: [k(0, { pos: [5, 2.05, 10], look: [-4, 9.2, -120], fov: 44 }), k(15, { pos: [2.5, 2.3, 8], look: [-9, 10.4, -120], fov: 42 }, 'inOut')],
       keep: [30, 16],
     },
     cast: [
@@ -31,19 +31,19 @@ export const WORKS: readonly Scene[] = [
       fig('merchant', keys([0, [-58, 0, -96]], [15, [-40, 0, -84], 'linear']), { h: 15, motion: { kind: 'float', speed: 0.12, amount: 0.25 } }),
       fig('merchant', keys([0, [34, 0, -70]], [15, [22, 0, -62], 'linear']), { h: 15, face: -1, motion: { kind: 'float', speed: 0.1, amount: 0.25 } }),
       fig('merchant', [19, 0, -30], { h: 14, face: -1, pose: 'sway', motion: { kind: 'float', speed: 0.14, amount: 0.15 } }),
-      fig({ kit: 'birds', pose: 'fly' }, keys([0, [-26, 18, -60]], [15, [-6, 21, -70], 'linear']), { h: 3 }),
+      fig({ kit: 'birds', pose: 'fly' }, keys([0, [-26, 18, -60]], [15, [12, 22, -70], 'linear']), { h: 3.8 }),
       // the quay: porters carrying the grain ashore, jars stacked, a cart waiting
-      army('citizen', [1, 0, -1.8], 4, { kind: 'walk', shape: 'column', rows: 1, gap: [1.6, 1], speed: 0.7, dir: [-1, 0, 0], face: -1, seed: 33 }),
+      army('citizen', [5.5, 0, -1.8], 4, { kind: 'walk', shape: 'column', rows: 1, gap: [1.6, 1], speed: 0.7, dir: [-1, 0, 0], face: -1, seed: 33 }),
       fig('amphora', [7.4, 0, -1.6]),
       fig('amphora', [8, 0, -2.1], { face: -1 }),
       fig('amphora', [6.8, 0, -2.4]),
-      fig({ kit: 'cart', pose: 'still' }, [-9.5, 0, -2.4], { face: -1 }),
+      fig({ kit: 'cart', pose: 'still' }, [-4.6, 0, -2.4], { face: -1 }),
     ],
     fx: [fx('glow', [-9, 53, -135], { size: 22, colour: 'fire', strength: 0.45, flicker: 0.25 })],
     captions: [
-      say(0.8, 6.8, 'When grain runs short, a crowd in the Forum pelts him with crusts. Rome lives on grain brought by sea.'),
+      say(0.8, 6.8, 'Rome depends on grain by sea. When it runs short, a crowd in the Forum hurls crusts at him.'),
       // no "so": the harbour was begun in 42, and Tacitus dates the crusts to 51
-      say(7.8, 7, 'He digs a deep harbor at Ostia. Its lighthouse stands on a giant ship, sunk and filled with concrete.'),
+      say(7.8, 7, 'At Ostia he digs a deep harbor. A huge ship filled with concrete and sunk there supports the lighthouse.'),
     ],
     sources: ['Suetonius, Claudius 18.2 and 20.3', 'Pliny the Elder, Natural History 16.201-202 and 36.70', 'Cassius Dio 60.11'],
   }),
@@ -89,9 +89,9 @@ export const WORKS: readonly Scene[] = [
     ],
     fx: [fx('ripples', [-12, 0, -44], { size: 8, every: 2 }), fx('ripples', [20, 0, -50], { size: 8, every: 2.3 })],
     captions: [
-      say(0.8, 6.7, 'For eleven years 30,000 men dig a tunnel through a mountain to drain the Fucine lake, Suetonius says.'),
+      say(0.8, 6.7, 'Draining the Fucine lake takes a tunnel through a mountain. Suetonius counts 30,000 men working eleven years.'),
       // their line in full, so his answer lands as the joke it is
-      say(7.6, 6, 'First he stages a sea battle. The fighters cry, “Hail, emperor, those about to die salute you!”'),
+      say(7.6, 6, 'At his staged sea battle the fighters cry, “Hail, emperor, those about to die salute you!”'),
       quote(13.8, 4, '*Aut non.* Or not.', 'Claudius’s answer as Suetonius tells it (Claudius 21.6)'),
     ],
     sources: ['Suetonius, Claudius 20.2 and 21.6', 'Tacitus, Annals 12.56-57', 'Cassius Dio 60.33.3-4', 'Pliny the Elder, Natural History 36.124'],

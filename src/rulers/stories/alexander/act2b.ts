@@ -38,9 +38,9 @@ export const ACT2B: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.4, 'Gaza holds out two months. Egypt, which hates its Persian masters, opens to him without a fight.'),
-      say(7.4, 6, 'At Siwa, by the official account, the priest of Amun greets him as the son of the god.'),
-      aside(13.8, 5.2, 'Ptolemy says two snakes guide them on the way. Aristobulus says two ravens.'),
+      say(0.6, 6.4, 'Gaza resists for two months. Egypt, eager to be rid of Persian rule, lets him in without a fight.'),
+      say(7.4, 6, "At Siwa the priest of Amun calls him the god's son. That's the official account."),
+      aside(13.8, 5.2, 'Who guides them there? Two snakes, says Ptolemy. Two ravens, says Aristobulus.'),
     ],
     sources: ['Arrian, Anabasis 2.26-3.4 (3.3.5-6 for the snakes and ravens)', 'Diodorus 17.48-51', 'Plutarch, Alexander 26-27', 'Curtius 4.6-7'],
   }),
@@ -48,7 +48,7 @@ export const ACT2B: readonly Scene[] = [
   stage('alexandria', 15, {
     still: 11.5,
     set: vase(),
-    camera: { ...dolly({ from: [-3.4, 1.5, 8], to: [0.6, 1.6, 7.8], look: [[-2.4, 1.3, 0], [0.6, 1.4, 0]], t1: 15, fov: 36 }), keep: [6.4, 3.6] },
+    camera: { ...dolly({ from: [-3.4, 1.5, 8], to: [0.6, 1.45, 7.8], look: [[-2.4, 1.2, 0], [0.6, 0.82, 0]], t1: 15, fov: 36 }), keep: [6.4, 3.6] },
     cast: [
       fig(ALEXANDER_CHLAMYS, [-2.6, 0, 0], { pose: 'point' }),
       // Deinocrates, his architect
@@ -57,14 +57,13 @@ export const ACT2B: readonly Scene[] = [
       fig({ kit: 'crowd-person', seed: 6 }, [2.4, 0, -0.1], { pose: 'kneel' }),
       // the line of the walls, in barley meal
       fig('alexander-1-meal', [0.6, 0, 0.3], { h: 0.15, flat: true }),
-      fig('alexander-1-birds', keys<Vec3>([6, [8.4, 3.4, 0.1]], [9.6, [1.8, 0.5, 0.25], 'out']), { pose: 'fly', h: 1, from: 6, to: 9.6 }),
-      fig('alexander-1-birds', [1.6, 0, 0.25], { pose: 'peck', h: 1, from: 9.6 }),
+      fig('alexander-1-birds', keys<Vec3>([6, [8.4, 3.4, 0.1]], [9.6, [1.6, 0, 0.25], 'out']), { pose: keys([6, 'fly'], [9.6, 'peck']), h: 1, from: 6 }),
       fig('tree-palm', [4.1, 0, -0.8], { h: 4 }),
     ],
     captions: [
       title(0.6, 3.5, 'Alexandria, 331 BCE'),
-      say(1.2, 6.8, 'West of the Nile he marks out a city. Short of chalk, the builders mark its lines in barley meal.'),
-      say(8.4, 6.2, 'Birds eat it. The seers, Plutarch says, read it as a city that will feed many peoples.'),
+      say(1.2, 6.8, 'He lays out a city west of the Nile. Short of chalk, the builders trace its plan in barley meal.'),
+      say(8.4, 6.2, 'Birds eat the plan. Plutarch says the seers take this to mean the city will feed many peoples.'),
     ],
     sources: ['Arrian, Anabasis 3.1.5-3.2.2', 'Plutarch, Alexander 26.3-10', 'Strabo 17.1.6'],
   }),

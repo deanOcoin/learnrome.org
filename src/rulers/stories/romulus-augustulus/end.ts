@@ -85,8 +85,8 @@ export const END: readonly Scene[] = [
     fx: [fx('glow', [0, 2.4, -23.6], { size: 7, colour: 'fire', strength: 0.75, flicker: 0.2 }, { from: OPEN })],
     captions: [
       title(0.6, 3.6, 'Ravenna, 4 September 476'),
-      say(1.2, 5.6, 'His father and his uncle Paulus are dead. Odoacer’s men come into the palace.'),
-      say(7.4, 6.4, 'Odoacer pities the boy’s youth and spares his life, the Anonymus Valesianus says.'),
+      say(1.2, 5.6, "Odoacer's men enter the palace. The boy has lost his father and his uncle Paulus."),
+      say(7.4, 6.4, 'Odoacer takes pity on a boy so young and lets him live, the Anonymus Valesianus tells us.'),
     ],
     sources: ['Anonymus Valesianus 8.37-38', 'Jordanes, Getica 242'],
     still: 11,
@@ -96,7 +96,7 @@ export const END: readonly Scene[] = [
   stage('bay', BAY_DUR, {
     into: { kind: 'dip', dur: 1.2 },
     set: SCREEN,
-    camera: { ...dolly({ from: [-2.8, 1.6, 11.6], to: [1.2, 1.7, 11], look: [[-2.6, 2, -2], [1.4, 2.1, -2]], t1: BAY_DUR, fov: 34 }), keep: [9, 5.6] },
+    camera: { ...dolly({ from: [-5.4, 1.6, 11.6], to: [1.8, 1.7, 11], look: [[-5.2, 1.76, -2], [2, 1.86, -2]], t1: BAY_DUR, fov: 34, ease: 'linear' }), keep: [9, 5.6] },
     cast: [
       // Vesuvius across the bay, far back toward the lamp
       fig({ kit: 'romulus-augustulus-vesuvius' }, [-120, -9, -420], { h: 130 }),
@@ -114,8 +114,8 @@ export const END: readonly Scene[] = [
     ],
     fx: [fx('ripples', [5, 0, -2.8], { size: 4, every: 2.4 })],
     captions: [
-      say(0.8, 6.8, 'And because he is handsome, it adds, Odoacer gives him six thousand gold coins a year.'),
-      say(8, 6.8, 'He goes with his family to the Castellum Lucullanum by Naples, once a villa of the gourmet Lucullus.'),
+      say(0.8, 6.8, 'His good looks, the account adds, earn him six thousand gold coins a year from Odoacer.'),
+      say(8, 6.8, 'The family settles near Naples at the Castellum Lucullanum, once the villa of Lucullus, the great gourmet.'),
     ],
     sources: ['Anonymus Valesianus 8.38', 'Jordanes, Getica 242', 'Marcellinus Comes, Chronicle 476', 'Plutarch, Lucullus 39-41'],
     still: 9,
@@ -167,8 +167,8 @@ export const END: readonly Scene[] = [
       ...ground('water', 0.6, 0, 47, false, -0.1),
     ],
     captions: [
-      say(0.8, 6.9, 'Odoacer has the senate send the diadem and the purple cloak to Zeno, the emperor in Constantinople.'),
-      say(7.8, 6.8, 'One emperor is enough for both halves, their message says. Odoacer will govern Italy for him.'),
+      say(0.8, 6.9, "At Odoacer's order the senate ships the diadem and purple cloak to Emperor Zeno in Constantinople."),
+      say(7.8, 6.8, 'Their message says one emperor can rule both halves. Odoacer will look after Italy for him.'),
     ],
     sources: ['Malchus, fragment 14 (Blockley; 10 Müller)', 'Anonymus Valesianus 12.64'],
     still: 3,
@@ -197,7 +197,7 @@ export const END: readonly Scene[] = [
     })),
     names: 'story',
     captions: [
-      say(0.6, 7, 'No one at the time says that Rome has fallen. In the east the empire goes on, for almost a thousand years.'),
+      say(0.6, 7, 'Nobody then says Rome has fallen. In the east the Roman Empire lasts nearly another thousand years.'),
       // "quod ... Octavianus Augustus tenere coepit": he began to hold it, not to found it
       quote(8, 7, 'The western empire of the Roman people, which Augustus began to rule, perished with this Augustulus.', 'Marcellinus Comes, writing in Constantinople about 518, the first to make 476 an end (Chronicle, year 476)'),
     ],
@@ -220,9 +220,9 @@ export const END: readonly Scene[] = [
     captions: [
       // a place line sets the chapter's title in the corner with it, off the coin's face
       title(0.6, 3.6, 'Campania'),
-      say(0.8, 5.4, 'He disappears from history alive, and no one knows when he died.'),
+      say(0.8, 5.4, "When Romulus slips out of the record, he's alive. We don't know when he died."),
       // Variae 3.35, of 507 to 511: what Liberius gave "to you or to your mother" stands
-      say(6.6, 6.2, 'Around 510 Italy’s Gothic king confirms gifts to a Romulus and his mother. It may be him.'),
+      say(6.6, 6.2, "Around 510 Italy's Gothic king confirms gifts to a man named Romulus and his mother. Perhaps it's him."),
     ],
     sources: ['Cassiodorus, Variae 3.35', 'Eugippius, Life of Severinus 46', 'Jordanes, Romana 344'],
     still: 11.5,

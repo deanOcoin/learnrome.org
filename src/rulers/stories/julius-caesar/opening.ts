@@ -38,8 +38,8 @@ export const OPENING: readonly Scene[] = [
     fx: [fx('glow', [1.6, 0.8, -11.2], { size: 6, strength: 0.7, flicker: 0.4 })],
     captions: [
       title(2.6, 3.6, 'The Aegean, 75 BCE'),
-      say(1.2, 7, 'Pirates take a young Roman for ransom and ask twenty talents. He tells them he is worth fifty.'),
-      say(8.6, 7, 'He reads them his poems, Plutarch says, and promises to crucify them. Freed, he comes back and does it.'),
+      say(1.2, 7, "Pirates demand twenty talents for a young Roman they've captured. He tells them he's worth fifty."),
+      say(8.6, 7, 'He reads them his poems and promises to crucify them, Plutarch says. Once free, he comes back and does it.'),
     ],
     sources: ['Plutarch, Caesar 1.8-2.7', 'Suetonius, Caesar 4 and 74', 'Velleius Paterculus 2.42'],
   }),
@@ -64,8 +64,8 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Gades, Spain, 69 BCE'),
-      say(1.2, 7, 'At thirty-one he is a junior magistrate in Spain. Before a statue of Alexander, Suetonius says, he sighs.'),
-      say(8.6, 6.2, 'At his age Alexander had conquered the world, and he has done nothing worth remembering.'),
+      say(1.2, 7, 'A junior magistrate in Spain at thirty-one, Caesar sighs at a statue of Alexander, Suetonius says.'),
+      say(8.6, 6.2, 'At his age Alexander had conquered the world. What has Caesar done that anyone will remember?'),
     ],
     sources: ['Suetonius, Caesar 7', 'Plutarch, Caesar 11', 'Cassius Dio 37.52'],
   }),

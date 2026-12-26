@@ -15,7 +15,7 @@ import { LINES } from '../lib/preludeScript';
 const RING = 2 * Math.PI * 5.5;
 
 export default function PreludeLine({ place }: { place: React.CSSProperties }) {
-  const { line, seconds, leaving } = usePreludeLine();
+  const { line, seconds, leaving, lineLeaving } = usePreludeLine();
   const offered = usePreludeSkip();
   const pressed = useRef(false);
   // the first count is the whole film, so the ring is full when it begins
@@ -24,7 +24,7 @@ export default function PreludeLine({ place }: { place: React.CSSProperties }) {
   const left = total.current ? seconds / total.current : 0;
   return (
     <section aria-label="Opening film" className="prelude pointer-events-none absolute z-30" data-leaving={leaving ? '' : undefined} style={place}>
-      <p aria-hidden="true" className="prelude-line text-balance text-center text-[15px] font-medium leading-snug text-ink">
+      <p aria-hidden="true" data-fading={lineLeaving || undefined} className="prelude-line text-balance text-center text-[15px] font-medium leading-snug text-ink">
         {/* keyed by its words, so each line comes in as a new one */}
         {line && <span key={line}>{line}</span>}
       </p>

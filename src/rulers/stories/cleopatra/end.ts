@@ -1,6 +1,6 @@
-import { army, dolly, fig, fx, globe, k, keys, lines, quote, say, stage, title } from '../../../stage/dsl';
+import { dolly, fig, fx, globe, k, keys, quote, say, stage, title } from '../../../stage/dsl';
 import type { ArtRef, Scene, Vec3 } from '../../../stage/script';
-import { ALEXANDRIA, ANTONY, band, king, MAID, queen, row, wall } from './look';
+import { ALEXANDRIA, ANTONY, band, king, MAID, queen, wall } from './look';
 
 /**
  * August 30, told with restraint: Antony carried to her tomb and hauled up its ropes; the doors
@@ -55,12 +55,18 @@ export const END: readonly Scene[] = [
         from: 9.6,
         show: keys([0, 0], [9.7, 0], [10.2, 1]),
       }),
-      army(LEGION, [-13.8, BASE, -1.4], 2, { kind: 'walk', shape: 'line', gap: [1.4, 0], speed: 1.1, dir: [1, 0, 0], seed: 71, to: 9.4 }),
-      ...row([LEGION, LEGION], ROPES_X - 4.4, 1.3, BASE, -1.4, { pose: 'stand' }).map((c) => ({ ...c, from: 9.4 })),
+      ...[0, 1.3].map((offset, i) =>
+        fig({ ...LEGION, seed: 71 + i }, keys<Vec3>([0, [-13.8 + offset, BASE, -1.4]], [9.4, [ROPES_X - 4.4 + offset, BASE, -1.4]]), {
+          flat: true,
+          pose: keys([0, 'walk'], [9.4, 'stand']),
+          motion: { kind: 'walk', speed: 1.1 },
+        }),
+      ),
     ],
     captions: [
       title(0.6, 3.4, 'Alexandria, August 30 BCE'),
-      ...lines(1.2, "On 1 August Octavian takes the city. Antony's last ships and horsemen go over to him.", 'Told she is dead, Antony falls on his sword. He is hauled up into her tomb and dies in her arms.'),
+      say(1.2, 6.7, "On 1 August the last of Antony's ships and cavalry change sides. Octavian takes Alexandria."),
+      say(8.3, 7, 'Believing her dead, Antony falls on his sword. Hauled up into her tomb, he dies in her arms.'),
     ],
     still: 12.4,
     sources: ['Plutarch, Antony 74-77', 'Cassius Dio 51.10'],
@@ -114,9 +120,9 @@ export const END: readonly Scene[] = [
     ],
     fx: [fx('glow', [-3.4, 2.15, ROOM_Z + 0.4], { size: 3.2, colour: 'fire', strength: 0.6, flicker: 0.4 }), fx('glow', [3, 2.15, ROOM_Z + 0.4], { size: 3.2, colour: 'fire', strength: 0.6, flicker: 0.4 })],
     captions: [
-      say(0.8, 7, 'Octavian wants her alive for his triumph. Nine days later his men run to the tomb and open the doors.'),
+      say(0.8, 7, 'Octavian needs her alive for his triumph. Nine days later his men run to the tomb and throw open the doors.'),
       quote(8.2, 5.7, 'It is very well done, and fitting for one descended from so many kings.', "her woman Charmion, dying beside her, to Octavian's men (Plutarch, Antony 85)"),
-      say(14.3, 6.5, 'An asp in a basket of figs, the story goes. The truth, Plutarch says, no one knows.'),
+      say(14.3, 6.5, 'One story blames an asp in a basket of figs. Plutarch says nobody knows how she died.'),
     ],
     still: 12,
     sources: ['Plutarch, Antony 78-86', 'Cassius Dio 51.11-14', 'Strabo, Geography 17.1.10', 'Suetonius, Augustus 17.4'],
@@ -135,11 +141,10 @@ export const END: readonly Scene[] = [
     lit: [{ target: { region: 'aegyptus' }, from: 7.8, ink: 'rome', pulse: true }],
     still: 13,
     names: 'story',
-    captions: lines(
-      0.6,
-      'Caesarion, seventeen, is lured back from the road to India and killed. Too many Caesars, says an adviser.',
-      "Egypt becomes Rome's, kept for Octavian alone. No senator may enter it without his leave.",
-    ),
+    captions: [
+      say(0.6, 7, 'They lure Caesarion back from the road to India and kill him at seventeen. Too many Caesars, says an adviser.'),
+      say(8, 6.9, 'Rome takes Egypt. Octavian keeps it for himself. Senators need his permission to set foot there.'),
+    ],
     sources: ['Plutarch, Antony 81-82', 'Suetonius, Augustus 17.5 and 18', 'Cassius Dio 51.15-17', 'Tacitus, Annals 2.59', 'Augustus, Res Gestae 27'],
   }),
 
@@ -168,11 +173,10 @@ export const END: readonly Scene[] = [
       ...band('sky', 6.7, -2, -20, 20, 0.45),
     ],
     fx: [fx('scroll-unroll', [0, 0, 0], { close: true, dur: 2.4 }, { from: 12.5 })],
-    captions: lines(
-      0.8,
-      'At Dendera she and Caesarion are still carved on the temple wall as pharaohs.',
-      'She is the last of the Ptolemies. For 670 years Egypt is ruled from Rome, then Constantinople.',
-    ),
+    captions: [
+      say(0.8, 6.1, 'At Dendera the temple carvings still show Cleopatra and Caesarion as pharaohs.'),
+      say(7.3, 7, "She's the last of the Ptolemies. For 670 years Egypt takes orders from Rome and then from Constantinople."),
+    ],
     still: 12,
     sources: ['the reliefs on the south wall of the temple of Hathor at Dendera', 'Hölbl, A History of the Ptolemaic Empire (2001)'],
   }),

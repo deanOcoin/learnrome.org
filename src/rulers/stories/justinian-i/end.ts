@@ -35,8 +35,8 @@ export const END: readonly Scene[] = [
     lit: [{ target: { polity: 'sasanian' }, from: 7.2, ink: 'rival' }],
     names: 'story',
     captions: [
-      say(0.6, 6.4, 'About 552, Procopius says, monks back from a land called Serinda offer him the secret of silk.'),
-      say(7.2, 6.7, 'They bring back silkworm eggs, and the empire begins to raise its own silk, so as not to buy from Persia.'),
+      say(0.6, 6.4, 'Around 552, Procopius says, monks return from a land called Serinda. They offer him the secret of silk.'),
+      say(7.2, 6.7, 'With the silkworm eggs they bring back, the empire starts making its own silk to avoid buying from Persia.'),
     ],
     // the road whole, the capital named and Persia lit, before the next scene starts to arrive
     still: 12,
@@ -65,8 +65,8 @@ export const END: readonly Scene[] = [
       fx('glow', [1.1, 1.8, -8.6], { size: 1.8, colour: 'fire', strength: 0.55, flicker: 0.3 }),
     ],
     captions: [
-      say(0.8, 6, 'Theodora dies in 548. He rules on alone, and dies in November 565, past eighty.'),
-      say(7.2, 5.6, 'He is often called the last emperor whose mother tongue was Latin.'),
+      say(0.8, 6, 'Theodora dies in 548. Justinian reigns alone until his death in November 565, past eighty.'),
+      say(7.2, 5.6, "He's often called the last emperor to speak Latin as his first language."),
     ],
     still: 9,
     sources: ['Corippus, In Praise of Justin II 1.272-293', 'Theophanes, Chronicle, AM 6040, for Theodora’s death', 'Justinian, Novel 7.1, on Latin as the language of his fathers'],
@@ -82,8 +82,8 @@ export const END: readonly Scene[] = [
     },
     cast: emperorPanel(),
     captions: [
-      say(0.8, 6.8, 'Three years after he dies, the Lombards cross into Italy. Ravenna holds out for the emperors until 751.'),
-      say(7.9, 6.4, 'His statues and his palace are gone. This picture, in Ravenna, is the face we know him by.'),
+      say(0.8, 6.8, 'Three years later the Lombards enter Italy. Ravenna holds out for the emperors until 751.'),
+      say(7.9, 6.4, 'His statues are gone, his palace too. We know his face from these bits of glass in Ravenna.'),
     ],
     still: 6,
     sources: ['Paul the Deacon, History of the Lombards 2.7-9', 'the mosaic of Justinian in San Vitale, Ravenna'],

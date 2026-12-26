@@ -37,8 +37,8 @@ export const END: readonly Scene[] = [
       ...ground('floor', -2.6, 10),
     ],
     captions: [
-      say(0.8, 6.6, 'The treason law now reaches words and verses, and accusers keep a quarter of the condemned man’s estate.'),
-      say(7.7, 6, 'Suetonius says not a day passes without an execution. Historians count the victims in dozens.'),
+      say(0.8, 6.6, "A verse or a spoken word can now be treason. Accusers collect a quarter of a condemned man's estate."),
+      say(7.7, 6, 'Suetonius says there are executions every day. Historians put the toll in the dozens.'),
     ],
     sources: ['Tacitus, Annals 1.72-74, 4.20, 4.30, 4.34-35 and 6.19', 'Suetonius, Tiberius 58 and 61', 'Cassius Dio 58.14-16'],
     still: 6,
@@ -74,8 +74,8 @@ export const END: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Misenum, March 37'),
-      say(1.2, 6.8, 'He is seventy-seven. At Misenum his breath stops, and the court begins to hail Gaius, Caligula, as emperor.'),
-      say(8.3, 6.8, 'Then he wakes and asks for food, Tacitus says, and the prefect Macro has him smothered under his bedclothes.'),
+      say(1.2, 6.8, 'At Misenum Tiberius, seventy-seven, stops breathing. The court hails Gaius, known as Caligula, as emperor.'),
+      say(8.3, 6.8, 'Tacitus says he wakes and asks for food, and the prefect Macro has him smothered under the bedclothes.'),
     ],
     sources: ['Tacitus, Annals 6.50', 'Suetonius, Tiberius 72-74', 'Cassius Dio 58.28'],
     still: 12,
@@ -94,8 +94,8 @@ export const END: readonly Scene[] = [
       },
     },
     captions: [
-      say(0.8, 5.6, 'In Rome, Suetonius says, people run through the streets shouting: Tiberius to the Tiber!'),
-      say(6.6, 6.7, 'He leaves quiet frontiers and a full treasury. Most of what we know of him comes from men who hated him.'),
+      say(0.8, 5.6, "“Tiberius to the Tiber!” Suetonius says people run through Rome's streets shouting it."),
+      say(6.6, 6.7, 'Tiberius leaves quiet frontiers and a full treasury. Most of his story comes to us from men who hated him.'),
     ],
     sources: ['Suetonius, Tiberius 75', 'Suetonius, Caligula 37.3', 'Cassius Dio 59.2.6', 'Tacitus, Annals 6.51'],
   }),

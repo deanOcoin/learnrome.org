@@ -42,8 +42,8 @@ export const OPENING: readonly Scene[] = [
       fig('philip-ii-legend', [0, -0.66, 0.05], { h: 0.84, show: [k(0, 0), k(TURN, 0), k(TURN + 0.04, 1)], flat: true }),
     ],
     captions: [
-      say(1.0, 5.8, 'His gold coins carry Apollo, a racing chariot and one word, *Philippou*, “of Philip”.'),
-      say(7.0, 5.8, 'He makes a beaten kingdom master of Greece, and builds the army his son takes to India.'),
+      say(1.0, 5.8, 'On his gold coins, Apollo, a racing chariot and just one word, *Philippou*, “of Philip”.'),
+      say(7.0, 5.8, 'Philip makes a beaten kingdom master of Greece and builds the army his son leads to India.'),
     ],
     still: 9,
     sources: ['Diodorus 16.8.6-7', 'Plutarch, Alexander 4.9', 'G. Le Rider, Le monnayage d’argent et d’or de Philippe II (1977)'],
@@ -76,9 +76,9 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Thebes, about 368 BCE'),
-      say(1.0, 6.2, 'Philip, youngest brother of Macedon’s king, is sent to Thebes as a hostage at about fifteen.'),
+      say(1.0, 6.2, "At about fifteen Philip, youngest brother of Macedon's king, is sent as a hostage to Thebes."),
       // Gorgidas raised the Sacred Band and Pelopidas led it (Plutarch, Pelopidas 18-19), so both generals
-      say(7.3, 6.2, 'Here Epaminondas and Pelopidas lead Greece’s best army, with its Sacred Band of three hundred.'),
+      say(7.3, 6.2, "Here Epaminondas and Pelopidas command Greece's finest army and its Sacred Band of three hundred."),
     ],
     still: 9,
     sources: ['Plutarch, Pelopidas 18-19 and 26', 'Diodorus 15.67.4 and 16.2.2-3', 'Justin 7.5.2-3'],

@@ -418,6 +418,11 @@ export class StoryLayer {
   /** one point a mark: the ring that lands it */
   private rings: { points: Points; mat: ShaderMaterial; k: Float32Array } | null = null;
   private lit = new Map<string, LitGfx>();
+
+  get lightingLand() {
+    for (const l of this.lit.values()) if (l.mesh?.visible) return true;
+    return false;
+  }
   // lit shapes by polity phase or region; a phase's shape never changes, so it can't go stale
   private shapes = new Map<string, LitShape>();
   private names: GlobeFrame['names'] = 'all';

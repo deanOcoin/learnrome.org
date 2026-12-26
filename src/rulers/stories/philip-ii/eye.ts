@@ -69,7 +69,7 @@ export const EYE: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Methone, 354 BCE'),
-      say(1.0, 6.6, 'At the siege of Methone, a port Athens uses against him, he goes close to look at his siege works.'),
+      say(1.0, 6.6, 'Athens uses the port of Methone against him. Philip lays siege and goes up to inspect the works.'),
     ],
     still: 6,
     sources: ['Diodorus 16.34.4-5', 'Justin 7.6.13-16', 'Didymus, On Demosthenes, col. 12.43-13.2'],
@@ -101,7 +101,7 @@ export const EYE: readonly Scene[] = [
       oneEye(0.05, 1.4),
     ],
     captions: [
-      say(0.6, 4.2, 'An arrow from the wall strikes his right eye.'),
+      say(0.6, 4.2, 'From the wall an arrow hits him in the right eye.'),
       quote(4.8, 6.0, 'I saw Philip himself, his eye knocked out, his collarbone broken, his hand and leg maimed.', 'Demosthenes, his enemy (On the Crown 67)'),
     ],
     still: 8,

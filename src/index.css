@@ -42,17 +42,17 @@
   --color-sea: #060a14;
   --color-land: #1d2230;
   --color-panel: #080d19;
-  --color-panel-2: #0b1120;
+  --color-panel-2: #0d1423;
   --color-panel-3: #111829;
-  --color-line: #232937;
+  --color-line: #293141;
   --color-line-bright: #3a4152;
   --color-ink: #ede6d7;
-  --color-ink-dim: #a49d8e;
+  --color-ink-dim: #afa898;
   /* gold is kept for Rome (its fills, its reach, its name), the current year and a chosen state's
      underline. everything else is ivory or limestone */
   --color-accent: #d9a441;
   /* a hairline over anything: ivory at a low alpha, so a rule reads the same on a plane or the globe */
-  --color-rule: rgb(237 230 215 / 0.13);
+  --color-rule: rgb(237 230 215 / 0.15);
   --color-rule-faint: rgb(237 230 215 / 0.07);
   /* Second accent, reserved for one meaning only: a correction / the verified
      reading. Oxidized bronze — kin to the gold ramp, distinct from every map
@@ -452,6 +452,7 @@ svg path[data-region]:focus-visible {
 .btn-primary {
   background: var(--color-ink);
   border: 1px solid var(--color-ink);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--color-space) 28%, transparent);
   color: var(--color-space);
   transition:
     background-color var(--dur-quick) ease,
@@ -973,7 +974,7 @@ svg path[data-region]:focus-visible {
 .glass-strong {
   background: var(--color-panel);
   border: 1px solid var(--color-rule);
-  box-shadow: none;
+  box-shadow: 0 18px 56px -24px color-mix(in srgb, var(--color-space) 88%, transparent);
 }
 
 /* the top bar has no strip of its own: it stands on the scrim's top fade (scrim.css) */

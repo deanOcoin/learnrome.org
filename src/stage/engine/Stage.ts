@@ -146,6 +146,8 @@ export class Stage {
   /** bytes of texture one scene may take */
   private budget: number;
   private adaptive: Adapt;
+  private resizeDue = false;
+  private clearStage = false;
   private current = 0;
   private waiters: Waiter[] = [];
   private timer = 0;
@@ -315,6 +317,8 @@ export class Stage {
     if (!this.story || this.lost || this.broken || this.disposed) return;
     const start = performance.now();
     try {
+      // resizing clears the canvas, so do it just before drawing the replacement frame
+      if (this.resizeDue) this.resize();
       this.frame(t, !!opts?.still);
     } catch (e) {
       this.broken = true;
@@ -331,7 +335,7 @@ export class Stage {
     }
     this.lastStart = start;
     this.lastMs = ms;
-    if (this.adaptive.frame(start, ms, this.uploading || this.sprites.pending > 0)) this.resize();
+    this.resizeDue = this.adaptive.frame(start, ms, this.clearStage || this.uploading || this.sprites.pending > 0);
     this.uploading = false;
   }
 
@@ -362,6 +366,17 @@ export class Stage {
     // the next scene starts building as soon as this one shows
     if (at.index + 1 < story.scenes.length) this.rig(at.index + 1);
     if (this.sprites.pending) this.schedule();
+    // the globe draws the whole shot. clear the stage once, keeping the next scene warm
+    if (!into && a.spec.kind === 'globe' && !a.spec.over?.length) {
+      if (!this.clearStage) {
+        this.renderer.setRenderTarget(null);
+        this.renderer.setClearColor(BLACK, 0);
+        this.renderer.clear(true, false, false);
+        this.clearStage = true;
+      }
+      return;
+    }
+    this.clearStage = false;
     const calm = this.reduced || still;
     // first person on an upright screen: what is held stands on a floor at the picture's foot,
     // as tall as the scene's captions need (held.ts, which the player reads too)
@@ -408,7 +423,7 @@ export class Stage {
 
   private drawScene(rig: SceneRig, u: number, t: number, calm: boolean, target: WebGLRenderTarget, floor = 0): void {
     const r = this.renderer;
-    rig.update(u, { aspect: this.w / this.h, calm, floor });
+    rig.update(u, { aspect: this.w / this.h, height: this.h, calm, floor });
     r.setRenderTarget(this.rtScene);
     r.setClearColor(BLACK, 0);
     r.clear(true, true, false);
@@ -673,13 +688,14 @@ export class Stage {
     if (this.disposed) return;
     const w = Math.max(1, this.canvas.clientWidth || this.canvas.width);
     const h = Math.max(1, this.canvas.clientHeight || this.canvas.height);
+    this.resizeDue = false;
+    this.clearStage = false;
     const dpr = this.adaptive.dpr;
     this.w = w;
     this.h = h;
-    this.renderer.setPixelRatio(dpr);
-    this.renderer.setSize(w, h, false);
-    this.bw = Math.max(1, Math.round(w * dpr));
-    this.bh = Math.max(1, Math.round(h * dpr));
+    this.renderer.setDrawingBufferSize(w, h, dpr);
+    this.bw = this.canvas.width;
+    this.bh = this.canvas.height;
     this.rtScene.setSize(this.bw, this.bh);
     this.rtDepth.setSize(this.bw, this.bh);
     this.rtA.setSize(this.bw, this.bh);

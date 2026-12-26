@@ -39,9 +39,9 @@ export const REIGN: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Rome, September 14 CE'),
-      say(1.2, 7, 'Augustus is dead. Tiberius already holds his powers, yet tells the senate only Augustus could bear the load.'),
+      say(1.2, 7, "Tiberius already has the dead emperor's powers. In the senate he says only Augustus could carry that weight."),
       quote(8.4, 4.4, 'Which part of the state, Caesar, do you want entrusted to you?', 'Asinius Gallus, in Tacitus (Annals 1.12)'),
-      say(13, 3.8, 'He gives way at last. Tacitus reads it all as pretense.'),
+      say(13, 3.8, 'Finally he agrees. Tacitus thinks it was all an act.'),
     ],
     sources: ['Tacitus, Annals 1.11-13', 'Suetonius, Tiberius 24-25', 'Cassius Dio 57.2-3', 'Velleius Paterculus 2.124'],
     still: 9,
@@ -67,8 +67,8 @@ export const REIGN: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.4, 'His adopted son Germanicus leads eight legions over the Rhine and wins back two of Varus’s eagles.'),
-      say(7.3, 6.1, 'In 16 Tiberius calls him home, judging Germany not worth the cost, then sends him east.'),
+      say(0.6, 6.4, "Germanicus, his adopted son, crosses the Rhine with eight legions and recovers two of Varus's eagles."),
+      say(7.3, 6.1, 'In 16 Tiberius decides Germany costs too much. He recalls Germanicus and sends him east.'),
     ],
     sources: ['Tacitus, Annals 1.49-71 and 2.5-26', 'Tacitus, Annals 2.41-43', 'Suetonius, Tiberius 37 and Caligula 1-2', 'Cassius Dio 57.18'],
   }),
@@ -97,8 +97,8 @@ export const REIGN: readonly Scene[] = [
     ],
     fx: MOURNERS.map((m) => m[1]),
     captions: [
-      say(0.8, 6.4, 'Germanicus falls ill at Antioch in 19 and dies, sure that Piso, governor of Syria, has poisoned him.'),
-      say(7.5, 6.7, 'Agrippina brings his ashes home. Many blame Tiberius, though even Tacitus finds the poison unproved.'),
+      say(0.8, 6.4, 'In 19 Germanicus falls ill at Antioch. He dies convinced Piso, the governor of Syria, poisoned him.'),
+      say(7.5, 6.7, "Agrippina brings the ashes home. Many blame Tiberius. Even Tacitus says there's no proof of poisoning."),
     ],
     sources: ['Tacitus, Annals 2.69-73, 3.1-2 and 3.14', 'Suetonius, Caligula 1-2', 'The senate’s decree on Piso, 20 CE (Senatus consultum de Cn. Pisone patre)'],
     still: 7,

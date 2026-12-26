@@ -345,8 +345,9 @@ planet turns to Italy and falls to the hills above the Tiber in 1000 BCE, the
 city is founded, the Via Appia draws south to Capua, Hannibal's line comes
 over the Alps, Rome's gold spreads to Trajan's reach, and the camera pulls out
 to Parthia, the Kushans and Han China with the Silk Road crossing all three.
-One plain sentence stands at the foot for each beat and the big year runs with
-it, standing on any year a sentence names for as long as that sentence is up.
+A short caption stands at the foot of each shot. The year pauses at the
+opening of Trajan's eastern war in 114. The caption tells how far his army
+had gone by 116.
 Only the film's own names show while the years run, and at the end four lands
 are named as the last sentence names them, each on its own ground clear of the
 silk's line. The camera stands a little farther from Italy on a phone. The
@@ -406,11 +407,17 @@ Rome is warm and the other side cool, as on the map.
 A story is a diorama of cut paper filmed by a slow camera: big shapes first,
 four depths, fog toward the sky, a lit edge on the sunward side of each cut-out.
 First person is kept for the moments that earn it (the horse turned to face the
-sun, the Rubicon at night, the leap into the Malli citadel). The words stay
-plain while the pictures play: captions in present tense, attributed where they
-rest on one source, legend called legend, at most a line or two at a time. The
-humour lives in the drawing and in true or traditional anecdotes, aimed at the
-powerful, never at the dead; killing is never shown. Under
+sun, the Rubicon at night, the leap into the Malli citadel). The pictures can
+change from a coin to a mosaic in an instant. The captions keep the same
+Inter face through every change. Only one runs at the foot of the screen at
+a time. A place or date can stand above it. Chapter headings keep the type
+of the scene. On a short phone held sideways, a figure and its source sit
+beside the emblem so the reader can see both.
+
+The storyteller speaks in the present tense, names the author where a detail
+rests on a single account and calls a legend a legend. The humor lives in the
+drawing and in true or traditional anecdotes, aimed at the powerful, never at
+the dead. Killing is never shown. Under
 `prefers-reduced-motion` a story is a sequence of stills that change with the
 captions, with cuts instead of flights.
 

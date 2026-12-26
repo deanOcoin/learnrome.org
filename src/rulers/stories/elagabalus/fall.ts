@@ -1,4 +1,4 @@
-import { army, far, fig, fx, globe, ground, k, lines, pushIn, say, stage } from '../../../stage/dsl';
+import { army, far, fig, fx, globe, ground, k, pushIn, say, stage } from '../../../stage/dsl';
 import type { CastSpec, Scene, Vec2, Vec3 } from '../../../stage/script';
 import { boards, COUSIN, curtainDown, curtainUp, GUARD, guards, MAESA, PRIEST, SOAEMIAS, STONE, storyteller } from './look';
 
@@ -40,18 +40,29 @@ export const FALL: readonly Scene[] = [
   stage('cousin', 14.8, {
     chapter: 'Curtain',
     set: { sky: { preset: 'interior' }, ground: ground('marble'), fog: { density: 0.25 }, light: { from: 'left', strength: 1.05 } },
-    camera: { ...pushIn({ pos: HALL_CAM, look: [0.2, 1.4, -3], t1: 14.8, by: 0.18, fov: 36 }), keep: [5.4, 3.4] },
+    camera: {
+      // the guard's choice draws the eye away from the emperor to the boy on the right
+      keys: [
+        k(0, { pos: HALL_CAM, look: [0.2, 1.4, -3], fov: 36 }),
+        k(6.8, { pos: [0.15, 1.6, 6.4], look: [0.2, 1.35, -3], fov: 36 }, 'inOut'),
+        k(14.8, { pos: [1.3, 1.55, 4.6], look: [1.2, 1.2, -3], fov: 33 }, 'inOut'),
+      ],
+      keep: [5.4, 3.4],
+    },
     cast: [
       fig('palace', [0, 0, -60], { h: 30, flat: true }),
       fig(PRIEST, [-1.6, 0, -2.6], { face: 1 }),
-      fig(MAESA, [0.2, 0, -3], { face: -1, pose: 'point' }),
+      fig(MAESA, [0.2, 0, -3], { pose: [k(0, 'stand'), k(3.8, 'point'), k(8, 'stand')] }),
       // smaller than the emperor: he is twelve, the emperor seventeen
       fig(COUSIN, [1.6, 0, -2.4], { face: -1, h: 1.85 }),
       // the guard at the back, watching which of the two it likes
       army(GUARD, [0.4, 0, -12.5], 7, { kind: 'stand', pose: 'stand', shape: 'line', gap: [1.6, 1], face: -1, seed: 21, variants: guards(4, 20) }),
     ],
     fx: [curtainUp(HALL_CAM, { ahead: 4, width: 16, height: 10 })],
-    captions: lines(0.8, 'In 221 his grandmother has him adopt his young cousin, the future Severus Alexander.', 'The guard prefers the cousin. When he tries to get rid of him, the soldiers riot.'),
+    captions: [
+      say(0.8, 6.6, 'In 221 his grandmother persuades him to adopt a younger cousin, the future Severus Alexander.'),
+      say(7.8, 6.4, 'The guard likes the cousin better. When the emperor tries to get rid of him, the men riot.'),
+    ],
     sources: ['Cassius Dio 80.17-19', 'Herodian 5.7.1-5.8.7'],
     still: 6,
   }),
@@ -78,8 +89,8 @@ export const FALL: readonly Scene[] = [
     ],
     fx: [...GATE_TORCHES.map((t) => t.light), curtainUp(CAMP_CAM, { ahead: 4, width: 16, height: 10 }), curtainDown(CAMP_CAM, 7.6, { ahead: 4, width: 16, height: 10, time: 1.6 })],
     captions: [
-      say(0.8, 7, 'March 222. At the guard’s camp the soldiers turn on him, and kill him and his mother, Julia Soaemias.'),
-      say(8.6, 5.6, 'He is eighteen. His body is dragged through the city and thrown into the Tiber.'),
+      say(0.8, 7, "March 222. At the guard's camp soldiers turn on the emperor. They kill him and his mother Julia Soaemias."),
+      say(8.6, 5.6, "He's eighteen. They drag his body through Rome and throw it in the Tiber."),
     ],
     sources: ['Cassius Dio 80.20', 'Herodian 5.8.8-10'],
     still: 6,
@@ -97,7 +108,10 @@ export const FALL: readonly Scene[] = [
       { id: 'emesa', at: EMESA, text: 'Emesa', glyph: 'crown', from: 5 },
       { id: 'aurelian', at: [36.5, 34.5], text: 'Aurelian, 272', glyph: 'battle', from: 7.6 },
     ],
-    captions: lines(0.6, 'Dio says the god is banished from Rome. Most likely it goes home to Emesa.', 'Fifty years on, Aurelian wins a battle there and gives Rome a temple of the Unconquered Sun.'),
+    captions: [
+      say(0.6, 5.9, 'Dio says Rome banishes the god. The stone probably goes back to Emesa.'),
+      say(6.9, 7, 'Fifty years later Aurelian wins a battle at Emesa and builds Rome a temple to the Unconquered Sun.'),
+    ],
     sources: ['Cassius Dio 80.21.2', 'Herodian 6.1.3', 'Zosimus 1.52-53, 1.61'],
     still: 11,
   }),
@@ -113,7 +127,9 @@ export const FALL: readonly Scene[] = [
       ...LAST_DESK.fx,
       curtainDown(LAST_CAM, 7.8, { ahead: 4.2, width: 16, height: 10, time: 2.2 }),
     ],
-    captions: lines(0.8, 'The storyteller dedicates his Life of the boy to Constantine, most likely long dead by then.'),
+    captions: [
+      say(0.8, 7, 'The storyteller dedicates his Life of the boy to Constantine. By then Constantine was probably long dead.'),
+    ],
     sources: ['Historia Augusta, Heliogabalus 34.1, 35.1', 'Ronald Syme, Emperors and Biography (1971)'],
     still: 5,
   }),

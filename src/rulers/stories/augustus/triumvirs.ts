@@ -34,8 +34,8 @@ export const TRIUMVIRS: readonly Scene[] = [
     fx: [carve('TRIVMVIRVM REI PVBLICAE CONSTITVENDAE|FVI PER CONTINVOS ANNOS DECEM', { from: 0.6, time: 5.6 })],
     captions: [
       quote(0.8, 6.4, 'For ten years running I was one of the three men for setting the state in order.', 'Augustus, Res Gestae 7'),
-      say(7.6, 6.6, 'In 43 BCE Octavian, Antony and Lepidus get that power by law. Then their lists go up in the Forum.'),
-      say(14, 3.9, 'Appian counts about 300 senators and 2,000 knights on them.'),
+      say(7.6, 6.3, 'In 43 BCE a law gives Octavian, Antony and Lepidus that power. Their death lists appear in the Forum.'),
+      say(14, 3.9, 'On those lists Appian finds about 300 senators and 2,000 knights.'),
     ],
     sources: ['Res Gestae 7', 'Appian, Civil Wars 4.2-11', 'Cassius Dio 47.2-3'],
   }),
@@ -56,8 +56,8 @@ export const TRIUMVIRS: readonly Scene[] = [
     // his name, cut as the narration reaches his death
     fx: [carve('M TVLLIVS CICERO', { from: 7.4, time: 2.8, y: 0.2, size: 0.07 })],
     captions: [
-      say(0.8, 6.2, 'Antony wants Cicero dead. Plutarch says Octavian holds out for him two days, then gives way.'),
-      say(7.2, 6.7, 'Cicero is killed in December. His head and hands are set up on the Rostra, where he used to speak.'),
+      say(0.8, 6.2, 'Antony wants Cicero on the list. Octavian resists for two days, Plutarch says, then gives in.'),
+      say(7.2, 6.7, 'Cicero is killed in December. His head and hands go on display on the Rostra where he once spoke.'),
     ],
     sources: ['Plutarch, Cicero 46-49', 'Appian, Civil Wars 4.19-20', 'Suetonius, Augustus 27.1'],
   }),
@@ -79,8 +79,8 @@ export const TRIUMVIRS: readonly Scene[] = [
     captions: [
       quote(0.6, 7, 'Those who killed my father I drove into exile, and when they made war I beat them twice in battle.', 'Augustus, Res Gestae 2'),
       // the first battle is Antony's against Cassius while Brutus takes Octavian's camp; the second is Antony's too
-      say(8, 5.7, 'At Philippi in 42 BCE Antony does the winning. Octavian, ill, loses his camp to Brutus.'),
-      aside(13.8, 4.2, 'Pliny counts among his misfortunes three days hiding in a marsh.'),
+      say(8, 5.7, 'At Philippi in 42 BCE Antony wins the day. Octavian lies ill as Brutus takes his camp.'),
+      aside(13.8, 4.2, "Pliny lists three days hiding in a marsh among Octavian's troubles."),
     ],
     sources: ['Res Gestae 2', 'Plutarch, Brutus 41-52 and Antony 22', 'Suetonius, Augustus 13 and 91', 'Pliny the Elder, Natural History 7.148', 'Appian, Civil Wars 4.105-131'],
   }),

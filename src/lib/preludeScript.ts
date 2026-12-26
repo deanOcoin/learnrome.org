@@ -43,7 +43,7 @@ const SHOTS: { t: number; view: StoryView | null }[] = [
   { t: 14.4, view: { at: [7.5, 40.2], d: 1.05 } },
   { t: 18.2, view: { at: [17, 40.5], d: 1.62 } },
   // Rome to China, from over the Pamirs so that both ends are in the light, and back to Rome
-  { t: 22.6, view: { at: [78, 36], d: 2.6 } },
+  { t: 22.45, view: { at: [78, 36], d: 2.6 } },
   { t: PRELUDE_S, view: null },
 ];
 
@@ -63,8 +63,8 @@ const YEARS: [number, number][] = [
   [12.3, -216],
   [12.7, -202],
   [13.1, -146],
-  [15.6, -146],
-  [17.3, 114],
+  [15.35, -146],
+  [18.05, 114],
   [PRELUDE_S, 114],
 ];
 
@@ -77,13 +77,13 @@ export const PRELUDE_YEARS = [-1000, -753, -509, -396, -343, -312, -290, -272, -
 // the year stands at 114, where the corpus dates Trajan's eastern war from: the Gulf itself was
 // reached in 116, so the line says when
 export const LINES: [number, number, string][] = [
-  [0.5, 4.0, 'About 1000 BCE. Huts on the hills above the Tiber, and no Rome yet.'],
-  [4.4, 6.9, '753 BCE, by Rome’s own count. A city is founded.'],
-  [7.2, 9.75, '312 BCE. Rome’s first great road runs south to Capua.'],
-  [10.3, 12.7, '218 BCE. Hannibal brings an army over the Alps.'],
-  [12.95, 15.75, '146 BCE. Rome destroys Carthage and Corinth in the same year.'],
-  [16.15, 19.7, 'Trajan marches east. By 116 Rome, at its widest, stands on the Persian Gulf.'],
-  [19.9, PRELUDE_S, 'East of Rome stand Parthia, the Kushans and Han China. Silk crosses all three on its way west.'],
+  [0.5, 4.0, 'About 1000 BCE. A few huts overlook the Tiber. Rome is still centuries away.'],
+  [4.4, 6.9, '753 BCE. Romans date their city’s birth to this year.'],
+  [7.2, 9.75, '312 BCE. Rome’s first great road heads south to Capua.'],
+  [10.3, 12.7, '218 BCE. Hannibal leads his elephants across the Alps.'],
+  [12.95, 15.75, '146 BCE. Two cities fall to Rome. Carthage and Corinth burn.'],
+  [16.15, 19.7, 'By 116, Trajan’s army reaches the Persian Gulf. Rome is at its widest.'],
+  [19.9, PRELUDE_S, 'Silk travels west from Han China, across the lands of the Kushans and Parthia, to Rome.'],
 ];
 
 // the names on the globe: the app's own while the planet is whole, at the start and as the film
@@ -97,7 +97,7 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const ramp = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
 /** up between a and b, down between c and d */
 const span = (t: number, a: number, b: number, c: number, d: number) => Math.min(ramp(t, a, b), 1 - ramp(t, c, d));
-const ease = (u: number) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
+const ease = (u: number) => u * u * (3 - 2 * u);
 // years on a line with no gap: 1 BCE is 0 and 1 CE is 1, so a run never shows a year 0
 const toLine = (y: number) => (y < 0 ? y + 1 : y);
 const fromLine = (l: number) => (l <= 0 ? l - 1 : l);
@@ -142,6 +142,7 @@ export interface PreludeAt {
   frame: GlobeFrame;
   seconds: number;
   leaving: boolean;
+  lineLeaving: boolean;
   /** the share of the card’s room kept clear at either end */
   card: number;
   /** the year to show, which runs smoothly where the world's own (frame.year) steps */
@@ -219,16 +220,19 @@ export function makePrelude(o: { start: StoryView; end: StoryView; compact?: boo
     let roman: string | null = o.events[0]?.id ?? null;
     for (const s of steps) if (s.year <= year) roman = s.id;
     const lit = (from: number) => ({ o: span(t, from, from + 0.8, 23.0, 24.2), pulse: 1 - ramp(t, from + 0.4, from + 1.8) });
-    const room = span(t, 0, 1.3, 23.05, PRELUDE_S);
+    const room = span(t, 0, 1.65, 22.6, PRELUDE_S);
+    const line = LINES.find(([from, to]) => t >= from && t < to);
     return {
       year,
       seconds: Math.ceil((PRELUDE_S * 1000 - t * 1000) / 1000),
-      leaving: t >= PRELUDE_S - 0.16,
-      card: 1 - room * room * (3 - 2 * room),
-      line: LINES.find(([from, to]) => t >= from && t < to)?.[2] ?? '',
+      leaving: t >= PRELUDE_S - 0.42,
+      card: 1 - ease(room),
+      line: line?.[2] ?? '',
+      lineLeaving: !!line && t >= line[1] - 0.2,
       frame: {
         view: { from: a.view, to: b.view, u: ease(ramp(t, a.t, b.t)) },
         year: world,
+        flowing: t < 18.65,
         roman,
         // Hannibal's road goes as Carthage falls, and is gone before the silk's begins
         routes: { march: t < 13.6 ? ramp(t, 10.3, 12.3) : 0, silk: ramp(t, 19.6, 22.4) },

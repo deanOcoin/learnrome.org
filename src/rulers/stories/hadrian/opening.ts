@@ -30,8 +30,12 @@ export const OPENING: readonly Scene[] = [
       keys: [k(0, view([5.1, 10.4, -9], [5.1, 10.4, -30], 40)), k(2.4, view([5.1, 10.6, -6], [5.0, 10.6, -30], 40), 'linear'), k(14, view([2.6, 11.4, 17], [2.6, 11.4, -30], 40), 'inOut')],
       keep: [32, 27],
     },
-    // the compass that draws it, its needle in the sphere's centre, a hair in front of the sheet
-    cast: [fig('hadrian-compass', [SPHERE[0], SPHERE[1], -29.9], { flat: true, turn: COMPASS_TURN, to: SWEEP + 0.4 })],
+    cast: [
+      fig('hadrian-compass', [SPHERE[0], SPHERE[1], -29.9], { flat: true, turn: COMPASS_TURN, show: [k(SWEEP, 1), k(SWEEP + 0.4, 0)], to: SWEEP + 0.4 }),
+      // two visitors give the dome its scale as the compass lifts off the page
+      fig({ kit: 'citizen', seed: 17 }, [3.1, 0, -29.75], { h: 1, flat: true, pose: 'point', show: [k(7.8, 0), k(8.6, 1)] }),
+      fig({ kit: 'citizen', seed: 8 }, [4, 0, -29.75], { h: 1, flat: true, face: -1, show: [k(7.8, 0), k(8.6, 1)] }),
+    ],
     fx: [
       draft('hadrian-section', SECTION_AT, { h: 30, mode: 'radial', cx: 0.613, cy: 0.63, start: 90, dur: SWEEP, band: 0.03 }),
       // daylight through the eye, once the dome is drawn
@@ -39,8 +43,8 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(2.6, 3.6, 'Rome, about 125'),
-      say(1.2, 6.4, "Hadrian's Pantheon: a concrete dome forty-three meters across, open to the sky at its crown."),
-      say(8, 5.6, 'It is exactly as high as it is wide. Draw the circle, and a whole sphere fits inside.'),
+      say(1.2, 6.4, "Look up inside Hadrian's Pantheon. The concrete dome spans forty-three meters and opens to the sky."),
+      say(8, 5.6, 'The height equals the width exactly. Complete the circle and a sphere fits inside.'),
     ],
     still: 11,
     sources: ['Cassius Dio 53.27 and 69.7', 'Historia Augusta, Hadrian 19.10', 'W. L. MacDonald, The Pantheon (1976)'],
@@ -62,7 +66,7 @@ export const OPENING: readonly Scene[] = [
     fx: [draft('hadrian-pumpkin', [4.1, 0.4, -10.5], { h: 6.6, mode: 'right', dur: 5.5, from: 0.6 })],
     captions: [
       // Dio 69.4: Trajan is consulting Apollodorus, and Hadrian, proud of some such drawing, butts in
-      say(0.8, 6.4, 'Years before, Trajan is consulting his architect, Apollodorus, when the young Hadrian chimes in.'),
+      say(0.8, 6.4, 'Years earlier, young Hadrian breaks in as Trajan consults his architect Apollodorus.'),
       quote(7.4, 5.4, 'Go away and draw your pumpkins. You know nothing about any of this.', 'Apollodorus to the young Hadrian as Dio tells it (69.4)'),
     ],
     still: 10,

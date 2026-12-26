@@ -1,4 +1,4 @@
-import { army, fig, k, lines, say, stage, title } from '../../../stage/dsl';
+import { army, fig, k, say, stage, title } from '../../../stage/dsl';
 import type { Scene } from '../../../stage/script';
 import { DRACO, EAGLE, GALLIENUS, LEGIONARY, rock, VALERIAN, VEXILLUM } from './look';
 
@@ -29,8 +29,8 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.6, 'Naqsh-e Rustam, Persia'),
-      say(1.4, 6.4, 'Below the tombs of the old Persian kings, Shapur I has his greatest day cut into the cliff.'),
-      say(8.3, 6.4, 'The man he holds by the wrist is Valerian, the first Roman emperor taken alive by an enemy.'),
+      say(1.4, 6.4, "Shapur I chooses this cliff for a carving of his greatest victory, below the tombs of Persia's old kings."),
+      say(8.3, 6.4, 'Shapur grips Valerian by the wrist. No enemy had ever taken a Roman emperor alive before.'),
     ],
     still: 13,
     sources: ['The relief of Shapur I at Naqsh-e Rustam (Naqsh-e Rustam 6)', 'Matthew Canepa, The Two Eyes of the Earth (2009)'],
@@ -51,11 +51,10 @@ export const OPENING: readonly Scene[] = [
       fig({ ...LEGIONARY, seed: 3 }, [-3.4, 0, -0.6], { pose: 'stand', face: 1 }),
       fig({ ...VEXILLUM, seed: 5 }, [3.4, 0, -0.6], { pose: 'stand', face: -1 }),
     ],
-    captions: lines(
-      0.8,
-      '253 CE. Valerian, a senior senator, is leading the Rhine armies south when they hail him emperor.',
-      'He makes his son Gallienus emperor beside him, leaves him the west, and goes east himself.',
-    ),
+    captions: [
+      say(0.8, 7, '253 CE. The Rhine armies march south under Valerian, a senior senator. On the way they hail him emperor.'),
+      say(8.2, 7, 'Valerian makes his son Gallienus emperor alongside him. He leaves Gallienus the west and heads east.'),
+    ],
     still: 11,
     sources: ['Zosimus 1.28-30', 'Aurelius Victor, On the Caesars 32', 'Eutropius 9.7'],
   }),

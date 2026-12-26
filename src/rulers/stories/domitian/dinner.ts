@@ -82,9 +82,9 @@ export const DINNER: readonly Scene[] = [
     fx: [...GUESTS.map((g) => g.light), YOURS.light, fx('glow', [0.2, 1.4, -11.2], { size: 4, colour: 'fire', strength: 0.8, flicker: 0.2 })],
     captions: [
       title(0.6, 3.4, 'Rome, about 89'),
-      say(1.2, 6.6, 'One night, Dio says, he invites the leading senators and knights to dinner, alone, without their slaves.'),
-      say(8.4, 6.6, 'The room is black, floor to ceiling. Boys painted black dance round the guests, then sit at their feet.'),
-      say(15.2, 6.6, "By each couch stands a slab like a gravestone, with the guest's name. The emperor talks only of death."),
+      say(1.2, 6.6, 'One night Domitian invites leading senators and knights to dine. No slaves may come with them, Dio says.'),
+      say(8.4, 6.6, 'Even the floor and ceiling are black. Boys painted black dance around the guests and sit at their feet.'),
+      say(15.2, 6.6, "By each couch a slab like a gravestone bears the guest's name. Domitian talks of nothing but death."),
     ],
     still: 12,
     sources: ['Cassius Dio 67.9.1-3'],
@@ -112,9 +112,9 @@ export const DINNER: readonly Scene[] = [
       fig('tree-cypress', [-10, 0, -16], { h: 12 }),
     ],
     captions: [
-      say(0.8, 6.4, 'Sent home with slaves they do not know, each guest waits to be killed. Then a messenger comes.'),
+      say(0.8, 6.4, "Slaves they don't know take the guests home. Each waits to be killed. A messenger arrives."),
       // Dio has the gifts brought in one after another, the boy last
-      say(7.5, 5.8, 'They are gifts: the slab, made of silver, the costly dishes, and the boy, washed and dressed.'),
+      say(7.5, 5.8, 'Domitian gives each man his slab in silver, costly dishes and the boy, washed and dressed.'),
     ],
     still: 8.5,
     sources: ['Cassius Dio 67.9.4-5'],

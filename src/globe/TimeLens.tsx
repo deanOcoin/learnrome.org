@@ -324,9 +324,14 @@ export function TimeLens(props: Props) {
   // the close button stands up on the right, clear of the rim's own reach (a hand on the hairline
   // turns time); on the other side where a glass moved up or to the right would have it under the
   // top bar, whose buttons took the press, under the reading or off the screen
-  const off = (view.r + (touch ? 38 : 26)) * 0.7071;
-  const closeX = view.x + off > props.bounds.w - props.room.right - 8 ? view.x - off : view.x + off;
-  const closeY = view.y - off < props.room.top ? view.y + off : view.y - off;
+  const reach = view.r + (touch ? 38 : 26);
+  const off = reach * 0.7071;
+  // above a folded sheet both corners can be under a bar. keep the whole target beside the rim
+  const low = view.y - off < props.room.top;
+  const beside = low && view.y + off + band > props.bounds.h - props.room.bottom;
+  const dx = beside ? reach : off;
+  const closeX = view.x + dx > props.bounds.w - props.room.right - band ? view.x - dx : view.x + dx;
+  const closeY = beside ? view.y : low ? view.y + off : view.y - off;
 
   return (
     <>

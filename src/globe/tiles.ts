@@ -99,9 +99,11 @@ interface TileGeo {
   center: Vector3;
   radius: number;
   sphere: Sphere;
+  ahead: Sphere;
 }
 
 interface Entry {
+  level: number;
   state: 'loading' | 'ready' | 'failed';
   tex?: Texture;
   used: number;
@@ -315,7 +317,7 @@ export class TileSource {
       }
       // given up on earlier: its parent's texture stands in, as it did then
       if (this.dead.size && this.dead.has(k)) continue;
-      const n: Entry = { state: 'loading', used: this.frame, seen, pri: p, keep };
+      const n: Entry = { level: l, state: 'loading', used: this.frame, seen, pri: p, keep };
       // failed earlier and dropped from the cache since: it carries on from where it was
       const past = this.tried.size ? this.tried.get(k) : undefined;
       if (past) {
@@ -461,9 +463,11 @@ export class TileSource {
     if (this.cache.size <= keep) return;
     const now = performance.now();
     // what a flight on its way has asked for is kept until it's due to land
-    const old = [...this.cache.entries()]
-      .filter(([k, e]) => e.state !== 'loading' && Number(k.split('/')[0]) > 2 && e.used < this.frame - 2 && e.seen <= now)
-      .sort((a, b) => a[1].used - b[1].used);
+    const old: [string, Entry][] = [];
+    for (const [k, e] of this.cache) {
+      if (e.level > 2 && e.state !== 'loading' && e.used < this.frame - 2 && e.seen <= now) old.push([k, e]);
+    }
+    old.sort((a, b) => a[1].used - b[1].used);
     for (const [k, e] of old.slice(0, this.cache.size - keep)) {
       e.tex?.dispose();
       const img = e.tex?.image as ImageBitmap | HTMLImageElement | undefined;
@@ -602,7 +606,6 @@ export class TileLayer {
   private frustum = new Frustum();
   private viewProj = new Matrix4();
   private camDir = new Vector3();
-  private tmp = new Vector3();
   private geo = new Map<number, TileGeo>();
   private preloaded = false;
   frame = 0;
@@ -677,8 +680,11 @@ export class TileLayer {
     const center = pts[4];
     let radius = 0;
     for (const p of pts) radius = Math.max(radius, Math.acos(Math.min(1, Math.max(-1, p.dot(center)))));
-    const sphere = new Sphere(center.clone().multiplyScalar(Math.cos(Math.min(radius, Math.PI / 2))), Math.sin(Math.min(radius + 0.05, Math.PI / 2)) + 0.02);
-    g = { b, pts, center, radius, sphere };
+    // from level two on, the farthest corners bound the spherical cap. allow for the skirts inside it
+    const sphere = new Sphere(center.clone().multiplyScalar(Math.cos(Math.min(radius, Math.PI / 2))), Math.sin(Math.min(radius, Math.PI / 2)) + 0.0041);
+    // ask for a little beyond the window so dragging in either direction finds sharp ground
+    const ahead = new Sphere(sphere.center, Math.sin(Math.min(radius + 0.05, Math.PI / 2)) + 0.02);
+    g = { b, pts, center, radius, sphere, ahead };
     // a long session can visit thousands of tiles; starting over now and then costs nothing
     if (this.geo.size > 6000) this.geo.clear();
     this.geo.set(k, g);
@@ -730,21 +736,21 @@ export class TileLayer {
     const patches: [number, number, number, number][] = [];
     const maxL = this.color.maxLevel();
     const grain = this.grain;
-    const corner = this.tmp;
     // the point under the camera, for the tile it's over
     const lonC = Math.atan2(camDir.x, camDir.z) / D2R;
     const latC = Math.asin(camDir.y) / D2R;
 
     const visit = (L: number, x: number, y: number) => {
-      const { b, pts, center, radius, sphere } = this.geoOf(L, x, y);
+      const { b, pts, center, radius, ahead } = this.geoOf(L, x, y);
       // big tiles bulge past their sample points, pad generously
       const capPad = L <= 1 ? 0.6 : 0.05;
-      if (Math.acos(Math.min(1, Math.max(-1, center.dot(camDir)))) > horizonAngle + radius + capPad) return;
-      if (L >= 2 && !this.frustum.intersectsSphere(sphere)) return;
+      if (center.dot(camDir) < Math.cos(Math.min(Math.PI, horizonAngle + radius + capPad))) return;
+      if (L >= 2 && !this.frustum.intersectsSphere(ahead)) return;
 
       // the nearest the camera gets to any of this tile, roughly
-      let dist = Infinity;
-      for (const p of pts) dist = Math.min(dist, corner.copy(p).sub(camPos).length());
+      let nearest = Infinity;
+      for (const p of pts) nearest = Math.min(nearest, p.distanceToSquared(camPos));
+      let dist = Math.sqrt(nearest);
       if (lonC >= b.lon0 && lonC <= b.lon0 + b.deg && latC <= b.lat0 && latC >= b.lat0 - b.deg) dist = Math.min(dist, camLen - 1);
       const texel = ((b.deg * D2R) / this.manifest.tile) * (focal / Math.max(1e-4, dist));
       const childL = L + 1;
@@ -772,12 +778,7 @@ export class TileLayer {
 
   /** a patch's distance from the middle of the view, in the units the queue sorts by */
   private priority(L: number, x: number, y: number, centre: Vector3) {
-    const b = tileBounds(L, x, y);
-    const cLon = (b.lon0 + b.deg / 2) * D2R;
-    const cLat = (b.lat0 - b.deg / 2) * D2R;
-    const c = Math.cos(cLat);
-    this.tmp.set(c * Math.sin(cLon), Math.sin(cLat), c * Math.cos(cLon));
-    return Math.acos(Math.min(1, this.tmp.dot(centre))) * 100;
+    return Math.acos(Math.min(1, this.geoOf(L, x, y).center.dot(centre))) * 100;
   }
 
   /** ask for a tile and the terrain under it, at the level tL; drop is how many levels coarser to settle for */
@@ -841,12 +842,15 @@ export class TileLayer {
     // dress the meshes
     this.meshes.length = 0;
     const screenCenter = cam.view.target;
-    patches.forEach(([L, x, y, tL], i) => {
-      const b = tileBounds(L, x, y);
+    patches.forEach(([L, x, y, tL]) => {
+      const { b, sphere } = this.geoOf(L, x, y);
       this.wantPatch(L, x, y, tL, this.priority(L, x, y, screenCenter), flying && L > 2 ? 1 : 0);
+      // keep the margin in the queue, but spend the upload and draw budget on visible ground
+      if (L >= 2 && !this.frustum.intersectsSphere(sphere)) return;
       const col = this.color.best(L, x, y);
       if (!col) return;
       const ter = this.terrain.best(L, x, y);
+      const i = this.meshes.length;
       let mesh = this.pool[i];
       if (!mesh) {
         mesh = new Mesh(this.geom, this.material());

@@ -175,7 +175,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   The planes (3.2): every sheet is a flat lapis-black plane edged by one ivory hairline, 6px at
+   The planes (3.2): every sheet is a flat lapis-black plane edged by one ivory hairline, 12px at
    its corners (16 where a phone's sheet rises from the foot), with no frosted glass under it. gold
    is kept for Rome and the year: a chosen state here is underlined in it, and nothing else is
    gold. Paint only: nothing here sets a size, a margin or a position the layout depends on, so
@@ -202,11 +202,12 @@
   background: linear-gradient(180deg, color-mix(in srgb, var(--color-space) 40%, transparent), color-mix(in srgb, var(--color-space) 82%, transparent));
 }
 
-/* the planes' corners: 6px wherever a sheet stands as a card, 16 at the top of one that rises
+/* the planes' corners: 12px wherever a sheet stands as a card, 16 at the top of one that rises
    from the foot of a phone. a full-screen sheet on a phone keeps its square corners */
 @media (min-width: 40rem) {
   .dlg .glass-strong.plate-in {
-    border-radius: 6px;
+    border-radius: 12px;
+    background-image: linear-gradient(var(--color-panel-2), var(--color-panel) 14rem);
   }
 }
 .dlg .glass-strong.menu-sheet {

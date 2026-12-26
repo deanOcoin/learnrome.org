@@ -50,9 +50,9 @@ export const END: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Nicomedia, 1 May 305'),
-      say(1.2, 6.8, 'On a hill outside the city, before the army, he takes off the purple. No emperor has given it up before.'),
+      say(1.2, 6.8, 'On a hill outside town he takes off the purple before his army. No emperor has ever given it up.'),
       // Lactantius 19.4: he proclaims Severus and Maximinus Caesars, not Daia alone
-      say(8.4, 6.8, 'The troops expect Constantine to be made Caesar, Lactantius says. He names Severus and Maximinus Daia.'),
+      say(8.4, 6.8, 'The troops expect Constantine as Caesar, says Lactantius. Diocletian names Severus and Maximinus Daia.'),
     ],
     still: 7.4,
     sources: ['Lactantius, On the Deaths of the Persecutors 18-19', 'Eutropius 9.27', 'Aurelius Victor, On the Caesars 39'],
@@ -70,8 +70,8 @@ export const END: readonly Scene[] = [
       draft('diocletian-seafront', FRONT_AT, { h: 2.6, mode: 'up', dur: 3.6, from: 5.6, ghost: 0.1 }),
     ],
     captions: [
-      say(0.8, 6.6, 'He goes home to Dalmatia, to the palace he has built by the sea near Salona, half villa and half fort.'),
-      say(7.8, 5.6, 'It is laid out like an army camp: two streets cross it and cut it in four.'),
+      say(0.8, 6.6, 'Home in Dalmatia, near Salona, he settles into the palace he built by the sea, half villa, half fort.'),
+      say(7.8, 5.6, 'Two streets meet at its heart, dividing it in four like an army camp.'),
     ],
     still: 11,
     sources: ['Eutropius 9.28', 'Lactantius, On the Deaths of the Persecutors 19.6', 'J. J. Wilkes, Diocletian’s Palace, Split (1986)'],
@@ -91,8 +91,8 @@ export const END: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6, 'His system lasts fourteen months. In 306 the army at York hails Constantius’s son Constantine.'),
-      say(6.8, 6.2, 'Maxentius takes Rome. By 308 six men claim the purple, and the emperors call him to Carnuntum.'),
+      say(0.6, 6, 'Fourteen months later, in 306, the army at York hails Constantine, son of Constantius.'),
+      say(6.8, 6.2, 'Maxentius takes Rome. By 308 six men claim the throne. The emperors call Diocletian to Carnuntum.'),
     ],
     // with Carnuntum named (the caption ends on it), before the wipe to the garden at 12
     still: 11.2,
@@ -113,7 +113,7 @@ export const END: readonly Scene[] = [
     ],
     // no place title: the asking is at Carnuntum, the picture is the garden he is thinking of
     captions: [
-      say(1, 6.2, 'At Carnuntum they beg him to rule again. He recoils as if from the plague, the Epitome says.'),
+      say(1, 6.2, 'At Carnuntum they beg him to rule again. He recoils as from the plague, says the Epitome.'),
       quote(7.5, 7, 'If you could see the cabbages I have planted with my own hands at Salona, you would never ask me to try it.', 'Diocletian as the Epitome de Caesaribus tells it (39.6)'),
     ],
     still: 10,
@@ -131,8 +131,8 @@ export const END: readonly Scene[] = [
       draft('diocletian-plan', [PLAN_AT[0], PLAN_AT[1], PLAN_AT[2] + 0.03], { h: 7.4, mode: 'down', opts: 'town=true', dur: 5, from: 6.8, ghost: 0 }),
     ],
     captions: [
-      say(0.8, 6.4, 'He dies in his palace about 311, having watched his system fall apart and his persecution given up.'),
-      say(7.6, 6.8, 'Three centuries later, people fleeing Salona move inside its walls, which hold the old town of Split today.'),
+      say(0.8, 6.4, 'He lives to see his system collapse and his persecution abandoned. He dies in the palace about 311.'),
+      say(7.6, 6.8, 'Three centuries later people fleeing Salona move inside these walls. Today they enclose old Split.'),
     ],
     still: 13,
     sources: ['Lactantius, On the Deaths of the Persecutors 42', 'Epitome de Caesaribus 39.7', 'Constantine Porphyrogenitus, On the Administration of the Empire 29'],

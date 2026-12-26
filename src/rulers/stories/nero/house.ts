@@ -1,4 +1,4 @@
-import { dolly, fig, fx, k, keys, lines, pushIn, quote, stage } from '../../../stage/dsl';
+import { dolly, fig, fx, k, keys, pushIn, quote, say, stage } from '../../../stage/dsl';
 import type { Scene } from '../../../stage/script';
 import { hall, lamp, NERO_CROWNED, wall } from './look';
 
@@ -36,12 +36,11 @@ export const HOUSE: readonly Scene[] = [
       fig('tree-cypress', [44, 0, -118], { h: 16 }),
       fig('tree-pine', [60, 0, -126], { h: 18, face: -1 }),
     ],
-    captions: lines(
-      0.8,
-      'On land the fire cleared he lays out the Golden House, a palace and park of more than a hundred acres.',
+    captions: [
+      say(0.8, 7, 'Nero builds his Golden House on the burned ground. Palace and park cover more than a hundred acres.'),
       // Suetonius rings the lake with buildings like towns; the fields and woods lie beyond it
-      'A lake among fields and woods, and at its door a bronze statue of himself over a hundred feet tall.',
-    ),
+      say(8.2, 7, 'Beyond a lake lie fields and woods. At the door stands a bronze Nero over a hundred feet tall.'),
+    ],
     sources: ['Suetonius, Nero 31', 'Tacitus, Annals 15.42', 'Pliny the Elder, Natural History 34.45'],
   }),
 
@@ -65,7 +64,7 @@ export const HOUSE: readonly Scene[] = [
     captions: [
       // Suetonius has the flowers fall from the ivory ceilings of the dining rooms, and the chief of
       // them round and turning; and Nero's word on moving in is that he is housed at last like a man
-      ...lines(0.8, 'Ivory ceilings rain flowers, Suetonius says, and the main dining room is round and turns like the sky.'),
+      say(0.8, 7, 'Suetonius describes flowers falling from ivory ceilings. The great round dining room turns like the sky.'),
       quote(8.4, 4.8, 'At last I am housed like a human being.', 'Nero, moving in (Suetonius, Nero 31)'),
     ],
     sources: ['Suetonius, Nero 31', 'Seneca, Letters 90.15'],

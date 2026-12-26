@@ -44,8 +44,8 @@ export const ROME_SCENES: readonly Scene[] = [
     ],
     fx: [fx('ripples', [11, 0, -50], { size: 6, every: 2.4 })],
     captions: [
-      say(0.8, 6.8, 'In Rome he commands his father’s guard, harshly, and lives with Berenice, sister of the Jewish king Agrippa.'),
-      say(7.6, 6.6, 'Romans fear another Nero. As emperor he sends her away, Suetonius says, against his will and hers.'),
+      say(0.8, 6.8, "In Rome Titus leads his father's guard harshly. He lives with Berenice, sister of the Jewish king Agrippa."),
+      say(7.6, 6.6, 'Romans fear another Nero. Once emperor, Titus sends her away. Suetonius says neither wanted to part.'),
     ],
     sources: ['Suetonius, Titus 6-7', 'Cassius Dio 66.15.3-4 and 66.18.1', 'Tacitus, Histories 2.2'],
   }),

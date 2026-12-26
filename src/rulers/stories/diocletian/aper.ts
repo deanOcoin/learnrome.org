@@ -34,7 +34,7 @@ export const APER_SCENES: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Asia Minor, 284'),
-      say(1, 7, 'Emperor Numerian comes home from Persia in a closed litter, until the smell tells the army he is dead.'),
+      say(1, 7, "Emperor Numerian rides home from Persia in a closed litter. The smell tells the soldiers he's dead."),
     ],
     still: 6,
     sources: ['Historia Augusta, Carus, Carinus and Numerian 12', 'Aurelius Victor, On the Caesars 38', 'Zonaras 12.30'],
@@ -73,8 +73,8 @@ export const APER_SCENES: readonly Scene[] = [
     fx: [draft('general', APER_AT, { h: 2.5, opts: opts({ helmet: false, beard: 'short' }), seed: 12, mode: 'down', erase: true, dur: 1.4, from: STRIKE, ghost: 0, glow: 1.6, px: 760 })],
     captions: [
       title(0.6, 3.4, 'Nicomedia, 20 November 284'),
-      say(1.2, 6.4, 'The army blames Numerian’s father-in-law Aper, and hails Diocles, commander of the bodyguard.'),
-      say(8, 6.4, 'He swears on the tribunal he had no part in it, then turns and kills Aper, whose name means boar.'),
+      say(1.2, 6.4, "The troops blame Numerian's father-in-law Aper and hail Diocles, commander of the bodyguard."),
+      say(8, 6.4, "On the tribunal he swears he's innocent, turns and kills Aper. The name Aper means boar."),
       quote(14.8, 4, 'At last I have killed the fated boar.', 'Diocletian as the Historia Augusta tells it (Carus 15)'),
     ],
     // the still: Aper beside him, a moment before
@@ -94,8 +94,8 @@ export const APER_SCENES: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 5.8, 'He takes a grander name, Diocletian, and marches west against Numerian’s brother, Carinus.'),
-      say(7, 5, 'At the river Margus in 285 Carinus is killed, by his own officers, most say.'),
+      say(0.6, 5.8, "He takes a grander name, Diocletian. Now he marches west against Carinus, Numerian's brother."),
+      say(7, 5, 'Carinus is killed at the river Margus in 285. Most blame his own officers.'),
     ],
     still: 10,
     sources: ['Aurelius Victor, On the Caesars 39', 'Eutropius 9.20', 'Epitome de Caesaribus 38.8'],

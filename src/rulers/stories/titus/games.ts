@@ -83,8 +83,8 @@ export const GAMES: readonly Scene[] = [
       fx('glow', [0, 20, -480], { size: 300, colour: 'ember', strength: 0.4, flicker: 0.3 }),
     ],
     captions: [
-      say(0.8, 6.8, 'In 80, while Titus is in Campania seeing to the disaster, fire burns in Rome for three days and nights.'),
-      say(7.6, 6.4, 'It takes Jupiter’s temple on the Capitol. Then comes a plague, Suetonius says, as bad as any known.'),
+      say(0.8, 6.8, 'In 80 Titus is still tending to the disaster in Campania when Rome burns for three days and nights.'),
+      say(7.6, 6.4, "Jupiter's temple on the Capitol burns. A plague follows, as bad as any on record, says Suetonius."),
     ],
     sources: ['Suetonius, Titus 8.3-4', 'Cassius Dio 66.24'],
   }),
@@ -113,7 +113,7 @@ export const GAMES: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Rome, 80'),
-      say(1, 6.8, 'On the bed of Nero’s lake stands a new amphitheater, built, its inscription says, from the spoils of war.'),
+      say(1, 6.8, "A new amphitheater rises where Nero's lake once lay. The inscription says spoils of war paid for it."),
     ],
     sources: ['Martial, On the Spectacles 2', 'the amphitheater’s dedication (CIL VI 40454a)', 'Suetonius, Vespasian 9'],
   }),
@@ -146,7 +146,7 @@ export const GAMES: readonly Scene[] = [
     ],
     // a lamp in the box behind the emperor, so he reads against it and not as one of the crowd
     fx: [fx('glow', [0.2, 8.6, -21.7], { size: 3.4, colour: 'fire', strength: 0.7, flicker: 0.2 })],
-    captions: [say(0.8, 6.6, 'He opens it with a hundred days of games, Cassius Dio says, and nine thousand animals are killed in them.')],
+    captions: [say(0.8, 6.6, 'When Titus opens the arena, Cassius Dio counts a hundred days of games and nine thousand animals killed.')],
     sources: ['Cassius Dio 66.25', 'Suetonius, Titus 7.3', 'Martial, On the Spectacles'],
   }),
 

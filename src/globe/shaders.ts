@@ -5,11 +5,16 @@ import { ATMOSPHERE_GLSL } from './atmosphere';
 // ---------------------------------------------------------------- the planet
 
 export const GLOBE_VERT = /* glsl */ `
+${ATMOSPHERE_GLSL}
+uniform vec3 uCamPos;
+uniform vec3 uSun;
 attribute vec2 grid;
 attribute float skirt;
 uniform vec4 uRect; // lon0, lat0 (north edge), dLon, dLat, radians
 varying vec2 vUv;
 varying vec3 vPos;
+varying vec3 vHaze;
+varying vec3 vTrans;
 void main() {
   float lon = uRect.x + grid.x * uRect.z;
   float lat = uRect.y - grid.y * uRect.w;
@@ -17,6 +22,11 @@ void main() {
   vec3 p = vec3(c * sin(lon), sin(lat), c * cos(lon));
   vPos = p;
   vUv = grid;
+  // the air changes slowly across the ground. integrate it on the tile grid, except at the limb
+  vec3 ray = p - uCamPos;
+  vec3 rd = normalize(ray);
+  float start = max(0.0, raySphere(uCamPos, rd, RT).x);
+  vHaze = scatter(uCamPos, rd, start, max(start, length(ray)), uSun, 4, vTrans);
   // skirts hang inside the planet and hide the hairline cracks where tiles of
   // different levels meet
   gl_Position = projectionMatrix * viewMatrix * vec4(p * (1.0 - skirt * 0.004), 1.0);
@@ -60,6 +70,8 @@ uniform float uFar;
 uniform float uRomeY;
 varying vec2 vUv;
 varying vec3 vPos;
+varying vec3 vHaze;
+varying vec3 vTrans;
 
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 // CIE lightness from linear luminance and back: Rome's gold is set apart from the ground in it
@@ -223,7 +235,11 @@ void main() {
   }
 
   // what the Mediterranean world couldn't yet see recedes behind a veil
-  float known = mix(texture2D(uKnownA, eq).r, texture2D(uKnownB, eq).r, uKnownMix);
+  float known = 1.0;
+  if (uVeil > 0.0) {
+    known = texture2D(uKnownB, eq).r;
+    if (uKnownMix < 1.0) known = mix(texture2D(uKnownA, eq).r, known, uKnownMix);
+  }
   float veil = (1.0 - known) * uVeil;
   vec3 veiled = mix(vec3(lum(albedo)), albedo, 0.3) * 0.62 + vec3(0.002, 0.003, 0.006);
   albedo = mix(albedo, veiled, veil);
@@ -243,8 +259,8 @@ void main() {
   // give it, and the warmth taken no lower than a sun eight degrees up, so a desert by the
   // terminator goes amber and never rust
   float wrapK = 0.1 * uFar;
-  // (behind a branch on the uniform, so a view from near pays no second read of the table)
-  vec3 sunAtGround = SUN_I * (uFar > 0.0 ? mix(sunlightAt(RG, mus), transmittanceTo(RG, max(mus, 0.14)), uFar) : sunlightAt(RG, mus));
+  vec3 sunAtGround = SUN_I * sunlightAt(RG, mus);
+  if (uFar > 0.0 && mus < 0.14) sunAtGround = mix(sunAtGround, SUN_I * transmittanceTo(RG, 0.14), uFar);
   float ndl = max(0.0, (dot(n, uSun) + wrapK) / (1.0 + wrapK));
   // keep relief from lighting up past the terminator
   ndl *= smoothstep(mix(-0.06, -0.1, uFar), mix(0.08, 0.19, uFar), mus);
@@ -284,15 +300,17 @@ void main() {
     L += water * Fv * vec3(0.08, 0.14, 0.26) * dayness;
   }
 
-  // end the haze on the sphere. the flat triangles dip below it, leaving a dark grid at sea
-  vec3 rd = -V;
-  float tEnd = length(up - uCamPos);
-  vec2 ta = raySphere(uCamPos, rd, RT);
-  float tStart = max(0.0, ta.x);
-  vec3 trans;
-  // four steps: six cost a third of a phone's frame on this alone, and the picture moved by less
-  // than half a level in 255 on average (measured 2026-12-15)
-  vec3 haze = scatter(uCamPos, rd, tStart, max(tStart, tEnd), uSun, 4, trans);
+  // near the horizon and the edge of night the light can turn within a triangle
+  vec3 haze = vHaze;
+  vec3 trans = vTrans;
+  float gridShare = smoothstep(0.18, 0.38, dot(up, V)) * smoothstep(0.03, 0.16, abs(mus));
+  if (gridShare < 1.0) {
+    float start = max(0.0, raySphere(uCamPos, -V, RT).x);
+    vec3 fineTrans;
+    vec3 fine = scatter(uCamPos, -V, start, max(start, length(up - uCamPos)), uSun, 4, fineTrans);
+    haze = mix(fine, haze, gridShare);
+    trans = mix(fineTrans, trans, gridShare);
+  }
   // the real thing washes the ground out more than a map can afford; keep a third of it,
   // which still thickens properly toward the limb (a little less from far out, where the limb's
   // own light carries the air)
@@ -456,6 +474,7 @@ export const FILL_FRAG = /* glsl */ `
 uniform vec3 uCamPos;
 uniform vec3 uColor;
 uniform float uStrength;
+uniform vec4 uSweep;
 uniform float uPattern; // 0 solid, 1 hatched, 2 dotted
 uniform float uPulse;
 uniform float uDpr;
@@ -500,7 +519,12 @@ void main() {
   }
   vec3 col = mix(colour, vec3(1.0, 0.96, 0.88), pulse * 0.7);
   a = max(a, pulse * 0.55);
-  gl_FragColor = vec4(col * a, a);
+  if (!lens && dot(uSweep.xyz, uSweep.xyz) > 0.0) {
+    float cover = smoothstep(0.0, 0.85, uSweep.w - dot(uSweep.xyz, vPos));
+    gl_FragColor = vec4(col * a * cover, cover);
+  } else {
+    gl_FragColor = vec4(col * a, a);
+  }
 }
 `;
 

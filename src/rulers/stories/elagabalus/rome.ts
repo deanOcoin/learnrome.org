@@ -1,4 +1,4 @@
-import { army, dolly, far, fig, fx, ground, k, lines, pushIn, quote, say, stage, title } from '../../../stage/dsl';
+import { army, dolly, far, fig, fx, ground, k, pushIn, quote, say, stage, title } from '../../../stage/dsl';
 import type { ArtRef, CastSpec, Scene, Vec3 } from '../../../stage/script';
 import { boards, GUARD, MAESA, people, PRIEST, STONE } from './look';
 
@@ -87,7 +87,10 @@ export const ROME_SCENES: readonly Scene[] = [
       fx('glow', [0, 1.3, -6.4], { size: 2, colour: 'fire', strength: 0.5, flicker: 0.45 }),
       fx('light-shaft', [-2.4, 13, -8.6], { angle: 12, length: 10, width: 3.2, shafts: 2, strength: 0.5, colour: 'footlight' }),
     ],
-    captions: lines(0.8, 'From Nicomedia, where he winters, he sends Rome a painting of himself in his robes.', 'Herodian says it hung over Victory in the senate house, so her incense rose to him too.'),
+    captions: [
+      say(0.8, 6.5, "Wintering in Nicomedia, he sends a portrait on ahead to Rome. He's wearing his priestly robes."),
+      say(7.7, 6.8, 'It hangs over Victory in the senate house, Herodian says. Incense meant for her rises to him too.'),
+    ],
     sources: ['Herodian 5.5.3-7'],
     still: 10,
   }),
@@ -114,7 +117,10 @@ export const ROME_SCENES: readonly Scene[] = [
       fig(PRIEST, [k(0, [-1.2, 0, -3.2]), k(6.5, [1.2, 0, -3.2], 'inOut'), k(15.2, [-0.4, 0, -3.2], 'inOut')], { pose: 'cheer', motion: { kind: 'bob', speed: 1.5, amount: 0.04 } }),
     ],
     fx: [fx('glow', [0, 1.3, -5.4], { size: 2.4, colour: 'fire', strength: 0.6, flicker: 0.45 }), fx('smoke', [0, 1.2, -5.4], { size: 0.6, height: 8, rise: 0.6, wind: 0.2, amount: 0.4 })],
-    captions: lines(0.8, 'He builds his god a temple on the Palatine, and puts him above Jupiter, Dio complains.', 'Officials in Syrian robes carry his offerings. The senate looks on like a theater audience, says Herodian.'),
+    captions: [
+      say(0.8, 6.7, 'Up on the Palatine he builds his god a temple. He ranks him above Jupiter, Dio complains.'),
+      say(7.9, 7, 'In Syrian robes the officials bring his offerings. The senators watch as if at the theater, Herodian says.'),
+    ],
     sources: ['Herodian 5.5.8-10', 'Cassius Dio 80.11.1', 'Historia Augusta, Heliogabalus 3.4', 'the remains of the temple on the Palatine (the Vigna Barberini)'],
     // while he dances clear of the stone, not in front of it
     still: 8.6,
@@ -136,7 +142,7 @@ export const ROME_SCENES: readonly Scene[] = [
     ],
     fx: [fx('glow', [-3.4, 1.8, -5.6], { size: 3, colour: 'footlight', strength: 0.35, flicker: 0.1 })],
     captions: [
-      say(0.8, 5.2, 'He marries a Vestal Virgin, Aquilia Severa. The law forbids it.'),
+      say(0.8, 5.2, 'He breaks the law by marrying Aquilia Severa, a Vestal Virgin.'),
       quote(6.4, 6.6, 'So that godlike children may be born of me, the high priest, and her, the high priestess.', 'Elagabalus, as Dio reports him (80.9.3)'),
     ],
     sources: ['Cassius Dio 80.9.3-4', 'Herodian 5.6.2', 'the coins of Julia Aquilia Severa'],
@@ -163,7 +169,9 @@ export const ROME_SCENES: readonly Scene[] = [
       // off to the right, so the black stone reads against the sky rather than against its arches
       fig({ kit: 'basilica' }, [44, 0, -52], { h: 14, flat: true }),
     ],
-    captions: lines(0.8, 'Each midsummer the god rides out in a chariot drawn by six white horses, which nobody drives.'),
+    captions: [
+      say(0.8, 7, "Each midsummer six white horses draw the god's chariot through Rome. There's no driver on board."),
+    ],
     sources: ['Herodian 5.6.6-7'],
     still: 6,
   }),
@@ -201,9 +209,9 @@ export const ROME_SCENES: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Rome, midsummer'),
-      say(1.2, 6.4, 'He runs ahead of the chariot backward, holding the reins and gazing up at his god.'),
+      say(1.2, 6.4, 'Look ahead of the horses. The emperor runs backward, reins in hand, his eyes on the god.'),
       // in Herodian 5.6.8 the gold dust and the guards both keep him from stumbling
-      say(8.0, 6.1, 'Gold dust is strewn so he won’t slip, and guards hold him up, Herodian says.'),
+      say(8.0, 6.1, 'Guards steady him. Gold dust underfoot keeps him from slipping, Herodian says.'),
     ],
     sources: ['Herodian 5.6.6-8'],
     still: 7,

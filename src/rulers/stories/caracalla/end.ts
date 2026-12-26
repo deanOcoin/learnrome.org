@@ -41,8 +41,8 @@ export const END: readonly Scene[] = [
     lit: [{ target: { polity: 'parthia' }, from: 0.6, ink: 'rival' }],
     names: 'story',
     captions: [
-      say(0.6, 5.8, 'In 216 he asks to marry the Parthian king’s daughter. Refused, Dio says, he invades.'),
-      say(6.8, 5.6, 'At Arbela he breaks open the Parthian kings’ tombs. He winters at Edessa.'),
+      say(0.6, 5.8, "In 216 the Parthian king refuses him his daughter's hand. Caracalla invades, Dio says."),
+      say(6.8, 5.6, 'He breaks open the royal Parthian tombs at Arbela, then winters at Edessa.'),
     ],
     sources: ['Cassius Dio 79.1.1-3', 'Herodian 4.10-11', 'Historia Augusta, Caracalla 6.6 (the winter at Edessa)'],
   }),
@@ -54,11 +54,10 @@ export const END: readonly Scene[] = [
     // first person in the saddle, the guard riding with him
     camera: ride({ path: [[0, 0, 22], [0, 0, 0]], t1: 12.8, rig: 'ride', hold: [{ kit: 'hold-reins', pose: 'walk' }], eye: 2.5, ahead: 40, fov: 50, amount: 0.7 }),
     cast: [
-      fig({ kit: 'horse-archer', v: { colour: 'grey' }, seed: 91 }, keys<Vec3>([0, [-4.6, 0, 14]], [12.8, [-4.6, 0, -8]]), { pose: 'walk', motion: { kind: 'walk', speed: 1.7 } }),
-      // two of the guard ride just ahead and to the right, close enough in that an upright phone's
-      // narrow view has them too: the caption says he rides with his guard
-      fig({ kit: 'cavalry', v: { colour: 'bay' }, seed: 92 }, keys<Vec3>([0, [2.6, 0, 9]], [12.8, [2.6, 0, -13]]), { pose: 'walk', face: -1, motion: { kind: 'walk', speed: 1.7 } }),
-      fig({ kit: 'cavalry', v: { colour: 'black' }, seed: 93 }, keys<Vec3>([0, [4.6, 0, 3]], [12.8, [4.6, 0, -19]]), { pose: 'walk', face: -1, motion: { kind: 'walk', speed: 1.7 } }),
+      fig({ kit: 'horse-archer', v: { colour: 'grey' }, seed: 91 }, keys<Vec3>([0, [-3.7, 0, 14]], [12.8, [-3.7, 0, -8]]), { pose: 'walk', motion: { kind: 'walk', speed: 1.7 } }),
+      // spread the guard so the nearer rider leaves the second in view
+      fig({ kit: 'cavalry', v: { colour: 'bay' }, seed: 92 }, keys<Vec3>([0, [3.1, 0, 9]], [12.8, [3.1, 0, -13]]), { pose: 'walk', face: -1, motion: { kind: 'walk', speed: 1.7 } }),
+      fig({ kit: 'cavalry', v: { colour: 'black' }, seed: 93 }, keys<Vec3>([0, [8.9, 0, 3]], [12.8, [8.9, 0, -19]]), { pose: 'walk', face: -1, motion: { kind: 'walk', speed: 1.7 } }),
       fig('rock', [-8, 0, -30], { h: 2.6 }),
       fig('bush', [7, 0, -44]),
       fig('tree-palm', [-16, 0, -70], { h: 12 }),
@@ -66,8 +65,8 @@ export const END: readonly Scene[] = [
     captions: [
       title(0.6, 3.2, 'Near Carrhae, 8 April 217'),
       // short enough for three lines in first person on an upright phone
-      say(1.0, 6.2, 'He rides out of Edessa with his guard, for the Moon’s temple at Carrhae.'),
-      say(7.6, 4.8, 'On the way he dismounts, and steps aside to relieve himself.'),
+      say(1.0, 6.2, "With his guard he rides out of Edessa toward the Moon's temple at Carrhae."),
+      say(7.6, 4.8, 'On the road he gets down and steps aside to relieve himself.'),
     ],
     sources: ['Cassius Dio 79.5.4 (from Edessa)', 'Herodian 4.13.3-4 (the temple of the Moon)', 'Historia Augusta, Caracalla 6.6'],
   }),
@@ -77,6 +76,8 @@ export const END: readonly Scene[] = [
     set: tablet({ far: [{ kind: 'hills', z: -700, h: 36, seed: 7 }, { kind: 'city', z: -1500, h: 34, v: { city: 'generic' }, seed: 9 }] }),
     camera: { ...dollyIn(), keep: [9.4, 4.6] },
     cast: [
+      fig('tree-palm', [-16, 0, -70], { h: 12 }),
+      fig('bush', [7, 0, -44]),
       fig('rock', ROCK, { h: 2.6 }),
       fig('bush', [-1.8, 0, -7], { h: 1.4 }),
       // his horse, left standing by the road
@@ -108,8 +109,8 @@ export const END: readonly Scene[] = [
       }),
     ],
     captions: [
-      say(0.8, 6.4, 'A soldier, Julius Martialis, comes up as if to speak to him, and stabs him with a small dagger.'),
-      say(7.4, 5, 'Martialis runs. A Scythian guard brings him down with a javelin, Dio says.'),
+      say(0.8, 6.4, 'A soldier named Julius Martialis approaches as if to speak. He stabs Caracalla with a small dagger.'),
+      say(7.4, 5, 'Martialis bolts. Dio says a Scythian guard fells him with a javelin.'),
     ],
     sources: ['Cassius Dio 79.5.2-5', 'Herodian 4.13.1-6 (in his telling the German horsemen cut Martialis down)'],
   }),
@@ -122,8 +123,8 @@ export const END: readonly Scene[] = [
       emblem: { kit: 'coin', v: { beard: 'stubble', hair: 'short', crown: 'radiate', nose: 'straight' } },
     },
     captions: [
-      say(0.8, 6.4, 'His prefect Macrinus, who was behind the plot, becomes the first emperor who was never a senator.'),
-      say(7.6, 5.4, 'Caracalla is 29. His baths stay open until the Goths cut the aqueducts in 537.'),
+      say(0.8, 6.4, "Macrinus, the prefect behind the plot, takes power. He's the first emperor never to have been a senator."),
+      say(7.6, 5.4, 'Caracalla dies at 29. People use his baths until the Goths cut the aqueducts in 537.'),
     ],
     sources: ['Cassius Dio 79.4-7 and 79.11-14', 'Procopius, Wars 5.19.13'],
   }),
@@ -134,8 +135,8 @@ function dollyIn() {
   return {
     keys: [
       k(0, { pos: [1.8, 1.5, 4.6] as Vec3, look: [0.8, 1.9, -8] as Vec3, fov: 40 }),
-      k(7.4, { pos: [1.2, 1.5, 4] as Vec3, look: [0.4, 1.9, -8] as Vec3, fov: 40 }, 'inOut'),
-      k(12.4, { pos: [-7, 1.5, 3.6] as Vec3, look: [-8.6, 1.9, -8] as Vec3, fov: 40 }, 'inOut'),
+      k(7.4, { pos: [1.2, 1.5, 4] as Vec3, look: [-2.35, 1.55, -8] as Vec3, fov: 40 }, 'inOut'),
+      k(12.4, { pos: [-7, 1.5, 3.6] as Vec3, look: [-9.45, 1.6, -8] as Vec3, fov: 40 }, 'inOut'),
     ],
   };
 }

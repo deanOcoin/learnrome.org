@@ -43,7 +43,8 @@ const STOP = 8.8;
 function approach(): Key<CameraKey>[] {
   const z0 = -1.6;
   const out: Key<CameraKey>[] = [];
-  const step = 0.31;
+  // match the last footfall to the cross rising, without stopping at every step
+  const step = STOP / 28;
   for (let t = 0; t <= STOP + 1e-6; t += step) {
     const u = Math.min(1, t / STOP);
     // walking at first, slowing to a stand
@@ -53,9 +54,9 @@ function approach(): Key<CameraKey>[] {
     const n = Math.round(t / step);
     const y = 1.7 - (n % 2 ? 0.03 : 0) * pace;
     const x = (n % 4 === 1 ? 0.035 : n % 4 === 3 ? -0.035 : 0) * pace;
-    out.push(k(Math.round(t * 100) / 100, { pos: [x, y, z], look: [0, 2.45 - u * 0.6, DOOR_Z], fov: 50 }, t === 0 ? undefined : 'inOut'));
+    out.push(k(Math.round(t * 100) / 100, { pos: [x, y, z], look: [0, 2.45 - u * 1.05, DOOR_Z], fov: 50 }, t === 0 ? undefined : 'linear'));
   }
-  out.push(k(16, { pos: [0, 1.71, STOP_Z - 0.25], look: [0, 1.75, DOOR_Z], fov: 48 }, 'inOut'));
+  out.push(k(16, { pos: [0, 1.71, STOP_Z - 0.25], look: [0, 1.32, DOOR_Z], fov: 48 }, 'inOut'));
   return out;
 }
 
@@ -88,8 +89,8 @@ export const THESSALONICA: readonly Scene[] = [
     fx: [fx('dust-cloud', [0, 0, -9], { width: 16, size: 2.4, amount: 0.4, drift: -0.6 }, { from: 12.4 })],
     captions: [
       title(0.6, 3.4, 'Thessalonica, 390'),
-      say(1.0, 6.6, 'A crowd riots over a charioteer the garrison has jailed, and kills its commander, Butheric.'),
-      say(8.0, 6.6, 'In anger he orders reprisals. Theodoret says seven thousand people, called to the races, are cut down.'),
+      say(1.0, 6.6, 'The garrison jails a charioteer. A riot breaks out and the crowd kills Butheric, the commander.'),
+      say(8.0, 6.6, 'Furious, Theodosius orders reprisals. Theodoret says seven thousand summoned to the races are slaughtered.'),
     ],
     sources: ['Sozomen, Church History 7.25', 'Theodoret, Church History 5.17', 'Rufinus, Church History 11.18', 'Paulinus, Life of Ambrose 24'],
   }),
@@ -114,7 +115,7 @@ export const THESSALONICA: readonly Scene[] = [
     captions: [
       title(0.6, 3.4, 'Milan, 390'),
       quote(1.0, 6, 'I dare not offer the sacrifice if you intend to be present.', 'Ambrose, bishop of Milan, in a letter to Theodosius in his own hand (Letter 51.13)'),
-      say(7.6, 7, 'Theodoret, writing decades later, has Ambrose meet him at the church door and bar the way.'),
+      say(7.6, 7, "In Theodoret's account, written decades later, Ambrose stops the emperor at the church door."),
     ],
     sources: ['Ambrose, Letter 51 (Extra collectionem 11)', 'Theodoret, Church History 5.17-18', 'Neil McLynn, Ambrose of Milan (1994)'],
   }),
@@ -146,7 +147,7 @@ export const THESSALONICA: readonly Scene[] = [
     // Theodoret's text, only in later retellings. the letter makes the point in Ambrose's own words
     captions: [
       quote(0.8, 5.6, 'Are you ashamed, O Emperor, to do what the royal prophet David did?', 'Ambrose, in the same letter, on David’s repentance (Letter 51.7)'),
-      say(6.8, 7, 'He does public penance without his imperial ornaments. At Christmas Ambrose admits him to communion again.'),
+      say(6.8, 7, 'Without his imperial finery he does public penance. At Christmas Ambrose admits him to communion again.'),
     ],
     sources: ['Ambrose, Letter 51.7 (Extra collectionem 11)', 'Sozomen, Church History 7.25', 'Theodoret, Church History 5.17-18', 'Ambrose, On the Death of Theodosius 34', 'Augustine, City of God 5.26'],
   }),

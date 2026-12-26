@@ -292,6 +292,9 @@ export class GlobeEngine {
   private tiles: TileLayer | null = null;
   private overlay: OverlayLayer | null = null;
   private overlayRT: WebGLRenderTarget;
+  private painted = -1;
+  private paintedView = new Matrix4();
+  private paintedProjection = new Matrix4();
   /** the time lens's year, drawn only while the lens is open; made on first use, let go on close */
   private lensRT: WebGLRenderTarget | null = null;
   private lens: Lens | null = null;
@@ -428,6 +431,9 @@ export class GlobeEngine {
   private knownKey = '';
   private dpr = 1;
   private dprLimit = 2;
+  private resizeDue = false;
+  private fullDetail = false;
+  private detailTimer = 0;
   /** the lowest drawing ratio that proved too slow this visit */
   private tooSlowAt = Infinity;
   private slowFrames = 0;
@@ -672,6 +678,7 @@ export class GlobeEngine {
       },
       drag: (on) => {
         this.dragging = on;
+        if (!on && this.dpr < Math.min(window.devicePixelRatio || 1, 2)) this.dirty = true;
         this.setCursor();
       },
     });
@@ -749,6 +756,7 @@ export class GlobeEngine {
     this.arcs = globe.arcs;
     this.romeLands = romeLands(this.regions, (id) => meta[id as RegionId]?.labelAnchor);
     this.landSize = new Map(this.romeLands.map((l) => [l.id, l.area]));
+    this.painted = -1;
     this.overlay = new OverlayLayer(this.shared, globe.fills);
     this.overlay.setKeepLimit(this.keepLimit);
     for (const k of ['province', 'frontierGlow', 'frontier', 'contested', 'rival', 'lost', 'focus', 'selectionGlow', 'selection', 'point']) {
@@ -812,12 +820,12 @@ export class GlobeEngine {
   }
 
   /** from: the entry's own place, where its change of the map spreads out from (overlay.ts RIPPLE_MS) */
-  setRoman(control: Record<RegionId, ControlStatus>, changed: RegionId[], instant: boolean, from?: LonLat | null) {
+  setRoman(control: Record<RegionId, ControlStatus>, changed: RegionId[], instant: boolean, from?: LonLat | null, spreading = false) {
     this.control = control;
     // the flash waits for the flight that is taking the camera there (Globe.tsx frames first)
     const lands = this.flight ? this.flight.start + this.flight.duration : 0;
-    this.overlay?.setRoman(control, new Set(changed), instant || this.reduceMotion, lands, from && !this.storyOn ? toVec(from[0], from[1]) : null);
-    this.rebuildRomanLines();
+    this.overlay?.setRoman(control, new Set(changed), instant || this.reduceMotion, lands, from && !this.storyOn ? toVec(from[0], from[1]) : null, spreading);
+    this.rebuildRomanLines(spreading);
     // the year on screen changed under an open lens: what differs between the two is new
     if (this.lens) this.rebuildLensDiff();
     this.relabel();
@@ -1457,8 +1465,8 @@ export class GlobeEngine {
     let changed = !!d.view;
     const now = performance.now();
     if (d.year != null) {
-      // stepping fast (a scrub, a montage of years): each year lands whole, without a fade
-      const fast = now - this.storyYearAt < FAST_STEP_MS;
+      // a seek lands whole. the film's first frame also clears the reader's previous year
+      const fast = f.flowing ? this.storyYearAt === -Infinity : now - this.storyYearAt < FAST_STEP_MS;
       this.storyYearAt = now;
       this.setYear(d.year, fast);
       changed = true;
@@ -1466,12 +1474,16 @@ export class GlobeEngine {
     if (d.roman != null) {
       const control = this.cb.romanAfter?.(d.roman);
       if (control) {
-        const fast = now - this.storyRomanAt < FAST_STEP_MS;
+        const fast = f.flowing ? this.storyRomanAt === -Infinity : now - this.storyRomanAt < FAST_STEP_MS;
         this.storyRomanAt = now;
-        const moved = (Object.keys(control) as RegionId[]).filter((k) => (this.control[k] ?? 'unshown') !== control[k]);
-        this.setRoman(control, fast ? [] : moved, fast);
+        const moved = fast || f.flowing ? [] : (Object.keys(control) as RegionId[]).filter((k) => (this.control[k] ?? 'unshown') !== control[k]);
+        this.setRoman(control, moved, fast, null, f.flowing);
         changed = true;
       }
+    }
+    if (!f.flowing && this.romanKey === 'growing') {
+      this.rebuildRomanLines();
+      changed = true;
     }
     // a lit polity's shape follows the year even when its light doesn't change
     if (d.layers || d.year != null) {
@@ -1560,6 +1572,9 @@ export class GlobeEngine {
   suspend() {
     if (this.suspended || this.disposed) return;
     this.suspended = true;
+    clearTimeout(this.detailTimer);
+    this.detailTimer = 0;
+    this.fullDetail = false;
     if (this.raf > 0) cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.controls.enabled = false;
@@ -1592,6 +1607,7 @@ export class GlobeEngine {
     this.keepLimit = KEEP_GEOMETRY;
     this.overlay?.setKeepLimit(KEEP_GEOMETRY);
     this.tiles?.release();
+    if (this.romanKey === 'growing') this.rebuildRomanLines();
     this.storyYearAt = this.storyRomanAt = -Infinity;
     this.controls.stopSpin();
     const back = this.storyBack;
@@ -1619,7 +1635,20 @@ export class GlobeEngine {
     return r.polys.flatMap((p) => p.map((ring) => densify(ring, 0.5)));
   }
 
-  private rebuildRomanLines() {
+  private rebuildRomanLines(spreading = false) {
+    // the gold edge follows the advancing fill. drawing the finished border now gives
+    // away the whole province, sometimes several changes of the map ahead
+    if (spreading) {
+      if (this.romanKey !== 'growing') {
+        this.romanKey = 'growing';
+        for (const k of LENS_LINES) {
+          const l = this.romanLines.get(k);
+          l?.setParts([]);
+          l?.hold(0);
+        }
+      }
+      return;
+    }
     // most steps leave every region where it was: the borders already built are right, and
     // building them again (five buffers sent to the GPU) was a scrub's cost. a step that moves some
     // joins the arcs each set already built (setParts), as the world's borders are
@@ -2105,6 +2134,16 @@ export class GlobeEngine {
     this.knownKey = key;
     const back = 1 - this.knownFront;
     const c = this.knownCanvas[back];
+    // when another frontier opens mid-fade, start where the light has reached
+    const mix = this.shared.uKnownMix.value;
+    if (!instant && !this.reduceMotion && mix < 1) {
+      const front = this.knownCanvas[this.knownFront].getContext('2d')!;
+      front.save();
+      front.globalAlpha = 1 - mix;
+      front.drawImage(c, 0, 0);
+      front.restore();
+      this.knownTex[this.knownFront].needsUpdate = true;
+    }
     const g = c.getContext('2d')!;
     g.save();
     g.fillStyle = '#000';
@@ -2629,20 +2668,22 @@ export class GlobeEngine {
     const w = this.host.clientWidth;
     const h = this.host.clientHeight;
     if (!w || !h) return;
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.dprLimit);
-    this.renderer.setPixelRatio(this.dpr);
-    this.renderer.setSize(w, h, false);
+    this.resizeDue = false;
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.fullDetail ? 2 : this.dprLimit);
+    this.renderer.setDrawingBufferSize(w, h, this.dpr);
     this.renderer.domElement.style.width = `${w}px`;
     this.renderer.domElement.style.height = `${h}px`;
     this.cam.setSize(w, h);
     if (this.flight) this.roomAt = performance.now();
     if (this.ties.length) this.relabel();
-    const bw = Math.round(w * this.dpr);
-    const bh = Math.round(h * this.dpr);
+    const { width: bw, height: bh } = this.renderer.domElement;
+    this.painted = -1;
     this.overlayRT.setSize(bw, bh);
     this.shared.uViewport.value.set(bw, bh);
     this.shared.uViewportCss.value.set(w, h);
     this.shared.uDpr.value = this.dpr;
+    // a road's gap moves in buffer pixels even when the name stays still on the page
+    this.writeGaps();
     this.dirty = true;
   };
 
@@ -2702,8 +2743,12 @@ export class GlobeEngine {
       animating = true;
     }
     if (this.worldLines) {
-      if (this.worldLines.firm.animate(dt)) animating = true;
-      if (this.worldLines.soft.animate(dt)) animating = true;
+      const firm = this.worldLines.firm.animate(dt);
+      const soft = this.worldLines.soft.animate(dt);
+      if (firm || soft) {
+        animating = true;
+        this.painted = -1;
+      }
     }
     for (const l of this.eventLines) {
       const p = l.mat.uniforms.uProgress;
@@ -2743,6 +2788,16 @@ export class GlobeEngine {
       animating = true;
     }
     if (!this._dirty && !animating) {
+      // only motion needs a cheaper frame. leave a map at rest at full detail, once the
+      // last tiles have settled and the reader has stopped dragging
+      if (!driven && !this.dragging && !this.detailTimer && this.dpr < Math.min(window.devicePixelRatio || 1, 2)) {
+        this.detailTimer = window.setTimeout(() => {
+          this.detailTimer = 0;
+          if (this.dragging || this.suspended || this.disposed || this.driver) return;
+          this.fullDetail = true;
+          this.resizeDue = this.dirty = true;
+        }, 600);
+      }
       if (driven) {
         // the story's frame is the one on screen (paused, or holding a shot): ask again next frame
         this.lastRender = 0;
@@ -2755,6 +2810,16 @@ export class GlobeEngine {
       this.raf = 0;
       return;
     }
+    if (this.detailTimer) {
+      clearTimeout(this.detailTimer);
+      this.detailTimer = 0;
+    }
+    if (this.fullDetail && (animating || this.userMoved)) {
+      this.fullDetail = false;
+      this.resizeDue = true;
+    }
+    // changing the canvas size clears it. do that before drawing, never before presenting
+    if (this.resizeDue) this.resize();
     this._dirty = false;
     // the next frame is asked for now, so anything render() marks dirty doesn't ask twice
     this.raf = requestAnimationFrame(this.loop);
@@ -2775,7 +2840,10 @@ export class GlobeEngine {
     }
     this.followCard();
     if (this.hoverAt) this.reportHover();
-    this.adapt(t0, performance.now() - t0, animating || this.userMoved, rebuilt || building || !!this.tiles?.uploading);
+    const cost = performance.now() - t0;
+    // the film can move names on every frame. a quick layout still tells us about the gpu
+    const busy = building || !!this.tiles?.uploading || (rebuilt && (cost > 9 || this.dpr <= 1.5));
+    this.adapt(t0, cost, animating || this.userMoved, busy);
     this.userMoved = false;
     // the story's own DOM (a caption on a place, a route's head) moves in the frame the canvas did
     for (const cb of this.frameCbs) {
@@ -2845,7 +2913,8 @@ export class GlobeEngine {
     // that is slow all the time never sets a fast baseline to fall behind
     const slow = gap > base * 1.6 || gap > 38 || cpuMs > 22;
     if (slow) {
-      this.slowFrames++;
+      // a missed refresh in every three is already visible on a large retina display
+      this.slowFrames += this.dpr > 1.5 ? 2 : 1;
       this.fastFrames = 0;
     } else {
       this.slowFrames = Math.max(0, this.slowFrames - 1);
@@ -2859,13 +2928,13 @@ export class GlobeEngine {
       this.slowFrames = 0;
       this.fastFrames = 0;
       this.intervals.length = 0;
-      this.resize();
+      this.resizeDue = this.dirty = true;
     } else if (this.fastFrames > 300 && this.dprLimit < 2 && this.dprLimit + 0.5 < this.tooSlowAt && (window.devicePixelRatio || 1) > this.dpr) {
       // five seconds of smooth motion: one bad patch (a tab switch, a busy page) wasn't the device
       this.dprLimit = Math.min(2, this.dprLimit + 0.5);
       this.fastFrames = 0;
       this.intervals.length = 0;
-      this.resize();
+      this.resizeDue = this.dirty = true;
     }
   }
 
@@ -2907,7 +2976,12 @@ export class GlobeEngine {
     if (loading) this.dirty = true;
 
     const r = this.renderer;
-    if (this.overlay) {
+    // labels, new imagery and a road drawing in can all ask for frames over the same territory
+    const reuse = !this.lens && !this.storyLayer.lightingLand;
+    if (this.overlay && (!reuse || this.painted !== this.overlay.revision || !this.paintedView.equals(cam.cam.matrixWorldInverse) || !this.paintedProjection.equals(cam.cam.projectionMatrix))) {
+      this.painted = reuse ? this.overlay.revision : -1;
+      this.paintedView.copy(cam.cam.matrixWorldInverse);
+      this.paintedProjection.copy(cam.cam.projectionMatrix);
       this.overlay.cull(cam.position);
       r.setRenderTarget(this.overlayRT);
       r.setClearColor(0x000000, 0);
@@ -3066,6 +3140,7 @@ export class GlobeEngine {
 
   dispose() {
     this.disposed = true;
+    clearTimeout(this.detailTimer);
     cancelAnimationFrame(this.raf);
     this.cancelWarm();
     this.driver = null;

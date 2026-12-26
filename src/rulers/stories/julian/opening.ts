@@ -1,4 +1,4 @@
-import { army, dolly, fadeIn, fig, fx, k, keys, lines, quote, say, stage, title, view } from '../../../stage/dsl';
+import { army, dolly, fadeIn, fig, fx, k, keys, quote, say, stage, title, view } from '../../../stage/dsl';
 import type { CastSpec, Scene, Vec3 } from '../../../stage/script';
 import { BOY, column, GALLUS, people, sheet, SOLDIERS, STUDENT } from './look';
 
@@ -45,7 +45,7 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Antioch, 363'),
-      say(0.8, 5.8, 'The emperor Julian writes a satire, and the beard it mocks is his own.'),
+      say(0.8, 5.8, 'The emperor Julian sits down to write a satire. Its target is his own beard.'),
       quote(7.1, 7, 'I put up with the lice that scamper about in it as though it were a thicket for wild beasts.', 'Julian, Misopogon 338c'),
     ],
     still: 12,
@@ -74,7 +74,8 @@ export const OPENING: readonly Scene[] = [
     fx: [fx('glow', [-6, 2.2, -7], { size: 3, colour: 'fire', strength: 0.5, flicker: 0.4 }), fx('glow', [3, 2.2, -7], { size: 3, colour: 'fire', strength: 0.5, flicker: 0.4 })],
     captions: [
       title(0.6, 3.4, 'Constantinople, 337'),
-      ...lines(0.8, 'When Constantine dies, soldiers kill his wider family, Julian’s father among them.', 'Julian, about six, is spared for his age, Libanius says, and Gallus for his illness.'),
+      say(0.8, 6.5, "After Constantine's death, soldiers kill his relatives. Among the dead is Julian's father."),
+      say(7.7, 6.6, "Libanius says they spare Julian because he's only about six and Gallus because he's ill."),
     ],
     still: 10,
     sources: ['Julian, Letter to the Athenians 270c-d', 'Libanius, Oration 18.10', 'Socrates, Church History 3.1', 'Zosimus 2.40'],
@@ -102,12 +103,15 @@ export const OPENING: readonly Scene[] = [
       fig('gallery-column', [2.2, 0, 1.5], { h: 6.5, flat: true }),
       fig('gallery-column', [10.4, 0, 1.5], { h: 6.5, flat: true }),
       fig('tree-olive', [12.5, 0, -8], { h: 5 }),
-      fig({ kit: 'philosopher', seed: 2 }, [3.7, 0, -3.4], { pose: 'point', face: 1 }),
+      fig({ kit: 'philosopher', seed: 2 }, [3.7, 0, -3.4], { pose: keys([0, 'stand'], [8.8, 'point'], [11.5, 'stand']), face: 1 }),
       fig(STUDENT, [5.2, 0, -3.2], { face: -1 }),
-      fig({ kit: 'philosopher', v: { lamp: false }, seed: 9 }, [6.7, 0, -3.6], { face: -1, pose: 'raise' }),
+      fig({ kit: 'philosopher', v: { lamp: false }, seed: 9 }, [6.7, 0, -3.6], { face: -1, pose: keys([0, 'stand'], [11.5, 'raise']) }),
       ...people(2, 30).map((a, i) => fig(a, [8.4 + i * 1.1, 0, -4.4], { face: -1 })),
     ],
-    captions: lines(0.8, 'He grows up under guard in Cappadocia, a Christian boy in love with Homer.', 'He secretly turns to the old gods and to philosophy. In 355 he studies at Athens.'),
+    captions: [
+      say(0.8, 5.9, 'Julian grows up Christian and under guard in Cappadocia. He loves Homer.'),
+      say(7.1, 6.4, 'He turns in secret to philosophy and the old gods. In 355 he studies in Athens.'),
+    ],
     still: 10,
     sources: ['Julian, Letter to the Athenians 271b-c and Misopogon 351a-352c', 'Eunapius, Lives of the Sophists 473-475', 'Gregory of Nazianzus, Oration 5.23', 'Ammianus Marcellinus 15.2.8'],
   }),

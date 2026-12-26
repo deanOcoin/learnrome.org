@@ -36,7 +36,7 @@ export const GOLD: readonly Scene[] = [
       fig('tree-cypress', [-7.4, 0, -16], { h: 7 }),
     ],
     captions: [
-      say(0.8, 6.2, 'The mines pay him over 1,000 talents a year, Diodorus says, to hire soldiers and buy friends.'),
+      say(0.8, 6.2, 'The mines yield over 1,000 talents a year, says Diodorus. Philip hires soldiers and buys friends.'),
       quote(7.2, 5.0, 'Any fortress can be stormed if a donkey laden with gold can climb up to it.', 'Philip’s saying, as Cicero and Plutarch pass it on'),
     ],
     still: 9.4,
@@ -65,8 +65,8 @@ export const GOLD: readonly Scene[] = [
     ],
     fx: [fx('dust-cloud', keys<Vec3>([0, [-16, 0, -7.5]], [3.6, [-15, 0, -7.5]], [10.4, [-3, 0, -7.5]]), { width: 8, size: 1.4, amount: 0.35, drift: 1 })],
     captions: [
-      say(0.8, 5.0, 'In 356, Plutarch says, three messengers reach him on one day, at Potidaea.'),
-      say(6.0, 6.0, 'Parmenion has beaten the Illyrians, his horse has won at Olympia, and his son is born.'),
+      say(0.8, 5.0, 'At Potidaea in 356 three messengers arrive in one day, says Plutarch.'),
+      say(6.0, 6.0, "Parmenion has beaten the Illyrians. Philip's horse wins at Olympia. And a son is born."),
       quote(12.1, 4.3, 'Fortune, send me some small misfortune to set against all this!', 'Philip as Plutarch tells it'),
     ],
     still: 12.8,

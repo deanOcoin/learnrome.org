@@ -1,4 +1,4 @@
-import { aside, dolly, fig, fx, lines, pushIn, stage } from '../../../stage/dsl';
+import { aside, dolly, fig, fx, pushIn, say, stage } from '../../../stage/dsl';
 import type { ArtRef, Scene } from '../../../stage/script';
 import { band, CLEO_SEATED, king, queen, row, wall } from './look';
 
@@ -46,11 +46,10 @@ export const OPENING: readonly Scene[] = [
     ],
     // the scroll opens on the first picture of the story; the last rolls it shut
     fx: [fx('scroll-unroll', [0, 0, 0], { dur: 2.6 }, { from: 0.2 })],
-    captions: lines(
-      0.8,
-      "For three centuries Egypt's kings are Macedonian Greeks, the heirs of Alexander's general Ptolemy.",
-      'The temples paint them as pharaohs. Every king is called Ptolemy.',
-    ),
+    captions: [
+      say(0.8, 7, "Alexander's general Ptolemy leaves Egypt a dynasty of Macedonian Greeks. They rule for three centuries."),
+      say(8.2, 5.3, 'Temple walls show them as pharaohs. Every king bears the name Ptolemy.'),
+    ],
     still: 12,
     sources: ['Plutarch, Antony 27', 'Strabo, Geography 17.1.11', 'Diodorus 18.14', 'Hölbl, A History of the Ptolemaic Empire (2001)'],
   }),
@@ -72,8 +71,9 @@ export const OPENING: readonly Scene[] = [
       ...band('sky', 6.3, Z, -16, 16, 0.4),
     ],
     captions: [
-      ...lines(0.8, 'In 51 BCE, at about eighteen, she is queen with her brother Ptolemy XIII, aged ten.', 'The first of her family to learn Egyptian, Plutarch says, she talks to envoys in their own tongues.'),
-      aside(15.2, 5.7, 'Her beauty, he adds, was not the kind that stops people. Her talk was irresistible.'),
+      say(0.8, 6.5, 'In 51 BCE Cleopatra, about eighteen, is queen alongside her brother Ptolemy XIII, aged ten.'),
+      say(7.7, 7, "Plutarch says she's the first in her family to learn Egyptian. She speaks to envoys in their own languages."),
+      aside(15.2, 5.7, 'Her beauty, he says, might pass without much notice. Once she spoke, she held you.'),
     ],
     still: 10,
     sources: ['Plutarch, Antony 27.2-4', "Caesar, Civil War 3.103 and 3.108 (her father's will)", 'Cassius Dio 42.35'],

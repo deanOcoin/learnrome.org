@@ -35,8 +35,8 @@ export const STILICHO_SCENES: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.8, 'Vandals, Alans and Sueves cross the Rhine at Mainz, by tradition at the end of 406. No Roman army meets them.'),
-      say(7.8, 6, "Britain's army makes its own emperor, Constantine. In 407 he takes most of it across to Gaul."),
+      say(0.6, 6.8, 'At Mainz, Vandals, Alans and Sueves cross the Rhine unopposed by a Roman army. Tradition puts it in late 406.'),
+      say(7.8, 6, 'The army in Britain names Constantine emperor. He leads most of the men to Gaul in 407.'),
     ],
     sources: ['Prosper of Aquitaine, Chronicle 406', 'Jerome, Letter 123.15-16', 'Zosimus, New History 6.1-3', 'Orosius, Histories 7.40'],
   }),
@@ -65,8 +65,8 @@ export const STILICHO_SCENES: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Ravenna, 22 August 408'),
-      say(1.2, 6.4, 'The court turns on Stilicho, accused of plotting to make his son emperor. He takes refuge in a church.'),
-      say(8, 6.6, 'Promised his life, he comes out. He forbids his men to fight for him, Zosimus says, and is beheaded.'),
+      say(1.2, 6.4, 'The court accuses Stilicho of plotting to put his son on the throne. He flees to a church.'),
+      say(8, 6.6, "Promised his life, Stilicho steps out. He orders his men to stand down, says Zosimus. He's beheaded."),
     ],
     sources: ['Zosimus, New History 5.32-34', 'Olympiodorus, in Photius, Library 80', 'Orosius, Histories 7.38'],
   }),

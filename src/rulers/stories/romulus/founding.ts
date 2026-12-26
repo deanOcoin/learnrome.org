@@ -1,4 +1,4 @@
-import { dolly, fig, k, keys, lines, pushIn, quote, say, stage } from '../../../stage/dsl';
+import { dolly, fig, k, keys, pushIn, quote, say, stage } from '../../../stage/dsl';
 import type { ArtRef, CastSpec, Scene } from '../../../stage/script';
 import { ground, hill, KING, REMUS, rod, ROMULUS, SCREEN } from './shadow';
 
@@ -32,6 +32,7 @@ function flight(n: number, cols: number, from: readonly [number, number], centre
     const drift: [number, number, number] = [x - side * 0.6, y + 0.4, z];
     return fig(VULTURE, keys([0, [from[0], from[1], z]], [t0 + d, [from[0], from[1], z]], [t1 + d, to, 'out'], [18.6, drift, 'inOut']), {
       h: 0.95 + ((i * 7) % 3) * 0.07,
+      turn: keys([0, side * 7], [t1 + d, -side * (3 + wob * 6), 'out'], [18.6, side * wob * 11, 'inOut']),
       show: [k(0, 0), k(t0 + d, 0), k(t0 + d + 0.6, 1)],
       motion: { kind: 'float', speed: 0.2 + (i % 4) * 0.03, amount: 0.3 },
       flat: true,
@@ -67,8 +68,9 @@ export const FOUNDING: readonly Scene[] = [
       ...ground('grass', -2.6, 0, 21),
     ],
     captions: [
-      ...lines(0.8, 'To found their city, each twin takes a hill and watches the sky for a sign.', 'Six vultures come to Remus first. Then twelve come to Romulus.'),
-      ...lines(12.8, 'Each says the gods chose him. Some say Romulus lied, Plutarch reports.'),
+      say(0.8, 6, 'Who gets to found the city? Each brother climbs a hill and watches the sky.'),
+      say(7.2, 5.1, 'Six vultures appear over Remus first. Then twelve wheel over Romulus.'),
+      say(12.8, 5.7, 'Each claims the gods chose him. Plutarch says some people thought Romulus lied.'),
     ],
     sources: ['Livy 1.6.3-1.7.1', 'Plutarch, Romulus 9.4-9.5', 'Dionysius of Halicarnassus 1.86'],
     still: 14,
@@ -91,11 +93,10 @@ export const FOUNDING: readonly Scene[] = [
       fig({ kit: 'priest', seed: 4 }, along(-1.75, -0.3, 15), { pose: 'walk', motion: { kind: 'walk', speed: 0.5 } }),
       ...ground('grass', -2.6, 0, 23),
     ],
-    captions: lines(
-      0.6,
-      'Romulus yokes a bull and a cow to a plow with a bronze share and cuts a furrow round the Palatine.',
-      'Where it runs the wall will stand. Romans keep the day, 21 April, as the city’s birthday.',
-    ),
+    captions: [
+      say(0.6, 7, 'Romulus hitches a bull and a cow to a plow. The bronze blade cuts a furrow around the Palatine.'),
+      say(8, 6.9, "The wall will follow that furrow. Romans celebrate this day, 21 April, as their city's birthday."),
+    ],
     sources: ['Plutarch, Romulus 11-12', 'Livy 1.7.3', 'Tacitus, Annals 12.24', 'Ovid, Fasti 4.819-836'],
     still: 11,
   }),
@@ -119,7 +120,9 @@ export const FOUNDING: readonly Scene[] = [
       }),
       ...ground('grass', -2.6, 0, 25),
     ],
-    captions: lines(0.6, 'Remus laughs at the low new wall, and jumps it to show how little it would stop anyone.'),
+    captions: [
+      say(0.6, 6.8, 'Remus laughs at the low wall. Who could it keep out? To prove his point, he jumps right over it.'),
+    ],
     sources: ['Livy 1.7.2', 'Plutarch, Romulus 10.1-2', 'Ovid, Fasti 4.841-844'],
     still: 6.15,
   }),
@@ -130,7 +133,7 @@ export const FOUNDING: readonly Scene[] = [
     set: SCREEN,
     camera: { ...pushIn({ pos: [1, 1.4, 9.6], look: [1, 1.35, -2], t1: 9.4, by: 0.12, fov: 34 }), keep: [9, 4] },
     cast: [hill(-120, { seed: 5 }), hill(140, { seed: 6, far: 360, face: -1 }), ...TOWN, WALL_END, fig(KING, [1.9, 0, -0.8], { face: -1 }), ...ground('grass', -2.6, 0, 25)],
-    captions: [say(0.7, 3.6, 'In a rage, Romulus kills him.'), quote(4.6, 4.6, 'So perish anyone else who leaps my walls.', 'Romulus as Livy tells it (1.7.2)')],
+    captions: [say(0.7, 3.6, 'Furious, Romulus kills his brother.'), quote(4.6, 4.6, 'So perish anyone else who leaps my walls.', 'Romulus as Livy tells it (1.7.2)')],
     sources: ['Livy 1.7.2', 'Plutarch, Romulus 10.2', 'Dionysius of Halicarnassus 1.87'],
     still: 6.6,
   }),

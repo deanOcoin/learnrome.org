@@ -230,8 +230,10 @@ the first entry's map.
 
 The seconds left come from the same frame as the year. The last shot ends at
 the view the globe fits to the room above or beside the card (`empire` on
-the port). Along the way `chrome` gives the card its room back a little at a
-time. The map's own names come back once the camera is still. While only the
+the port). Along the way `chrome` eases all four edges into place, including
+the left edge where the card sits on a desktop. The map's own names come
+back once the camera is still and the shell has marked the space they must
+leave for the card. While only the
 film's names show, a change of year rebuilds none of the map's names.
 
 A returning visitor and `prefers-reduced-motion` never see it. 'Watch
@@ -277,11 +279,16 @@ imported by `index.css`; the tokens and anything shared stay in `index.css`.
    they're drawn in a fixed order (`drawOrder` in `world.ts`): great powers
    before lesser ones, states before peoples, held land before claimed reach.
    Picking walks the same order, so a hover names the fill you see. World
-   borders draw anywhere below 3.
+   borders draw anywhere below 3. During the opening, gold spreads across
+   each new province from the side nearest Rome. The earlier map remains
+   visible ahead of the advancing edge. The detailed borders fade in after
+   the last advance. This pass can reuse its image while the camera, fills
+   and borders stay still, even when new imagery arrives or a route grows.
 2. **The planet.** The tile quadtree is walked each frame: a tile splits when
    its texels would cover more than about a pixel (a whole css pixel on a
    phone, which saves about a quarter of the GPU memory), and tiles past the
-   horizon or outside the frustum are skipped. Every patch draws with the
+   horizon or outside the frustum are skipped. A wider margin lets the next
+   tiles start loading before they come into view. Every patch draws with the
    deepest texture already loaded, scaled to a quarter or a sixteenth as
    needed, so the globe never shows a hole while tiles stream in. Color and
    relief come as separate images. Over the old world the relief is NOAA's 450 m
@@ -294,9 +301,10 @@ imported by `index.css`; the tokens and anything shared stay in `index.css`.
    the land (masked by the water channel of the terrain tile), applies the
    knowledge veil, lights the result with exaggerated relief, adds the sun's
    glint on open water, and finally the haze between camera and ground. The
-   haze is marched in four steps (six moved the picture by less than half a
-   level in 255 and cost a third of a phone's frame), and the water's ripple
-   noise runs only from heights where it can show.
+   shader takes four samples along the ray at each vertex and interpolates
+   the haze across the patch. Near the horizon and the edge of night, where
+   the light changes quickly, it blends in the full calculation per pixel.
+   The water's ripple noise runs only from heights where it can show.
 3. **Space, after the planet.** The Milky Way (a full-screen pass) and the
    stars sit at the far plane and are depth-tested, so the pixels the planet
    already covers are rejected. The Milky Way's noise is worked out once, at
@@ -457,7 +465,9 @@ with scratched lines on a vase, flat colors on a fresco, ink on papyrus. Each of
 the fifteen looks (`src/stage/styles`) adds a finishing pass in GLSL over the
 whole frame: tesserae, a carved relief, a struck coin, a lit stage. The stage
 works in display color throughout and has no loop of its own; it draws when
-the player asks (`render(t)`).
+the player asks (`render(t)`). When a shot uses only the globe, the stage
+clears its canvas once, then keeps preparing the next scene. A transition or
+a figure drawn over the map brings its passes back.
 
 The player owns the clock and the one frame loop. On a globe beat it does not
 call the globe's setters from a loop of its own: it hands the globe a function

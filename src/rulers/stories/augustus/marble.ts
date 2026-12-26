@@ -74,7 +74,7 @@ export const MARBLE_SCENES: readonly Scene[] = [
     fx: [carve('DVO ET OCTOGINTA TEMPLA DEVM IN VRBE|CONSVL SEXTVM REFECI', { from: 0.6, time: 5.4 })],
     captions: [
       quote(0.8, 6.6, 'In my sixth consulship I restored eighty-two temples of the gods in the city, neglecting none.', 'Augustus, Res Gestae 20'),
-      say(7.6, 6.2, "Rome is plain for an empire's capital, Suetonius says, and given to floods and fires."),
+      say(7.6, 6.2, 'Suetonius finds Rome plain for an imperial capital, always at risk of fire or flood.'),
     ],
     sources: ['Res Gestae 19-21', 'Suetonius, Augustus 28.3-29', 'Strabo 5.3.7-8'],
   }),
@@ -87,9 +87,9 @@ export const MARBLE_SCENES: readonly Scene[] = [
     camera: STREET_CAM(15, 0, 3),
     cast: MARBLE,
     captions: [
-      say(0.8, 6.4, 'He could boast, Suetonius says, that he found Rome a city of brick and left it a city of marble.'),
+      say(0.8, 6.4, "He could boast, says Suetonius, that he'd found Rome built of brick and left it clad in marble."),
       // augustan walls are concrete faced with tufa; fired brick comes in later
-      aside(7.8, 6.6, 'Much of it is a marble skin on concrete and local stone. Dio says he meant the empire, made to last.'),
+      aside(7.8, 6.6, "Under much of the marble lie concrete and local stone. Dio says he meant he'd made the empire last."),
     ],
     sources: ['Suetonius, Augustus 28.3', 'Cassius Dio 56.30.3-4', 'Vitruvius, On Architecture 2.8'],
   }),
@@ -105,8 +105,8 @@ export const MARBLE_SCENES: readonly Scene[] = [
     fx: [carve('ARAM PACIS AVGVSTAE SENATVS PRO REDITV MEO|CONSACRANDAM CENSVIT', { from: 0.6, time: 5.6 })],
     captions: [
       quote(0.8, 6.6, 'For my return the senate voted to consecrate an altar of Augustan Peace, by the Field of Mars.', 'Augustus, Res Gestae 12'),
-      say(7.6, 5.2, "His family walks to the sacrifice. A small boy holds on to Agrippa's toga."),
-      aside(13.1, 5.8, 'It is voted in 13 BCE. The consuls that year are Tiberius and Publius Quinctilius Varus.'),
+      say(7.6, 5.2, "His family walks to the sacrifice. A little boy clings to Agrippa's toga."),
+      aside(13.1, 5.8, "The vote comes in 13 BCE. That year's consuls are Tiberius and Publius Quinctilius Varus."),
     ],
     sources: ['Res Gestae 12.2', 'Cassius Dio 54.25.3', 'Ovid, Fasti 1.709-722', 'The Ara Pacis Augustae, Rome (dedicated 30 January 9 BCE)'],
   }),

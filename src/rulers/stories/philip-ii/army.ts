@@ -40,8 +40,8 @@ export const ARMY: readonly Scene[] = [
     lit: [{ target: { polity: 'argead-macedon' }, from: 0.6, ink: 'accent', pulse: true }],
     names: 'story',
     captions: [
-      say(0.6, 6.2, '359 BCE. His brother King Perdiccas falls to the Illyrians with over 4,000 men, Diodorus says.'),
-      say(6.9, 6.0, 'Philip is twenty-three. Illyrians, Paeonians and Thracians press in; Athens backs a rival.'),
+      say(0.6, 6.2, 'In 359 BCE the Illyrians kill his brother King Perdiccas and over 4,000 men, Diodorus says.'),
+      say(6.9, 6.0, 'Philip, twenty-three, faces Illyrians, Paeonians and Thracians. Athens backs a rival.'),
     ],
     // every enemy named and marked
     still: 10.6,
@@ -52,7 +52,7 @@ export const ARMY: readonly Scene[] = [
     into: STRUCK,
     set: land({ far: [{ kind: 'hills', z: -300, h: 60, seed: 8 }, { kind: 'mountains', z: -2200, h: 600, seed: 4 }] }),
     // side on to the block, low, so the pikes stand up into the field
-    camera: { ...pushIn({ pos: [-0.3, 1.6, 5.2], look: [0.1, 2.68, -8], t1: 13.4, by: 0.08, fov: 40 }), shake: JOLT, keep: [9.6, 9.6] },
+    camera: { ...pushIn({ pos: [-0.3, 1.6, 5.2], look: [0.1, 2.52, -8], t1: 13.4, by: 0.06, fov: 42 }), shake: JOLT, keep: [9.6, 9.6] },
     cast: [
       // four ranks marching in, pikes upright; at the halt each rank is swapped for the same rank
       // standing (the same seed stands every man in the same place; a march motion would keep
@@ -64,14 +64,14 @@ export const ARMY: readonly Scene[] = [
         const start: Vec3 = [end[0] + MARCHED, 0, end[2]];
         const rank = { shape: 'line', gap: [1.02, 1], jitter: 0.05, face: -1, seed: 31 + r } as const;
         return [
-          { ...army(PIKEMAN, start, 8, { ...rank, kind: 'march', pose: 'march', speed: MARCHED / (HALT - FADE), to: HALT }), at: keys<Vec3>([0, start], [HALT - FADE, end]) },
+          { ...army(PIKEMAN, start, 8, { ...rank, kind: 'march', pose: 'march', speed: MARCHED / (HALT - FADE), to: HALT }), at: keys<Vec3>([0, start], [HALT - FADE, end, 'linear']) },
           { ...army(PIKEMAN, end, 8, { ...rank, kind: 'stand', from: HALT - FADE }), pose: r < 3 ? keys([0, 'stand'], [LEVEL + r * 0.55, 'fight']) : 'stand' },
         ];
       }),
     ],
     captions: [
-      say(0.8, 6.0, 'Polyaenus says he marches his men 300 stades, about 55 km, carrying their arms and food.'),
-      say(6.9, 6.4, 'He drills farmers into a phalanx sixteen deep, with the *sarissa*, a pike five meters long or more.'),
+      say(0.8, 6.0, 'Arms and food on their backs, his men march 300 stades, about 55 km, says Polyaenus.'),
+      say(6.9, 6.4, 'His farmers drill in a phalanx sixteen deep. Their pike, the *sarissa*, is at least five meters long.'),
     ],
     // halted, the front ranks' pikes down
     still: 10.6,
@@ -95,8 +95,8 @@ export const ARMY: readonly Scene[] = [
     lit: [{ target: { polity: 'argead-macedon' }, from: 0, ink: 'accent' }],
     names: 'story',
     captions: [
-      say(0.6, 5.2, 'In 358 he crushes the Illyrians. More than 7,000 of them die, Diodorus says.'),
-      say(6.0, 6.0, 'He takes Amphipolis, then the gold mines of Mount Pangaeum, and names their town Philippi.'),
+      say(0.6, 5.2, 'In 358 Philip routs the Illyrians. Diodorus puts their dead at over 7,000.'),
+      say(6.0, 6.0, 'He takes Amphipolis and the gold mines of Mount Pangaeum. He calls the mining town Philippi.'),
     ],
     // the road east drawn to Philippi
     still: 10.4,

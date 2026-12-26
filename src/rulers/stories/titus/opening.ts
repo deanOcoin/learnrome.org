@@ -25,7 +25,7 @@ export const OPENING: readonly Scene[] = [
       far: [{ kind: 'mountains', z: -3600, h: 420, seed: 3 }],
       light: { from: 'right', strength: 0.9 },
     },
-    camera: { keys: [k(0, view([4, 2.1, 14], [-30, 290, -2600], 40)), k(9.2, view([2, 2.3, 11], [-36, 300, -2600], 39), 'inOut')], keep: [1250, 900] },
+    camera: { keys: [k(0, view([4, 2.1, 14], [-30, 355, -2600], 44)), k(9.2, view([2, 2.3, 11], [-36, 365, -2600], 43), 'inOut')], keep: [1250, 900] },
     cast: [
       ...MOUNTAIN.cast,
       // the fleet at anchor off Misenum, its stern lanterns lit
@@ -51,7 +51,7 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.2, 'The Bay of Naples, 79'),
-      say(1, 7, 'Titus rules Rome for just over two years, and Suetonius counts three disasters in them. This is the first.'),
+      say(1, 7, "Titus has just over two years to rule Rome. Suetonius counts three disasters in that time. Here's the first."),
     ],
     sources: ['Suetonius, Titus 8.3', 'Pliny the Younger, Letters 6.16.13 and 6.20'],
   }),

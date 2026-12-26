@@ -1,4 +1,4 @@
-import { army, fig, globe, k, lines, quote, say, stage } from '../../../stage/dsl';
+import { army, fig, globe, k, quote, say, stage } from '../../../stage/dsl';
 import type { CastSpec, Scene } from '../../../stage/script';
 import { ANTIOCH, CARRHAE, EDESSA, NISIBIS, rock, SAMOSATA, SHAPUR } from './look';
 
@@ -50,11 +50,10 @@ export const EDESSA_SCENES: readonly Scene[] = [
       { target: { region: 'middle-euphrates' }, from: 12, ink: 'rival', pulse: true },
     ],
     names: 'story',
-    captions: lines(
-      0.6,
-      '260. Shapur is besieging Edessa and Carrhae. Valerian, past sixty now, marches to relieve them.',
-      'Plague is already in his army, Zosimus says, and it thins the ranks as they march.',
-    ),
+    captions: [
+      say(0.6, 7, '260. Shapur lays siege to Edessa and Carrhae. Valerian, now past sixty, marches to their rescue.'),
+      say(8, 6.5, 'Plague has already struck his army, says Zosimus. The ranks thin as they march.'),
+    ],
     still: 13,
     sources: ['Zosimus 1.36', 'Shapur I, inscription on the Kaaba of Zoroaster, the third campaign'],
   }),
@@ -67,14 +66,14 @@ export const EDESSA_SCENES: readonly Scene[] = [
       // from nearer, and looking a little lower, so the king fills more of the stone above him
       // (from 14 m he was a thin band across the middle, with empty stone over him at the still)
       keys: [
-        k(0, { pos: [0.2, 1.7, 10.5], look: [-1.0, 1.85, -1.6], fov: 50 }),
-        k(9, { pos: [-0.2, 1.6, 5.0], look: [-1.4, 1.85, -1.6], fov: 50 }, 'inOut'),
+        k(0, { pos: [0.2, 1.7, 10.5], look: [-1.0, 1.58, -1.6], fov: 48 }),
+        k(9, { pos: [-0.2, 1.6, 5.0], look: [-1.4, 1.37, -1.6], fov: 45 }, 'inOut'),
       ],
       rig: { kind: 'walk', amount: 0.5 },
       keep: [4.6, 4.6],
     },
     cast: parleyCast(true),
-    captions: [say(0.8, 6.6, 'He asks for a parley, Zosimus adds, and goes to meet the king with only a few men.')],
+    captions: [say(0.8, 6.6, 'Valerian asks for talks, Zosimus says. Only a handful of men go with him to meet the king.')],
     still: 7,
     sources: ['Zosimus 1.36'],
   }),
@@ -116,11 +115,10 @@ export const EDESSA_SCENES: readonly Scene[] = [
       fig({ kit: 'persian', seed: 3 }, [-5.6, 0, -6.4], { pose: 'stand', face: 1 }),
       fig({ kit: 'persian', v: { immortal: true }, seed: 5 }, [5.2, 0, -6.2], { pose: 'stand', face: -1 }),
     ],
-    captions: lines(
-      0.8,
-      'Facing the cliff, a stone tower carries the king’s own account, in Persian, Parthian and Greek.',
-      'Valerian came with 70,000 men, it says, and it names their provinces, from Germany to Mesopotamia.',
-    ),
+    captions: [
+      say(0.8, 7, "On a stone tower facing the cliff, you can read Shapur's account in Persian, Parthian and Greek."),
+      say(8.2, 7, "It puts Valerian's army at 70,000 men and lists their home provinces, from Germany to Mesopotamia."),
+    ],
     still: 4,
     sources: ['Shapur I, inscription on the Kaaba of Zoroaster (the Res Gestae Divi Saporis)', 'Beate Dignas and Engelbert Winter, Rome and Persia in Late Antiquity (2007)'],
   }),

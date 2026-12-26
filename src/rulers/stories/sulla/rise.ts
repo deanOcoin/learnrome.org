@@ -46,8 +46,8 @@ export const RISE: readonly Scene[] = [
     ],
     captions: [
       title(1, 3.6, 'Rome, 81 BCE'),
-      say(0.8, 6.6, 'A white board goes up in the Forum with names on it. Anyone may kill a man named there, and be paid.'),
-      say(7.8, 6.6, 'The man who posts the lists has a gilded statue nearby. It calls him Sulla Felix, the lucky.'),
+      say(0.8, 6.6, 'A white board in the Forum fills with names. Anyone who kills a man on the list gets paid.'),
+      say(7.8, 6.6, "There's the man behind the lists. His gilded statue on horseback calls him Sulla Felix, the lucky."),
     ],
     sources: ['Plutarch, Sulla 31', 'Appian, Civil Wars 1.95-97', 'Velleius Paterculus 2.28'],
     still: 11,
@@ -90,8 +90,8 @@ export const RISE: readonly Scene[] = [
     ],
     captions: [
       title(0.8, 3.6, 'Mauretania, 105 BCE'),
-      say(0.8, 6.6, "Years before, as Marius's young quaestor, he talks a king into handing over his son-in-law, Jugurtha."),
-      say(7.8, 6.8, 'Sulla has the moment cut on his signet ring and seals with it for life. Marius never forgives him.'),
+      say(0.8, 6.6, "Years earlier Sulla, still Marius's young quaestor, persuades a king to give up his son-in-law Jugurtha."),
+      say(7.8, 6.8, 'Sulla has the scene carved into his signet ring and uses that seal for life. Marius never forgives him.'),
     ],
     sources: ['Plutarch, Sulla 3 and Marius 10', 'Sallust, Jugurthine War 105-113', 'Pliny the Elder, Natural History 37.8-9', 'Crawford, Roman Republican Coinage 426/1'],
     still: 12,
@@ -115,8 +115,8 @@ export const RISE: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.6, "91 BCE. Refused citizenship for a generation, Rome's Italian allies rise and found a state, Italia."),
-      say(7.6, 7.0, "Rome wins by giving them the vote. In 88 a law hands Sulla's eastern command to Marius. Sulla marches on Rome."),
+      say(0.6, 6.6, "In 91 BCE Rome's Italian allies, denied citizenship for a generation, revolt and found their state, Italia."),
+      say(7.6, 7.0, "Rome wins by granting the vote. In 88 a law gives Sulla's eastern command to Marius. Sulla marches on Rome."),
     ],
     sources: ['Appian, Civil Wars 1.39-57', 'Plutarch, Sulla 6-9', 'Velleius Paterculus 2.15-19'],
     still: 5,
@@ -154,17 +154,21 @@ export const RISE: readonly Scene[] = [
       army(MARIAN, [9, 0, -22], 5, { kind: 'stand', shape: 'line', gap: [1.4, 0], pose: 'fight', face: -1, seed: 10 }),
     ],
     fx: [
-      fx('arrows', [0, 0, 0], { from: [-6, 2, -5.4], to: [-11, 15.5, -39.5], n: 9, spread: 3, flight: 1.6, height: 10, every: 2.6, volleys: 4 }, { from: 6.5 }),
+      fx('arrows', [0, 0, 0], { from: [-6, 2, -5.4], to: [-11, 15.5, -39.5], n: 9, spread: 3, flight: 1.6, height: 10, every: 5.2, volleys: 2 }, { from: 6.5 }),
+      fx('arrows', [0, 0, 0], { from: [-6, 2, -5.4], to: [16, 17, -43.5], n: 9, spread: 3, flight: 1.6, height: 10, every: 5.2, volleys: 2 }, { from: 9.1 }),
       fx('fire', [-13, 13.6, -39.2], { size: 4.2, width: 5, embers: 0.7 }, { from: 8.2 }),
       // the second roof nearer the gate, where a phone's narrower picture still catches it
       fx('fire', [-7.0, 13.8, -39.2], { size: 3, width: 3.5, embers: 0.5 }, { from: 9.2 }),
       fx('smoke', [-12.5, 17, -40], { size: 3, height: 50, rise: 2, wind: 1.5, amount: 0.55 }, { from: 8.8 }),
-      // the torch's flame, on the pole's head rather than floating over his hand
+      // the second volley reaches the other side of the gate
+      fx('fire', [16, 16.2, -43.2], { size: 3.8, width: 4, embers: 0.5 }, { from: 10.7 }),
+      fx('smoke', [16, 18.5, -44], { size: 2.6, height: 42, rise: 2, wind: 1.5, amount: 0.4 }, { from: 11.3 }),
+      // keep the flame on the pole's head
       fx('fire', [-3.02, 2.1, -3.48], { size: 0.5, width: 0.24, embers: 0.5, glow: 0.8 }),
     ],
     captions: [
-      say(0.8, 6.4, 'His officers refuse, all but one. The soldiers go, the first Roman army ever to take the city.'),
-      say(7.6, 6.8, 'When people pelt them with roof tiles, Plutarch says, Sulla seizes a torch and has the houses set alight.'),
+      say(0.8, 6.4, 'Only one officer agrees to go. The soldiers follow Sulla and become the first Roman army to take Rome.'),
+      say(7.6, 6.8, 'Roof tiles rain down on the soldiers. Plutarch says Sulla grabs a torch and orders the houses burned.'),
     ],
     sources: ['Appian, Civil Wars 1.57-59', 'Plutarch, Sulla 9'],
     still: 10,

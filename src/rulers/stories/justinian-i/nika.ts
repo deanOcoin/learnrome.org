@@ -45,8 +45,8 @@ export const NIKA: readonly Scene[] = [
     fx: BURNING,
     captions: [
       title(0.6, 3.4, 'The Hippodrome, January 532'),
-      say(1.2, 6.6, 'The Blues and the Greens, the Hippodrome’s racing fans, unite against him. Their cry is Nika, win.'),
-      say(8.4, 7, 'The city burns. In his box he swears on the Gospels to pardon them. Many jeer.'),
+      say(1.2, 6.6, 'At the Hippodrome rival racing fans turn on Justinian together. Blues and Greens shout Nika, win!'),
+      say(8.4, 7, 'In his box as the city burns, he swears on the Gospels to pardon them. Many jeer.'),
     ],
     still: 11,
     sources: ['Procopius, Wars 1.24.1-31', 'Chronicon Paschale, year 532', 'John Malalas, Chronicle 18.71', 'Geoffrey Greatrex, The Nika Riot: A Reappraisal (1997)'],
@@ -83,7 +83,7 @@ export const NIKA: readonly Scene[] = [
       ...green(-8.7),
     ],
     captions: [
-      say(0.6, 5.4, 'In the palace his council talks of escape. Ships wait at the harbor below.'),
+      say(0.6, 5.4, 'In the palace his council debates escape. Ships wait in the harbor below.'),
       quote(7.2, 7, 'As for me, I agree with an old saying: royalty is a good burial shroud.', 'Theodora to the council, in Procopius (Wars 1.24.37)'),
     ],
     // once the camera has come to her: at 11 an upright phone cut her in half as she speaks
@@ -108,8 +108,8 @@ export const NIKA: readonly Scene[] = [
       fx('smoke', [2.6, 3.6, -14.5], { size: 1.9, height: 16, rise: 0.7, wind: 0.4, amount: 0.8 }),
     ],
     captions: [
-      say(0.8, 6.6, 'He stays. Belisarius and Mundus bring their soldiers into the packed Hippodrome by two gates.'),
-      say(7.8, 6.6, 'More than thirty thousand die there, Procopius says. The man they crowned is put to death next day.'),
+      say(0.8, 6.6, 'Justinian stays. Belisarius and Mundus lead troops through two gates into the packed Hippodrome.'),
+      say(7.8, 6.6, 'Procopius counts over thirty thousand dead. The next day the man the crowd crowned is executed.'),
     ],
     still: 10,
     sources: ['Procopius, Wars 1.24.39-58', 'John Malalas, Chronicle 18.71', 'Chronicon Paschale, year 532'],

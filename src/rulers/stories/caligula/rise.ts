@@ -1,4 +1,4 @@
-import { army, crowd, dolly, far, fig, fx, ground, k, lines, pushIn, stage } from '../../../stage/dsl';
+import { army, crowd, dolly, far, fig, fx, ground, k, pushIn, say, stage } from '../../../stage/dsl';
 import type { Scene, SetSpec, Vec3 } from '../../../stage/script';
 import { boards, curtainUp, LEGION, legion, people, wings } from './stagecraft';
 
@@ -24,14 +24,17 @@ export const RISE: readonly Scene[] = [
   stage('boots', 12.4, {
     chapter: 'Little boot',
     set: boards({ light: { from: 'left', strength: 1.3 } }),
-    camera: { ...pushIn({ pos: HOOK_CAM, look: [0.1, 0.32, -1.2], t1: 12.4, by: 0.22, fov: 34 }), keep: [1.7, 0.9] },
+    camera: { ...pushIn({ pos: HOOK_CAM, look: [0.12, 0.23, -1.2], t1: 12.4, by: 0.22, fov: 34 }), keep: [1.7, 0.9] },
     cast: [fig('caligae', [0.05, 0, -1.2], { h: 0.3 }), fig({ ...LEGION, seed: 3 }, [0.95, 0, -1.55], { face: -1 })],
     fx: [
       curtainUp(HOOK_CAM, { ahead: 1.3, width: 6, height: 3.2, folds: 12, delay: 0.5, time: 2.8 }),
       fx('light-shaft', [0.05, 6, -1.2], { angle: 3, length: 6.2, width: 1.1, shafts: 1, strength: 0.8, colour: 'footlight' }),
       fx('glow', [0.05, 0.12, -1.2], { size: 1.6, colour: 'footlight', strength: 0.6, flicker: 0.1 }),
     ],
-    captions: lines(2.7, 'A pair of soldier’s boots, cut small enough for a boy of two.', 'They belong to Rome’s third emperor.'),
+    captions: [
+      say(2.7, 5.1, "A pair of soldier's boots, small enough for a two-year-old."),
+      say(8.2, 3.5, "Their owner is Rome's third emperor."),
+    ],
     sources: ['Suetonius, Caligula 9', 'Tacitus, Annals 1.41'],
     still: 8,
   }),
@@ -50,7 +53,10 @@ export const RISE: readonly Scene[] = [
       // the boy, marching in step
       fig('boy-soldier', [k(0, [-6.2, 0, 0.3]), k(15, [2.4, 0, 0.3], 'linear')], { pose: 'march', motion: { kind: 'march', speed: 1.15 } }),
     ],
-    captions: lines(0.8, 'His father Germanicus commands the Rhine legions, and the boy grows up in their camps.', 'He is dressed as a little soldier, boots and all, and the men call him Caligula, little boot.'),
+    captions: [
+      say(0.8, 6.7, 'The boy grows up in the camps along the Rhine. His father Germanicus commands the legions there.'),
+      say(7.9, 7, "He wears a soldier's uniform down to his tiny boots. The men call him Caligula, little boot."),
+    ],
     sources: ['Tacitus, Annals 1.31, 1.40-41', 'Suetonius, Caligula 8-9'],
   }),
 
@@ -60,7 +66,9 @@ export const RISE: readonly Scene[] = [
     set: CAMP,
     camera: { ...pushIn({ pos: [-9.4, 1.7, 5.2], look: [-8.6, 1.5, -1], t1: 8.2, by: 0.22, fov: 34 }), keep: [5, 3.5] },
     cast: [fig({ kit: 'centurion', seed: 41 }, [-8.6, 0, -1.2], { face: 1 }), RANK, fig('eagle-standard', [-1.5, 0, -6.5], { h: 3.4 })],
-    captions: lines(0.7, 'Among the Rhine legions, Tacitus notes, is a fierce young officer named Cassius Chaerea.'),
+    captions: [
+      say(0.7, 6.9, 'Tacitus singles out a young officer on the Rhine for his ferocity. His name is Cassius Chaerea.'),
+    ],
     sources: ['Tacitus, Annals 1.32'],
   }),
 
@@ -87,7 +95,10 @@ export const RISE: readonly Scene[] = [
       wings([-4.5, 0, -0.6]),
     ],
     fx: [curtainUp([0, 1.9, 10], { ahead: 4.2, width: 18, height: 10 })],
-    captions: lines(1.4, 'March 37. Tiberius is dead, and Rome adores the new emperor, the son of Germanicus.', 'The crowds call him their star, their chick, their baby, Suetonius says.'),
+    captions: [
+      say(1.4, 6.5, 'Tiberius dies in March 37. Rome adores its new emperor Gaius, son of Germanicus.'),
+      say(8.3, 5.8, 'Their star, their chick, their baby. So the crowds call him, Suetonius says.'),
+    ],
     sources: ['Suetonius, Caligula 13-14', 'Philo, Embassy to Gaius 8-13', 'Cassius Dio 59.6'],
   }),
 
@@ -100,7 +111,7 @@ export const RISE: readonly Scene[] = [
       fog: { density: 0.3 },
       light: { from: 'right', strength: 0.9 },
     },
-    camera: { ...dolly({ from: [-3, 1.5, 12], to: [1.5, 1.9, 10.5], look: [[0, 3.4, -30], [0.5, 4.2, -30]], t1: 15.4, fov: 40 }), keep: [14, 6] },
+    camera: { ...dolly({ from: [-3, 1.35, 7.2], to: [1.5, 1.9, 10.5], look: [[0, 3.4, -30], [0.5, 4.2, -30]], t1: 15.4, fov: 40 }), keep: [14, 6] },
     cast: [
       // the palace up on its hill, lit, and the city keeping watch below it
       fig('palace', [3, 0, -150], { h: 40, flat: true }),
@@ -116,9 +127,15 @@ export const RISE: readonly Scene[] = [
       fx('glow', [-3.4, 2.1, -6.2], { size: 3.4, colour: 'fire', strength: 0.7, flicker: 0.5 }),
       fx('glow', [2.6, 2.1, -7.6], { size: 3.4, colour: 'fire', strength: 0.7, flicker: 0.5 }),
       fx('glow', [0.4, 2.1, -12.6], { size: 3, colour: 'fire', strength: 0.6, flicker: 0.5 }),
+      fx('glow', [-5.6, 2.1, -13.2], { size: 3, colour: 'fire', strength: 0.6, flicker: 0.5 }),
+      fx('smoke', [-3.4, 2.1, -6.2], { size: 0.25, height: 2.4, rise: 0.52, wind: 0.18, amount: 0.22, colour: 'ash' }),
+      fx('smoke', [2.6, 2.1, -7.6], { size: 0.3, height: 2.8, rise: 0.54, wind: 0.18, amount: 0.2, colour: 'ash' }),
       fx('glow', [3, 16, -150], { size: 44, colour: 'ember', strength: 0.3, flicker: 0.15 }),
     ],
-    captions: lines(0.8, 'Seven months in, he falls gravely ill. Crowds keep watch round the palace all night.', 'He recovers. Within a year, Philo says, his cousin Gemellus and the prefect Macro are made to die.'),
+    captions: [
+      say(0.8, 6.6, "Seven months later he's desperately ill. Crowds stand watch all night outside the palace."),
+      say(7.8, 7, 'He gets well. Within a year his cousin Gemellus and the prefect Macro are forced to die, Philo says.'),
+    ],
     sources: ['Philo, Embassy to Gaius 14-21, 22-65', 'Suetonius, Caligula 14.2, 23.3, 26.1', 'Cassius Dio 59.8, 59.10'],
   }),
 ];

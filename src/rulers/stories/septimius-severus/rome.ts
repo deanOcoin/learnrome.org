@@ -1,4 +1,4 @@
-import { army, crane, dusk, fig, fx, globe, k, keys, layers, lines, morning, still, stage, title } from '../../../stage/dsl';
+import { army, crane, dusk, fig, fx, globe, k, keys, layers, morning, say, stage, still, title } from '../../../stage/dsl';
 import type { Scene, Vec2, Vec3 } from '../../../stage/script';
 import { GUARDSMAN, JULIANUS, LEGION, PRAETORIAN, SEVERUS } from './look';
 
@@ -39,7 +39,8 @@ export const ROME_SCENES: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Rome, March 193'),
-      ...lines(1.0, 'The guard kills the emperor Pertinax after 87 days, then auctions the empire from the walls of its camp.', 'Didius Julianus wins with 25,000 sesterces a man. Dio says he shouted it and showed it on his fingers.'),
+      say(1, 7, 'After 87 days the guard kills Emperor Pertinax. From the walls of their camp the men auction off the empire.'),
+      say(8.4, 7, 'Didius Julianus wins at 25,000 sesterces a man. He shouts his bid, Dio says, and shows it on his fingers.'),
     ],
     still: 11,
     sources: ['Cassius Dio 74.10-11', 'Herodian 2.5-6'],
@@ -57,7 +58,10 @@ export const ROME_SCENES: readonly Scene[] = [
     ],
     lit: [{ target: { region: 'pannonia' }, from: 0.6, to: 6, ink: 'rome', pulse: true }],
     names: 'story',
-    captions: lines(0.6, 'On the Danube his legions proclaim him emperor. He marches on Rome as the avenger of Pertinax.', 'The senate turns on Julianus, who is killed in the palace after 66 days.'),
+    captions: [
+      say(0.6, 7, 'On the Danube the legions name Severus emperor. He marches on Rome to avenge Pertinax.'),
+      say(8, 5.8, "The senate abandons Julianus. After just 66 days he's killed in the palace."),
+    ],
     sources: ['Cassius Dio 74.14-17', 'Herodian 2.9-12'],
   }),
 
@@ -82,7 +86,8 @@ export const ROME_SCENES: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Outside Rome, June 193'),
-      ...lines(1.0, 'Severus orders the guard out to meet him in parade dress, without their weapons.', 'His legions close round them. He strips them of their uniforms and banishes them from Rome.'),
+      say(1, 6.3, "Severus summons the guard to meet him in parade dress. They're to leave their weapons behind."),
+      say(7.7, 7, 'His legions surround the guards. Severus takes away their uniforms and banishes them from Rome.'),
     ],
     still: 11,
     sources: ['Cassius Dio 75.1', 'Herodian 2.13'],

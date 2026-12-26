@@ -32,8 +32,7 @@ export function heldFloor(w: number, h: number, scene?: Scene, frame?: FloorFram
   const base = Math.round(Math.min(170, Math.max(112, h * 0.16)));
   if (!scene) return base;
   const under = frame?.bottom ?? 0;
-  // the captions' size and measure as player.css sets them (--pl-cap, --pl-side, the serif's
-  // 1.05), and about half an em a letter: an estimate that errs toward a line too many
+  // allow a little extra over the measure in player.css for wide letters and line breaks
   const font = Math.min(27, Math.max(17.5, 0.009 * w + 12.5)) * 1.05;
   const side = Math.max(0.05 * w, 16);
   const measure = Math.max(80, Math.min(34 * font, w - 2 * side - (frame?.left ?? 0) - (frame?.right ?? 0)));

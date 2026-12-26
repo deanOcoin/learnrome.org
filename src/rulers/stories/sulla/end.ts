@@ -46,8 +46,8 @@ export const END: readonly Scene[] = [
       army({ kit: 'senator', seed: 20 }, [0.6, 0, -13], 22, { kind: 'stand', rows: 2, gap: [1.0, 1.4], pose: 'stand', variants: [1, 2, 3, 4, 5, 6].map((s) => ({ kit: 'senator', seed: 20 + s })), seed: 41 }),
     ],
     captions: [
-      say(0.8, 6.6, 'A law makes him dictator with no time limit, the first in 120 years. Twenty-four lictors walk before him.'),
-      say(7.6, 6.8, 'He doubles the senate, cripples the tribunes, and forbids governors to lead armies out of their provinces.'),
+      say(0.8, 6.6, "Twenty-four lictors walk ahead of Sulla. By law he's Rome's first dictator in 120 years, with no time limit."),
+      say(7.6, 6.8, "He doubles the senate and curbs the tribunes' power. Governors can't lead armies out of their provinces."),
     ],
     // the rule on governors is the lex Cornelia de maiestate, as Cicero cites it
     sources: ['Appian, Civil Wars 1.98-103', 'Plutarch, Sulla 33', 'Livy, Periochae 89', 'Cicero, Against Piso 50'],
@@ -80,8 +80,8 @@ export const END: readonly Scene[] = [
       crowd('crowd-person', [8.5, 0, -11], 10, { spread: 1.2, seed: 14, variants: people(6, 100) }),
     ],
     captions: [
-      say(0.8, 6.8, 'In 79, Appian says, he resigns, dismisses his lictors, and offers to answer to anyone. No one asks.'),
-      say(7.8, 6.8, 'A boy jeers at him all the way home. Because of him, Sulla says, the next man with such power will keep it.'),
+      say(0.8, 6.8, "In 79, says Appian, he resigns and sends his lictors away. He'll answer to anyone. Nobody challenges him."),
+      say(7.8, 6.8, 'A boy follows him home, jeering. That boy, Sulla says, has made sure the next man keeps his power.'),
     ],
     sources: ['Appian, Civil Wars 1.103-104', 'Plutarch, Sulla 34'],
     still: 9,
@@ -119,9 +119,9 @@ export const END: readonly Scene[] = [
     captions: [
       title(0.6, 3.4, 'Puteoli, 78 BCE'),
       // Appian puts the estate at Cumae, Plutarch and Valerius Maximus his last days at Puteoli: both on the bay
-      say(0.8, 6.4, 'He retires to a villa on the bay near Puteoli, to fish, to hunt, and to write his memoirs.'),
+      say(0.8, 6.4, 'Sulla retires to a villa by the bay near Puteoli. He hunts and fishes and writes his memoirs.'),
       // Plutarch 37: he stops writing the twenty-second book two days before he dies
-      say(7.6, 7.0, "His memoirs say seers foretold he'd die at the height of his luck. He writes until two days before he does."),
+      say(7.6, 7.0, "He writes that seers foretold he'd die at the height of his luck. Two days before he dies he's still writing."),
     ],
     sources: ['Plutarch, Sulla 36-37', 'Appian, Civil Wars 1.104-105', 'Valerius Maximus 9.3.8'],
   }),
@@ -151,7 +151,7 @@ export const END: readonly Scene[] = [
     fx: [fx('light-shaft', [-8, 20, -10], { angle: 24, length: 26, width: 5, strength: 0.4, shafts: 3 })],
     captions: [
       quote(0.8, 6.8, 'No friend ever did him a kindness, and no enemy a wrong, that he did not repay in full.', 'his epitaph, which, they say, he wrote himself (Plutarch, Sulla 38)'),
-      say(7.8, 6.8, 'Caesar, whom he once spared, later says Sulla did not know his ABCs when he gave up the dictatorship.'),
+      say(7.8, 6.8, "Sulla spared Caesar once. Later Caesar says Sulla didn't know his ABCs if he could give up the dictatorship."),
     ],
     sources: ['Plutarch, Sulla 38', 'Suetonius, Caesar 77'],
   }),

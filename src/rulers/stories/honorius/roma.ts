@@ -35,7 +35,7 @@ export const ROMA_SCENES: readonly Scene[] = [
       fig(KEEPER, keys([0, [7, 0, -14.4]], [5.4, [1.2, 0, -10.4], 'linear']), { pose: keys([0, 'walk'], [5.4, 'raise']), motion: { kind: 'walk', speed: 1.3 }, face: -1 }),
     ],
     captions: [
-      say(0.8, 4.8, 'At Ravenna, a eunuch who keeps the birds brings the emperor the news.'),
+      say(0.8, 4.8, 'In Ravenna the eunuch who tends the birds comes to tell Honorius.'),
       quote(6, 3.4, 'Roma has perished.', 'the keeper of the poultry as Procopius tells it (Wars 3.2.25)'),
       quote(9.8, 3.6, 'And yet she has just eaten from my hands!', 'Honorius as Procopius tells it (Wars 3.2.25)'),
     ],
@@ -59,7 +59,7 @@ export const ROMA_SCENES: readonly Scene[] = [
     // the bird's name was given at the start, so the first line only has to turn it; Procopius's
     // own verdict closes the scene, slowly, in his words and with his "they say"
     captions: [
-      say(0.6, 4.4, 'The eunuch explains that he means the city, taken by Alaric.'),
+      say(0.6, 4.4, 'The eunuch explains that Alaric has taken the city of Rome.'),
       quote(5.4, 4.4, 'But I, my friend, thought my bird Roma had perished.', 'Honorius as Procopius tells it (Wars 3.2.26)'),
       quote(10.2, 5.6, 'Such, they say, was the folly of this emperor.', 'Procopius, writing over a century later (Wars 3.2.26)'),
     ],
@@ -92,7 +92,7 @@ export const ROMA_SCENES: readonly Scene[] = [
     ],
     captions: [
       quote(0.8, 4.8, 'The city which had taken the whole world is itself taken.', 'Jerome, in Bethlehem (Letter 127.12)'),
-      say(6, 6.8, 'Pagans blame the sack on the Christians. In Africa, Augustine begins the City of God to answer them.'),
+      say(6, 6.8, 'Pagans blame the Christians for the sack. In Africa Augustine begins the City of God in reply.'),
     ],
     sources: ['Jerome, Letter 127.12', 'Augustine, City of God 1.1 and Retractations 2.43', 'Possidius, Life of Augustine'],
   }),

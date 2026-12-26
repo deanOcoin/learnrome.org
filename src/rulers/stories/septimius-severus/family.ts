@@ -1,4 +1,4 @@
-import { afternoon, army, dolly, fig, globe, k, layers, lines, ride, stage, title } from '../../../stage/dsl';
+import { afternoon, army, dolly, fig, globe, k, layers, ride, say, stage, title } from '../../../stage/dsl';
 import type { Scene, Vec2 } from '../../../stage/script';
 import { DOMNA, LEGION, SEVERUS_TOGA } from './look';
 
@@ -33,7 +33,8 @@ export const FAMILY: readonly Scene[] = [
     captions: [
       title(0.6, 3.4, 'Egypt, about 200'),
       // where and when the panel was made is the usual guess from its style and its find, so it says so
-      ...lines(1.0, 'The family tours Egypt, where the round panel is probably painted about this time.', 'Julia Domna travels with the army. Herodian says their sons, Caracalla and Geta, quarrel over everything.'),
+      say(1, 6.5, "The family tours Egypt. It's probably here, about this time, that a painter makes the round portrait."),
+      say(7.9, 7, 'His wife Julia Domna follows the army. Their sons Caracalla and Geta fight over everything, Herodian says.'),
     ],
     still: 12,
     sources: ['The Severan tondo, probably from Egypt, about 200 (Antikensammlung, Berlin)', 'Cassius Dio 76.13.1-2', 'Herodian 3.10.3-4', 'Coins of Julia Domna as mater castrorum, from 195'],
@@ -55,7 +56,10 @@ export const FAMILY: readonly Scene[] = [
     ],
     lit: [{ target: { region: 'caledonia' }, from: 7, ink: 'rival', pulse: true }],
     names: 'story',
-    captions: lines(0.6, 'In 208, aged 63 and so lame with gout he must be carried, he takes his wife and sons to Britain.', 'From York the legions march north into Caledonia. Herodian says he also wants his sons away from Rome.'),
+    captions: [
+      say(0.6, 7, "In 208 Severus takes his wife and sons to Britain. He's 63, and gout means he must be carried."),
+      say(8, 7, 'The legions head north from York into Caledonia. Herodian says Severus also wants his sons out of Rome.'),
+    ],
     // the still: the march north drawn and the second line up
     still: 12,
     sources: ['Cassius Dio 77.11-13 and 77.16.1', 'Herodian 3.14'],
@@ -72,17 +76,17 @@ export const FAMILY: readonly Scene[] = [
         { kind: 'hills', z: -260, h: 60, seed: 4 },
         { kind: 'mountains', z: -1400, h: 500, seed: 6 },
       ],
-      fog: { density: 0.75 },
-      weather: { kind: 'mist', amount: 0.55 },
+      fog: { density: 0.48 },
+      weather: { kind: 'mist', amount: 0.38 },
       light: { from: 'left', strength: 0.75 },
     },
-    camera: { ...ride({ path: [[0, 0, 10], [0.4, 0, -4]], t1: 15.5, rig: 'walk', amount: 0.35, eye: 1.9, ahead: 30, fov: 50, hold: [{ kit: 'septimius-severus-hold', v: { where: 'litter' } }] }), keep: [14, 6] },
+    camera: { ...ride({ path: [[0, 0, 10], [0.4, 0, -4]], t1: 15.5, rig: 'walk', amount: 0.35, eye: 1.9, ahead: 30, fov: 46, hold: [{ kit: 'septimius-severus-hold', v: { where: 'litter' } }] }), keep: [12, 6] },
     cast: [
       // the column ahead crossing a causeway into the mist
       army(LEGION, [-14, 0, -26], 30, { kind: 'march', rows: 3, gap: [1.35, 1.4], dir: [1, 0, 0], speed: 1.1, face: 1, seed: 208 }),
       army({ kit: 'legionary', v: { shield: 'legion-red', carry: 'vexillum' } }, [-2, 0, -25], 1, { kind: 'march', dir: [1, 0, 0], speed: 1.1, face: 1, seed: 3 }),
       // men felling the forest for the road
-      army({ kit: 'worker', seed: 4 }, [9, 0, -16], 4, { kind: 'stand', pose: 'work', shape: 'line', gap: [2.6, 1], face: -1, seed: 9 }),
+      army({ kit: 'worker', seed: 4 }, [7, 0, -16], 4, { kind: 'stand', pose: 'work', shape: 'line', gap: [2.6, 1], face: -1, seed: 9 }),
       fig({ kit: 'tree-pine', seed: 7 }, [12.5, 0, -19], { h: 13 }),
       fig({ kit: 'tree-pine', seed: 11 }, [-10.5, 0, -15], { h: 12 }),
       fig({ kit: 'reeds', pose: 'sway', seed: 2 }, [-4.5, 0, -6], { h: 2.2 }),
@@ -95,7 +99,8 @@ export const FAMILY: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Caledonia, 209'),
-      ...lines(1.0, 'He is carried in a litter. The legions cut forests, fill in marshes and bridge rivers, Dio says.', 'The Caledonians never stand and fight. Dio says 50,000 Romans die, a figure many think too high.'),
+      say(1, 7, 'Look out from his litter. Dio says the legions fell trees, fill in marshes and build bridges across rivers.'),
+      say(8.4, 7, 'The Caledonians avoid a pitched battle. Dio puts Roman deaths at 50,000, a figure many think too high.'),
     ],
     still: 9,
     sources: ['Cassius Dio 77.13', 'Herodian 3.14.2-3 and 3.14.10'],

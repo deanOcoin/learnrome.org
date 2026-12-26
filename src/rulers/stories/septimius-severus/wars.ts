@@ -1,4 +1,4 @@
-import { army, crane, crowd, dolly, fig, fx, globe, k, keys, layers, lines, noon, overcast, stage, title } from '../../../stage/dsl';
+import { army, crane, crowd, dolly, fig, fx, globe, k, keys, layers, noon, overcast, say, stage, title } from '../../../stage/dsl';
 import type { Scene, Vec2, Vec3 } from '../../../stage/script';
 import { ALBINUS_LEGION, LEGION, SEVERUS_GENERAL } from './look';
 
@@ -38,7 +38,10 @@ export const WARS: readonly Scene[] = [
     ],
     lit: [{ target: { region: 'syria' }, from: 0.6, to: 7.6, ink: 'rival', pulse: true }],
     names: 'story',
-    captions: lines(0.6, 'In 194 his generals beat the east’s emperor, Pescennius Niger, at Issus, where Alexander beat Darius.', 'Then he turns west, against Clodius Albinus.'),
+    captions: [
+      say(0.6, 7, 'At Issus, where Alexander beat Darius, his generals defeat the eastern emperor Pescennius Niger in 194.'),
+      say(8, 3.9, 'Now he turns west to face Clodius Albinus.'),
+    ],
     sources: ['Cassius Dio 75.6-8 and 75.10-14', 'Herodian 3.1-7'],
   }),
 
@@ -66,7 +69,8 @@ export const WARS: readonly Scene[] = [
     fx: [fx('dust-cloud', [0, 0, -8.8], { width: 16, size: 2.4, amount: 0.45, colour: 'earth', drift: 0.4 }, { from: 4.2, to: 10 })],
     captions: [
       title(0.6, 3.4, 'Lugdunum, February 197'),
-      ...lines(1.0, 'Two huge Roman armies meet. Severus’s horse goes down as his line gives way.', 'Dio says he tears off his cloak, draws his sword and turns his men back. Albinus dies by his own hand.'),
+      say(1, 6.1, "Two great Roman armies meet. As his line gives way, Severus's horse goes down."),
+      say(7.5, 7, 'Dio says he flings off his cloak and rallies his men with sword drawn. Albinus takes his own life.'),
     ],
     still: 10,
     sources: ['Cassius Dio 76.6-7', 'Herodian 3.7'],
@@ -92,7 +96,10 @@ export const WARS: readonly Scene[] = [
       { target: { region: 'mesopotamia-north' }, from: 8.8, ink: 'rome', pulse: true },
     ],
     names: 'story',
-    captions: lines(0.6, 'His fleet sails down the Euphrates, and early in 198 the Parthian capital, Ctesiphon, is sacked.', 'Dio says 100,000 people are led away captive. Northern Mesopotamia becomes a Roman province.'),
+    captions: [
+      say(0.6, 7, 'Severus sends his ships down the Euphrates. Early in 198 his men sack Ctesiphon, the Parthian capital.'),
+      say(8, 7, 'Dio puts the number of captives led away at 100,000. Rome makes northern Mesopotamia a province.'),
+    ],
     // the still: the new province lit and the second line up (the middle falls between the lines)
     still: 11.6,
     sources: ['Cassius Dio 76.9-12', 'Herodian 3.9'],
@@ -108,7 +115,7 @@ export const WARS: readonly Scene[] = [
       fig({ kit: 'temple-roman', v: { columns: 6 } }, [27, 0, -50], { h: 21 }),
       crowd('crowd-person', [0, 0, -14], 16, { spread: 3.4, seed: 203, cheer: true }),
     ],
-    captions: [title(0.6, 3.4, 'The Forum, 203'), ...lines(1.0, 'The senate raises an arch to him in the Forum, carved with his Parthian war. It still stands.')],
+    captions: [title(0.6, 3.4, 'The Forum, 203'), say(1, 7, 'You can still see the arch the senate raised for him in the Forum, his Parthian war carved into it.')],
     sources: ['The Arch of Septimius Severus, Roman Forum (CIL 6.1033)', 'Cassius Dio 76.9-12'],
   }),
 ];

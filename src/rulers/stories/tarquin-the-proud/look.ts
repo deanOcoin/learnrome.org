@@ -1,4 +1,4 @@
-import { fig, fx } from '../../../stage/dsl';
+import { fig, fx, k } from '../../../stage/dsl';
 import type { ArtRef, CastSpec, FxSpec, SetSpec, SkySpec, Track, Vec3 } from '../../../stage/script';
 
 /**
@@ -11,6 +11,13 @@ type V = Readonly<Record<string, string | number | boolean>>;
 
 export const man = (as: string, seed: number, v: V = {}): ArtRef => ({ kit: 'tarquin-the-proud-man', v: { as, ...v }, seed });
 export const woman = (as: string, seed: number, v: V = {}): ArtRef => ({ kit: 'tarquin-the-proud-woman', v: { as, ...v }, seed });
+
+// swapping two drawings with the usual entrance fades would briefly erase both
+export function drawing(from = 0, to?: number) {
+  const show = from > 0 ? [k(0, 0), k(from, 1, 'hold')] : [k(0, 1)];
+  if (to !== undefined) show.push(k(to, 0, 'hold'));
+  return show;
+}
 
 // the cast, each always the same drawing
 export const TARQUIN = man('king', 7);

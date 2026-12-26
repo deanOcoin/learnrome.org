@@ -44,8 +44,8 @@ export const REIGN: readonly Scene[] = [
       fx('glow', [3.1, 2.05, -1.6], { size: 1.6, colour: 'fire', strength: 0.6, flicker: 0.35 }),
     ],
     captions: [
-      say(0.8, 7, 'He carries the founder’s name and the first emperor’s. On his coins he is Romulus Augustus.'),
-      say(8.2, 6.4, 'Romans call him Augustulus, little Augustus, Procopius says. His father rules for him.'),
+      say(0.8, 7, "Look at the names on his coins. Romulus Augustus, for Rome's founder and its first emperor."),
+      say(8.2, 6.4, 'The Romans call him Augustulus, little Augustus, says Procopius. His father does the governing.'),
     ],
     sources: ['Procopius, Wars 5.1.2-3', 'Anonymus Valesianus 8.37', 'his gold coins: Roman Imperial Coinage X, Romulus Augustus'],
     still: 10,
@@ -93,8 +93,8 @@ export const REIGN: readonly Scene[] = [
       ...ground('grass', -2.6, 0, 9),
     ],
     captions: [
-      say(0.8, 6.9, 'In 476 the army, federate soldiers of many peoples, asks for a third of the land of Italy.'),
-      say(8.2, 6.4, 'Other federate peoples have land of their own already. Orestes refuses, Procopius says.'),
+      say(0.8, 6.9, "In 476 the army, federate soldiers drawn from many peoples, wants a third of Italy's land."),
+      say(8.2, 6.4, 'Other allied peoples already hold land. Procopius says Orestes turns the soldiers down.'),
     ],
     sources: ['Procopius, Wars 5.1.4-8', 'Anonymus Valesianus 8.37'],
     still: 6,
@@ -114,8 +114,8 @@ export const REIGN: readonly Scene[] = [
     names: 'story',
     captions: [
       // an Edeco was his father (John of Antioch); that he is Attila's envoy is likely, not certain
-      say(0.6, 7, 'Odoacer, an officer and most likely Edeco’s son, promises them the land. On 23 August they make him king.'),
-      say(8.0, 6.8, 'Orestes is caught at Placentia and put to death. On 4 September Odoacer takes Ravenna.'),
+      say(0.6, 7, "One officer promises them land. On 23 August they make him king. He's Odoacer, very likely Edeco's son."),
+      say(8.0, 6.8, 'Orestes falls into their hands at Placentia. They execute him. On 4 September Odoacer takes Ravenna.'),
     ],
     // the three days are the Fasti's: 23 and 28 August, and 4 September, when Paulus dies at Ravenna
     sources: ['Anonymus Valesianus 8.37', 'Procopius, Wars 5.1.6-7', 'Fasti Vindobonenses priores, year 476', 'John of Antioch, fragment 209', 'Marcellinus Comes, Chronicle 476'],

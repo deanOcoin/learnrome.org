@@ -15,10 +15,13 @@ export const OPENING: readonly Scene[] = [
     set: site({ ground: { kind: 'grass' }, far: [{ kind: 'sea', z: -260, seed: 3 }] }),
     // in close on the compass-drawn cabbage, then back to the old man in his rows and the palace
     camera: {
-      keys: [k(0, view([3.3, 1.5, 2.4], [3.1, 1.4, -6], 40)), k(13.4, view([1.4, 2.1, 7.4], [1.4, 2.4, -8], 40), 'inOut')],
-      keep: [8.4, 5.6],
+      keys: [k(0, view([3.3, 1.5, 1.2], [3.1, 1.4, -6], 40)), k(13.4, view([1.4, 2.3, 4.8], [1.4, 1.8, -8], 40), 'inOut')],
+      keep: [7.6, 5.6],
     },
     cast: [
+      // the same two trees frame the garden when he comes back to it
+      fig('tree-cypress', [-10, 0, -20], { h: 9 }),
+      fig('tree-cypress', [14, 0, -22], { h: 10, face: -1 }),
       // the rows, each cabbage as tall as a child: drawn as he would have them seen
       army({ kit: 'cabbage', seed: 2 }, [-3.4, 0, -9], 10, { kind: 'stand', rows: 2, gap: [1.9, 2.4], h: 1.1, jitter: 0.15, seed: 5 }),
       army({ kit: 'cabbage', seed: 4 }, [-5.2, 0, -4.2], 4, { kind: 'stand', shape: 'line', gap: [2.1, 1], h: 1.25, jitter: 0.2, seed: 7 }),
@@ -35,8 +38,8 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Dalmatia, after 305'),
-      say(1.2, 6.6, 'Most emperors of his century die by the sword. This one gives up the throne, alive, and grows cabbages.'),
-      say(8.2, 5, 'He is Diocletian. First, though, he takes a broken empire and redraws it.'),
+      say(1.2, 6.6, 'Most emperors of his century die by the sword. This one walks away from the throne to grow cabbages.'),
+      say(8.2, 5, "That's Diocletian. Before he plants his garden he redraws a broken empire."),
     ],
     still: 11,
     sources: ['Epitome de Caesaribus 39.5-6', 'Eutropius 9.27-28', 'Lactantius, On the Deaths of the Persecutors 19'],
@@ -63,8 +66,8 @@ export const OPENING: readonly Scene[] = [
       draft('diocletian-boar', [0.3, 2.4, -8.5], { h: 2.2, mode: 'right', dur: 3, from: 14.6, ghost: 0 }),
     ],
     captions: [
-      say(0.8, 6.4, 'He is born Diocles in Dalmatia, about 244: a scribe’s son, most say, or himself a freed slave.'),
-      say(7.4, 6.8, 'In Gaul, the story goes, a Druid innkeeper calls him stingy. He’ll be generous, he jokes, once he’s emperor.'),
+      say(0.8, 6.4, "Born Diocles in Dalmatia about 244, he's a scribe's son, most say. Some call him a freed slave."),
+      say(7.4, 6.8, "In one story a Druid innkeeper in Gaul calls him stingy. He jokes he'll be generous once he's emperor."),
       quote(14.4, 5.1, 'Don’t joke, Diocletian. You will be emperor when you have killed a boar.', 'the Druid woman in the Historia Augusta, a book few trust (Carus 14)'),
     ],
     still: 17.4,

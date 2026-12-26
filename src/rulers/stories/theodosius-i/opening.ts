@@ -25,8 +25,8 @@ export const OPENING: readonly Scene[] = [
     cast: baseRelief(),
     captions: [
       title(0.6, 3.4, 'Istanbul, the old Hippodrome'),
-      say(1.0, 5.4, 'An Egyptian obelisk still stands here, on a marble base carved in 390.'),
-      say(6.8, 5.6, 'On the base the emperor Theodosius stands in his box, holding out the winner’s wreath.'),
+      say(1.0, 5.4, 'You can still see this Egyptian obelisk. Look down at the marble base, carved in 390.'),
+      say(6.8, 5.6, "On the base, Theodosius stands in the emperor's box, holding out the wreath for the winner."),
     ],
     sources: ['The obelisk of Theodosius, Istanbul (At Meydani), its marble base carved about 390', 'Gerda Bruns, Der Obelisk und seine Basis auf dem Hippodrom zu Konstantinopel (1935)'],
   }),

@@ -36,8 +36,8 @@ export const STATE: readonly Scene[] = [
       draft('diocletian-map', [FOOT[0], FOOT[1], FOOT[2] + 0.05], { h: H, mode: 'right', opts: 'layer=dioceses', dur: 4.2, from: 8, ghost: 0 }),
     ],
     captions: [
-      say(0.8, 6.8, 'He redraws the map. Some fifty provinces become about a hundred, and governors no longer command troops.'),
-      say(7.9, 7, 'The new provinces are grouped in twelve dioceses. Even Italy is cut into provinces and taxed like the rest.'),
+      say(0.8, 6.8, 'Diocletian turns some fifty provinces into about a hundred. Governors lose command of the troops.'),
+      say(7.9, 7, 'He groups the provinces into twelve dioceses. Even Italy is divided into provinces and taxed like the rest.'),
     ],
     still: 13,
     sources: ['Lactantius, On the Deaths of the Persecutors 7.4', 'the Verona List (Laterculus Veronensis), about 314', 'A. H. M. Jones, The Later Roman Empire (1964)'],
@@ -64,8 +64,8 @@ export const STATE: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'The eastern provinces, 301'),
-      say(1.2, 6.8, 'He fixes top prices for over a thousand goods and wages, on pain of death, and has the list cut in stone.'),
-      say(8.4, 6.6, 'It prices wheat, Gallic beer, a haircut. Goods vanish from sale, Lactantius says, and the law lapses.'),
+      say(1.2, 6.8, 'He has limits on over a thousand prices and wages carved in stone. Exceed them and you risk death.'),
+      say(8.4, 6.6, 'It covers wheat, Gallic beer, even haircuts. Goods vanish from sale, says Lactantius. The law lapses.'),
     ],
     still: 13,
     sources: ['the Edict on Maximum Prices (inscriptions from Aphrodisias, Stratonicea and elsewhere)', 'Lactantius, On the Deaths of the Persecutors 7.6-7'],
@@ -98,10 +98,10 @@ export const STATE: readonly Scene[] = [
     fx: [draft('church', [-10, 0, -58], { h: 12, mode: 'down', opts: 'cross=false', erase: true, dur: 3.6, from: 6.2, ghost: 0, glow: 1.4, px: 360 })],
     captions: [
       title(0.6, 3.4, 'Nicomedia, 23 February 303'),
-      say(1.2, 6.6, 'At dawn soldiers break into the church that faces his palace, burn its scriptures and pull it down.'),
-      say(8, 6, 'Edicts follow: churches destroyed, clergy jailed, then in 304 sacrifice or death for all.'),
+      say(1.2, 6.6, 'At daybreak soldiers burst into the church opposite his palace. They burn the scriptures and tear it down.'),
+      say(8, 6, 'Edicts order churches razed and clergy jailed. In 304 everyone must sacrifice or die.'),
       // not "the west": Maximian enforced it in Italy and Africa; only Constantius held back (Lactantius 15.7)
-      aside(14.2, 6, 'It is barely enforced in Gaul and Britain. In the east thousands die, most after he retires.'),
+      aside(14.2, 6, 'Gaul and Britain barely enforce it. In the east thousands die, most after his retirement.'),
     ],
     // the still: the church still standing, across from the palace
     still: 4,

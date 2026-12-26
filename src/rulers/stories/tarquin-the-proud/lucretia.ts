@@ -1,6 +1,6 @@
 import { dolly, fig, fx, keys, pushIn, quote, say, stage } from '../../../stage/dsl';
 import type { CastSpec, Scene, Vec3 } from '../../../stage/script';
-import { BRUTUS, COLLATINUS, hall, lamp, LUCRETIA, LUCRETIUS, man, paintedWall, VALERIUS, woman } from './look';
+import { BRUTUS, COLLATINUS, drawing, hall, lamp, LUCRETIA, LUCRETIUS, man, paintedWall, VALERIUS, woman } from './look';
 
 /**
  * Lucretia, told plainly and with care: the wager at Ardea, the night visit that finds her at her
@@ -78,9 +78,9 @@ export const LUCRETIA_SCENES: readonly Scene[] = [
     ],
     fx: [...FEAST_LAMPS.map((l) => l.light), WOOL_LAMP.light],
     captions: [
-      say(0.6, 5.7, '509 BCE. At the siege of Ardea, the princes and Collatinus argue whose wife is best.'),
-      say(6.6, 3.9, 'They ride home to see. The princes’ wives are at a feast.'),
-      say(10.9, 4.4, 'Collatinus’s wife Lucretia is up late at her wool, with her maids.'),
+      say(0.6, 5.7, 'In 509 BCE, besieging Ardea, the princes and Collatinus argue over who has the best wife.'),
+      say(6.6, 3.9, "They ride home and find the princes' wives feasting."),
+      say(10.9, 4.4, "It's late. Collatinus's wife Lucretia works wool with her maids."),
     ],
     sources: ['Livy 1.57.4-11', 'Ovid, Fasti 2.721-758', 'Dionysius of Halicarnassus 4.64 (who has no wager: his Sextus comes to Collatia on army business)'],
     still: 13.4,
@@ -102,8 +102,8 @@ export const LUCRETIA_SCENES: readonly Scene[] = [
     ],
     fx: [HOUSE_LAMP.light, fx('glow', [HOUSE_X - 0.5, 1.5, -5.4], { size: 2.6, colour: 'fire', strength: 0.25, flicker: 0.2 })],
     captions: [
-      say(0.8, 7, 'Sextus has seen her. Days later he comes back without Collatinus, is welcomed, and in the night rapes her.'),
-      say(8.2, 7, 'She sends for her father and her husband, tells them, makes them swear to punish him, and kills herself.'),
+      say(0.8, 7, 'Sextus saw her. Days later he returns without Collatinus. They welcome him. That night he rapes Lucretia.'),
+      say(8.2, 7, 'Lucretia summons her father and husband. She tells them, makes them swear to punish Sextus and kills herself.'),
     ],
     sources: ['Livy 1.58', 'Dionysius of Halicarnassus 4.64-67', 'Ovid, Fasti 2.761-834'],
     still: 6,
@@ -117,8 +117,8 @@ export const LUCRETIA_SCENES: readonly Scene[] = [
     cast: [
       ...paintedWall([HOUSE_X, 0, -8.6], 'room', 5.6, 6),
       // Brutus stands empty-handed while the words tell who he is, then holds the knife up to swear
-      fig(BRUTUS, [HOUSE_X - 0.3, 0, -4.4], { face: 1, pose: 'stand', to: 7.2 }),
-      fig({ ...BRUTUS, v: { ...BRUTUS.v, knife: true } }, [HOUSE_X - 0.3, 0, -4.4], { face: 1, pose: 'raise', from: 7.2 }),
+      fig(BRUTUS, [HOUSE_X - 0.3, 0, -4.4], { face: 1, pose: 'stand', show: drawing(0, 7.2) }),
+      fig({ ...BRUTUS, v: { ...BRUTUS.v, knife: true } }, [HOUSE_X - 0.3, 0, -4.4], { face: 1, pose: 'raise', show: drawing(7.2) }),
       fig(LUCRETIUS, [HOUSE_X + 1.3, 0, -4.9], { face: -1, pose: keys<string>([0, 'stand'], [9.2, 'raise']) }),
       fig(COLLATINUS, [HOUSE_X + 2.4, 0, -5.4], { face: -1, pose: keys<string>([0, 'stand'], [9.6, 'raise']) }),
       fig(VALERIUS, [HOUSE_X - 1.8, 0, -5.4], { face: 1, pose: keys<string>([0, 'stand'], [10, 'raise']) }),
@@ -127,7 +127,7 @@ export const LUCRETIA_SCENES: readonly Scene[] = [
     // the light finds Brutus while the words say who he is
     fx: [OATH_LAMP.light, fx('light-shaft', [HOUSE_X - 0.3, 7, -4.4], { angle: 8, length: 7, width: 1.6, shafts: 1, strength: 0.42, colour: 'fire' }, { from: 0.6 })],
     captions: [
-      say(0.8, 7, 'Brutus, the king’s nephew, has played the fool for years to stay alive. His name means dullard.'),
+      say(0.8, 7, "The king's nephew Brutus has spent years pretending to be a fool to survive. His name means dullard."),
       quote(8.2, 7, 'I swear to drive out Tarquin, his wicked wife and all his children, and let no one be king in Rome.', 'Brutus as Livy tells it (1.59)'),
     ],
     sources: ['Livy 1.56.7-8, 1.59.1-2', 'Dionysius of Halicarnassus 4.68-70'],

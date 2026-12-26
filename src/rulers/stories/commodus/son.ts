@@ -37,8 +37,8 @@ export const SON: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'The Colosseum, 192'),
-      say(1.2, 6.6, "The emperor of Rome fights in the arena today. His lion's skin and club wait on a gilded chair."),
-      say(8.2, 5.8, 'Among the senators in the front row sits Cassius Dio, who will write it all down.'),
+      say(1.2, 6.6, "A lion's skin and club lie on a gilded chair. Today Rome's emperor fights in the arena."),
+      say(8.2, 5.8, "Senator Cassius Dio has a seat in the front row. Later he'll write down what he sees."),
     ],
     still: 12,
     sources: ['Cassius Dio 73.17.4 and 73.18', 'Herodian 1.15.1-6'],
@@ -63,8 +63,8 @@ export const SON: readonly Scene[] = [
     // the sources name two camps, so both are marked; the still has the peoples and the road home
     still: 12.6,
     captions: [
-      say(0.6, 6.8, 'In March 180 Marcus Aurelius dies at Vindobona or Sirmium. His son Commodus is emperor at eighteen.'),
-      say(7.8, 6.8, 'Within months he makes peace with the Marcomanni and Quadi, and gives up the land across the river.'),
+      say(0.6, 6.8, 'March 180. Marcus Aurelius dies at Vindobona or Sirmium. At eighteen his son Commodus rules Rome.'),
+      say(7.8, 6.8, 'Within months he gives up the land across the river and makes peace with the Marcomanni and Quadi.'),
     ],
     sources: ['Cassius Dio 72.33-73.3', 'Herodian 1.4-1.7', 'Aurelius Victor, On the Caesars 16.14', 'Tertullian, Apology 25'],
   }),
@@ -105,8 +105,8 @@ export const SON: readonly Scene[] = [
       fig({ kit: 'cavalry', seed: 7 }, keys<Vec3>([0, [-7.4, 0, -11.6]], [15, [-3.2, 0, -12], 'linear']), { pose: 'walk', motion: { kind: 'walk', speed: 0.28 } }),
     ],
     captions: [
-      say(0.8, 6.8, 'Pompeianus, married to his sister, begs him to stay and finish the war his father almost won.'),
-      say(8.2, 6.4, "His young friends talk of Rome's baths and theaters, Herodian says. By October he is home."),
+      say(0.8, 6.8, "His sister's husband Pompeianus begs him to stay and finish a war Marcus Aurelius had almost won."),
+      say(8.2, 6.4, "His young friends talk of baths and theaters back in Rome, Herodian says. By October he's there."),
     ],
     still: 10,
     sources: ['Herodian 1.6.1-9', 'Cassius Dio 73.1-2', 'Historia Augusta, Commodus 3.5-6 and 12.7'],

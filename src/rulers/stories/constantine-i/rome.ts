@@ -29,8 +29,8 @@ export const ROME_SCENES: readonly Scene[] = [
       fig('tree-pine', [26, 0, -66], { h: 15, face: -1 }),
     ],
     captions: [
-      say(0.6, 6.4, 'In Rome he disbands the praetorian guard, which has made and unmade emperors for three centuries.'),
-      say(7.2, 6.8, 'In 315 the senate gives him an arch. Its words credit *instinctu divinitatis*, the prompting of a divinity.'),
+      say(0.6, 6.4, 'For three centuries the praetorian guard has made and unmade emperors. In Rome, Constantine disbands it.'),
+      say(7.2, 6.8, "In 315 the senate gives him an arch. The inscription credits *instinctu divinitatis*, a divinity's prompting."),
     ],
     sources: ['the Arch of Constantine, its inscription (CIL VI 1139)', 'Aurelius Victor, On the Caesars 40.25', 'Zosimus, New History 2.17'],
   }),
@@ -66,8 +66,8 @@ export const ROME_SCENES: readonly Scene[] = [
     ],
     fx: [fx('smoke', [-0.42, 2.12, -1.9], { size: 0.2, height: 0.8, rise: 0.3, wind: 0.15, amount: 0.55, colour: 'marble' }, { from: 6.2, to: 8.8 })],
     captions: [
-      say(0.8, 6.6, 'Much of its carving comes from monuments of Trajan, Hadrian and Marcus Aurelius, the heads recut.'),
-      aside(7.6, 5.6, 'He calls Trajan a wall-weed, an old summary says, for his name on so many buildings.'),
+      say(0.8, 6.6, 'Much of the carving comes from monuments to Trajan, Hadrian and Marcus Aurelius. Watch them recut a face.'),
+      aside(7.6, 5.6, "An old account says he calls Trajan a wall-weed. Trajan's name covers so many buildings."),
     ],
     sources: ['the Arch of Constantine: the Hadrianic roundels and the Trajanic frieze, recut about 315', 'Epitome de Caesaribus 41.13', 'Ranuccio Bianchi Bandinelli, Rome: The Late Empire (1971)'],
   }),
@@ -100,7 +100,7 @@ export const ROME_SCENES: readonly Scene[] = [
       fig('tree-cypress', [16, 0, -36], { h: 13 }),
     ],
     captions: [
-      say(0.8, 7, 'In 313 he meets his fellow emperor Licinius at Milan. They agree that everyone may worship as they choose.'),
+      say(0.8, 7, 'At Milan in 313 he and his fellow emperor Licinius agree to let everyone worship as they choose.'),
       quote(8, 6.6, 'So that whatever divinity there is in heaven may be kind to us and to all who live under our rule.', 'their letter, posted at Nicomedia in June 313 (Lactantius, On the Deaths of the Persecutors 48)'),
     ],
     sources: ['Lactantius, On the Deaths of the Persecutors 45 and 48', 'Eusebius, Ecclesiastical History 10.5'],

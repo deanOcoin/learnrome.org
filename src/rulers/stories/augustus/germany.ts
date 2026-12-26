@@ -39,8 +39,8 @@ export const GERMANY: readonly Scene[] = [
     names: 'story',
     captions: [
       quote(0.6, 6.8, 'I enlarged the frontiers of every province that had as neighbors peoples not subject to our rule.', 'Augustus, Res Gestae 26'),
-      say(7.8, 6.6, 'His stepsons carry the frontier to the Danube, and armies cross the Rhine to make Germany a province.'),
-      say(14.6, 6.6, 'In 9 CE its governor, Varus, consul in the altar year, marches three legions into an ambush.'),
+      say(7.8, 6.6, "His stepsons push Rome's frontier to the Danube. Armies cross the Rhine to turn Germany into a province."),
+      say(14.6, 6.6, "In 9 CE Varus, Germany's governor and consul the year of the altar, leads three legions into an ambush."),
     ],
     sources: ['Res Gestae 26-30', 'Cassius Dio 54.20-22, 55.1-2 and 56.18-22', 'Velleius Paterculus 2.95-97 and 2.117-119', 'Strabo 4.6.9 and 7.1.3'],
   }),
@@ -61,10 +61,10 @@ export const GERMANY: readonly Scene[] = [
     ],
     fx: [carve('GERMANIAM QVA INCLVDIT OCEANVS A GADIBVS|AD OSTIVM ALBIS FLVMINIS PACAVI', { from: 12.1, time: 4.4 })],
     captions: [
-      say(0.8, 6.4, 'Arminius, a German prince in Roman service, destroys them. Their numbers are never used again.'),
+      say(0.8, 6.4, 'Arminius, a German prince in Roman service, wipes them out. Rome never uses those legion numbers again.'),
       quote(7.4, 4.4, 'Quinctilius Varus, give me back my legions!', 'Augustus, beating his head against a door, in Suetonius (Augustus 23)'),
       // it does name him once, dating the return the altar was voted for: "Ti. Nerone P. Quintilio consulibus" (RG 12.2)
-      aside(12.1, 7, 'His own account still says Germany is pacified, to the mouth of the Elbe. It names Varus only as a consul.'),
+      aside(12.1, 7, "In his account Germany is pacified right up to the Elbe's mouth. Varus gets a mention as consul alone."),
     ],
     sources: ['Suetonius, Augustus 23', 'Cassius Dio 56.18-24', 'Velleius Paterculus 2.117-120', 'Res Gestae 26.2', 'Tacitus, Annals 1.60-62'],
   }),

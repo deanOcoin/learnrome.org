@@ -17,7 +17,7 @@ float heightOf(vec2 uv) {
   float d = edgeDist(c0);
   float fw = 0.052;
   if (d < fw) {
-    float step1 = smoothstep(fw - 0.002, fw - 0.012, d);
+    float step1 = 1.0 - smoothstep(fw - 0.012, fw - 0.002, d);
     float cut = 1.0 - smoothstep(0.002, 0.0045, abs(d - fw * 0.42));
     return 0.62 + step1 * 0.28 - cut * 0.28;
   }
@@ -56,8 +56,10 @@ vec4 post(vec2 uv) {
   vec3 alb = mix(uMarble, uWarmM, smoothstep(0.35, 0.75, cloud));
   alb = mix(alb, uVein, vein * 0.16 * smoothstep(0.35, 0.65, fbm3(q * 1.3)));
   alb *= 0.97 + 0.05 * hash12(mod(floor(q * 700.0), 289.0));
-  vec3 col = alb * (0.4 + 0.74 * diff);
-  col = mix(col, col * uDeep / max(uMarble, vec3(0.05)), clamp(cav * 3.2, 0.0, 0.8));
+  // grazed marble: the raised figures catch more light than the field behind them
+  float raised = smoothstep(0.02, 0.55, h0);
+  vec3 col = alb * (0.23 + 0.89 * diff + 0.17 * raised);
+  col = mix(col, col * uDeep / max(uMarble, vec3(0.05)), clamp(cav * 4.6, 0.0, 0.9));
   col += vec3(0.06) * spec;
   // weathering: a faint grey bloom over the surface, heavier low down
   col = mix(col, col * 0.9, (1.0 - uv.y) * 0.18 * fbm3(q * 6.0));
@@ -173,13 +175,13 @@ vec4 post(vec2 uv) {
   // high points are worn bright and smooth; hollows keep their dirt
   float cav = clamp((hl + hr + hd + hu) * 0.25 - h0, 0.0, 0.2);
   float wear = smoothstep(0.55, 0.9, h0);
-  vec3 metal = mix(uMetalDark, uMetal, smoothstep(0.0, 0.9, diff * 0.8 + env * 0.35));
-  metal = mix(metal, uMetalLight, smoothstep(0.75, 1.0, diff) * 0.6 + wear * 0.25);
+  vec3 metal = mix(uMetalDark, uMetal, smoothstep(0.08, 1.0, diff * 0.82 + env * 0.35));
+  metal = mix(metal, uMetalLight, smoothstep(0.75, 1.0, diff) * 0.6 + wear * 0.4);
   metal += uMetalLight * spec * (0.55 + 0.6 * wear);
   // the field's fine scratches and the bag's wear
   float scratch = vnoise(vec2(q.x * 60.0 + q.y * 500.0, q.y * 60.0 - q.x * 20.0));
   metal *= 0.97 + 0.04 * scratch;
-  metal = mix(metal, metal * uPatina / max(uMetal, vec3(0.05)), clamp(cav * 3.0, 0.0, 0.55));
+  metal = mix(metal, metal * uPatina / max(uMetal, vec3(0.05)), clamp(cav * 4.1, 0.0, 0.72));
   metal *= 0.9 + 0.1 * fbm3(q * 12.0);
   float inside = 1.0 - smoothstep(edgeR - 0.0015, edgeR + 0.0015, r);
   vec3 col = mix(velvet, metal, inside);

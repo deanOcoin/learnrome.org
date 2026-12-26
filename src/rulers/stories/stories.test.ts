@@ -157,6 +157,17 @@ describe('the rulers’ stories', () => {
         }
       });
 
+      it('leaves each caption on its own line of time', () => {
+        for (const s of rs.story.scenes) {
+          let until = 0;
+          for (const c of s.captions) {
+            if (c.kind === 'title') continue;
+            expect(c.at, s.id).toBeGreaterThanOrEqual(until - 1e-6);
+            until = c.at + c.dur;
+          }
+        }
+      });
+
       it('writes plainly: no em dash, none of the tells, no markup', () => {
         for (const { where, text } of texts(rs)) {
           expect(text.includes('—'), `${where}: an em dash`).toBe(false);

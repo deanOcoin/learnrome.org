@@ -48,8 +48,8 @@ export const EAST: readonly Scene[] = [
       crowd('crowd-person', [-6.4, 0, -4.6], 6, { spread: 1.3, seed: 25, cheer: true }),
     ],
     captions: [
-      say(0.8, 7, 'Antoninus dies in 161. Marcus is offered the throne, and insists his adoptive brother Lucius share it.'),
-      say(8.2, 4.4, 'For the first time, Rome has two emperors at once.'),
+      say(0.8, 7, 'When Antoninus dies in 161, they offer Marcus the throne. He insists his adoptive brother Lucius share it.'),
+      say(8.2, 4.4, 'Now Rome has two emperors, a first in its history.'),
     ],
     still: 8,
     // Boissevain's book 71 is only these first chapters; his 72 runs from 72.3 to the death
@@ -74,7 +74,7 @@ export const EAST: readonly Scene[] = [
     ],
     lit: [{ target: { polity: 'parthia' }, from: 0.4, ink: 'rival' }],
     names: 'story',
-    captions: [say(0.6, 7, 'Parthia strikes first. Lucius stays at Antioch; his generals win, and sack the Greek city of Seleucia.')],
+    captions: [say(0.6, 7, 'Parthia attacks first. Lucius stays at Antioch as his generals win and sack the Greek city of Seleucia.')],
     // before the plague's fade begins, with all four places named
     still: 8.6,
     sources: ['Cassius Dio 71.2', 'Historia Augusta, Verus 6-8', 'Lucian, How to Write History', 'Ammianus Marcellinus 23.6.24'],
@@ -107,8 +107,8 @@ export const EAST: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 7, 'The army brings home a disease, most likely an early smallpox. His doctor Galen describes its black rash.'),
-      say(7.8, 6.8, 'It spreads from Egypt to the Rhine. Estimates of the dead run from a few in a hundred to one in four.'),
+      say(0.6, 7, "Troops bring home a disease, most likely early smallpox. Marcus's doctor Galen describes the black rash."),
+      say(7.8, 6.8, 'It sweeps from Egypt to the Rhine. How many die? Perhaps a few in a hundred, perhaps one in four.'),
     ],
     still: 12,
     sources: ['Galen, Method of Healing 5.12', 'Historia Augusta, Verus 8.1-2', 'Ammianus Marcellinus 23.6.24', 'Kyle Harper, The Fate of Rome (2017)'],

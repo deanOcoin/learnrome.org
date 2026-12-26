@@ -47,8 +47,9 @@ export function runPrelude(o: { port: GlobeStoryPort; events: readonly RomeEvent
     share = k;
     const { insets } = room;
     port.chrome({
-      ...insets,
-      right: card.right * k,
+      top: insets.top + (card.top - insets.top) * k,
+      left: insets.left + (card.left - insets.left) * k,
+      right: insets.right + (card.right - insets.right) * k,
       bottom: insets.bottom + (card.bottom - insets.bottom) * k,
     }, avoid);
   };
@@ -136,9 +137,13 @@ export function runPrelude(o: { port: GlobeStoryPort; events: readonly RomeEvent
     const sameDock = room.insets.bottom === first.insets.bottom && room.card.right === first.card.right;
     place(t < PRELUDE_S / 2 && sameDock ? first.card : room.card, now.card, t >= PRELUDE_S);
     setFilmYear(now.year);
-    setPreludeLine(now.line, now.seconds, now.leaving);
+    setPreludeLine(now.line, now.seconds, now.leaving, now.lineLeaving);
     // at its end the last frame stays up, and the shell is told once
-    if (t >= PRELUDE_S) setPreludePhase('landing');
+    if (t >= PRELUDE_S) {
+      setPreludePhase('landing');
+      // the shell's avoid boxes arrive with the card. wait for them before placing map names
+      return { ...now.frame, names: 'story' };
+    }
     return now.frame;
   });
 }

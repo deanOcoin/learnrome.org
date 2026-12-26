@@ -56,9 +56,9 @@ export const WIVES: readonly Scene[] = [
       fig({ kit: 'musician', seed: 3 }, [-3.6, 0, -6.4], { motion: { kind: 'bob', speed: 1.1, amount: 0.03 } }),
     ],
     captions: [
-      say(0.6, 6.8, 'In 48, while Claudius is at Ostia, his wife Messalina marries a young senator, Gaius Silius, in Rome.'),
+      say(0.6, 6.8, 'In 48 his wife Messalina marries a young senator, Gaius Silius, in Rome. Claudius is away at Ostia.'),
       // Tacitus 11.27: it will seem a fable, but he writes only what older men heard and wrote
-      say(7.4, 5.3, 'Tacitus knows it sounds made up, and insists it is true. A guest climbs a tree.'),
+      say(7.4, 5.3, 'Tacitus insists this unlikely story is true. At the wedding a guest climbs a tree.'),
       quote(12.8, 3.6, 'I see a storm coming from Ostia.', 'Vettius Valens, up the tree (Tacitus, Annals 11.31)'),
     ],
     sources: ['Tacitus, Annals 11.26-31', 'Suetonius, Claudius 26.2 and 29.3', 'Juvenal, Satires 10.329-345'],
@@ -92,9 +92,9 @@ export const WIVES: readonly Scene[] = [
       fx('glow', [3.9, 2.25, -5.4], { size: 3.2, colour: 'fire', strength: 0.6, flicker: 0.35 }),
     ],
     captions: [
-      say(0.6, 7, 'His freedman Narcissus tells him, then orders her death in the emperor’s name, in the Gardens of Lucullus.'),
+      say(0.6, 7, "Narcissus, his freedman, tells Claudius. In his master's name he orders her killed in the Gardens of Lucullus."),
       // Tacitus 11.38: nor did he ask (by her own hand or another's), but called for a cup
-      say(7.7, 5.5, 'Told at dinner that she is dead, he does not ask how, Tacitus says. He calls for wine.'),
+      say(7.7, 5.5, "At dinner he hears she's dead. He asks for wine, Tacitus says, without asking how."),
     ],
     sources: ['Tacitus, Annals 11.29-38', 'Suetonius, Claudius 26.2 and 39.1'],
   }),
@@ -122,8 +122,8 @@ export const WIVES: readonly Scene[] = [
     ],
     fx: [AUDIENCE.hanging, fx('light-shaft', [-3, 9, -6], { angle: 20, length: 12, width: 2.2, strength: 0.45, shafts: 2 })],
     captions: [
-      say(0.8, 6.6, 'In 49 he marries his niece Agrippina, Caligula’s sister. The senate changes the law to allow it.'),
-      say(7.8, 5.8, 'In 50 he adopts her son, Nero, three years older than his own son, Britannicus.'),
+      say(0.8, 6.6, "The senate changes the law. In 49 Claudius marries his niece Agrippina, Caligula's sister."),
+      say(7.8, 5.8, 'In 50 he adopts her son Nero, older than his own son Britannicus by three years.'),
     ],
     sources: ['Tacitus, Annals 12.1-9 and 12.25-26', 'Suetonius, Claudius 26.3 and 39.2', 'Suetonius, Nero 7'],
   }),

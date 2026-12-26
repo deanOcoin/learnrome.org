@@ -31,9 +31,9 @@ export const JUDAEA: readonly Scene[] = [
     // the still shows Betar fallen
     still: 17,
     captions: [
-      say(0.6, 6.7, 'In 132 Judaea rises under Simon bar Kosiba, whom his followers hail as bar Kokhba, son of the star.'),
-      say(7.4, 6.2, "Dio blames Hadrian's plan to refound Jerusalem as a Roman colony, with a temple of Jupiter."),
-      say(14, 5.6, 'Rome takes the strongholds one by one. The last, Betar, falls in 135.'),
+      say(0.6, 6.7, 'Judaea rises in 132 under Simon bar Kosiba. His followers hail him as bar Kokhba, son of the star.'),
+      say(7.4, 6.2, "Dio blames Hadrian's plan to rebuild Jerusalem as a Roman colony with a temple to Jupiter."),
+      say(14, 5.6, 'One by one the strongholds fall to Rome. Betar holds out longest, until 135.'),
     ],
     sources: ['Cassius Dio 69.12-14', 'Historia Augusta, Hadrian 14.2', 'Eusebius, Church History 4.6', 'the letters of Simon bar Kosiba from the Judaean desert'],
   }),
@@ -50,8 +50,8 @@ export const JUDAEA: readonly Scene[] = [
       },
     },
     captions: [
-      say(0.8, 6.2, 'Dio counts fifty strongholds and 985 villages razed. Judaea is renamed Syria Palaestina.'),
-      say(7.2, 7.1, "Rome's losses are heavy too. His report to the senate drops the usual words: *I and the legions are well.*"),
+      say(0.8, 6.2, 'Dio counts fifty strongholds and 985 villages destroyed. Rome renames Judaea Syria Palaestina.'),
+      say(7.2, 7.1, "Rome loses heavily too. Hadrian's report to the senate lacks the usual *I and the legions are well.*"),
     ],
     sources: ['Cassius Dio 69.14', 'Eusebius, Church History 4.6', 'W. Eck, "The Bar Kokhba Revolt: the Roman point of view", Journal of Roman Studies 89 (1999)'],
   }),

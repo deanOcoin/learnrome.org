@@ -1,4 +1,4 @@
-import { crowd, fig, globe, k, keys, lines, pushIn, stage, title, view } from '../../../stage/dsl';
+import { crowd, fig, globe, k, keys, pushIn, say, stage, title, view } from '../../../stage/dsl';
 import type { Scene, SetSpec, Vec2 } from '../../../stage/script';
 import { people } from './look';
 
@@ -52,7 +52,10 @@ export const GREECE: readonly Scene[] = [
     ],
     lit: [{ target: { region: 'achaea' }, from: 1.5, ink: 'rome', pulse: true }],
     names: 'story',
-    captions: lines(0.6, 'In 66 he sails for Greece with a band of trained applauders, to compete at all its great games.', 'The Greeks hold all four of their great festivals in one year, so that he can enter every one.'),
+    captions: [
+      say(0.6, 7, 'In 66 Nero sails for Greece to compete at all the great games. He brings men trained to applaud.'),
+      say(8, 7, 'To let him compete in all four great festivals, the Greeks hold them in a single year.'),
+    ],
     sources: ['Suetonius, Nero 19-25', 'Cassius Dio 63.8-21'],
   }),
 
@@ -83,7 +86,10 @@ export const GREECE: readonly Scene[] = [
       fig('tree-olive', [16, 0, -40], { h: 7, face: -1 }),
       fig('tree-pine', [-20, 0, -52], { h: 14 }),
     ],
-    captions: [title(0.6, 3.2, 'Olympia, 67'), ...lines(1.0, 'At Olympia he drives a team of ten horses. He falls out, is helped back in, and fails to finish.')],
+    captions: [
+      title(0.6, 3.2, 'Olympia, 67'),
+      say(1, 7, 'At Olympia he drives ten horses. He falls out of the chariot. They help him back in. He never finishes.'),
+    ],
     still: 5,
     sources: ['Suetonius, Nero 24', 'Cassius Dio 63.14'],
   }),
@@ -97,17 +103,16 @@ export const GREECE: readonly Scene[] = [
       fig({ kit: 'temple-greek' }, [-16, 0, -64], { h: 20 }),
       crowd('crowd-person', [0.5, 0, -15], 24, { cheer: true, spread: 1.7, seed: 41, variants: people(8, 140) }),
       fig({ kit: 'nero-greens', seed: 54 }, [6.2, 0, -9.5], { pose: 'stand', face: -1 }),
-      // dusty, bareheaded, then crowned
-      fig(VICTOR, [-0.4, 0, -3.6], { to: 4.4 }),
-      fig({ ...VICTOR, v: { ...VICTOR.v, crown: 'laurel' } }, [-0.4, 0, -3.6], { from: 4.4 }),
+      // only the laurel changes on the beat. fading both drawings would lose the man and his shadow
+      fig(VICTOR, [-0.4, 0, -3.6], { show: [k(0, 1), k(4.4, 0, 'hold')] }),
+      fig({ ...VICTOR, v: { ...VICTOR.v, crown: 'laurel' } }, [-0.4, 0, -3.6], { show: [k(0, 0), k(4.4, 1, 'hold')] }),
       fig({ kit: 'priest', seed: 4 }, [1.4, 0, -3.9], { face: -1, pose: keys<string>([0, 'stand'], [3.2, 'raise'], [5.2, 'stand']) }),
       fig({ kit: 'priest', seed: 6 }, [2.6, 0, -4.6], { face: -1 }),
     ],
-    captions: lines(
-      0.8,
-      'The judges crown him anyway. By the end of the tour he has won 1,808 crowns, Dio says.',
-      'At the Isthmus he declares Greece free of governors and tax, and starts a canal with a golden tool.',
-    ),
+    captions: [
+      say(0.8, 6.7, 'The judges crown him all the same. Dio counts 1,808 crowns by the end of the tour.'),
+      say(7.9, 7, 'At the Isthmus he declares Greece free of taxes and governors. With a golden tool he begins a canal.'),
+    ],
     still: 7,
     sources: ['Suetonius, Nero 19, 24 and 25', 'Cassius Dio 63.11-21', 'the inscription from Akraiphia (IG VII 2713)'],
   }),

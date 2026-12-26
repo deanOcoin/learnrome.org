@@ -1,6 +1,6 @@
 import { dolly, far, fig, k, keys, say, stage } from '../../../stage/dsl';
 import type { CastSpec, Scene, Vec3 } from '../../../stage/script';
-import { man, outdoors, SEXTUS, TARQUIN } from './look';
+import { drawing, man, outdoors, SEXTUS, TARQUIN } from './look';
 
 /**
  * Gabii: the son inside the town that holds out, the messenger, and the king's answer in the
@@ -41,8 +41,8 @@ const PLAN = walk();
 /** a clump of poppies at x, whole until the king's stick strikes it at `cut` */
 function clump(x: number, z: number, seed: number, cut: number, h = 1.3): CastSpec[] {
   return [
-    fig({ kit: 'tarquin-the-proud-poppies', seed }, [x, 0, z], { h, pose: 'sway', to: cut }),
-    fig({ kit: 'tarquin-the-proud-poppies', v: { cut: true }, seed }, [x, 0, z], { h, pose: 'sway', from: cut }),
+    fig({ kit: 'tarquin-the-proud-poppies', seed }, [x, 0, z], { h, pose: 'sway', show: drawing(0, cut) }),
+    fig({ kit: 'tarquin-the-proud-poppies', v: { cut: true }, seed }, [x, 0, z], { h, pose: 'sway', show: drawing(cut) }),
   ];
 }
 
@@ -50,7 +50,7 @@ function clump(x: number, z: number, seed: number, cut: number, h = 1.3): CastSp
 // three drawings of a clump between them, so the bed costs three sprite sheets and not twenty
 const BED = CLUMPS.flatMap((x, i) => clump(x, -4.8, (i % 3) + 1, PLAN.cuts[i]));
 const EDGE = [-9, 7.2, 9.4].map((x, i) => fig({ kit: 'tarquin-the-proud-poppies', seed: ((i + 1) % 3) + 1 }, [x, 0, -4.8], { h: 1.3, pose: 'sway', face: -1 }));
-const BACK = [-9.5, -7, -4.5, -2, 0.5, 3, 5.5, 8, 10.5].map((x, i) => fig({ kit: 'tarquin-the-proud-poppies', seed: 4 + (i % 2) }, [x, 0, -8.5 - (i % 2) * 0.8], { h: 1.4, pose: 'sway', face: i % 3 ? 1 : -1 }));
+const BACK = [-9.5, -7, -4.5, -2, 0.5, 3, 5.5, 8, 10.5].map((x, i) => fig({ kit: 'tarquin-the-proud-poppies', seed: 4 + (i % 2) }, [x, 0, -8.5 - (i % 2) * 0.8], { h: 1.08, pose: 'sway', face: i % 3 ? 1 : -1 }));
 
 export const GABII: readonly Scene[] = [
   // the walls of Gabii, and the king's son walking up to its gate alone
@@ -68,7 +68,7 @@ export const GABII: readonly Scene[] = [
       ...[1.2, 2.2, 3.4, 4.6].map((x, i) => fig(man('noble', 70 + i), [x, 0, -14.6 + (i % 2) * 0.5], { face: -1, pose: i === 0 ? 'point' : 'stand' })),
       fig(SEXTUS, keys<Vec3>([0, [-7.4, 0, -13.6]], [6.2, [-1, 0, -13.6], 'linear'], [7.4, [-0.4, 0, -13.6], 'out']), { pose: keys<string>([0, 'walk'], [7.4, 'stand']), motion: { kind: 'walk', speed: 1.03 } }),
     ],
-    captions: [say(0.8, 7, 'Gabii, a Latin town, holds out. His son Sextus fakes a quarrel with his father, and soon leads its army.')],
+    captions: [say(0.8, 7, "Gabii, a Latin town, resists Rome. Tarquin's son Sextus fakes a quarrel with him and soon leads Gabii's army.")],
     sources: ['Livy 1.53.4-1.54.5', 'Dionysius of Halicarnassus 4.53-56'],
   }),
 
@@ -76,7 +76,7 @@ export const GABII: readonly Scene[] = [
   stage('poppies', GARDEN_DUR, {
     into: { kind: 'cut' },
     set: outdoors({ preset: 'afternoon', sun: { az: -30, el: 30 } }, { far: [far('hills', -600, { seed: 5 })], ground: { kind: 'grass', tint: 'green-earth' } }),
-    camera: { ...dolly({ from: [-5.4, 1.5, 3.4], to: [3.6, 1.55, 3], look: [[-5.6, 1.4, -5], [3.8, 1.4, -5]], t1: GARDEN_DUR, fov: 38, ease: 'linear' }), keep: [7, 3.2] },
+    camera: { ...dolly({ from: [-9.2, 1.5, 3.4], to: [6.2, 1.55, 3], look: [[-9, 1.08, -5], [6.4, 1.08, -5]], t1: GARDEN_DUR, fov: 36, ease: 'linear' }), keep: [6, 3.2] },
     cast: [
       fig('tree-olive', [-9, 0, -14], { h: 6 }),
       fig('tree-cypress', [8, 0, -15], { h: 9 }),
@@ -99,8 +99,8 @@ export const GABII: readonly Scene[] = [
       ...EDGE,
     ],
     captions: [
-      say(0.8, 7, 'Sextus sends to ask what next. The king says nothing, and strikes the tallest poppies off with his stick.'),
-      say(8.2, 6.6, 'Sextus understands. Gabii’s leading men are killed or exiled, and the town falls to Rome.'),
+      say(0.8, 7, 'Sextus sends a messenger for orders. Silently Tarquin lops the heads off the tallest poppies with his stick.'),
+      say(8.2, 6.6, 'Sextus understands. He has the leading men of Gabii killed or exiled. Rome takes the town.'),
     ],
     sources: ['Livy 1.54.5-10', 'Dionysius of Halicarnassus 4.56-58', 'Herodotus 5.92 (Thrasybulus and Periander, with ears of wheat)'],
     still: 7.2,

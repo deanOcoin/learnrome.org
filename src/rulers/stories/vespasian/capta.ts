@@ -29,8 +29,8 @@ export const CAPTA: readonly Scene[] = [
     lit: [{ target: { region: 'judaea' }, from: 5.4, ink: 'rival', pulse: true }],
     names: 'story',
     captions: [
-      say(0.6, 6, 'He leaves the war to his son Titus, who lays siege to Jerusalem in the spring of 70.'),
-      say(7, 7, 'In August the Temple burns. Josephus counts 1,100,000 dead, far more than historians think the city held.'),
+      say(0.6, 6, 'His son Titus takes over the war and surrounds Jerusalem in the spring of 70.'),
+      say(7, 7, "In August the Temple burns. Josephus counts 1,100,000 dead. Historians put the city's population far lower."),
     ],
     still: 11,
     sources: ['Josephus, Jewish War 5-6 (the dead: 6.420)', 'Tacitus, Histories 5.1-13', 'Suetonius, Titus 5', 'Cassius Dio 66.4-7'],
@@ -51,8 +51,8 @@ export const CAPTA: readonly Scene[] = [
       legend('sc', [0, -0.3, -6.2], 0.75, 'line'),
     ],
     captions: [
-      say(0.8, 5.6, 'In 71 father and son ride in triumph through Rome with the Temple’s treasures.'),
-      say(6.8, 6.6, 'Coin after coin carries the news, a woman mourning under a palm and two words, *Iudaea capta*.'),
+      say(0.8, 5.6, "In 71 father and son ride through Rome in triumph, bringing the Temple's treasures."),
+      say(6.8, 6.6, 'Look at the coins. On one after another a woman mourns under a palm beside the words *Iudaea capta*.'),
     ],
     still: 8,
     sources: ['Josephus, Jewish War 7.123-157', 'Suetonius, Vespasian 8', 'the IVDAEA CAPTA sestertii of 71 (Roman Imperial Coinage II, Vespasian)', 'Cassius Dio 66.7'],

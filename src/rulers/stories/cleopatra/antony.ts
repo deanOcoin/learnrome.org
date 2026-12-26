@@ -1,4 +1,4 @@
-import { army, dolly, fig, fx, globe, k, keys, lines, pushIn, stage, title } from '../../../stage/dsl';
+import { army, dolly, fig, fx, globe, k, keys, pushIn, say, stage, title } from '../../../stage/dsl';
 import type { ArtRef, Scene, Vec3 } from '../../../stage/script';
 import { ALEXANDRIA, ANTONY, band, CLEO_SEATED, MAID, PHILIPPI, row, TARSUS, wall } from './look';
 
@@ -44,7 +44,9 @@ export const ANTONY_SCENES: readonly Scene[] = [
     ],
     still: 6.4,
     names: 'story',
-    captions: lines(0.6, "In 42 Antony beats Caesar's killers at Philippi and takes the east. He summons her to Tarsus."),
+    captions: [
+      say(0.6, 7, "In 42 Antony defeats Caesar's killers at Philippi. Now master of the east, he calls Cleopatra to Tarsus."),
+    ],
     sources: ['Plutarch, Antony 22-25', 'Appian, Civil Wars 5.8', 'Cassius Dio 48.24'],
   }),
 
@@ -73,7 +75,8 @@ export const ANTONY_SCENES: readonly Scene[] = [
     fx: [fx('smoke', aboard(-7.6, 2.6, 0.1), { size: 0.6, height: 5, rise: 0.8, wind: -0.7, amount: 0.3, colour: 'ash' })],
     captions: [
       title(0.6, 3.4, 'The river Cydnus, Tarsus, 41 BCE'),
-      ...lines(1.2, 'She comes up the river in a barge with a gilded stern, purple sails and silver oars, Plutarch says.', 'She is under a canopy of gold, dressed as Aphrodite, with boys dressed as Cupids to fan her.'),
+      say(1.2, 7, 'Up the river comes her barge. Plutarch describes the gilded stern, the purple sails and the silver oars.'),
+      say(8.6, 7, 'Under a canopy of gold she sits dressed as Aphrodite. Boys playing Cupids wave fans over her.'),
     ],
     still: 9,
     sources: ['Plutarch, Antony 26.1-3', 'Shakespeare, Antony and Cleopatra 2.2 (from Plutarch, in North’s translation)'],
@@ -97,7 +100,9 @@ export const ANTONY_SCENES: readonly Scene[] = [
       fig({ kit: 'theatre-greek' }, [26, 0, -70], { h: 18, face: -1 }),
       ...band('sky', 5.6, -2, -20, 20, 0.4),
     ],
-    captions: lines(1.2, 'All Tarsus runs to the river to see. Antony is left sitting alone on his tribunal.'),
+    captions: [
+      say(1.2, 6.5, 'The whole town of Tarsus runs to the river. Antony sits alone on his tribunal.'),
+    ],
     still: 7,
     sources: ['Plutarch, Antony 26.2-3'],
   }),
@@ -127,7 +132,8 @@ export const ANTONY_SCENES: readonly Scene[] = [
       ...band('sky', 6.2, -3.4, -20, 20, 0.4),
     ],
     captions: [
-      ...lines(0.8, 'To win a bet with Antony, Pliny says, she drops a pearl from her ear into vinegar and drinks it.', 'The judge, Plancus, saves the other pearl. Cut in two, it ends up in the ears of the Venus in the Pantheon.'),
+      say(0.8, 7, 'Pliny says she wins a bet with Antony by dropping a pearl from her ear into vinegar and drinking it.'),
+      say(8.2, 7, 'Plancus, the judge, saves the other pearl. Its two halves become earrings for the Venus in the Pantheon.'),
     ],
     still: 6.4,
     sources: ['Pliny the Elder, Natural History 9.119-121', 'Macrobius, Saturnalia 3.17.14-18'],
@@ -159,7 +165,8 @@ export const ANTONY_SCENES: readonly Scene[] = [
     names: 'story',
     still: 12,
     captions: [
-      ...lines(0.6, 'In 34 she and Antony sit on golden thrones in Alexandria. She is dressed as Isis.', "Caesarion is hailed Caesar's true son. Her children get kingdoms, even Parthia, which Rome never held."),
+      say(0.6, 6.4, 'In 34 Cleopatra dresses as Isis. She and Antony sit on golden thrones in Alexandria.'),
+      say(7.4, 7, "They hail Caesarion as Caesar's true son. Her children receive kingdoms, even Parthia, which Rome never held."),
     ],
     sources: ['Plutarch, Antony 54.3-6', 'Cassius Dio 49.41', 'Adrian Goldsworthy, Antony and Cleopatra (2010)'],
   }),

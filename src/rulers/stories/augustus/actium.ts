@@ -35,8 +35,8 @@ export const ACTIUM_SCENES: readonly Scene[] = [
     lit: [{ target: { polity: 'ptolemaic' }, from: 1, ink: 'rival' }],
     names: 'story',
     captions: [
-      say(0.6, 6.4, "31 BCE. Antony and Cleopatra's fleet is blockaded all summer in a gulf in western Greece."),
-      say(7.6, 6.8, 'Agrippa, who commands for Octavian, takes its supply ports. Fever and hunger thin it, and men desert.'),
+      say(0.6, 6.4, "All summer in 31 BCE a blockade traps Antony and Cleopatra's fleet in a gulf off western Greece."),
+      say(7.6, 6.8, "Agrippa, Octavian's commander, seizes the supply ports. Fever and hunger thin the crews. Men desert."),
     ],
     sources: ['Plutarch, Antony 61-63', 'Cassius Dio 50.11-15', 'Velleius Paterculus 2.84'],
   }),
@@ -58,8 +58,8 @@ export const ACTIUM_SCENES: readonly Scene[] = [
     // their names as Suetonius gives them, in Greek: Eutychus and Nicon
     fx: [carve('EVTYCHVS NICON', { from: 7.8, time: 2.6, y: 0.2, size: 0.07 })],
     captions: [
-      say(0.8, 6.4, 'That morning, Suetonius says, he meets a man named Lucky, driving a donkey named Victor.'),
-      say(7.6, 5, 'After the battle he sets up bronze statues of the pair, Eutychus and Nicon.'),
+      say(0.8, 6.4, 'That morning, Suetonius says, Octavian meets Lucky, a man driving a donkey called Victor.'),
+      say(7.6, 5, 'After the battle he has the pair cast in bronze, Eutychus and Nicon.'),
     ],
     sources: ['Suetonius, Augustus 96.2', 'Plutarch, Antony 65.3'],
   }),
@@ -67,7 +67,7 @@ export const ACTIUM_SCENES: readonly Scene[] = [
   stage('battle', 21.5, {
     still: 13.5,
     set: tablet(),
-    camera: { ...dolly({ from: [4, 10, 14], to: [-3, 10.2, 13], look: [[3, 1.2, -60], [-4, 1.4, -60]], t1: 21.5, fov: 38 }), keep: [30, 15] },
+    camera: { ...dolly({ from: [4, 15, 14], to: [-3, 18, 13], look: [[3, 1.2, -60], [-4, 1.1, -60]], t1: 21.5, fov: 38 }), keep: [30, 15] },
     cast: [
       // Cleopatra's squadron far off, under sail, through the centre and away
       // the rest of both fleets, far out on the water
@@ -87,8 +87,8 @@ export const ACTIUM_SCENES: readonly Scene[] = [
     fx: [carve('IVRAVIT IN MEA VERBA TOTA ITALIA SPONTE SVA|ET ME BELLI QVO VICI AD ACTIVM DVCEM DEPOPOSCIT', { from: 0.6, time: 6.2 })],
     captions: [
       quote(0.8, 7, 'All Italy of its own free will swore allegiance to me, and chose me to lead in the war I won at Actium.', 'Augustus, Res Gestae 25'),
-      say(8.2, 6.6, "2 September. In the afternoon breeze Cleopatra's sixty ships raise sail and break out. Antony follows."),
-      say(15, 6.4, 'The fleet left behind surrenders. Within a year both are dead at Alexandria. She has her own story.'),
+      say(8.2, 6.6, "On 2 September the afternoon wind rises. Cleopatra's sixty ships set sail and break through. Antony follows."),
+      say(15, 6.4, 'The remaining ships surrender. Within a year both die in Alexandria. Cleopatra has her own story here.'),
     ],
     sources: ['Res Gestae 25', 'Plutarch, Antony 64-68', 'Cassius Dio 50.31-35', 'Virgil, Aeneid 8.675-713'],
   }),

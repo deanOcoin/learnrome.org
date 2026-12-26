@@ -42,8 +42,8 @@ export const BUILT: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Hagia Sophia, 27 December 537'),
-      say(1.2, 6, 'Weeks after the riot he begins a new Hagia Sophia. In under six years it is finished.'),
-      say(7.8, 7, 'Its golden dome, Procopius writes, seems not to rest on stone at all, but to hang from heaven.'),
+      say(1.2, 6, 'Within weeks of the riot Justinian starts a new Hagia Sophia. It takes under six years.'),
+      say(7.8, 7, 'Look up. The gold dome seems to hang from heaven, Procopius says, with no stone to support it.'),
     ],
     sources: ['Procopius, Buildings 1.1.20-78 (the dome hung from heaven at 1.1.46)', 'Paul the Silentiary, Description of Hagia Sophia', 'Chronicon Paschale, years 532 and 537', 'Robert Mark and Ahmet Cakmak, Hagia Sophia from the Age of Justinian to the Present (1992)'],
   }),
@@ -59,8 +59,8 @@ export const BUILT: readonly Scene[] = [
       },
     },
     captions: [
-      say(0.8, 6.8, 'Tribonian and his lawyers boil a thousand years of Roman law down into the Code, Digest and Institutes.'),
-      say(8, 6.6, 'Found again in Italy five centuries later, they become the base of the law across much of Europe.'),
+      say(0.8, 6.8, 'Tribonian and his lawyers fit a thousand years of Roman law into the Code, Digest and Institutes.'),
+      say(8, 6.6, 'Five centuries later these books resurface in Italy. Much of Europe builds its law on them.'),
     ],
     still: 10.5,
     sources: ['Justinian, constitution Tanta (Digest, preface) 1', 'Justinian, constitutions Deo auctore and Imperatoriam', 'Peter Stein, Roman Law in European History (1999)'],

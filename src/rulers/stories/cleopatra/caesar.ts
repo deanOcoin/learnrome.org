@@ -1,4 +1,4 @@
-import { dolly, fig, fx, globe, k, keys, lines, stage } from '../../../stage/dsl';
+import { dolly, fig, fx, globe, k, keys, say, stage } from '../../../stage/dsl';
 import type { ArtRef, Scene, Vec3 } from '../../../stage/script';
 import { ALEXANDRIA, ASCALON, band, CAESAR, CLEO_SEATED, PELUSIUM, PHARSALUS, row, wall } from './look';
 
@@ -45,11 +45,10 @@ export const CAESAR_SCENES: readonly Scene[] = [
     lit: [{ target: { polity: 'ptolemaic' }, from: 0.6, ink: 'rival' }],
     still: 12.4,
     names: 'story',
-    captions: lines(
-      0.6,
-      "In 49 her brother's regents drive her out. She raises an army in Syria and faces him at Pelusium.",
-      'Pompey, beaten at Pharsalus, lands there and is killed. Caesar follows him.',
-    ),
+    captions: [
+      say(0.6, 7, "Driven out by her brother's regents in 49, she gathers troops in Syria to face him at Pelusium."),
+      say(8, 6, "Pelusium is where Pompey lands after losing at Pharsalus. He's killed. Caesar follows."),
+    ],
     sources: ['Caesar, Civil War 3.103-106', 'Appian, Civil Wars 2.84-90', 'Strabo, Geography 17.1.11', 'Plutarch, Pompey 77-80'],
   }),
 
@@ -89,12 +88,11 @@ export const CAESAR_SCENES: readonly Scene[] = [
       fig('egyptian-palace', [0, 0, -40], { h: 24 }),
     ],
     fx: LAMPS.map((p) => fx('glow', [p[0], 2.15, p[2]], { size: 3.2, colour: 'fire', strength: 0.7, flicker: 0.4 })),
-    captions: lines(
-      0.8,
-      'To reach Caesar unseen, she comes back at dusk in a small boat with one friend.',
-      'She lies down in a sack for bedding. Apollodorus ties it up and carries it in to him, Plutarch says.',
-      'It is this trick, he adds, that first wins Caesar over.',
-    ),
+    captions: [
+      say(0.8, 6.3, 'At dusk she slips back by small boat with one friend. She needs to reach Caesar unseen.'),
+      say(7.5, 7, 'She curls up in a bedding sack. Plutarch says Apollodorus ties it shut and carries her in to Caesar.'),
+      say(14.9, 4.7, 'That trick, he says, is what first wins Caesar over.'),
+    ],
     still: 16,
     sources: ['Plutarch, Caesar 49.1-3', 'Cassius Dio 42.34-35'],
   }),
@@ -111,11 +109,10 @@ export const CAESAR_SCENES: readonly Scene[] = [
     ],
     still: 12.4,
     names: 'story',
-    captions: lines(
-      0.6,
-      'Caesar takes her side, and is penned in the palace with her for six months.',
-      'In 47 help comes from the east. Her brother drowns in the Nile, and she is queen again.',
-    ),
+    captions: [
+      say(0.6, 6, "Caesar backs her. For six months they're trapped together in the palace."),
+      say(7, 6.8, 'Relief arrives from the east in 47. Her brother drowns in the Nile. Cleopatra is queen again.'),
+    ],
     sources: ['Bellum Alexandrinum 1-33', 'Plutarch, Caesar 48-49', 'Cassius Dio 42.36-44'],
   }),
 
@@ -145,11 +142,10 @@ export const CAESAR_SCENES: readonly Scene[] = [
       fig('reeds', [-4, 0, -1.2], { h: 1.6, pose: 'sway', flat: true }),
       fig('reeds', [7.5, 0, -1.2], { h: 1.4, pose: 'sway', face: -1, flat: true }),
     ],
-    captions: lines(
-      0.8,
-      'They sail up the Nile. He would have gone nearly to Ethiopia, Suetonius says, had his army not refused.',
-      'In June 47 she has a son, Ptolemy Caesar, called Caesarion, little Caesar.',
-    ),
+    captions: [
+      say(0.8, 7, 'They sail up the Nile. Suetonius says Caesar would have gone almost to Ethiopia if his men had agreed.'),
+      say(8.2, 5.9, 'In June 47 she bears Ptolemy Caesar, a boy they call Caesarion, little Caesar.'),
+    ],
     still: 7.4,
     sources: ['Suetonius, Caesar 52.1', 'Appian, Civil Wars 2.90', 'Plutarch, Caesar 49.10'],
   }),

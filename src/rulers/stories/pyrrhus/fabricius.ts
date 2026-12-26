@@ -33,14 +33,14 @@ export const FABRICIUS_SCENES: readonly Scene[] = [
       // the litter and its bearers keep one pace, so the sons end at the poles' ends where they
       // stand when it is set down (a line is centred on its anchor: -9.43 + 0.94 x 6.2 = -3.6)
       fig('claudius-litter', keys<Vec3>([0, [-9.4, 1.05, -4.9]], [6.2, [-3.6, 1.05, -4.9], 'linear'], [7.2, [-3.6, 0.55, -4.9], 'inOut']), { pose: keys([0, 'sway'], [6.2, 'still']), h: 1.6 }),
-      army({ kit: 'citizen', seed: 4 }, [-9.43, 0, -4.4], 2, { kind: 'walk', shape: 'line', gap: [2.4, 0], speed: 0.94, dir: [1, 0, 0], jitter: 0, seed: 42, to: 6.2 }),
-      fig({ kit: 'citizen', seed: 4 }, [-4.8, 0, -4.4], { from: 6.2 }),
-      fig({ kit: 'citizen', seed: 5 }, [-2.4, 0, -4.4], { from: 6.2, face: -1 }),
+      army({ kit: 'citizen', seed: 4 }, [-9.43, 0, -4.4], 2, { kind: 'walk', shape: 'line', gap: [2.4, 0], speed: 0.94, dir: [1, 0, 0], jitter: 0, seed: 42, show: keys([0, 1], [6.2, 0, 'hold']) }),
+      fig({ kit: 'citizen', seed: 4 }, [-4.8, 0, -4.4], { show: keys([0, 0], [6.2, 1, 'hold']) }),
+      fig({ kit: 'citizen', seed: 5 }, [-2.4, 0, -4.4], { show: keys([0, 0], [6.2, 1, 'hold']), face: -1 }),
       fig({ kit: 'senator', v: { age: 'old' }, seed: 9 }, [-1.5, 0, -4.1], { pose: keys([0, 'stand'], [9.6, 'point']), from: 7.6, show: [k(7.6, 0), k(8.4, 1)] }),
     ],
     captions: [
-      say(0.8, 5.4, 'He sends Cineas to Rome to offer peace, and the senate begins to waver.'),
-      say(6.6, 6.2, 'Old, blind Appius Claudius is carried in to say Rome makes no peace while an enemy is in Italy.'),
+      say(0.8, 5.4, 'Pyrrhus sends Cineas to offer peace. In Rome the senate wavers.'),
+      say(6.6, 6.2, 'Old, blind Appius Claudius has himself carried in. No peace, he says, while an enemy stands in Italy.'),
     ],
     sources: ['Plutarch, Pyrrhus 18-19', 'Appian, Samnite History 10', 'Cicero, On Old Age 16'],
   }),
@@ -73,8 +73,8 @@ export const FABRICIUS_SCENES: readonly Scene[] = [
     ],
     fx: [fx('glow', [4.4, 2.15, -8.6], { size: 3, colour: 'fire', strength: 0.4, flicker: 0.3 })],
     captions: [
-      say(0.8, 6, 'Gaius Fabricius comes to ransom prisoners. Pyrrhus offers him gold, and he refuses it.'),
-      say(7.2, 6.6, 'Next day an elephant waits behind a curtain. At a sign it lifts its trunk over his head and trumpets.'),
+      say(0.8, 6, 'Gaius Fabricius comes to buy the prisoners back. Pyrrhus offers him gold. Fabricius turns it down.'),
+      say(7.2, 6.6, 'Next day an elephant waits behind a curtain. One signal and it trumpets, trunk raised over his head.'),
       quote(14.2, 4.2, 'Your gold did not move me yesterday, nor does your beast today.', 'Fabricius, smiling, in Plutarch (Pyrrhus 20)'),
     ],
     sources: ['Plutarch, Pyrrhus 20', 'Dionysius of Halicarnassus 19.13-18', 'Eutropius 2.12'],

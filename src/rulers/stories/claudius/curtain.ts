@@ -64,8 +64,8 @@ export const CURTAIN: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'The palace, 24 January 41'),
-      say(1.2, 7, 'Caligula lies murdered below. Soldiers loot the palace. His uncle, Suetonius says, hides behind a curtain.'),
-      say(8.4, 7, 'A soldier sees two feet under the hem and pulls it back. Claudius falls at his feet, and is hailed emperor.'),
+      say(1.2, 7, 'Soldiers loot the palace. Caligula lies murdered below. Suetonius says his uncle hides behind this curtain.'),
+      say(8.4, 7, 'A soldier sees two feet and draws back the curtain. Claudius falls at his feet. The soldier hails him emperor.'),
     ],
     sources: ['Suetonius, Claudius 10.1-2', 'Josephus, Jewish Antiquities 19.212-220', 'Cassius Dio 60.1.2-3'],
   }),
@@ -103,9 +103,9 @@ export const CURTAIN: readonly Scene[] = [
       crowd('crowd-person', [8.5, 0, 3.4], 3, { spread: 1.4, seed: 33, pose: 'stand' }),
     ],
     captions: [
-      say(0.6, 6.7, 'They carry him to the guard’s camp in a litter. People in the street think he is going to his death.'),
+      say(0.6, 6.7, "A litter bears him through the streets to the guard's camp. Bystanders think he's going to his death."),
       // the figure is Suetonius's (10.4); Josephus gives each man 5,000 drachmas
-      say(7.6, 5.4, 'Suetonius says he promises every guardsman 15,000 sesterces. The senate gives in.'),
+      say(7.6, 5.4, 'Suetonius says Claudius promises each guardsman 15,000 sesterces. The senate yields.'),
     ],
     sources: ['Suetonius, Claudius 10.2-4', 'Josephus, Jewish Antiquities 19.223-247', 'Cassius Dio 60.1.3-4'],
   }),

@@ -1,4 +1,4 @@
-import { army, fig, fx, globe, k, keys, lines, say, stage, title, view } from '../../../stage/dsl';
+import { army, fig, fx, globe, k, keys, say, stage, title, view } from '../../../stage/dsl';
 import type { Scene, Vec2, Vec3 } from '../../../stage/script';
 import { ELEPHANT, field, PIKEMAN, ROMAN } from './look';
 
@@ -32,14 +32,17 @@ export const ITALY: readonly Scene[] = [
       { target: { region: 'magna-graecia' }, from: 6.2, ink: 'rival', pulse: true },
     ],
     names: 'story',
-    captions: lines(0.6, 'The question troubles him, Plutarch says, but does not stop him.', 'Tarentum has called him in against Rome. In 280 he crosses with about 25,000 men and twenty elephants.'),
+    captions: [
+      say(0.6, 5.3, 'Plutarch says the question troubles Pyrrhus. He goes all the same.'),
+      say(6.3, 7, 'Tarentum sends for help against Rome. In 280 Pyrrhus sails over with some 25,000 men and twenty elephants.'),
+    ],
     sources: ['Plutarch, Pyrrhus 13-15', 'Cassius Dio 9.39-40 (Zonaras 8.2)'],
   }),
 
   stage('heraclea', 14.4, {
     chapter: 'Heraclea',
     into: { kind: 'dip', dur: 0.8 },
-    still: 7.4,
+    still: 6.86,
     set: field({ weather: { kind: 'dust', amount: 0.55 } }),
     // first person in a Roman saddle: at the gallop toward the king's line, until a beast comes out
     // of the dust ahead and the horse shies and wheels away
@@ -63,14 +66,16 @@ export const ITALY: readonly Scene[] = [
       // the nearest comes out of the dust across his path and rears its trunk at him
       fig({ ...ELEPHANT, seed: 3 }, keys<Vec3>([0, [-19, 0, -2.4]], [TRUMPET - 0.4, [-4.6, 0, -1.6], 'out']), { pose: keys([0, 'gallop'], [TRUMPET - 0.5, 'trumpet']), motion: { kind: 'gallop', speed: 1.8 } }),
       // the Roman horse around him, galloping on, then breaking away
-      army({ kit: 'cavalry', v: { colour: 'bay' } }, [8, 0, 18], 3, { kind: 'gallop', shape: 'line', gap: [3.2, 0], speed: 3, dir: [0, 0, -1], seed: 32, to: TRUMPET + 0.6 }),
-      army({ kit: 'cavalry', v: { colour: 'black' } }, [2, 0, -2], 3, { kind: 'gallop', shape: 'line', gap: [3.4, 0], speed: 3.5, dir: [1, 0, 0.15], seed: 33, from: TRUMPET + 0.6 }),
+      {
+        ...army({ kit: 'cavalry', v: { colour: 'bay' } }, [8, 0, 18], 3, { kind: 'gallop', shape: 'line', gap: [3.2, 0], speed: 3.2, seed: 32 }),
+        at: keys<Vec3>([0, [8, 0, 18]], [TRUMPET, [8, 0, -4.8], 'linear'], [TRUMPET + 0.6, [8.6, 0, -6.4], 'linear'], [TRUMPET + 1.2, [10.3, 0, -6.8], 'linear'], [14.4, [27.8, 0, 1.2], 'linear']),
+      },
     ],
     fx: [fx('dust-cloud', [-8, 0, -10], { width: 36, size: 4, amount: 0.6, drift: 2.4 })],
     captions: [
       title(0.5, 3.2, 'Heraclea, 280 BCE'),
-      say(1.1, 6.2, 'The Roman horse rides at his line. Out of the dust come beasts no Roman has ever seen.'),
-      say(7.8, 6.4, 'The horses bolt from them and the legions break. But the king has lost many of his best men.'),
+      say(1.1, 6.2, 'The Roman cavalry charges. Through the dust come animals no Roman has ever seen.'),
+      say(7.8, 6.4, 'The horses bolt. The legions scatter. Pyrrhus has won, at the cost of many of his best men.'),
     ],
     sources: ['Plutarch, Pyrrhus 16-17', 'Dionysius of Halicarnassus 19.12', 'Florus 1.13.7-8'],
   }),
@@ -79,17 +84,17 @@ export const ITALY: readonly Scene[] = [
     into: { kind: 'turn', dur: 1.2 },
     still: 7,
     set: field(),
-    camera: { keys: [k(0, view([0.4, 0.95, 2.8], [0.5, 1.2, -4.2], 38)), k(9.6, view([0.6, 0.95, 2.1], [0.6, 1.2, -4.2], 38), 'inOut')], keep: [6.4, 3.4] },
+    camera: { keys: [k(0, view([0.4, 0.95, 2.8], [0.4, 1.1, -4.2], 42)), k(9.6, view([0.5, 0.95, 2.1], [0.5, 1.1, -4.2], 42), 'inOut')], keep: [7.8, 3.4] },
     cast: [
       // the beast, an ox of Lucania beside it, and a Roman pointing from one to the other
-      fig({ kit: 'elephant', v: { kind: 'indian' } }, [-2.2, 0, -4.4], { h: 3.4, pose: keys([0, 'stand'], [6.4, 'trumpet']) }),
-      fig({ kit: 'bull', seed: 4 }, [3.3, 0, -4], { face: -1, h: 1.7 }),
-      // he turns from the one to the other and back, as a cut-out turns: at once
-      fig({ ...ROMAN, seed: 7 }, [0.9, 0, -3.4], { pose: 'point', face: -1, to: 3.8 }),
-      fig({ ...ROMAN, seed: 7 }, [0.9, 0, -3.4], { pose: 'point', face: 1, from: 3.8, to: 6.2 }),
-      fig({ ...ROMAN, seed: 7 }, [0.9, 0, -3.4], { pose: 'stand', face: -1, from: 6.2 }),
+      fig({ kit: 'elephant', v: { kind: 'indian' } }, [-1.94, 0, -4.4], { h: 3.4, pose: keys([0, 'stand'], [6.4, 'trumpet']) }),
+      fig({ kit: 'bull', seed: 4 }, [3.1, 0, -4], { face: -1, h: 1.7 }),
+      // turn the cut-out on the beat without fading the whole man away
+      fig({ ...ROMAN, seed: 7 }, [0.9, 0, -3.4], { pose: 'point', face: -1, show: keys([0, 1], [3.8, 0, 'hold']) }),
+      fig({ ...ROMAN, seed: 7 }, [0.9, 0, -3.4], { pose: 'point', face: 1, show: keys([0, 0], [3.8, 1, 'hold'], [6.2, 0, 'hold']) }),
+      fig({ ...ROMAN, seed: 7 }, [0.9, 0, -3.4], { pose: 'stand', face: -1, show: keys([0, 0], [6.2, 1, 'hold']) }),
     ],
-    captions: [say(0.8, 7, 'With no word for the beast, Romans call it a Lucanian cow, after the land where they first met it.')],
+    captions: [say(0.8, 7, 'The Romans know no name for an elephant. They call it a Lucanian cow, after the place they first saw one.')],
     sources: ['Pliny the Elder, Natural History 8.16', 'Varro, On the Latin Language 7.39-40', 'Lucretius 5.1302'],
   }),
 ];

@@ -1,6 +1,6 @@
 import { crowd, dolly, far, fig, fx, k, keys, pushIn, say, stage } from '../../../stage/dsl';
 import type { CastSpec, Scene, Vec3 } from '../../../stage/script';
-import { hall, lamp, man, outdoors, paintedWall, SIBYL, TARQUIN } from './look';
+import { drawing, hall, lamp, man, outdoors, paintedWall, SIBYL, TARQUIN } from './look';
 
 /**
  * the proud king: the great works on the Capitol, then the comic beat of the legend, the old
@@ -23,15 +23,15 @@ function king(laugh: readonly [number, number][] = [], dur = 16): CastSpec[] {
   const out: CastSpec[] = [];
   let t = 0;
   for (const [a, b] of [...laugh, [dur, dur] as [number, number]]) {
-    if (a > t) out.push(fig(KING_SITTING, KING_AT, { pose: 'sit', face: 1, from: t, to: a }));
-    if (b > a) out.push(fig(KING_SITTING, KING_AT, { pose: 'sit', face: 1, from: a, to: b, motion: { kind: 'bob', speed: 2.4, amount: 0.035 } }));
+    if (a > t) out.push(fig(KING_SITTING, KING_AT, { pose: 'sit', face: 1, show: drawing(t, a < dur ? a : undefined) }));
+    if (b > a) out.push(fig(KING_SITTING, KING_AT, { pose: 'sit', face: 1, show: drawing(a, b < dur ? b : undefined), motion: { kind: 'bob', speed: 2.4, amount: 0.035 } }));
     t = b;
   }
   return out;
 }
 
 /** the books on their stand: n of them, between two times */
-const books = (n: 9 | 6 | 3, from?: number, to?: number): CastSpec => fig({ kit: 'tarquin-the-proud-books', v: { n } }, BOOKS_AT, { h: 0.95, ...(from !== undefined ? { from } : {}), ...(to !== undefined ? { to } : {}) });
+const books = (n: 9 | 6 | 3, from?: number, to?: number): CastSpec => fig({ kit: 'tarquin-the-proud-books', v: { n } }, BOOKS_AT, { h: 0.95, show: drawing(from, to) });
 
 /** three books catching on the brazier at `at` */
 const burning = (at: number) => [
@@ -66,8 +66,8 @@ export const PROUD: readonly Scene[] = [
       fig(TARQUIN, [-3.4, 0, -3.6], { pose: 'point', face: 1 }),
     ],
     captions: [
-      say(0.8, 6.7, 'He rules without the senate and kills leading men. Rome calls him Superbus, the Proud.'),
-      say(7.9, 5.8, 'He puts the people to work on a great drain and a vast temple of Jupiter.'),
+      say(0.8, 6.7, 'Tarquin ignores the senate and kills the leading men. The Romans call him Superbus, the Proud.'),
+      say(7.9, 5.8, 'The people have to dig an enormous drain for him and build a vast temple to Jupiter.'),
     ],
     sources: ['Livy 1.49, 1.53.3, 1.55-56', 'Dionysius of Halicarnassus 4.41-44, 4.59-61'],
     // early, while the words are about him: by the middle the dolly has taken him off a phone's left edge
@@ -92,8 +92,8 @@ export const PROUD: readonly Scene[] = [
     ],
     fx: [...HALL_LAMPS.map((l) => l.light), fx('glow', [BRAZIER[0], 1.2, BRAZIER[2]], { size: 2.4, colour: 'fire', strength: 0.5, flicker: 0.5 }), ...burning(BURN_1)],
     captions: [
-      say(0.8, 6.9, 'An old stranger, the story goes, offers him nine books of prophecy, at a price. He laughs at her.'),
-      say(9.2, 5.5, 'She burns three, and asks the same price for six. He laughs harder.'),
+      say(0.8, 6.9, "In one story an old woman he doesn't know offers him nine books of prophecy. He laughs at her price."),
+      say(9.2, 5.5, 'She burns three. The six that are left cost just as much. He laughs harder.'),
     ],
     sources: ['Aulus Gellius, Attic Nights 1.19', 'Dionysius of Halicarnassus 4.62'],
     still: 10,
@@ -113,15 +113,15 @@ export const PROUD: readonly Scene[] = [
       books(3, BURN_2 + 0.5, 10.6),
       // she faces the king until she is paid, then turns and walks out of the door, at a pace her
       // stride keeps up with; nobody sees her again
-      fig(SIBYL, HER_AT, { face: -1, pose: 'stand', to: 8.6 }),
-      fig(SIBYL, keys<Vec3>([0, HER_AT], [8.6, HER_AT], [12.4, [4.8, 0, -9.2], 'linear']), { face: 1, pose: 'walk', motion: { kind: 'walk', speed: 1.2 }, from: 8.6, show: [k(0, 1), k(11.4, 1), k(12.4, 0)] }),
+      fig(SIBYL, HER_AT, { face: -1, pose: 'stand', show: drawing(0, 8.6) }),
+      fig(SIBYL, keys<Vec3>([0, HER_AT], [8.6, HER_AT], [12.4, [4.8, 0, -9.2], 'linear']), { face: 1, pose: 'walk', motion: { kind: 'walk', speed: 1.2 }, show: [...drawing(8.6), k(11.4, 1), k(12.4, 0)] }),
       // a servant takes up the three books, and turns to carry them off
-      fig(SERVANT, SERVANT_PATH, { face: 1, pose: keys<string>([0, 'stand'], [6, 'walk'], [10.6, 'stand']), motion: { kind: 'walk', speed: 1.5 }, to: 10.9 }),
-      fig(SERVANT, SERVANT_PATH, { face: -1, pose: 'walk', motion: { kind: 'walk', speed: 1.75 }, from: 10.9 }),
+      fig(SERVANT, SERVANT_PATH, { face: 1, pose: keys<string>([0, 'stand'], [6, 'walk'], [10.6, 'stand']), motion: { kind: 'walk', speed: 1.5 }, show: drawing(0, 10.9) }),
+      fig(SERVANT, SERVANT_PATH, { face: -1, pose: 'walk', motion: { kind: 'walk', speed: 1.75 }, show: drawing(10.9) }),
       ...HALL_LAMPS.map((l) => l.cast),
     ],
     fx: [...HALL_LAMPS.map((l) => l.light), fx('glow', [BRAZIER[0], 1.2, BRAZIER[2]], { size: 2.4, colour: 'fire', strength: 0.5, flicker: 0.5 }), ...burning(BURN_2)],
-    captions: [say(0.6, 4.3, 'She burns three more. The same price, for three.'), say(6.8, 5.5, 'The king stops laughing, and pays for three what she asked for nine.')],
+    captions: [say(0.6, 4.3, 'Three more burn. She asks the same for the last three.'), say(6.8, 5.5, 'The laughter stops. Tarquin pays for three what she wanted for nine.')],
     sources: ['Aulus Gellius, Attic Nights 1.19', 'Dionysius of Halicarnassus 4.62', 'Lactantius, Divine Institutes 1.6.10-11 (from Varro, who tells it of the first Tarquin, Priscus)'],
     // before the servant walks in behind the throne, where his head stands over the king's
     still: 7.3,

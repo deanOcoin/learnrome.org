@@ -22,7 +22,7 @@ export const RISE: readonly Scene[] = [
     set: FIELD,
     camera: struck(7.8),
     cast: [fig('aurelian-hilt', [0, 0.05, 0], { h: 3.9, flat: true })],
-    captions: [say(0.6, 7, 'A cavalryman born poor on the Danube. His soldiers call him hand on hilt, the Historia Augusta says.')],
+    captions: [say(0.6, 7, 'Born poor on the Danube, Aurelian joins the cavalry. His men call him hand on hilt, says the Historia Augusta.')],
     sources: ['Historia Augusta, Aurelian 3-6', 'Aurelius Victor, On the Caesars 35', 'Eutropius 9.13'],
   }),
 
@@ -36,7 +36,7 @@ export const RISE: readonly Scene[] = [
       fig(AURELIAN, [1.45, 0.66, -6.7], { face: -1, pose: keys<string>([0, 'stand'], [1.4, 'raise']), h: 2.45 }),
       army(SOLDIER, [-0.85, 0, -6.2], 9, { kind: 'stand', pose: 'cheer', rows: 3, gap: [0.62, 0.42], face: 1, seed: 7, variants: [SOLDIER, DRACO, SOLDIER], h: 2.4 }),
     ],
-    captions: [say(0.6, 7.4, 'In 270 plague kills the emperor Claudius, and the Danube legions make Aurelian emperor in his place.')],
+    captions: [say(0.6, 7.4, 'In 270 plague takes the emperor Claudius. The legions on the Danube hail Aurelian as his successor.')],
     still: 5,
     sources: ['Zosimus 1.47', 'Historia Augusta, Claudius 12 and Aurelian 17', 'Aurelius Victor, On the Caesars 34-35'],
   }),
@@ -60,8 +60,8 @@ export const RISE: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.2, '271. The Juthungi come over the Alps into Italy. Near Placentia they ambush him and win.'),
-      say(7.2, 6, 'Rome panics. He beats them at Fanum Fortunae, then at Ticinum, and Italy is clear.'),
+      say(0.6, 6.2, 'In 271 the Juthungi sweep over the Alps into Italy. They ambush and defeat him near Placentia.'),
+      say(7.2, 6, 'Rome panics. Aurelian defeats them at Fanum Fortunae and Ticinum, driving them out of Italy.'),
     ],
     still: 12,
     sources: ['Historia Augusta, Aurelian 18-21', 'Aurelius Victor, On the Caesars 35', 'Epitome de Caesaribus 35', 'Dexippus, Scythica (fragments)'],
@@ -87,8 +87,8 @@ export const RISE: readonly Scene[] = [
     captions: [
       title(0.5, 3.4, 'Rome, 271'),
       // the title gives the year, so the caption needn't
-      say(0.9, 7, 'Rome has built no new wall in more than six centuries. Now he begins one, nineteen kilometers of brick.'),
-      say(8.1, 6.6, 'The city’s guilds build it, John Malalas says. Finished after his death, much of it still stands.'),
+      say(0.9, 7, 'Aurelian starts laying nineteen kilometers of brick. Rome last built a new wall over six centuries ago.'),
+      say(8.1, 6.6, "John Malalas credits Rome's guilds. The wall is finished after Aurelian's death. Much still stands."),
     ],
     still: 9,
     sources: ['Zosimus 1.49', 'Historia Augusta, Aurelian 21.9 and 39.2', 'Aurelius Victor, On the Caesars 35.7', 'John Malalas, Chronicle 12.30', 'Hendrik Dey, The Aurelian Wall and the Refashioning of Imperial Rome (2011)'],

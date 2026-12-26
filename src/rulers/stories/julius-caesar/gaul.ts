@@ -56,9 +56,9 @@ export const GAUL: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.4, "58 BCE. He comes north to govern Rome's frontier provinces. Nobody has asked him to conquer Gaul."),
-      say(7.4, 6.2, 'He spends eight years doing it, and writes it up as he goes, calling himself Caesar.'),
-      say(14, 6.4, 'He bridges the Rhine in ten days and lands twice in Britain, but takes neither.'),
+      say(0.6, 6.4, "In 58 BCE he goes north to govern Rome's frontier provinces. No one has asked him to conquer Gaul."),
+      say(7.4, 6.2, 'He spends eight years doing just that. He writes as he goes, calling himself Caesar.'),
+      say(14, 6.4, 'He bridges the Rhine in ten days and lands twice in Britain. Rome keeps no land in either place.'),
     ],
     sources: ['Caesar, Gallic War 1-7', 'Plutarch, Caesar 18-27', 'Cicero, Brutus 262'],
   }),
@@ -109,9 +109,9 @@ export const GAUL: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Alesia, 52 BCE'),
-      say(1.2, 6.6, 'Gaul rises at last under Vercingetorix. Caesar walls him in on his hill, eleven miles of works.'),
-      say(8.2, 5.8, 'Then he builds a second ring facing out, against the army all Gaul sends to save him.'),
-      say(14.3, 5.2, 'When both attack at once, he leads the last reserves himself, in his red cloak.'),
+      say(1.2, 6.6, 'Gaul rises under Vercingetorix. Caesar traps him on his hill behind eleven miles of siege works.'),
+      say(8.2, 5.8, 'Caesar builds a second ring facing out. All Gaul is sending an army to break the siege.'),
+      say(14.3, 5.2, 'Both armies attack at once. In his red cloak Caesar leads the last reserves.'),
     ],
     sources: ['Caesar, Gallic War 7.68-89', 'Plutarch, Caesar 27'],
   }),
@@ -134,15 +134,17 @@ export const GAUL: readonly Scene[] = [
       fig('vexillum', [9, 0, -15], { motion: { kind: 'sway', speed: 0.3, amount: 3 } }),
       // Caesar seated, waiting
       fig({ kit: 'general', v: { helmet: false }, seed: 4 }, [4.2, 0, -10.5], { pose: 'sit', face: -1 }),
-      // Vercingetorix rides out from the town, then kneels and lays down his sword
-      fig({ kit: 'cavalry', v: { colour: 'grey' } }, keys([0, [-30, 0, -26]], [7.6, [-1.5, 0, -10.6], 'out']), { pose: 'walk', motion: { kind: 'walk', speed: 1.4 }, to: 8.2 }),
-      fig({ kit: 'horse', v: { colour: 'grey', tack: true } }, [-3.6, 0, -11.6], { pose: 'stand', from: 8 }),
-      fig({ kit: 'gaul', seed: 9 }, [0.9, 0, -10.2], { pose: 'kneel', face: 1, from: 8.1 }),
+      // the horse stays where he dismounts. he walks the last few steps and kneels on the toll
+      fig({ kit: 'cavalry', v: { colour: 'grey' } }, keys([0, [-30, 0, -26]], [6.5, [-1.5, 0, -10.6], 'out']), { pose: 'walk', motion: { kind: 'walk', speed: 1.4 }, to: 6.8 }),
+      fig({ kit: 'horse', v: { colour: 'grey', tack: true } }, [-1.5, 0, -10.6], { pose: 'stand', from: 6.5 }),
+      fig({ kit: 'gaul', seed: 9 }, keys([6.8, [-1.35, 0, -10.2]], [8.6, [0.9, 0, -10.2], 'linear']), {
+        pose: keys([0, 'walk'], [8.6, 'kneel']), motion: { kind: 'walk', speed: 1.25 }, from: 6.5,
+      }),
       fig('sword', [2.3, 0, -10.0], { from: 8.6 }),
     ],
     captions: [
-      say(0.8, 6.8, "Vercingetorix rides out in his finest armor, Plutarch says, and lays his arms at Caesar's feet."),
-      say(8.2, 5.2, "He is kept six years to walk in Caesar's triumph, then put to death."),
+      say(0.8, 6.8, "Plutarch has Vercingetorix ride out in his finest armor and lay his weapons at Caesar's feet."),
+      say(8.2, 5.2, "They hold him six years to walk in Caesar's triumph, then put him to death."),
     ],
     sources: ['Plutarch, Caesar 27.8-10', 'Caesar, Gallic War 7.89', 'Cassius Dio 40.41 and 43.19'],
   }),
@@ -165,8 +167,8 @@ export const GAUL: readonly Scene[] = [
       },
     },
     captions: [
-      say(0.8, 6.6, "Pliny the Elder adds up the dead of Caesar's battles, and says he would not count them to his glory."),
-      aside(8, 6.2, 'Plutarch says a million killed and a million enslaved, out of three million who fought him.'),
+      say(0.8, 6.6, "Pliny the Elder totals the dead in Caesar's battles. He refuses to count them toward Caesar's glory."),
+      aside(8, 6.2, 'Three million fought him, Plutarch says. A million were killed and a million taken as slaves.'),
     ],
     sources: ['Pliny the Elder, Natural History 7.91-92', 'Plutarch, Caesar 15', 'Caesar, Gallic War 4.14-15', 'Velleius Paterculus 2.47'],
   }),

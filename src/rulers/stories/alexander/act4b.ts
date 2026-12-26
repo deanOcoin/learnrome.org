@@ -40,8 +40,8 @@ export const ACT4B: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.8, "His heirs, a half-brother and Roxane's son, born after his death, are murdered within fourteen years."),
-      say(7.8, 7, 'His generals fight over his empire for twenty years. Ipsus, in 301 BCE, leaves the kingdoms Rome will meet.'),
+      say(0.6, 6.8, 'Within fourteen years both heirs are murdered, his half-brother and the son Roxane bore after his death.'),
+      say(7.8, 7, 'For twenty years his generals fight over the empire. Ipsus in 301 BCE leaves the kingdoms Rome will face.'),
     ],
     sources: ['Diodorus 18-20', 'Plutarch, Demetrius 28-29', 'Justin 13-15', 'Arrian, Events after Alexander (in Photius)'],
   }),
@@ -64,8 +64,8 @@ export const ACT4B: readonly Scene[] = [
     fx: [fx('glow', [3.5, 1.7, -0.9], { size: 2.4, strength: 0.6, flicker: 0.35 })],
     captions: [
       title(0.6, 3.5, 'Gades, Spain, 69 BCE'),
-      say(1.2, 6.8, 'Before his statue here, Suetonius says, Caesar sighs. At his age Alexander had conquered the world.'),
-      aside(8.2, 3.6, 'Plutarch has him in tears over a book about Alexander.'),
+      say(1.2, 6.8, "Caesar sighs at Alexander's statue here, Suetonius says. By Caesar's age Alexander had conquered the world."),
+      aside(8.2, 3.6, 'In Plutarch, a book about Alexander makes Caesar weep.'),
     ],
     sources: ['Suetonius, Caesar 7.1', 'Plutarch, Caesar 11.5-6', 'Cassius Dio 37.52.2'],
   }),
@@ -80,8 +80,8 @@ export const ACT4B: readonly Scene[] = [
       fig({ kit: 'chariot', v: { kind: 'triumph' }, seed: 120 }, keys([0, [-1.8, 0, 0]], [12.6, [0.6, 0, 0], 'linear']), { pose: 'walk', motion: { kind: 'walk', speed: 0.19 } }),
     ],
     captions: [
-      say(0.8, 6.6, "Pompey is called Magnus, the Great, and wears his hair swept up like Alexander's, Plutarch says."),
-      aside(7.6, 5, "In his triumph he wears a cloak said to be Alexander's. Appian doubts it."),
+      say(0.8, 6.6, "They call Pompey Magnus, the Great. Even his hair sweeps up like Alexander's, Plutarch says."),
+      aside(7.6, 5, "Was the cloak he wore in his triumph really Alexander's? Appian doubts it."),
     ],
     sources: ['Plutarch, Pompey 2.1-2 and 13.4-5', 'Appian, Mithridatic Wars 117'],
   }),
@@ -112,8 +112,8 @@ export const ACT4B: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'Alexandria, 30 BCE'),
-      say(1.2, 6.4, 'Octavian, soon Augustus, has the body brought out, lays a gold crown on it and scatters flowers.'),
-      say(7.8, 4.4, 'When he touches the face, Dio says, a piece of the nose breaks off.'),
+      say(1.2, 6.4, 'Octavian, soon to be Augustus, sends for the body. He sets a gold crown on it and scatters flowers.'),
+      say(7.8, 4.4, 'He touches the face. A piece of the nose breaks off, Dio says.'),
       quote(12.4, 3.5, 'I wished to see a king, not corpses.', 'Octavian, asked to view the Ptolemies too (Suetonius, Augustus 18)'),
     ],
     sources: ['Suetonius, Augustus 18.1', 'Cassius Dio 51.16.3-5', 'Strabo 17.1.8'],
@@ -134,7 +134,7 @@ export const ACT4B: readonly Scene[] = [
       fig({ kit: 'emperor', v: { dress: 'cuirass', crown: 'laurel', beard: 'short' }, seed: 211 }, [-1.4, 0, 1.6], { pose: keys([0, 'stand'], [2, 'point'], [6, 'stand']) }),
     ],
     captions: [
-      say(0.8, 7, 'Caracalla raises a phalanx of 16,000 Macedonians, Dio says, and fills Rome with statues of Alexander.'),
+      say(0.8, 7, 'Dio says Caracalla forms a phalanx of 16,000 Macedonians and crowds Rome with statues of Alexander.'),
       quote(8.2, 5.6, 'Tell me, where is the tomb of Alexander?', 'John Chrysostom, preaching about 390, when no one could say (Homilies on 2 Corinthians 26)'),
     ],
     sources: ['Cassius Dio 78.7-8 (77.7-8 in older editions)', 'Herodian 4.8.1-9', 'Cassius Dio 76.13.2 (Severus closes the tomb)', 'John Chrysostom, Homilies on 2 Corinthians 26'],

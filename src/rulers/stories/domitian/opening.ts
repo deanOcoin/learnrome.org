@@ -62,8 +62,8 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Rome, about 95'),
-      say(1.2, 6.6, 'Late in his reign Domitian has the walls where he walks faced with phengite, a stone polished bright.'),
-      say(7.9, 5.8, 'In it, Suetonius says, he can see whatever goes on behind his back.'),
+      say(1.2, 6.6, 'Late in his reign Domitian lines the walls along his walk with brightly polished stone, phengite.'),
+      say(7.9, 5.8, 'Suetonius says he can watch everything behind him in that stone.'),
     ],
     still: 9.5,
     sources: ['Suetonius, Domitian 14.4', 'Pliny the Elder, Natural History 36.163'],
@@ -103,8 +103,8 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Rome, 71'),
-      say(1, 7, 'At the triumph for Jerusalem his father and brother ride in chariots. Domitian, nineteen, rides a white horse.'),
-      say(8.4, 6.4, "Titus becomes their father's partner. Only when Titus dies of fever in 81 is the younger son emperor."),
+      say(1, 7, 'At the Jerusalem triumph Domitian, nineteen, rides a white horse. His father and brother ride in chariots.'),
+      say(8.4, 6.4, 'Titus rules with their father. Only when fever kills Titus in 81 does his younger brother take over.'),
     ],
     still: 9,
     sources: ['Suetonius, Domitian 2', 'Josephus, Jewish War 7.152', 'Suetonius, Titus 6 and 11'],
@@ -114,12 +114,21 @@ export const OPENING: readonly Scene[] = [
     into: { kind: 'dip', dur: 1 },
     set: hall({ light: { from: 'right', strength: 1 } }),
     // back across the room: the emperor alone at his table, the door behind him
-    camera: { keys: [k(0, view([1.2, 1.5, 2.5], [-0.3, 1.05, -4.1], 36)), k(14, view([0.95, 1.45, 1.7], [-0.25, 1.0, -4.1], 34.5), 'inOut')], keep: [4.6, 2.9] },
+    camera: {
+      // follow the stylus in for two blows, then give the visitor at the door his cue
+      keys: [
+        k(0, view([1.2, 1.5, 2.5], [-0.3, 1.05, -4.1], 36)),
+        k(6.9, view([1.25, 1.33, 0.55], [0.28, 1.02, -3.45], 33), 'inOut'),
+        k(7.8, view([1.25, 1.33, 0.55], [0.28, 1.02, -3.45], 33)),
+        k(10.8, view([0.95, 1.45, 1.7], [-0.25, 1.0, -4.1], 34.5), 'inOut'),
+      ],
+      keep: [4.6, 2.9],
+    },
     cast: [
       fig({ kit: 'domitian-wall', v: { mirror: false } }, [2, 0, -6.8], { h: 6, flat: true }),
       fig({ kit: 'door', v: { material: 'wood' } }, [-2.5, 0, -6.5], { h: 3, flat: true, pose: keys<string>([0, 'shut'], [9.2, 'ajar']) }),
       // a courtier puts his head round the door
-      fig({ kit: 'senator', seed: 7 }, [-2.15, 0, -6.2], { face: 1, from: 9.2 }),
+      fig({ kit: 'senator', seed: 7 }, keys<Vec3>([9.2, [-2.5, 0, -6.45]], [10.1, [-2.15, 0, -6.2], 'out']), { face: 1, from: 9.2, show: [k(9.2, 0), k(9.55, 1)] }),
       fig({ ...DOMITIAN_HOME, v: { ...DOMITIAN_HOME.v, seat: 'stool' } }, [-0.1, 0, -3.4], {
         pose: keys<string>([0, 'poised'], [BLOWS[0], 'struck'], [BLOWS[0] + 1.1, 'poised'], [BLOWS[1], 'struck'], [BLOWS[1] + 1.1, 'poised'], [BLOWS[2], 'struck']),
       }),
@@ -128,7 +137,7 @@ export const OPENING: readonly Scene[] = [
     ],
     fx: [fx('light-shaft', [3.5, 6.5, -6], { angle: 26, length: 9, width: 2.4, strength: 0.4, shafts: 2 })],
     captions: [
-      say(0.8, 6.8, 'Early on, Suetonius says, he spends hours alone each day, catching flies and stabbing them with a stylus.'),
+      say(0.8, 6.8, 'Early on he spends hours spearing flies with a stylus, says Suetonius. Is anyone in with him?'),
       quote(9.8, 4, 'Not even a fly.', 'Vibius Crispus, asked if anyone was in with the emperor (Suetonius, Domitian 3)'),
     ],
     // the last fly gone, the courtier at the door

@@ -1,4 +1,4 @@
-import { army, fig, fx, globe, k, keys, lines, pushIn, quote, ride, stage } from '../../../stage/dsl';
+import { army, fig, fx, globe, k, keys, pushIn, quote, ride, say, stage } from '../../../stage/dsl';
 import type { Scene, Vec2, Vec3 } from '../../../stage/script';
 import { cave, wall } from './look';
 
@@ -36,7 +36,10 @@ export const END: readonly Scene[] = [
       { target: { region: 'hispania-tarraconensis' }, from: 8.4, ink: 'rival', pulse: true },
     ],
     names: 'story',
-    captions: lines(0.6, 'Home in 68, he hears that Vindex, a governor in Gaul, has risen. The Rhine legions crush him.', 'But Galba, the old governor of Spain, has declared for the senate and people. Support drains away.'),
+    captions: [
+      say(0.6, 7, 'Back home in 68 he hears of a revolt in Gaul. The Rhine legions crush the rebel governor Vindex.'),
+      say(8, 7, "Galba, the old governor of Spain, declares for the senate and people. Nero's supporters slip away."),
+    ],
     sources: ['Suetonius, Nero 40-47 and Galba 9-11', 'Plutarch, Galba 4-7', 'Cassius Dio 63.22-26'],
   }),
 
@@ -76,7 +79,10 @@ export const END: readonly Scene[] = [
       fx('glow', [-22.5, 2.1, -42.6], { size: 4.5, colour: 'fire', strength: 0.75, flicker: 0.5 }),
       fx('lightning', [70, 0, -480], { height: 360, every: 9, strength: 0.8 }, { from: 4.6 }),
     ],
-    captions: lines(0.8, 'June 68. The guard has gone over to Galba. Before dawn Nero rides out of Rome with four companions.', 'Passing the guard’s camp, Suetonius says, he hears the soldiers cheering for Galba.'),
+    captions: [
+      say(0.8, 7, 'In June 68 the guard joins Galba. Before daybreak Nero rides out of Rome with four companions.'),
+      say(8.2, 6.5, "Riding past the guard's camp he hears soldiers cheering for Galba, Suetonius says."),
+    ],
     sources: ['Suetonius, Nero 47-48', 'Cassius Dio 63.27-28'],
   }),
 
@@ -107,7 +113,8 @@ export const END: readonly Scene[] = [
     fx: [fx('glow', [4, 4.2, -54], { size: 4, strength: 0.5, flicker: 0.3 })],
     captions: [
       quote(0.8, 4.4, 'What an artist dies in me!', 'Nero at the villa as Suetonius tells it (Nero 49)'),
-      ...lines(5.6, 'A letter tells him the senate has declared him a public enemy. Horsemen are on the way.', 'As they ride up he kills himself, his secretary helping his hand. He is thirty.'),
+      say(5.6, 6.8, 'A letter arrives. The senate has named him a public enemy. Horsemen are coming up the road.'),
+      say(12.8, 6.3, "As they approach, his secretary guides his hand and Nero kills himself. He's thirty."),
     ],
     still: 12,
     sources: ['Suetonius, Nero 49', 'Cassius Dio 63.29'],
@@ -130,7 +137,10 @@ export const END: readonly Scene[] = [
     lit: [{ target: { polity: 'parthia' }, from: 8.4, ink: 'rival' }],
     names: 'story',
     // Parthia backs the one of about 80 (Dio 66.19.3) and the one of 88 (Suetonius, Nero 57.2)
-    captions: lines(0.6, 'For years, Suetonius says, people lay flowers on his tomb.', 'In the east three men claim to be Nero within twenty years. Parthia backs two of them.'),
+    captions: [
+      say(0.6, 4.9, 'People bring flowers to his tomb for years, Suetonius says.'),
+      say(5.9, 6.7, "In twenty years three men in the east claim to be Nero. Two have Parthia's backing."),
+    ],
     // all three named, Parthia in view
     still: 11,
     sources: ['Suetonius, Nero 57', 'Tacitus, Histories 1.2 and 2.8-9', 'Cassius Dio 66.19.3'],
@@ -143,7 +153,10 @@ export const END: readonly Scene[] = [
     camera: { keys: [k(0, { pos: [0, 3.1, -3.2], look: PICTURE, fov: 40 }), k(14.8, { pos: [0.4, 2.4, 6.5], look: [0, 3.6, -8], fov: 46 }, 'inOut')], keep: [12, 6] },
     cast: [...wall([0, 0, -8], 'white', { buried: true })],
     fx: [fx('light-shaft', [-2.66, 7.3, -7.7], { angle: 6, length: 7.5, width: 1.4, strength: 0.5, colour: 'lime-white', shafts: 2 }), fx('glow', [1.5, 2.6, -7.4], { size: 6, colour: 'fire', strength: 0.5, flicker: 0.4 })],
-    captions: lines(0.8, 'His successors drain his lake for the Colosseum and bury these rooms under baths.', 'Painters copy the walls fourteen centuries later. From the caves, *grotte*, comes the word grotesque.'),
+    captions: [
+      say(0.8, 6.4, 'Later emperors drain his lake to build the Colosseum. Baths cover these rooms.'),
+      say(7.6, 7, 'Fourteen centuries later painters copy the walls. The Italian for caves, *grotte*, gives us grotesque.'),
+    ],
     sources: ['Martial, On the Spectacles 2', 'Suetonius, Vespasian 9', 'Giorgio Vasari, Lives of the Artists (Giovanni da Udine)'],
   }),
 ];

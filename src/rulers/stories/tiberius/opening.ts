@@ -34,8 +34,8 @@ export const OPENING: readonly Scene[] = [
     fx: [SHIP[1]],
     captions: [
       title(2.4, 3.6, 'Capri, 18 October 31 CE'),
-      say(1.2, 6.4, 'High on Capri’s cliffs, the emperor of Rome watches the dark across the water.'),
-      say(7.9, 6.6, 'He waits for signals from Rome, Suetonius says, with ships ready below to carry him to his armies.'),
+      say(1.2, 6.4, "From a cliff high above the sea on Capri, Rome's emperor peers into the dark."),
+      say(7.9, 6.6, 'Suetonius says he waits for signals from Rome. Ships lie ready below to take him to his armies.'),
     ],
     sources: ['Suetonius, Tiberius 65', 'Tacitus, Annals 4.67'],
     still: 10,

@@ -75,9 +75,9 @@ export const END: readonly Scene[] = [
       fx('glow', [15.6, 0.8, -34.6], { size: 5.5, colour: 'fire', strength: 0.85, flicker: 0.5 }, { from: 6.8 }),
     ],
     captions: [
-      say(0.8, 6.6, '326. He has his eldest son Crispus, the victor of the Hellespont, put to death at Pola, in Istria.'),
-      say(7.8, 7, 'His wife Fausta is killed in an overheated bath. Zosimus says Crispus was suspected of an affair with her.'),
-      aside(15, 5.2, "No source we can trust says why. Crispus's name is cut from the inscriptions."),
+      say(0.8, 6.6, 'In 326 Constantine has his eldest son Crispus, victor of the Hellespont, executed at Pola in Istria.'),
+      say(7.8, 7, "Constantine's wife Fausta is killed in an overheated bath. Zosimus reports a suspected affair with Crispus."),
+      aside(15, 5.2, "No trustworthy source tells us why. Chisels erase Crispus's name from inscriptions."),
     ],
     sources: ['Zosimus, New History 2.29', 'Epitome de Caesaribus 41.11-12', 'Ammianus Marcellinus 14.11.20', 'Eutropius, Breviarium 10.6', 'David Potter, Constantine the Emperor (2013)'],
   }),
@@ -99,8 +99,8 @@ export const END: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.4, 'Within weeks of Chrysopolis he marks out a new city on the site of Byzantium, above the strait.'),
-      say(7.4, 7, "On 11 May 330 it is dedicated as New Rome. People call it Constantinople, and Egypt's grain ships sail there."),
+      say(0.6, 6.4, 'Weeks after Chrysopolis, Constantine lays out a city above the strait, on the site of Byzantium.'),
+      say(7.4, 7, 'On 11 May 330 he dedicates New Rome. People call it Constantinople. Ships bring grain from Egypt.'),
     ],
     sources: ['Eusebius, Life of Constantine 3.48-49', 'Zosimus, New History 2.30-32', 'Chronicon Paschale, for the date', 'Socrates Scholasticus, Ecclesiastical History 1.16'],
   }),
@@ -129,8 +129,8 @@ export const END: readonly Scene[] = [
       crowd('crowd-person', [-6, 0, -9], 8, { spread: 1.3, seed: 63, pose: 'point' }),
     ],
     captions: [
-      say(0.6, 6.8, 'In six years he raises a land wall and a palace, enlarges the hippodrome and founds a senate of his own.'),
-      say(7.6, 6.4, 'On a porphyry column in his forum stands his statue, crowned with the rays of the sun god.'),
+      say(0.6, 6.8, 'In six years he builds a land wall and palace, enlarges the hippodrome and sets up his own senate.'),
+      say(7.6, 6.4, "In his forum his statue stands high on a column of porphyry, wearing the sun god's crown of rays."),
     ],
     sources: ['Zosimus, New History 2.30-31', 'Eusebius, Life of Constantine 3.48', 'Chronicon Paschale, year 328', 'Malalas, Chronicle 13.7'],
   }),
@@ -166,8 +166,8 @@ export const END: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Near Nicomedia, May 337'),
-      say(1.2, 6.6, 'Preparing a war against Persia, he falls ill, and asks at last to be baptized.'),
-      say(8.2, 7, 'Eusebius of Nicomedia, a bishop of the party that lost at Nicaea, baptizes him. He dies in white on 22 May.'),
+      say(1.2, 6.6, 'As he prepares for war with Persia he falls ill. At last he asks for baptism.'),
+      say(8.2, 7, "He's baptized by Eusebius of Nicomedia, a bishop whose side lost at Nicaea. On 22 May he dies in white."),
     ],
     sources: ['Eusebius, Life of Constantine 4.56-64', 'Jerome, Chronicle, year 337', 'Socrates Scholasticus, Ecclesiastical History 1.39'],
   }),
@@ -180,7 +180,7 @@ export const END: readonly Scene[] = [
     set: MOSAIC_SET,
     camera: { keys: [k(0, { pos: [0, 1.45, -1.5], look: [0, 1.4, -8], fov: 36 }), k(8.6, { pos: [0, 1.45, -1.9], look: [0, 1.4, -8], fov: 36 }, 'inOut')], keep: [5.9, 2.7] },
     cast: MOSAIC,
-    captions: [say(0.8, 7.2, 'Around the year 1000 a mosaic over a door of Hagia Sophia shows him giving his city to the Virgin and Child.')],
+    captions: [say(0.8, 7.2, 'In a mosaic from around 1000, over a door of Hagia Sophia, he offers his city to the Virgin and Child.')],
     sources: ['the mosaic over the south-west vestibule door of Hagia Sophia, from the reign of Basil II (976-1025)', 'Robin Cormack, Writing in Gold (1985)'],
   }),
 
@@ -192,7 +192,7 @@ export const END: readonly Scene[] = [
     // close on the face and the city: the stones keep their size on screen, so nearer is finer
     camera: { keys: [k(0, { pos: [2.3, 1.44, -5.5], look: [2.36, 1.41, -8], fov: 36 }), k(8.4, { pos: [2.34, 1.44, -5.95], look: [2.38, 1.41, -8], fov: 36 }, 'inOut')], keep: [1.2, 1.4] },
     cast: MOSAIC,
-    captions: [say(0.6, 7, 'The Orthodox church counts him a saint. His city is still the capital of a Roman empire in 1453.')],
+    captions: [say(0.6, 7, 'The Orthodox church counts him among its saints. His city remains a Roman capital as late as 1453.')],
     sources: ['the mosaic over the south-west vestibule door of Hagia Sophia, from the reign of Basil II (976-1025)', 'Socrates Scholasticus, Ecclesiastical History 1.16, on the name New Rome'],
   }),
 ];

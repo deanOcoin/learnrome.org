@@ -1,4 +1,4 @@
-import { army, aside, dolly, fig, fx, k, keys, lines, pushIn, say, stage } from '../../../stage/dsl';
+import { army, aside, dolly, fig, fx, k, keys, pushIn, say, stage } from '../../../stage/dsl';
 import type { CastSpec, Scene } from '../../../stage/script';
 import { audience, ground, hill, KING, rod, ROMAN, SCREEN } from './shadow';
 
@@ -50,11 +50,10 @@ export const STORM: readonly Scene[] = [
       // the cloud so thick no one can see: it boils up round the mound as he goes
       fx('smoke', [0, 0.6, -0.9], { size: 2.6, rise: 1.1, wind: 0.25, amount: 0.95, height: 12, colour: 'puppet' }, { from: 7.8, to: 14 }),
     ],
-    captions: lines(
-      0.8,
-      'After thirty-seven years as king, he is reviewing the army on the Campus Martius when a storm breaks.',
-      'Thunder crashes, and a cloud hides him from the whole army. When it lifts, the king is gone.',
-    ),
+    captions: [
+      say(0.8, 7, 'Romulus has been king for thirty-seven years. As he inspects the army on the Campus Martius, a storm breaks.'),
+      say(8.2, 7, "Thunder crashes. A cloud hides Romulus from every soldier on the field. When it clears, he's gone."),
+    ],
     sources: ['Livy 1.16.1 and 1.21.6', 'Plutarch, Romulus 27.6-7', 'Ovid, Fasti 2.491-496'],
     still: 10.6,
   }),
@@ -77,8 +76,8 @@ export const STORM: readonly Scene[] = [
     ],
     fx: [fx('sign', [0, 9.5, -40], { art: 'general', size: 16, strength: 0.55, colour: 'screen-hot', glow: 0.8 }, { from: 2 })],
     captions: [
-      say(0.8, 7, 'The senators say the gods took him. Proculus Julius swears Romulus came to him as the god Quirinus.'),
-      aside(8.2, 6.9, 'Even then, Livy suspects, a few whispered that the senators had torn the king apart themselves.'),
+      say(0.8, 7, 'The gods took him, say the senators. Proculus Julius swears Romulus appeared to him as the god Quirinus.'),
+      aside(8.2, 6.9, 'Livy suspects a few were already whispering that the senators themselves had torn the king apart.'),
     ],
     sources: ['Livy 1.16.2-8', 'Plutarch, Romulus 27.5-28.3', 'Ovid, Fasti 2.499-512'],
     still: 9,
@@ -108,11 +107,10 @@ export const STORM: readonly Scene[] = [
       fx('smoke', [-3.4, 4.3, -2.3], { size: 0.6, rise: 0.7, wind: 0.35, amount: 0.3, height: 12 }),
       fx('smoke', [3.8, 3.9, -2.9], { size: 0.6, rise: 0.7, wind: 0.35, amount: 0.3, height: 12 }),
     ],
-    captions: lines(
-      0.8,
-      'On the Palatine, digging turns up the post-holes of huts, the oldest from about 1000 BCE.',
-      'Romans kept one thatched hut there as Romulus’s own, and for centuries mended it just as it was.',
-    ),
+    captions: [
+      say(0.8, 6.9, 'On the Palatine we find the holes left by the posts of huts. The oldest date to about 1000 BCE.'),
+      say(8.1, 7, "Romans called one of the thatched huts there Romulus's own. For centuries they repaired it just as it was."),
+    ],
     sources: ['T. J. Cornell, The Beginnings of Rome (1995), ch. 3', 'Dionysius of Halicarnassus 1.79.11', 'Vitruvius 2.1.5'],
     still: 14.2,
   }),
@@ -129,7 +127,7 @@ export const STORM: readonly Scene[] = [
       rod([0.02, 0.66, -2.01], 4, 3, { motion: { kind: 'float', speed: 0.12, amount: 0.05 } }),
     ],
     fx: [fx('glow', [0, 1.62, -2.4], { size: 6, colour: 'screen-hot', strength: 0.6, flicker: 0.15 })],
-    captions: [say(0.8, 7, 'One more Romulus is still to come. In 476 the last emperor in the west is a boy of that name.')],
+    captions: [say(0.8, 7, "There's another Romulus to come. In 476 a boy with that name is the last emperor in the west.")],
     sources: ['Jordanes, Romana 344', 'Anonymus Valesianus 8.37-38', 'Procopius, Wars 5.1.2-8'],
   }),
 ];

@@ -61,8 +61,8 @@ export const END: readonly Scene[] = [
     fx: [fx('glow', [31, 3.6, -108], { size: 4, colour: 'fire', strength: 0.55, flicker: 0.3 })],
     captions: [
       // the turn the chapter called another Nero waits for, before the end
-      say(0.6, 4.2, 'Suetonius calls him the darling of the human race.'),
-      say(5, 5.2, 'In September 81, on the road to the Sabine hills, he falls ill with a fever.'),
+      say(0.6, 4.2, "To Suetonius he's the darling of the human race."),
+      say(5, 5.2, 'On his way to the Sabine hills in September 81, Titus develops a fever.'),
     ],
     sources: ['Suetonius, Titus 1 and 10.1', 'Cassius Dio 66.26'],
   }),
@@ -85,8 +85,8 @@ export const END: readonly Scene[] = [
       fig({ kit: 'moon', v: { phase: 'full' } }, [420, 230, -260], { h: 18 }),
     ],
     captions: [
-      say(0.8, 7, 'He looks up at the sky and, Suetonius says, regrets just one thing he has done. He never says what.'),
-      say(8, 5, 'He dies at forty-one, in the farmhouse where his father died.'),
+      say(0.8, 7, "He looks up at the sky. Suetonius says there's just one thing he regrets doing. He never tells us what."),
+      say(8, 5, 'At forty-one Titus dies in the same farmhouse as his father.'),
     ],
     sources: ['Suetonius, Titus 10-11', 'Suetonius, Vespasian 24', 'Cassius Dio 66.26'],
   }),
@@ -118,8 +118,8 @@ export const END: readonly Scene[] = [
     ],
     fx: [fx('res-gestae', [0, 0, 0], { text: 'SENATVS|POPVLVSQVE ROMANVS|DIVO TITO DIVI VESPASIANI F|VESPASIANO AVGVSTO', y: 0.19, size: 0.03, first: 1.15, time: 6 }, { from: 0.4 })],
     captions: [
-      say(0.8, 6.8, 'The senate makes him a god and sets up an arch to him on the Sacred Way. It stands there still.'),
-      say(7.8, 6.4, 'Under its vault the triumph of 71 goes by, with the Temple’s lampstand, table and trumpets.'),
+      say(0.8, 6.8, 'The senate makes Titus a god. Its arch in his honor still stands on the Sacred Way.'),
+      say(7.8, 6.4, "Walk under the arch. In the triumph of 71 they carry the Temple's lampstand, table and trumpets."),
     ],
     sources: ['the Arch of Titus and its dedication (CIL VI 945)', 'Josephus, Jewish War 7.123-162', 'Suetonius, Titus 11'],
   }),

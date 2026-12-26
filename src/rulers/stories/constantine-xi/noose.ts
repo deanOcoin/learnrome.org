@@ -18,7 +18,7 @@ export const NOOSE: readonly Scene[] = [
   stage('fortress', 15, {
     chapter: 'The throat-cutter',
     into: { kind: 'dip', dur: 1 },
-    still: 9.5,
+    still: 10.9,
     set: {
       sky: { preset: 'afternoon', sun: { az: 58, el: 12 }, clouds: 0.35 },
       // seen from the Asian side: the strait, the fortress on the European shore and the hills of Thrace beyond
@@ -31,7 +31,14 @@ export const NOOSE: readonly Scene[] = [
       light: { from: 'right', strength: 1.05 },
     },
     // the fortress and the ship it stops, both inside a phone's frame
-    camera: { keys: [k(0, view([10, 3.2, 40], [-18, 30, -420], 36)), k(15, view([14, 2.8, 12], [-22, 32, -420], 34), 'inOut')], keep: [260, 80] },
+    camera: {
+      keys: [
+        k(0, view([10, 12, 40], [-18, 30, -420], 36)),
+        k(9.6, view([13, 22, 20], [-9, 24, -420], 30), 'inOut'),
+        k(15, view([14, 26, 12], [0, 20, -420], 28), 'inOut'),
+      ],
+      keep: [260, 80],
+    },
     cast: [
       // the shore's hills behind it to either side, each strip's end hidden behind its mass
       fig({ kit: 'far-hills', seed: 14 }, [-180, 0, -470], { h: 50 }),
@@ -39,7 +46,7 @@ export const NOOSE: readonly Scene[] = [
       // (the drawing's foot at the left stands where it always did, at x -113.5)
       fig('constantine-xi-fortress', [-22.5, 0, -420], { h: 70 }),
       // a merchant ship running down the strait toward the city, and the sultan's galleys by the shore
-      fig({ kit: 'merchant', seed: 3 }, keys<Vec3>([0, [70, 0, -240]], [15, [30, 0, -250]]), { h: 16, face: -1, motion: { kind: 'float', speed: 0.12, amount: 0.3 } }),
+      fig({ kit: 'merchant', seed: 3 }, keys<Vec3>([0, [70, 0, -240]], [10.6, [44, 0, -247]], [15, [39, 0, -249], 'out']), { h: 16, face: -1, motion: { kind: 'float', speed: 0.12, amount: 0.3 } }),
       fig({ kit: 'galley-ottoman', seed: 2 }, [-110, 0, -360], { h: 12, motion: { kind: 'float', speed: 0.1, amount: 0.2 } }),
       fig({ kit: 'galley-ottoman', seed: 5 }, [-150, 0, -380], { h: 11, face: -1, motion: { kind: 'float', speed: 0.1, amount: 0.2 } }),
     ],
@@ -47,12 +54,13 @@ export const NOOSE: readonly Scene[] = [
       // a warning shot from the shore battery, and its splash ahead of the ship
       fx('flash', [-22, 6, -410], { size: 26, strength: 1.1, decay: 0.5, colour: 'flame' }, { from: 9.6 }),
       fx('smoke', [-22, 6, -410], { size: 6, rise: 1.2, wind: 2, amount: 0.6, height: 40 }, { from: 9.6 }),
-      fx('splash', [30, 0, -235], { size: 6, drops: 50 }, { from: 10.6 }),
+      fx('splash', [30, 0, -235], { size: 8, drops: 50 }, { from: 10.6 }),
+      fx('ripples', [30, 0, -235], { size: 18, every: 1.3 }, { from: 10.7 }),
     ],
     captions: [
       title(0.8, 3.6, 'The Bosporus, 1452'),
-      say(1.4, 6.8, 'The new sultan, Mehmed II, is twenty. In four and a half months he builds a fortress on the Bosporus.'),
-      say(8.5, 6.4, 'Its guns can stop any ship bound for the city. The Turks call it Boğazkesen, the throat-cutter.'),
+      say(1.4, 6.8, 'Mehmed II, the new sultan, is twenty. In four and a half months his fortress rises on the Bosporus.'),
+      say(8.5, 6.4, 'The Turks call it Boğazkesen, the throat-cutter. Its guns can stop any ship sailing for the city.'),
     ],
     sources: ['Kritoboulos, History of Mehmed the Conqueror 1', 'Doukas, History (the fortress of 1452)', 'Nicolò Barbaro, Diary of the Siege of Constantinople (November 1452)'],
   }),
@@ -94,8 +102,8 @@ export const NOOSE: readonly Scene[] = [
     ],
     captions: [
       title(0.8, 3.6, 'Edirne, early 1453'),
-      say(1.4, 6.4, 'A founder named Orban offers to cast guns for the emperor. Constantine cannot pay what he asks.'),
-      say(8.4, 7, 'He goes to Mehmed instead. At its trial at Edirne, Doukas says, his great gun throws a stone a mile.'),
+      say(1.4, 6.4, "Orban offers to cast cannon for Constantine. The emperor can't pay the gunmaker's price."),
+      say(8.4, 7, 'Orban goes to Mehmed. At a test firing in Edirne, Doukas says, his great gun hurls a stone a mile.'),
     ],
     sources: ['Doukas, History (Orban and the great gun)', 'Kritoboulos, History of Mehmed the Conqueror 1', 'Laonikos Chalkokondyles, Histories 8'],
   }),
@@ -119,8 +127,8 @@ export const NOOSE: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.8, 6.6, 'Sixty oxen drag the great gun from Edirne, Doukas says, with hundreds of men to steady it.'),
-      say(8, 7, 'In April 1453 the army camps before the land walls, and the fleet sails up from Gallipoli.'),
+      say(0.8, 6.6, 'From Edirne sixty oxen pull the gun, Doukas says. Hundreds of men keep it steady on the road.'),
+      say(8, 7, 'From Gallipoli the fleet sails up in April 1453. The army makes camp outside the land walls.'),
     ],
     sources: ['Doukas, History (the gun brought from Edirne)', 'Nicolò Barbaro, Diary of the Siege of Constantinople (2-12 April 1453)', 'Kritoboulos, History of Mehmed the Conqueror 1'],
   }),

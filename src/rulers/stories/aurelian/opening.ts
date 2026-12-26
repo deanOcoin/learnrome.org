@@ -13,7 +13,7 @@ export const OPENING: readonly Scene[] = [
     set: FIELD,
     camera: struck(7.4),
     cast: [fig({ kit: 'aurelian-head', v: { who: 'aurelian', legend: 'own' } }, [0, 0, 0], { h: 3.9, flat: true })],
-    captions: [say(0.6, 6.4, 'Aurelian on his everyday coin, bronze washed in silver, his head in the sun’s crown of rays.')],
+    captions: [say(0.6, 6.4, "A thin wash of silver covers this common bronze coin. Aurelian wears the sun's crown of rays.")],
     sources: ['Roman Imperial Coinage V.1, Aurelian', 'Alaric Watson, Aurelian and the Third Century (1999)'],
   }),
 
@@ -30,7 +30,7 @@ export const OPENING: readonly Scene[] = [
       legend('restitutor', [0, 0, 0.02], 3.9),
       legend('xxi', [0, -1.5, 0.02], 1.4, 'line'),
     ],
-    captions: [say(0.5, 6.8, 'The back calls him *restitutor orbis*, restorer of the world. In 270 the world is in three pieces.')],
+    captions: [say(0.5, 6.8, "Turn it over. He's *restitutor orbis*, restorer of the world. In 270 that world lies in three pieces.")],
     sources: ['Roman Imperial Coinage V.1, Aurelian (the RESTITVTOR ORBIS reverses)', 'Alaric Watson, Aurelian and the Third Century (1999)'],
   }),
 
@@ -51,8 +51,8 @@ export const OPENING: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.6, 'Gaul and Britain obey an emperor of their own at Trier, with his own senate and consuls.'),
-      say(7.6, 6.8, 'The east, and Egypt’s grain with it, is ruled from Palmyra by a queen, Zenobia, for her young son.'),
+      say(0.6, 6.6, 'In Trier an emperor with his own senate and consuls rules Gaul and Britain.'),
+      say(7.6, 6.8, 'From Palmyra, Queen Zenobia governs the east for her young son. Egypt and its grain are in her hands.'),
     ],
     // both pieces lit and named, and Rome between them
     still: 13.4,

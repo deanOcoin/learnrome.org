@@ -23,6 +23,7 @@ const GRANDSON: ArtRef = { kit: 'citizen', seed: 61 };
 export const HEIR: readonly Scene[] = [
   globe('general', 14.5, {
     chapter: 'The reluctant heir',
+    still: 13.5,
     year: keys([0, -15], [4, -12], [7.5, -9], [10.5, 4], [12, 6]),
     roman: keys([0, 'second-settlement-23bce'], [3.2, 'danube-frontier-16bce'], [7.5, 'germania-campaigns-12bce']),
     shots: [k(0, { at: [11.5, 46.6], d: 0.5 }), k(7.5, { at: [12, 48.8], d: 0.52 }, 'inOut'), k(14.5, { at: [15.4, 46.2], d: 0.44 }, 'inOut')],
@@ -45,8 +46,8 @@ export const HEIR: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.2, 'He is born in 42 BCE. When he is three, his mother Livia marries Octavian, the future Augustus.'),
-      say(7.4, 6.8, 'He fights Augustus’s wars for twenty years: the Alps, Pannonia, Germany, the revolt in Illyricum.'),
+      say(0.6, 6.2, "Tiberius is born in 42 BCE. He's three when his mother Livia marries Octavian, the future Augustus."),
+      say(7.4, 6.8, 'He fights for Augustus for twenty years in the Alps, Pannonia and Germany and against rebels in Illyricum.'),
     ],
     sources: ['Velleius Paterculus 2.94-97 and 2.104-115', 'Suetonius, Tiberius 4-9 and 16-20', 'Cassius Dio 54.22, 54.31, 55.6-8 and 55.28-56.17'],
   }),
@@ -76,8 +77,8 @@ export const HEIR: readonly Scene[] = [
       ...ground('grass', -2.6, 4),
     ],
     captions: [
-      say(0.8, 6.4, 'Augustus makes him divorce Vipsania, the wife he loves, and marry the emperor’s own daughter, Julia.'),
-      say(7.6, 6.8, 'In 6 BCE, at the top of his career, he leaves for Rhodes and sits in on lectures like a private man.'),
+      say(0.8, 6.4, "He loves Vipsania. Augustus forces him to divorce her and marry Julia, the emperor's daughter."),
+      say(7.6, 6.8, "In 6 BCE, at his career's height, he leaves for Rhodes. He attends lectures like a private citizen."),
     ],
     sources: ['Suetonius, Tiberius 7.2-3 and 10-13', 'Cassius Dio 55.9', 'Velleius Paterculus 2.99'],
     still: 11,
@@ -104,7 +105,7 @@ export const HEIR: readonly Scene[] = [
       ...ground('floor', -2.6, 5),
     ],
     captions: [
-      say(0.8, 5.8, 'He is let home in 2 CE. By 4 CE both of Augustus’s grandsons, the chosen heirs, are dead.'),
+      say(0.8, 5.8, "He's allowed home in 2 CE. By 4 CE both grandsons Augustus chose as heirs have died."),
       quote(6.9, 4.5, 'I do this for the sake of the state.', 'Augustus, adopting Tiberius in 4 CE (Velleius Paterculus 2.104)'),
     ],
     sources: ['Velleius Paterculus 2.103-104', 'Suetonius, Tiberius 15 and 21', 'Cassius Dio 55.10a-13'],

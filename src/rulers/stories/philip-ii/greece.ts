@@ -63,8 +63,8 @@ export const GREECE: readonly Scene[] = [
     lit: [{ target: { polity: 'argead-macedon' }, from: 0, ink: 'accent' }],
     names: 'story',
     captions: [
-      say(0.6, 6.4, 'In 352 he wins Thessaly. In 348 Olynthus is betrayed to him; he razes it and sells its people.'),
-      say(7.3, 5.9, 'At Athens Demosthenes warns for years against him, in speeches called the *Philippics*.'),
+      say(0.6, 6.4, 'In 352 he wins Thessaly. Olynthus is betrayed to him in 348. He levels it and sells its people.'),
+      say(7.3, 5.9, 'For years Demosthenes warns Athens about Philip. We call his speeches the *Philippics*.'),
     ],
     still: 9.8,
     sources: ['Diodorus 16.34-35, 16.52-53 and 16.74-77', 'Demosthenes, Philippics 1-3 and Olynthiacs', 'Justin 8.2-3'],
@@ -92,8 +92,8 @@ export const GREECE: readonly Scene[] = [
     fx: [fx('dust-cloud', keys<Vec3>([0, [15, 0, -10.6]], [CHARGE, [15, 0, -10.6]], [HIT + 1.4, [2, 0, -10.6], 'out']), { width: 9, size: 2, amount: 0.45, drift: -1 })],
     captions: [
       title(0.6, 3.4, 'Chaeronea, 338 BCE'),
-      say(0.8, 5.4, 'Athens and Thebes stand together at last, and meet him at Chaeronea in Boeotia.'),
-      say(6.4, 6.0, 'His son Alexander, eighteen, leads the left wing against the Thebans, and breaks them.'),
+      say(0.8, 5.4, 'Athens and Thebes finally join forces at Chaeronea in Boeotia to face him.'),
+      say(6.4, 6.0, 'His son Alexander commands the left wing. At eighteen he breaks the Thebans.'),
     ],
     still: 11.2,
     sources: ['Diodorus 16.85-86', 'Plutarch, Alexander 9.2-3 and Demosthenes 20', 'Polyaenus, Stratagems 4.2.2'],
@@ -129,9 +129,9 @@ export const GREECE: readonly Scene[] = [
       fig('philip-ii-lion', [-0.6, 0, -5.4], { h: 6.4, show: [k(0, 0), ...fadeIn(LION + 0.6, 1.4)] }),
     ],
     captions: [
-      say(0.6, 5.6, 'The Sacred Band dies where it stands. Seeing the dead, Plutarch says, Philip weeps.'),
+      say(0.6, 5.6, 'The Sacred Band dies where it stands. Plutarch says Philip weeps at the sight.'),
       quote(6.4, 4.6, 'Perish those who suspect these men did or suffered anything shameful.', 'Philip as Plutarch tells it (Pelopidas 18)'),
-      say(11.2, 4.4, 'A stone lion is set over their grave. It still stands there.'),
+      say(11.2, 4.4, 'The stone lion they raised over the grave still stands.'),
     ],
     still: 8,
     sources: ['Plutarch, Pelopidas 18.5', 'Diodorus 16.86.5-6', 'Pausanias 9.40.10'],
@@ -154,8 +154,8 @@ export const GREECE: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.2, 'At Corinth in 337 the Greek cities swear to keep the peace and follow him in a war on Persia.'),
-      say(7.0, 4.6, 'Only Sparta stays out. In 336 his advance guard crosses into Asia.'),
+      say(0.6, 6.2, 'At Corinth in 337 the Greek cities pledge peace among themselves and war on Persia under Philip.'),
+      say(7.0, 4.6, 'Sparta alone holds out. In 336 his first troops cross into Asia.'),
     ],
     // the crossing drawn and Persia lit
     still: 10.6,

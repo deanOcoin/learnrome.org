@@ -66,10 +66,15 @@ export function camp(lit = true): { cast: CastSpec[]; fx: FxSpec[] } {
       fig({ ...LEGION, seed: 3 }, [0.6, 0, -12.4], { pose: 'stand', face: -1 }),
       fig({ kit: 'tent', seed: 2 }, [7.2, 0, -15]),
       fig({ ...LEGION, seed: 8 }, [5.6, 0, -27.5], { pose: 'stand', face: -1 }),
+      // through the tent flap, the watch passes behind the men at the nearest fire
+      ...(lit ? [fig({ ...LEGION, seed: 13 }, [-9.8, 0, -22], { pose: 'march', motion: { kind: 'march', speed: 1, dir: [1, 0, 0] } })] : []),
       ...(lit ? fires.map((p, i) => fig({ kit: 'campfire', seed: i + 1 }, p, { pose: 'burn' })) : []),
       army(LEGION, [-4.5, 0, -19.6], 3, { kind: 'stand', pose: 'sit', shape: 'line', gap: [1.1, 1], seed: 31, variants: legion(3, 30) }),
     ],
-    fx: lit ? fires.map((p) => fx('glow', [p[0], 0.9, p[2]], { size: 5, colour: 'fire', strength: 0.7, flicker: 0.45 })) : [],
+    fx: lit ? [
+      ...fires.map((p) => fx('glow', [p[0], 0.9, p[2]], { size: 5, colour: 'fire', strength: 0.7, flicker: 0.45 })),
+      fx('smoke', [fires[0][0], 0.65, fires[0][2]], { size: 0.45, height: 4, rise: 0.52, wind: 0.22, amount: 0.3 }),
+    ] : [],
   };
 }
 

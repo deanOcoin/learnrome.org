@@ -47,7 +47,7 @@ export const END: readonly Scene[] = [
       army({ kit: 'guard-late', v: { shield: 'imperial-purple' } }, [4.65, 0, -9.8], 2, { kind: 'stand', shape: 'line', gap: [0.75, 0], pose: 'stand', face: -1, seed: 203 }),
     ],
     captions: [
-      say(0.8, 6.6, 'Eugenius is beheaded. Four months later, in January 395, Theodosius falls ill and dies at Milan.'),
+      say(0.8, 6.6, 'They behead Eugenius. Four months later, in January 395, Theodosius falls ill in Milan and dies.'),
       quote(7.8, 5.6, 'I loved a man who valued one who rebuked him more than one who flattered him.', 'Ambrose, at the funeral (On the Death of Theodosius 34)'),
     ],
     sources: ['Ambrose, On the Death of Theodosius 33-35', 'Socrates, Church History 5.25-26', 'Zosimus 4.58-59'],
@@ -68,8 +68,8 @@ export const END: readonly Scene[] = [
     names: 'story',
     still: 10.4,
     captions: [
-      say(0.6, 6.6, 'His sons share the empire: Arcadius, seventeen, at Constantinople, and Honorius, ten, in the west.'),
-      say(7.6, 5.8, 'It is one empire with two emperors, as often before. No one ever rules both halves again.'),
+      say(0.6, 6.6, 'His sons take over. Arcadius is seventeen and rules from Constantinople. Honorius is ten and rules the west.'),
+      say(7.6, 5.8, 'Rome has often had two emperors sharing one empire. No one will rule both halves again.'),
     ],
     sources: ['Zosimus 4.59 and 5.1', 'Claudian, Against Rufinus 2', 'Peter Heather, The Fall of the Roman Empire (2005)'],
   }),
@@ -85,7 +85,7 @@ export const END: readonly Scene[] = [
       keep: [11, 11],
     },
     cast: baseRelief('tribute'),
-    captions: [say(0.8, 6.6, 'On another face of his base, barbarians from beyond the frontiers kneel before him with gifts.')],
+    captions: [say(0.8, 6.6, 'On another face of the base, men from beyond the frontier kneel with gifts. Romans called them barbarians.')],
     sources: ['The obelisk of Theodosius, Istanbul (At Meydani), and the reliefs of its base', 'Gerda Bruns, Der Obelisk und seine Basis auf dem Hippodrom zu Konstantinopel (1935)'],
   }),
 ];

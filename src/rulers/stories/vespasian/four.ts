@@ -30,7 +30,7 @@ export const FOUR: readonly Scene[] = [
     set: FIELD,
     camera: struck(7),
     cast: [fig(head('galba'), [0, 0, 0], { h: 3.9, flat: true })],
-    captions: [say(0.5, 6.4, 'Nero dies in June 68. Galba, the old governor of Spain, lasts seven months. The guard kills him.')],
+    captions: [say(0.5, 6.4, "Nero dies in June 68. Galba, Spain's elderly governor, rules seven months before the guard kills him.")],
     sources: ['Tacitus, Histories 1.4-49', 'Suetonius, Galba 10-23', 'Plutarch, Galba'],
   }),
 
@@ -39,7 +39,7 @@ export const FOUR: readonly Scene[] = [
     set: FIELD,
     camera: struck(6.6),
     cast: [fig(head('otho'), [0, 0, 0], { h: 3.9, flat: true })],
-    captions: [say(0.4, 6.2, 'Otho, who bought the guard, lasts three months. When the Rhine legions win, he kills himself.')],
+    captions: [say(0.4, 6.2, 'Otho buys the guard and rules three months. Defeated by the Rhine legions, he kills himself.')],
     sources: ['Tacitus, Histories 1.71-2.49', 'Suetonius, Otho 6-11', 'Plutarch, Otho'],
   }),
 
@@ -50,7 +50,7 @@ export const FOUR: readonly Scene[] = [
     cast: [fig(head('vitellius'), [0, 0, 0], { h: 3.9, flat: true })],
     // the senate grants him everything in April; the east swears to Vespasian on 1 July, before
     // Vitellius has even reached Rome, so nothing here may put the east after the summer
-    captions: [say(0.4, 6.2, 'Vitellius, the Rhine legions’ man, rules from April. The eastern legions want their own.')],
+    captions: [say(0.4, 6.2, 'April brings Vitellius to power, backed by the Rhine legions. The eastern legions want their own man.')],
     sources: ['Tacitus, Histories 2.55-3.86', 'Suetonius, Vitellius 7-17'],
   }),
 
@@ -85,8 +85,8 @@ export const FOUR: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.2, 'On 1 July 69 the legions in Egypt swear to Vespasian. Judaea and Syria follow within two weeks.'),
-      say(7.2, 6.6, 'The Danube legions invade Italy for him, beat Vitellius’s army at Bedriacum and take Rome in December.'),
+      say(0.6, 6.2, "Egypt's legions swear to Vespasian on 1 July 69. Within two weeks Judaea and Syria join them."),
+      say(7.2, 6.6, 'His Danube legions invade Italy, defeat the army of Vitellius at Bedriacum and take Rome in December.'),
     ],
     still: 12.2,
     sources: ['Tacitus, Histories 2.74-86 and 3.1-86', 'Suetonius, Vespasian 6-7', 'Josephus, Jewish War 4.601-618'],
@@ -117,8 +117,8 @@ export const FOUR: readonly Scene[] = [
     ],
     captions: [
       title(0.4, 3.4, 'Alexandria, 70'),
-      say(0.8, 6.6, 'At Alexandria a blind man and a man with a crippled hand beg him to heal them. He laughs, then tries.'),
-      say(7.8, 6.6, 'The blind man sees and the hand works, Tacitus says. He adds that eyewitnesses still swear to it.'),
+      say(0.8, 6.6, 'At Alexandria a blind man and another with a crippled hand beg for healing. Vespasian laughs, then tries.'),
+      say(7.8, 6.6, "The blind man sees. The other man's hand works. Tacitus says eyewitnesses still swear it happened."),
     ],
     still: 9.4,
     sources: ['Tacitus, Histories 4.81-82', 'Suetonius, Vespasian 7.2-3', 'Cassius Dio 66.8'],

@@ -48,8 +48,8 @@ export const MASTER: readonly Scene[] = [
       fig('cavalry', keys<Vec3>([7.2, [20, 0, -19]], [14, [-10.6, 0, -19], 'linear']), { face: -1, pose: 'gallop', motion: { kind: 'gallop', speed: 4.5 }, from: 7.2 }),
     ],
     captions: [
-      say(0.8, 6.6, 'He rebuilds the burned Capitol, and on the Palatine the palace emperors will live in for 300 years.'),
-      say(7.8, 6, 'He watches his governors so closely that, Suetonius admits, they were never more honest or just.'),
+      say(0.8, 6.6, 'He rebuilds the Capitol after the fire. His palace on the Palatine will house emperors for 300 years.'),
+      say(7.8, 6, "He watches the governors closely. Even Suetonius admits they've never been more honest or just."),
     ],
     still: 9.5,
     sources: ['Suetonius, Domitian 5 and 8.2', 'Martial, Epigrams 8.36', 'Statius, Silvae 4.2'],
@@ -88,7 +88,7 @@ export const MASTER: readonly Scene[] = [
     captions: [
       quote(0.8, 4.6, 'Our master and god orders this done.', "a letter he sent out in his officials' names as Suetonius gives it (Domitian 13)"),
       // the letter is Suetonius's word alone: nothing of his own that survives uses the title
-      aside(5.8, 6, 'The poet Martial flatters him with it. No surviving coin or inscription of his uses it.'),
+      aside(5.8, 6, 'The poet Martial uses it to flatter him. No surviving coin or inscription of his bears it.'),
     ],
     still: 8.5,
     sources: ['Suetonius, Domitian 13', 'Martial, Epigrams 5.8 and 10.72', 'Cassius Dio 67.4.7', 'Brian W. Jones, The Emperor Domitian (1992)'],
@@ -119,9 +119,9 @@ export const MASTER: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.2, 'In 83 he leads an army over the Rhine himself, and closes the gap to the Danube with forts.'),
-      say(7.4, 6.8, 'In 85 the Dacians cross the Danube and kill a governor. Then their new king, Decebalus, destroys an army.'),
-      say(14.4, 5.6, 'In 89 Domitian makes peace, and pays Decebalus every year. Trajan will come for him.'),
+      say(0.6, 6.2, 'In 83 he leads troops across the Rhine himself. Forts close the gap to the Danube.'),
+      say(7.4, 6.8, 'In 85 Dacians cross the Danube and kill a governor. Their new king Decebalus then wipes out an army.'),
+      say(14.4, 5.6, 'Domitian buys peace in 89 with yearly payments to Decebalus. Trajan will come for him.'),
     ],
     still: 13,
     sources: ['Suetonius, Domitian 6', 'Cassius Dio 67.3.5, 67.6-7 and 67.10', 'Frontinus, Stratagems 1.3.10', 'Jordanes, Getica 76-78'],

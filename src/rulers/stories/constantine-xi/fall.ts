@@ -79,8 +79,8 @@ export const FALL: readonly Scene[] = [
     captions: [
       title(0.8, 3.6, 'Hagia Sophia, 28 May 1453'),
       // only Leonard (and those who copied him) tells of a service here; Philippides and Hanak doubt it
-      say(1.4, 7, 'On the last evening, Leonard of Chios says, Greeks and Latins, long at odds, pray together in the church.'),
-      say(8.8, 6.6, 'The emperor prays there and, as later accounts tell it, asks the forgiveness of everyone present.'),
+      say(1.4, 7, 'Greeks and Latins, long divided, pray side by side here on the last evening, Leonard of Chios says.'),
+      say(8.8, 6.6, 'Constantine prays there. Later accounts say he asks everyone in the church to forgive him.'),
     ],
     sources: [
       'Leonard of Chios, Letter to Pope Nicholas V (1453)',
@@ -139,8 +139,8 @@ export const FALL: readonly Scene[] = [
     ],
     captions: [
       title(0.8, 3.8, 'The gate of St Romanus, 29 May, before dawn'),
-      say(1.6, 6.8, 'In the dark the attack comes in three waves, one after another, against the broken walls.'),
-      say(9.2, 6.8, 'Near dawn Giustiniani is badly wounded. He is carried to a ship, and many of his men go with him.'),
+      say(1.6, 6.8, 'In the dark, wave after wave strikes the broken walls. Three times the attackers come on.'),
+      say(9.2, 6.8, 'Near dawn they carry Giustiniani, badly wounded, down to a ship. Many of his men leave with him.'),
     ],
     sources: ['Nicolò Barbaro, Diary of the Siege of Constantinople (29 May 1453)', 'Leonard of Chios, Letter to Pope Nicholas V (1453)', 'Kritoboulos, History of Mehmed the Conqueror 1', 'Doukas, History (the last assault)'],
   }),
@@ -186,10 +186,10 @@ export const FALL: readonly Scene[] = [
       fx('flash', [-40, 18, -80], { size: 30, strength: 0.6, decay: 0.6, colour: 'flame' }, { from: 10.5 }),
     ],
     captions: [
-      say(0.8, 5, 'Ottoman flags appear on a tower. Janissaries are inside the walls.'),
-      say(6.1, 5, 'The emperor is last seen near the gate of St Romanus, fighting on foot.'),
+      say(0.8, 5, 'Ottoman flags fly from a tower. The Janissaries have broken in.'),
+      say(6.1, 5, 'Constantine is last seen fighting on foot near the gate of St Romanus.'),
       // the accounts differ (Barbaro heard that he hanged himself); most have him fall fighting
-      say(11.4, 5.6, 'Most accounts say he dies in the fighting. His body is never surely found.'),
+      say(11.4, 5.6, 'Most accounts have him fall in battle. Nobody can identify his body for certain.'),
     ],
     sources: ['George Sphrantzes, Chronicle 35', 'Nicolò Barbaro, Diary of the Siege of Constantinople (29 May 1453)', 'Doukas, History (the fall of the city)', 'Donald M. Nicol, The Immortal Emperor (1992)'],
   }),

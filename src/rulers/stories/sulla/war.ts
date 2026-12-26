@@ -57,8 +57,8 @@ export const WAR: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.4, "He beats the king's armies at Chaeronea, then lets Mithridates off lightly to get home to Italy."),
-      say(7.4, 4.8, 'In 83 he lands at Brundisium and marches on Rome for the second time.'),
+      say(0.6, 6.4, "Sulla beats the king's armies at Chaeronea. He gives Mithridates easy terms to get back to Italy quickly."),
+      say(7.4, 4.8, 'In 83 he lands at Brundisium. For a second time he marches on Rome.'),
     ],
     sources: ['Plutarch, Sulla 16-24 and 27-29', 'Appian, Civil Wars 1.79-93', 'Appian, Mithridatic Wars 41-58', 'Velleius Paterculus 2.24-27'],
   }),
@@ -104,8 +104,8 @@ export const WAR: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.8, 'The Colline Gate, November 82 BCE'),
-      say(0.8, 6.6, 'The last army against him, Marians and Samnites, attacks Rome itself. The fighting runs into the night.'),
-      say(7.8, 6.8, 'His own wing breaks. He prays to the gold Apollo he carries, Plutarch says. On the right, Crassus wins.'),
+      say(0.8, 6.6, 'His last opponents, Marians and Samnites, strike at Rome itself. They fight on into the night.'),
+      say(7.8, 6.8, "Sulla's wing gives way. He prays to the gold Apollo he carries, says Plutarch. Crassus wins on the right."),
     ],
     sources: ['Appian, Civil Wars 1.93', 'Plutarch, Sulla 29-30', 'Velleius Paterculus 2.27'],
     still: 6,
@@ -132,8 +132,8 @@ export const WAR: readonly Scene[] = [
       fig('sulla-hold-finger', [0, 0.02, -1], { on: 'camera', h: 0.9 }),
     ],
     captions: [
-      say(0.8, 6.6, 'The lists go up. Each killer is paid two talents a head, Plutarch says, even a slave who kills his master.'),
-      say(7.6, 6.6, 'Soon names are added for their land and money. A quiet man, Quintus Aurelius, finds his own.'),
+      say(0.8, 6.6, 'The lists go up. Plutarch says even slaves who kill their masters earn the fee, two talents a head.'),
+      say(7.6, 6.6, 'Soon wealth or land can put you on the list. Quintus Aurelius, a quiet man, finds his name there.'),
       quote(14.4, 4.6, 'Poor me. My Alban estate is hunting me.', 'Quintus Aurelius, at the board. He is killed a few steps on (Plutarch, Sulla 31)'),
     ],
     sources: ['Plutarch, Sulla 31', 'Appian, Civil Wars 1.95-96', 'Cicero, For Sextus Roscius 21 and 126', 'Velleius Paterculus 2.28'],

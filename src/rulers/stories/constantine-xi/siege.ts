@@ -95,8 +95,8 @@ export const SIEGE: readonly Scene[] = [
     ],
     captions: [
       title(0.8, 3.6, 'The land walls, April 1453'),
-      say(1.4, 6.8, 'The guns fire every day. The great one is slow, but its stones bring down whole stretches of wall.'),
-      say(9.4, 6.8, 'Each night the defenders fill the gaps with earth, timber and barrels, and fight from the wreck.'),
+      say(1.4, 6.8, 'The guns pound the city every day. The great gun fires slowly. Its stones knock down whole lengths of wall.'),
+      say(9.4, 6.8, 'At night men pack the gaps with earth, timber and barrels. By day they fight from the ruins.'),
     ],
     sources: ['Nicolò Barbaro, Diary of the Siege of Constantinople (April 1453)', 'Leonard of Chios, Letter to Pope Nicholas V (1453)', 'Kritoboulos, History of Mehmed the Conqueror 1'],
   }),
@@ -117,8 +117,8 @@ export const SIEGE: readonly Scene[] = [
       },
     },
     captions: [
-      say(0.8, 7, 'The emperor has his friend Sphrantzes count the men who can fight, and keep the number secret.'),
-      aside(8.2, 6.6, 'Giovanni Giustiniani, a Genoese captain, has brought 700 men. The emperor gives him the land walls.'),
+      say(0.8, 7, 'Constantine asks his friend Sphrantzes to count the men fit to fight and tell no one else.'),
+      aside(8.2, 6.6, 'A Genoese captain, Giovanni Giustiniani, brings 700 men. Constantine puts him in charge of the land walls.'),
     ],
     sources: ['George Sphrantzes, Chronicle 35', 'Leonard of Chios, Letter to Pope Nicholas V (1453)', 'Nicolò Barbaro, Diary of the Siege of Constantinople (January 1453)'],
   }),
@@ -152,8 +152,8 @@ export const SIEGE: readonly Scene[] = [
     ],
     captions: [
       title(0.8, 3.4, 'The Golden Horn'),
-      say(1.4, 6.2, "A great chain on floating logs closes the city's harbor, from its sea wall across to Galata."),
-      say(8, 5.6, 'The Ottoman fleet attacks it in April and cannot break through.'),
+      say(1.4, 6.2, 'A great chain runs from the sea wall to Galata. Floating logs hold it across the harbor.'),
+      say(8, 5.6, 'In April the Ottoman fleet tries to break through. The chain holds.'),
     ],
     sources: ['Nicolò Barbaro, Diary of the Siege of Constantinople (April 1453)', 'Kritoboulos, History of Mehmed the Conqueror 1', 'George Sphrantzes, Chronicle 35'],
   }),
@@ -189,8 +189,8 @@ export const SIEGE: readonly Scene[] = [
     ],
     captions: [
       title(0.8, 3.4, 'Galata, 22 April 1453'),
-      say(1.4, 7, 'Mehmed cannot break the chain, so he goes round it, on a greased timber road over the hill behind Galata.'),
-      say(8.8, 6.8, 'Some sixty-seven ships go over, Kritoboulos says, crews at the oars and sails set, as if at sea.'),
+      say(1.4, 7, 'Mehmed takes his ships around the chain. A road of greased timbers runs over the hill behind Galata.'),
+      say(8.8, 6.8, 'Some sixty-seven ships cross that hill, Kritoboulos says, sails set and men at the oars as if at sea.'),
     ],
     sources: ['Kritoboulos, History of Mehmed the Conqueror 1', 'Nicolò Barbaro, Diary of the Siege of Constantinople (22 April 1453)', 'Doukas, History (the ships taken over land)'],
   }),

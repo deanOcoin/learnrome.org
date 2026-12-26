@@ -29,7 +29,7 @@ export const BROTHERS: readonly Scene[] = [
       fig({ kit: 'lampstand', v: { kind: 'candelabrum' } }, [1.7, 0, Z - 0.8], { pose: 'still' }),
       // Caracalla on his side, his back to his brother; then he too comes to her, and is there, standing,
       // when his centurions come in (Dio: Geta went in with him)
-      fig(CARACALLA, [-3.1, 0, Z], { face: -1, to: GETA_TURN }),
+      fig(CARACALLA, [-3.1, 0, Z], { face: -1, to: GETA_TURN + 0.25 }),
       fig(CARACALLA, keys<Vec3>([GETA_TURN, [-3.1, 0, Z]], [GETA_THERE, [-1.05, 0, Z + 0.3], 'inOut']), {
         from: GETA_TURN,
         face: 1,
@@ -42,7 +42,7 @@ export const BROTHERS: readonly Scene[] = [
         motion: { kind: 'walk', speed: 1.8 },
       }),
       // Geta on his, turned away; then he comes to her, and kneels by her when the centurions come
-      fig(GETA, [3.1, 0, Z], { face: 1, to: GETA_TURN }),
+      fig(GETA, [3.1, 0, Z], { face: 1, to: GETA_TURN + 0.25 }),
       fig(GETA, keys<Vec3>([GETA_TURN, [3.1, 0, Z]], [GETA_THERE, [1.15, 0, Z + 0.3], 'inOut']), {
         from: GETA_TURN,
         face: -1,
@@ -72,9 +72,9 @@ export const BROTHERS: readonly Scene[] = [
     fx: [erased('IVLIAE AVGVSTAE|MATRI AVGG|ET CASTRORVM', { line: -1, y: 0.235, size: 0.05 })],
     captions: [
       title(0.6, 3.2, 'Rome, December 211'),
-      say(1.0, 6.6, 'Their father died in Britain in February and left the empire to both sons. They split the palace in two.'),
-      say(7.8, 5.8, 'Caracalla asks their mother, Julia Domna, to call them both to her rooms to make peace.'),
-      say(13.8, 5, 'Centurions burst in. Geta runs to his mother, and dies in her arms, Dio says.'),
+      say(1.0, 6.6, 'In February their father died in Britain, leaving both sons the empire. They split the palace in two.'),
+      say(7.8, 5.8, 'Caracalla asks Julia Domna, their mother, to bring them to her rooms for peace talks.'),
+      say(13.8, 5, 'Centurions rush in. Dio says Geta runs to his mother and dies in her arms.'),
     ],
     sources: ['Cassius Dio 77.15.2 and 78.2.1-5', 'Herodian 4.1.5 and 4.4.3'],
   }),
@@ -106,9 +106,9 @@ export const BROTHERS: readonly Scene[] = [
       }),
     ],
     captions: [
-      say(0.8, 6.4, 'Julia is forbidden to weep for him. Dio says some 20,000 of Geta’s people are put to death.'),
-      say(7.6, 6.6, 'On their father’s arch in the Forum, the line with Geta’s name is cut out and new words put in.'),
-      aside(14.4, 4.4, 'The new words call father and son the best and bravest of princes.'),
+      say(0.8, 6.4, "Julia is forbidden to cry for him. Dio says some 20,000 of Geta's followers are killed."),
+      say(7.6, 6.6, "Look at their father's arch in the Forum. Masons cut out the line naming Geta and carve another."),
+      aside(14.4, 4.4, 'Father and son now stand together as the best and bravest of princes.'),
     ],
     sources: ['Cassius Dio 78.2.5-6, 78.4.1 and 78.12.5-6', 'Herodian 4.6.1-3', 'The Arch of Septimius Severus, Rome (203), CIL VI 1033'],
   }),

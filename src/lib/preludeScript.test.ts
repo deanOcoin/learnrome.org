@@ -38,6 +38,14 @@ describe("the opening's film", () => {
     for (const f of frames) if (f.frame.roman) expect(EVENTS.find((e) => e.id === f.frame.roman)!.year).toBeLessThanOrEqual(f.year);
   });
 
+  it('lets the last advance finish before bringing up the full borders', () => {
+    const settled = frames.find((f) => !f.frame.flowing)!;
+    const arrival = frames.find((f) => f.frame.roman === PRELUDE_ENDS_ON)!;
+    expect(settled.t - arrival.t).toBeGreaterThanOrEqual(0.57);
+    expect(settled.t).toBeLessThan(19);
+    expect(frames.filter((f) => f.t >= settled.t).every((f) => !f.frame.flowing)).toBe(true);
+  });
+
   it('begins where the camera stands and keeps to what the camera can do', () => {
     expect(film.shots[0].view).toBe(start);
     for (const s of film.shots) {

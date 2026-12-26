@@ -1,4 +1,4 @@
-import { army, crowd, fig, globe, k, lines, say, stage } from '../../../stage/dsl';
+import { army, crowd, fig, globe, k, say, stage } from '../../../stage/dsl';
 import type { Scene } from '../../../stage/script';
 import { COLOGNE, EDESSA, PALMYRA, rock, ROME } from './look';
 
@@ -22,11 +22,10 @@ export const AFTER: readonly Scene[] = [
       army({ kit: 'persian', v: { immortal: true } }, [5.8, 0, -4.2], 4, { kind: 'stand', pose: 'stand', shape: 'line', gap: [1.1, 1], face: -1, seed: 13 }),
       fig('valerian-footstool', [0.2, 0, -1.6]),
     ],
-    captions: lines(
-      0.8,
-      'Lactantius, a Christian writing over fifty years later, says Shapur used him as a step to mount his horse.',
-      'When he died, he adds, his skin was dyed red and hung in a temple. It is a tale of a persecutor punished.',
-    ),
+    captions: [
+      say(0.8, 7, 'Over fifty years later Lactantius, a Christian, says Shapur stepped on Valerian to mount his horse.'),
+      say(8.2, 7, "In his tale of a persecutor punished, Valerian's skin is dyed red after death and hung in a temple."),
+    ],
     still: 10,
     sources: ['Lactantius, On the Deaths of the Persecutors 5', 'Eutropius 9.7'],
   }),
@@ -52,8 +51,8 @@ export const AFTER: readonly Scene[] = [
       fig({ kit: 'persian', seed: 12 }, [5.2, 0, 4.6], { pose: 'stand', face: -1 }),
     ],
     captions: [
-      say(0.8, 7, 'His men are marched east and put to work. A dam at Shushtar is still called Band-e Qaisar, Caesar’s dam.'),
-      say(8.3, 5, 'Valerian dies a prisoner, when and how no one knows.'),
+      say(0.8, 7, "His men march east to forced labor. At Shushtar a dam still bears the name Band-e Qaisar, Caesar's dam."),
+      say(8.3, 5, "Valerian dies in captivity. We don't know when or how."),
     ],
     still: 9,
     sources: ['Shapur I, inscription on the Kaaba of Zoroaster (the deportations)', 'al-Tabari, History of the Prophets and Kings (the Shushtar dam)', 'Eutropius 9.7'],
@@ -77,11 +76,10 @@ export const AFTER: readonly Scene[] = [
       { id: 'palmyra', at: PALMYRA, text: 'Odaenathus', glyph: 'city', from: 8.4 },
     ],
     names: 'story',
-    captions: lines(
-      0.6,
-      'No one comes for him. Gallienus is at war in the west, and in months the Rhine army makes its own emperor.',
-      'Palmyra holds the east for him. Putting the empire back together falls to Aurelian, ten years on.',
-    ),
+    captions: [
+      say(0.6, 7, 'Nobody comes for him. Gallienus fights in the west. Within months the Rhine army names an emperor of its own.'),
+      say(8, 7, 'Palmyra holds the east for Gallienus. Ten years later Aurelian has to reunite the empire.'),
+    ],
     // once the camera has stood back: all three pieces and their names inside the frame
     still: 13.6,
     sources: ['Zosimus 1.37-40', 'Aurelius Victor, On the Caesars 33', 'Historia Augusta, Gallienus 1-3 (with care)'],
@@ -96,7 +94,7 @@ export const AFTER: readonly Scene[] = [
       keep: [4.8, 3.6],
     },
     cast: [fig('valerian-cliff', [0, -12, -60], { h: 34, flat: true }), fig('valerian-triumph', [0, 0, -2], { flat: true })],
-    captions: [say(0.8, 6.6, 'The relief is still there, the king on his horse still holding the emperor by the wrist.')],
+    captions: [say(0.8, 6.6, "On that cliff you can still see the king on horseback, his hand closed around the emperor's wrist.")],
     still: 3,
     sources: ['The relief of Shapur I at Naqsh-e Rustam (Naqsh-e Rustam 6)'],
   }),

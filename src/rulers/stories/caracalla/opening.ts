@@ -58,8 +58,8 @@ export const OPENING: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'The Roman empire, 212 CE'),
-      say(1.2, 5.6, 'All over the empire, masons are chiselling one name out of the stone.'),
-      say(7.2, 5.2, 'The name is Geta’s. He was the emperor’s brother, and the emperor had him killed.'),
+      say(1.2, 5.6, 'Across the empire masons chisel out one name wherever it appears in stone.'),
+      say(7.2, 5.2, "The name is Geta's. His brother, the emperor Caracalla, had him killed."),
     ],
     sources: ['Cassius Dio 78.12.5-6', 'The Arch of Septimius Severus in the Forum, CIL VI 1033, among the many inscriptions with Geta cut out'],
   }),
@@ -94,8 +94,8 @@ export const OPENING: readonly Scene[] = [
       fig({ kit: 'citizen', seed: 34 }, [-0.5, 0, -6.6], { pose: keys<string>([0, 'walk'], [2.6, 'raise'], [6, 'stand']), face: -1 }),
     ],
     captions: [
-      say(0.8, 6.4, 'He is born in 188 at Lugdunum in Gaul, where his father is governor, and named Bassianus.'),
-      say(7.6, 6, 'Rome nicknames him Caracalla, after the long hooded Gallic cloak he wears and hands out.'),
+      say(0.8, 6.4, "His name at birth is Bassianus. He's born in 188 at Lugdunum in Gaul, where his father governs."),
+      say(7.6, 6, 'Rome calls him Caracalla after the long hooded Gallic cloak he wears and gives away.'),
     ],
     sources: [
       'Cassius Dio 79.3.3 and 79.6 (his age)',

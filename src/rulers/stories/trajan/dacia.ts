@@ -1,4 +1,4 @@
-import { army, card, fig, fx, globe, k, lines, ride, stage } from '../../../stage/dsl';
+import { army, card, fig, fx, globe, k, ride, say, stage } from '../../../stage/dsl';
 import type { Scene, SetSpec } from '../../../stage/script';
 import { AT, climb, climbPath } from './column';
 
@@ -41,11 +41,10 @@ export const DACIA: readonly Scene[] = [
     // the climbs are seen from the libraries' galleries: one of their columns frames the picture
     cast: [fig('gallery-column', [-0.8, -3.15, -1.4], { on: 'camera', h: 3.6 })],
     fx: [fx('trajan-column', AT)],
-    captions: lines(
-      0.6,
-      'A band of carving winds up the column twenty-three times. It starts on the Danube, in 101.',
-      'Then the river itself rises from the water, a bearded god, as the legions cross on a bridge of boats.',
-    ),
+    captions: [
+      say(0.6, 7, 'Follow the carving. It wraps around the column twenty-three times, starting on the Danube in 101.'),
+      say(8, 7, 'The legions cross a bridge of boats. Out of the water rises the Danube himself, a bearded god.'),
+    ],
     sources: ["Trajan's Column, scenes I to IV (Lepper and Frere's numbering)", 'Cassius Dio 68.6'],
   }),
 
@@ -65,11 +64,10 @@ export const DACIA: readonly Scene[] = [
     ],
     lit: [{ target: { polity: 'dacians' }, from: 1, to: 15, ink: 'rival' }],
     names: 'story',
-    captions: lines(
-      0.6,
-      "Domitian's peace pays the Dacian king Decebalus every year. Trajan means to end it.",
-      'The legions march on his capital, Sarmizegetusa. At Tapae they win a bloody battle.',
-    ),
+    captions: [
+      say(0.6, 6.5, "Under Domitian's treaty Rome pays Decebalus, king of Dacia, every year. Trajan means to stop."),
+      say(7.5, 6.5, 'Marching on the Dacian capital, Sarmizegetusa, the legions win a bloody battle at Tapae.'),
+    ],
     sources: ['Cassius Dio 68.6-8', "Trajan's Column, scenes XXIV to XXV"],
   }),
 
@@ -81,11 +79,10 @@ export const DACIA: readonly Scene[] = [
     cast: [fig('gallery-column', [-0.8, -3.15, -1.4], { on: 'camera', h: 3.6 })],
     fx: [fx('trajan-column', AT)],
     still: 5,
-    captions: lines(
-      0.6,
-      'The Column shows the war from one side. No Roman on it is ever shown losing.',
-      'That winter the Dacians strike back across the Danube, and are beaten off at heavy cost.',
-    ),
+    captions: [
+      say(0.6, 6.1, "Look for a Roman losing a fight on the Column. You won't find one."),
+      say(7.1, 6.9, 'That winter the Dacians strike back across the Danube. It costs Rome dearly to drive them back.'),
+    ],
     sources: ["Trajan's Column, scenes XXIV to XLVII", 'Cassius Dio 68.8-9'],
   }),
 
@@ -98,11 +95,10 @@ export const DACIA: readonly Scene[] = [
     cast: [fig('gallery-column', [0.8, -3.15, -1.4], { on: 'camera', h: 3.6, face: -1 })],
     fx: [fx('trajan-column', AT)],
     still: 3.8,
-    captions: lines(
-      0.6,
-      "In 102 Decebalus gives in. He keeps his throne as Rome's client, and starts to rearm at once.",
-      'Halfway up, a Victory writes on a shield between two trophies. The first war ends here.',
-    ),
+    captions: [
+      say(0.6, 7, 'In 102 Decebalus submits to Rome as a client king. He keeps his throne and starts rearming at once.'),
+      say(8, 6.8, "Between two trophies, Victory writes on a shield. We're halfway up the Column, at the end of the first war."),
+    ],
     sources: ["Trajan's Column, scenes LXXV to LXXVIII", 'Cassius Dio 68.9-10'],
   }),
 
@@ -142,12 +138,11 @@ export const DACIA: readonly Scene[] = [
       army('legionary', [-11.5, 0, 9], 10, { kind: 'stand', pose: 'stand', rows: 2, seed: 15 }),
     ],
     fx: [fx('smoke', [-3, 1.6, 11.3], { size: 0.8, height: 16, amount: 0.4, wind: 0.4 }), fx('ripples', [8, 0, -26], { size: 5 })],
-    captions: lines(
-      0.6,
-      'Drobeta, 105 CE. Trajan sacrifices before his new bridge, as the Column shows him.',
-      'Apollodorus of Damascus has carried it over the Danube on twenty stone piers, arched in timber.',
-      'Nobody builds a longer bridge for a thousand years.',
-    ),
+    captions: [
+      say(0.6, 6.5, 'Drobeta, 105 CE. On the Column you can see Trajan making a sacrifice by his new bridge.'),
+      say(7.5, 7, 'Apollodorus of Damascus sets twenty stone piers in the Danube and spans them with wooden arches.'),
+      say(14.9, 4.4, 'A thousand years pass before anyone builds a longer bridge.'),
+    ],
     sources: ['Cassius Dio 68.13', 'Procopius, Buildings 4.6', "Trajan's Column, scenes XCVIII to XCIX"],
   }),
 
@@ -171,12 +166,11 @@ export const DACIA: readonly Scene[] = [
       { target: { region: 'arabia-petraea' }, from: 14.5, ink: 'rome', pulse: true },
     ],
     names: 'story',
-    captions: lines(
-      0.6,
-      "In 105 Decebalus breaks the peace. Trajan's armies climb into the mountains after him.",
-      'In 106 Sarmizegetusa falls, and Dacia becomes a province.',
-      'The same year Nabataea becomes the province of Arabia, taken with far less trouble.',
-    ),
+    captions: [
+      say(0.6, 6.7, 'Decebalus breaks the peace in 105. Trajan sends his armies up into the mountains after him.'),
+      say(7.7, 4.8, 'Sarmizegetusa falls in 106. Rome makes Dacia a province.'),
+      say(12.9, 6.5, 'That same year Rome takes Nabataea with far less trouble and makes it the province of Arabia.'),
+    ],
     sources: ['Cassius Dio 68.10-14', 'Ammianus Marcellinus 14.8.13'],
   }),
 
@@ -212,11 +206,10 @@ export const DACIA: readonly Scene[] = [
       fig('tree-oak', [5.5, 0, -66], { h: 13, face: -1 }),
       fig('dacian', [3.4, 0, -63], { pose: 'kneel', face: -1 }),
     ],
-    captions: lines(
-      0.6,
-      'A trooper named Tiberius Claudius Maximus rides with the patrol hunting the king.',
-      'Decebalus kills himself before they reach him. Maximus carries his head to Trajan.',
-    ),
+    captions: [
+      say(0.6, 6.4, "A trooper we know by name rides with the patrol hunting Decebalus. He's Tiberius Claudius Maximus."),
+      say(7.4, 6.5, 'Before the riders can reach him, Decebalus kills himself. Maximus takes his head to Trajan.'),
+    ],
     sources: ['The tombstone of Tiberius Claudius Maximus, from Philippi (AE 1969/70, 583)', 'Cassius Dio 68.14', "Trajan's Column, scene CXLV"],
   }),
 
@@ -231,11 +224,10 @@ export const DACIA: readonly Scene[] = [
       figure: { value: '123 days', label: 'of games for the victory, as Dio counts them', note: 'He adds 11,000 animals killed and 10,000 gladiators.' },
       emblem: { kit: 'coin-pile' },
     },
-    captions: lines(
-      0.6,
-      "A Dacian noble shows the Romans the king's treasure, hidden under a river turned aside.",
-      'It pays for games of 123 days, Dio says, and for a new forum with this column in it.',
-    ),
+    captions: [
+      say(0.6, 6.8, "A Dacian noble shows the Romans where to find the king's treasure, under a river diverted to hide it."),
+      say(7.8, 6.6, 'The treasure pays for 123 days of games, Dio says, and for the forum where our column stands.'),
+    ],
     sources: ['Cassius Dio 68.14-15', 'Cassius Dio 68.16.3'],
   }),
 ];

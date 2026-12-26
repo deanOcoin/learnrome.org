@@ -1128,19 +1128,23 @@ export default function AppShell({ onWorld, storyUp = false }: { onWorld: (w: Wo
   const stacked = vp.w < 480 || (vp.w < 640 && vp.h > 480);
   const lineH = stacked ? 96 : vp.h > 480 ? 64 : side ? 24 : GAP;
   // a wide line takes two rows. holding a third made Parthia step up a row and back
-  const band = stacked ? 120 : vp.w >= 768 && vp.h <= 480 ? 56 : 68;
+  const band = stacked ? 120 : vp.h <= 480 ? 52 : 68;
   const filmBottom = insets.bottom - openingRoomH + lineH;
+  // Rome passes under the year as the camera turns east. give the name a full line below it
+  const filmTop = insets.top + (stacked && vp.h < 660 ? 80 : vp.h <= 480 ? 8 : 0);
+  // on its side the film shows just the year and era. the empty end of the ruler row hid Rome
+  const filmAvoid = avoid.filter((a) => !a.film).map((a) => a.year && vp.h <= 480 ? { ...a, w: 120 + safe.l } : a);
   filmRoom.current = {
-    insets: { ...insets, right: 0, left: 0, bottom: filmBottom },
+    insets: { top: filmTop, right: 0, left: 0, bottom: filmBottom },
     card: insets,
     cardAvoid: avoid,
-    avoid: [...avoid.filter((a) => !a.film), { x: 0, y: vp.h - openingBottom - band, w: vp.w, h: band }],
+    avoid: [...filmAvoid, { x: 0, y: vp.h - openingBottom - band, w: vp.w, h: band }],
     compact: vp.compact,
   };
   // a window resized or a phone turned while it plays: the film takes its new room
   useEffect(() => {
     if (filming) fitPrelude();
-  }, [filming, insets, avoid, filmBottom, vp.compact, openingBottom, band]);
+  }, [filming, insets, avoid, filmTop, filmBottom, vp.compact, openingBottom, band]);
   const spot = useMemo(() => globeSpot(globeInsets, vp.w, vp.h), [globeInsets, vp.w, vp.h]);
   // the names stand over the scrim (index.css, .gl-labels), so they are cut off a gap inside the top
   // bar and at the timeline's edge (a phone's sheet covers them). a story has the whole window

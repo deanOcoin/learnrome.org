@@ -53,9 +53,9 @@ export const BRITAIN: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.1, '43. Four legions under Aulus Plautius cross to Britain, where Caesar twice landed and left.'),
-      say(7, 5.4, 'Plautius wins at two rivers, then halts and sends for the emperor, as ordered.'),
-      say(12.8, 5, 'Claudius follows by sea and road, with fresh troops and elephants.'),
+      say(0.6, 6.1, 'In 43 Aulus Plautius takes four legions across to Britain. Caesar had landed twice and left.'),
+      say(7, 5.4, 'Plautius wins at two rivers. Under orders to go no farther, he sends for Claudius.'),
+      say(12.8, 5, 'Fresh troops come with Claudius by road and sea. So do elephants.'),
     ],
     sources: ['Cassius Dio 60.19-21', 'Suetonius, Claudius 17', 'Tacitus, Agricola 13-14'],
   }),
@@ -91,9 +91,9 @@ export const BRITAIN: readonly Scene[] = [
       fig('reeds', [5.8, 0, 2.6], { h: 1.4, pose: 'sway', face: -1 }),
     ],
     captions: [
-      say(0.8, 6.4, 'Sixteen days in Britain, Dio says. He takes Camulodunum, capital of the late king Cunobelinus.'),
+      say(0.8, 6.4, "Dio gives him sixteen days in Britain. He takes Camulodunum, the late king Cunobelinus's capital."),
       // the arch says "sine ulla iactura", without any loss: not quite "not a man lost"
-      say(7.8, 6.4, 'Eleven British kings surrender to him without any loss, his arch in Rome says.'),
+      say(7.8, 6.4, 'His arch in Rome claims eleven British kings surrendered to him without a single loss.'),
     ],
     // the sixteen days are at Dio 60.23.1
     sources: ['Cassius Dio 60.21-23', 'The inscription of the arch of Claudius (CIL VI 920)', 'Suetonius, Claudius 17.2'],
@@ -121,7 +121,7 @@ export const BRITAIN: readonly Scene[] = [
       crowd('crowd-person', [-8.5, 0, 3], 4, { cheer: true, spread: 1.2, seed: 42 }),
       crowd('crowd-person', [9, 0, 2.6], 4, { cheer: true, spread: 1.2, seed: 43 }),
     ],
-    captions: [say(0.8, 6.6, 'Back in Rome he rides in triumph, and climbs the Capitol’s steps on his knees, Dio says.'), say(7.2, 3.8, 'His little son is renamed Britannicus.')],
+    captions: [say(0.8, 6.3, 'He rides in triumph through Rome, then climbs the steps of the Capitol on his knees, Dio says.'), say(7.2, 3.8, 'They rename his little son Britannicus.')],
     sources: ['Cassius Dio 60.22-23', 'Suetonius, Claudius 17.3 and 27.2'],
   }),
 ];

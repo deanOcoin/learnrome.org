@@ -81,15 +81,24 @@ export class LineSet {
   }
 
   set(lines: LonLat[][], opacity = this.style.opacity) {
+    this.drawn = null;
     this.replace(lineGeometry(lines), opacity);
   }
 
   // a set drawn from many stable parts (the world's borders, one part per polity phase; Rome's, one per arc) keeps
   // each part's buffers, so a change of year joins what it has instead of densifying every
   // border on Earth again. a phase's borders and an arc never change, so a part can't go stale
+  private drawn: string[] | null = null;
   private parts = new Map<string, LineBuffers | null>();
 
   setParts(parts: LinePart[], opacity = this.style.opacity) {
+    // years often have the same borders. keep their joined buffers on the gpu
+    const drawn = this.drawn;
+    if (drawn && drawn.length === parts.length && parts.every((p, i) => p.key === drawn[i])) {
+      this.target = this.mesh ? opacity : 0;
+      return;
+    }
+    this.drawn = parts.map((p) => p.key);
     const bufs: LineBuffers[] = [];
     for (const p of parts) {
       let b = this.parts.get(p.key);

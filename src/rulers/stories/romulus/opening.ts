@@ -1,4 +1,4 @@
-import { dolly, fadeIn, fadeOut, fig, fx, k, keys, lines, pushIn, stage } from '../../../stage/dsl';
+import { dolly, fadeIn, fadeOut, fig, fx, k, keys, pushIn, say, stage } from '../../../stage/dsl';
 import type { CastSpec, Scene } from '../../../stage/script';
 import { audience, ground, hill, rod, SCREEN } from './shadow';
 
@@ -37,11 +37,10 @@ export const OPENING: readonly Scene[] = [
       ...ground('bank', -2.6, 0, 2, true),
       ...audience([0.4, -1.66, 4.6], 2),
     ],
-    captions: lines(
-      0.9,
-      'The story goes that Rome began with twin boys, sons of Mars, and a she-wolf.',
-      'Livy, writing seven centuries later, will neither vouch for these tales nor refute them.',
-    ),
+    captions: [
+      say(0.9, 6.1, 'In the story Romans told, their city began with a she-wolf and the twin sons of Mars.'),
+      say(7.4, 6.9, "Livy writes seven centuries later. He won't vouch for these stories or dismiss them either."),
+    ],
     sources: ['Livy, preface 6-7 and 1.4', 'Plutarch, Romulus 3-4'],
     still: 4.5,
   }),
@@ -49,19 +48,21 @@ export const OPENING: readonly Scene[] = [
   // the flood: the basket rides the high water past the reeds
   stage('adrift', 9.4, {
     set: { ...SCREEN, weather: { kind: 'rain', amount: 0.35 } },
-    camera: { ...dolly({ from: [-4.2, 1.35, 9], to: [2.6, 1.4, 8.8], look: [[-4.2, 1.2, -2], [2.6, 1.25, -2]], t1: 9.4, fov: 34 }), keep: [7, 3.4] },
+    camera: { ...dolly({ from: [-5.1, 1.35, 9], to: [2.6, 1.4, 8.8], look: [[-5.1, 0.9, -2], [2.6, 0.96, -2]], t1: 9.4, fov: 34, ease: 'linear' }), keep: [6, 3.4] },
     cast: [
       hill(-90, { seed: 7 }),
       hill(200, { seed: 8, face: -1, far: 360 }),
       fig('tree-olive', [8.4, 0, -2.4], { h: 4.4, pose: 'sway', flat: true }),
       ...flood(-1.3, -24, 8, 11, -1),
-      fig({ kit: 'romulus-basket', pose: 'cry' }, [k(0, [-6.4, 0.05, -0.4]), k(9.4, [3.4, 0.12, -0.4], 'linear')], { motion: { kind: 'float', speed: 0.45, amount: 0.07 }, turn: [k(0, -3), k(3.2, 3, 'inOut'), k(6.4, -2, 'inOut'), k(9.4, 2, 'inOut')], flat: true }),
+      fig({ kit: 'romulus-basket', pose: 'cry' }, [k(0, [-6.4, 0.05, -0.4]), k(9.4, [3.4, 0.12, -0.4], 'linear')], { h: 1, motion: { kind: 'float', speed: 0.45, amount: 0.07 }, turn: [k(0, -3), k(3.2, 3, 'inOut'), k(6.4, -2, 'inOut'), k(9.4, 2, 'inOut')], flat: true }),
       ...flood(0.35, -28, 9, 21),
       // the water under the front waves, so the screen's foot is dark
       ...ground('water', 0.9, 0, 5, false, -0.3),
       ...ground('bank', -3.4, 0, 6),
     ],
-    captions: lines(0.9, 'At Alba Longa a usurper, Amulius, has his niece’s newborn twins set adrift on the flooded Tiber.'),
+    captions: [
+      say(0.9, 7, "Amulius has seized the throne of Alba Longa. He sends his niece's newborn twins adrift on the flooded Tiber."),
+    ],
     sources: ['Livy 1.3.10-1.4.5', 'Plutarch, Romulus 3.2-3.5', 'Dionysius of Halicarnassus 1.79'],
   }),
 
@@ -90,11 +91,10 @@ export const OPENING: readonly Scene[] = [
       ...ground('bank', -2.6, 0, 8),
     ],
     fx: [fx('ripples', [-6, 0, -3], { size: 3, every: 2 })],
-    captions: lines(
-      0.8,
-      'A she-wolf comes down from the hills to drink. Hearing them cry, she gives them her milk.',
-      'A woodpecker, Mars’s own bird, brings them food as well, Plutarch adds.',
-    ),
+    captions: [
+      say(0.8, 6.9, 'A she-wolf comes down from the hills for a drink. She hears the babies cry and nurses them.'),
+      say(8.1, 5.7, 'Plutarch adds that a woodpecker, the bird of Mars, brings them food.'),
+    ],
     sources: ['Livy 1.4.6', 'Plutarch, Romulus 4.2', 'Ovid, Fasti 3.53-54'],
     still: 12,
   }),
@@ -118,11 +118,10 @@ export const OPENING: readonly Scene[] = [
       fig({ kit: 'citizen', seed: 9 }, [-2.1, 0, -0.2], { pose: 'point', show: fadeIn(7.6, 0.6) }),
       ...ground('grass', -2.6, 0, 13),
     ],
-    captions: lines(
-      0.8,
-      'The king’s herdsman, Faustulus, finds them and carries them home to his wife, Larentia.',
-      'Grown, they learn who they are, kill Amulius, and give Alba back to their grandfather.',
-    ),
+    captions: [
+      say(0.8, 6.8, "Faustulus, the king's herdsman, finds the boys. He carries them home to his wife Larentia."),
+      say(8, 6.7, "Grown up, they learn who they are, kill Amulius and restore their grandfather to Alba's throne."),
+    ],
     sources: ['Livy 1.4.6-1.6.2', 'Plutarch, Romulus 6-8'],
     still: 11,
   }),

@@ -35,8 +35,8 @@ export const END: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'Rome, 13 October 54'),
-      say(1.2, 6.4, 'He is sixty-three. Tacitus and Dio say Agrippina poisoned him with a dish of mushrooms.'),
-      say(8.6, 6.3, 'Some historians think he simply died. Within hours Nero, sixteen, is taken to the guard’s camp.'),
+      say(1.2, 6.4, 'Claudius dies at sixty-three. Tacitus and Dio blame Agrippina and a dish of poisoned mushrooms.'),
+      say(8.6, 6.3, "Some historians favor natural causes. Within hours Nero, sixteen, is taken to the guard's camp."),
     ],
     sources: ['Tacitus, Annals 12.66-69', 'Suetonius, Claudius 44-45', 'Cassius Dio 60.34', 'Barbara Levick, Claudius (1990)'],
   }),
@@ -64,17 +64,16 @@ export const END: readonly Scene[] = [
       fig({ kit: 'statue', v: { kind: 'god' } }, [2.8, 0, -8.5], { h: 8.4, face: -1 }),
       fig({ kit: 'statue', v: { kind: 'emperor' } }, [8.2, 0, -10], { h: 7.6, face: -1 }),
       // the newcomer, limping up from the left
-      fig(CLAUDIUS, keys([0, [-5, 0.9, -4.4]], [10.6, [-0.9, 0.9, -4.4], 'linear']), { pose: 'walk', motion: { kind: 'walk', speed: 0.39 }, to: 10.8 }),
-      fig(CLAUDIUS, [-0.9, 0.9, -4.4], { pose: 'point', from: 10.8 }),
+      fig(CLAUDIUS, keys([0, [-5, 0.9, -4.4]], [10.6, [-0.9, 0.9, -4.4], 'linear']), { pose: keys([0, 'walk'], [10.8, 'point']), motion: { kind: 'walk', speed: 0.39 } }),
       // and the cloud bank in front, hiding their feet
       fig({ kit: 'cloud', v: { shape: 'puff' } }, [-4, -2.3, -0.6], { h: 3.4 }),
       fig({ kit: 'cloud', v: { shape: 'puff' } }, [4.5, -2.3, -1.4], { h: 3.6, face: -1 }),
     ],
     fx: [fx('light-shaft', [6, 16, -12], { angle: -18, length: 22, width: 4, strength: 0.4, shafts: 3 })],
     captions: [
-      say(0.8, 6.8, 'The senate makes him a god. Seneca, Nero’s tutor, mocks it in a satire of Claudius arriving in heaven.'),
+      say(0.8, 6.8, "The senate makes him a god. In a satire, Nero's tutor Seneca imagines Claudius arriving in heaven."),
       // at the door nobody knows his speech, until Hercules tries him in Homer's Greek (Apocolocyntosis 5)
-      say(7.9, 6.4, 'At heaven’s door no one can make out a word he says. Augustus himself speaks against letting him in.'),
+      say(7.9, 6.4, 'At the door of heaven nobody understands a word he says. Even Augustus argues they should keep him out.'),
     ],
     sources: ['Seneca, Apocolocyntosis 5-11', 'Tacitus, Annals 13.2-4', 'Suetonius, Claudius 45'],
   }),
@@ -83,8 +82,8 @@ export const END: readonly Scene[] = [
     into: { kind: 'ink', dur: 1.2 },
     card: { title: 'Apocolocyntosis', lines: ['The pumpkinification of Claudius'], emblem: { kit: 'claudius-gourd' } },
     captions: [
-      say(0.6, 6, 'The title, as Dio gives it, twists apotheosis, becoming a god, into becoming a pumpkin.'),
-      aside(7, 5.6, 'No pumpkin appears in what survives. He ends up among the dead, a slave of Caligula.'),
+      say(0.6, 6, 'Dio gives us the joke in the title. Apotheosis, becoming a god, turns into becoming a pumpkin.'),
+      aside(7, 5.6, "There's no pumpkin in the surviving text. Among the dead Claudius ends up Caligula's slave."),
     ],
     sources: ['Cassius Dio 60.35.3', 'Seneca, Apocolocyntosis 13-15'],
   }),
@@ -114,8 +113,8 @@ export const END: readonly Scene[] = [
       fx('stage-curtain', [0, 0, 3.2], { width: 8, height: 5, folds: 8, move: 'close', delay: 6.6, time: 3.4, colour: 'imperial-purple', sway: 0.4, fit: true }),
     ],
     captions: [
-      say(0.6, 6.2, 'Nero calls mushrooms the food of the gods, Dio says, since Claudius became a god by eating one.'),
-      say(7, 6.3, 'His histories are lost. A speech of his survives, on bronze, found at Lyon, where he was born.'),
+      say(0.6, 6.2, 'Dio says Nero calls mushrooms the food of the gods. After all, one made Claudius a god.'),
+      say(7, 6.3, 'His histories have vanished. A speech survives on bronze found at Lyon, the city of his birth.'),
     ],
     sources: ['Cassius Dio 60.35.4', 'Suetonius, Nero 33.1', 'The Lyon tablet (CIL XIII 1668)', 'Tacitus, Annals 11.23-25'],
   }),

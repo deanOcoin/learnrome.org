@@ -29,7 +29,7 @@ export const EAST: readonly Scene[] = [
       { target: { region: 'asia' }, from: 2, ink: 'rival', pulse: true },
     ],
     names: 'story',
-    captions: [say(0.8, 6.8, 'Mithridates of Pontus takes Roman Asia. Tradition says 80,000 Romans and Italians die there in a day.')],
+    captions: [say(0.8, 6.8, 'Mithridates of Pontus seizes Roman Asia. In a single day, tradition says, 80,000 Romans and Italians die.')],
     sources: ['Appian, Mithridatic Wars 22-30', 'Plutarch, Sulla 11-12', 'Valerius Maximus 9.2 ext. 3'],
   }),
 
@@ -74,7 +74,7 @@ export const EAST: readonly Scene[] = [
     fx: [fx('dust-cloud', [-1.2, 0, -15.4], { width: 8, size: 2, amount: 0.45, drift: 1 }, { from: 6.1 })],
     captions: [
       title(0.6, 3.4, 'Athens, 87 BCE'),
-      say(0.8, 6.6, 'Athens has sided with the king. For siege timber Sulla cuts down the groves where Plato taught.'),
+      say(0.8, 6.6, 'Athens backs the king. Sulla needs wood for the siege, so he fells the groves where Plato taught.'),
       // Plutarch 14.5: the few living Athenians spared for the many famous dead, never the reverse
       quote(7.8, 6.9, 'I forgive the few for the sake of the many, the living for the sake of the dead.', 'Sulla, stopping the killing once his men are in, March 86 (Plutarch, Sulla 14)'),
     ],
@@ -121,8 +121,8 @@ export const EAST: readonly Scene[] = [
     fx: [fx('ripples', [-4, 0, -20], { size: 3, every: 1.8 })],
     captions: [
       // Plutarch 26: after the peace, back at the Piraeus from Ephesus, in 84
-      say(0.8, 6.8, "In 84, on his way home, he takes a collector's library in Athens. In it is most of what Aristotle wrote."),
-      say(7.8, 6.8, 'The books go to Rome, where scholars edit them. Much of the Aristotle we read descends from their edition.'),
+      say(0.8, 6.8, "Heading home in 84, Sulla takes a collector's library from Athens. It holds most of Aristotle's writings."),
+      say(7.8, 6.8, 'Scholars in Rome edit the books he brings home. Much of the Aristotle we read comes from their edition.'),
     ],
     sources: ['Plutarch, Sulla 26', 'Strabo, Geography 13.1.54', 'Jonathan Barnes, "Roman Aristotle" (1997)'],
   }),

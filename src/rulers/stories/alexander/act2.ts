@@ -33,9 +33,9 @@ const mark = (id: string, at: Vec2, glyph: MarkSpec['glyph'], from: number, text
 
 /** a man who fights, falls once at t (the pose loops) and lies there */
 const falls = (art: ArtRef, at: Vec3, t: number, o: { face?: 1 | -1; from?: number; to?: number } = {}): CastSpec[] => [
-  fig(art, at, { face: o.face, pose: 'fight', ...(o.from !== undefined ? { from: o.from } : {}), to: t }),
+  fig(art, at, { face: o.face, pose: 'fight', ...(o.from !== undefined ? { from: o.from } : {}), to: t + 0.25 }),
   fig(art, at, { face: o.face, pose: 'fall', from: t, to: t + 1.2 }),
-  fig(art, at, { face: o.face, pose: 'lie', from: t + 1.1, ...(o.to !== undefined ? { to: o.to } : {}) }),
+  fig(art, at, { face: o.face, pose: 'lie', from: t + 0.95, ...(o.to !== undefined ? { to: o.to } : {}) }),
 ];
 
 // the shrine: the wagon, its pole out to the knot, a brazier behind it so it stands black on the fire
@@ -81,9 +81,9 @@ export const ACT2: readonly Scene[] = [
     ],
     names: 'story',
     captions: [
-      say(0.6, 6.6, 'Spring 334. He crosses the Hellespont with about 35,000 men, to make war on the Persian empire.'),
-      say(7.6, 6.6, 'At Troy he lays a wreath on the tomb of Achilles, his hero and, through his mother, his ancestor.'),
-      say(14.4, 5.4, 'The coast falls city by city. In the spring of 333 he comes inland to Gordion.'),
+      say(0.6, 6.6, 'In spring 334 Alexander takes about 35,000 men across the Hellespont to fight the Persian empire.'),
+      say(7.6, 6.6, "At Troy he lays a wreath on Achilles' tomb. His mother's family claimed descent from the hero."),
+      say(14.4, 5.4, "City after city falls along the coast. By spring 333 he's inland at Gordion."),
     ],
     sources: ['Arrian, Anabasis 1.11-1.29', 'Diodorus 17.17-27', 'Plutarch, Alexander 15-18'],
   }),
@@ -96,10 +96,12 @@ export const ACT2: readonly Scene[] = [
     camera: { ...dolly({ from: [-4.6, 1.5, 8.2], to: [-0.8, 1.6, 7.6], look: [[-3, 1.9, 0], [-0.4, 1.9, 0]], t1: 11, fov: 36 }), keep: [6.4, 4] },
     cast: [
       fig({ kit: 'trireme', v: { sail: false } }, keys<Vec3>([0, [-13, 0, -0.6]], [6, [-5.8, 0, -0.6], 'out']), { h: 4, motion: { kind: 'float', speed: 0.12, amount: 0.2 } }),
-      fig(alexanderWith(ALEXANDER_HELMET, 'spear'), keys<Vec3>([0, [-11, 0.8, -0.3]], [6, [-3.8, 0.8, -0.3], 'out']), { pose: keys([0, 'stand'], [5.4, 'raise']), to: 5.9 }),
-      fig(ALEXANDER_HELMET, keys<Vec3>([5.9, [-3.9, 0.8, -0.3]], [6, [-3.8, 0.8, -0.3]]), { pose: 'point', from: 5.9, to: 7.1 }),
-      // and leaps ashore after it
-      fig(ALEXANDER_HELMET, keys<Vec3>([7.1, [-3.8, 0.8, -0.3]], [7.5, [-1.8, 1.6, 0.1], 'out'], [7.9, [0.2, 0, 0.3], 'in']), { pose: keys([7.1, 'run'], [7.9, 'raise']), from: 7.1 }),
+      fig(alexanderWith(ALEXANDER_HELMET, 'spear'), keys<Vec3>([0, [-11, 0.8, -0.3]], [6, [-3.8, 0.8, -0.3], 'out']), { pose: keys([0, 'stand'], [5.4, 'raise']), to: 6.025 }),
+      // overlap the quarter-second fades so he stays in sight as the spear leaves his hand
+      fig(ALEXANDER_HELMET, keys<Vec3>([5.9, [-3.8, 0.8, -0.3]], [7.1, [-3.8, 0.8, -0.3]], [7.5, [-1.8, 1.6, 0.1], 'out'], [7.9, [0.2, 0, 0.3], 'in']), {
+        pose: keys([5.9, 'point'], [7.1, 'run'], [7.9, 'raise']),
+        from: 5.775,
+      }),
       // the spear in flight, then standing in the sand of Asia
       fig('alexander-1-spear', keys<Vec3>([5.9, [-3.2, 3.1, -0.2]], [6.2, [-0.6, 3.4, -0.1]], [6.55, [1.7, 0, 0.1], 'in']), {
         h: 3.2,
@@ -107,7 +109,7 @@ export const ACT2: readonly Scene[] = [
         from: 5.9,
       }),
     ],
-    captions: [say(2, 6.8, 'As his ship comes in, Diodorus says, he throws a spear into the beach and claims Asia by the spear.')],
+    captions: [say(2, 6.8, 'As the ship nears shore, Diodorus says, he hurls a spear into the sand. With that spear he claims Asia.')],
     sources: ['Diodorus 17.17.2', 'Arrian, Anabasis 1.11.6-7', 'Justin 11.5.10'],
   }),
 
@@ -134,8 +136,8 @@ export const ACT2: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'The Granicus, May 334 BCE'),
-      say(1.2, 6.6, "He rides across the river at the Persian horse. His helmet's two white plumes mark him out."),
-      say(8.4, 6.8, 'A Persian splits his helmet. As another raises his sword behind him, Cleitus the Black cuts the man down.'),
+      say(1.2, 6.6, 'Two white plumes on his helmet give him away as he rides across the river at the Persian cavalry.'),
+      say(8.4, 6.8, 'A Persian splits his helmet. Cleitus the Black cuts down a second man raising a sword behind him.'),
     ],
     sources: ['Arrian, Anabasis 1.13-16 (1.15.7-8 for Cleitus)', 'Plutarch, Alexander 16', 'Diodorus 17.19-21'],
   }),
@@ -155,7 +157,7 @@ export const ACT2: readonly Scene[] = [
     fx: SHRINE_LIGHT,
     captions: [
       title(0.8, 3.5, 'Gordion, 333 BCE'),
-      say(1.6, 6.8, 'Whoever undoes the knot on this old wagon, the story goes, will rule Asia. Its ends are hidden inside.'),
+      say(1.6, 6.8, "Untie this knot on the old wagon and you'll rule Asia, the story goes. Both ends lie buried inside."),
     ],
     sources: ['Arrian, Anabasis 2.3', 'Plutarch, Alexander 18.1-4', 'Curtius 3.1.14-18', 'Justin 11.7'],
   }),
@@ -174,7 +176,7 @@ export const ACT2: readonly Scene[] = [
     },
     cast: SHRINE_CAST('cut'),
     fx: [...SHRINE_LIGHT, fx('flash', [0, 1.1, -0.5], { size: 1.8, strength: 0.4, decay: 0.4 }), fx('alexander-1-slash', [0.05, 1.02, -0.35], { size: 1.9, strength: 1.5, decay: 0.55 })],
-    captions: [aside(1.2, 5.8, 'Most say he cut it. Aristobulus, who was there, says he pulled out the pin that held it.')],
+    captions: [aside(1.2, 5.8, 'Most say he cuts it. Aristobulus, an eyewitness, says he pulls out the pin holding it.')],
     sources: ['Arrian, Anabasis 2.3.6-8 (Aristobulus)', 'Plutarch, Alexander 18.4'],
   }),
 
@@ -199,8 +201,8 @@ export const ACT2: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'The House of the Faun, Pompeii'),
-      say(1.2, 6.6, 'Two centuries on, a family in Pompeii has his charge at Darius set in its floor, in over a million stones.'),
-      aside(8, 4.8, 'It copies a Greek painting made within a generation or so of his death.'),
+      say(1.2, 6.6, 'Two centuries later a family in Pompeii commissions a floor. Over a million stones show him charging Darius.'),
+      aside(8, 4.8, 'The Greek original was painted within a generation or so of his death.'),
     ],
     sources: ['the Alexander Mosaic (Naples, Museo Archeologico Nazionale, inv. 10020)', "Pliny, Natural History 35.110 (Philoxenus of Eretria's painting, a possible model)"],
   }),
@@ -219,7 +221,7 @@ export const ACT2: readonly Scene[] = [
       fig('alexander-1-lances', [3.6, 0, -2.2], { h: 6.2, turn: keys([0, 0], [8.6, 0], [10.4, -20, 'in']), show: keys([0, 1], [9.4, 1], [10.6, 0]) }),
       fig(ALEXANDER_MOSAIC, keys<Vec3>([0, [-4.2, 0, 0]], [6, [0.6, 0, 0], 'out']), { pose: keys([0, 'gallop'], [6, 'rear']), motion: gallop(0.8) }),
       fig({ ...PERSIAN, seed: 3 }, [-1.7, 0, 0.5], { pose: 'fall', face: -1, to: 1.2 }),
-      fig({ ...PERSIAN, seed: 3 }, [-1.7, 0, 0.5], { pose: 'lie', face: -1, from: 1.1, to: 3 }),
+      fig({ ...PERSIAN, seed: 3 }, [-1.7, 0, 0.5], { pose: 'lie', face: -1, from: 0.95, to: 3 }),
       ...falls({ ...PERSIAN, seed: 5 }, [-0.4, 0, 0.7], 5.6, { face: -1, to: 7.4 }),
       fig(COMPANION, keys<Vec3>([4, [-8, 0, 0.6]], [10, [-3, 0, 0.6]]), { pose: 'gallop', motion: gallop(0.8), from: 4 }),
       fig({ ...COMPANION, seed: 6 }, keys<Vec3>([4.6, [-9.4, 0, -0.4]], [10.6, [-4.6, 0, -0.4]]), { pose: 'gallop', motion: gallop(0.8), from: 4.6 }),
@@ -230,9 +232,9 @@ export const ACT2: readonly Scene[] = [
     fx: [fx('dust-cloud', [2, 0, -1], { width: 14, size: 2.4, amount: 0.4 }, { from: 8 })],
     captions: [
       title(0.6, 3.5, 'Issus, November 333 BCE'),
-      say(1.2, 6.6, 'On a narrow plain by the sea he leads the Companions straight at the place where Darius stands.'),
-      say(8.2, 4.8, 'Darius turns his chariot and flees, and his army breaks after him.'),
-      aside(13.2, 5, 'Arrian gives 100,000 Persian dead. The plain is too small for armies that size.'),
+      say(1.2, 6.6, 'On the narrow plain beside the sea, Alexander leads the Companions straight at Darius.'),
+      say(8.2, 4.8, 'Darius wheels his chariot and runs. His army breaks behind him.'),
+      aside(13.2, 5, "Arrian counts 100,000 Persian dead. Armies that size couldn't fit on this plain."),
     ],
     sources: ['Arrian, Anabasis 2.7-11 (2.11.8 for the dead)', 'Curtius 3.8-11', 'Diodorus 17.32-35', 'Plutarch, Alexander 20'],
   }),
@@ -253,8 +255,8 @@ export const ACT2: readonly Scene[] = [
       fig(WOMAN(23), [3.3, 0, -0.3], { face: -1 }),
     ],
     captions: [
-      say(0.8, 6.2, "In Darius's camp he finds the king's mother, wife and children, and treats them as royalty."),
-      say(7.2, 5.6, 'The queen mother bows to his friend Hephaestion, taking the taller man for the king.'),
+      say(0.8, 6.2, "Darius's family is in the camp. Alexander treats the king's mother, wife and children as royalty."),
+      say(7.2, 5.6, 'His friend Hephaestion stands taller. The queen mother mistakes him for the king and bows.'),
       quote(13, 3.6, 'You made no mistake, Mother. He is Alexander too.', 'Alexander in the story Arrian tells, without vouching for it (Anabasis 2.12.6-8)'),
     ],
     sources: ['Arrian, Anabasis 2.12.3-8', 'Diodorus 17.37.5-6', 'Curtius 3.12.15-17', 'Plutarch, Alexander 21'],
@@ -288,8 +290,8 @@ export const ACT2: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.5, 'Tyre, 332 BCE'),
-      say(1.2, 6.6, 'Tyre stands on an island off the coast. He builds a causeway out to it, under fire from its walls.'),
-      say(8.4, 6.4, 'After seven months the walls fall. Arrian says 8,000 die and 30,000 are sold as slaves.'),
+      say(1.2, 6.6, 'Tyre lies offshore on an island. Under fire from its walls, his men build a causeway out to sea.'),
+      say(8.4, 6.4, 'Seven months later the walls give way. Arrian counts 8,000 dead and 30,000 sold into slavery.'),
     ],
     sources: ['Arrian, Anabasis 2.15-24 (2.24.4-5 for the numbers)', 'Diodorus 17.40-46', 'Curtius 4.2-4', 'Plutarch, Alexander 24-25'],
   }),

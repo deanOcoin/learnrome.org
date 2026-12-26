@@ -60,8 +60,8 @@ export const MULETEER: readonly Scene[] = [
     ],
     captions: [
       title(0.4, 3.4, 'Italy, the 60s CE'),
-      say(1.0, 5.6, 'This is Vespasian. He has been a consul, and Rome calls him the muleteer.'),
-      say(7.0, 6.6, 'Governing Africa, he is pelted with turnips. Home no richer, he deals in mules, Suetonius says.'),
+      say(1.0, 5.6, 'See the man leading the mules? Vespasian, a former consul. Rome calls him the muleteer.'),
+      say(7.0, 6.6, 'As governor of Africa he gets pelted with turnips. Home no richer, he trades mules, says Suetonius.'),
     ],
     still: 8,
     sources: ['Suetonius, Vespasian 1-4'],
@@ -124,9 +124,9 @@ export const MULETEER: readonly Scene[] = [
     ],
     captions: [
       title(0.6, 3.4, 'Greece, 66'),
-      say(1.0, 6.2, 'In 66 he follows Nero through Greece, where the emperor sings at every festival.'),
-      say(7.5, 5.6, 'He keeps walking out while Nero sings, Suetonius says, or, if he stays, nods off.'),
-      say(WAKE + 0.35, 4.4, 'Barred from court, he hides in a country town and waits for the worst.'),
+      say(1.0, 6.2, 'In 66 Vespasian follows Nero around Greece. At every festival the emperor sings.'),
+      say(7.5, 5.6, 'Suetonius says Vespasian keeps walking out while Nero sings. If he stays, he falls asleep.'),
+      say(WAKE + 0.35, 4.4, 'Banned from court, he hides in a country town, expecting the worst.'),
     ],
     still: 9.6,
     sources: ['Suetonius, Vespasian 4.4 and 14', 'Tacitus, Annals 16.5', 'Cassius Dio 66.11'],
