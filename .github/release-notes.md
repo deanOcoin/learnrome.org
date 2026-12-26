@@ -1,6 +1,13 @@
 The complete site as static files: HTML, JS, CSS, fonts, the event corpus, the globe's imagery tiles and a reading page for every event. Unzip it onto any static host (or run `npx serve .` inside the folder) and it works as-is. There is no server, no analytics and no network call at runtime.
 
-Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.3.3-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.3.4-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+
+In 3.3.4:
+
+- The globe turns more freely under a finger and moves more smoothly from one entry to the next. On a slower screen the map can give up a little detail as it turns and draw it back in when it comes to rest.
+- In the opening film Rome's gold spreads across the land before the frontier is drawn. On the way back from the Silk Road the globe makes room for the three ways into the story. It used to jump to one side.
+- All thirty-four stories have new words and finer drawings. The captions keep the same type from one story to the next. The music still falls quiet for Caesar at the Rubicon.
+- On a small phone held sideways the time lens has room to say what changed between its two years. The button that closes it stays clear of the folded reading.
 
 In 3.3.3:
 
