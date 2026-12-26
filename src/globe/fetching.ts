@@ -163,11 +163,11 @@ export async function readCapped(res: Response, max: number, onChunk?: () => voi
  * slow line that keeps delivering isn't cut off and made to start again; four times the limit
  * is the most any one answer gets. every failure is a LoadError that says what kind it was
  */
-export async function fetchBytes(url: string, waitMs: number, maxBytes: number): Promise<Uint8Array> {
+export async function fetchBytes(url: string, waitMs: number, maxBytes: number, controller?: AbortController): Promise<Uint8Array> {
   // one already out (the first two pictures) comes with its own controller, so a body that stalls
   // half way is given up like any other
   const sent = takeEarly(url);
-  const ac = sent?.ac ?? new AbortController();
+  const ac = sent?.ac ?? controller ?? new AbortController();
   let late = false;
   const stop = () => {
     late = true;

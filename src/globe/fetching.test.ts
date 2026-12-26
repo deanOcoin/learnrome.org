@@ -191,6 +191,14 @@ describe('size and time limits on a fetch', () => {
       init?.signal?.addEventListener('abort', () => no(new DOMException('aborted', 'AbortError')));
     });
 
+  it('can give up a recording as soon as the reader changes chapters', async () => {
+    vi.stubGlobal('fetch', hanging({ n: 0 }));
+    const ac = new AbortController();
+    const reading = fetchBytes('/music.mp3', 10_000, 1000, ac);
+    ac.abort();
+    await expect(reading).rejects.toMatchObject({ kind: 'network' });
+  });
+
   it('an answer that never comes is a failed try after the time limit', async () => {
     vi.useFakeTimers();
     const calls = { n: 0 };

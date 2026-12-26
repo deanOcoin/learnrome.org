@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { EVENTS, eventIndexById } from '../data/events';
+import { listen, releaseSound } from './listening';
 import { usePrefetchNeighbours } from './prose';
 import { buildControlTimeline } from './resolveControl';
 import { TOURS } from '../data/tours';
@@ -507,6 +508,10 @@ export function useAppState() {
     [moveLayers]
   );
   const closeRulers = useCallback(() => moveLayers(NO_LAYERS), [moveLayers]);
+  // the shell owns the device even if the player's chunk never arrives
+  useEffect(() => {
+    if (!layers.story) releaseSound();
+  }, [layers.story]);
   /**
    * a ruler's story, over their page; from the reading (nothing of the rulers open), over the app.
    * a story that plays on into the next keeps what was under it
@@ -515,6 +520,7 @@ export function useAppState() {
     (id: string, o?: { chain?: boolean }) => {
       const ruler = resolveRulerId(id);
       if (!ruler) return;
+      listen();
       // not watched yet: the player marks a story once it has reached its end (StoryPlayer.tsx)
       const now = layersRef.current;
       const bare = now.story ? now.story.bare : !now.rulers;

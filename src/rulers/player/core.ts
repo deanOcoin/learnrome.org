@@ -1,3 +1,5 @@
+import { Soundtrack } from '../../lib/soundtrack';
+import { storyScore } from './score';
 import type { Stage } from '../../stage/engine/Stage';
 import type { GlobeScene, Scene, Story, StyleId } from '../../stage/script';
 import type { StyleDef } from '../../stage/styles/types';
@@ -98,6 +100,7 @@ type Styles = typeof import('../../stage/styles');
 
 export class PlayerCore {
   readonly clock = new Clock();
+  private sound = new Soundtrack();
   stage: Stage | null = null;
   story: Story | null = null;
   private styles: Styles | null = null;
@@ -141,11 +144,15 @@ export class PlayerCore {
         onError: (e) => this.fail(`a frame failed: ${String(e)}`),
         // a context that doesn't come back in 8 s is gone for this visit, as the globe's is
         onLost: () => {
+          // keep the reader's play choice, but hold the score with the picture
+          this.clock.pause(performance.now());
+          this.sound.pause();
           window.clearTimeout(this.lostTimer);
           this.lostTimer = window.setTimeout(() => this.fail('the graphics context was lost'), 8000);
         },
         onRestored: () => {
           window.clearTimeout(this.lostTimer);
+          this.lostTimer = 0;
           this.asking.clear();
           this.dirty = true;
         },
@@ -164,6 +171,7 @@ export class PlayerCore {
    * the captions and the globe all read this clock, so all of them follow
    */
   setRate(rate: number): void {
+    if (this.clock.rate !== rate && this.story) this.sound.retime(storyScore(this.story, this.layout, rate));
     this.clock.setRate(rate, performance.now());
     this.dirty = true;
   }
@@ -192,6 +200,7 @@ export class PlayerCore {
     this.want = false;
     this.clock.pause(performance.now());
     this.clock.seek(to, performance.now());
+    this.sound.load(storyScore(story, L, this.clock.rate), to);
     await Promise.all([stage.prepare(first), fontsFor(story, this.styles)]);
     // the scene after starts building behind it
     this.ask(first + 1);
@@ -220,11 +229,12 @@ export class PlayerCore {
     // at the end, play means from the start
     if (this.clock.now(now) >= this.length - 0.05) this.clock.seek(0, now);
     this.want = true;
-    this.clock.play(now);
+    if (!this.lostTimer) this.clock.play(now);
     this.dirty = true;
   }
 
   pause(): void {
+    this.sound.pause();
     this.want = false;
     this.clock.pause(performance.now());
     this.dirty = true;
@@ -238,6 +248,7 @@ export class PlayerCore {
   seek(t: number): void {
     const now = performance.now();
     const to = Math.min(this.length, Math.max(0, t));
+    this.sound.pause();
     this.clock.seek(to, now);
     // a seek lands where it was asked, never on a boundary hold
     this.lastT = to;
@@ -268,8 +279,10 @@ export class PlayerCore {
     if (on === this.scrubbing) return;
     this.scrubbing = on;
     const now = performance.now();
-    if (on) this.clock.pause(now);
-    else if (this.want) this.clock.play(now);
+    if (on) {
+      this.sound.pause();
+      this.clock.pause(now);
+    } else if (this.want && !this.lostTimer) this.clock.play(now);
   }
 
   resize(): void {
@@ -309,6 +322,7 @@ export class PlayerCore {
   /** stop drawing and give everything back: the globe to the app, the context to the browser */
   dispose(): void {
     this.dead = true;
+    this.sound.stop();
     cancelAnimationFrame(this.raf);
     window.clearTimeout(this.lostTimer);
     this.endGlobe();
@@ -332,7 +346,7 @@ export class PlayerCore {
     this.raf = requestAnimationFrame(this.tick);
     const stage = this.stage;
     const story = this.story;
-    if (!stage || !story || this.dead) return;
+    if (!stage || !story || this.dead || this.lostTimer) return;
     const L = stage.layout;
     if (!L.scenes.length) return;
     const reduced = this.o.reduced;
@@ -392,6 +406,8 @@ export class PlayerCore {
       this.lastScene = at.index;
       this.ask(at.index + 1);
     }
+    if (this.clock.playing && !waiting.length) this.sound.frame(t, this.clock.rate);
+    else this.sound.pause();
     this.globeStep(t, at, L, now);
     this.o.onFrame(this.info(t, at, L, ended, !!this.holdSince && now - this.holdSince > SPINNER_MS));
     this.lastT = t;
@@ -575,6 +591,7 @@ export class PlayerCore {
 
   private fail(why: string): void {
     if (this.dead) return;
+    this.sound.stop();
     cancelAnimationFrame(this.raf);
     this.endGlobe();
     this.o.onFail(why);

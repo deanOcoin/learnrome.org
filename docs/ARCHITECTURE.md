@@ -466,6 +466,21 @@ draws, so the one-callback-per-frame rule holds. While a story drives, the globe
 takes no input and holds the app's own state; at the end it is handed back
 exactly as the app had it, year, lands, journeys, selection and view.
 
+The score reads that same clock. Each row in `src/rulers/player/scores` names
+a scene, a piece of music and a level. A note can follow a caption by its index
+or a gesture by its time in the scene. Each ruler's theme returns in the last
+scene. Ten other movements carry the story between them. The opening film has
+its own score in `preludeRun.ts`. The instrumental recordings in `src/music`
+were made for LearnRome with OpenAI Sound and edited into themes, loops and
+individual notes.
+
+Pressing **Play the story** opens the audio device during the gesture.
+The opening film and a direct link wait for the reader to turn music on.
+`soundtrack.ts` fetches the recordings for the current passage and the
+next few seconds, schedules the notes in Web Audio and fades them out on a
+pause, a seek or a wait for a drawing. Pace changes move the cuts and the
+notes while the instruments keep their pitch.
+
 Everything here is lazy: the sheet, the player, the stage and each story are
 their own chunks, and the stage reuses the `three` chunk the globe loaded. The
 app finds the stories through `offers.gen.ts` (a few kilobytes, loaded at idle,

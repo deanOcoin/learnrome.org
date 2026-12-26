@@ -130,6 +130,7 @@ const REQUESTERS: Record<string, string> = {
 const LOADERS: Record<string, string> = {
   'src/globe/tiles.ts': 'imagery tiles under /assets/earth-<set>/',
   'src/globe/stars.ts': 'the star catalogue under /assets/',
+  'src/lib/soundtrack.ts': 'the score from the bundled music files under /assets/',
 };
 // fetch named at all, not only called: const f = fetch would otherwise get past
 const REQUEST = /\bfetch\b|\bXMLHttpRequest\b|\bsendBeacon\b|\bWebSocket\b|\bEventSource\b|\bimportScripts\b|\bnew\s+(?:Shared)?Worker\s*\(/g;

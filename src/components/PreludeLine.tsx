@@ -1,10 +1,11 @@
 // what the opening's film is saying, where the card that follows it will stand, how long it has
-// left, and its one control. the film holds the page while it plays (preludeRun.ts), and Skip comes
+// left, and its controls. the film holds the page while it plays (preludeRun.ts), and Skip comes
 // up beside the count at the first press, key or wheel: until then it is there for the keyboard and
 // a screen reader, which find it without one. the timed words are for the eye; a screen reader has
 // the whole script as a list to read at its own pace, and the shell's live region says once that a
 // film is playing
 
+import { MusicButton } from './MusicButton';
 import { useRef } from 'react';
 import { skipPrelude, usePreludeLine, usePreludeSkip } from '../lib/prelude';
 // this chunk is fetched only as the film starts, with the script already in
@@ -58,6 +59,7 @@ export default function PreludeLine({ place }: { place: React.CSSProperties }) {
         >
           Skip
         </button>
+        <MusicButton />
       </div>
     </section>
   );

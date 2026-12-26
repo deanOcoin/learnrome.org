@@ -6,6 +6,7 @@ import '@fontsource-variable/literata/index.css';
 import '../../styles/player.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { GlobeStoryPort } from '../../globe/storyTypes';
+import { MusicButton } from '../../components/MusicButton';
 import { CloseButton, KeycapGlyph } from '../../components/ui';
 import { EVENTS } from '../../data/events';
 import { smallScreen } from '../../globe/support';
@@ -919,8 +920,9 @@ export default function StoryPlayer(props: StoryPlayerProps) {
           )}
         </div>
         <div className="player-top-tools">
+          {mode === 'play' && !ended && <MusicButton />}
           {mode === 'play' && !ended && (
-            <button type="button" className="player-pill" aria-pressed={panel === 'read'} onClick={(e) => (panel === 'read' ? closePanel() : openRead(e))}>
+            <button type="button" className="player-pill" aria-label="Read instead" aria-pressed={panel === 'read'} onClick={(e) => (panel === 'read' ? closePanel() : openRead(e))}>
               <ReadGlyph />
               <span>Read instead</span>
             </button>

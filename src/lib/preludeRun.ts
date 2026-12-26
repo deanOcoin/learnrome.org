@@ -8,6 +8,8 @@
 // fetched only on a first visit
 
 import { PRELUDE_S, PRELUDE_YEARS, SILK_WAY, makePrelude, trunkOf } from './preludeScript';
+import { Soundtrack } from './soundtrack';
+import { releaseSound } from './listening';
 import { WORKS } from '../data/works';
 import { notePreludePress, offerPreludeSkip, preludePhase, setFilmYear, setPreludeHands, setPreludeLine, setPreludePhase } from './prelude';
 import { STOPS, dropRomeGrows, stopsRun } from './useRomeGrows';
@@ -53,6 +55,19 @@ export function runPrelude(o: { port: GlobeStoryPort; events: readonly RomeEvent
   place(first.card, 1);
   setPreludeLine('', Math.ceil(PRELUDE_S));
   port.prewarm(PRELUDE_YEARS);
+  const sound = new Soundtrack();
+  sound.load({
+    length: PRELUDE_S,
+    passages: [{ file: 'prologue', start: 0, end: PRELUDE_S, levels: [[0, 0.85]], offset: 0, loop: false, closing: false }],
+    accents: [
+      { name: 'bell', at: 4.4 },
+      { name: 'drum', at: 7.2 },
+      { name: 'drum', at: 10.3 },
+      { name: 'hush', at: 12.95 },
+      { name: 'rise', at: 16.15 },
+      { name: 'bell', at: 19.9 },
+    ],
+  });
   const t0 = performance.now();
   let asked = 0;
   let over = false;
@@ -63,6 +78,8 @@ export function runPrelude(o: { port: GlobeStoryPort; events: readonly RomeEvent
   const close = () => {
     if (over) return;
     over = true;
+    sound.stop();
+    releaseSound();
     window.clearTimeout(watchdog);
     for (const type of STOPS) window.removeEventListener(type, heard, { capture: true });
     document.removeEventListener('visibilitychange', hidden);
@@ -114,6 +131,7 @@ export function runPrelude(o: { port: GlobeStoryPort; events: readonly RomeEvent
     // each shot's imagery a little before the camera sets off for it (it leaves from the shot before)
     while (asked < film.shots.length - 1 && film.shots[asked].t - AHEAD_S <= t) port.prefetch(film.shots[++asked].view);
     const now = film.at(t);
+    sound.frame(t);
     // keep the starting view through the card's change of words, but not a turn of the phone
     const sameDock = room.insets.bottom === first.insets.bottom && room.card.right === first.card.right;
     place(t < PRELUDE_S / 2 && sameDock ? first.card : room.card, now.card, t >= PRELUDE_S);

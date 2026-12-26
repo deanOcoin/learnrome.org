@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 const OPEN = '<!' + '--';
 
 // never text: skipped by name. any other file with a nul byte in it is a finding
-const BINARY = new Set(['.webp', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.bin', '.woff', '.woff2', '.ttf', '.otf', '.pdf', '.zip', '.gz']);
+const BINARY = new Set(['.mp3', '.webp', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.bin', '.woff', '.woff2', '.ttf', '.otf', '.pdf', '.zip', '.gz']);
 const MARKDOWN = new Set(['.md', '.markdown', '.mdx']);
 // files where a letter from another script can only be a look-alike or a mistake
 const CODE = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '.cts', '.json', '.jsonc', '.yml', '.yaml', '.sh', '.bash', '.py', '.html', '.css', '.svg', '.toml', '.xml']);
