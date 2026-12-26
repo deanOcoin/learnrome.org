@@ -1,6 +1,11 @@
 The complete site as static files: HTML, JS, CSS, fonts, the event corpus, the globe's imagery tiles and a reading page for every event. Unzip it onto any static host (or run `npx serve .` inside the folder) and it works as-is. There is no server, no analytics and no network call at runtime.
 
-Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.3.2-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.3.3-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+
+In 3.3.3:
+
+- Each of the thirty-four rulers has a tune of their own. It comes back at the end of the story. At the Rubicon the music falls quiet for Caesar's words and a drum sounds as the army steps into the water. At Constantinople you hear the gun fire, then the stone hit the wall.
+- Play the story starts the music with the pictures. The speaker turns it off and on. The opening film and a story opened from a link start quietly. Change the pace and the notes still fall in the same places.
 
 In 3.3.2:
 
