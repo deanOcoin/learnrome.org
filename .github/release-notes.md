@@ -1,6 +1,11 @@
 The complete site as static files: HTML, JS, CSS, fonts, the event corpus, the globe's imagery tiles and a reading page for every event. Unzip it onto any static host (or run `npx serve .` inside the folder) and it works as-is. There is no server, no analytics and no network call at runtime.
 
-Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.3.4-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+Suggested host configuration (headers and caching) is in `docs/DEPLOYMENT.md`. The zip carries a `_headers` file that Cloudflare's static hosting reads, and `wrangler.jsonc` in the repo serves the folder from Cloudflare with no server at all. `learnrome-3.3.5-files.sha256` lists a hash of every file in the zip, so a copy can be checked against it.
+
+In 3.3.5:
+
+- On an iPhone the music plays even with the ringer off. The first tap on the speaker in the opening film starts the music. It used to take two.
+- When you return to a story from another app, the music comes back with the pictures. If you turned it off, it stays off.
 
 In 3.3.4:
 
