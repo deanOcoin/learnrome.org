@@ -62,6 +62,20 @@ async function begin(card = { top: 0, left: 0, right: 0, bottom: 180 }) {
   return { port, grows, film, frame: port.drive.mock.calls[0][0] as () => unknown };
 }
 
+it('tracks a finger on Music without revealing Skip before the click', async () => {
+  const { film } = await begin();
+  send('pointerdown', { on: '.music-button' });
+  send('touchstart', { on: '.music-button' });
+  expect(film.preludePressed()).toBe(true);
+  expect(film.preludeSkipOffered()).toBe(false);
+  send('pointerup');
+  expect(film.preludePressed()).toBe(false);
+  expect(film.preludeSkipOffered()).toBe(false);
+  film.offerPreludeSkip();
+  expect(film.preludeSkipOffered()).toBe(true);
+  film.skipPrelude();
+});
+
 it('holds the page while it plays: a press, a key or the wheel changes nothing and brings up Skip', async () => {
   const { port, grows, film } = await begin();
   expect(film.preludePhase()).toBe('playing');

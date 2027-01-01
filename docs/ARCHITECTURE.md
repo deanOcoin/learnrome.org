@@ -486,6 +486,10 @@ individual notes.
 
 Pressing **Play the story** opens the audio device during the gesture.
 The opening film and a direct link wait for the reader to turn music on.
+Where the browser supports audio sessions, `listening.ts` asks for media
+playback so the score follows the phone’s media volume. A pause, mute or
+exit gives the session back. Resuming a story wakes its audio device only
+if the reader had music on.
 `soundtrack.ts` fetches the recordings for the current passage and the
 next few seconds, schedules the notes in Web Audio and fades them out on a
 pause, a seek or a wait for a drawing. Pace changes move the cuts and the

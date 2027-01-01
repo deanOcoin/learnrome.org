@@ -7,7 +7,7 @@
 
 import { MusicButton } from './MusicButton';
 import { useRef } from 'react';
-import { skipPrelude, usePreludeLine, usePreludeSkip } from '../lib/prelude';
+import { offerPreludeSkip, skipPrelude, usePreludeLine, usePreludeSkip } from '../lib/prelude';
 // this chunk is fetched only as the film starts, with the script already in
 import { LINES } from '../lib/preludeScript';
 
@@ -34,7 +34,7 @@ export default function PreludeLine({ place }: { place: React.CSSProperties }) {
         ))}
       </ol>
       {/* the count and the way out stand together, the count where it always was and Skip beside it */}
-      <div className="prelude-side">
+      <div className="prelude-side" onClick={offerPreludeSkip}>
         <span aria-hidden="true" className="prelude-time tnum select-none">
           <svg viewBox="0 0 14 14" width="14" height="14" className="prelude-ring">
             <circle cx="7" cy="7" r="5.5" className="prelude-ring-track" />

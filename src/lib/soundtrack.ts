@@ -68,7 +68,8 @@ export class Soundtrack {
     void fetchBytes(url, 10_000, 1_200_000, request)
       .then(async (bytes) => {
         if (this.buffers.get(file) !== entry) return;
-        entry.buffer = await context.decodeAudioData(bytes.slice().buffer).catch(() => undefined);
+        // a decoder interrupted by a phone call can recover on the next try
+        entry.buffer = await context.decodeAudioData(bytes.slice().buffer);
       })
       .catch((err) => {
         const delay = retryIn(err, entry.tries);

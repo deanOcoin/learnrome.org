@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { listening, onListening, toggleMusic } from '../lib/listening';
 
-export function MusicButton() {
+export function MusicButton({ isPaused }: { isPaused?: () => boolean }) {
   const on = !!useSyncExternalStore(onListening, listening, () => null);
   if (typeof AudioContext === 'undefined') return null;
   return (
@@ -11,7 +11,7 @@ export function MusicButton() {
       aria-label="Music"
       aria-pressed={on}
       title={on ? 'Mute music' : 'Play music'}
-      onClick={toggleMusic}
+      onClick={() => toggleMusic(isPaused?.())}
     >
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
         <path d="M3 9h4l5-4v14l-5-4H3z" />

@@ -1,3 +1,4 @@
+import { resumeSound, yieldPlayback } from '../../lib/listening';
 import { Soundtrack } from '../../lib/soundtrack';
 import { storyScore } from './score';
 import type { Stage } from '../../stage/engine/Stage';
@@ -225,6 +226,7 @@ export class PlayerCore {
 
   play(): void {
     if (!this.story) return;
+    resumeSound();
     const now = performance.now();
     // at the end, play means from the start
     if (this.clock.now(now) >= this.length - 0.05) this.clock.seek(0, now);
@@ -235,6 +237,7 @@ export class PlayerCore {
 
   pause(): void {
     this.sound.pause();
+    yieldPlayback();
     this.want = false;
     this.clock.pause(performance.now());
     this.dirty = true;
@@ -365,6 +368,7 @@ export class PlayerCore {
     if (t >= L.length) {
       t = L.length;
       ended = true;
+      if (this.want) yieldPlayback();
       if (this.clock.playing) {
         this.clock.pause(now);
         this.clock.seek(L.length, now);

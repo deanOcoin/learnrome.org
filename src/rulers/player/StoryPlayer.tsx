@@ -7,6 +7,7 @@ import '../../styles/player.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { GlobeStoryPort } from '../../globe/storyTypes';
 import { MusicButton } from '../../components/MusicButton';
+import { yieldPlayback } from '../../lib/listening';
 import { CloseButton, KeycapGlyph } from '../../components/ui';
 import { EVENTS } from '../../data/events';
 import { smallScreen } from '../../globe/support';
@@ -619,6 +620,11 @@ export default function StoryPlayer(props: StoryPlayerProps) {
     return () => ro.disconnect();
   }, [mode, coreGen]);
 
+  // a story can open as words or a still without ever starting its clock
+  useEffect(() => {
+    if (mode === 'text' || mode === 'missing' || (mode === 'play' && !started)) yieldPlayback();
+  }, [mode, started]);
+
   // a hidden page stops the clock (no frames come while it's hidden); it goes on when it's back
   useEffect(() => {
     const on = () => {
@@ -920,7 +926,7 @@ export default function StoryPlayer(props: StoryPlayerProps) {
           )}
         </div>
         <div className="player-top-tools">
-          {mode === 'play' && !ended && <MusicButton />}
+          {mode === 'play' && !ended && <MusicButton isPaused={() => !coreRef.current?.playing} />}
           {mode === 'play' && !ended && (
             <button type="button" className="player-pill" aria-label="Read instead" aria-pressed={panel === 'read'} onClick={(e) => (panel === 'read' ? closePanel() : openRead(e))}>
               <ReadGlyph />

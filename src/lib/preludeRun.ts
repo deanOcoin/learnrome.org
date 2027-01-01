@@ -115,6 +115,9 @@ export function runPrelude(o: { port: GlobeStoryPort; events: readonly RomeEvent
     }
     // a trackpad's pinch comes as a wheel, and with the globe not answering it the browser would zoom the page
     else if (e.type === 'wheel') e.preventDefault();
+    // revealing Skip under a finger can make Safari swallow the speaker's click.
+    // let that click offer Skip once it reaches the button (PreludeLine).
+    if ((e.type === 'pointerdown' || e.type === 'touchstart') && e.target instanceof Element && e.target.closest('.music-button')) return;
     offerPreludeSkip();
   }
   function hidden() {
